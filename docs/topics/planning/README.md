@@ -35,6 +35,8 @@ Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plan
 - [Phase 4 Implementation Plan](./history/2026-11-25-phase4-plan.md): shared frontend client and legacy-client removal (#2540)
 - [Phase 5 Implementation Plan](./history/2026-11-25-phase5-plan.md): diff-scoped query gate, shared `trackEvent`, docs/ADR refresh, `npm run verify`, ESLint boundaries, size budget, GHA cleanup (#2541); global query gate deferred
 
+- [2026-02-25 Multi-Tenant RBAC Thesis Implementation Proposal](./history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md): LeagueSphere's response to Niklas Just's bachelor thesis — middleware-based tenant isolation for the shared-schema multi-tenant model
+
 ## Overview
 
 This directory tracks project plans and completed work. Plans use YYYY-MM-DD-name.md naming.
