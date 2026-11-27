@@ -22,6 +22,7 @@ See [current/](./current/) for active planning work.
 - [2026-11-25 Architecture Remediation Roadmap](./current/2026-11-25-architecture-remediation-roadmap.md): the living roadmap. Five-issue ranking, phase order (0–5, then Q/6/7, then 3b ∥ 8), equivalence step, delivery workflow and all 18 user decisions. Phases 0–7 shipped.
 - [2026-11-28 SOLID and Architecture Scan](./current/2026-11-28-solid-architecture-scan.md): post-Phase-3 scan of backend and frontends with evidence and severity. N1–N3 shipped as #2624–#2626; N4/N5 are planned in the Phase 3b/8 plan.
 - [2026-12-03 Phase 3b (N4) and Phase 8 (N5): parallel plan](./current/2026-12-03-phase3b-phase8-parallel-plan.md): second split wave and shared API contract / event vocabulary, cut into file-owned workstreams that several agents can run in parallel, with waves, a shared stage queue, decisions and parent-issue drafts. Proposed.
+- [2026-11-27 Fresh Multi-Tenant RBAC — Requirements & Plan](./current/2026-11-27-multi-tenant-rbac-requirements-and-plan.md): start-fresh requirements (R1–R64), 9 open decisions, target architecture, 7-phase delivery, isolation test strategy and the `is_staff` write→view→deprecate ladder
 
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
