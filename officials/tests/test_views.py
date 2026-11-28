@@ -60,9 +60,9 @@ from officials.urls import (
     OFFICIALS_SIGN_UP_FOR_GAMEDAY,
     OFFICIALS_SIGN_OUT,
 )
+from officials.constants import MOODLE_LOGGED_IN_USER
 from officials.views import (
     IMPORT_ERROR_MESSAGE_LIMIT,
-    MOODLE_LOGGED_IN_USER,
     MOODLE_REMEMBER_COOKIE,
     GameOfficialImportConfirmView,
 )

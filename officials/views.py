@@ -28,7 +28,6 @@ from officials.api.serializers import (
     prefetch_official_license_history,
 )
 from officials.constants import (
-    MOODLE_LOGGED_IN_USER,
     MOODLE_REMEMBER_COOKIE,
     OFFICIALS_STATISTICS_FOR_SEASON,
     REMEMBER_COOKIE_PATH,
