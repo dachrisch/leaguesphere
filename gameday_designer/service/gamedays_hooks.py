@@ -26,7 +26,7 @@ from gameday_designer.service.canvas_progression_validation_service import (
 )
 from gameday_designer.service.canvas_publish_service import CanvasPublishService
 from gameday_designer.service.canvas_scores import sync_canvas_node_scores
-from gamedays.service import registry
+from gamedays.service import designer_hooks, registry
 from gamedays.service.schedule_resolution_service import (
     GamedayScheduleResolutionService,
 )
@@ -94,7 +94,7 @@ def auto_assign_officials(gameday_id):
 def strategy_applies(instance):
     # The predicate is a required hook, so an installed designer without it
     # fails phase1.E001 at check time and fails loudly here at call time.
-    return registry.get("has_template_application")(instance.gameday)
+    return designer_hooks.has_template_application(instance.gameday)
 
 
 def strategy_resolve(instance):

@@ -1,6 +1,7 @@
 """Auth API: the Knox token issuer every frontend relies on."""
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from knox.models import AuthToken
@@ -56,7 +57,11 @@ class TestUserAndLogout(AuthApiTestCase):
 
     def test_user_endpoint_returns_the_token_owner(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self._token()}")
-        with self.assertNumQueries(2):
+        # Cold middleware caches, so the count does not depend on test order:
+        # db_guard's SELECT 1, the maintenance SiteConfiguration read, then
+        # Knox's token+user lookup and its last-use update.
+        cache.clear()
+        with self.assertNumQueries(4):
             response = self.client.get(reverse("accounts-user"))
         assert response.status_code == 200
         assert response.data == {
