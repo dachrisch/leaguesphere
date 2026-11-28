@@ -13,12 +13,12 @@ from functools import lru_cache
 from importlib import import_module
 
 from django.apps import apps
-from django.core.checks import Error, register
+from django.core.checks import Error, Warning, register
 
 from gamedays.service import registry
 
-# The accessor modules: the only callers of registry.get(). The call each one
-# makes is the hook's contract.
+# The accessor modules: the only callers of registry.get() (a test keeps it
+# that way). The call each one makes is the hook's contract.
 ACCESSOR_MODULES = (
     "gamedays.service.designer_hooks",
     "gamedays.service.league_group_hooks",
@@ -66,8 +66,12 @@ def _get_call_name(node) -> str | None:
 
 
 @lru_cache(maxsize=1)
-def hook_call_shapes() -> dict[str, tuple[int, tuple[str, ...]]]:
-    """Hook name -> (positional count, keyword names) as gamedays calls it."""
+def hook_call_shapes() -> dict[str, tuple[int, tuple[str, ...]] | None]:
+    """Hook name -> (positional count, keyword names) as gamedays calls it.
+
+    ``None`` when the call unpacks ``*args`` or ``**kwargs``: its shape is
+    only known at run time, so phase1.W002 says it cannot be checked.
+    """
     shapes = dict(EXTRA_CALL_SHAPES)
     for module_name in ACCESSOR_MODULES:
         tree = ast.parse(inspect.getsource(import_module(module_name)))
@@ -75,9 +79,16 @@ def hook_call_shapes() -> dict[str, tuple[int, tuple[str, ...]]]:
             if not isinstance(node, ast.Call):
                 continue
             name = _get_call_name(node)
-            if name is not None:
-                keywords = tuple(keyword.arg for keyword in node.keywords)
-                shapes[name] = (len(node.args), keywords)
+            if name is None:
+                continue
+            unpacks = any(isinstance(arg, ast.Starred) for arg in node.args) or any(
+                keyword.arg is None for keyword in node.keywords
+            )
+            if unpacks:
+                shapes[name] = None
+                continue
+            keywords = tuple(keyword.arg for keyword in node.keywords)
+            shapes[name] = (len(node.args), keywords)
     return shapes
 
 
@@ -85,9 +96,20 @@ def hook_call_shapes() -> dict[str, tuple[int, tuple[str, ...]]]:
 def check_hook_contracts(app_configs=None, **kwargs):
     """Every registered hook must accept the call its accessor makes."""
     errors = []
-    for hook, (positional, keywords) in sorted(hook_call_shapes().items()):
+    for hook, shape in sorted(hook_call_shapes().items()):
         if not registry.is_registered(hook):
             continue  # phase1.E001's job
+        if shape is None:
+            errors.append(
+                Warning(
+                    f"Hook '{hook}' is called with *args/**kwargs, so its call "
+                    "contract cannot be checked.",
+                    hint="Call it with explicit arguments in its accessor.",
+                    id="phase1.W002",
+                )
+            )
+            continue
+        positional, keywords = shape
         impl, owner = registry._IMPLEMENTATIONS[hook]
         try:
             signature = inspect.signature(impl)

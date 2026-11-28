@@ -15,7 +15,7 @@ from gameday_designer.models import (
     TemplateSlot,
     TemplateUpdateRule,
 )
-from gamedays.service import registry
+from gamedays.service import designer_hooks, registry
 from gamedays.service.schedule_resolution_service import (
     GamedayScheduleResolutionService,
 )
@@ -71,7 +71,7 @@ def has_template_application(gameday):
 def strategy_applies(instance):
     # The predicate is a required hook, so an installed designer without it
     # fails phase1.E001 at check time and fails loudly here at call time.
-    return registry.get("has_template_application")(instance.gameday)
+    return designer_hooks.has_template_application(instance.gameday)
 
 
 def strategy_resolve(instance):
