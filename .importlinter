@@ -8,6 +8,15 @@
 # "a : b" are siblings that may (the declared gamedays <-> gameevents
 # projector boundary from the remediation roadmap). Tests are exempt: they
 # import fixtures across apps freely.
+#
+# Limit: import-linter reads static imports only. Dynamic ones are not seen:
+# importlib.import_module(...), __import__ and string model references
+# (apps.get_model, "app.Model" FKs). Today they all point in allowed
+# directions -- league_manager/utils/utils.py discovers "<app>.menu" from the
+# composition root, gamedays/checks.py imports gamedays' own accessor modules,
+# and migrations are historical -- but a new forbidden edge written that way
+# would pass this contract. scripts/check_app_boundaries.py still catches the
+# dynamic forms for gamedays' outbound edges.
 
 [importlinter]
 root_packages =
