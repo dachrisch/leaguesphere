@@ -30,7 +30,8 @@ describe('request URL and query', () => {
     const client = createClient({ fetcher });
     await client.request('GET', '/api/thing');
     expect(calls[0].url).toBe('/api/thing');
-    expect(calls[0].init?.method).toBe('GET');
+    // GET is implicit for fetch; adding a method key would be a wire diff.
+    expect(calls[0].init?.method).toBeUndefined();
   });
 
   it('prefixes a configured baseURL', async () => {
@@ -159,6 +160,7 @@ describe('body serialisation', () => {
     const { fetcher, calls } = capture();
     const client = createClient({ fetcher });
     await client.request('POST', '/x', { body: { a: 1 } });
+    expect(calls[0].init?.method).toBe('POST');
     expect(calls[0].init?.body).toBe('{"a":1}');
     expect((calls[0].init?.headers as Record<string, string>)['Content-Type']).toBe(
       'application/json'
