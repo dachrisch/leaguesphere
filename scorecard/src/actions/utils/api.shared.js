@@ -6,13 +6,33 @@
 import { createClient, LsApiError } from 'ls-client';
 import { returnErrors } from '../messages';
 
+function getCookie(name) {
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
 function client(getState) {
   const token = getState().authReducer.token;
   const headers = { 'Content-Type': 'application/json' };
   if (token) {
     headers.Authorization = `Token ${token}`;
   }
-  return createClient({ headers });
+  return createClient({
+    headers,
+    // The legacy back mutated axios.defaults XSRF names at import; inject the
+    // same names per client instead.
+    csrf: {
+      cookieName: 'csrftoken',
+      headerName: 'X-CSRFToken',
+      getCookie,
+    },
+  });
 }
 
 function dispatchFailure(dispatch, err, errorType, useOptional) {
