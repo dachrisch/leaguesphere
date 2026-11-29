@@ -1,100 +1,15 @@
-<div class="card mb-4 border-primary" id="help-chat"
-     data-poll-url-template="{% url 'chat-agent-job' 0 %}">
-    <div class="card-header d-flex align-items-center">
-        <i class="bi bi-chat-dots fs-5 text-primary me-2"></i>
-        <strong>Frage zur Hilfe</strong>
-    </div>
-    <div class="card-body">
-        <form id="help-chat-form" class="d-flex gap-2">
-            {% csrf_token %}
-            <input id="help-chat-input" class="form-control" type="text" maxlength="4000"
-                   placeholder="z. B. Wie erfasse ich Ergebnisse?" aria-label="Deine Frage" required>
-            <button class="btn btn-primary text-nowrap" type="submit">Fragen</button>
-        </form>
-        <div id="help-chat-status" class="small text-muted mt-2" role="status" aria-live="polite"></div>
-        <ul id="help-chat-reply" class="mt-3 mb-0"></ul>
-    </div>
+{% load static %}
+<div id="help-chat"
+     data-chat-url="{% url 'chat-agent-chat' %}"
+     data-poll-url-template="{% url 'chat-agent-job' 0 %}"
+     data-ticket-draft-url="{% url 'chat-agent-ticket-draft' %}"
+     data-ticket-confirm-template="{% url 'chat-agent-ticket-confirm' 0 %}"
+     data-ticket-undo-template="{% url 'chat-agent-ticket-undo' 0 %}"
+     data-authenticated="{% if request.user.is_authenticated %}1{% else %}0{% endif %}">
+    <form id="help-chat-form">{% csrf_token %}</form>
+    <div id="help-chat-react"></div>
+    <noscript>
+        <div class="card mb-4"><div class="card-body">Bitte aktiviere JavaScript für den Hilfe-Chat.</div></div>
+    </noscript>
 </div>
-<script>
-(function () {
-    const form = document.getElementById("help-chat-form");
-    const input = document.getElementById("help-chat-input");
-    const status = document.getElementById("help-chat-status");
-    const reply = document.getElementById("help-chat-reply");
-    const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
-
-    const pollTemplate = document.getElementById("help-chat").dataset.pollUrlTemplate;
-
-    function addLink(href, text) {
-        const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = href;
-        a.textContent = text;
-        li.appendChild(a);
-        reply.appendChild(li);
-    }
-
-    function render(data) {
-        status.textContent = data.reply || "";
-        reply.replaceChildren();
-        if (data.login_url) addLink(data.login_url, "Anmelden und fortfahren");
-        (data.suggestions || []).forEach(function (topic) {
-            addLink(topic.url, topic.title);
-        });
-    }
-
-    function isPending(data) {
-        return data.stage && data.stage !== "done" && data.stage !== "failed";
-    }
-
-    function pollJob(jobId, attempts) {
-        if (attempts <= 0) {
-            status.textContent = "Antwort nicht verfügbar.";
-            return;
-        }
-        fetch(pollTemplate.replace("0", String(jobId)))
-            .then(function (response) { return response.json(); })
-            .then(function (data) {
-                if (isPending(data)) {
-                    setTimeout(function () { pollJob(jobId, attempts - 1); }, 2000);
-                } else {
-                    render(data);
-                }
-            })
-            .catch(function () { status.textContent = "Chat nicht verfügbar."; });
-    }
-
-    form.addEventListener("submit", async function (event) {
-        event.preventDefault();
-        const message = input.value.trim();
-        if (!message) return;
-        status.textContent = "Suche …";
-        reply.replaceChildren();
-        try {
-            const response = await fetch("{% url 'chat-agent-chat' %}", {
-                method: "POST",
-                headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
-                body: JSON.stringify({message: message})
-            });
-            const data = await response.json();
-            if (!response.ok) {
-                status.textContent = {
-                    chat_unavailable: "Chat derzeit nicht verfügbar.",
-                    rate_limited: "Zu viele Anfragen. Bitte später erneut versuchen.",
-                    invalid_message: "Bitte gib eine Frage ein.",
-                    message_too_long: "Die Frage ist zu lang."
-                }[data.error] || "Chat nicht verfügbar.";
-                return;
-            }
-            if (isPending(data)) {
-                status.textContent = "Frage wird bearbeitet …";
-                pollJob(data.job_id, 30);
-            } else {
-                render(data);
-            }
-        } catch (error) {
-            status.textContent = "Chat nicht verfügbar.";
-        }
-    });
-})();
-</script>
+<script defer src="{% static 'league_manager/js/chat_agent.js' %}"></script>

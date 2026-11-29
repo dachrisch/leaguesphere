@@ -111,6 +111,8 @@ gameday_designer/(src/.*|package\.json|package-lock\.json|vite\..*|vitest\..*|es
 gameday_designer/(src/.*|package\.json|package-lock\.json|vite\..*|vitest\..*|eslint\..*|tsconfig.*|index\.html|public/.*|\.npmrc) run-images true
 journey_dashboard/.* run-journey true
 journey_dashboard/.* run-images true
+help_chat/.* run-passcheck true
+help_chat/.* run-images true
 journey/(static|templates)/.* run-journey true
 journey/(static|templates)/.* run-images true
 # --- share (embeddable widget): small backend shard + own frontend ---
