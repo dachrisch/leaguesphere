@@ -182,9 +182,14 @@ def check_pragmas(path, text):
 
 
 def function_span(fn):
-    decl = fn.get("decl") or fn.get("loc") or {}
-    start = decl.get("start", {}).get("line", 0)
-    end = decl.get("end", {}).get("line", start)
+    """Whole function span: v8's `loc`, not the declaration-only `decl`.
+
+    Branch locations live inside function bodies, so `decl` would attribute
+    nothing and silently pass a function with uncovered branches.
+    """
+    span = fn.get("loc") or fn.get("decl") or {}
+    start = span.get("start", {}).get("line", 0)
+    end = span.get("end", {}).get("line", start)
     return start, end
 
 
