@@ -167,6 +167,26 @@ async function caughtError(run: () => Promise<unknown>): Promise<Error> {
   throw new Error('expected a rejection');
 }
 
+describe('shared-back error and flatten fallbacks', () => {
+  it('propagates a non-HTTP parse error unchanged', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response('not-json', { status: 200 }) as unknown as Response
+    );
+    await expect(active.fetchJourneys()).rejects.toThrow(SyntaxError);
+  });
+
+  it('uses an empty array when a paginated response has no results key', async () => {
+    fetchMock.mockResolvedValueOnce(response({ foo: [] }));
+    expect(await active.fetchJourneys()).toEqual([]);
+  });
+
+  it('uses a bare array response as-is', async () => {
+    const events = [{ id: 7, event_name: 'gameday_published' }];
+    fetchMock.mockResolvedValueOnce(response(events));
+    expect(await active.fetchJourneys()).toEqual(events);
+  });
+});
+
 describe('Layer 4 full dual-back matrix', () => {
   beforeEach(() => {
     // The legacy back reads only `authToken`; the active back prefers `token`.
