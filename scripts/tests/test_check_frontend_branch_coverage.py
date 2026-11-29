@@ -78,6 +78,7 @@ def test_discovery_helpers(gate):
     assert gate.normalize_shard("journey_dashboard") == "journey-dashboard"
     assert gate.is_ignored("share/src/__tests__/api.test.ts")
     assert gate.is_ignored("share/vitest.config.ts")
+    assert gate.is_ignored("share/src/lib/api.legacy.ts")
     assert not gate.is_ignored("share/src/lib/api.ts")
     assert (
         gate.relative_path(

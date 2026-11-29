@@ -93,6 +93,9 @@ def is_ignored(path):
         or name.endswith(
             (".test.ts", ".test.tsx", ".test.js", ".test.jsx", ".spec.ts", ".spec.js")
         )
+        # Kept-verbatim migration backs are frozen and deleted in Layer 10;
+        # their coverage is proven by the dual-back characterization tests.
+        or name.endswith((".legacy.ts", ".legacy.tsx", ".legacy.js", ".legacy.jsx"))
         or name.startswith(("vitest.config", "vite.config", "eslint.config"))
         or name in ("setupTests.ts", "setupTests.js")
     )
