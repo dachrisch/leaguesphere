@@ -22,22 +22,31 @@ async function readBody(
   response: Response,
   strictJson: boolean
 ): Promise<unknown> {
-  // Minimal fetch stubs on error paths often expose only ok/statusText.
-  if (typeof response.json !== 'function') {
-    return undefined;
-  }
   // Keep an unread copy: a failed json() consumes the body on a real Response.
   const fallback =
     typeof response.clone === 'function' ? response.clone() : response;
-  try {
-    return await response.json();
-  } catch (error) {
-    if (strictJson) {
-      // Preserve the legacy response.json() rejection verbatim.
-      throw error;
+  if (typeof response.json === 'function') {
+    try {
+      return await response.json();
+    } catch (error) {
+      if (strictJson) {
+        // Preserve the legacy response.json() rejection verbatim.
+        throw error;
+      }
     }
-    const text = await fallback.text();
-    return text.length === 0 ? undefined : text;
+  }
+  // Stubs may expose only text(); parse it the way the legacy clients did.
+  if (typeof fallback.text !== 'function') {
+    return undefined;
+  }
+  const text = await fallback.text();
+  if (text.length === 0) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
   }
 }
 
@@ -147,7 +156,13 @@ export function createClient(config: ClientConfig = {}) {
         if (response.status === 401) {
           config.onUnauthorized?.();
         }
-        const errorBody = await readBody(response, false);
+        let errorBody: unknown;
+        try {
+          errorBody = await readBody(response, false);
+        } catch {
+          // A dropped error body must not hide the server's status code.
+          errorBody = undefined;
+        }
         const message = config.errorMessage
           ? config.errorMessage(response, errorBody)
           : `HTTP ${response.status}`;

@@ -210,6 +210,24 @@ describe('responses and errors', () => {
     expect(await client.request('GET', '/text')).toBe('plain text');
   });
 
+  it('keeps the HTTP status when the error body cannot be read', async () => {
+    const boom = () => {
+      throw new TypeError('terminated');
+    };
+    const stub = {
+      ok: false,
+      status: 503,
+      statusText: 'Unavailable',
+      headers: new Headers(),
+      json: async () => boom(),
+      text: async () => boom(),
+    } as unknown as Response;
+    const fetcher: Fetcher = async () => stub;
+    await expect(
+      createClient({ fetcher }).request('GET', '/x')
+    ).rejects.toMatchObject({ status: 503, body: null });
+  });
+
   it('runs the 401 callback before strict JSON parsing of an error body', async () => {
     const onUnauthorized = vi.fn();
     const fetcher: Fetcher = async () =>
