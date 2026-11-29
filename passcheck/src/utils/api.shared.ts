@@ -10,6 +10,20 @@ import { SCORECARD_URL } from '../common/routes';
 
 export type ApiError = { message: string };
 
+/** Production 401 resolves undefined after the redirect, like the legacy back. */
+const REDIRECTED = Symbol('passcheck-redirected');
+
+function getCookie(name: string): string | null {
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
 function client() {
   const token = readToken();
   const headers: Record<string, string> = {
@@ -20,9 +34,18 @@ function client() {
   }
   return createClient({
     headers,
+    // The legacy back mutated axios.defaults.xsrfCookieName/xsrfHeaderName;
+    // the shared back injects the same names per client instead.
+    csrf: {
+      cookieName: 'csrftoken',
+      headerName: 'X-CSRFToken',
+      getCookie,
+    },
+    errorMessage: (response) => `Request failed with status code ${response.status}`,
     onUnauthorized: () => {
       if (import.meta.env.MODE === 'production') {
         window.location.href = SCORECARD_URL;
+        throw REDIRECTED;
       } else {
         alert(`localStorage.setItem('token', '${readToken()}')`);
         throw { message: 'Bitte erst anmelden.' } as ApiError;
@@ -57,6 +80,9 @@ export async function apiGet(url: string): Promise<any> {
     }
     return undefined;
   } catch (error) {
+    if (error === REDIRECTED) {
+      return undefined;
+    }
     console.error('api ERROR', error);
     return toApiError(error);
   }
