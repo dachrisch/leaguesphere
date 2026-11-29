@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearToken, createAuth, LEGACY_TOKEN_KEY, readToken, TOKEN_KEY, writeToken } from './auth';
 
@@ -19,6 +19,15 @@ function memoryStorage(initial: Record<string, string> = {}) {
 describe('token contract', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sees a localStorage replaced after module import', () => {
+    vi.stubGlobal('localStorage', memoryStorage({ [TOKEN_KEY]: 'stubbed' }));
+    expect(readToken()).toBe('stubbed');
   });
 
   it('reads the canonical key first', () => {
