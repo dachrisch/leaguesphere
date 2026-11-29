@@ -13,8 +13,12 @@ _provider = None
 
 
 def register_provider(provider) -> None:
-    """Set the implementation; idempotent, the last registration wins."""
+    """Set the implementation; a second, different provider is an error."""
     global _provider
+    if _provider is not None and _provider is not provider:
+        raise ImproperlyConfigured(
+            "A different officiated-games provider is already registered."
+        )
     _provider = provider
 
 
