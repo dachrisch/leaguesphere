@@ -4,7 +4,7 @@
  * one-line switch. Token reads now go through the package's readToken(), which
  * dual-reads the dead legacy `authToken` key during migration.
  */
-import { createClient, readToken } from 'ls-client';
+import { createClient, LsApiError, readToken } from 'ls-client';
 import type { RequestOptions } from 'ls-client';
 
 import type {
@@ -33,7 +33,19 @@ async function request<T>(
     strictJson: true,
     errorMessage: (response) => `Failed to ${label}: ${response.statusText}`,
   });
-  return client.request<T>(method, path, options);
+  try {
+    return await client.request<T>(method, path, options);
+  } catch (error) {
+    throw toLegacyError(error);
+  }
+}
+
+/** Keep the legacy plain-Error shape for non-OK responses. */
+function toLegacyError(error: unknown): unknown {
+  if (error instanceof LsApiError) {
+    return new Error(error.message);
+  }
+  return error;
 }
 
 function flatten<T>(data: T[] | { results?: T[] }): T[] {
