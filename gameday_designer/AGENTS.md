@@ -11,7 +11,7 @@ real gamedays.
 
 ## Role in the system
 Produces schedules that become `Gameday`/`Gameinfo` records in [gamedays](../gamedays/AGENTS.md)
-(whose `service/canvas_*` and `schedule_resolution_service.py` handle the canvas + bracket
+(`gameday_designer/service/canvas_*` and `gamedays/service/schedule_resolution_service.py` handle the canvas + bracket
 resolution). Applying a template is the write path into the core scheduling model.
 
 ---

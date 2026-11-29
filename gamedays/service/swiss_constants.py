@@ -2,7 +2,7 @@
 
 The Swiss tournament is owned by ``gameday_designer``'s
 ``SwissTournamentService``, but its ``Gameinfo`` rows and canvas nodes are
-also consumed by ``gamedays``' ``CanvasPublishService`` (publish must
+also consumed by ``gameday_designer``'s ``CanvasPublishService`` (publish must
 preserve Swiss games and skip their canvas nodes instead of duplicating
 them). Defining the identifiers here — the lower layer — lets both import
 from one source of truth without a ``gamedays -> gameday_designer`` cycle.

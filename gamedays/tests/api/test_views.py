@@ -332,22 +332,83 @@ class TestStandaloneViewPermissions(WebTest):
             assert response.status_code == 400, url
 
     def test_invalid_progression_blocks_the_legacy_publish(self):
-        from types import SimpleNamespace
+        from gameday_designer.service.canvas_progression_validation_service import (
+            validate_progression_for_gameday,
+        )
+        from gamedays.models import GamedayDesignerState
+        from gamedays.service import registry
 
         author, gameday = self._create_gameday_with_author("pub_invalid", True)
-        issue = SimpleNamespace(code="cycle", message="Loop", node_ids=["n1"])
-        with patch(
-            "gamedays.service.designer_hooks.validate_canvas_progression",
-            return_value=[issue],
-        ):
-            response = self.app.post(
-                reverse("api-gameday-publish", kwargs={"pk": gameday.pk}),
-                headers=DBSetup().get_token_header(user=author),
-                expect_errors=True,
-            )
+        GamedayDesignerState.objects.create(
+            gameday=gameday,
+            state_data={
+                "nodes": [
+                    {
+                        "id": "field-1",
+                        "type": "field",
+                        "parentId": None,
+                        "data": {"type": "field", "name": "F1", "order": 0},
+                    },
+                    {
+                        "id": "stage-1",
+                        "type": "stage",
+                        "parentId": "field-1",
+                        "data": {
+                            "type": "stage",
+                            "name": "Vorrunde",
+                            "category": "preliminary",
+                            "stageType": "STANDARD",
+                        },
+                    },
+                    {
+                        "id": "a",
+                        "type": "game",
+                        "parentId": "stage-1",
+                        "data": {
+                            "type": "game",
+                            "standing": "A",
+                            "homeTeamDynamic": {"type": "winner", "matchName": "B"},
+                            "awayTeamDynamic": None,
+                        },
+                    },
+                    {
+                        "id": "b",
+                        "type": "game",
+                        "parentId": "stage-1",
+                        "data": {
+                            "type": "game",
+                            "standing": "B",
+                            "homeTeamDynamic": {"type": "winner", "matchName": "A"},
+                            "awayTeamDynamic": None,
+                        },
+                    },
+                ],
+                "edges": [],
+            },
+        )
+
+        # The real hook must be wired to the real validator: no mock here.
+        assert (
+            registry.get("validate_canvas_progression")
+            is validate_progression_for_gameday
+        )
+
+        response = self.app.post(
+            reverse("api-gameday-publish", kwargs={"pk": gameday.pk}),
+            headers=DBSetup().get_token_header(user=author),
+            expect_errors=True,
+        )
         assert response.status_code == 400
+        assert response.json["detail"] == (
+            "Cannot publish: this gameday's progression is invalid. "
+            "Fix the highlighted games first."
+        )
         assert response.json["issues"] == [
-            {"code": "cycle", "message": "Loop", "node_ids": ["n1"]}
+            {
+                "code": "unresolved_cycle",
+                "message": "Circular progression: A -> B -> A",
+                "node_ids": ["a", "b"],
+            }
         ]
         gameday.refresh_from_db()
         assert gameday.status == "DRAFT"
