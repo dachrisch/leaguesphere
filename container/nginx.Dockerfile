@@ -55,6 +55,9 @@ RUN SECRET_KEY=build-only-dummy-secret-key-not-for-production \
     .venv/bin/python manage.py collectstatic --no-input --clear
 
 FROM node:26-slim AS node-builder
+# All seven app WORKDIRs are one level deep, so ../packages/ls-client resolves
+# to this path for every npm ci below (Phase 4, #2540).
+COPY packages/ls-client /packages/ls-client
 ARG APP_DIR="/liveticker-app"
 WORKDIR ${APP_DIR}
 

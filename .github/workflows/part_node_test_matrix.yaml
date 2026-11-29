@@ -31,7 +31,9 @@ jobs:
         with:
           node-version: '26.x'
           cache: 'npm'
-          cache-dependency-path: ${{ matrix.project }}/package.json
+          cache-dependency-path: |
+            ${{ matrix.project }}/package.json
+            packages/ls-client/package.json
 
       - name: 🧪 Testing ${{ matrix.project }}
         run: |

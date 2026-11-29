@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { SnapshotFilters } from 'ls-client';
+
 import { snapshotUrl } from '../lib/api';
 
 /**
@@ -83,13 +85,11 @@ describe('snapshotUrl characterization', () => {
 
   it('does not mutate the caller\'s team array or filter object', () => {
     const teams = [159, 287];
-    const filters = { season: 5, include: ['games', 'live'] as const };
-    const snapshot = [...teams];
-    const filterSnapshot = { ...filters, include: [...filters.include] };
+    const filters: SnapshotFilters = { season: 5, include: ['games', 'live'] };
 
     snapshotUrl(teams, filters);
 
-    expect(teams).toEqual(snapshot);
-    expect(filters).toEqual(filterSnapshot);
+    expect(teams).toEqual([159, 287]);
+    expect(filters).toEqual({ season: 5, include: ['games', 'live'] });
   });
 });
