@@ -52,9 +52,7 @@ def main() -> int:
     token = base64.b64encode(f"{user}:{password}".encode()).decode()
     url = (args.url or ROUTES[args.side]).rstrip("/") + "/health/version/"
 
-    request = urllib.request.Request(
-        url, headers={"Authorization": f"Basic {token}"}
-    )
+    request = urllib.request.Request(url, headers={"Authorization": f"Basic {token}"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             status = response.status
