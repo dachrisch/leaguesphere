@@ -42,6 +42,24 @@ describe('Layer 3 one-line switch equivalence', () => {
     expect(active.retryDelayMs(new Error('nope'))).toBeNull();
   });
 
+  it('propagates a rejected fetch with the same message on both backs', async () => {
+    const sharedFetcher = vi.fn(async () => {
+      throw new Error('network down');
+    });
+    const legacyFetcher = vi.fn(async () => {
+      throw new Error('network down');
+    });
+    await expect(active.fetchSeasons(sharedFetcher)).rejects.toThrow('network down');
+    await expect(legacy.fetchSeasons(legacyFetcher)).rejects.toThrow('network down');
+  });
+
+  it('rejects a malformed 200 body identically on both backs', async () => {
+    const sharedFetcher = vi.fn(async () => new Response('not-json', { status: 200 }));
+    const legacyFetcher = vi.fn(async () => new Response('not-json', { status: 200 }));
+    await expect(active.fetchSeasons(sharedFetcher)).rejects.toThrow(SyntaxError);
+    await expect(legacy.fetchSeasons(legacyFetcher)).rejects.toThrow(SyntaxError);
+  });
+
   it('sends byte-identical fetcher calls for all three read paths', async () => {
     await signature(
       (fetcher) => active.fetchSnapshot([159], fetcher),
