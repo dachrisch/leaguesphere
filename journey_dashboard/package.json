@@ -19,7 +19,8 @@
     "react-router-dom": "7.18.7",
     "react-select": "5.10.2",
     "uuid": "14.0.3",
-    "web-vitals": "6.2.3"
+    "web-vitals": "6.2.3",
+    "ls-client": "file:../packages/ls-client"
   },
   "scripts": {
     "start": "vite",

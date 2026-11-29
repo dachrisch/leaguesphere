@@ -3,6 +3,7 @@ import JourneyLayout from './components/JourneyLayout';
 import GameProgressPage from './components/game-progress/GameProgressPage';
 import { AdoptionMetrics } from './components/AdoptionMetrics';
 import { UserJourneys } from './components/UserJourneys';
+import { readToken } from 'ls-client';
 import { fetchGlobalAdoption } from './utils/api';
 import { GlobalAdoptionResponse } from './types';
 import './index.css';
@@ -21,7 +22,7 @@ function App() {
 
   // Auth is handled by Django's LoginRequiredMixin on the server side.
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
+    const token = readToken();
     if (!token) {
       console.log('No auth token found in localStorage, falling back to session authentication');
     }
