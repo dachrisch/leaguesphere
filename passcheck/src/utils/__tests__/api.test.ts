@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import axios, { AxiosError } from 'axios';
-import { apiGet, apiPut } from '../api';
+import { apiGet, apiPut } from '../api.legacy';
 
 vi.mock('axios');
 

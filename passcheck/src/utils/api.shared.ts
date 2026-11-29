@@ -1,0 +1,72 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Layer 5 migration of the permissioned axios client onto packages/ls-client.
+ * The original axios client is kept verbatim in api.legacy.ts; api.ts is the
+ * one-line switch. Error shape and the 401 policy stay app-side until Layer 10.
+ */
+import { createClient, LsApiError, readToken } from 'ls-client';
+
+import { SCORECARD_URL } from '../common/routes';
+
+export type ApiError = { message: string };
+
+function client() {
+  const token = readToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Token ${token}`;
+  }
+  return createClient({
+    headers,
+    onUnauthorized: () => {
+      if (import.meta.env.MODE === 'production') {
+        window.location.href = SCORECARD_URL;
+      } else {
+        alert(`localStorage.setItem('token', '${readToken()}')`);
+        throw { message: 'Bitte erst anmelden.' } as ApiError;
+      }
+    },
+  });
+}
+
+function toApiError(error: unknown): never {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    !(error instanceof LsApiError)
+  ) {
+    throw error as ApiError; // already the app's plain error from the 401 policy
+  }
+  const apiError = error as LsApiError;
+  let message = apiError.message;
+  const data = apiError.body;
+  if (typeof data === 'object' && data !== null && 'detail' in data) {
+    message = String((data as { detail: unknown }).detail);
+  }
+  throw { message } as ApiError;
+}
+
+export async function apiGet(url: string): Promise<any> {
+  try {
+    const data = await client().request<any>('GET', url);
+    if (data) {
+      return data;
+    }
+    return undefined;
+  } catch (error) {
+    console.error('api ERROR', error);
+    return toApiError(error);
+  }
+}
+
+export async function apiPut(url: string, body: unknown): Promise<void> {
+  try {
+    await client().request('PUT', url, { body });
+  } catch (error) {
+    console.error(error);
+    toApiError(error);
+  }
+}
