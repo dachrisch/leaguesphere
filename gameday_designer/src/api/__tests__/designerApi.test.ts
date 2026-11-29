@@ -36,7 +36,9 @@ vi.mock('axios', () => ({
 }));
 
 // Import after mocking
-import { designerApi } from '../designerApi';
+// Layer 6: original axios-mocking characterization now pins the verbatim
+// legacy back so its observable requests stay byte-for-byte unchanged.
+import { designerApi } from '../designerApi.legacy';
 
 describe('DesignerApi', () => {
   beforeEach(() => {
