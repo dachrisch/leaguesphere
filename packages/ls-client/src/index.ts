@@ -15,7 +15,8 @@ export interface SnapshotFilters {
   league?: number;
   dateFrom?: string;
   dateTo?: string;
-  include?: SnapshotInclude[];
+  /** Readonly so the characterisation test's `as const` pins survive the move. */
+  include?: readonly SnapshotInclude[];
 }
 
 /** /api/snapshot/ is the public widget's only data source. */

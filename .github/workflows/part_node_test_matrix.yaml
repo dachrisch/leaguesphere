@@ -34,6 +34,7 @@ jobs:
           cache-dependency-path: |
             ${{ matrix.project }}/package.json
             packages/ls-client/package.json
+            packages/ls-client/package-lock.json
 
       - name: 🧪 Testing ${{ matrix.project }}
         run: |
