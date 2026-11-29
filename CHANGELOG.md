@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.2.0](https://github.com/dachrisch/leaguesphere/compare/v6.1.1...v6.2.0) (2026-11-29)
+
+
+### Features
+
+* **gamedays:** check hook implementations against their call contract (N2) ([4afc81e](https://github.com/dachrisch/leaguesphere/commit/4afc81e90ca0673466e9a709da11813855bc2c27))
+
+
+### Bug Fixes
+
+* **accounts:** make registration staff-only and test the auth API (N1) ([24f4930](https://github.com/dachrisch/leaguesphere/commit/24f49309cbc16606ea6158cb7a48dd731cccaa0c))
+* **designer:** refresh moved-module references and publish test ([25d08e5](https://github.com/dachrisch/leaguesphere/commit/25d08e5080e1c46cd62fc3f5048bc8db18a04cba))
+* **gamedays:** close two gaps in the hook contract check (review) ([bdc91f3](https://github.com/dachrisch/leaguesphere/commit/bdc91f3f8920b64a6a6bb23c99e94f96ef807f1b))
+* honour the base contracts of eligibility rules and form saves (N1) ([0c4dac7](https://github.com/dachrisch/leaguesphere/commit/0c4dac7291b89a12623db74aa30a3650338cc6e3))
+* **officials:** reject a second different provider ([1d8e71f](https://github.com/dachrisch/leaguesphere/commit/1d8e71fecd208476296b34cd678f37114c16c17d))
+* **scorecard:** stop shipping test fixtures in production code (N1) ([f449d64](https://github.com/dachrisch/leaguesphere/commit/f449d640cf8f3cd5c076fb9e86e867a96f23dc35))
+
+
+### Documentation
+
+* **ci:** state that the layer contract sees static imports only (review) ([31cbfe9](https://github.com/dachrisch/leaguesphere/commit/31cbfe9e53d5af30bef2d186ebd1c14ed5825b96))
+* **events:** point at the public write-guard API ([4704f6e](https://github.com/dachrisch/leaguesphere/commit/4704f6e003b1d2e73640441b8b1debc297a63622))
+* **planning:** align N1-N3 scope with the shipped stack ([74613e3](https://github.com/dachrisch/leaguesphere/commit/74613e3a8df9b5ddb7bbb1649c5cac631668dfdb))
+* **planning:** correct two pieces of scan evidence (review) ([1fb04a0](https://github.com/dachrisch/leaguesphere/commit/1fb04a0dc69056eab641a759982bbff7813b7f27))
+* **planning:** deduplicate the N3 exit criteria ([5c1f811](https://github.com/dachrisch/leaguesphere/commit/5c1f81169ea05d33ff80e7e424f4fff7b8e83880))
+* **planning:** record the post-Phase-3 SOLID and architecture scan proposal ([eb5c39e](https://github.com/dachrisch/leaguesphere/commit/eb5c39eadba75b2d220200c29a838305458d0faa))
+
 ## [6.1.1](https://github.com/dachrisch/leaguesphere/compare/v6.1.0...v6.1.1) (2026-11-28)
 
 
