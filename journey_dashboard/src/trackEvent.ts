@@ -5,11 +5,13 @@
  * Example:
  *   trackEvent('gameday_created', { gameday_id: 123 })
  */
+import { readToken } from 'ls-client';
+
 export function trackEvent(
   eventName: string,
   metadata: Record<string, unknown> = {}
 ): void {
-  const token = localStorage.getItem('authToken');
+  const token = readToken();
   if (!token) {
     console.warn('trackEvent: No authToken found in localStorage');
     return;
