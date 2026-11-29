@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import axios from 'axios';
 
 import {
   apiDelete,
@@ -98,7 +97,7 @@ describe('Layer 8 write client', () => {
     });
   });
 
-  it('sends X-CSRFToken from the cookie on writes and pins legacy CSRF names', async () => {
+  it('sends X-CSRFToken from the cookie on writes', async () => {
     Object.defineProperty(document, 'cookie', {
       configurable: true,
       value: 'csrftoken=abc123',
@@ -110,10 +109,6 @@ describe('Layer 8 write client', () => {
     await apiGet('/api/game/', 'OK')(vi.fn(), getState);
     expect(fetchMock.mock.calls[0][1].headers['X-CSRFToken']).toBeUndefined();
 
-    const legacy = await import('../api.legacy');
-    expect(legacy).toBeDefined();
-    expect(axios.defaults.xsrfCookieName).toBe('csrftoken');
-    expect(axios.defaults.xsrfHeaderName).toBe('X-CSRFToken');
   });
 
   it('uses the error message when the response body is empty', async () => {
@@ -151,7 +146,7 @@ describe('Layer 8 write client', () => {
 });
 
 describe('Layer 8 token lifecycle', () => {
-  it('reads the canonical key on init, writes only token and clears both', () => {
+  it('reads the canonical key on init, writes only token and clears only token', () => {
     store.token = 'existing';
     store.authToken = 'legacy';
     expect(authReducer(undefined, { type: '@@INIT' }).token).toBe('existing');
@@ -166,6 +161,7 @@ describe('Layer 8 token lifecycle', () => {
     authReducer(loggedIn, { type: LOGOUT_SUCCESS });
     // Layer 10 clears only the canonical key; the legacy key is ignored.
     expect(store.token).toBeUndefined();
+    expect(store.authToken).toBe('legacy');
   });
 
   it.each([AUTH_ERROR, LOGIN_FAIL, LOGOUT_SUCCESS])(

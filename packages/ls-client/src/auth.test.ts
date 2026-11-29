@@ -44,10 +44,12 @@ describe('canonical token contract (post-Layer 10)', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBe('new-token');
   });
 
-  it('clears the canonical key', () => {
+  it('clears only the canonical key and leaves the legacy key untouched', () => {
     writeToken('canonical');
+    localStorage.setItem('authToken', 'legacy');
     clearToken();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem('authToken')).toBe('legacy');
   });
 
   it('sees a localStorage replaced after module import', () => {

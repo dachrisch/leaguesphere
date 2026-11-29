@@ -39,9 +39,10 @@ for the spike result, the Docker/CI mechanics and the rollback.
 - The canonical token key is `token`. After the Layer 10 soak-gated removal, `readToken()` reads **only**
   `token`, `writeToken()` writes only `token` and `clearToken()` clears only
   `token`. There is no dual-read or dual-write.
-- All apps use one `LsApiError` internally; app-specific adapters keep the old
-  observable error shapes until Layer 10 removes them. Analytics
-  (`trackEvent.ts`) stays in the apps and is out of scope for Phase 4.
+- All migrated apps use one `LsApiError` internally; the small app-specific
+  adapters that preserved older observable error shapes were removed from the
+  migrated apps in Layer 10. Analytics (`trackEvent.ts`) stays in the apps and
+  is out of scope for Phase 4.
 
 ## Checks
 
