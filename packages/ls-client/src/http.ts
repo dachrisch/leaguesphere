@@ -18,13 +18,20 @@ export function parseRetryAfter(response: Response): number | null {
  * json() first so minimal fetch stubs that only implement json() keep working,
  * exactly as the clients being replaced expected.
  */
-async function readBody(response: Response): Promise<unknown> {
+async function readBody(
+  response: Response,
+  strictJson: boolean
+): Promise<unknown> {
   // Keep an unread copy: a failed json() consumes the body on a real Response.
   const fallback =
     typeof response.clone === 'function' ? response.clone() : response;
   try {
     return await response.json();
-  } catch {
+  } catch (error) {
+    if (strictJson) {
+      // Preserve the legacy response.json() rejection verbatim.
+      throw error;
+    }
     const text = await fallback.text();
     return text.length === 0 ? undefined : text;
   }
@@ -130,7 +137,7 @@ export function createClient(config: ClientConfig = {}) {
         );
       }
 
-      const parsed = await readBody(response);
+      const parsed = await readBody(response, config.strictJson === true);
       if (!response.ok) {
         if (response.status === 401) {
           config.onUnauthorized?.();

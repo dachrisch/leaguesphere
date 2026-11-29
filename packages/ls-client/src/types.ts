@@ -25,6 +25,11 @@ export interface ClientConfig {
   /** Called on a 401 before the LsApiError is thrown; app-specific policy. */
   onUnauthorized?: () => void;
   errorMessage?: (response: Response, body: unknown) => string;
+  /**
+   * Legacy fetch clients called response.json() directly: a non-JSON body
+   * rejected. Apps that relied on that set this to preserve the error contract.
+   */
+  strictJson?: boolean;
 }
 
 export interface RequestOptions {

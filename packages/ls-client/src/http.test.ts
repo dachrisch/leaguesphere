@@ -210,6 +210,13 @@ describe('responses and errors', () => {
     expect(await client.request('GET', '/text')).toBe('plain text');
   });
 
+  it('rethrows a JSON parse failure verbatim when strictJson is set', async () => {
+    const fetcher: Fetcher = async () => new Response('not-json', { status: 200 });
+    await expect(
+      createClient({ fetcher, strictJson: true }).request('GET', '/x')
+    ).rejects.toBeInstanceOf(SyntaxError);
+  });
+
   it('handles a minimal fetch stub with no clone() on a non-JSON body', async () => {
     const stub = {
       ok: true,
