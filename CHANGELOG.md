@@ -1,5 +1,51 @@
 # Changelog
 
+## [6.3.0](https://github.com/dachrisch/leaguesphere/compare/v6.2.2...v6.3.0) (2026-11-29)
+
+
+### Features
+
+* add packages/ls-client and wire the file: dependency (green) ([27142c1](https://github.com/dachrisch/leaguesphere/commit/27142c1eb435b0fb471c783a52d873f458244a0f))
+* **client:** add typed fetch core, error and token contract (green) ([a7a9f1d](https://github.com/dachrisch/leaguesphere/commit/a7a9f1d6ed9bf633298db458041d5266b886b807))
+* **designer:** migrate axios clients to ls-client with one-line switch ([#2540](https://github.com/dachrisch/leaguesphere/issues/2540) L6) ([1fb54d5](https://github.com/dachrisch/leaguesphere/commit/1fb54d553ccef7b6ff3e787dfc0a1d377291c398))
+* **designer:** wire ls-client file: dependency ([#2540](https://github.com/dachrisch/leaguesphere/issues/2540) L6) ([f3f0844](https://github.com/dachrisch/leaguesphere/commit/f3f08441b817c7da2469c63deea4d35c307d2b79))
+* **journey:** migrate dashboard client to ls-client with canonical token reads ([c72797e](https://github.com/dachrisch/leaguesphere/commit/c72797e7515e1358edc28589d1024dce47105bfb))
+* **liveticker:** migrate anonymous polling client to ls-client ([bd9bc9c](https://github.com/dachrisch/leaguesphere/commit/bd9bc9cf5937277e722facfcb1f8c275a863f96a))
+* **passcheck:** migrate permissioned client to ls-client with one-line switch ([11161c2](https://github.com/dachrisch/leaguesphere/commit/11161c253c9ffd0b560f72b1658621c0b06e28d6))
+* **scorecard-v1:** migrate Redux write client to ls-client with token lifecycle ([ded8dd6](https://github.com/dachrisch/leaguesphere/commit/ded8dd60a6f7fdbda9736f24bd9dbcf9cf169d88))
+* **scorecard-v2:** migrate PWA client to ls-client with one-line switch ([15efafe](https://github.com/dachrisch/leaguesphere/commit/15efafe6909de924a93f000780b982d02172d9a7))
+* **share:** migrate public widget client onto ls-client (one-line switch) ([8dba040](https://github.com/dachrisch/leaguesphere/commit/8dba04087dd641fa76b3c24b9566e7bc86f682f8))
+
+
+### Bug Fixes
+
+* **ci:** attribute gate branches to whole function bodies ([03f09bd](https://github.com/dachrisch/leaguesphere/commit/03f09bd5dad07334244e85d3dbfb602eff2525ce))
+* **ci:** cover every gate branch and format Python with black ([f7109d3](https://github.com/dachrisch/leaguesphere/commit/f7109d3a1cba086e2d8dc6e916f5f9a90ba3448c))
+* **ci:** exclude frozen legacy backs from the frontend gate ([b76dec3](https://github.com/dachrisch/leaguesphere/commit/b76dec3d483ebdf0c8eb3a65a76e075132fb62f3))
+* **client:** add strictJson so legacy json() rejection is preserved ([0a4724d](https://github.com/dachrisch/leaguesphere/commit/0a4724dec275e7947171fbafa36f81b37c61eb4f))
+* **client:** fall back to text-phase parsing and swallow unreadable error bodies ([d442cec](https://github.com/dachrisch/leaguesphere/commit/d442cecb2aa730a099ca94ab086ae9f64052f133))
+* **client:** json-first body reading for minimal fetch stubs ([58f4aad](https://github.com/dachrisch/leaguesphere/commit/58f4aad7269332785cb313cf88eab19dff2d076e))
+* **client:** omit implicit GET method to preserve fetch wire signatures ([dbc72d2](https://github.com/dachrisch/leaguesphere/commit/dbc72d294b32a4a27771bb358f73fd9ad3857a07))
+* **client:** resolve token storage lazily so stubbed localStorage is seen ([d50536a](https://github.com/dachrisch/leaguesphere/commit/d50536a0f196430ef3f3eccfb00608fff4c55f3e))
+* **client:** run 401 policy before parsing strict error bodies ([3716e6d](https://github.com/dachrisch/leaguesphere/commit/3716e6db430d681efde113c6dba16b1660d12357))
+* **client:** tolerate error-only fetch stubs without body/headers ([cc537d5](https://github.com/dachrisch/leaguesphere/commit/cc537d589f60cd5c97d4f6f47cfe500c400cd05c))
+* **deps:** update dependency @reduxjs/toolkit to v2.16.0 ([#2652](https://github.com/dachrisch/leaguesphere/issues/2652)) ([b832790](https://github.com/dachrisch/leaguesphere/commit/b832790e2dcf1042eb059a745f862809d492deea))
+* **journey:** keep legacy plain-Error shape on non-OK responses ([08c7b30](https://github.com/dachrisch/leaguesphere/commit/08c7b302c82fcf632ceaa252e2d49c05461b3b5d))
+* **liveticker:** pin Accept header and add dual-back characterization ([e6305e8](https://github.com/dachrisch/leaguesphere/commit/e6305e8dfd130746ffc0ea1dba93c7dbae1f0f9f))
+* **packaging:** address Layer 1 review findings ([94cc3ed](https://github.com/dachrisch/leaguesphere/commit/94cc3ed105a74b6511530e55ad6e052f8cbd16a2))
+* **passcheck:** restore CSRF, error message and production 401 parity ([4d6cea4](https://github.com/dachrisch/leaguesphere/commit/4d6cea4e1fec7554f2d4ec2608b5331b40a59494))
+* **scorecard-v1:** restore CSRF and cover all changed branches ([df7a7e0](https://github.com/dachrisch/leaguesphere/commit/df7a7e0c64649e3cb4749bb904723ec361db5fff))
+* **scorecard-v2:** omit empty CSRF cookie and pin the contract ([a2cd1c3](https://github.com/dachrisch/leaguesphere/commit/a2cd1c3ca2e842a51a2b9260d9d566562ec5c365))
+* **scorecard-v2:** put branch pragma on the branch line ([a6f5383](https://github.com/dachrisch/leaguesphere/commit/a6f5383127c66b100858fc3964c98163cdf819e6))
+* **share:** convert wrapped fetch rejection to a plain Error ([ef1bf38](https://github.com/dachrisch/leaguesphere/commit/ef1bf38b4f5503ebd34f6b460ee1185ee1db64b5))
+* **share:** preserve legacy error contract through the shared client ([05f7ce8](https://github.com/dachrisch/leaguesphere/commit/05f7ce8f8fc9781183b8b28c97da18e5b9152be4))
+* **share:** rethrow non-HTTP errors unchanged (TS2554 fix) ([2615221](https://github.com/dachrisch/leaguesphere/commit/26152210b0ce8c1f69e920071c6208725116eeb1))
+
+
+### Documentation
+
+* **packaging:** correct Layer 1 rollback wording (no runtime switch) ([2da3eeb](https://github.com/dachrisch/leaguesphere/commit/2da3eeb5c2bc254a7a31b9bcc72e8ee7d0f2cb4f))
+
 ## [6.2.2](https://github.com/dachrisch/leaguesphere/compare/v6.2.1...v6.2.2) (2026-11-29)
 
 
