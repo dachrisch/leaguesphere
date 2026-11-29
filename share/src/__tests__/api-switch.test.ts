@@ -42,15 +42,30 @@ describe('Layer 3 one-line switch equivalence', () => {
     expect(active.retryDelayMs(new Error('nope'))).toBeNull();
   });
 
-  it('propagates a rejected fetch with the same message on both backs', async () => {
+  it('propagates a rejected fetch with identical class, name, message and status', async () => {
     const sharedFetcher = vi.fn(async () => {
       throw new Error('network down');
     });
     const legacyFetcher = vi.fn(async () => {
       throw new Error('network down');
     });
-    await expect(active.fetchSeasons(sharedFetcher)).rejects.toThrow('network down');
-    await expect(legacy.fetchSeasons(legacyFetcher)).rejects.toThrow('network down');
+    const caught = async (run: () => Promise<unknown>): Promise<Error> => {
+      try {
+        await run();
+      } catch (error) {
+        return error as Error;
+      }
+      throw new Error('expected a rejection');
+    };
+    const a = await caught(() => active.fetchSeasons(sharedFetcher));
+    const b = await caught(() => legacy.fetchSeasons(legacyFetcher));
+    expect(a).toBeInstanceOf(Error);
+    expect(b).toBeInstanceOf(Error);
+    expect(a.name).toBe('Error');
+    expect(b.name).toBe('Error');
+    expect(a.message).toBe(b.message);
+    expect((a as Error & { status?: number }).status).toBeUndefined();
+    expect((b as Error & { status?: number }).status).toBeUndefined();
   });
 
   it('rejects a malformed 200 body identically on both backs', async () => {
