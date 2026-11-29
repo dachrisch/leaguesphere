@@ -314,6 +314,15 @@ LIVETICKER_STREAM_EXIT_ON_FAILURE = (
     os.environ.get("LIVETICKER_STREAM_EXIT_ON_FAILURE", "true") == "true"
 )
 
+# --- in-app help chat agent -----------------------------------------------
+CHAT_AGENT_ENABLED = os.environ.get("CHAT_AGENT_ENABLED", "false") == "true"
+OPENCODE_BASE_URL = os.environ.get("OPENCODE_BASE_URL", "")
+OPENCODE_API_KEY = os.environ.get("OPENCODE_API_KEY", "")
+OPENCODE_ALLOW_INSECURE_TLS = (
+    os.environ.get("OPENCODE_ALLOW_INSECURE_TLS", "false") == "true"
+)
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+
 # --- temporary database access (dbaccess) ----------------------------------
 # Feature switch for the request/approval surface. Off unless the deployment
 # says otherwise, so a stack without a provisioner sidecar cannot accept

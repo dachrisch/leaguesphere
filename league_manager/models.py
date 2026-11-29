@@ -1,5 +1,7 @@
 from django.db import models
 
+from league_manager.chat_agent.models import ChatJob
+
 
 class SiteConfiguration(models.Model):
     maintenance_mode = models.BooleanField(default=False)
