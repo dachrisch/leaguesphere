@@ -1,10 +1,28 @@
 /**
- * Shared HTTP client for LeagueSphere frontends.
+ * Shared HTTP client for LeagueSphere frontends (Phase 4, #2540).
  *
- * Phase 4 Layer 1 ships the packaging spike: one real helper moved verbatim
- * from `share/src/lib/api.ts`. The typed request core, one error type and the
- * canonical token contract are added in Layer 2.
+ * Layer 1 shipped `snapshotUrl`; Layer 2 adds the typed request core, the one
+ * error type and the canonical-token auth contract. No app imports the core
+ * until its own migration layer, which keeps this layer merge-safe.
  */
+
+export { createClient, parseRetryAfter } from './http';
+export { LsApiError } from './error';
+export {
+  clearToken,
+  createAuth,
+  LEGACY_TOKEN_KEY,
+  readToken,
+  TOKEN_KEY,
+  writeToken,
+} from './auth';
+export type {
+  ClientConfig,
+  CsrfConfig,
+  Fetcher,
+  RequestOptions,
+  TokenStorage,
+} from './types';
 
 export type SnapshotInclude = 'games' | 'teams' | 'standings' | 'live';
 
