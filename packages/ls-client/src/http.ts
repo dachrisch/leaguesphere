@@ -5,7 +5,7 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** `Retry-After` in whole seconds, or null when absent/invalid/negative. */
 export function parseRetryAfter(response: Response): number | null {
-  const header = response.headers.get('Retry-After');
+  const header = response.headers?.get('Retry-After') ?? null;
   if (header === null) {
     return null;
   }
@@ -22,6 +22,10 @@ async function readBody(
   response: Response,
   strictJson: boolean
 ): Promise<unknown> {
+  // Minimal fetch stubs on error paths often expose only ok/statusText.
+  if (typeof response.json !== 'function') {
+    return undefined;
+  }
   // Keep an unread copy: a failed json() consumes the body on a real Response.
   const fallback =
     typeof response.clone === 'function' ? response.clone() : response;
