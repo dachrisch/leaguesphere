@@ -1,9 +1,9 @@
 """Per-step capture and normalisation for frontend equivalence (Phase 3, #2539).
 
 The frontend harness reuses the Phase 0c normalisers and diff records rather
-than copying them: a step is a normalised, ordered list of API requests
-(method, path, body *shape* only) plus normalised visible text and an ARIA
-snapshot. Nothing in a captured step carries a value that could be a name,
+than copying them: a step is a normalised API request *multiset* (method,
+path, body *shape* only; issue order is noise) plus normalised visible text and
+an ARIA snapshot. Nothing in a captured step carries a value that could be a name,
 email, token or id from the shared stage database.
 
 Stdlib + Playwright (the browser objects are passed in by the runner), so the
@@ -24,6 +24,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import normalise  # noqa: E402
 from diff import Diff, diff_json, diff_text  # noqa: E402
+
+# The two long-lived ref/cand agent-stage tunnels used by scripts/equivalence
+# (their hostnames are public in Certificate Transparency logs). A failed CSRF
+# check quotes the side's own origin in the DOM, so normalise any hex-named
+# host under this shared tunnel zone in place. Deliberately narrower than
+# "*.opentunnel.xyz": an unrelated tunnel origin would be a real difference.
+STAGE_TUNNEL_ORIGIN = (
+    r"(?:https?://)?[0-9a-f]{16}\.tqmkqsd5pajm\.opentunnel\.xyz(?::\d+)?"
+)
 
 # Volatile tokens in ARIA/DOM text, replaced in place (never used to drop a
 # whole line — that could hide a real element disappearing). This allowlist is
@@ -47,7 +56,19 @@ VOLATILE_NODES = (
         r"\1<time>",
         "live ARIA countdown",
     ),
+    (
+        STAGE_TUNNEL_ORIGIN,
+        "<stage-tunnel>",
+        "side-specific agent-stage tunnel origin",
+    ),
 )
+
+# Exact toast texts emitted by the designer's debounced autosave. Its PUT
+# cascade is nondeterministic (3 vs 8 PUTs even ref-vs-ref), so the number of
+# these toasts is noise. Unlike VOLATILE_NODES this drops whole lines, but only
+# when the *entire* line is one of these exact strings: a button labelled
+# "Auto-save" or an error sentence mentioning it is behaviour and must diff.
+TRANSIENT_TOAST_LINES = ("Auto-save", "Failed to auto-save changes")
 
 
 def body_shape(value):
@@ -100,18 +121,43 @@ def normalise_request(request, tokens=None):
     }
 
 
+def sorted_requests(requests):
+    """Order captured requests by method, path and canonical body shape.
+
+    The Phase 4 axios→fetch swap preserves the request multiset but not the
+    order in which independent fetches are issued. Sorting makes order noise
+    disappear while diff_json still compares every request exactly: duplicates,
+    methods, paths and every body-shape field remain real diffs. body_shape
+    holds keys/types only, so neither the sort key nor the report carries a
+    request value.
+    """
+    return sorted(
+        requests,
+        key=lambda request: (
+            request.get("method", ""),
+            request.get("path", ""),
+            json.dumps(
+                request.get("body_shape"), sort_keys=True, separators=(",", ":")
+            ),
+        ),
+    )
+
+
 def normalise_dom(text, tokens=None, volatile=None):
     """Normalise visible text / an ARIA snapshot and scrub volatile tokens.
 
     ``volatile`` defaults to the documented allowlist; pass ``()`` to disable
-    it (used by the tests that prove the allowlist itself is the only filter).
-    Only the volatile token is replaced — the surrounding line stays so a
-    removed control or renamed button is still a real diff.
+    the in-place token rules (used by the tests that prove the allowlist itself
+    is the only in-place filter). Exact transient toast lines are dropped by a
+    separate narrow rule; every other line stays so a removed control or
+    renamed button is still a real diff.
     """
     patterns = VOLATILE_NODES if volatile is None else volatile
     cleaned = normalise.normalise_html(text, tokens or {})
     kept = []
     for line in cleaned.splitlines():
+        if line.strip() in TRANSIENT_TOAST_LINES:
+            continue
         for pattern, replacement, _ in patterns:
             line = re.sub(pattern, replacement, line)
         kept.append(line)
@@ -159,7 +205,9 @@ def compare_steps(left, right, journey):
         else:
             before, after = left[step], right[step]
             found = diff_json(
-                before.get("requests", []), after.get("requests", []), "$.requests"
+                sorted_requests(before.get("requests", [])),
+                sorted_requests(after.get("requests", [])),
+                "$.requests",
             )
             # Plan §3.3: DOM/ARIA text is compared line by line so the report
             # carries line numbers, not an opaque "$.dom (value)".
