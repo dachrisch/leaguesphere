@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.2.2](https://github.com/dachrisch/leaguesphere/compare/v6.2.1...v6.2.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **equivalence:** ignore frontend harness order and toast noise ([f5ba232](https://github.com/dachrisch/leaguesphere/commit/f5ba232e797f01fddda91f8c5b0d7a87c5d94e61))
+* **stage:** trust agent-stage tunnel origins for CSRF ([c11503f](https://github.com/dachrisch/leaguesphere/commit/c11503f4da6c574d0af764a96c1c1754d2d57912))
+* **stage:** trust agent-stage tunnels and silence frontend equivalence noise ([5302d8c](https://github.com/dachrisch/leaguesphere/commit/5302d8c506f495a8f041e5b27ed7e8140378046b))
+
 ## [6.2.1](https://github.com/dachrisch/leaguesphere/compare/v6.2.0...v6.2.1) (2026-11-29)
 
 
