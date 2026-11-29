@@ -5,8 +5,12 @@ Every returned value is validated against an app-owned allowlist before it is
 stored, so a model cannot invent a topic, a page or a permission.
 """
 
+import logging
+
 import requests
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -92,7 +96,7 @@ def process_job(job):
     job.model_used = "active-cost-0"
     try:
         classification = prompt(
-            CLASSIFY_INSTRUCTION + job.message, poll_interval=0, timeout=30
+            CLASSIFY_INSTRUCTION + job.message, poll_interval=0, timeout=120
         )
         intent = extract_first_json_object(classification).get("intent")
         if intent not in ALLOWED_INTENTS:
@@ -112,7 +116,7 @@ def process_job(job):
                 + "\nQuestion: "
                 + job.message,
                 poll_interval=0,
-                timeout=30,
+                timeout=120,
             )
             answer = extract_first_json_object(wording)
             slug = answer.get("topic_slug")
@@ -136,6 +140,7 @@ def process_job(job):
         ModelUnavailable,
         PromptTimeout,
     ) as error:
+        logger.exception("chat agent job %s failed", job.pk)
         invalid_output = isinstance(error, ValueError)
         job.stage = ChatJob.Stage.FAILED
         job.response = _suggestion_result(
@@ -147,9 +152,9 @@ def process_job(job):
 
 
 @transaction.atomic
-def process_chat_jobs(limit=5):
-    """Claim a bounded batch with SKIP LOCKED so two workers cannot double-run."""
-    jobs = list(
+def claim_chat_jobs(limit=5):
+    """Claim a bounded batch with SKIP LOCKED, then release the transaction."""
+    pks = list(
         ChatJob.objects.select_for_update(skip_locked=True)
         .filter(
             stage__in=[
@@ -159,8 +164,15 @@ def process_chat_jobs(limit=5):
             ],
             expires_at__gt=timezone.now(),
         )
-        .order_by("created_at")[:limit]
+        .order_by("created_at")
+        .values_list("pk", flat=True)[:limit]
     )
+    return list(ChatJob.objects.filter(pk__in=pks))
+
+
+def process_chat_jobs(limit=5):
+    """Never hold the claim transaction across a 20–90s model call."""
+    jobs = claim_chat_jobs(limit)
     for job in jobs:
         process_job(job)
     return len(jobs)

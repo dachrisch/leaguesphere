@@ -1,29 +1,33 @@
-"""Thin, lazy client for the shared opencode server.
+"""Client for the shared opencode V2 server at code.lehel.xyz.
 
-The app owns all facts and permissions. This module only sends plain text,
-selects an active cost-0 model from the server's catalogue, and reads one JSON
-object back. It never gives the model tools, credentials or database access.
+Verified contract (servyy-container adding-opencode-bot skill, reference/api-contract.md):
+X-Api-Key auth through the Traefik authgate; POST /api/session with an explicit
+model object; POST /api/session/:id/prompt with {"text": ...}; poll
+GET /api/session/:id/message?limit=50&order=desc and read the newest assistant
+entry's content[].type == "text"; interrupt + DELETE on failed attempts.
+
+The app owns all facts and permissions. The model receives plain text only and
+never gets tools, credentials, database access or search.
 """
 
 import json
 import time
+from contextlib import suppress
 
 import requests
 from django.conf import settings
 
 MODELS_PATH = "/api/model"
-PROMPT_PATH = "/prompt"
-JOB_PATH = "/jobs/{job_id}"
-INTERRUPT_PATH = "/interrupt"
-MAX_REPLY_LENGTH = 2000
+SESSION_PATH = "/api/session"
+MESSAGE_LIMIT = 50
 
 
 class ModelUnavailable(RuntimeError):
-    """No active cost-0 model could be selected."""
+    """No active, enabled, cost-0 model could be selected."""
 
 
 class PromptTimeout(RuntimeError):
-    """The prompt did not produce a reply in time."""
+    """The session did not produce a reply in time."""
 
 
 def configured():
@@ -55,25 +59,58 @@ def _as_list(payload):
 
 
 def pick_free_model(payload):
-    """Choose an active, cost-0 model; never return a configured model name."""
+    """Choose an active, enabled, cost-0 model, preferring the opencode provider."""
+    free = []
     for model in _as_list(payload):
         if not isinstance(model, dict):
             continue
-        if model.get("active") is False or model.get("deprecated"):
+        if model.get("status") not in (None, "active"):
             continue
-        cost = model.get("cost", model.get("theosPerRequest", model.get("price", 0)))
-        if str(cost) not in ("0", "0.0", "0.00"):
+        if model.get("enabled") is False:
             continue
-        model_id = model.get("id") or model.get("model") or model.get("slug")
-        if model_id:
-            return str(model_id)
+        cost = model.get("cost")
+        if not isinstance(cost, list) or not cost:
+            continue
+        expensive = any(
+            isinstance(entry, dict)
+            and (entry.get("input", 0) != 0 or entry.get("output", 0) != 0)
+            for entry in cost
+        )
+        if expensive:
+            continue
+        model_id = model.get("id")
+        provider = model.get("providerID")
+        if not model_id or not provider:
+            continue
+        free.append({"id": model_id, "providerID": provider})
+    for model in free:
+        if model["providerID"] == "opencode":
+            return model
+    if free:
+        return free[0]
     raise ModelUnavailable("no active cost-0 model available")
 
 
-def fetch_free_model():
+def fetch_models():
     response = requests.get(_base() + MODELS_PATH, headers=_headers(), timeout=10)
     response.raise_for_status()
-    return pick_free_model(response.json())
+    return response.json()
+
+
+def create_session(model):
+    response = requests.post(
+        _base() + SESSION_PATH,
+        json={
+            "model": {
+                "id": model["id"],
+                "providerID": model["providerID"],
+            }
+        },
+        headers=_headers(),
+        timeout=30,
+    )
+    response.raise_for_status()
+    return response.json()["data"]["id"]
 
 
 def extract_first_json_object(text):
@@ -104,59 +141,67 @@ def extract_first_json_object(text):
     raise ValueError("no JSON object in model reply")
 
 
-def _cleanup(job_id):
+def _cleanup(session_id):
     """Abandoned sessions keep running and consume quota: always clean up."""
-    try:
+    with suppress(requests.RequestException):
         requests.post(
-            _base() + INTERRUPT_PATH,
-            json={"jobId": job_id},
+            "{}/{}/interrupt".format(_base(), SESSION_PATH.strip("/"), session_id),
             headers=_headers(),
-            timeout=10,
+            timeout=30,
         )
-    except requests.RequestException:
-        pass
-    try:
+    with suppress(requests.RequestException):
         requests.delete(
-            _base() + JOB_PATH.format(job_id=job_id),
+            "{}/{}/{}".format(_base(), SESSION_PATH.strip("/"), session_id),
             headers=_headers(),
-            timeout=10,
+            timeout=30,
         )
-    except requests.RequestException:
-        pass
 
 
-def prompt(text, model=None, poll_interval=2, timeout=120):
-    """Send one prompt and return the newest assistant text, never an idle entry."""
-    model = model or fetch_free_model()
-    response = requests.post(
-        _base() + PROMPT_PATH,
-        json={"text": text, "model": model},
-        headers=_headers(),
-        timeout=10,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    job_id = payload.get("jobId") or payload.get("id") or payload.get("job_id")
-    if not job_id:
-        raise ValueError("opencode did not return a job id")
+def _entry_text(entry):
+    return " ".join(
+        part.get("text", "")
+        for part in entry.get("content", [])
+        if part.get("type") == "text"
+    ).strip()
 
-    deadline = time.monotonic() + timeout
-    while True:
-        poll = requests.get(
-            _base() + JOB_PATH.format(job_id=job_id),
+
+def prompt(text, model=None, poll_interval=1, timeout=120):
+    """Send one prompt and return the newest finished assistant text."""
+    model = model or pick_free_model(fetch_models())
+    session_id = create_session(model)
+    session_url = "{}/{}".format(_base(), SESSION_PATH.strip("/"))
+    try:
+        response = requests.post(
+            "{}/{}/prompt".format(session_url, session_id),
+            json={"text": text},
             headers=_headers(),
-            timeout=10,
+            timeout=30,
         )
-        poll.raise_for_status()
-        for entry in _as_list(poll.json()):
-            if (entry.get("role") or entry.get("type")) != "assistant":
-                continue
-            if entry.get("finish") == "tool-calls":
-                continue
-            reply = entry.get("text") or entry.get("content")
-            if reply:
-                return reply
-        if time.monotonic() >= deadline:
-            _cleanup(job_id)
-            raise PromptTimeout("reply timed out")
-        time.sleep(poll_interval)
+        response.raise_for_status()
+
+        deadline = time.monotonic() + timeout
+        while True:
+            poll = requests.get(
+                "{}/{}/message".format(session_url, session_id),
+                params={"limit": MESSAGE_LIMIT, "order": "desc"},
+                headers=_headers(),
+                timeout=30,
+            )
+            poll.raise_for_status()
+            for entry in _as_list(poll.json()):
+                if entry.get("type") != "assistant":
+                    continue
+                finish = entry.get("finish")
+                if not finish or finish == "tool-calls":
+                    continue
+                reply = _entry_text(entry)
+                if finish == "error":
+                    raise RuntimeError(reply or "model error")
+                if reply:
+                    return reply
+            if time.monotonic() >= deadline:
+                raise PromptTimeout("reply timed out")
+            time.sleep(poll_interval)
+    except (PromptTimeout, RuntimeError, requests.RequestException):
+        _cleanup(session_id)
+        raise

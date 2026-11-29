@@ -23,93 +23,136 @@ class JsonExtractionTests(SimpleTestCase):
         }
 
 
+MODEL = {"id": "free-opencode", "providerID": "opencode"}
+
+
+def _entry(entry_type, finish, text=None):
+    content = [] if text is None else [{"type": "text", "text": text}]
+    return {"type": entry_type, "finish": finish, "content": content}
+
+
 class FreeModelSelectionTests(SimpleTestCase):
-    def test_picks_active_cost_zero_model_instead_of_a_pinned_name(self):
+    def test_picks_active_enabled_cost_zero_model_in_preference_order(self):
         from league_manager.chat_agent.opencode_client import pick_free_model
 
         payload = {
             "data": [
-                {"id": "paid", "active": True, "cost": 1},
-                {"id": "free", "active": True, "cost": 0},
-                {"id": "retired", "active": False, "cost": 0},
+                {
+                    "id": "paid",
+                    "providerID": "opencode",
+                    "status": "active",
+                    "enabled": True,
+                    "cost": [{"input": 1, "output": 1}],
+                },
+                {
+                    "id": "free-other",
+                    "providerID": "openrouter",
+                    "status": "active",
+                    "enabled": True,
+                    "cost": [{"input": 0, "output": 0}],
+                },
+                {
+                    "id": "free-opencode",
+                    "providerID": "opencode",
+                    "status": "active",
+                    "enabled": True,
+                    "cost": [{"input": 0, "output": 0}],
+                },
+                {
+                    "id": "retired",
+                    "providerID": "opencode",
+                    "status": "deprecated",
+                    "enabled": True,
+                    "cost": [{"input": 0, "output": 0}],
+                },
+                {
+                    "id": "disabled",
+                    "providerID": "opencode",
+                    "status": "active",
+                    "enabled": False,
+                    "cost": [{"input": 0, "output": 0}],
+                },
             ]
         }
 
-        assert pick_free_model(payload) == "free"
+        assert pick_free_model(payload) == MODEL
+
+    def test_falls_back_to_any_provider_free_model(self):
+        from league_manager.chat_agent.opencode_client import pick_free_model
+
+        payload = {
+            "data": [
+                {
+                    "id": "free-other",
+                    "providerID": "openrouter",
+                    "cost": [{"input": 0, "output": 0}],
+                }
+            ]
+        }
+
+        assert pick_free_model(payload) == {
+            "id": "free-other",
+            "providerID": "openrouter",
+        }
 
 
 class PromptContractTests(SimpleTestCase):
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
-    def test_prompt_uses_v2_body_and_newest_assistant_entry(self):
+    def test_prompt_uses_session_api_and_newest_assistant_text(self):
         from league_manager.chat_agent.opencode_client import prompt
-
-        post_response = Mock()
-        post_response.json.return_value = {"jobId": "j1"}
-        poll_response = Mock()
-        poll_response.json.return_value = {
-            "entries": [
-                {"role": "system", "text": "ignore me", "finish": "stop"},
-                {"role": "assistant", "text": "newest", "finish": "stop"},
-                {"role": "assistant", "text": "older", "finish": "stop"},
-            ]
-        }
 
         with (
             patch(
-                "league_manager.chat_agent.opencode_client.requests.post",
-                return_value=post_response,
-            ) as post_call,
-            patch(
-                "league_manager.chat_agent.opencode_client.requests.get",
-                return_value=poll_response,
-            ),
+                "league_manager.chat_agent.opencode_client.create_session",
+                return_value="ses_1",
+            ) as create,
+            patch("league_manager.chat_agent.opencode_client.requests.post") as post,
+            patch("league_manager.chat_agent.opencode_client.requests.get") as get,
         ):
-            result = prompt("question", model="free", poll_interval=0)
+            post.return_value.json.return_value = {}
+            get.return_value.json.return_value = {
+                "data": [
+                    _entry("system", "stop"),
+                    _entry("assistant", "stop", "newest"),
+                    _entry("assistant", "stop", "older"),
+                ]
+            }
+            result = prompt("question", model=MODEL, poll_interval=0)
 
         assert result == "newest"
-        assert post_call.call_args.kwargs["json"]["text"] == "question"
-        assert post_call.call_args.kwargs["json"]["model"] == "free"
+        assert create.call_args.args[0] == MODEL
+        assert post.call_args.args[0] == BASE + "/api/session/ses_1/prompt"
+        assert post.call_args.kwargs["json"] == {"text": "question"}
+        assert get.call_args.args[0] == BASE + "/api/session/ses_1/message"
 
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
     def test_tool_calls_result_is_not_done_and_cleans_up_on_timeout(self):
-        from league_manager.chat_agent.opencode_client import prompt
-
-        post_response = Mock()
-        post_response.json.return_value = {"jobId": "j1"}
-        poll_response = Mock()
-        poll_response.json.return_value = {
-            "entries": [
-                {"role": "assistant", "text": "partial", "finish": "tool-calls"}
-            ]
-        }
+        from league_manager.chat_agent.opencode_client import PromptTimeout, prompt
 
         with (
             patch(
-                "league_manager.chat_agent.opencode_client.requests.post",
-                return_value=post_response,
+                "league_manager.chat_agent.opencode_client.create_session",
+                return_value="ses_1",
             ),
-            patch(
-                "league_manager.chat_agent.opencode_client.requests.get",
-                return_value=poll_response,
-            ),
+            patch("league_manager.chat_agent.opencode_client.requests.post") as post,
+            patch("league_manager.chat_agent.opencode_client.requests.get") as get,
             patch(
                 "league_manager.chat_agent.opencode_client.requests.delete"
-            ) as delete_call,
-            patch(
-                "league_manager.chat_agent.opencode_client.requests.post",
-                return_value=post_response,
-            ),
+            ) as delete,
         ):
-            from league_manager.chat_agent.opencode_client import PromptTimeout
-
+            post.return_value.json.return_value = {}
+            get.return_value.json.return_value = {
+                "data": [_entry("assistant", "tool-calls", "partial")]
+            }
             try:
-                prompt("question", model="free", poll_interval=0, timeout=0)
+                prompt("question", model=MODEL, poll_interval=0, timeout=0)
             except PromptTimeout:
                 pass
             else:
                 raise AssertionError("expected PromptTimeout")
 
-        assert delete_call.called
+        assert post.call_count == 2
+        assert delete.call_args.args[0] == BASE + "/api/session/ses_1"
 
 
 class WorkerTests(TestCase):
@@ -242,54 +285,86 @@ class JsonExtractionEdgeTests(SimpleTestCase):
 
 class PromptEdgeTests(SimpleTestCase):
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
-    def test_missing_job_id_raises(self):
+    def test_create_session_sends_explicit_model_object(self):
+        from league_manager.chat_agent.opencode_client import create_session
+
+        with patch("league_manager.chat_agent.opencode_client.requests.post") as post:
+            post.return_value.json.return_value = {"data": {"id": "ses_9"}}
+            assert create_session(MODEL) == "ses_9"
+
+        assert post.call_args.args[0] == BASE + "/api/session"
+        assert post.call_args.kwargs["json"] == {"model": MODEL}
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_error_finish_raises_and_cleans_up(self):
         from league_manager.chat_agent.opencode_client import prompt
 
-        post_response = Mock()
-        post_response.json.return_value = {}
-
-        with patch(
-            "league_manager.chat_agent.opencode_client.requests.post",
-            return_value=post_response,
+        with (
+            patch(
+                "league_manager.chat_agent.opencode_client.create_session",
+                return_value="ses_1",
+            ),
+            patch("league_manager.chat_agent.opencode_client.requests.post"),
+            patch("league_manager.chat_agent.opencode_client.requests.get") as get,
+            patch(
+                "league_manager.chat_agent.opencode_client.requests.delete"
+            ) as delete,
         ):
+            get.return_value.json.return_value = {
+                "data": [_entry("assistant", "error", "Model unavailable")]
+            }
             try:
-                prompt("question", model="free")
-            except ValueError:
-                pass
+                prompt("question", model=MODEL, poll_interval=0)
+            except RuntimeError as error:
+                assert "Model unavailable" in str(error)
             else:
-                raise AssertionError("expected ValueError")
+                raise AssertionError("expected RuntimeError")
+
+        assert delete.called
 
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
     def test_empty_assistant_text_continues_polling(self):
         from league_manager.chat_agent.opencode_client import prompt
 
-        post_response = Mock()
-        post_response.json.return_value = {"jobId": "j1"}
         empty = Mock()
-        empty.json.return_value = {
-            "entries": [{"role": "assistant", "text": "", "finish": "stop"}]
-        }
+        empty.json.return_value = {"data": [_entry("assistant", "stop", None)]}
         filled = Mock()
-        filled.json.return_value = {
-            "entries": [{"role": "assistant", "text": "done", "finish": "stop"}]
-        }
+        filled.json.return_value = {"data": [_entry("assistant", "stop", "done")]}
 
         with (
             patch(
-                "league_manager.chat_agent.opencode_client.requests.post",
-                return_value=post_response,
+                "league_manager.chat_agent.opencode_client.create_session",
+                return_value="ses_1",
             ),
+            patch("league_manager.chat_agent.opencode_client.requests.post"),
             patch(
                 "league_manager.chat_agent.opencode_client.requests.get",
                 side_effect=[empty, filled],
             ),
         ):
             assert (
-                prompt("question", model="free", poll_interval=0, timeout=10) == "done"
+                prompt("question", model=MODEL, poll_interval=0, timeout=10) == "done"
             )
 
 
 class WorkerEdgeTests(TestCase):
+    def test_worker_does_not_hold_a_transaction_while_calling_the_model(self):
+        from django.db import connection
+
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        self._job()
+        observed = []
+        before = len(connection.savepoint_ids)
+
+        def inspect(job):
+            observed.append(len(connection.savepoint_ids))
+
+        with patch("league_manager.chat_agent.worker.process_job", side_effect=inspect):
+            process_chat_jobs()
+
+        assert observed == [before]
+
     def _job(self):
         return ChatJob.objects.create(
             message="wie funktioniert der liveticker?",
@@ -402,15 +477,26 @@ class CatalogueShapeTests(SimpleTestCase):
 
         payload = [
             "not a model",
-            {"id": "retired", "active": False, "cost": 0},
-            {"id": "paid", "cost": 1},
-            {"cost": 0},
-            {"id": "free", "cost": 0},
+            {
+                "id": "retired",
+                "status": "deprecated",
+                "cost": [{"input": 0, "output": 0}],
+            },
+            {"id": "paid", "cost": [{"input": 1, "output": 1}]},
+            {"id": "no-cost", "providerID": "opencode"},
+            {"cost": [{"input": 0, "output": 0}]},
+            {
+                "id": "free",
+                "providerID": "opencode",
+                "cost": [{"input": 0, "output": 0}],
+            },
         ]
-        assert pick_free_model(payload) == "free"
+        assert pick_free_model(payload) == {"id": "free", "providerID": "opencode"}
 
         try:
-            pick_free_model(["not a model", {"id": "paid", "cost": 2}])
+            pick_free_model(
+                ["not a model", {"id": "paid", "cost": [{"input": 2, "output": 2}]}]
+            )
         except ModelUnavailable:
             pass
         else:

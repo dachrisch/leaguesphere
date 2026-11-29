@@ -43,6 +43,18 @@ describe('ChatWidget', () => {
     );
   });
 
+  it('hides ticket reporting from anonymous visitors', () => {
+    render(<ChatWidget config={config} />);
+
+    expect(screen.queryByText('Problem melden')).toBeNull();
+  });
+
+  it('offers ticket reporting to signed-in visitors', () => {
+    render(<ChatWidget config={{ ...config, authenticated: '1' }} />);
+
+    expect(screen.getByText('Problem melden')).toBeTruthy();
+  });
+
   it('shows a sign-in link when the bot needs an authenticated user', async () => {
     global.fetch.mockResolvedValue({
       ok: true,

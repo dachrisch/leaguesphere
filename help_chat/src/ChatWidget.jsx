@@ -20,6 +20,7 @@ export default function ChatWidget({ config }) {
   const [links, setLinks] = useState([]);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
+  const canReport = config.authenticated === '1' && Boolean(config.ticketDraftUrl);
 
   function renderResult(data) {
     setStatus(data.reply || '');
@@ -73,7 +74,7 @@ export default function ChatWidget({ config }) {
 
   async function reportProblem() {
     const message = question.trim();
-    if (!message) return;
+    if (!message || !config.ticketDraftUrl) return;
     try {
       const data = await postJson(config.ticketDraftUrl, {
         category: 'bug',
@@ -89,6 +90,7 @@ export default function ChatWidget({ config }) {
   }
 
   async function confirmTicket() {
+    if (!draft || !config.ticketConfirmTemplate) return;
     try {
       const data = await postJson(
         config.ticketConfirmTemplate.replace('0', String(draft.draft_id)),
@@ -102,6 +104,7 @@ export default function ChatWidget({ config }) {
   }
 
   async function undoTicket() {
+    if (!draft || !config.ticketUndoTemplate) return;
     try {
       const data = await postJson(
         config.ticketUndoTemplate.replace('0', String(draft.draft_id)),
@@ -137,7 +140,7 @@ export default function ChatWidget({ config }) {
             <li key={link.url}><a href={link.url}>{link.label}</a></li>
           ))}
         </ul>
-        {config.authenticated && !draft && (
+        {canReport && !draft && (
           <button className="btn btn-outline-secondary btn-sm mt-3" type="button" onClick={reportProblem}>
             Problem melden
           </button>
