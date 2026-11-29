@@ -43,12 +43,16 @@ stream can never pin a side's worker.
 
 ## What a step records
 
-- **Normalised API requests**: ordered `[{method, path, body_shape}]` for every
-  `/api/…` XHR/fetch. Query parameters are sorted, run-id ids become
-  `<entity-N>`, and `body_shape` is keys/types only, never values. CSRF,
-  timestamps, ETags, asset hashes and session noise are removed by importing
-  the backend `normalise.py`; the SSE stream (`/api/liveticker/stream/`) is
-  excluded exactly as in the backend harness.
+- **Normalised API requests**: a `[{method, path, body_shape}]` **multiset** for
+  every `/api/…` XHR/fetch. Requests are sorted by method + path + canonical
+  `body_shape` (JSON with sorted keys) before comparison, because the Phase 4
+  axios→fetch swap issues independent fetches in a different order. Only order
+  is ignored: duplicates, methods, paths and every body-shape field still diff.
+  Query parameters are sorted, run-id ids become `<entity-N>`, and `body_shape`
+  is keys/types only, never values. CSRF, timestamps, ETags, asset hashes and
+  session noise are removed by importing the backend `normalise.py`; the SSE
+  stream (`/api/liveticker/stream/`) is excluded exactly as in the backend
+  harness.
 - **Visible DOM/ARIA**: `document.body.innerText` plus Playwright's
   `locator("body").aria_snapshot()`, normalised with `normalise_dom()`. Diffs
   use the backend `diff.py`, so the report carries line numbers and paths only
@@ -62,8 +66,16 @@ stream can never pin a side's worker.
 | `\[(focused\|active)\]` → removed token | Focus state depends on the last clicked control; the rest of the line is kept. |
 | `\b(fade\|slide\|transition)-(in\|out)\b` → removed token | CSS transition state is timing-dependent; the rest of the line is kept. |
 | A whole line that is only `HH:MM` (optionally prefixed by an ARIA label such as `- time:`) → `<time>` | The scorecard event log renders wall clocks as bare `HH:MM` (`EventLog.tsx` `formatLogTime`); two runs a minute apart otherwise disagree on identical rows. In-place, line-preserving, and narrow: scores (`12:7`) and times inside prose (`Kickoff 10:00 Uhr`) keep their values, so a real kickoff/score change still diffs. Not tokenisable with `id_tokens`: the clock is created by the browser at capture time, not by the fixture. |
+| Hex-named `<hash>.tqmkqsd5pajm.opentunnel.xyz` origin (with optional scheme/port) → `<stage-tunnel>` | A CSRF error quotes the side's own agent-stage tunnel origin (the two long-lived ref/cand hostnames are public in Certificate Transparency logs). In-place and narrow to the shared tunnel zone; other origins and unrelated `opentunnel.xyz` hosts still diff. |
 
-Relative clock labels and event-log clocks become `<time>` rather than dropping the line.
+Relative clock labels, event-log clocks and stage tunnel origins become
+`<time>` / `<stage-tunnel>` rather than dropping the line.
+
+**Exact toast lines**: `Auto-save` and `Failed to auto-save changes` are dropped
+*only* when a whole DOM/ARIA line equals one of those strings. The designer's
+debounced autosave emits a nondeterministic number of PUTs (3 vs 8 even
+ref-vs-ref), so the toast count is noise. Any line that merely mentions those
+words (a button label, a longer error sentence) is kept and still diffs.
 
 ## Journeys
 

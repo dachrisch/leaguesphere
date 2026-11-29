@@ -2,8 +2,9 @@
 """Frontend journey equivalence runner (Phase 3 Layer 1, #2539).
 
 Runs the same six Playwright journeys against the two agent-stage sides and
-diffs a normalised record of every step: ordered API requests (path + body
-*shape*, never values) plus visible text and an ARIA snapshot. Reports are
+diffs a normalised record of every step: an API request multiset (method + path
++ body *shape*, never values; issue order is noise) plus visible text and an
+ARIA snapshot. Reports are
 redacted the same way as the backend HTML/API report and can be posted to the
 stack PRs with ``gh pr comment``.
 

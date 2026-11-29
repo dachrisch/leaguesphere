@@ -22,6 +22,11 @@ CSRF_TRUSTED_ORIGINS = [
     "http://leaguesphere-stage.lehel",
     "https://stage.leaguesphere.servyy-test.lxd",
     "https://leaguesphere.app",
+    # Long-lived ref/cand agent-stage opentunnel routes used by
+    # scripts/equivalence: the browser POSTs through them, so Django's Origin
+    # check needs them trusted (hostnames are public in CT logs).
+    "https://4c674588450f112f.tqmkqsd5pajm.opentunnel.xyz",
+    "https://12b40f208cf3024f.tqmkqsd5pajm.opentunnel.xyz",
 ]  # Workaround: Traefik rewrites Origin
 
 # Sitemap domain for staging

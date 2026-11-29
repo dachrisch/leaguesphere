@@ -221,3 +221,99 @@ def test_normalise_dom_redacts_live_timer_values_but_keeps_labels():
     assert "01:55" not in result and "12:03" not in result
     assert '- timer "Restliche Pause": <time>' in result
     assert '- timer "Spielzeit": <time>' in result
+
+
+def _steps(requests, dom="", aria=""):
+    """One-step left/right fixture builder for compare_steps noise-floor tests."""
+    return {"step": {"requests": requests, "dom": dom, "aria": aria}}
+
+
+def test_ref_vs_ref_reordered_requests_are_not_a_diff():
+    """The axios→fetch swap preserves requests but not their issue order.
+
+    Two runs of the *same* side emitted the same multiset in a different order;
+    position-by-position comparison reported phantom diffs. The multiset is
+    still exact: duplicates and every method/path/body-shape change must show.
+    """
+    first = [
+        {"method": "POST", "path": "/api/x", "body_shape": {"a": "number"}},
+        {"method": "GET", "path": "/api/y", "body_shape": "empty"},
+        {"method": "GET", "path": "/api/z", "body_shape": "empty"},
+    ]
+    reordered = [first[2], first[0], first[1]]
+    assert capture.compare_steps(_steps(first), _steps(reordered), "journey") == {}
+
+    changed_method = [first[2], dict(first[0], method="PUT"), first[1]]
+    diffs = capture.compare_steps(_steps(first), _steps(changed_method), "journey")
+    assert any(item.path.startswith("$.requests") for item in diffs["journey:step"])
+
+    changed_shape = [
+        first[2],
+        dict(first[0], body_shape={"a": "string"}),
+        first[1],
+    ]
+    diffs = capture.compare_steps(_steps(first), _steps(changed_shape), "journey")
+    assert any(item.path.startswith("$.requests") for item in diffs["journey:step"])
+
+    duplicate = first + [first[1]]
+    diffs = capture.compare_steps(_steps(first), _steps(duplicate), "journey")
+    assert Diff("$.requests[]", "length") in diffs["journey:step"]
+
+
+def test_compare_steps_canonicalises_body_shape_key_order():
+    """Key insertion order in a body shape is not behaviour."""
+    left = [
+        {
+            "method": "POST",
+            "path": "/api/x",
+            "body_shape": {"b": "number", "a": {"y": "string", "x": "bool"}},
+        },
+        {"method": "GET", "path": "/api/g", "body_shape": "empty"},
+    ]
+    right = [
+        {"method": "GET", "path": "/api/g", "body_shape": "empty"},
+        {
+            "method": "POST",
+            "path": "/api/x",
+            "body_shape": {"a": {"x": "bool", "y": "string"}, "b": "number"},
+        },
+    ]
+    assert capture.compare_steps(_steps(left), _steps(right), "journey") == {}
+    original = list(reversed(left))
+    capture.compare_steps(_steps(original), _steps(right), "journey")
+    assert original == list(reversed(left))  # sorting never mutates a capture
+
+
+def test_normalise_dom_scrubs_agent_tunnel_origin_in_error_text():
+    """A CSRF error quotes the side's tunnel origin; that is harness noise.
+
+    The rule is narrow: only the hex-named ref/cand tunnels under the shared
+    opentunnel zone are replaced. Other origins still diff.
+    """
+    ref = "Origin: https://4c674588450f112f.tqmkqsd5pajm.opentunnel.xyz is not allowed"
+    cand = "Origin: https://12b40f208cf3024f.tqmkqsd5pajm.opentunnel.xyz is not allowed"
+    assert capture.normalise_dom(ref) == capture.normalise_dom(cand)
+    assert "<stage-tunnel>" in capture.normalise_dom(ref)
+    assert "opentunnel.xyz" not in capture.normalise_dom(ref)
+    assert capture.normalise_dom("Origin: https://stage.leaguesphere.app denied") == (
+        "Origin: https://stage.leaguesphere.app denied"
+    )
+    unrelated = "https://deadbeefdeadbeef.other.opentunnel.xyz"
+    assert capture.normalise_dom(unrelated) == unrelated
+
+
+def test_normalise_dom_drops_only_exact_transient_toast_lines():
+    """Debounced designer autosave emits a varying number of toast lines.
+
+    Only a line whose whole text is a known toast is dropped. A control or
+    message that merely mentions "Auto-save" is behaviour and must stay.
+    """
+    assert capture.normalise_dom(
+        "Spiel\nAuto-save\nFailed to auto-save changes\nEnde"
+    ) == ("Spiel\nEnde")
+    assert capture.normalise_dom("  Auto-save  ") == ""
+    kept = "Auto-save läuft\n- button: Auto-save\nFailed to auto-save changes!"
+    assert capture.normalise_dom(kept) == kept
+    left = _steps([], capture.normalise_dom("Spiel\nAuto-save\nEnde"))
+    right = _steps([], capture.normalise_dom("Spiel\nEnde"))
+    assert capture.compare_steps(left, right, "journey") == {}
