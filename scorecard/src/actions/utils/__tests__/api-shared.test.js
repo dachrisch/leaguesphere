@@ -1,0 +1,117 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  apiDelete,
+  apiGet,
+  apiPost,
+  apiPut,
+} from '../api';
+import authReducer from '../../../reducers/authReducer';
+import { LOGIN_SUCCESS, LOGOUT_SUCCESS } from '../../../actions/types';
+
+let fetchMock;
+let store;
+
+function response(body, status = 200) {
+  return {
+    ok: status < 400,
+    status,
+    statusText: status < 400 ? 'OK' : 'Error',
+    headers: new Headers(),
+    json: async () => body,
+  };
+}
+
+beforeEach(() => {
+  store = {};
+  vi.stubGlobal('localStorage', {
+    getItem: (key) => store[key] ?? null,
+    setItem: (key, value) => {
+      store[key] = value;
+    },
+    removeItem: (key) => {
+      delete store[key];
+    },
+  });
+  fetchMock = vi.fn(async () => response({ ok: true }));
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const getState = () => ({ authReducer: { token: 'abc' } });
+
+describe('Layer 8 write client', () => {
+  it('POST/PUT/DELETE send Content-Type, token and the serialised body', async () => {
+    for (const [thunk, method] of [
+      [apiPost, 'POST'],
+      [apiPut, 'PUT'],
+      [apiDelete, 'DELETE'],
+    ]) {
+      fetchMock.mockClear();
+      const dispatch = vi.fn();
+      await thunk('/api/game/', { a: 1 }, 'OK', 'FAIL')(dispatch, getState);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('/api/game/');
+      expect(init.method).toBe(method);
+      expect(init.headers).toEqual({
+        'Content-Type': 'application/json',
+        Authorization: 'Token abc',
+      });
+      expect(init.body).toBe('{"a":1}');
+      expect(dispatch).toHaveBeenCalledWith({ type: 'OK', payload: { ok: true } });
+    }
+  });
+
+  it('GET dispatches only truthy data and omits Authorization without a token', async () => {
+    const dispatch = vi.fn();
+    await apiGet('/api/game/', 'OK')(dispatch, () => ({ authReducer: {} }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'OK', payload: { ok: true } });
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({
+      'Content-Type': 'application/json',
+    });
+    dispatch.mockClear();
+    fetchMock.mockResolvedValueOnce(response(null));
+    await apiGet('/api/game/', 'OK')(dispatch, getState);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('error path dispatches returnErrors plus the errorType payload', async () => {
+    fetchMock.mockResolvedValueOnce(response({ detail: 'no' }, 403));
+    const dispatch = vi.fn();
+    await apiPost('/api/game/', {}, 'OK', 'FAIL')(dispatch, getState);
+    expect(dispatch.mock.calls[0][0].type).toBe('GET_ERRORS');
+    expect(dispatch.mock.calls[1][0]).toEqual({
+      type: 'FAIL',
+      payload: { detail: 'no' },
+    });
+  });
+
+  it('GET without errorType dispatches only returnErrors', async () => {
+    fetchMock.mockResolvedValueOnce(response({}, 500));
+    const dispatch = vi.fn();
+    await apiGet('/api/game/', 'OK')(dispatch, getState);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Layer 8 token lifecycle', () => {
+  it('reads the canonical key on init, writes only token and clears both', () => {
+    store.token = 'existing';
+    store.authToken = 'legacy';
+    expect(authReducer(undefined, { type: '@@INIT' }).token).toBe('existing');
+
+    const loggedIn = authReducer(undefined, {
+      type: LOGIN_SUCCESS,
+      payload: { token: 'written' },
+    });
+    expect(loggedIn.token).toBe('written');
+    expect(store).toEqual({ token: 'written', authToken: 'legacy' });
+
+    authReducer(loggedIn, { type: LOGOUT_SUCCESS });
+    expect(store).toEqual({});
+  });
+});

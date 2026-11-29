@@ -9,17 +9,23 @@ vi.mock('axios');
 
 describe('#/select-game hash route', () => {
   beforeEach(() => {
-    axios.get.mockImplementation((url) => {
-      if (url === '/accounts/auth/user/') {
-        return Promise.resolve({data: {username: 'admin'}});
-      }
-      if (url === '/api/gameday/list') {
-        return Promise.resolve({
-          data: [{id: 1, name: 'Test Gameday', date: '2026-09-27'}],
-        });
-      }
-      return Promise.resolve({data: []});
-    });
+    // The auth-user call still uses axios; the gameday list now goes through
+    // the shared fetch client. Both stubs return the same observable data.
+    axios.get.mockImplementation((url) =>
+      Promise.resolve({
+        data: url === '/accounts/auth/user/' ? {username: 'admin'} : [],
+      })
+    );
+    vi.stubGlobal('fetch', vi.fn(async (url) => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: new Headers(),
+      json: async () =>
+        url === '/api/gameday/list'
+          ? [{id: 1, name: 'Test Gameday', date: '2026-09-27'}]
+          : [],
+    })));
     window.location.hash = '#/select-game';
   });
 
