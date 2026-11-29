@@ -76,9 +76,9 @@ def test_consumers_use_the_exact_file_dependency():
 
 def test_dockerfile_copies_the_package():
     dockerfile = _read(os.path.join("container", "nginx.Dockerfile"))
-    assert re.search(r"^COPY packages/ls-client /packages/ls-client\s*$", dockerfile, re.M), (
-        "node-builder stage does not copy packages/ls-client"
-    )
+    assert re.search(
+        r"^COPY packages/ls-client /packages/ls-client\s*$", dockerfile, re.M
+    ), "node-builder stage does not copy packages/ls-client"
 
 
 def test_gha_cache_keys_include_the_package_manifest():
@@ -91,9 +91,7 @@ def test_gha_cache_keys_include_the_package_manifest():
             "packages/ls-client/package.json",
             "packages/ls-client/package-lock.json",
         ):
-            assert manifest in text, (
-                f"{workflow} npm cache key ignores {manifest}"
-            )
+            assert manifest in text, f"{workflow} npm cache key ignores {manifest}"
 
 
 def test_scope_rules_cover_all_frontend_jobs():
