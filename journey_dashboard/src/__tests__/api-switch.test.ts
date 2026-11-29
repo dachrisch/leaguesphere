@@ -115,3 +115,104 @@ describe('Layer 4 dual-read matrix', () => {
     expect(a[1]).toEqual(b[1]);
   });
 });
+
+/**
+ * Full dual-back matrix. Every journey client function is exercised through
+ * both the shared back and the retained legacy back, with identical inputs,
+ * so the migration's patch coverage pins every branch of both implementations.
+ */
+type JourneyApi = Pick<
+  typeof active,
+  | 'fetchJourneys'
+  | 'fetchEvents'
+  | 'fetchJourneySessions'
+  | 'fetchGlobalAdoption'
+  | 'recordEvent'
+  | 'getGamedayEvents'
+  | 'fetchGameCreationStats'
+>;
+
+type Invocation = {
+  name: string;
+  run: (api: JourneyApi) => Promise<unknown>;
+};
+
+const invocations: Invocation[] = [
+  { name: 'fetchJourneys (filtered)', run: (api) => api.fetchJourneys(7) },
+  { name: 'fetchJourneys (all)', run: (api) => api.fetchJourneys() },
+  { name: 'fetchEvents (filtered)', run: (api) => api.fetchEvents(3) },
+  { name: 'fetchEvents (all)', run: (api) => api.fetchEvents() },
+  { name: 'fetchJourneySessions (default)', run: (api) => api.fetchJourneySessions() },
+  { name: 'fetchJourneySessions (days)', run: (api) => api.fetchJourneySessions(14) },
+  { name: 'fetchGlobalAdoption', run: (api) => api.fetchGlobalAdoption() },
+  {
+    name: 'recordEvent (with metadata)',
+    run: (api) => api.recordEvent('gameday_created', { gameday_id: 123 }),
+  },
+  { name: 'recordEvent (no metadata)', run: (api) => api.recordEvent('gameday_created') },
+  { name: 'getGamedayEvents (success + filter)', run: (api) => api.getGamedayEvents('u1') },
+  { name: 'fetchGameCreationStats (default)', run: (api) => api.fetchGameCreationStats() },
+  {
+    name: 'fetchGameCreationStats (days)',
+    run: (api) => api.fetchGameCreationStats('14'),
+  },
+];
+
+async function caughtError(run: () => Promise<unknown>): Promise<Error> {
+  try {
+    await run();
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error('expected a rejection');
+}
+
+describe('Layer 4 full dual-back matrix', () => {
+  beforeEach(() => {
+    // The legacy back reads only `authToken`; the active back prefers `token`.
+    // Setting both to the same value keeps the dual-back comparison exact.
+    store.token = 'canonical';
+    store.authToken = 'canonical';
+    // A gameday event plus a non-matching event pins the filter in
+    // getGamedayEvents on both backs.
+    fetchMock.mockImplementation(async () =>
+      response({
+        results: [
+          { id: 1, event_name: 'gameday_published' },
+          { id: 2, event_name: 'template_applied' },
+          { id: 3, event_name: 'unrelated' },
+        ],
+      })
+    );
+  });
+
+  it.each(invocations)('$name sends an identical request on both backs', async ({ run }) => {
+    await run(active);
+    const sharedCall = fetchMock.mock.calls[0];
+    fetchMock.mockClear();
+    await run(legacy);
+    const legacyCall = fetchMock.mock.calls[0];
+
+    expect(legacyCall[0]).toBe(sharedCall[0]);
+    expect(legacyCall[1]).toEqual(sharedCall[1]);
+    expect(sharedCall[1].headers.Authorization).toBe('Token canonical');
+    expect(sharedCall[1].credentials).toBe('include');
+  });
+
+  it.each(invocations)('$name rejects with the same plain Error on both backs', async ({ run }) => {
+    fetchMock.mockResolvedValueOnce(
+      response({ detail: 'server error' }, 500)
+    );
+    const sharedError = await caughtError(() => run(active));
+    fetchMock.mockResolvedValueOnce(
+      response({ detail: 'server error' }, 500)
+    );
+    const legacyError = await caughtError(() => run(legacy));
+
+    expect(sharedError.name).toBe('Error');
+    expect(legacyError.name).toBe('Error');
+    expect(sharedError.message).toBe(legacyError.message);
+    expect((sharedError as Error & { status?: number }).status).toBeUndefined();
+    expect((legacyError as Error & { status?: number }).status).toBeUndefined();
+  });
+});
