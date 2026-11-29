@@ -1,7 +1,10 @@
 /// <reference types="vite/client" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import axios from 'axios';
+
 import { apiGet, apiPut } from '../api';
+import '../api.legacy'; // pins the legacy CSRF defaults at import
 import { SCORECARD_URL } from '../../common/routes';
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -89,7 +92,7 @@ describe('passcheck shared-back error parity', () => {
     vi.stubEnv('MODE', 'production');
     store.token = 'abc';
     fetchMock.mockResolvedValueOnce(response({}, 401, 'Unauthorized'));
-    await expect(apiGet('/api/check/')).rejects.toEqual({ message: 'HTTP 401' });
+    await expect(apiGet('/api/check/')).resolves.toBeUndefined();
     expect(window.location.href).toBe(SCORECARD_URL);
     expect(window.alert).not.toHaveBeenCalled();
   });
@@ -112,10 +115,40 @@ describe('passcheck shared-back error parity', () => {
     });
   });
 
-  it('falls back to the error message when there is no detail', async () => {
+  it('falls back to the axios-style error message when there is no detail', async () => {
     fetchMock.mockResolvedValueOnce(response({}, 500, 'Server Error'));
-    await expect(apiGet('/api/check/')).rejects.toEqual({ message: 'HTTP 500' });
+    await expect(apiGet('/api/check/')).rejects.toEqual({
+      message: 'Request failed with status code 500',
+    });
     fetchMock.mockResolvedValueOnce(response({}, 500, 'Server Error'));
-    await expect(apiPut('/api/check/', {})).rejects.toEqual({ message: 'HTTP 500' });
+    await expect(apiPut('/api/check/', {})).rejects.toEqual({
+      message: 'Request failed with status code 500',
+    });
+  });
+
+  it('sends X-CSRFToken from the csrftoken cookie on unsafe methods only', async () => {
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      value: 'other=x; csrftoken=abc123',
+    });
+    await apiPut('/api/check/', { a: 1 });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/check/');
+    expect(init.headers['X-CSRFToken']).toBe('abc123');
+
+    fetchMock.mockClear();
+    await apiGet('/api/check/');
+    expect(fetchMock.mock.calls[0][1].headers['X-CSRFToken']).toBeUndefined();
+  });
+
+  it('uses the same CSRF cookie/header names the legacy back configures', () => {
+    expect(axios.defaults.xsrfCookieName).toBe('csrftoken');
+    expect(axios.defaults.xsrfHeaderName).toBe('X-CSRFToken');
+  });
+
+  it('omits X-CSRFToken when the cookie is absent', async () => {
+    Object.defineProperty(document, 'cookie', { configurable: true, value: '' });
+    await apiPut('/api/check/', { a: 1 });
+    expect(fetchMock.mock.calls[0][1].headers['X-CSRFToken']).toBeUndefined();
   });
 });
