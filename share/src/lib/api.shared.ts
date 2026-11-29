@@ -57,13 +57,23 @@ async function getJson<T>(
       cache === undefined ? {} : { cache }
     );
   } catch (error) {
-    if (!(error instanceof LsApiError) || error.status === 0) {
-      // Malformed bodies and rejected fetches are not HTTP errors: propagate
-      // the caught value unchanged (no ES2022 ErrorOptions needed).
-      throw error;
-    }
-    throw new HttpError(error.status, error.retryAfterSeconds);
+    throw toLegacyError(error);
   }
+}
+
+/**
+ * App error shim: malformed bodies keep their SyntaxError; a wrapped fetch
+ * rejection becomes a plain Error (legacy never returned an LsApiError); real
+ * HTTP errors keep the widget's HttpError shape. No ES2022 ErrorOptions.
+ */
+function toLegacyError(error: unknown): unknown {
+  if (!(error instanceof LsApiError)) {
+    return error;
+  }
+  if (error.status === 0) {
+    return new Error(error.message);
+  }
+  return new HttpError(error.status, error.retryAfterSeconds);
 }
 
 export const SNAPSHOT_SCHEMA_VERSION = 1;
