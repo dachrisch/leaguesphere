@@ -43,6 +43,13 @@ npm run eslint
 npm run dev
 ```
 
+**Shared frontend client:** apps consume `packages/ls-client` via
+`"ls-client": "file:../packages/ls-client"` (no root `package.json`, no npm
+workspaces). Validate the plumbing with
+`python3 scripts/tests/test_ls_client_packaging.py` and the package itself with
+`npm --prefix packages/ls-client run test:coverage`. See
+`docs/topics/architecture/adr/0027-frontend-client-packaging.md`.
+
 ### Database & Infrastructure
 ```bash
 # Spin up fresh LXC test database

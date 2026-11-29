@@ -1,4 +1,13 @@
+import { snapshotUrl } from 'ls-client';
+import type { SnapshotFilters } from 'ls-client';
+
 import type { Snapshot, TeamDirectoryEntry } from './types';
+
+// Layer 1 packaging spike: the URL builder now lives in packages/ls-client.
+// The re-export is the one-line switch; reverting this module restores the
+// inline implementation. Layer 3 completes the app's migration.
+export { snapshotUrl } from 'ls-client';
+export type { SnapshotInclude, SnapshotFilters } from 'ls-client';
 
 export type Fetcher = (
   input: RequestInfo | URL,
@@ -65,8 +74,6 @@ async function getJson<T>(
   return (await response.json()) as T;
 }
 
-export type SnapshotInclude = 'games' | 'teams' | 'standings' | 'live';
-
 /** Public API contract version the widget understands (backend SCHEMA_VERSION). */
 export const SNAPSHOT_SCHEMA_VERSION = 1;
 
@@ -77,39 +84,6 @@ export function assertSnapshotVersion(snapshot: Snapshot): void {
   ) {
     throw new HttpError(502, null);
   }
-}
-
-export interface SnapshotFilters {
-  season?: number;
-  /** Seasons whose name starts with this year ("2025" → "2025/2026"). */
-  year?: string;
-  league?: number;
-  dateFrom?: string;
-  dateTo?: string;
-  include?: SnapshotInclude[];
-}
-
-/** /api/snapshot/ is the widget's only data source (the public API). */
-export function snapshotUrl(teamIds: number[], filters: SnapshotFilters = {}): string {
-  const params = new URLSearchParams();
-  teamIds.forEach((id) => params.append('team', String(id)));
-  params.set('include', (filters.include ?? ['games']).join(','));
-  if (filters.season !== undefined) {
-    params.set('season', String(filters.season));
-  }
-  if (filters.year !== undefined) {
-    params.set('year', filters.year);
-  }
-  if (filters.league !== undefined) {
-    params.set('league', String(filters.league));
-  }
-  if (filters.dateFrom !== undefined) {
-    params.set('date_from', filters.dateFrom);
-  }
-  if (filters.dateTo !== undefined) {
-    params.set('date_to', filters.dateTo);
-  }
-  return `/api/snapshot/?${params.toString()}`;
 }
 
 export function fetchSnapshot(

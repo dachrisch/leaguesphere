@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: '26.x'
           cache: 'npm'
-          cache-dependency-path: ${{ inputs.project }}/package.json
+          cache-dependency-path: |
+            ${{ inputs.project }}/package.json
+            packages/ls-client/package.json
       - name: 🔍 Run eslint ${{ inputs.project }}
         run: |
           npm ci
