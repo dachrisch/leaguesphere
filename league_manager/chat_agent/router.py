@@ -23,6 +23,7 @@ APP_DATA_PATTERNS = (
         r"\b(score|ergebnis|stand)\b.*\b(yesterday|today|gestern|heute|spiel|team)\b",
         re.I,
     ),
+    re.compile(r"\b(games?|spiele?|results?|ergebnisse?)\b.*\b(today|heute)\b", re.I),
 )
 BUG_PATTERN = re.compile(
     r"\b(bug|feature|fehler|funktion|verbesserung|problem)\b", re.I

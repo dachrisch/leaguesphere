@@ -5,9 +5,11 @@ from datetime import timedelta
 from django.conf import settings
 from django.core import signing
 from django.http import JsonResponse
+from django.views.decorators.http import require_GET
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from league_manager.chat_agent.data_lookup import lookup_app_data
 from league_manager.chat_agent.models import ChatJob
 from league_manager.chat_agent.router import (
     COOKIE_MAX_AGE,
@@ -40,6 +42,8 @@ def chat(request):
         return JsonResponse({"error": "rate_limited"}, status=429)
 
     result = route_message(message)
+    if request.user.is_authenticated and result["intent"] == "app_data":
+        result = lookup_app_data(request.user, message)
     owner_token = signed_owner(request)
     if owner_token is None:
         owner_token = uuid.uuid4().hex
@@ -73,3 +77,21 @@ def chat(request):
                 **cookie_settings(),
             )
     return response
+
+
+@require_GET
+def get_job(request, job_id):
+    if not getattr(settings, "CHAT_AGENT_ENABLED", False):
+        return JsonResponse({"error": "chat_unavailable"}, status=503)
+    jobs = ChatJob.objects.filter(pk=job_id, expires_at__gt=timezone.now())
+    if request.user.is_authenticated:
+        jobs = jobs.filter(owner=request.user)
+    else:
+        owner_token = signed_owner(request)
+        if owner_token is None:
+            return JsonResponse({"error": "not_found"}, status=404)
+        jobs = jobs.filter(owner__isnull=True, anonymous_owner=owner_token)
+    job = jobs.first()
+    if job is None:
+        return JsonResponse({"error": "not_found"}, status=404)
+    return JsonResponse({"job_id": job.pk, "stage": job.stage, **job.response})
