@@ -22,6 +22,65 @@ async function signature<T>(
   expect(sharedFetcher.mock.calls).toEqual(legacyFetcher.mock.calls);
 }
 
+describe('shared-back error shim branches', () => {
+  it('converts a wrapped fetch rejection (status 0) to a plain Error', async () => {
+    const fetcher = async () => {
+      throw new Error('offline');
+    };
+    let thrown: unknown;
+    try {
+      await active.fetchSnapshot([159], fetcher);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).name).toBe('Error');
+    expect((thrown as Error).message).toBe('offline');
+  });
+
+  it('forwards a Retry-After value into the app HttpError', async () => {
+    const fetcher = async () =>
+      new Response('{}', {
+        status: 429,
+        headers: { 'Retry-After': '9', 'Content-Type': 'application/json' },
+      });
+    let thrown: unknown;
+    try {
+      await active.fetchSnapshot([159], fetcher);
+    } catch (error) {
+      thrown = error;
+    }
+    const httpError = thrown as active.HttpError;
+    expect(httpError.status).toBe(429);
+    expect(httpError.retryAfterSeconds).toBe(9);
+  });
+});
+
+describe('snapshot schema version gate', () => {
+  it('accepts a snapshot with no schema_version field', () => {
+    expect(() => active.assertSnapshotVersion({} as never)).not.toThrow();
+  });
+
+  it('accepts the supported schema version', () => {
+    expect(() =>
+      active.assertSnapshotVersion({ schema_version: 1 } as never)
+    ).not.toThrow();
+  });
+
+  it('rejects an unsupported schema version with HttpError 502', () => {
+    let thrown: unknown;
+    try {
+      active.assertSnapshotVersion({ schema_version: 2 } as never);
+    } catch (error) {
+      thrown = error;
+    }
+    const httpError = thrown as active.HttpError;
+    expect(httpError.name).toBe('HttpError');
+    expect(httpError.status).toBe(502);
+    expect(httpError.retryAfterSeconds).toBeNull();
+  });
+});
+
 describe('Layer 3 one-line switch equivalence', () => {
   it('builds identical urls on both backs', () => {
     const filters = { include: ['games', 'live'] as const, season: 5, year: '2026' };
