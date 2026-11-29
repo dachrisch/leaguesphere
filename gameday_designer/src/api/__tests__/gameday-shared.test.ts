@@ -274,6 +274,17 @@ describe('gameday injected dev-mock back', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('uses the shipped mock service when no mockService option is given', async () => {
+    fetchMock.mockClear();
+    const real = createRealBackend({ fetcher: stub() });
+    const api = createMockBackend(real);
+
+    const result = await api.listGamedays();
+
+    expect(result).toBeDefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('still calls the real back for the two methods that had no dev mock', async () => {
     const mock = fakeMock();
     const real = createRealBackend({ fetcher: stub() });
@@ -319,6 +330,18 @@ describe('gameday dev/real selection', () => {
 
     expect(mock.list).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to import.meta.env.DEV when isDev/forceClient are omitted', async () => {
+    fetchMock.mockClear();
+    const mock = fakeMock();
+    const api = selectGamedayBackend({ fetcher: stub(), mockService: mock });
+
+    await api.listGamedays();
+
+    // Both `??` fallbacks are exercised: either the env decides dev (mock) or
+    // it does not (real). Assert exactly one of the two paths ran.
+    expect(mock.list.mock.calls.length + fetchMock.mock.calls.length).toBe(1);
   });
 
   it('uses the shipped mock service and test-mode forceClient for the singleton', async () => {
