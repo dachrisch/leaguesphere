@@ -85,6 +85,27 @@ describe('Layer 4 dual-read matrix', () => {
     expect(store).toEqual({});
   });
 
+  it('keeps the plain Error class and message on a non-OK response', async () => {
+    const failed = () => ({ ok: false, status: 500, statusText: 'Server Error' } as unknown as Response);
+    fetchMock.mockResolvedValueOnce(failed());
+    fetchMock.mockResolvedValueOnce(failed());
+    const caught = async (run: () => Promise<unknown>): Promise<Error> => {
+      try {
+        await run();
+      } catch (error) {
+        return error as Error;
+      }
+      throw new Error('expected a rejection');
+    };
+    const a = await caught(() => active.fetchJourneys());
+    const b = await caught(() => legacy.fetchJourneys());
+    expect(a.name).toBe('Error');
+    expect(b.name).toBe('Error');
+    expect(a.message).toBe(b.message);
+    expect((a as Error & { status?: number }).status).toBeUndefined();
+    expect((b as Error & { status?: number }).status).toBeUndefined();
+  });
+
   it('keeps identical request signatures on both backs', async () => {
     store.authToken = 'legacy';
     await active.fetchJourneys(7);
