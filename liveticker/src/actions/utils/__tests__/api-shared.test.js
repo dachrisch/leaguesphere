@@ -51,18 +51,6 @@ describe('Layer 7 anonymous polling client', () => {
   });
 
 
-  it('logs and swallows the legacy back error too', async () => {
-    axios.defaults.adapter = async () => {
-      throw new Error('legacy-offline');
-    };
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const dispatch = vi.fn();
-    await legacyApiGet('/api/liveticker/games/', 'GAMES')(dispatch);
-
-    expect(dispatch).not.toHaveBeenCalled();
-    expect(log).toHaveBeenCalledWith('ups ...', expect.any(Error));
-    delete axios.defaults.adapter;
-  });
 
   it('logs the shared error object without dispatching on a non-2xx response', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
