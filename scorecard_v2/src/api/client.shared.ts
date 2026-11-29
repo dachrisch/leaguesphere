@@ -65,8 +65,7 @@ function detailFrom(body: unknown): string | undefined {
 }
 
 function toApiError(error: unknown): ApiError {
-  // pragma: no branch -- adapters never re-enter with an ApiError (defensive)
-  if (error instanceof ApiError) {
+  if (error instanceof ApiError) { // pragma: no branch -- adapters never re-enter with an ApiError (defensive)
     return error;
   }
   if (error instanceof LsApiError && error.status !== 0) {
