@@ -34,7 +34,9 @@ def payload(path, functions):
     for index, (name, start, end, branches) in enumerate(functions):
         fn_map[str(index)] = {
             "name": name,
-            "decl": {"start": {"line": start}, "end": {"line": end}},
+            # v8 gives both: `decl` is the declaration head, `loc` the body.
+            "decl": {"start": {"line": start}, "end": {"line": start}},
+            "loc": {"start": {"line": start}, "end": {"line": end}},
         }
         for branch_id, line, values in branches:
             branch_map[str(branch_id)] = {"loc": {"start": {"line": line}}}
@@ -86,6 +88,19 @@ def test_discovery_helpers(gate):
         )
         == "share/a.ts"
     )
+
+
+def test_function_span_prefers_whole_body_loc(gate):
+    fn = {
+        "decl": {"start": {"line": 20}, "end": {"line": 20}},
+        "loc": {"start": {"line": 20}, "end": {"line": 60}},
+    }
+    assert gate.function_span(fn) == (20, 60)
+    assert gate.function_span({"decl": {"start": {"line": 3}, "end": {"line": 3}}}) == (
+        3,
+        3,
+    )
+    assert gate.function_span({}) == (0, 0)
 
 
 def test_merge_base_success_and_fallback(gate, monkeypatch, tmp_path):
