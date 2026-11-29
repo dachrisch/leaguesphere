@@ -47,8 +47,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from gamedays.models import Gameday, GamedayDesignerState, Gameinfo, Team
-from gamedays.service.canvas_publish_service import CanvasPublishService
+from gamedays.models import GamedayDesignerState, Gameinfo, Team
+from gameday_designer.service.canvas_publish_service import CanvasPublishService
 
 CRYPTIC_RE = re.compile(r"^(winner|loser):game-([0-9a-f-]+)$")
 

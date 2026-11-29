@@ -124,7 +124,10 @@ def hook_registered():
 
 def test_strategy_applies_uses_the_required_hook(hook_registered):
     instance = SimpleNamespace(gameday=SimpleNamespace(pk=7))
-    with patch.object(registry, "get", return_value=lambda gameday: True) as get:
+    from gamedays.service import designer_hooks
+
+    # Through the gamedays accessor, so phase1.E002 checks the call shape.
+    with patch.object(designer_hooks, "get", return_value=lambda gameday: True) as get:
         assert hooks.strategy_applies(instance) is True
     get.assert_called_once_with("has_template_application")
 

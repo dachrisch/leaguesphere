@@ -116,7 +116,7 @@ ranking, so it is not shown.
   to the league of the most recent gameday and only fires when that league has no
   upcoming gameday.
 - **Official state depends on the Moodle session** (no User → Official link).
-- `AutoAssignOfficialsService` (`gamedays/service/auto_assign_officials_service.py`)
+- `AutoAssignOfficialsService` (`gameday_designer/service/auto_assign_officials_service.py`)
   has no product surface yet, so readiness can only link to the gameday page.
 - The designer's "create gameday" used to pick the first season/league from its own
   API. It now honours `?season=<id>&league=<id>` (stacked PR for #2084), and both the

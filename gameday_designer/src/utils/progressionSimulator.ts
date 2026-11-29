@@ -378,7 +378,7 @@ export function simulateProgression(
    * Ranks the teams of a stage once every game in it is resolved. Tiebreak
    * order (win points 2/1/0, then point diff, then points-for) is copied
    * verbatim from the backend's
-   * `gamedays/service/canvas_progression_service.py::_compute_stage_standings`
+   * `gameday_designer/service/canvas_progression_service.py::_compute_stage_standings`
    * — keep these in sync if that logic ever changes. A place that falls on a
    * genuine, complete tie (see `rank()`'s docstring) is flagged with an
    * `ambiguous_standing` finding wherever it's actually referenced, rather

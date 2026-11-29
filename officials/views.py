@@ -19,8 +19,8 @@ from django.views.decorators.cache import cache_page
 
 from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import Team, Gameinfo, GameOfficial, Gameresult
-from league_manager.utils.serializer_utils import Obfuscator
-from league_manager.utils.view_utils import PermissionHelper
+from core.serializer_utils import Obfuscator
+from gamedays.service.team_permission import PermissionHelper
 from officials.api.serializers import (
     GameOfficialAllInfoSerializer,
     OfficialSerializer,
@@ -28,7 +28,6 @@ from officials.api.serializers import (
     prefetch_official_license_history,
 )
 from officials.constants import (
-    MOODLE_LOGGED_IN_USER,
     MOODLE_REMEMBER_COOKIE,
     OFFICIALS_STATISTICS_FOR_SEASON,
     REMEMBER_COOKIE_PATH,
@@ -52,6 +51,7 @@ from officials.service.signup_service import (
     MaxSignupError,
 )
 from officials.service.remember_me import RememberMeService, REMEMBER_ME_MAX_AGE
+from officials.identity import sign_in_official, sign_out_official
 from officials.selfservice import (
     ADD_ASSIGNMENT_URL_NAME,
     CLAIM_URL_NAME,
@@ -164,25 +164,20 @@ class OfficialsTeamListView(View):
         # someone in the middle of the separate Moodle-officials-login
         # session flow (MOODLE_LOGGED_IN_USER) - no team-account matching,
         # no staff exclusion. The (comparatively expensive - see
-        # officiated_games_service's module docstring) query work only runs
+        # matchreport/service/officiated_games_service.py's module docstring) query work only runs
         # when the section will actually be shown.
         context["show_officiated_games"] = (
-            request.user.is_authenticated
-            and not request.session.get(MOODLE_LOGGED_IN_USER)
+            request.user.is_authenticated and acting_official_id(request) is None
         )
         if context["show_officiated_games"]:
-            from matchreport.constants import REPORT_TABLE_RENDER_CONFIG
-            from officials.service.officiated_games_service import (
-                get_team_officiated_games,
-            )
+            from officials.service.officiated_games import team_officiated_games
 
             # Only staff get the renderer's claim/unassign "Aktion" column,
             # and its ?next= points back at this exact team-list URL (which
             # may or may not carry a season) so confirm/cancel return here.
-            context["officiated_games"] = get_team_officiated_games(
+            context["officiated_games"] = team_officiated_games(
                 team_id,
                 year,
-                REPORT_TABLE_RENDER_CONFIG,
                 include_official_actions=request.user.is_staff,
                 next_path=request.path,
             )
@@ -213,7 +208,7 @@ class GameOfficialListView(View):
         # banner/buttons can never be stored and served to another.
         if (
             request.user.is_authenticated
-            or request.session.get(MOODLE_LOGGED_IN_USER)
+            or acting_official_id(request)
             or request.COOKIES.get(MOODLE_REMEMBER_COOKIE)
         ):
             return self._render(request, **kwargs)
@@ -744,8 +739,7 @@ class MoodleLoginView(View):
                 official_id = moodle_service.login(username, password)
                 # Privilege boundary: drop the pre-auth session key so a
                 # fixated anonymous session cannot become this logged-in one.
-                request.session.cycle_key()
-                request.session[MOODLE_LOGGED_IN_USER] = official_id
+                sign_in_official(request, official_id)
 
                 response = redirect(safe_next(request))
                 if form.cleaned_data.get("remember_me"):
@@ -773,7 +767,7 @@ class OfficialSignUpListView(View):
     def get(self, request, *args, **kwargs):
         from officials.urls import OFFICIALS_MOODLE_LOGIN
 
-        official_id = request.session.get(MOODLE_LOGGED_IN_USER)
+        official_id = acting_official_id(request)
         restored_cookie = None
         if official_id is None:
             restored = restore_moodle_session(request)
@@ -818,7 +812,7 @@ class OfficialSignOutView(View):
         # path survive alongside the current one and would silently restore
         # the session after logout.
         RememberMeService.revoke_all_from_cookie_header(request.META.get("HTTP_COOKIE"))
-        request.session.pop(MOODLE_LOGGED_IN_USER, None)
+        sign_out_official(request)
         messages.success(request, "Du wurdest abgemeldet.")
 
         from officials.urls import OFFICIALS_MOODLE_LOGIN
@@ -830,7 +824,7 @@ class OfficialSignOutView(View):
 
 class CheckMoodleSessionMixin:
     def get_official_id(self, request):
-        official_id = request.session.get(MOODLE_LOGGED_IN_USER)
+        official_id = acting_official_id(request)
         if official_id is None:
             messages.error(
                 request,
