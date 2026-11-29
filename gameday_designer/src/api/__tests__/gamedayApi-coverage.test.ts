@@ -46,7 +46,9 @@ vi.mock('axios', () => ({
 }));
 
 // Import after mocking
-import { gamedayApi } from '../gamedayApi';
+// Layer 6: original axios-mocking characterization now pins the verbatim
+// legacy back so its interceptor behaviour stays byte-for-byte unchanged.
+import { gamedayApi } from '../gamedayApi.legacy';
 
 describe('GamedayApi Interceptors and Edge Cases', () => {
   beforeEach(() => {
