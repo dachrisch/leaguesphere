@@ -4,8 +4,10 @@ import type { SnapshotFilters } from 'ls-client';
 import type { Snapshot, TeamDirectoryEntry } from './types';
 
 // Layer 1 packaging spike: the URL builder now lives in packages/ls-client.
-// The re-export is the one-line switch; reverting this module restores the
-// inline implementation. Layer 3 completes the app's migration.
+// This re-export is the single selection point for the helper, but it is NOT a
+// runtime rollback switch: the inline implementation was moved, not kept.
+// Rolling back Layer 1 means reverting the PR. Layer 3 completes the app's
+// migration with a genuine USE_LS_CLIENT switch that keeps the legacy client.
 export { snapshotUrl } from 'ls-client';
 export type { SnapshotInclude, SnapshotFilters } from 'ls-client';
 
