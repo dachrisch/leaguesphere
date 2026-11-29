@@ -186,8 +186,7 @@ edits node JSON in `GamedayDesignerState` (`gamedays/models.py:166`).
 
 ## Exit criteria
 - [ ] `gamedays` owns no canvas progression/publish/auto-assign/result-sync logic (designer-state CRUD endpoint and model stay)
-- [ ] Characterization tests pin the service entry points
-- [ ] Characterization tests first; equivalence clean incl. designer publish + result sync
+- [ ] Characterization tests first, with query counts pinned for the service entry points; equivalence clean incl. designer publish + result sync
 
 Depends on: Phase 6. Size: M–L (3–4 weeks).
 ```
