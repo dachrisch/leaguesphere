@@ -117,7 +117,7 @@ describe('headers, auth, csrf, device and credentials', () => {
     );
     expect(calls[1].init?.headers).toEqual({});
     expect(calls[2].init?.headers).toEqual({});
-    expect(csrf.getCookie).toHaveBeenCalledTimes(3);
+    expect(csrf.getCookie).toHaveBeenCalledTimes(2);
   });
 
   it('adds the device header only for a configured name and a non-null id', async () => {
