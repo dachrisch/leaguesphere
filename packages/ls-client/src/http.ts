@@ -141,21 +141,24 @@ export function createClient(config: ClientConfig = {}) {
         );
       }
 
-      const parsed = await readBody(response, config.strictJson === true);
       if (!response.ok) {
+        // 401 policy runs before any body read: a malformed error body must
+        // never prevent the app's onUnauthorized callback.
         if (response.status === 401) {
           config.onUnauthorized?.();
         }
+        const errorBody = await readBody(response, false);
         const message = config.errorMessage
-          ? config.errorMessage(response, parsed)
+          ? config.errorMessage(response, errorBody)
           : `HTTP ${response.status}`;
         throw new LsApiError(
           response.status,
           message,
-          parsed,
+          errorBody,
           parseRetryAfter(response)
         );
       }
+      const parsed = await readBody(response, config.strictJson === true);
       return parsed as T;
     },
   };

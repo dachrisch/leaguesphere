@@ -210,6 +210,16 @@ describe('responses and errors', () => {
     expect(await client.request('GET', '/text')).toBe('plain text');
   });
 
+  it('runs the 401 callback before strict JSON parsing of an error body', async () => {
+    const onUnauthorized = vi.fn();
+    const fetcher: Fetcher = async () =>
+      new Response('not-json', { status: 401, statusText: 'Unauthorized' });
+    await expect(
+      createClient({ fetcher, strictJson: true, onUnauthorized }).request('GET', '/x')
+    ).rejects.toMatchObject({ name: 'LsApiError', status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
   it('tolerates an error-only stub with no body methods', async () => {
     const stub = { ok: false, status: 403, statusText: 'Forbidden' } as unknown as Response;
     const fetcher: Fetcher = async () => stub;
