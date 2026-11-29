@@ -3,11 +3,9 @@ import type { SnapshotFilters } from 'ls-client';
 
 import type { Snapshot, TeamDirectoryEntry } from './types';
 
-// Layer 1 packaging spike: the URL builder now lives in packages/ls-client.
-// This re-export is the single selection point for the helper, but it is NOT a
-// runtime rollback switch: the inline implementation was moved, not kept.
-// Rolling back Layer 1 means reverting the PR. Layer 3 completes the app's
-// migration with a genuine USE_LS_CLIENT switch that keeps the legacy client.
+// Legacy back for the Layer 3 one-line switch. This is the pre-migration
+// client, kept verbatim so `api.ts` can restore it by changing one line.
+// Do not edit behaviour here; new work belongs in api.shared.ts.
 export { snapshotUrl } from 'ls-client';
 export type { SnapshotInclude, SnapshotFilters } from 'ls-client';
 

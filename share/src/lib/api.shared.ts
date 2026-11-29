@@ -47,6 +47,8 @@ async function getJson<T>(
   const client = createClient({
     fetcher,
     headers: { Accept: 'application/json' },
+    // Legacy called response.json() directly: a malformed body rejects.
+    strictJson: true,
   });
   try {
     return await client.request<T>(
@@ -55,8 +57,15 @@ async function getJson<T>(
       cache === undefined ? {} : { cache }
     );
   } catch (error) {
-    const apiError = error as LsApiError;
-    throw new HttpError(apiError.status, apiError.retryAfterSeconds);
+    if (!(error instanceof LsApiError)) {
+      // A malformed body rejects with the original SyntaxError.
+      throw error;
+    }
+    if (error.status === 0) {
+      // The core wraps fetch rejections; legacy propagated a plain Error.
+      throw new Error(error.message, { cause: error });
+    }
+    throw new HttpError(error.status, error.retryAfterSeconds);
   }
 }
 
