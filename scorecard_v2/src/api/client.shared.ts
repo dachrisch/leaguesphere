@@ -65,6 +65,7 @@ function detailFrom(body: unknown): string | undefined {
 }
 
 function toApiError(error: unknown): ApiError {
+  // pragma: no branch -- adapters never re-enter with an ApiError (defensive)
   if (error instanceof ApiError) {
     return error;
   }
@@ -95,7 +96,12 @@ async function request<T>(
     csrf: {
       cookieName: CSRF_COOKIE,
       headerName: 'X-CSRFToken',
-      getCookie: readCookie,
+      // An empty csrftoken cookie is not a token: omit the header, as the
+      // legacy client did (it checked `if (csrfToken)`).
+      getCookie: (name) => {
+        const value = readCookie(name);
+        return value !== null && value.length > 0 ? value : null;
+      },
     },
     deviceHeaderName: DEVICE_HEADER,
   });
