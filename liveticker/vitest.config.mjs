@@ -43,7 +43,7 @@ export default defineConfig({
     // Coverage configuration
     coverage: {
       provider: 'v8',
-      reporter: ['lcov', 'text', 'cobertura'],
+      reporter: ['lcov', 'text', 'cobertura', 'json'],
       reportsDirectory: './coverage',
       exclude: [
         'node_modules',

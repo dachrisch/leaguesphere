@@ -422,6 +422,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix scorecard/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (scorecard)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage scorecard/coverage/coverage-final.json --base origin/master --shard scorecard
             - codecov/upload:
                 dir: scorecard/coverage
                 flags: scorecard
@@ -456,6 +459,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix scorecard_v2/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (scorecard_v2)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage scorecard_v2/coverage/coverage-final.json --base origin/master --shard scorecard-v2
             - run:
                 name: "Phase 3 branch-coverage gate (scorecard_v2)"
                 command: npm --prefix scorecard_v2/ run test:phase3
@@ -503,6 +509,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix liveticker/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (liveticker)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage liveticker/coverage/coverage-final.json --base origin/master --shard liveticker
             - codecov/upload:
                 dir: liveticker/coverage
                 flags: liveticker
@@ -537,6 +546,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix passcheck/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (passcheck)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage passcheck/coverage/coverage-final.json --base origin/master --shard passcheck
             - codecov/upload:
                 dir: passcheck/coverage
                 flags: passcheck
@@ -575,6 +587,9 @@ jobs:
                 name: "JavaScript Test Suite"
                 command: npm --prefix gameday_designer/ run test:run
             - run:
+                name: "Phase 4 frontend branch gate (gameday_designer)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage gameday_designer/coverage/coverage-final.json --base origin/master --shard gameday-designer
+            - run:
                 name: "Phase 3 branch-coverage gate (designer)"
                 command: npm --prefix gameday_designer/ run test:phase3
             - codecov/upload:
@@ -610,6 +625,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix journey_dashboard/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (journey_dashboard)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage journey_dashboard/coverage/coverage-final.json --base origin/master --shard journey-dashboard
             - codecov/upload:
                 dir: journey_dashboard/coverage
                 flags: journey_dashboard
@@ -646,7 +664,10 @@ jobs:
                 app-dir: share/
             - run:
                 name: "JavaScript Test Suite"
-                command: npm --prefix share/ run test:run
+                command: npm --prefix share/ run test:coverage
+            - run:
+                name: "Phase 4 frontend branch gate (share)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage share/coverage/coverage-final.json --base origin/master --shard share
             - run:
                 name: "TypeScript Typecheck"
                 command: npm --prefix share/ run typecheck
