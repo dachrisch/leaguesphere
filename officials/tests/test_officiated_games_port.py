@@ -56,3 +56,14 @@ def test_a_second_different_provider_is_rejected(restore_provider):
     with pytest.raises(ImproperlyConfigured):
         officiated_games.register_provider(second)
     assert officiated_games._provider is first
+
+
+def test_re_registering_the_same_provider_is_idempotent(restore_provider):
+    officiated_games._provider = None
+
+    def provider(*args, **kwargs):
+        return []
+
+    officiated_games.register_provider(provider)
+    officiated_games.register_provider(provider)
+    assert officiated_games._provider is provider
