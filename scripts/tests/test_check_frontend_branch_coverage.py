@@ -11,12 +11,16 @@ import os
 
 import pytest
 
-SCRIPT = os.path.join(os.path.dirname(__file__), "..", "check_frontend_branch_coverage.py")
+SCRIPT = os.path.join(
+    os.path.dirname(__file__), "..", "check_frontend_branch_coverage.py"
+)
 
 
 @pytest.fixture()
 def gate():
-    spec = importlib.util.spec_from_file_location("check_frontend_branch_coverage", SCRIPT)
+    spec = importlib.util.spec_from_file_location(
+        "check_frontend_branch_coverage", SCRIPT
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -45,7 +49,9 @@ def repo(tmp_path, monkeypatch, gate):
     source.parent.mkdir(parents=True)
     source.write_text("export function one() { return 1; }\n", encoding="utf-8")
     coverage = tmp_path / "coverage-final.json"
-    monkeypatch.setattr(gate, "changed_files", lambda root, base: ({"share/src/lib/api.ts"}, set()))
+    monkeypatch.setattr(
+        gate, "changed_files", lambda root, base: ({"share/src/lib/api.ts"}, set())
+    )
     monkeypatch.setattr(gate, "added_lines", lambda root, base, path: {1})
     return tmp_path, source, coverage
 
@@ -56,7 +62,9 @@ def write_coverage(coverage, data):
 
 def run(gate, repo, *extra):
     root, _, coverage = repo
-    return gate.main(["--coverage", str(coverage), "--base", "HEAD", "--root", str(root), *extra])
+    return gate.main(
+        ["--coverage", str(coverage), "--base", "HEAD", "--root", str(root), *extra]
+    )
 
 
 def test_discovery_helpers(gate):
@@ -71,18 +79,65 @@ def test_discovery_helpers(gate):
     assert gate.is_ignored("share/src/__tests__/api.test.ts")
     assert gate.is_ignored("share/vitest.config.ts")
     assert not gate.is_ignored("share/src/lib/api.ts")
-    assert gate.relative_path(str(gate.pathlib.Path("/repo/share/a.ts")), gate.pathlib.Path("/repo")) == "share/a.ts"
+    assert (
+        gate.relative_path(
+            str(gate.pathlib.Path("/repo/share/a.ts")), gate.pathlib.Path("/repo")
+        )
+        == "share/a.ts"
+    )
 
 
-def test_merge_base_falls_back_when_git_fails(gate, monkeypatch, tmp_path):
+def test_merge_base_success_and_fallback(gate, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        gate,
+        "git",
+        lambda *a, **k: type("R", (), {"returncode": 0, "stdout": "abc123\n"})(),
+    )
+    assert gate.merge_base(tmp_path, "HEAD") == "abc123"
     monkeypatch.setattr(
         gate, "git", lambda *a, **k: type("R", (), {"returncode": 1, "stdout": ""})()
     )
     assert gate.merge_base(tmp_path, "HEAD") == "HEAD"
 
 
+def result(code, stdout=""):
+    return type("R", (), {"returncode": code, "stdout": stdout})()
+
+
+def test_changed_files_success_and_git_failures(gate, monkeypatch, tmp_path):
+    answers = iter(
+        [
+            result(0, "share/src/lib/api.ts\n"),
+            result(0, "share/src/lib/new.ts\n"),
+            result(1),
+            result(1),
+            result(0, ""),
+        ]
+    )
+    monkeypatch.setattr(gate, "git", lambda *a, **k: next(answers))
+    assert gate.changed_files(tmp_path, "HEAD") == (
+        {"share/src/lib/api.ts"},
+        {"share/src/lib/new.ts"},
+    )
+    monkeypatch.setattr(gate, "git", lambda *a, **k: result(1))
+    assert gate.changed_files(tmp_path, "HEAD") == (set(), set())
+
+
+def test_added_lines_parses_zero_context_diff(gate, monkeypatch, tmp_path):
+    diff = "@@ -1,2 +3,2 @@\n line\n+added\n+++ b/ignored\n@@ -8 +9 @@\n+other\n"
+    monkeypatch.setattr(gate, "git", lambda *a, **k: result(0, diff))
+    assert gate.added_lines(tmp_path, "HEAD", "share/a.ts") == {3, 9}
+    monkeypatch.setattr(gate, "git", lambda *a, **k: result(0, ""))
+    assert gate.added_lines(tmp_path, "HEAD", "share/a.ts") == set()
+
+
 def test_missing_coverage_json_fails(gate, tmp_path, capsys):
-    assert gate.main(["--coverage", str(tmp_path / "absent.json"), "--root", str(tmp_path)]) == 1
+    assert (
+        gate.main(
+            ["--coverage", str(tmp_path / "absent.json"), "--root", str(tmp_path)]
+        )
+        == 1
+    )
     assert "coverage JSON not found" in capsys.readouterr().out
 
 
@@ -115,7 +170,10 @@ def test_uncovered_branch_in_changed_function_fails(gate, repo, capsys):
 def test_unchanged_function_is_not_scoped(gate, repo, monkeypatch, capsys):
     _, source, coverage = repo
     monkeypatch.setattr(gate, "added_lines", lambda root, base, path: {3})
-    source.write_text("function two() { return 2; }\nexport function one() { return 1; }\n", encoding="utf-8")
+    source.write_text(
+        "function two() { return 2; }\nexport function one() { return 1; }\n",
+        encoding="utf-8",
+    )
     write_coverage(
         coverage,
         payload(
@@ -134,7 +192,9 @@ def test_unchanged_function_is_not_scoped(gate, repo, monkeypatch, capsys):
 
 def test_new_file_scopes_every_function(gate, repo, monkeypatch, capsys):
     _, _, coverage = repo
-    monkeypatch.setattr(gate, "changed_files", lambda root, base: (set(), {"share/src/lib/api.ts"}))
+    monkeypatch.setattr(
+        gate, "changed_files", lambda root, base: (set(), {"share/src/lib/api.ts"})
+    )
     write_coverage(
         coverage,
         payload("share/src/lib/api.ts", [("one", 1, 3, [(0, 2, [1, 0])])]),
@@ -159,7 +219,9 @@ def test_unowned_changed_file_fails(gate, repo, monkeypatch, capsys):
     rogue.parent.mkdir()
     rogue.write_text("export const x = 1;\n", encoding="utf-8")
     write_coverage(coverage, payload("random/thing.ts", []))
-    monkeypatch.setattr(gate, "changed_files", lambda root, base: ({"random/thing.ts"}, set()))
+    monkeypatch.setattr(
+        gate, "changed_files", lambda root, base: ({"random/thing.ts"}, set())
+    )
     assert run(gate, repo) == 1
     assert "unmapped changed frontend file" in capsys.readouterr().out
 
@@ -187,7 +249,6 @@ def test_pragmas(gate, repo, capsys, comment, expected_ok, expects_output):
 
 def test_require_file_and_function_overrides_scope(gate, repo, capsys):
     _, source, coverage = repo
-    monkeypatch_target = coverage
     source.write_text(
         "function two() { return 2; }\nexport function one() { return 1; }\n",
         encoding="utf-8",
@@ -215,4 +276,30 @@ def test_require_file_and_function_overrides_scope(gate, repo, capsys):
     )
     out = capsys.readouterr().out
     assert "1 functions in scope" in out
-    assert monkeypatch_target.exists()
+    assert "missing branch" not in out
+
+
+def test_main_skips_non_frontend_and_non_required_entries(gate, repo, capsys):
+    _, _, coverage = repo
+    data = payload("share/src/lib/api.ts", [("one", 1, 3, [(0, 2, [1, 1])])])
+    data.update(payload("notes.py", [("n", 1, 2, [])]))
+    data.update(payload("share/src/__tests__/api.test.ts", [("t", 1, 2, [])]))
+    data.update(payload("share/src/other.ts", [("o", 1, 2, [])]))
+    write_coverage(coverage, data)
+    assert run(gate, repo, "--require-file", "share/src/lib/api.ts") == 0
+    assert "1 functions in scope" in capsys.readouterr().out
+
+
+def test_main_skips_unowned_unchanged_and_deleted_entries(gate, repo, monkeypatch):
+    _, _, coverage = repo
+    monkeypatch.setattr(
+        gate,
+        "changed_files",
+        lambda root, base: ({"share/src/lib/api.ts", "share/src/deleted.ts"}, set()),
+    )
+    data = payload("share/src/lib/api.ts", [("one", 1, 3, [(0, 2, [1, 1])])])
+    data.update(payload("random/other.ts", [("x", 1, 2, [(1, 1, [1, 0])])]))
+    data.update(payload("share/src/unchanged.ts", [("y", 1, 2, [(2, 1, [1, 0])])]))
+    data.update(payload("share/src/deleted.ts", [("z", 1, 2, [(3, 1, [1, 0])])]))
+    write_coverage(coverage, data)
+    assert run(gate, repo) == 0

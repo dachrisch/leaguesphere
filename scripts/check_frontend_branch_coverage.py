@@ -90,8 +90,9 @@ def is_ignored(path):
     name = path.rsplit("/", 1)[-1]
     return (
         "__tests__/" in path
-        or name.endswith((".test.ts", ".test.tsx", ".test.js", ".test.jsx",
-                          ".spec.ts", ".spec.js"))
+        or name.endswith(
+            (".test.ts", ".test.tsx", ".test.js", ".test.jsx", ".spec.ts", ".spec.js")
+        )
         or name.startswith(("vitest.config", "vite.config", "eslint.config"))
         or name in ("setupTests.ts", "setupTests.js")
     )
@@ -201,7 +202,9 @@ def missing_branches(fn_id, fn, file_coverage, pragmas):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--coverage", required=True, help="vitest v8 coverage-final.json")
+    parser.add_argument(
+        "--coverage", required=True, help="vitest v8 coverage-final.json"
+    )
     parser.add_argument("--base", default="origin/master", help="base ref or SHA")
     parser.add_argument("--shard", default="", help="only judge this shard's files")
     parser.add_argument("--root", default=".", help="repository root (default: cwd)")
@@ -230,7 +233,9 @@ def main(argv=None):
         owner = owner_for(path)
         if owner is None:
             if path in changed or path in new or path in forced:
-                print(f"{path}: unmapped changed frontend file -- add an ownership mapping")
+                print(
+                    f"{path}: unmapped changed frontend file -- add an ownership mapping"
+                )
                 failed = True
             continue
         if shard and owner != shard:
