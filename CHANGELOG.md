@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.1](https://github.com/dachrisch/leaguesphere/compare/v6.2.0...v6.2.1) (2026-11-29)
+
+
+### Documentation
+
+* add agent-stage skill for cross-host stage operations ([#2640](https://github.com/dachrisch/leaguesphere/issues/2640)) ([eb84e9e](https://github.com/dachrisch/leaguesphere/commit/eb84e9e1fd2372db529d7ac5e0b6dbab8046ca70))
+
 ## [6.2.0](https://github.com/dachrisch/leaguesphere/compare/v6.1.1...v6.2.0) (2026-11-29)
 
 
