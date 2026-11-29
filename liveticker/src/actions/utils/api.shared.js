@@ -7,7 +7,11 @@ import { createClient } from 'ls-client';
 
 export const apiGet = (url, successType) => async (dispatch) => {
   try {
-    const data = await createClient().request('GET', url);
+    // axios' default Accept header on the polling path; explicit so the ETag/
+    // Vary cache behaviour of the ref bundle is preserved.
+    const data = await createClient({
+      headers: { Accept: 'application/json, text/plain, */*' },
+    }).request('GET', url);
     dispatch({
       type: successType,
       payload: data,
