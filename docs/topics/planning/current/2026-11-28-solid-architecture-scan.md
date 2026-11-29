@@ -95,9 +95,9 @@ Numbering continues the roadmap. The delivery workflow (refine → `gh stack` �
 
 | Issue | Phase | Goal / scope | Depends on | Size | Exit criteria | Risk & rollback |
 |---|---|---|---|---|---|---|
-| **N1** | **Q** Correctness quick wins | In: B7 (validators return `bool` or the contract says "raises"; `GamedayForm.save(commit=True, user=None)`; `PlayerlistTransferForm` honours `commit` or stops being a `ModelForm.save`; null objects return one type), B9 (close or role-gate `RegisterAPI`, add `accounts` tests), F6 (remove test data from scorecard v1 src, fix the conditional hook), F1 only if #2540 does not start within 2 weeks (fix the designer/journey token read). Out: refactors. | none | S (~1 w) | Every item has a failing test first; `accounts` covered; equivalence clean (intended diffs: register endpoint status codes only) | Tiny blast radius; per-commit revert |
-| **N2** | **6** Acyclic app graph | In: split `league_manager` into **config** (settings, root URLs) and a **`core`** kernel (menu base, utils, decorators) with no domain imports. Move `view_utils`' `Team` use and `dal/views.py` into their domain app. Move seed commands to a `devtools` app. Replace `gameevents`' lazy/`getattr` reach-back with a public `gamedays.service.write_guards` API (lock, finished-game, payload validation) (B2). Cut `officials` → `matchreport` by moving `REPORT_TABLE_RENDER_CONFIG` and the officiated-games query behind an `officials` port (B3). Expose official identity from `officials.identity` (B12). Typed `Protocol` per hook group in `registry.py` (B6). Out: schema changes, RBAC. | Phase 0 guardrails | M (2–3 w) | Inter-app graph acyclic except the declared `gamedays` ↔ `gameevents` projector boundary; no `getattr(module, "_…")` across apps; import-linter layers contract (`core` < domain apps < aggregators `home`/`matchreport`/`journey` < `config`) green in CI; equivalence clean | Mechanical moves with re-exports; rollback per commit. Re-export shims are removed in the last layer. |
-| **N3** | **7** Designer canvas home | In: move `canvas_progression*`, `canvas_publish_service`, the designer half of `auto_assign_officials_service` and `_sync_designer_node_scores` from `gamedays` to `gameday_designer`, invoked through `designer_hooks`. Keep `GamedayDesignerState` in `gamedays/models.py` for now (moving a model is a migration; see roadmap:38). Out: model move, UX. | N2 | M–L (3–4 w) | `gamedays` has no code that reads canvas `nodes`/`data`; `_assign_from_designer_state` ≤ grade C; equivalence clean incl. the designer publish and result-sync scenarios | Characterization tests on publish/progression first; rollback per commit |
+| **N1** | **Q** Correctness quick wins | In: B7 (validators return `bool` or the contract says "raises"; `GamedayForm.save(commit=True)`; `PlayerlistTransferForm` honours `commit` or stops being a `ModelForm.save`; null renderers deferred (visible HTML diff)), B9 (close or role-gate `RegisterAPI`, add `accounts` tests), F6 (remove test data from scorecard v1 src, fix the conditional hook), F1 only if #2540 does not start within 2 weeks (fix the designer/journey token read). Out: refactors. | none | S (~1 w) | Every item has a failing test first; `accounts` covered; equivalence clean (intended diffs: register endpoint status codes only) | Tiny blast radius; per-commit revert |
+| **N2** | **6** Acyclic app graph | In: split `league_manager` into **config** (settings, root URLs, sitemaps, autocomplete, seed commands) and a **`core`** kernel (menu base, etag, html, serializer utils, url service) with no domain imports. The `Team`-aware permission helpers move to `gamedays/service/team_permission*.py` and passcheck's `AllTeamListView` to `passcheck/views.py`; `league_manager/dal/views.py` stays in the composition root. Replace `gameevents`' lazy/`getattr` reach-back with the public `gamedays.api.write_guards` API (lock, finished-game, payload validation) (B2). Cut `officials` → `matchreport` by moving `REPORT_TABLE_RENDER_CONFIG` and the officiated-games query behind an `officials` port (B3). Expose official identity from `officials.identity` (B12). A startup contract check `phase1.E002` derived from the `gamedays/service/*_hooks.py` call shapes (`phase1.W002` for `*args`/`**kwargs`), rather than Typed Protocols, since CI runs no type checker (B6). Out: schema changes, RBAC. | Phase 0 guardrails | M (2–3 w) | Inter-app graph acyclic except the declared `gamedays` ↔ `gameevents` projector boundary; no `getattr(module, "_…")` across apps; import-linter layers contract (`core` < domain apps < aggregators `home`/`matchreport`/`journey` < `config`) green in CI (static imports only); `phase1.E002` hook-contract check green; equivalence clean | Mechanical moves with re-exports; rollback per commit. No re-export shims remain at the stack head. |
+| **N3** | **7** Designer canvas home | Shipped: move `canvas_progression*`, `canvas_publish_service`, the designer half of `auto_assign_officials_service` and `_sync_designer_node_scores` from `gamedays` to `gameday_designer`, invoked through `designer_hooks`. Keep `GamedayDesignerState` in `gamedays/models.py` for now (moving a model is a migration; see roadmap:38). Out: model move, UX. | N2 | M–L (3–4 w) | `gamedays` owns no canvas progression/publish/auto-assign/result-sync logic (the designer-state CRUD endpoint and `GamedayDesignerState` model stay); equivalence clean incl. designer publish + result sync | Characterization tests on publish/progression first; rollback per commit |
 | **N4** | **3b** Second split wave | Orchestration-only like Phase 3. Backend: `officials/selfservice.py` (identity / policy / views), `gameday_designer/views.py` (`ScheduleTemplateViewSet` actions into services), `gamedays/api/views.py` (`GamedayViewSet`, result update), `home/service/home_service.py` (card providers via registry). Frontend: `useFlowValidation.ts` into a rule registry (one rule per module); `TrackingPanelsProps` into panel-scoped view models (each panel ≤ 25 props); `ListCanvas` prop drilling into a context slice; `PlaySheet.tsx`, `offline/sync.ts`, `ListDesignerApp.tsx`. Out: UX, features. | Phase 3 harness; N2 for the backend half | L (4–6 w) | No orchestration file > ~900 l in the named modules; no props type > 25 members there; 100% branch coverage on moved code; equivalence clean (backend + frontend journeys) | Same as Phase 3: two-commit extraction, per-slice revert |
 | **N5** | **8** Shared domain contract | In: OpenAPI schema from DRF (`drf-spectacular`), committed and diff-checked in CI; generated TS types published from the Phase 4 shared package, replacing the hand-written `Gameday`/`Game`/`Team` (F3). **One event-code vocabulary**: codes + display labels served from the rules definition (`gameevents/service/rules.py`), consumed by backend serializers (B8) and by the frontend in place of the `row.event` switches (F7). Delete the duplicated grouping block (B8). Out: changing payloads. | #2540 spike (package exists) | M–L (3–5 w) | Schema check in CI; no hand-written API type that duplicates a generated one; `"Touchdown"` literal only in the vocabulary module and tests; equivalence clean (schema generation must not change responses) | Generated types are additive; rollback = keep the hand types |
 
@@ -117,7 +117,7 @@ Fix five small contract and safety defects found by the 2026-11-28 SOLID scan
   (`passcheck/service/eligibility_validation.py:83,96,111,132,143-159`); pick one failure protocol.
 - `GamedayForm.save(self, user=None)` drops `commit` (`gamedays/forms.py:241`): `save(commit=False)` raises `TypeError`, and a positional `save(False)` persists.
 - `PlayerlistTransferForm.save(commit=True)` ignores `commit` (`passcheck/forms.py:135`).
-- Null renderers return `"None"` vs `None` (`gamedays/service/gameday_service.py:86-96`).
+- Deferred: null renderers return `"None"` vs `None` (`gamedays/service/gameday_service.py:86-96`) — changing the string is a visible HTML diff; file a separate issue if wanted.
 - `RegisterAPI` lets any authenticated user create accounts, no password validation (`accounts/api.py:9`);
   `accounts/tests.py` is empty. Close or role-gate it; add tests for register/login/user/logout.
 - scorecard v1 imports test data in production (`scorecard/src/components/accounts/Login.jsx:8,40`,
@@ -128,6 +128,8 @@ Fix five small contract and safety defects found by the 2026-11-28 SOLID scan
 - [ ] Failing test first for every item; 100% branch coverage of changed functions
 - [ ] Equivalence report clean (only declared diff: register endpoint status)
 - [ ] black / eslint / scope coverage green
+
+Shipped by stack 2623 (#2613-#2615); deferred: null renderers, and F1 if #2540 has started.
 
 Size: S (~1 week). No dependencies.
 ```
@@ -149,17 +151,18 @@ component because `league_manager` is config *and* a domain-importing kernel.
 - Hook registry is string-keyed and untyped (`gamedays/service/registry.py:21-57`).
 
 ## Scope
-- `league_manager` -> `config` (settings, root URLs) + `core` kernel without domain imports; seed commands to a dev-only app.
-- Public `gamedays` write-guard API for lock / finished-game / payload validation; `gameevents` calls it directly.
+- `league_manager` -> `config` (settings, root URLs, sitemaps, autocomplete, seed commands) + `core` kernel without domain imports; `Team`-aware permission helpers to `gamedays/service/team_permission*.py`; `AllTeamListView` to `passcheck/views.py`; `league_manager/dal/views.py` stays in the composition root.
+- Public `gamedays.api.write_guards` API for lock / finished-game / payload validation; `gameevents` calls it directly.
 - Cut `officials -> matchreport`; expose official identity from `officials.identity`.
-- `typing.Protocol` per hook group; registry `get()` returns the typed port.
+- Startup hook-contract check `phase1.E002` derived from accessor call shapes (`phase1.W002` for unpacking calls); no `typing.Protocol`, because CI runs no type checker.
 - import-linter layers contract in CI (core < domain < aggregators < config), `gamedays`<->`gameevents` declared.
 - Out: schema migrations, RBAC, UX.
 
 ## Exit criteria
 - [ ] Graph acyclic except the declared projector boundary
 - [ ] No cross-app `getattr(module, "_...")` or private-name import
-- [ ] import-linter green in `scope_coverage`
+- [ ] import-linter green in `scope_coverage` (static imports only; dynamic sites documented)
+- [ ] Hook-contract check `phase1.E002` green
 - [ ] Equivalence report clean
 
 Depends on: Phase 0 guardrails. Should land before RBAC (#2594) Phase 1. Size: M (2–3 weeks).
@@ -182,8 +185,8 @@ edits node JSON in `GamedayDesignerState` (`gamedays/models.py:166`).
 - Out: model move, UX.
 
 ## Exit criteria
-- [ ] No `gamedays` code reads canvas `nodes`/`data`
-- [ ] `_assign_from_designer_state` at radon grade C or better
+- [ ] `gamedays` owns no canvas progression/publish/auto-assign/result-sync logic (designer-state CRUD endpoint and model stay)
+- [ ] Characterization tests pin the service entry points
 - [ ] Characterization tests first; equivalence clean incl. designer publish + result sync
 
 Depends on: Phase 6. Size: M–L (3–4 weeks).
