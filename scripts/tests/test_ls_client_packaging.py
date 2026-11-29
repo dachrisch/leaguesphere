@@ -87,9 +87,13 @@ def test_gha_cache_keys_include_the_package_manifest():
         ".github/workflows/part_node_test_matrix.yaml",
     ):
         text = _read(workflow)
-        assert "packages/ls-client/package.json" in text, (
-            f"{workflow} npm cache key ignores the shared package"
-        )
+        for manifest in (
+            "packages/ls-client/package.json",
+            "packages/ls-client/package-lock.json",
+        ):
+            assert manifest in text, (
+                f"{workflow} npm cache key ignores {manifest}"
+            )
 
 
 def test_scope_rules_cover_all_frontend_jobs():

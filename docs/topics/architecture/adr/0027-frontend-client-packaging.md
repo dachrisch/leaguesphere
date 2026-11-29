@@ -34,11 +34,15 @@ npm workspaces are explicitly out.
 - The frontend Docker image copies the package once:
   `COPY packages/ls-client /packages/ls-client` in the single `node-builder`
   stage, before all seven `npm ci && npm run build` blocks.
-- Both GHA workflows add `packages/ls-client/package.json` to
-  `cache-dependency-path`, so editing the shared package can never reuse a
-  stale `node_modules`. CircleCI's `node/install-packages` with `app-dir:`
-  already receives a full checkout of the sibling package; the new scope rules
-  route `packages/ls-client/.*` to all seven frontend jobs plus `run-images`.
+- Both GHA workflows add `packages/ls-client/package.json` **and**
+  `packages/ls-client/package-lock.json` to `cache-dependency-path`. This keys
+  the npm cache on the package's manifests, so a dependency change cannot reuse
+  a stale cache entry; a source-only edit is safe because the dependency is a
+  symlink to the live package, not a cached copy. The packaging smoke test
+  asserts both paths are present. CircleCI's `node/install-packages` with
+  `app-dir:` already receives a full checkout of the sibling package; the new
+  scope rules route `packages/ls-client/.*` to all seven frontend jobs plus
+  `run-images`.
 - The package has its own vitest v8 config with 100% thresholds and its own
   typecheck/eslint scripts. It is tested standalone, not only through apps.
 
@@ -69,10 +73,11 @@ layer keeps a one-line rollback.
 
 - Positive: one source of truth, no build step, no second package manager
   layout, per-app lockfiles keep working, ordinary CI cache keys stay valid.
-- Negative: a stale npm cache would mask a package edit — mitigated by the
-  cache-key change and the packaging smoke test. Seven apps now depend on the
-  same manifest, so a breaking package edit must be validated in all seven
-  (scope rules enforce this).
+- Negative: a stale npm cache could mask a dependency edit — mitigated by the
+  cache-key change and the packaging smoke test. **Only `share` consumes the
+  package at Layer 1**; all seven apps do so by Layer 9. The scope rules already
+  route a package-only edit to every consumer job, so validation scales with
+  migration.
 - Rollback: **a full revert of Layer 1 is the only rollback.** `snapshotUrl`
   was moved into the package, not duplicated, so the re-export in
   `share/src/lib/api.ts` is a single selection point but **not** a runtime

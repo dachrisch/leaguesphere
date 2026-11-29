@@ -27,6 +27,7 @@ jobs:
           cache-dependency-path: |
             ${{ inputs.project }}/package.json
             packages/ls-client/package.json
+            packages/ls-client/package-lock.json
       - name: 🔍 Run eslint ${{ inputs.project }}
         run: |
           npm ci
