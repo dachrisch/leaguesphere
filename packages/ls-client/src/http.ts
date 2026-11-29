@@ -93,7 +93,12 @@ export function createClient(config: ClientConfig = {}) {
         }
       }
 
-      const init: RequestInit = { method: requestMethod, headers };
+      // GET is fetch's implicit default; omitting it preserves the exact
+      // fetcher/init signature of the clients being replaced.
+      const init: RequestInit = { headers };
+      if (requestMethod !== 'GET') {
+        init.method = requestMethod;
+      }
       if (config.credentials !== undefined) {
         init.credentials = config.credentials;
       }
