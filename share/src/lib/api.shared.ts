@@ -57,13 +57,10 @@ async function getJson<T>(
       cache === undefined ? {} : { cache }
     );
   } catch (error) {
-    if (!(error instanceof LsApiError)) {
-      // A malformed body rejects with the original SyntaxError.
+    if (!(error instanceof LsApiError) || error.status === 0) {
+      // Malformed bodies and rejected fetches are not HTTP errors: propagate
+      // the caught value unchanged (no ES2022 ErrorOptions needed).
       throw error;
-    }
-    if (error.status === 0) {
-      // The core wraps fetch rejections; legacy propagated a plain Error.
-      throw new Error(error.message, { cause: error });
     }
     throw new HttpError(error.status, error.retryAfterSeconds);
   }
