@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from league_manager.chat_agent import opencode_client
 from league_manager.chat_agent.data_lookup import lookup_app_data
 from league_manager.chat_agent.models import ChatJob
 from league_manager.chat_agent.router import (
@@ -44,6 +45,24 @@ def chat(request):
     result = route_message(message)
     if request.user.is_authenticated and result["intent"] == "app_data":
         result = lookup_app_data(request.user, message)
+
+    needs_model = (
+        result["intent"] == "help"
+        and result["action"] == "suggestions"
+        and opencode_client.configured()
+    )
+    stage = ChatJob.Stage.CLASSIFY if needs_model else ChatJob.Stage.DONE
+    stored_response = {} if needs_model else result
+    if needs_model:
+        result = {
+            "intent": "help",
+            "action": "queued",
+            "reply": "Frage wird bearbeitet …",
+            "login_url": None,
+            "topic_slug": None,
+            "suggestions": [],
+        }
+
     owner_token = signed_owner(request)
     if owner_token is None:
         owner_token = uuid.uuid4().hex
@@ -52,8 +71,8 @@ def chat(request):
         anonymous_owner="" if request.user.is_authenticated else owner_token,
         message=message,
         intent=result["intent"],
-        stage=ChatJob.Stage.DONE,
-        response=result,
+        stage=stage,
+        response=stored_response,
         expires_at=timezone.now() + timedelta(seconds=COOKIE_MAX_AGE),
     )
     response = JsonResponse(

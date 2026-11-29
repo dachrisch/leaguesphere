@@ -1,4 +1,5 @@
-<div class="card mb-4 border-primary" id="help-chat">
+<div class="card mb-4 border-primary" id="help-chat"
+     data-poll-url-template="{% url 'chat-agent-job' 0 %}">
     <div class="card-header d-flex align-items-center">
         <i class="bi bi-chat-dots fs-5 text-primary me-2"></i>
         <strong>Frage zur Hilfe</strong>
@@ -22,6 +23,8 @@
     const reply = document.getElementById("help-chat-reply");
     const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
 
+    const pollTemplate = document.getElementById("help-chat").dataset.pollUrlTemplate;
+
     function addLink(href, text) {
         const li = document.createElement("li");
         const a = document.createElement("a");
@@ -29,6 +32,36 @@
         a.textContent = text;
         li.appendChild(a);
         reply.appendChild(li);
+    }
+
+    function render(data) {
+        status.textContent = data.reply || "";
+        reply.replaceChildren();
+        if (data.login_url) addLink(data.login_url, "Anmelden und fortfahren");
+        (data.suggestions || []).forEach(function (topic) {
+            addLink(topic.url, topic.title);
+        });
+    }
+
+    function isPending(data) {
+        return data.stage && data.stage !== "done" && data.stage !== "failed";
+    }
+
+    function pollJob(jobId, attempts) {
+        if (attempts <= 0) {
+            status.textContent = "Antwort nicht verfügbar.";
+            return;
+        }
+        fetch(pollTemplate.replace("0", String(jobId)))
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                if (isPending(data)) {
+                    setTimeout(function () { pollJob(jobId, attempts - 1); }, 2000);
+                } else {
+                    render(data);
+                }
+            })
+            .catch(function () { status.textContent = "Chat nicht verfügbar."; });
     }
 
     form.addEventListener("submit", async function (event) {
@@ -53,11 +86,12 @@
                 }[data.error] || "Chat nicht verfügbar.";
                 return;
             }
-            status.textContent = data.reply || "";
-            if (data.login_url) addLink(data.login_url, "Anmelden und fortfahren");
-            (data.suggestions || []).forEach(function (topic) {
-                addLink(topic.url, topic.title);
-            });
+            if (isPending(data)) {
+                status.textContent = "Frage wird bearbeitet …";
+                pollJob(data.job_id, 30);
+            } else {
+                render(data);
+            }
         } catch (error) {
             status.textContent = "Chat nicht verfügbar.";
         }

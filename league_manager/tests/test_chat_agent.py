@@ -211,4 +211,5 @@ class HelpPageChatPanelTests(TestCase):
         response = self.client.get(reverse("help-index"))
 
         self.assertContains(response, 'id="help-chat"')
+        self.assertContains(response, 'data-poll-url-template="/api/chat-agent/0/"')
         self.assertContains(response, 'name="csrfmiddlewaretoken"')

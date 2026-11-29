@@ -1,0 +1,166 @@
+"""Process queued chat jobs with an always-free opencode model.
+
+The model only classifies intent and words a reply from app-selected help text.
+Every returned value is validated against an app-owned allowlist before it is
+stored, so a model cannot invent a topic, a page or a permission.
+"""
+
+import requests
+from django.conf import settings
+from django.db import transaction
+from django.urls import reverse
+from django.utils import timezone
+
+from league_manager.chat_agent.help_tools import search_help_topics
+from league_manager.help import loader
+from league_manager.chat_agent.models import ChatJob
+from league_manager.chat_agent.opencode_client import (
+    ModelUnavailable,
+    PromptTimeout,
+    configured,
+    extract_first_json_object,
+    prompt,
+)
+from league_manager.help.registry import get_topic
+
+ALLOWED_INTENTS = {"help", "app_data", "bug_or_feature", "unprocessable"}
+MAX_REPLY_LENGTH = 2000
+SIGN_IN_REPLY = "Bitte melde dich an, um fortzufahren."
+
+CLASSIFY_INSTRUCTION = (
+    'Classify the question. Return only one JSON object: {"intent": "help|'
+    'app_data|bug_or_feature|unprocessable"}. Question: '
+)
+WORD_INSTRUCTION = (
+    "Answer the question using ONLY the supplied help text. Return one JSON "
+    'object: {"reply": "...", "topic_slug": "<one allowed slug>"}. '
+    "Do not invent facts, links or topic names. Allowed slugs: "
+)
+
+
+def select_topics(message):
+    """Topic selection stays app-side; staff-only topics are never selected."""
+    return search_help_topics(message)[:3]
+
+
+def _topic_context(topics):
+    parts = []
+    for topic in topics:
+        slug = topic["slug"]
+        markdown = loader.read_topic_markdown(get_topic(slug), "de")
+        parts.append(
+            "# {title}\n{summary}\n{body}".format(
+                title=topic["title"], summary=topic["summary"], body=markdown
+            )
+        )
+    return "\n\n".join(parts)
+
+
+def _suggestion_result(topics, error=None):
+    result = {
+        "intent": "help",
+        "action": "suggestions",
+        "reply": "Hier sind passende Hilfethemen:",
+        "login_url": None,
+        "topic_slug": None,
+        "suggestions": topics,
+    }
+    if error:
+        result["error"] = error
+    return result
+
+
+def _sign_in_result(intent):
+    return {
+        "intent": intent,
+        "action": "sign_in",
+        "reply": SIGN_IN_REPLY,
+        "login_url": "{}?next={}".format(reverse("login"), reverse("help-index")),
+        "topic_slug": None,
+        "suggestions": [],
+    }
+
+
+def process_job(job):
+    topics = select_topics(job.message)
+    if not configured():
+        job.stage = ChatJob.Stage.FAILED
+        job.response = _suggestion_result(topics, error="model_unavailable")
+        job.save(update_fields=["stage", "intent", "model_used", "response"])
+        return
+
+    job.model_used = "active-cost-0"
+    try:
+        classification = prompt(
+            CLASSIFY_INSTRUCTION + job.message, poll_interval=0, timeout=30
+        )
+        intent = extract_first_json_object(classification).get("intent")
+        if intent not in ALLOWED_INTENTS:
+            raise ValueError("intent outside allowlist")
+        job.intent = intent
+
+        if intent != "help":
+            job.response = _sign_in_result(intent)
+            job.stage = ChatJob.Stage.DONE
+        else:
+            allowed = [topic["slug"] for topic in topics]
+            wording = prompt(
+                WORD_INSTRUCTION
+                + ", ".join(allowed)
+                + "\n\n"
+                + _topic_context(topics)
+                + "\nQuestion: "
+                + job.message,
+                poll_interval=0,
+                timeout=30,
+            )
+            answer = extract_first_json_object(wording)
+            slug = answer.get("topic_slug")
+            reply = answer.get("reply")
+            if slug not in allowed or not isinstance(reply, str) or not reply.strip():
+                raise ValueError("model output outside allowlist")
+            job.response = {
+                "intent": "help",
+                "action": "model_reply",
+                "reply": reply.strip()[:MAX_REPLY_LENGTH],
+                "login_url": None,
+                "topic_slug": slug,
+                "suggestions": [t for t in topics if t["slug"] == slug],
+            }
+            job.stage = ChatJob.Stage.DONE
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        requests.RequestException,
+        ModelUnavailable,
+        PromptTimeout,
+    ) as error:
+        invalid_output = isinstance(error, ValueError)
+        job.stage = ChatJob.Stage.FAILED
+        job.response = _suggestion_result(
+            topics,
+            error="invalid_model_output" if invalid_output else "model_unavailable",
+        )
+
+    job.save(update_fields=["stage", "intent", "model_used", "response"])
+
+
+@transaction.atomic
+def process_chat_jobs(limit=5):
+    """Claim a bounded batch with SKIP LOCKED so two workers cannot double-run."""
+    jobs = list(
+        ChatJob.objects.select_for_update(skip_locked=True)
+        .filter(
+            stage__in=[
+                ChatJob.Stage.CLASSIFY,
+                ChatJob.Stage.HANDLE,
+                ChatJob.Stage.WORD,
+            ],
+            expires_at__gt=timezone.now(),
+        )
+        .order_by("created_at")[:limit]
+    )
+    for job in jobs:
+        process_job(job)
+    return len(jobs)
