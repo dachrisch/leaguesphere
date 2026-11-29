@@ -21,7 +21,7 @@ describe('api/getGamedayEvents', () => {
   beforeEach(() => {
     // Mock localStorage (stubGlobal: window.localStorage is getter-only)
     store = {
-      authToken: 'test-token-123',
+      token: 'test-token-123',
     };
 
     vi.stubGlobal('localStorage', {

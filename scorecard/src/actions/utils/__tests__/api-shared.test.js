@@ -164,7 +164,8 @@ describe('Layer 8 token lifecycle', () => {
     expect(store).toEqual({ token: 'written', authToken: 'legacy' });
 
     authReducer(loggedIn, { type: LOGOUT_SUCCESS });
-    expect(store).toEqual({});
+    // Layer 10 clears only the canonical key; the legacy key is ignored.
+    expect(store.token).toBeUndefined();
   });
 
   it.each([AUTH_ERROR, LOGIN_FAIL, LOGOUT_SUCCESS])(

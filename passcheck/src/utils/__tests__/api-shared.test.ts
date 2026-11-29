@@ -62,7 +62,7 @@ describe('passcheck shared-back request signatures', () => {
     expect(init.method).toBeUndefined();
   });
 
-  it('omits Authorization without a token but accepts the legacy key', async () => {
+  it('omits Authorization without a token and ignores the removed legacy key', async () => {
     await apiGet('/api/check/');
     expect(fetchMock.mock.calls[0][1].headers).toEqual({
       'Content-Type': 'application/json',
@@ -70,7 +70,7 @@ describe('passcheck shared-back request signatures', () => {
     fetchMock.mockClear();
     store.authToken = 'legacy';
     await apiGet('/api/check/');
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Token legacy');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
   });
 
   it('resolves undefined for a falsy data body', async () => {
