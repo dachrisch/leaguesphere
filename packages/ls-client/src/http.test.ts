@@ -210,6 +210,14 @@ describe('responses and errors', () => {
     expect(await client.request('GET', '/text')).toBe('plain text');
   });
 
+  it('tolerates an error-only stub with no body methods', async () => {
+    const stub = { ok: false, status: 403, statusText: 'Forbidden' } as unknown as Response;
+    const fetcher: Fetcher = async () => stub;
+    await expect(
+      createClient({ fetcher, strictJson: true }).request('GET', '/x')
+    ).rejects.toMatchObject({ status: 403, message: 'HTTP 403' });
+  });
+
   it('rethrows a JSON parse failure verbatim when strictJson is set', async () => {
     const fetcher: Fetcher = async () => new Response('not-json', { status: 200 });
     await expect(
