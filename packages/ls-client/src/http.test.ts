@@ -210,6 +210,22 @@ describe('responses and errors', () => {
     expect(await client.request('GET', '/text')).toBe('plain text');
   });
 
+  it('handles a minimal fetch stub with no clone() on a non-JSON body', async () => {
+    const stub = {
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      json: async () => {
+        throw new SyntaxError('not json');
+      },
+      text: async () => 'plain from stub',
+    } as unknown as Response;
+    const fetcher: Fetcher = async () => stub;
+    expect(await createClient({ fetcher }).request('GET', '/x')).toBe(
+      'plain from stub'
+    );
+  });
+
   it('throws with status, body, message and retry-after on a non-ok response', async () => {
     const fetcher: Fetcher = async () =>
       json({ detail: 'slow down' }, 429, { 'Retry-After': '7' });
