@@ -73,9 +73,15 @@ layer keeps a one-line rollback.
   cache-key change and the packaging smoke test. Seven apps now depend on the
   same manifest, so a breaking package edit must be validated in all seven
   (scope rules enforce this).
-- Rollback: revert Layer 1. That restores the inline `snapshotUrl`, the
-  Dockerfile, both GHA cache keys and the scope rules. The one-line re-export
-  in `share/src/lib/api.ts` allows a partial runtime rollback.
+- Rollback: **a full revert of Layer 1 is the only rollback.** `snapshotUrl`
+  was moved into the package, not duplicated, so the re-export in
+  `share/src/lib/api.ts` is a single selection point but **not** a runtime
+  switch — flipping it alone cannot restore the old function. Layer 3
+  introduces the genuine `USE_LS_CLIENT` switch (legacy client retained) for
+  the rest of the app's client. A revert also restores the Dockerfile, both
+  GHA cache keys and the scope rules. Note: `npm install` synchronised the
+  stale `share/package-lock.json` root version `6.0.0 → 6.2.0` to match
+  `share/package.json`; that bump is incidental and behaviour-neutral.
 
 ## References
 
