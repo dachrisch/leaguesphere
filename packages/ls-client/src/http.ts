@@ -13,16 +13,20 @@ export function parseRetryAfter(response: Response): number | null {
   return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
 }
 
-/** 204/empty → undefined, JSON → parsed value, non-JSON → raw text. */
+/**
+ * JSON → parsed value; 204/empty → undefined; non-JSON → raw text.
+ * json() first so minimal fetch stubs that only implement json() keep working,
+ * exactly as the clients being replaced expected.
+ */
 async function readBody(response: Response): Promise<unknown> {
-  const text = await response.text();
-  if (text.length === 0) {
-    return undefined;
-  }
+  // Keep an unread copy: a failed json() consumes the body on a real Response.
+  const fallback =
+    typeof response.clone === 'function' ? response.clone() : response;
   try {
-    return JSON.parse(text) as unknown;
+    return await response.json();
   } catch {
-    return text;
+    const text = await fallback.text();
+    return text.length === 0 ? undefined : text;
   }
 }
 
