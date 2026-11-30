@@ -1,7 +1,7 @@
 /**
- * Layer 3 migration of the public widget client onto packages/ls-client.
- * `api.ts` is the one-line switch; the pre-move client is kept verbatim in
- * `api.legacy.ts` so flipping that line is a real rollback.
+ * Public widget client on packages/ls-client.
+ * The pre-move client was deleted in the Layer 10 follow-up; `api.ts` keeps
+ * the public import path stable.
  */
 import { createClient, LsApiError, snapshotUrl } from 'ls-client';
 import type { Fetcher, SnapshotFilters } from 'ls-client';
@@ -15,7 +15,7 @@ export { parseRetryAfter } from 'ls-client';
 export const RETRY_AFTER_CAP_SECONDS = 30;
 const RETRY_AFTER_DEFAULT_SECONDS = 1;
 
-/** App adapter: the widget's observable error shape is unchanged until Layer 10. */
+/** App adapter: the widget's observable error shape is unchanged. */
 export class HttpError extends Error {
   readonly status: number;
   readonly retryAfterSeconds: number | null;

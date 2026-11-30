@@ -1,7 +1,7 @@
 /**
- * Layer 8 migration of the scorecard v1 Redux write client onto ls-client.
- * Thunks stay in the app; only the HTTP call and its error translation move.
- * The pre-move client is verbatim in api.legacy.js (one-line rollback).
+ * Scorecard v1 Redux write client on ls-client.
+ * Thunks stay in the app; only the HTTP call and its error translation live
+ * here. The pre-move client was deleted in the Layer 10 follow-up.
  */
 import { createClient, LsApiError } from 'ls-client';
 import { returnErrors } from '../messages';

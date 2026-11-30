@@ -1,11 +1,10 @@
 /**
- * Layer 6 migration of the gameday-management axios client onto ls-client.
+ * Gameday-management client on packages/ls-client.
  *
- * The verbatim axios client lives in `gamedayApi.legacy.ts`; `gamedayApi.ts`
- * is the one-line rollback switch. The 19 `isDev && !forceClient` mock
- * selections are replaced by ONE injected backend decision at construction
- * (scan F7); the dev mock results and the real request signatures are pinned
- * by the characterization and dual-back tests.
+ * The verbatim axios client was deleted in the Layer 10 follow-up. The 19
+ * `isDev && !forceClient` mock selections are replaced by ONE injected
+ * backend decision at construction (scan F7); the dev mock results and the
+ * real request signatures are pinned by the characterization tests.
  */
 import {
   createClient,
@@ -99,8 +98,8 @@ export function createRealBackend(options: GamedayApiOptions = {}): GamedayApi {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  // The axios interceptor read the token on every request, so a token set
-  // after module load must still be picked up. Keep that behaviour here.
+  // The token is read per request, so a token set after module load is
+  // still picked up.
   function authHeaders(): Record<string, string> {
     const token = (options.getToken ?? readToken)();
     return token ? { Authorization: `Token ${token}` } : {};

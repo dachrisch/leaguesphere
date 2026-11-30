@@ -1,8 +1,9 @@
 /**
- * Layer 4 migration of the journey dashboard client onto packages/ls-client.
- * The pre-move client is kept verbatim in api.legacy.ts; `api.ts` is the
- * one-line switch. Token reads now go through the package's readToken(), which
- * dual-reads the dead legacy `authToken` key during migration.
+ * Journey dashboard client on packages/ls-client.
+ *
+ * The pre-move client was deleted in the Layer 10 follow-up; `api.ts` keeps the
+ * public import path stable. Token reads go through the package's readToken(),
+ * which uses the canonical `token` key only.
  */
 import { createClient, LsApiError, readToken } from 'ls-client';
 import type { RequestOptions } from 'ls-client';

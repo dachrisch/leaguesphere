@@ -1,9 +1,8 @@
 /**
- * Layer 6 migration of the designer-template axios client onto ls-client.
+ * Designer-template client on packages/ls-client.
  *
- * The verbatim axios client lives in `designerApi.legacy.ts`; `designerApi.ts`
- * is the one-line rollback switch. Error shape, 401 redirect and CSRF defaults
- * stay app-side until the single deletion layer.
+ * The verbatim axios client was deleted in the Layer 10 follow-up; error shape,
+ * 401 redirect and CSRF defaults stay app-side.
  */
 import {
   createClient,
@@ -29,7 +28,7 @@ import type {
   SwissGeneratedRound,
   SwissRoundPreview,
   SwissStandings,
-} from './designerApi.legacy';
+} from './designerApiTypes';
 import { readCsrfCookie, toAxiosLikeError } from './apiSupport';
 
 export type {
@@ -44,7 +43,7 @@ export type {
   SwissGenerateOverrides,
   SwissStandingRow,
   SwissStandings,
-} from './designerApi.legacy';
+} from './designerApiTypes';
 
 export interface DesignerApiOptions {
   /** Injected transport seam (F7): defaults to the browser fetch. */
@@ -58,8 +57,8 @@ export function createDesignerApi(options: DesignerApiOptions = {}) {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  // The axios interceptor read the token on every request, so a token set
-  // after module load must still be picked up. Keep that behaviour here.
+  // The token is read per request, so a token set after module load is
+  // still picked up.
   function authHeaders(): Record<string, string> {
     const token = (options.getToken ?? readToken)();
     return token ? { Authorization: `Token ${token}` } : {};

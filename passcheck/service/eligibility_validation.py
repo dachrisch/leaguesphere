@@ -49,18 +49,24 @@ class EligibilityValidator:
         return any(exemption.applies(player) for exemption in exemptions)
 
     def get_max_subs(self):
-        if self.rule.max_subs_in_other_leagues < 0:
+        # Both NULL (field left blank in the admin) and the explicit ``-1``
+        # sentinel mean "no limit"; only a non-negative value is a limit.
+        if (
+            self.rule.max_subs_in_other_leagues is None
+            or self.rule.max_subs_in_other_leagues < 0
+        ):
             return {}
         return {"max_subs_in_other_leagues": self.rule.max_subs_in_other_leagues}
 
     def get_player_strength(self):
-        if self.rule.maximum_player_strength < 0:
+        maximum = self.rule.maximum_player_strength
+        if maximum is None or maximum < 0:
             return {
                 "minimum_player_strength": self.rule.minimum_player_strength,
             }
         return {
             "minimum_player_strength": self.rule.minimum_player_strength,
-            "maximum_player_strength": self.rule.maximum_player_strength,
+            "maximum_player_strength": maximum,
         }
 
 

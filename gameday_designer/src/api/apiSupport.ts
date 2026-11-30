@@ -1,9 +1,8 @@
 /**
- * Layer 6 transport helpers shared by the two designer clients.
+ * Transport helpers shared by the two designer clients.
  *
  * These are app-side adapters: the core owns the request, the app keeps the
- * legacy axios-visible shapes until the single deletion layer (§3.2 of the
- * Phase 4 plan).
+ * axios-visible error shape its callers still expect.
  */
 import { LsApiError } from 'ls-client';
 
