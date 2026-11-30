@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Layer 5 migration of the permissioned axios client onto packages/ls-client.
- * The original axios client is kept verbatim in api.legacy.ts; api.ts is the
- * one-line switch. Error shape and the 401 policy stay app-side until Layer 10.
+ * Passcheck permissioned client on packages/ls-client.
+ * The original axios client was deleted in the Layer 10 follow-up; api.ts
+ * keeps the public import path stable. Error shape and the 401 policy stay
+ * app-side.
  */
 import { createClient, LsApiError, readToken } from 'ls-client';
 

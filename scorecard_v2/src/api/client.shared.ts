@@ -1,7 +1,7 @@
 /**
- * Layer 9 migration of the scorecard v2 PWA client onto packages/ls-client.
+ * Scorecard v2 PWA client on packages/ls-client.
  * Session auth, CSRF cookie, device header and offline semantics are unchanged;
- * the pre-move client is verbatim in client.legacy.ts.
+ * the pre-move client was deleted in the Layer 10 follow-up.
  */
 import { createClient, LsApiError } from 'ls-client';
 import type { Fetcher } from 'ls-client';

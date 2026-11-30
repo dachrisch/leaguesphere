@@ -13,7 +13,7 @@ export function trackEvent(
 ): void {
   const token = readToken();
   if (!token) {
-    console.warn('trackEvent: No authToken found in localStorage');
+    console.warn('trackEvent: No token found in localStorage');
     return;
   }
 
