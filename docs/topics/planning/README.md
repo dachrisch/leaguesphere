@@ -20,16 +20,18 @@ See [current/](./current/) for active planning work.
 - [2026-11-05 Scorecard — Rules Validation](./current/2026-11-05-scorecard-rules-validation.md): IFAF 2023 against the field app (9 defects, 5 kept simplifications), the `flag_football_5v5` rule definition as data, the `gh stack` layer chain R0–R15 and the 2026-11-05 meeting cross-check
 - [2026-11-08 Scorecard — Field Test 9316](./current/2026-11-08-scorecard-field-test-9316.md): an operator's first-half feedback triaged against the code (series engine, try state, play wizard, board layout, timeout/half-time dialogs) as layers L1–L6, with the implementation status and the resolved decisions
 - [2026-11-25 Architecture Remediation Roadmap](./current/2026-11-25-architecture-remediation-roadmap.md): agreed five-issue ranking, phase order 0a → 0c → 0b → 1–5, equivalence step, delivery workflow and all 18 user decisions
-- [2026-11-25 Phase 0 Implementation Plan](./current/2026-11-25-phase0-plan.md): self-contained brief for the implementing session — 0a boundary check, 0c equivalence harness (repo + infra PR), 0b black reformat, as a `gh stack`
-- [2026-11-25 Phase 1 Implementation Plan](./current/2026-11-25-phase1-plan.md): self-contained brief for inverting the five consumer imports out of `gamedays` — guardrails and 100% branch gate, schedule-strategy and hook registries, seven `gh stack` layers, characterization and equivalence exits
-- [2026-11-25 Phase 2 Implementation Plan](./current/2026-11-25-phase2-plan.md): approved brief (decisions accepted 2026-11-26) for the event-store cutover — ADR ownership, reconciliation report and accepted legacy set, flag-on validation, shadow-write and flag removal; a plan-docs PR plus six implementation layers (seven `gh stack` PRs) on top of Phase 1
-- [2026-11-25 Phase 2 Accepted Legacy Set](./current/2026-11-25-phase2-legacy-acceptance.md): measured 6,369-game legacy set, SHA-256 digest and per-season counts, with the no-backfill statement and regeneration command
-- [2026-11-25 Phase 2 Flag-ON Report](./current/2026-11-25-phase2-flag-on-report.md): cand-only `SCORECARD_EVENT_FEED=true` comparison on servyy-test: 0 unexplained diffs on 31 probes and 9 scenarios, with what that run could not prove, baked SHAs and the revert step
-- [2026-11-25 Phase 3 Implementation Plan](./current/2026-11-25-phase3-plan.md): provisional brief for splitting the orchestration god-modules — frontend equivalence journeys/images/infra, backend view extractions and staged screen splits, a plan-docs PR plus twelve `gh stack` layers based on `master` (Phase 1 and Phase 2 merged)
 - [2026-11-28 SOLID and Architecture Scan: Proposal](./current/2026-11-28-solid-architecture-scan.md): post-Phase-3 scan of backend and frontends. Findings table with evidence and severity, mapping onto #2540/#2541/#2594, and five proposed follow-up issues (quick wins, acyclic app graph, designer canvas home, split wave 3b, shared domain contract). Proposal only, nothing filed.
 
 ### Completed Plans
-See [history/](./history/) for completed and archived plans.
+Phases 0–4 of the architecture remediation are merged (2026-11-30). Their plans and records are archived in [history/](./history/):
+
+- [Phase 0 Implementation Plan](./history/2026-11-25-phase0-plan.md): boundary check, equivalence harness and black baseline (#2536)
+- [Phase 1 Implementation Plan](./history/2026-11-25-phase1-plan.md): inverted consumer imports and the branch-coverage gate (#2537)
+- [Phase 2 Implementation Plan](./history/2026-11-25-phase2-plan.md): event-store cutover (#2538)
+- [Phase 2 Accepted Legacy Set](./history/2026-11-25-phase2-legacy-acceptance.md): the measured 6,369-game legacy set and no-backfill statement
+- [Phase 2 Flag-ON Report](./history/2026-11-25-phase2-flag-on-report.md): cand-only flag comparison on servyy-test
+- [Phase 3 Implementation Plan](./history/2026-11-25-phase3-plan.md): orchestration-only module splits (#2539)
+- [Phase 4 Implementation Plan](./history/2026-11-25-phase4-plan.md): shared frontend client and legacy-client removal (#2540)
 
 ## Overview
 

@@ -83,7 +83,7 @@ Restore the flag-off baseline before any later flag-OFF run:
 ./servyy-test.sh --tags ls.agent.stage -e '{"ls_agent_stage_cand_env": {}}'
 ```
 
-See [the Phase 2 flag-on report](../../../docs/topics/planning/current/2026-11-25-phase2-flag-on-report.md)
+See [the Phase 2 flag-on report](../../docs/topics/planning/history/2026-11-25-phase2-flag-on-report.md)
 for the recorded result.
 
 ## Redaction

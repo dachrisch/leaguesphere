@@ -181,7 +181,7 @@ counts games with no events at all, and a shadow-only game is counted under
 `v2_drift == 0` and `v2_flagged == 0`, not the exit code alone. The agent-stage
 measurement (6,369 games; zero drift; zero flagged v2 games) and the
 regeneration command are in
-[the Phase 2 acceptance record](../planning/current/2026-11-25-phase2-legacy-acceptance.md).
+[the Phase 2 acceptance record](../planning/history/2026-11-25-phase2-legacy-acceptance.md).
 **No backfill is performed**: those games are not rewritten or event-sourced.
 A flagged v2 game is repaired with a data-only
 `rebuild_game_projection --game <id>`, never a code change.

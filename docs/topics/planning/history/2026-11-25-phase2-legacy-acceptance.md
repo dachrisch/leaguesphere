@@ -9,6 +9,8 @@ read path and nothing backfills data.
 cutover. The numbers below come from a real run of
 `check_game_projection --all --report` inside `cand`; they are not estimates.
 
+> Archived 2026-11-30 after Phase 2 merged.
+
 ## Definition of the accepted legacy set
 
 A game is legacy when it has `TeamLog` rows but **no `GameEvent` with
