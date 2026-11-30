@@ -5,6 +5,8 @@ Records the repeatable flag-ON comparison on the long-lived agent stage
 (servyy-test) and its result. The flag is on for `cand` only; `ref` keeps the
 programme baseline and the flag off.
 
+> Archived 2026-11-30 after Phase 2 merged.
+
 ## Setup
 
 - The infra change is the `dachrisch/servyy-container` branch

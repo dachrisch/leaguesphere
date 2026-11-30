@@ -130,7 +130,7 @@ base commit first, then have the laptop re-apply `ls.agent.stage`.
   leaguesphere#2536)* (runbook: service table, apply, migrate check, route
   harvesting), `history/2026-11-25_phase0c-agent-stage.md`,
   `history/2026-11-26_agent-stage-frontend-static.md`.
-- This repo: `docs/topics/planning/current/2026-11-25-phase0-plan.md` §3 Layer
+- This repo: `docs/topics/planning/history/2026-11-25-phase0-plan.md` §3 Layer
   0c (spec and infra requirements), `scripts/equivalence/README.md`,
   `scripts/equivalence/frontend/README.md`, `.github/workflows/deploy.yaml`,
   `docs/topics/deployment/infrastructure-policy.md`.

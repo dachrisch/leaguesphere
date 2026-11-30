@@ -96,5 +96,5 @@ backfill. This ADR records that decision and makes it discoverable.
 
 - [Architecture remediation roadmap](../../planning/current/2026-11-25-architecture-remediation-roadmap.md) §4.3–4.5
 - [Scorecard event architecture](../../planning/current/2026-10-28-scorecard-event-architecture.md) — Q1 (superseded)
-- [Phase 2 plan](../../planning/current/2026-11-25-phase2-plan.md)
-- [Scorecard events operations guide](../guides/scorecard-events-operations.md)
+- [Phase 2 plan](../../planning/history/2026-11-25-phase2-plan.md)
+- [Scorecard events operations guide](../../guides/scorecard-events-operations.md)
