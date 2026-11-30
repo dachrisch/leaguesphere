@@ -16,7 +16,7 @@ show_help() {
     echo "  $0 demo               # Bump demo on current branch"
     echo
     echo "The workflow runs on the current branch via GitHub Actions."
-    echo "After it completes, create a PR to master to trigger deployment."
+    echo "It pushes a version-bump branch plus the deploy tag and opens the PR to master."
 }
 
 if [[ "$1" == "-h" ]] || [[ "$1" == "--help" ]] || [[ $# -eq 0 ]]; then

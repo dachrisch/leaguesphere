@@ -36,6 +36,9 @@ on:
 
 permissions:
   contents: write
+  # The deploy job opens the version-bump PR itself; the bot token needs this
+  # in addition to `contents: write` (master is PR-only now).
+  pull-requests: write
 
 jobs:
   deploy:
@@ -89,6 +92,25 @@ jobs:
             fi
           fi
 
+          # A failed dispatch can leave its tag behind even when the branch
+          # push was rejected (run 46377069151 created v6.3.5+demo.1 before
+          # master refused the commit). Re-pushing that tag would produce no
+          # new CircleCI tag event, so advance the numeric suffix until we
+          # find a free tag. Never delete or overwrite an existing tag.
+          while git ls-remote --exit-code --tags origin "refs/tags/v$NEW_VERSION" >/dev/null 2>&1; do
+            echo "Tag v$NEW_VERSION already exists on origin; advancing suffix."
+            if [[ "$NEW_VERSION" =~ -rc\.([0-9]+)$ ]]; then
+              RC_NUM="${BASH_REMATCH[1]}"
+              NEW_VERSION="${NEW_VERSION%-rc.*}-rc.$((RC_NUM + 1))"
+            elif [[ "$NEW_VERSION" =~ \+demo\.([0-9]+)$ ]]; then
+              DEMO_NUM="${BASH_REMATCH[1]}"
+              NEW_VERSION="${NEW_VERSION%+demo.*}+demo.$((DEMO_NUM + 1))"
+            else
+              echo "::error::Tag v$NEW_VERSION exists and has no numeric suffix to advance."
+              exit 1
+            fi
+          done
+
           echo "new=$NEW_VERSION" >> "$GITHUB_OUTPUT"
           echo "Version: $CURRENT → $NEW_VERSION"
 
@@ -106,14 +128,20 @@ jobs:
       - name: Regenerate uv.lock
         run: uv lock
 
-      - name: Commit, tag, and push
+      - name: Commit, tag, push branch, and open PR
         env:
           NEW_VERSION: ${{ steps.version.outputs.new }}
           CURRENT_VERSION: ${{ steps.version.outputs.current }}
-          BRANCH: ${{ github.ref_name }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          BUMP_BRANCH="deploy/${ENVIRONMENT}/v${NEW_VERSION}"
+          TAG="v$NEW_VERSION"
+          git checkout -b "$BUMP_BRANCH"
 
           git add league_manager/__init__.py \
             liveticker/package.json passcheck/package.json \
@@ -124,22 +152,52 @@ jobs:
             pyproject.toml uv.lock
 
           git commit -m "Bump version: $CURRENT_VERSION → $NEW_VERSION"
-          git tag -a "v$NEW_VERSION" -m "Bump version: $CURRENT_VERSION → $NEW_VERSION"
+          git tag -a "$TAG" -m "Bump version: $CURRENT_VERSION → $NEW_VERSION"
 
-          if ! git push origin "HEAD:$BRANCH" --follow-tags; then
-            echo "::error::Push failed — nothing was deployed."
+          # Master is PR-only (and needs 3 required checks), so never push
+          # HEAD:master here. Push the bump branch and the tag: the tag is
+          # what starts the CircleCI deploy job, the PR records the bump.
+          if ! git push origin "HEAD:$BUMP_BRANCH" "refs/tags/$TAG"; then
+            echo "::error::Branch/tag push failed — nothing was deployed."
             exit 1
           fi
 
-          echo "### Deployed :rocket:" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| | |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
-          echo "| **Version** | \`$NEW_VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| **Branch** | \`$BRANCH\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| **Tag** | \`v$NEW_VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Create a PR to \`master\` to trigger the deployment." >> "$GITHUB_STEP_SUMMARY"
+          if ! PR_URL="$(gh pr create \
+            --base master \
+            --head "$BUMP_BRANCH" \
+            --title "chore(deploy): bump version to $NEW_VERSION ($ENVIRONMENT)" \
+            --body-file - <<EOF
+          Bot-generated version bump for the \`$ENVIRONMENT\` deploy dispatched
+          from \`$SOURCE_BRANCH\`. Do not merge as-is: staging versions must be
+          reset to the master state before merging (see the contributor guide).
+
+          | | |
+          |---|---|
+          | **Version** | \`$CURRENT_VERSION\` → \`$NEW_VERSION\` |
+          | **Tag** | \`$TAG\` |
+          | **Source branch** | \`$SOURCE_BRANCH\` |
+
+          The tag starts the CircleCI \`deploy_${ENVIRONMENT}\` pipeline; this PR
+          only records the bump. Demo containers are swapped by the infra
+          repo's \`ls.demo\` Ansible tag (demo has no watchtower label).
+          EOF
+          )"; then
+            echo "::error::Could not open the version-bump PR. Branch and tag were pushed; open the PR from $BUMP_BRANCH to master manually."
+            exit 1
+          fi
+
+          {
+            echo "### Deploy requested :rocket:"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| **Version** | \`$NEW_VERSION\` |"
+            echo "| **Tag** | \`$TAG\` |"
+            echo "| **Bump branch** | \`$BUMP_BRANCH\` |"
+            echo "| **PR** | $PR_URL |"
+            echo ""
+            echo "The tag starts CircleCI \`deploy_${ENVIRONMENT}\`. Reset the version files on the PR to the master state before merging."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # Phase 0c (dachrisch/leaguesphere#2536): build an image for the equivalence
   # harness. `agent-candidate` is the moving candidate (picked up by the

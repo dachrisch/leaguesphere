@@ -26,7 +26,7 @@ Thin wrapper around the `deploy.yaml` GitHub Actions workflow. Translates the ol
 - `./deploy.sh stage [major|minor|patch]` — staging: bumps/creates an `-rc.N` prerelease.
 - `./deploy.sh demo [major|minor|patch]` — demo: bumps/creates a `+demo.N` build-metadata suffix.
 
-Runs on the current branch via GitHub Actions. After completion, create a PR to `master` to trigger deployment.
+Runs on the current branch via GitHub Actions. It pushes a version-bump branch plus the deploy tag and opens the PR to `master` itself (the tag starts the CircleCI deploy; demo containers are swapped by the infra repo's `ls.demo` Ansible tag).
 
 ## Test DB & dev server gotchas
 
