@@ -123,7 +123,7 @@ LeagueSphere uses **release-please** for fully automated semantic versioning. **
 # Create release candidate from your feature branch
 ./container/deploy.sh stage minor          # 3.21.0 → 3.22.0-rc.1
 
-# Test on staging.leaguesphere.app, then create PR to master
+# Test on staging.leaguesphere.app; the workflow opens the PR to master
 ```
 
 **⚠️ Important**: 
