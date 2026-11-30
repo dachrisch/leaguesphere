@@ -31,6 +31,7 @@ from gamedays.models import (
 from league_table.models import LeagueGroup
 from officials.models import Official, OfficialLicense, OfficialLicenseHistory
 from passcheck.models import (
+    EligibilityRule,
     PasscheckVerification,
     Player,
     Playerlist,
@@ -48,6 +49,11 @@ DEMO_LEAGUE = "Scorecard Demo League"
 DEMO_SEASON = "Scorecard Demo Season"
 DEMO_GROUP = "Testgruppe"
 PASS_NUMBER_BASE = 9_000_000
+# The passcheck roster needs an EligibilityRule for the gameday's league. The
+# demo league has no limits of its own, so the numbers only have to be large
+# enough never to reject a demo player.
+DEMO_MAX_GAMEDAYS = 100
+DEMO_MINIMUM_PLAYER_STRENGTH = 0
 
 
 class Command(BaseCommand):
@@ -91,6 +97,7 @@ class Command(BaseCommand):
             user = self._user(username, options["password"])
             officials_team = self._officials_team(username)
             league = self._league(options["league"])
+            self._eligibility_rule(league)
             season = self._season(options["season"])
             demo_teams = [self._team(name) for name in teams]
             season_league = SeasonLeagueTeam.objects.get_or_create(
@@ -147,6 +154,19 @@ class Command(BaseCommand):
             },
         )
         return team
+
+    def _eligibility_rule(self, league):
+        """The passcheck roster refuses to load without a rule for the league."""
+        rule, _ = EligibilityRule.objects.get_or_create(
+            league=league,
+            defaults={
+                "max_gamedays": DEMO_MAX_GAMEDAYS,
+                "minimum_player_strength": DEMO_MINIMUM_PLAYER_STRENGTH,
+                "maximum_player_strength": -1,
+            },
+        )
+        rule.eligible_in.set([league])
+        return rule
 
     def _league(self, name):
         league, _ = League.objects.get_or_create(name=name)
