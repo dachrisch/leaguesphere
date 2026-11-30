@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.3.7](https://github.com/dachrisch/leaguesphere/compare/v6.3.6...v6.3.7) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** update dependency pandas to v3.1.2 ([#2668](https://github.com/dachrisch/leaguesphere/issues/2668)) ([3017102](https://github.com/dachrisch/leaguesphere/commit/30171026947e0cf319ed056f4b7c79a4308c0442))
+
 ## [6.3.6](https://github.com/dachrisch/leaguesphere/compare/v6.3.5...v6.3.6) (2026-11-30)
 
 
