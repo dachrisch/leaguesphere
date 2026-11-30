@@ -212,4 +212,5 @@ class HelpPageChatPanelTests(TestCase):
 
         self.assertContains(response, 'id="help-chat"')
         self.assertContains(response, 'data-poll-url-template="/api/chat-agent/0/"')
+        self.assertContains(response, "chat_agent.js?v=2")
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
