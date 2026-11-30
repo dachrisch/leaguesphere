@@ -135,17 +135,19 @@ describe('gameday real-back request signatures', () => {
     expect(window.location.href).toBe('/accounts/login/');
   });
 
-  it('uses the canonical token by default and keeps the legacy fallback', async () => {
+  it('uses the canonical token only (Layer 10 removed the legacy fallback)', async () => {
     const api = createRealBackend();
     localStorage.setItem('token', 'canonical');
     await api.getGameday(1);
     expect(headersOf(0).Authorization).toBe('Token canonical');
 
+    // The dual-read safety net was dropped at this soak-gated layer: a legacy
+    // authToken value must no longer produce an Authorization header.
     localStorage.clear();
     localStorage.setItem('authToken', 'legacy');
     fetchMock.mockClear();
     await api.getGameday(1);
-    expect(headersOf(0).Authorization).toBe('Token legacy');
+    expect(headersOf(0).Authorization).toBeUndefined();
   });
 
   it('clears baseURL for the /dal/team/ search', async () => {

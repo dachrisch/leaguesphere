@@ -11,7 +11,6 @@ export { LsApiError } from './error';
 export {
   clearToken,
   createAuth,
-  LEGACY_TOKEN_KEY,
   readToken,
   TOKEN_KEY,
   writeToken,

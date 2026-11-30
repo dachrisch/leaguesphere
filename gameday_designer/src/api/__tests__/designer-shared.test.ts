@@ -81,13 +81,13 @@ describe('designer shared-back request signatures', () => {
     expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined();
   });
 
-  it('accepts the legacy authToken key through the shared readToken()', async () => {
+  it('ignores the legacy authToken key after Layer 10 dropped dual-read', async () => {
     localStorage.setItem('authToken', 'legacy');
     const api = createDesignerApi({ fetcher: stub() });
 
     await api.getTemplate(7);
 
-    expect(headersOf().Authorization).toBe('Token legacy');
+    expect(headersOf().Authorization).toBeUndefined();
   });
 
   it('prefers the canonical token when both keys are set', async () => {

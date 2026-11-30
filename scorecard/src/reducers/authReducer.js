@@ -1,7 +1,4 @@
-/**
- * Layer 8: token lifecycle now goes through packages/ls-client.
- * ROLLBACK: replace imports and calls with the verbatim authReducer.legacy.js.
- */
+/** Token lifecycle after Layer 10: canonical `token` only. */
 import { clearToken, readToken, writeToken } from 'ls-client';
 import {
   USER_LOADED,

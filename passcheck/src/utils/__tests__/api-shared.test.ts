@@ -1,10 +1,7 @@
 /// <reference types="vite/client" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import axios from 'axios';
-
 import { apiGet, apiPut } from '../api';
-import '../api.legacy'; // pins the legacy CSRF defaults at import
 import { SCORECARD_URL } from '../../common/routes';
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -62,7 +59,7 @@ describe('passcheck shared-back request signatures', () => {
     expect(init.method).toBeUndefined();
   });
 
-  it('omits Authorization without a token but accepts the legacy key', async () => {
+  it('omits Authorization without a token and ignores the removed legacy key', async () => {
     await apiGet('/api/check/');
     expect(fetchMock.mock.calls[0][1].headers).toEqual({
       'Content-Type': 'application/json',
@@ -70,7 +67,7 @@ describe('passcheck shared-back request signatures', () => {
     fetchMock.mockClear();
     store.authToken = 'legacy';
     await apiGet('/api/check/');
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Token legacy');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
   });
 
   it('resolves undefined for a falsy data body', async () => {
@@ -139,11 +136,6 @@ describe('passcheck shared-back error parity', () => {
     fetchMock.mockClear();
     await apiGet('/api/check/');
     expect(fetchMock.mock.calls[0][1].headers['X-CSRFToken']).toBeUndefined();
-  });
-
-  it('uses the same CSRF cookie/header names the legacy back configures', () => {
-    expect(axios.defaults.xsrfCookieName).toBe('csrftoken');
-    expect(axios.defaults.xsrfHeaderName).toBe('X-CSRFToken');
   });
 
   it('omits X-CSRFToken when the cookie is absent', async () => {

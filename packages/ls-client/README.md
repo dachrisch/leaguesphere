@@ -27,21 +27,22 @@ for the spike result, the Docker/CI mechanics and the rollback.
   one-line `USE_LS_CLIENT` switch. Each app reproduces its exact axios/fetch
   request signature (headers, credentials, CSRF, body serialisation) via a
   configured client instance.
-- **Layer 10:** legacy client and switch removal, only after a documented prod
-  soak. Never merged by the implementing agent.
+- **Layer 10 (this removal):** legacy client and switch removal, canonical
+  token key only, only after a documented prod soak. **MERGE ONLY AFTER PROD
+  SOAK** — never merged by the implementing agent.
 
 ## Transport / auth / error decisions
 
 - Transport is `fetch`, with **explicit** headers per consumer — library
   defaults are never relied on, because the Playwright equivalence journeys
   diff raw request signatures.
-- The canonical token key is `token`. During migration `readToken()` may also
-  read the dead legacy `authToken` key (characterization demands it for the
-  designer/journey paths); `writeToken()` writes **only** `token` and
-  `clearToken()` clears both keys. There is no dual-write.
-- All apps use one `LsApiError` internally; app-specific adapters keep the old
-  observable error shapes until Layer 10 removes them. Analytics
-  (`trackEvent.ts`) stays in the apps and is out of scope for Phase 4.
+- The canonical token key is `token`. After the Layer 10 soak-gated removal, `readToken()` reads **only**
+  `token`, `writeToken()` writes only `token` and `clearToken()` clears only
+  `token`. There is no dual-read or dual-write.
+- All migrated apps use one `LsApiError` internally; the small app-specific
+  adapters that preserved older observable error shapes were removed from the
+  migrated apps in Layer 10. Analytics (`trackEvent.ts`) stays in the apps and
+  is out of scope for Phase 4.
 
 ## Checks
 
