@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.3.6](https://github.com/dachrisch/leaguesphere/compare/v6.3.5...v6.3.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci:** create bump PR instead of pushing to master ([7082c59](https://github.com/dachrisch/leaguesphere/commit/7082c59f0b0ca75a62b5a35060d1bc6b064f0b78))
+* **ci:** create bump PR instead of pushing to master ([697d0de](https://github.com/dachrisch/leaguesphere/commit/697d0dee373fdbe1a093bc1e04d5aa83c7279b2a))
+
 ## [6.3.5](https://github.com/dachrisch/leaguesphere/compare/v6.3.4...v6.3.5) (2026-11-30)
 
 
