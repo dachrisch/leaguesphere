@@ -1,5 +1,30 @@
 # Changelog
 
+## [6.4.0](https://github.com/dachrisch/leaguesphere/compare/v6.3.7...v6.4.0) (2026-11-30)
+
+
+### Features
+
+* **legacy-removal:** delete old clients and dual-read ([#2540](https://github.com/dachrisch/leaguesphere/issues/2540) L10, MERGE ONLY AFTER PROD SOAK) ([8a18145](https://github.com/dachrisch/leaguesphere/commit/8a18145e47bc0790d05871299814403eec332923))
+* **legacy-removal:** delete retained clients and switches, drop dual-read ([5f3e093](https://github.com/dachrisch/leaguesphere/commit/5f3e093fccf732d822dff1d627628a06945c8e30))
+
+
+### Bug Fixes
+
+* **legacy-removal:** pin token-only clear and clean stale rollback tests ([b552912](https://github.com/dachrisch/leaguesphere/commit/b552912699449402005022b4f4b5db3b3693166d))
+* **passcheck:** treat blank eligibility limits as no limit ([e2e36c9](https://github.com/dachrisch/leaguesphere/commit/e2e36c931c0c0b66334adef8535be2aa84602ccc))
+* **phase4:** finish the L10 cleanup and harden passcheck limits ([c1662cf](https://github.com/dachrisch/leaguesphere/commit/c1662cf1885033478dbbbb170bb0ca169c58a73a))
+* **seed:** create the demo passcheck eligibility rule ([55b494e](https://github.com/dachrisch/leaguesphere/commit/55b494ebff633c37c8bb2b3bb66c35ccc02e146c))
+* **top:** retain shim coverage after legacy test deletion ([e3a0546](https://github.com/dachrisch/leaguesphere/commit/e3a054642fbe839c56e2a4bf7149308b2717a00a))
+
+
+### Documentation
+
+* **clients:** drop stale dual-read and legacy-client comments ([d83e4cd](https://github.com/dachrisch/leaguesphere/commit/d83e4cd0f0e5d4d18571f20af9a6260288c5d96f))
+* **planning:** archive the completed Phase 0–4 plans ([a213b35](https://github.com/dachrisch/leaguesphere/commit/a213b351e2b7bb4bf24ccd9d1ac42bd977ad2ecb))
+* **planning:** archive the completed Phase 0–4 plans ([1a48215](https://github.com/dachrisch/leaguesphere/commit/1a48215e530572220fdc4ef4a7a7599fe919e00d))
+* **planning:** rebase Phase 4 plan on master and reconcile SOLID scan ([2d2ae68](https://github.com/dachrisch/leaguesphere/commit/2d2ae68663196caacf700535456aae91d1aa63ce))
+
 ## [6.3.7](https://github.com/dachrisch/leaguesphere/compare/v6.3.6...v6.3.7) (2026-11-30)
 
 
