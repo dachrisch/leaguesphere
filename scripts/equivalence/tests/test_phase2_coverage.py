@@ -17,8 +17,12 @@ import scenarios  # noqa: E402
 from diff import VALUE, Diff  # noqa: E402
 from transport import RecordedSession, Response  # noqa: E402
 
-from test_runner import routes_for, server_factory, write_manifest  # noqa: E402
-from test_scenarios import CONTEXT, FakeApi  # noqa: E402
+from equivalence.tests.test_runner import (  # noqa: E402
+    routes_for,
+    server_factory,
+    write_manifest,
+)
+from equivalence.tests.test_scenarios import CONTEXT, FakeApi  # noqa: E402
 
 MANIFEST = {
     "roles": {"anonymous": {}},
