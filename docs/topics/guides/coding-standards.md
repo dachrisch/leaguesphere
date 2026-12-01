@@ -8,7 +8,7 @@ LeagueSphere maintains high-quality standards across its polyglot codebase (Pyth
 - **SOLID**: Aim for single-responsibility components and classes.
 
 ## 🐍 Python / Django Standards
-- **Version**: Django 5.2+; Python 3.12+.
+- **Version**: Django 6.1.3; Python 3.12+.
 - **Formatting**: Strictly follow `black .` for formatting.
 - **Typing**: Use type hints where practical to improve code clarity and IDE support.
 - **REST APIs**: Use Django REST Framework (DRF) with explicit serializers for all external endpoints.

@@ -81,7 +81,7 @@ python manage.py migrate
 python manage.py collectstatic
 ```
 
-See the **[docs/guides/](docs/guides/)** directory for:
+See the **[docs/topics/guides/](docs/topics/guides/)** directory for:
 - **[Contributor Guide](docs/topics/guides/contributor-guide.md)** — Build, test, release workflow
 - **[Coding Standards](docs/topics/guides/coding-standards.md)** — Code rules and linting standards
 - **[Infrastructure Policy](docs/topics/deployment/infrastructure-policy.md)** — Deployment safety protocols

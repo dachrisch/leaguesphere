@@ -1,11 +1,11 @@
 # Architecture Remediation Roadmap (agreed, 2026-11-25)
 
-> **Status:** Phases 0–4 merged (2026-11-30); **Phase 5 (Enforcement & docs) open**, plan
-> rebaselined 2026-12-01: [Phase 5 implementation plan](./2026-11-25-phase5-plan.md).
-> **Baseline:** `master` at `387fad15f` for the original review; counts and corrections from
-> `d53e6d848`. The Phase 5 plan is rebaselined on `a34514c7a` (release 6.4.0).
+> **Status:** Phases 0–4 merged (2026-11-30); **Phase 5 (Enforcement & docs) in progress**.
+> **Baseline:** `master` at `a34514c7a` (release 6.4.0) for Phase 5; the original review counts
+> came from `387fad15f` / `d53e6d848` and have been re-measured in the Phase 5 plan.
 > **Detailed plans:** completed Phase 0–4 plans are archived in [`../history/`](../history/);
-> Phase 5 is the remaining phase.
+> Phase 5 is the remaining phase — see
+> [the Phase 5 plan](./2026-11-25-phase5-plan.md).
 
 ## 1. Why this roadmap exists
 
