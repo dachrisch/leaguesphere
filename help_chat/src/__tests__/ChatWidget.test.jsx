@@ -221,7 +221,7 @@ describe('ChatWidget', () => {
     );
   });
 
-  it('restores an active conversation from the stored id only', async () => {
+  it('restores an active conversation with its links and no polling', async () => {
     window.sessionStorage.setItem(STORAGE_KEY, '7');
     fetchMock.mockImplementation(async (url) => {
       if (url === BASE_CONFIG.conversationUrlTemplate.replace('0', '7')) {
@@ -230,8 +230,16 @@ describe('ChatWidget', () => {
           state: 'active',
           turns: [
             { role: 'user', text: 'Alte Frage' },
-            { role: 'assistant', text: 'Alte Antwort' },
+            {
+              role: 'assistant',
+              text: 'Alte Antwort',
+              suggestions: [
+                { title: 'Spieltage', url: '/help/spieltage/' },
+              ],
+              login_url: '/accounts/login/?next=/help/',
+            },
           ],
+          pending_job: null,
         });
       }
       return jsonResponse({ error: 'not_found' }, 404);
@@ -242,12 +250,85 @@ describe('ChatWidget', () => {
 
     expect(await screen.findByText('Alte Frage')).toBeInTheDocument();
     expect(screen.getByText('Alte Antwort')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Spieltage' })).toHaveAttribute(
+      'href',
+      '/help/spieltage/',
+    );
+    expect(
+      screen.getByRole('link', { name: /Anmelden und fortfahren/ }),
+    ).toHaveAttribute('href', '/accounts/login/?next=/help/');
+    expect(screen.queryByText(THINKING_PHRASES[0])).not.toBeInTheDocument();
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBe('7');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/chat/conversations/7/',
       expect.any(Object),
     );
+  });
+
+  it('restores a pending job and shows the spinner', async () => {
+    window.sessionStorage.setItem(STORAGE_KEY, '7');
+    fetchMock.mockImplementation(async (url) => {
+      if (url === '/api/chat/conversations/7/') {
+        return jsonResponse({
+          conversation_id: 7,
+          state: 'active',
+          turns: [{ role: 'user', text: 'Alte Frage' }],
+          pending_job: { job_id: 11, state: 'queued' },
+        });
+      }
+      if (url === jobUrl(11)) return new Promise(() => {});
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={BASE_CONFIG} />);
+    openChat();
+
+    expect(await screen.findByText('Alte Frage')).toBeInTheDocument();
+    expect(screen.getByText(THINKING_PHRASES[0])).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      jobUrl(11),
+      expect.objectContaining({ method: 'GET' }),
+    );
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toBe('7');
+  });
+
+  it('resumes polling for a restored pending job and renders the answer', async () => {
+    window.sessionStorage.setItem(STORAGE_KEY, '7');
+    let jobCalls = 0;
+    fetchMock.mockImplementation(async (url) => {
+      if (url === '/api/chat/conversations/7/') {
+        return jsonResponse({
+          conversation_id: 7,
+          state: 'active',
+          turns: [{ role: 'user', text: 'Alte Frage' }],
+          pending_job: { job_id: 11, state: 'running' },
+        });
+      }
+      if (url === jobUrl(11)) {
+        jobCalls += 1;
+        if (jobCalls === 1) return jsonResponse({ stage: 'running' });
+        return jsonResponse({
+          stage: 'done',
+          reply: 'Antwort nach Reload',
+          suggestions: [{ title: 'Spieltage', url: '/help/spieltage/' }],
+        });
+      }
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={BASE_CONFIG} />);
+    openChat();
+
+    expect(await screen.findByText('Alte Frage')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Antwort nach Reload'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Spieltage' })).toHaveAttribute(
+      'href',
+      '/help/spieltage/',
+    );
+    expect(jobCalls).toBe(2);
   });
 
   it('forgets a stored conversation when it is closed or gone', async () => {
