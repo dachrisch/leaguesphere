@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
+import pytest
 
 BASE = "https://opencode.example"
 
@@ -41,6 +42,7 @@ class ChatWorkerTests(TestCase):
             }
         ]
 
+    @pytest.mark.query_assertion_exempt("worker behavior with stubbed model I/O; query budgets are asserted in data-layer tests.")
     def test_worker_answers_a_queued_job_and_saves_the_session(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -73,6 +75,7 @@ class ChatWorkerTests(TestCase):
         assert word_call.call_args.kwargs["session_id"] is None
         assert "Scorecard" in word_call.call_args.args[0]
 
+    @pytest.mark.query_assertion_exempt("worker behavior with stubbed model I/O; query budgets are asserted in data-layer tests.")
     def test_follow_up_reuses_the_saved_session(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -100,6 +103,7 @@ class ChatWorkerTests(TestCase):
         assert word_call.call_args.kwargs["session_id"] == "ses_existing"
         assert "do not repeat a previous answer" in word_call.call_args.args[0]
 
+    @pytest.mark.query_assertion_exempt("worker behavior with stubbed model I/O; query budgets are asserted in data-layer tests.")
     def test_invalid_model_output_marks_the_job_failed(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -129,6 +133,7 @@ class ChatWorkerTests(TestCase):
         assert job.error_code == "invalid_model_output"
 
     @override_settings(OPENCODE_BASE_URL="", OPENCODE_API_KEY="")
+    @pytest.mark.query_assertion_exempt("worker behavior with stubbed model I/O; query budgets are asserted in data-layer tests.")
     def test_unconfigured_worker_falls_back_to_deterministic_help(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -147,6 +152,7 @@ class ChatWorkerTests(TestCase):
     CHAT_AGENT_ENABLED=True, OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key"
 )
 class ConfiguredMessageTests(TestCase):
+    @pytest.mark.query_assertion_exempt("worker behavior with stubbed model I/O; query budgets are asserted in data-layer tests.")
     def test_configured_chat_queues_the_job_instead_of_answering_inline(self):
         user = get_user_model().objects.create_user(username="u", password="pw")
         self.client.force_login(user)
@@ -168,6 +174,7 @@ class ConfiguredMessageTests(TestCase):
 
 class NoTopicFallbackTests(TestCase):
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @pytest.mark.query_assertion_exempt("worker behavior with stubbed model I/O; query budgets are asserted in data-layer tests.")
     def test_no_matching_topic_falls_back_deterministically(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
