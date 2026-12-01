@@ -1206,6 +1206,12 @@ jobs:
             # Status and is linked from adr/README.md; index links resolve.
             python3 scripts/check_adr_index.py
       - run:
+          name: Check frontend boundary rule presence
+          command: |
+            # Also always-on (Phase 5, issue #2541): ESLint owns enforcement; this
+            # gate fails CI if a config silently loses the rule block.
+            python3 scripts/check_frontend_boundaries.py
+      - run:
           name: Check Python formatting
           command: |
             # Also always-on (Phase 0b, issue #2536): the whole tree is black
