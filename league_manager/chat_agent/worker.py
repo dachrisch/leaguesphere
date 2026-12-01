@@ -24,6 +24,7 @@ from league_manager.chat_agent.opencode_client import (
     configured,
     extract_first_json_object,
     prompt,
+    prompt_with_session,
 )
 from league_manager.help.registry import get_topic
 
@@ -99,6 +100,43 @@ def _sign_in_result(intent):
     }
 
 
+def _report_result(authenticated):
+    """App-owned guidance for bug reports; no invented ticket is created."""
+    if authenticated:
+        reply = (
+            "Du kannst ein Problem direkt melden: Klicke im Chat auf „Problem "
+            "melden“, prüfe den angezeigten Text und bestätige ihn. Danach "
+            "erhältst du die Ticketnummer."
+        )
+        login_url = None
+    else:
+        reply = (
+            "Um ein Problem zu melden, melde dich bitte an. Danach kannst du im "
+            "Chat auf „Problem melden“ klicken und ein Ticket erstellen."
+        )
+        login_url = "{}?next={}".format(reverse("login"), reverse("help-index"))
+    return {
+        "intent": "bug_or_feature",
+        "action": "report",
+        "reply": reply,
+        "login_url": login_url,
+        "topic_slug": None,
+        "suggestions": [],
+    }
+
+
+def _word_reply(text, conversation):
+    """Reuse a conversation's session, or fall back to one-shot prompting."""
+    if conversation is None:
+        return prompt(text, poll_interval=0, timeout=120), None
+    return prompt_with_session(
+        text,
+        poll_interval=0,
+        timeout=120,
+        session_id=conversation.session_id or None,
+    )
+
+
 def process_job(job):
     if not configured():
         job.stage = ChatJob.Stage.FAILED
@@ -121,22 +159,32 @@ def process_job(job):
         job.intent = intent
 
         if intent != "help":
-            job.response = _sign_in_result(intent)
+            if intent == "bug_or_feature":
+                job.response = _report_result(bool(job.owner_id))
+            else:
+                job.response = _sign_in_result(intent)
             job.stage = ChatJob.Stage.DONE
         else:
             query = _sanitized_query(decision.get("query"), job.message)
             topics = select_topics(query, 2)
             allowed = [topic["slug"] for topic in topics]
-            wording = prompt(
+            wording_prompt = (
                 WORD_INSTRUCTION
                 + ", ".join(allowed)
                 + "\n\n"
                 + _topic_context(topics)
                 + "\nQuestion: "
-                + query,
-                poll_interval=0,
-                timeout=120,
+                + query
             )
+            if job.conversation and job.conversation.session_id:
+                wording_prompt += (
+                    "\nThis is a follow-up in an existing conversation: answer "
+                    "the current question and do not repeat a previous answer."
+                )
+            wording, new_session_id = _word_reply(wording_prompt, job.conversation)
+            if job.conversation and new_session_id and not job.conversation.session_id:
+                job.conversation.session_id = new_session_id
+                job.conversation.save(update_fields=["session_id"])
             answer = extract_first_json_object(wording)
             slug = answer.get("topic_slug")
             reply = answer.get("reply")

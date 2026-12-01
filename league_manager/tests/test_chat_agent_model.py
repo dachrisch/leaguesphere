@@ -498,6 +498,62 @@ class PromptEdgeTests(SimpleTestCase):
         assert delete.called
 
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_reused_session_returns_reply_without_creating_a_session(self):
+        from league_manager.chat_agent.opencode_client import prompt_with_session
+
+        poll = Mock()
+        poll.json.return_value = {"data": [_entry("assistant", "stop", "follow-up")]}
+
+        with (
+            patch("league_manager.chat_agent.opencode_client.create_session") as create,
+            patch("league_manager.chat_agent.opencode_client.requests.post"),
+            patch(
+                "league_manager.chat_agent.opencode_client.requests.get",
+                return_value=poll,
+            ),
+        ):
+            reply, session_id = prompt_with_session(
+                "question", model=MODEL, session_id="ses_existing", poll_interval=0
+            )
+
+        assert (reply, session_id) == ("follow-up", "ses_existing")
+        assert not create.called
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_reused_session_is_not_deleted_on_failure(self):
+        from league_manager.chat_agent.opencode_client import (
+            PromptTimeout,
+            prompt_with_session,
+        )
+
+        with (
+            patch("league_manager.chat_agent.opencode_client.create_session") as create,
+            patch("league_manager.chat_agent.opencode_client.requests.post"),
+            patch("league_manager.chat_agent.opencode_client.requests.get") as get,
+            patch(
+                "league_manager.chat_agent.opencode_client.requests.delete"
+            ) as delete,
+        ):
+            get.return_value.json.return_value = {
+                "data": [_entry("assistant", "tool-calls", "partial")]
+            }
+            try:
+                prompt_with_session(
+                    "question",
+                    model=MODEL,
+                    session_id="ses_existing",
+                    poll_interval=0,
+                    timeout=0,
+                )
+            except PromptTimeout:
+                pass
+            else:
+                raise AssertionError("expected PromptTimeout")
+
+        assert not create.called
+        assert not delete.called
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
     def test_empty_assistant_text_continues_polling(self):
         from league_manager.chat_agent.opencode_client import prompt
 
@@ -621,7 +677,7 @@ class WorkerEdgeTests(TestCase):
             ),
             patch(
                 "league_manager.chat_agent.worker.prompt",
-                return_value='{"intent": "bug_or_feature"}',
+                return_value='{"intent": "app_data"}',
             ),
         ):
             process_chat_jobs()

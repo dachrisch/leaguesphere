@@ -89,8 +89,8 @@ class AnonymousChatEndpointTests(TestCase):
         CHAT_AGENT_ENABLED=True, OPENCODE_BASE_URL="", OPENCODE_API_KEY=""
     )
     def test_anonymous_chat_returns_suggestions_and_signed_owner_cookie(self):
-        # One database availability probe, one middleware config lookup, one job insert.
-        with self.assertNumQueries(3):
+        # Probe, middleware config, conversation insert, job insert.
+        with self.assertNumQueries(4):
             response = self.client.post(
                 reverse("chat-agent-chat"),
                 data=json.dumps({"message": "Can you help me get started?"}),
@@ -234,5 +234,19 @@ class HelpPageChatPanelTests(TestCase):
 
         self.assertContains(response, 'id="help-chat"')
         self.assertContains(response, 'data-poll-url-template="/api/chat-agent/0/"')
-        self.assertContains(response, "chat_agent.js?v=3")
+        self.assertContains(
+            response,
+            'data-conversation-url-template="/api/chat-agent/conversations/0/"',
+        )
+        self.assertContains(response, "chat_agent.js?v=4")
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
+
+    def test_launcher_is_available_outside_the_help_section(self):
+        response = self.client.get(reverse("login"))
+
+        self.assertContains(response, 'id="help-chat"')
+
+    def test_launcher_is_hidden_for_externally_embedded_pages(self):
+        response = self.client.get("{}?isExtern=1".format(reverse("help-index")))
+
+        self.assertNotContains(response, 'id="help-chat"')

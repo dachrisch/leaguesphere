@@ -1,0 +1,53 @@
+{% load static %}
+<style>
+    .ls-chat-launcher {
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        z-index: 1040;
+        border-radius: 2rem;
+        box-shadow: 0 0.35rem 1rem rgba(0, 0, 0, 0.2);
+    }
+    .ls-chat-drawer {
+        position: fixed;
+        right: 1rem;
+        bottom: 4.75rem;
+        z-index: 1040;
+        width: min(24rem, calc(100vw - 2rem));
+        max-height: min(70vh, 40rem);
+        overflow-y: auto;
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.25);
+    }
+    .ls-chat-messages > div {
+        padding: 0.35rem 0;
+        border-bottom: 1px solid #e9ecef;
+        overflow-wrap: anywhere;
+    }
+    .ls-chat-user { color: #0d6efd; }
+    @media (max-width: 575.98px) {
+        .ls-chat-drawer {
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            max-height: 85vh;
+            border-radius: 0.75rem 0.75rem 0 0;
+        }
+        .ls-chat-launcher { bottom: 0.75rem; right: 0.75rem; }
+    }
+</style>
+<div id="help-chat"
+     data-chat-url="{% url 'chat-agent-chat' %}"
+     data-poll-url-template="{% url 'chat-agent-job' 0 %}"
+     data-conversation-url-template="{% url 'chat-agent-conversation' 0 %}"
+     data-conversation-close-template="{% url 'chat-agent-conversation-close' 0 %}"
+     data-ticket-draft-url="{% url 'chat-agent-ticket-draft' %}"
+     data-ticket-confirm-template="{% url 'chat-agent-ticket-confirm' 0 %}"
+     data-ticket-undo-template="{% url 'chat-agent-ticket-undo' 0 %}"
+     data-authenticated="{% if request.user.is_authenticated %}1{% else %}0{% endif %}"
+     data-context-key="{{ request.path }}">
+    <form id="help-chat-form">{% csrf_token %}</form>
+    <div id="help-chat-react"></div>
+    <noscript><div class="alert alert-info m-3">Bitte aktiviere JavaScript für den Hilfe-Chat.</div></noscript>
+</div>
+<script defer src="{% static 'league_manager/js/chat_agent.js' %}?v=4"></script>

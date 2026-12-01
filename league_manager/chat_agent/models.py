@@ -2,6 +2,29 @@ from django.conf import settings
 from django.db import models
 
 
+class ChatConversation(models.Model):
+    """One chat session; the same OpenCode session is reused until it is closed."""
+
+    class State(models.TextChoices):
+        ACTIVE = "active", "Active"
+        CLOSED = "closed", "Closed"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chat_agent_conversations",
+    )
+    anonymous_owner = models.CharField(max_length=64, blank=True)
+    context_key = models.CharField(max_length=200, blank=True)
+    session_id = models.CharField(max_length=255, blank=True)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.ACTIVE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+
 class ChatJob(models.Model):
     class Stage(models.TextChoices):
         CLASSIFY = "classify", "Classify"
@@ -18,6 +41,13 @@ class ChatJob(models.Model):
         related_name="chat_agent_jobs",
     )
     anonymous_owner = models.CharField(max_length=64, blank=True)
+    conversation = models.ForeignKey(
+        ChatConversation,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="jobs",
+    )
     message = models.CharField(max_length=4000)
     stage = models.CharField(
         max_length=12, choices=Stage.choices, default=Stage.CLASSIFY

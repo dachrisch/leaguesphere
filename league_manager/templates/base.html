@@ -80,6 +80,7 @@
     {% block footer %}{% endblock %}
 </main>
 
+{% if not request.GET.isExtern %}{% include "help/chat_agent_launcher.html" %}{% endif %}
 {% block extra_js %}{% endblock %}
 <script>
     console.log("%c⚽ LeagueSphere", "font-size: 20px; font-weight: bold;");

@@ -165,10 +165,14 @@ def _entry_text(entry):
     ).strip()
 
 
-def prompt(text, model=None, poll_interval=1, timeout=120):
-    """Send one prompt and return the newest finished assistant text."""
-    model = model or pick_free_model(fetch_models())
-    session_id = create_session(model)
+def prompt_with_session(
+    text, model=None, poll_interval=1, timeout=120, session_id=None
+):
+    """Prompt a session and return (reply, session_id) for continuation."""
+    created = session_id is None
+    if created:
+        model = model or pick_free_model(fetch_models())
+        session_id = create_session(model)
     session_url = "{}/{}".format(_base(), SESSION_PATH.strip("/"))
     try:
         response = requests.post(
@@ -206,10 +210,19 @@ def prompt(text, model=None, poll_interval=1, timeout=120):
                 if finish == "error":
                     raise RuntimeError(reply or "model error")
                 if reply:
-                    return reply
+                    return reply, session_id
             if time.monotonic() >= deadline:
                 raise PromptTimeout("reply timed out")
             time.sleep(poll_interval)
     except (PromptTimeout, RuntimeError, requests.RequestException):
-        _cleanup(session_id)
+        if created:
+            _cleanup(session_id)
         raise
+
+
+def prompt(text, model=None, poll_interval=1, timeout=120):
+    """Send one prompt in a new session and return its newest assistant text."""
+    reply, _session_id = prompt_with_session(
+        text, model=model, poll_interval=poll_interval, timeout=timeout
+    )
+    return reply

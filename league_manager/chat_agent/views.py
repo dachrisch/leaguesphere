@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from league_manager.chat_agent import github_client, opencode_client
 from league_manager.chat_agent.data_lookup import lookup_app_data
-from league_manager.chat_agent.models import ChatJob, ChatRun
+from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatRun
 from league_manager.chat_agent.router import (
     COOKIE_MAX_AGE,
     DRAFT_COOKIE,
@@ -24,6 +24,19 @@ from league_manager.chat_agent.router import (
     route_message,
     signed_owner,
 )
+
+
+def _conversation_for(request, conversation_id):
+    """Only the owner may read, continue or close a conversation."""
+    conversations = ChatConversation.objects.filter(
+        pk=conversation_id, expires_at__gt=timezone.now()
+    )
+    if request.user.is_authenticated:
+        return conversations.filter(owner=request.user).first()
+    owner_token = signed_owner(request)
+    if owner_token is None:
+        return None
+    return conversations.filter(owner__isnull=True, anonymous_owner=owner_token).first()
 
 
 @require_POST
@@ -68,9 +81,30 @@ def chat(request):
     owner_token = signed_owner(request)
     if owner_token is None:
         owner_token = uuid.uuid4().hex
+    owner = request.user if request.user.is_authenticated else None
+    anonymous_owner = "" if owner else owner_token
+
+    conversation_id = payload.get("conversation_id")
+    if conversation_id is not None:
+        conversation = _conversation_for(request, conversation_id)
+        if conversation is None:
+            return JsonResponse({"error": "not_found"}, status=404)
+        if conversation.state != ChatConversation.State.ACTIVE:
+            return JsonResponse({"error": "conversation_closed"}, status=409)
+    else:
+        context = payload.get("context")
+        context_key = context if isinstance(context, str) else ""
+        conversation = ChatConversation.objects.create(
+            owner=owner,
+            anonymous_owner=anonymous_owner,
+            context_key=context_key.strip()[:200],
+            expires_at=timezone.now() + timedelta(seconds=COOKIE_MAX_AGE),
+        )
+
     job = ChatJob.objects.create(
-        owner=request.user if request.user.is_authenticated else None,
-        anonymous_owner="" if request.user.is_authenticated else owner_token,
+        owner=owner,
+        anonymous_owner=anonymous_owner,
+        conversation=conversation,
         message=message,
         intent=result["intent"],
         stage=stage,
@@ -80,6 +114,7 @@ def chat(request):
     response = JsonResponse(
         {
             "job_id": job.pk,
+            "conversation_id": conversation.pk,
             "stage": job.stage,
             **result,
         },
@@ -116,6 +151,51 @@ def get_job(request, job_id):
     if job is None:
         return JsonResponse({"error": "not_found"}, status=404)
     return JsonResponse({"job_id": job.pk, "stage": job.stage, **job.response})
+
+
+@require_GET
+def get_conversation(request, conversation_id):
+    if not getattr(settings, "CHAT_AGENT_ENABLED", False):
+        return JsonResponse({"error": "chat_unavailable"}, status=503)
+    conversation = _conversation_for(request, conversation_id)
+    if conversation is None:
+        return JsonResponse({"error": "not_found"}, status=404)
+    turns = []
+    for job in conversation.jobs.order_by("created_at"):
+        turns.append({"role": "user", "text": job.message})
+        answer = job.response or {}
+        if answer.get("reply"):
+            turns.append(
+                {
+                    "role": "assistant",
+                    "text": answer["reply"],
+                    "topic_slug": answer.get("topic_slug"),
+                    "action": answer.get("action"),
+                    "login_url": answer.get("login_url"),
+                    "suggestions": answer.get("suggestions", []),
+                }
+            )
+    return JsonResponse(
+        {
+            "conversation_id": conversation.pk,
+            "state": conversation.state,
+            "turns": turns,
+        }
+    )
+
+
+@require_POST
+def close_conversation(request, conversation_id):
+    if not getattr(settings, "CHAT_AGENT_ENABLED", False):
+        return JsonResponse({"error": "chat_unavailable"}, status=503)
+    conversation = _conversation_for(request, conversation_id)
+    if conversation is None:
+        return JsonResponse({"error": "not_found"}, status=404)
+    if conversation.state != ChatConversation.State.CLOSED:
+        conversation.state = ChatConversation.State.CLOSED
+        conversation.closed_at = timezone.now()
+        conversation.save(update_fields=["state", "closed_at"])
+    return JsonResponse({"state": conversation.state})
 
 
 EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")

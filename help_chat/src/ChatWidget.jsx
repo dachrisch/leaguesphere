@@ -1,52 +1,87 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getJson, postJson } from './api.js';
 
-export const ERROR_MESSAGES = {
-  chat_unavailable: 'Chat derzeit nicht verfügbar.',
-  rate_limited: 'Zu viele Anfragen. Bitte später erneut versuchen.',
-  invalid_message: 'Bitte gib eine Frage ein.',
-  message_too_long: 'Die Frage ist zu lang.',
-  authentication_required: 'Bitte melde dich an.',
-  ticket_unavailable: 'Tickets sind derzeit nicht verfügbar.',
-};
+const STORAGE_KEY = 'leaguesphere-chat-conversation';
 
-function isPending(data) {
-  return Boolean(data.stage) && data.stage !== 'done' && data.stage !== 'failed';
+function linksFrom(data) {
+  const links = [];
+  if (data.login_url) {
+    links.push({ url: data.login_url, label: 'Anmelden und fortfahren' });
+  }
+  (data.suggestions || []).forEach((topic) => {
+    links.push({ url: topic.url, label: topic.title });
+  });
+  return links;
 }
 
 export default function ChatWidget({ config }) {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState('');
-  const [status, setStatus] = useState('');
-  const [links, setLinks] = useState([]);
+  const [conversationId, setConversationId] = useState(null);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
   const canReport = config.authenticated === '1' && Boolean(config.ticketDraftUrl);
 
-  function renderResult(data) {
-    setStatus(data.reply || '');
-    const next = [];
-    if (data.login_url) next.push({ url: data.login_url, label: 'Anmelden und fortfahren' });
-    (data.suggestions || []).forEach((topic) => {
-      next.push({ url: topic.url, label: topic.title });
-    });
-    setLinks(next);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY) || 'null');
+      if (!stored || (config.contextKey && stored.context !== config.contextKey)) return;
+      getJson(config.conversationUrlTemplate.replace('0', String(stored.id)))
+        .then((data) => {
+          if (data.state === 'active') {
+            setConversationId(stored.id);
+            setMessages(
+              (data.turns || []).map((turn) => ({
+                ...turn,
+                links: linksFrom(turn),
+              })),
+            );
+          } else {
+            window.sessionStorage.removeItem(STORAGE_KEY);
+          }
+        })
+        .catch(() => window.sessionStorage.removeItem(STORAGE_KEY));
+    } catch {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    }
+  }, [config.contextKey, config.conversationUrlTemplate]);
+
+  function remember(id) {
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ id, context: config.contextKey || '' }),
+    );
   }
 
-  async function pollJob(jobId, attempts) {
-    if (attempts === 0) {
-      setStatus('Antwort nicht verfügbar.');
+  function clearConversation() {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+    setConversationId(null);
+    setMessages([]);
+    setDraft(null);
+  }
+
+  function appendAssistant(text, data = {}) {
+    setMessages((current) => [
+      ...current,
+      { role: 'assistant', text, links: linksFrom(data) },
+    ]);
+  }
+
+  function pollJob(jobId, attempts) {
+    if (attempts <= 0) {
+      appendAssistant('Antwort nicht verfügbar.');
       return;
     }
-    try {
-      const data = await getJson(config.pollUrlTemplate.replace('0', String(jobId)));
-      if (isPending(data)) {
-        window.setTimeout(() => pollJob(jobId, attempts - 1), 2000);
-      } else {
-        renderResult(data);
-      }
-    } catch {
-      setStatus('Chat nicht verfügbar.');
-    }
+    getJson(config.pollUrlTemplate.replace('0', String(jobId)))
+      .then((data) => {
+        if (data.stage === 'done' || data.stage === 'failed') {
+          appendAssistant(data.reply || 'Keine Antwort verfügbar.', data);
+        } else {
+          window.setTimeout(() => pollJob(jobId, attempts - 1), 2000);
+        }
+      })
+      .catch(() => appendAssistant('Chat nicht verfügbar.'));
   }
 
   async function send(event) {
@@ -54,22 +89,39 @@ export default function ChatWidget({ config }) {
     const message = question.trim();
     if (!message || busy) return;
     setBusy(true);
+    setQuestion('');
     setDraft(null);
-    setStatus('Suche …');
-    setLinks([]);
+    setMessages((current) => [...current, { role: 'user', text: message }]);
     try {
-      const data = await postJson(config.chatUrl, { message });
-      if (isPending(data)) {
-        setStatus('Frage wird bearbeitet …');
-        pollJob(data.job_id, 30);
+      const payload = { message, context: config.contextKey || '' };
+      if (conversationId) payload.conversation_id = conversationId;
+      const data = await postJson(config.chatUrl, payload);
+      setConversationId(data.conversation_id);
+      remember(data.conversation_id);
+      if (data.stage === 'done' || data.stage === 'failed') {
+        appendAssistant(data.reply || 'Keine Antwort verfügbar.', data);
       } else {
-        renderResult(data);
+        pollJob(data.job_id, 30);
       }
-    } catch (error) {
-      setStatus(ERROR_MESSAGES[error.message] || 'Chat nicht verfügbar.');
+    } catch {
+      appendAssistant('Chat nicht verfügbar.');
     } finally {
       setBusy(false);
     }
+  }
+
+  async function newConversation() {
+    if (conversationId) {
+      try {
+        await postJson(
+          config.conversationCloseTemplate.replace('0', String(conversationId)),
+          {},
+        );
+      } catch {
+        // Closing locally is enough; a stale session expires server-side.
+      }
+    }
+    clearConversation();
   }
 
   async function reportProblem() {
@@ -82,10 +134,9 @@ export default function ChatWidget({ config }) {
         body: message,
       });
       setDraft(data);
-      setStatus(data.warning);
-      setLinks([]);
-    } catch (error) {
-      setStatus(ERROR_MESSAGES[error.message] || 'Ticket nicht verfügbar.');
+      appendAssistant(data.warning);
+    } catch {
+      appendAssistant('Ticket nicht verfügbar.');
     }
   }
 
@@ -96,72 +147,115 @@ export default function ChatWidget({ config }) {
         config.ticketConfirmTemplate.replace('0', String(draft.draft_id)),
         {},
       );
-      setStatus(`Ticket ${data.issue_number} wurde erstellt.`);
+      appendAssistant(`Ticket ${data.issue_number} wurde erstellt.`);
       setDraft({ ...draft, committed: true });
-    } catch (error) {
-      setStatus(ERROR_MESSAGES[error.message] || 'Ticket nicht verfügbar.');
+    } catch {
+      appendAssistant('Ticket nicht verfügbar.');
     }
   }
 
   async function undoTicket() {
     if (!draft || !config.ticketUndoTemplate) return;
     try {
-      const data = await postJson(
+      await postJson(
         config.ticketUndoTemplate.replace('0', String(draft.draft_id)),
         {},
       );
-      setStatus('Ticket wurde wieder geschlossen.');
-      setDraft({ ...draft, undone: data.state === 'undone' });
-    } catch (error) {
-      setStatus(ERROR_MESSAGES[error.message] || 'Ticket nicht verfügbar.');
+      appendAssistant('Ticket wurde wieder geschlossen.');
+      setDraft({ ...draft, undone: true });
+    } catch {
+      appendAssistant('Ticket nicht verfügbar.');
     }
   }
 
   return (
-    <section className="card mb-4 border-primary" id="help-chat" aria-label="Frage zur Hilfe">
-      <div className="card-header fw-bold">Frage zur Hilfe</div>
-      <div className="card-body">
-        <form className="d-flex gap-2" onSubmit={send}>
-          <input
-            className="form-control"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder="z. B. Wie erfasse ich Ergebnisse?"
-            aria-label="Deine Frage"
-            maxLength={4000}
-          />
-          <button className="btn btn-primary text-nowrap" type="submit" disabled={busy}>
-            Fragen
-          </button>
-        </form>
-        <p className="small text-muted mt-2 mb-0" role="status">{status}</p>
-        <ul className="mt-2 mb-0">
-          {links.map((link) => (
-            <li key={link.url}><a href={link.url}>{link.label}</a></li>
-          ))}
-        </ul>
-        {canReport && !draft && (
-          <button className="btn btn-outline-secondary btn-sm mt-3" type="button" onClick={reportProblem}>
-            Problem melden
-          </button>
-        )}
-        {draft && (
-          <div className="border rounded p-3 mt-3">
-            <strong>{draft.title}</strong>
-            <p className="small mb-2">{draft.body}</p>
-            {!draft.committed && (
-              <button className="btn btn-primary btn-sm me-2" type="button" onClick={confirmTicket}>
-                Bestätigen
+    <>
+      <button
+        type="button"
+        className="btn btn-primary ls-chat-launcher"
+        aria-label="Hilfe-Chat öffnen"
+        onClick={() => setOpen(!open)}
+      >
+        <i className="bi bi-chat-dots" aria-hidden="true" /> Hilfe
+      </button>
+      {open && (
+        <section className="card ls-chat-drawer" aria-label="Frage zur Hilfe">
+          <div className="card-header d-flex justify-content-between align-items-center">
+            <strong>Frage zur Hilfe</strong>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={newConversation}
+            >
+              Neue Unterhaltung
+            </button>
+          </div>
+          <div className="card-body">
+            <div className="ls-chat-messages" aria-live="polite">
+              {messages.map((turn, index) => (
+                <div
+                  key={index}
+                  className={turn.role === 'user' ? 'ls-chat-user' : 'ls-chat-assistant'}
+                >
+                  <strong>{turn.role === 'user' ? 'Du' : 'Hilfe'}: </strong>
+                  {turn.text}
+                  {(turn.links || []).map((link) => (
+                    <div key={link.url}>
+                      <a href={link.url}>{link.label}</a>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <form className="d-flex gap-2 mt-3" onSubmit={send}>
+              <input
+                className="form-control"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="Deine Frage"
+                aria-label="Deine Frage"
+                maxLength={4000}
+              />
+              <button className="btn btn-primary" type="submit" disabled={busy}>
+                Fragen
+              </button>
+            </form>
+            {canReport && !draft && (
+              <button
+                className="btn btn-outline-secondary btn-sm mt-3"
+                type="button"
+                onClick={reportProblem}
+              >
+                Problem melden
               </button>
             )}
-            {draft.committed && !draft.undone && (
-              <button className="btn btn-outline-danger btn-sm" type="button" onClick={undoTicket}>
-                Rückgängig
-              </button>
+            {draft && (
+              <div className="border rounded p-3 mt-3">
+                <strong>{draft.title}</strong>
+                <p className="small mb-2">{draft.body}</p>
+                {!draft.committed && (
+                  <button
+                    className="btn btn-primary btn-sm me-2"
+                    type="button"
+                    onClick={confirmTicket}
+                  >
+                    Bestätigen
+                  </button>
+                )}
+                {draft.committed && !draft.undone && (
+                  <button
+                    className="btn btn-outline-danger btn-sm"
+                    type="button"
+                    onClick={undoTicket}
+                  >
+                    Rückgängig
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
-    </section>
+        </section>
+      )}
+    </>
   );
 }
