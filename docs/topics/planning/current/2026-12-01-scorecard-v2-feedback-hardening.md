@@ -45,12 +45,12 @@ PR. Every task is RED → GREEN → commit, with exact paths and commands.
 
 | # | Decision | Recommendation | Why it matters |
 |---|---|---|---|
-| D1 | Interception entry: remove the direct “Ball tot bei” field, or keep it but mirror it? | **Remove it.** Catch spot + return yards are the only inputs; the dead-ball spot is derived and previewed. | The current field asks in the **new** offence's view, which is exactly the “field turns too early” complaint. Removing it makes one mental model for the official. |
+| D1 | Interception entry: remove the direct “Ball tot bei” field, or keep it but mirror it? | **Replace it with an optional override in the throwing offence's orientation.** Catch spot + return are the primary inputs; if the official knows the end spot, that override wins and is mirrored on save. | The current field asks in the **new** offence's view, which is exactly the “field turns too early” complaint. An override in the old orientation keeps the field calls possible without turning the field during entry. |
 | D2 | Challenge limit storage: widen `TeamLog.input` to 500? | **Yes, 500**, UI/API limit **250**. | `input` is `max_length=100` today; 250 cannot be stored without a migration. 500 leaves room for other text rows. |
 | D3 | Penalty matching: explicit aliases or free regex from the UI? | **Explicit aliases + whitespace/punctuation normalisation.** | Predictable, testable, and the penalty definition stays the source of truth. A user-supplied regex would be a new injection/complexity surface. |
-| D4 | Exact score: online-only MVP or queued offline op? | **Online-only MVP.** Clear error when offline; no silent queue. | A score set is state-replacing and must order against queued events. A queued `score` op is a separate design decision (see §9.4). |
+| D4 | Exact score: online-only MVP or queued offline op? | **Online-only MVP.** Clear error when offline; no silent queue. | A score set is state-replacing and must order against queued events. A queued `score` op is a separate design decision (see §14, question 3). |
 | D5 | Exact score: write a visible log row? | **No row.** Write `Gameresult` and a `correction/result`. | This is how a staff result edit already works; the play-by-play stays untouched. |
-| D6 | Which screens get the leave guard? | **Setup, tracking, finalize** (not the gameday/game lists, not the result screen). | The lists are cheap to leave; the result screen is already finished. |
+| D6 | How does the leave guard relate to #2204, which removed `beforeunload`? | **Popstate only; no `beforeunload`; active only while a game is open (setup/tracking/finalize).** | Re-adding `beforeunload` would reverse #2204 and break `flow.failures.test.tsx:523-534`. The popup the field asked for is the back/swipe confirmation, not a reload prompt. |
 
 If any answer changes, update the matching PR section before implementation.
 
@@ -75,11 +75,17 @@ below). PR 7 → PR 8 after the score semantics are signed off.
 
 **File collisions to schedule around:**
 
+- `EditSheet.tsx`: PR 2 adds the defense picker; PR 4 adds the text
+  `maxLength`. Different regions, but the later one rebases.
+- `Tracking.test.tsx`: PR 1 (interception copy), PR 2 (edit defense) and PR 8
+  (score dialog) each add/adjust an integration case.
 - `TrackingSheets.tsx`: PR 2 adds `opponentName` to `EditSheet`; PR 8 adds
   `ScoreSheet`. Different regions, but rebase the later one.
-- `app.css`: only PR 5 and PR 8 add rules; append in separate sections.
+- `app.css`: PR 5 and PR 8 add rules; append in separate sections.
 - `spieltag-v2.de.md`: PR 1 and PR 8 both edit the help topic; rebase the
   later one.
+- `App.tsx` / `flow.failures.test.tsx`: PR 6 lands the popstate guard; any PR
+  that changes the flow's URL rewriting must keep the sentinel test green.
 
 **Out of scope for all PRs:** v1 scorecard (`/scorecard/`), liveticker UI,
 public snapshot schema, backfilling old rows, changing the event vocabulary.
@@ -152,11 +158,15 @@ the PR (`.github/workflows/dco.yaml`).
   the throwing offence's orientation (`A` = its own half, `B` = the half it
   attacked). The dead-ball spot is derived, previewed as the new offence's
   spot, and saved as `payload.deadBall` in the new offence's view.
-- Catch at `B4` + 5 return yards → preview `Ballbesitz ab A9`; saved
-  `deadBall: 9`.
-- No catch spot → touchback (`A5`), no `payload.deadBall`.
+- An optional end-spot override is entered in the **same throwing-offence
+  orientation** and wins over catch+return; it is mirrored on save. The
+  current “Ball tot bei (Sicht Gegner)” field is replaced by this override.
+- Catch at `B4` + 5 return yards → preview `Nächster Ballbesitz: … ab A9`;
+  saved `deadBall: 9`.
+- Override `B20` → preview `A20`, saved `deadBall: 20` (this is the case the
+  old new-offence-view field got wrong).
+- No catch spot and no override → touchback (`A5`), no `payload.deadBall`.
 - Pick six → no `payload.deadBall`, touchdown row still written.
-- The direct “Ball tot bei (Sicht Gegner)” input is gone from both sheets.
 
 ### Task 1.1: Rename the result label
 
@@ -211,12 +221,12 @@ git commit -s -m "fix(scorecard): label the play result Touchdown"
 
 **Files:**
 - Test: `scorecard_v2/src/components/sheets/PlaySheet.test.tsx:672-819`
-- Modify: `scorecard_v2/src/components/sheets/PlaySheet.tsx:451-466, 503-526, 899-1067`
+- Modify: `scorecard_v2/src/components/sheets/PlaySheet.tsx:1-20, 451-526, 899-1067`
 
 **Step 1: Replace the old dead-ball tests**
 
-Replace the four tests that type into `Ball tot bei` with these three. Keep
-the existing “falls back to the catch spot and the return” test and tighten it.
+Replace the four tests that type into `Ball tot bei` with these four. Keep the
+existing “falls back to the catch spot and the return” test and tighten it.
 
 ```ts
 it("derives the new offence's spot from catch at B4 and a 5-yard return", async () => {
@@ -229,7 +239,7 @@ it("derives the new offence's spot from catch at B4 and a 5-yard return", async 
   await user.type(screen.getByRole("textbox", { name: /Gefangen an/ }), "4");
   await user.type(screen.getByRole("textbox", { name: /Return-Yards/ }), "5");
 
-  expect(screen.getByText(/Ballbesitz ab A9/)).toBeInTheDocument();
+  expect(screen.getByText(/Nächster Ballbesitz: .* ab A9/)).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Spielzug speichern" }));
 
@@ -242,7 +252,36 @@ it("derives the new offence's spot from catch at B4 and a 5-yard return", async 
   ]);
 });
 
-it("writes a touchback without a catch spot", async () => {
+it("mirrors a dead-ball override entered in the throwing offence's view", async () => {
+  const user = userEvent.setup();
+  const { onSubmit } = renderSheet({ lastQuarterback: 12 });
+
+  await user.click(screen.getByRole("button", { name: "Interception" }));
+  await next(user);
+  // B20 in the throwing offence's orientation is 30 from its own goal; the
+  // new offence reads the same dead ball as A20.
+  await user.click(
+    screen.getByRole("button", { name: "Ball tot: B gegnerische Hälfte" }),
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: /Ball tot bei/ }),
+    "20",
+  );
+
+  expect(screen.getByText(/Nächster Ballbesitz: .* ab A20/)).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Spielzug speichern" }));
+
+  expect(onSubmit).toHaveBeenCalledWith([
+    expect.objectContaining({ name: "Pass unvollständig" }),
+    expect.objectContaining({
+      name: "Interception",
+      payload: expect.objectContaining({ deadBall: 20 }),
+    }),
+  ]);
+});
+
+it("writes a touchback without a catch spot or override", async () => {
   const user = userEvent.setup();
   const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
@@ -280,47 +319,56 @@ it("keeps a pick six free of a dead-ball spot", async () => {
 npm --prefix scorecard_v2 run test -- run src/components/sheets/PlaySheet.test.tsx
 ```
 
-Expected: FAIL — the sheet still renders `Ball tot bei` and the old
-`deadBallSide`/`deadBallYards` state.
+Expected: FAIL — the sheet still treats the override as the new offence's
+spot, so `B20` previews `B20` instead of `A20`, and the preview text is
+`Ballbesitz ab …`.
 
-**Step 3: Remove the direct dead-ball input**
+**Step 3: Mirror the override, keep catch/return primary**
 
 In `PlaySheet.tsx`:
 
-- Delete `deadBallSide`, `deadBallYards`, `deadBallSpot`, `deadBallInvalid`.
+- Add `mirror` to the `../../app/drive` import.
+- Keep `deadBallSide`, `deadBallYards`, `deadBallSpot`, `deadBallInvalid`;
+  they are now the **throwing offence's** orientation.
 - Replace the derivation:
 
 ```ts
 const catchSpot = spotFrom(catchSide, catchYards, geometry);
 const catchInvalid = catchYards.trim() !== "" && catchSpot === null;
-// The catch and return are entered before the field turns; the row stores
-// the dead ball the way the *new* offence reads it (R 5-1-1).
+const deadBallSpot = spotFrom(deadBallSide, deadBallYards, geometry);
+const deadBallInvalid =
+  deadBallYards.trim() !== "" && deadBallSpot === null;
+// Catch + return are the pre-turnover inputs. An explicit end spot wins, but
+// it is entered in the same orientation and mirrored only on save (R 5-1-1).
+const derivedDeadBall = interceptionReturnSpot(
+  catchSpot,
+  yardsValue(returnYards),
+  geometry,
+);
 const deadBall = pickSix
   ? null
-  : interceptionReturnSpot(catchSpot, yardsValue(returnYards), geometry);
+  : deadBallSpot === null
+    ? derivedDeadBall
+    : mirror(deadBallSpot, geometry);
 ```
 
-- `stepReady` for `"interception"` becomes `!catchInvalid` (a blank catch is a
-  valid touchback).
-- In the JSX, delete the `Ball tot bei (Sicht {opponentName})` block and make
-  the catch/return block primary. Suggested copy:
+- `stepReady` for `"interception"` becomes
+  `!catchInvalid && !deadBallInvalid`.
+- In the JSX, keep the catch/return block first. Relabel the override block
+  `Ball tot bei (optional, Sicht {teamName})` and keep its A/B + yards input.
+  Suggested preview:
 
 ```tsx
-<h3 className="sheetsection">Ball tot bei (Sicht {teamName})</h3>
-<p className="sheetnote">
-  Fangstelle und Return aus Sicht des werfenden Teams: A eigene Hälfte,
-  B angegriffene. Der Ballbesitz wechselt erst mit dem nächsten Angriff.
-</p>
-{/* catch side + catch yards + return yards, as today */}
 <p className="sheetnote">
   {deadBall === null
-    ? "Ohne Fangstelle: Touchback, der neue Angriff startet an der eigenen 5."
+    ? "Ohne Angabe: Touchback, der neue Angriff startet an der eigenen 5."
     : `Nächster Ballbesitz: ${opponentName} ab ${spotText(deadBall, geometry)}.`}
 </p>
 ```
 
-Keep the pick-six toggle and its note. The `PlaySheet` doc comment
-(“An interception asks for …”) must be updated to match.
+- Keep the pick-six toggle and its note. The `PlaySheet` doc comment
+  (“An interception asks for …”) must be updated: catch + return in the
+  throwing offence's view, optional end-spot override, mirrored dead ball.
 
 **Step 4: Run it**
 
@@ -396,26 +444,71 @@ npm --prefix scorecard_v2 run test -- run src/components/sheets/SeriesSheet.test
 Expected: FAIL — the sheet still has the `deadBallSide`/`deadBallYards` input
 and no “Nächster Ballbesitz” preview.
 
-**Step 3: Remove the direct field and derive**
+**Step 3: Mirror the override and keep catch/return primary**
 
 In `SeriesSheet.tsx`:
 
-- Delete `deadBallSide`, `deadBallYards`, `deadBallLine`, `deadBallInvalid`,
-  `deadBallSpot`.
+- Keep `deadBallSide`, `deadBallYards`, `deadBallLine`, `deadBallInvalid`,
+  `deadBallSpot`; they are now the **throwing offence's** orientation.
 - Keep `catchSide`, `catchYards`, `returnYards`.
-- Replace `deadBall` with:
+- Add `mirror` to the `../../app/drive` import and replace `deadBall` with:
 
 ```ts
+const derivedDeadBall = interceptionReturnSpot(
+  catchSpot,
+  yardsValue(returnYards),
+);
 const deadBall = intercepts
-  ? interceptionReturnSpot(catchSpot, yardsValue(returnYards))
+  ? deadBallSpot === null
+    ? derivedDeadBall
+    : mirror(deadBallSpot)
   : null;
-const ready = !posting && validation === null && !catchInvalid;
+const ready = !posting && validation === null && !catchInvalid && !deadBallInvalid;
 ```
 
-- Delete the “Ball tot bei (Sicht {opponentName})” JSX block. Keep the
-  catch/return fields and add the preview paragraph above. Update
-  `interceptionEvent`'s doc comment: it already describes the correct
-  orientation, but the sheet no longer overrides it.
+- Keep the override block but relabel it
+  `Ball tot bei (optional, Sicht {teamName})`. Keep the catch/return fields
+  first and add the preview paragraph (`Nächster Ballbesitz: … ab A9`).
+  Update `interceptionEvent`'s doc comment: it already describes the correct
+  orientation; the sheet now mirrors the optional override instead of
+  treating it as the new offence's spot.
+
+Add one more test for the override:
+
+```ts
+it("mirrors a dead-ball override in the series sheet", async () => {
+  const onSubmit = vi.fn(async () => undefined);
+  render(
+    <SeriesSheet
+      mode="interception"
+      onClose={vi.fn()}
+      onSubmit={onSubmit}
+      opponentName="Wolves"
+      roster={ROSTER}
+      side="home"
+      teamName="Ravens"
+    />,
+  );
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Ball tot: B gegnerische Hälfte" }),
+  );
+  await userEvent.type(
+    screen.getByRole("textbox", { name: /Ball tot bei/ }),
+    "20",
+  );
+  expect(screen.getByText(/Nächster Ballbesitz: Wolves ab A20/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+  expect(onSubmit).toHaveBeenCalledWith([
+    expect.objectContaining({
+      name: "Interception",
+      payload: expect.objectContaining({ deadBall: 20 }),
+    }),
+  ]);
+});
+```
 
 **Step 4: Run it**
 
@@ -516,6 +609,7 @@ it("adds a deflection to an incomplete pass", () => {
     payload: {
       qb: 12,
       complete: false,
+      yards: 0,
       input: "QB #12 · Deflection #11",
       defense: { player: 11, deflection: true },
     },
@@ -534,11 +628,13 @@ it("removes the defense again", () => {
 
 it("writes a tackle for a completed pass", () => {
   const event = editEvent("Pass", {
-    payload: { qb: 12, complete: true, yards: 8 },
+    payload: { qb: 12, complete: true },
     defender: 11,
+    yards: 8,
   });
 
   expect(event.payload?.defense).toEqual({ player: 11 });
+  expect(event.payload?.yards).toBe(8);
   expect(event.input).toBe("8 Yards · QB #12 · Tackle #11");
 });
 ```
@@ -561,16 +657,18 @@ In `editEvent`'s options add:
 defender?: number | null;
 ```
 
-In the `"play"` branch:
+In the `"play"` branch, keep the existing `value`, `signed`, `previous`,
+`complete` and `thrower` locals (including the `qb` handling); only replace the
+`text`/`nextPayload` part:
 
 ```ts
-const previous = playPayload(payload);
+// Existing locals: signed, previous, complete, thrower.
 const nextDefender = defender === undefined ? previous.defender : defender;
 const deflection =
   nextDefender !== null && event === "Pass unvollständig";
 const text = playInput({
   type: playTypeOf(event),
-  complete: previous.complete,
+  complete,
   yards: signed,
   qb: thrower,
   defender: nextDefender,
@@ -589,6 +687,9 @@ if (nextDefender === null) {
     : { player: nextDefender };
 }
 ```
+
+The existing `qb` block below this point (`if (playTypeOf(event) === "pass")`)
+still runs; do not delete it. That keeps a cleared thrower (`qb: null`) working.
 
 **Step 4: Run it**
 
@@ -799,17 +900,45 @@ git commit -s -m "feat(scorecard): add illegal-contact search aliases"
 
 **Step 1: Write the failing test**
 
+`PenaltySheet.test.tsx` already has a generated `PENALTIES` fixture (50 rows)
+but no illegal-contact entries or aliases. Build a small fixture from the real
+catalogue rows instead of inventing `CATALOGUE`:
+
 ```ts
+const ILLEGAL_CONTACT: Penalty[] = [
+  {
+    code: "illegaler_kontakt_defense",
+    name: "illegaler Kontakt Defense",
+    short: "IC",
+    name_en: "Illegal Contact (Defense)",
+    aliases: ["Holding", "DH", "IKD", "IlKonDe", "il kon de"],
+    subtext: "BS/1st 10",
+    isPenaltyAgainstOpponent: true,
+  },
+  {
+    code: "illegaler_kontakt_offense",
+    name: "illegaler Kontakt Offense",
+    short: "IC",
+    name_en: "Illegal Contact (Offense)",
+    aliases: ["Holding", "OH", "IKO", "IlKonOf", "il kon of"],
+    subtext: "BS/LoD 10",
+    isPenaltyAgainstOpponent: false,
+  },
+];
+
 it.each([
-  ["IKD", "illegaler Kontakt Defense"],
-  ["ikd", "illegaler Kontakt Defense"],
-  ["IlKonDe", "illegaler Kontakt Defense"],
-  ["il kon de", "illegaler Kontakt Defense"],
-  ["IKO", "illegaler Kontakt Offense"],
-  ["il kon of", "illegaler Kontakt Offense"],
-])("finds %s", (query, expected) => {
-  const matches = filterPenalties(CATALOGUE, query);
-  expect(matches.map((penalty) => penalty.name)).toContain(expected);
+  ["IKD", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+  ["ikd", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+  ["IlKonDe", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+  ["il kon de", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+  ["IKO", "illegaler Kontakt Offense", "illegaler Kontakt Defense"],
+  ["il kon of", "illegaler Kontakt Offense", "illegaler Kontakt Defense"],
+])("finds %s", (query, expected, other) => {
+  const names = filterPenalties(ILLEGAL_CONTACT, query).map(
+    (penalty) => penalty.name,
+  );
+  expect(names).toContain(expected);
+  expect(names).not.toContain(other);
 });
 ```
 
@@ -934,7 +1063,13 @@ already exist in `gameevents/tests/api/support.py` (`make_game`, `login`,
 ```python
 import pytest
 
-from gameevents.tests.api.support import login, make_game, post_events
+from gameevents.tests.api.support import (
+    legacy_body,
+    login,
+    make_game,
+    post_events,
+    post_legacy,
+)
 from gamedays.models import TeamLog
 
 
@@ -952,6 +1087,14 @@ def test_teamlog_input_is_wide_enough_for_250_characters():
     assert TeamLog._meta.get_field("input").max_length >= 250
 
 
+def test_non_string_challenge_text_is_not_length_checked():
+    # The projector ignores a non-string text; the validator must not crash.
+    from gameevents.api.serializers import _challenge_text
+
+    assert _challenge_text({"payload": {"text": 123}}) is None
+    assert _challenge_text({"payload": {"input": None}}) is None
+
+
 @pytest.mark.django_db
 def test_a_250_character_challenge_is_stored(client):
     game, _, _ = make_game("challenge-250")
@@ -959,7 +1102,7 @@ def test_a_250_character_challenge_is_stored(client):
 
     response = post_events(client, game, challenge_body("x" * 250))
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     row = TeamLog.objects.filter(gameinfo=game, event="Challenge").latest("pk")
     assert len(row.input) == 250
 
@@ -972,12 +1115,34 @@ def test_a_251_character_challenge_is_rejected(client):
     response = post_events(client, game, challenge_body("x" * 251))
 
     assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_the_legacy_challenge_entry_has_the_same_limit(client):
+    game, home, _ = make_game("challenge-legacy")
+    login(client)
+
+    ok = post_legacy(
+        client,
+        game,
+        legacy_body(game, home, [{"name": "Challenge", "input": "x" * 250}]),
+    )
+    too_long = post_legacy(
+        client,
+        game,
+        legacy_body(game, home, [{"name": "Challenge", "input": "x" * 251}]),
+    )
+
+    assert ok.status_code == 201
+    assert too_long.status_code == 400
 ```
 
 If the projector needs a period/start for a plain challenge, add the same
-start event the existing `test_append.py` challenge test uses. The 251 case is
-the deterministic validator RED; the 250 storage case only bites on MariaDB
-until the model is widened.
+start event the existing API write tests use. The 251 cases are the
+deterministic validator RED; the 250 storage case only bites on MariaDB until
+the model is widened. Challenge projection tests live in
+`gameevents/tests/test_projector.py:594-620`; there is no challenge case in
+`test_append.py` yet, so this module is the right place.
 
 **Step 2: Run it**
 
@@ -985,8 +1150,10 @@ until the model is widened.
 pytest gameevents/tests/api/test_challenge_length.py -v
 ```
 
-Expected: FAIL — 250 hits `TeamLog.input` (`varchar(100)`), and 251 is not
-validated.
+Expected: FAIL — the model field is `max_length=100` (the deterministic RED),
+and the 251/legacy cases are accepted because no validator exists yet. The
+250-storage case also fails on MariaDB, but may pass on SQLite because SQLite
+does not enforce `varchar` length.
 
 **Step 3: Add the constant and widen the column**
 
@@ -1039,7 +1206,9 @@ def _validate_challenge_lengths(events):
 Call `_validate_challenge_lengths(events)` after
 `serializer.is_valid(raise_exception=True)` in the envelope branch.
 
-In `gamedays/api/write_guards.py`, in the legacy entry loop:
+In `gamedays/api/write_guards.py`, import the constant at the top
+(`from gameevents.constants import MAX_CHALLENGE_TEXT`) and add to the legacy
+entry loop:
 
 ```python
 if name == "Challenge":
@@ -1141,8 +1310,10 @@ const trimmed = text.trim().slice(0, MAX_CHALLENGE_TEXT);
 The two constants (backend and frontend) are intentionally separate: the
 frontend must work offline, and an equality test would need generated types.
 
-In `EditSheet.tsx`, add `maxLength={MAX_CHALLENGE_TEXT}` to the `field ===
-"text"` input (Challenge/Turnover text), imported from `app/limits.ts`.
+In `EditSheet.tsx`, apply the limit only to the Challenge text, not to
+Turnover:
+`maxLength={event === "Challenge" ? MAX_CHALLENGE_TEXT : undefined}`. Turnover
+keeps its current behavior; only the challenge has a stated 250 limit.
 
 **Step 4: Run it**
 
@@ -1239,7 +1410,9 @@ it("tracks the visual viewport so the sheet stays above the keyboard", () => {
 ```
 
 Add a second test that `window.visualViewport` being undefined does not throw
-(jsdom default / older browsers).
+(jsdom default / older browsers). Add a third test for the `node === null`
+path: unmount the sheet, then invoke the captured resize listener; it must not
+throw (this covers the branch-gate finding for PR 5).
 
 **Step 2: Run it**
 
@@ -1374,7 +1547,7 @@ data. Revert the CSS and the effect together.
 
 ---
 
-## 9. PR 6 — Leave guard for browser back, swipe-back and reload
+## 9. PR 6 — Leave guard for browser back and swipe-back
 
 **Branch:** `fix/scorecard-leave-guard`
 **Feedback:** item 8
@@ -1384,9 +1557,10 @@ data. Revert the CSS and the effect together.
 
 - Create: `scorecard_v2/src/app/leaveGuard.ts`
 - Create: `scorecard_v2/src/app/leaveGuard.test.ts`
-- Modify: `scorecard_v2/src/App.tsx:261-336`
-- Test: `scorecard_v2/src/App.test.tsx` (only the wiring; the behaviour lives
-  in the unit test)
+- Modify: `scorecard_v2/src/App.tsx:179-188, 261-336`
+- Modify: `scorecard_v2/src/App.test.tsx` (wiring + sentinel count)
+- Keep green: `scorecard_v2/src/app/flow.failures.test.tsx:523-534`
+  (#2204: no `beforeunload`)
 
 **Acceptance criteria:**
 
@@ -1394,7 +1568,10 @@ data. Revert the CSS and the effect together.
   swipe-back asks for confirmation before leaving.
 - Cancel keeps the official on the game, with the game URL restored.
 - Confirm leaves the page (the browser's own back target).
-- Reload/close shows the browser's native unsaved-changes prompt.
+- The guard is installed **once per game**, not on every setup→tracking→
+  finalize transition; cleanup pops its own sentinel.
+- `beforeunload` is **not** added. `flow.failures.test.tsx:523-534` keeps
+  asserting `defaultPrevented === false` (#2204).
 - The gameday list and the result screen are not guarded.
 - The in-app **Zurück** button is unchanged (it is not a history navigation).
 
@@ -1439,6 +1616,28 @@ describe("installLeaveGuard", () => {
     cleanup();
   });
 
+  it("does not prompt twice after a confirm", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const cleanup = installLeaveGuard(true, "Spiel verlassen?");
+
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    cleanup();
+  });
+
+  it("pops its sentinel on cleanup", () => {
+    vi.spyOn(window.history, "pushState");
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const cleanup = installLeaveGuard(true, "Spiel verlassen?");
+
+    cleanup();
+
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it("does nothing while inactive", () => {
     const confirm = vi.spyOn(window, "confirm");
     const cleanup = installLeaveGuard(false, "Spiel verlassen?");
@@ -1449,13 +1648,13 @@ describe("installLeaveGuard", () => {
     cleanup();
   });
 
-  it("marks beforeunload as unsaved", () => {
+  it("keeps #2204: no beforeunload prompt", () => {
     const cleanup = installLeaveGuard(true, "Spiel verlassen?");
     const event = new Event("beforeunload", { cancelable: true });
 
     window.dispatchEvent(event);
 
-    expect(event.defaultPrevented).toBe(true);
+    expect(event.defaultPrevented).toBe(false);
     cleanup();
   });
 });
@@ -1476,10 +1675,12 @@ Expected: FAIL — the module does not exist.
  * Ask before browser back / swipe-back leaves an open game.
  *
  * The app is a single page and rewrites its URL with `replaceState`, so it
- * owns no history stack. A sentinel entry is pushed on activation: the first
- * back lands on it and fires `popstate`, where the official can cancel (push
- * the sentinel again) or confirm (go back once more to the real target).
- * `beforeunload` covers reload/close; browsers show their own text there.
+ * owns no history stack. A sentinel entry is pushed once per game: the first
+ * back lands on the previous entry and fires `popstate`, where the official
+ * can cancel (push a fresh sentinel at the *current* URL) or confirm (go back
+ * once more to the real target). Cleanup pops the sentinel so setup→tracking
+ * →finalize cannot stack them. No `beforeunload`: #2204 removed the leave-site
+ * prompt because every write is already in the outbox.
  */
 export function installLeaveGuard(
   active: boolean,
@@ -1488,36 +1689,42 @@ export function installLeaveGuard(
   if (!active) {
     return () => {};
   }
-  const href = globalThis.location.href;
+
   const pushSentinel = (): void => {
-    globalThis.history.pushState({ scorecardGuard: true }, "", href);
+    globalThis.history.pushState(
+      { scorecardGuard: true },
+      "",
+      globalThis.location.href,
+    );
   };
   pushSentinel();
 
   let leaving = false;
+  const detach = (): void => {
+    globalThis.removeEventListener("popstate", onPopState);
+  };
   const onPopState = (): void => {
     if (leaving) {
       return;
     }
     if (globalThis.confirm(message)) {
       leaving = true;
-      cleanup();
+      // The popstate already left the sentinel; do not pop again here.
+      detach();
       globalThis.history.back();
       return;
     }
     pushSentinel();
   };
-  const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-    event.preventDefault();
-    event.returnValue = "";
-  };
 
   globalThis.addEventListener("popstate", onPopState);
-  globalThis.addEventListener("beforeunload", onBeforeUnload);
 
   function cleanup(): void {
-    globalThis.removeEventListener("popstate", onPopState);
-    globalThis.removeEventListener("beforeunload", onBeforeUnload);
+    detach();
+    if (!leaving && globalThis.history.state?.scorecardGuard === true) {
+      // Pop our own sentinel; the listener is gone, so this is silent.
+      globalThis.history.back();
+    }
   }
 
   return cleanup;
@@ -1530,8 +1737,7 @@ export function installLeaveGuard(
 npm --prefix scorecard_v2 run test -- run src/app/leaveGuard.test.ts
 ```
 
-Expected: PASS. If jsdom does not populate `beforeunload`'s `returnValue`,
-assert `defaultPrevented` only; the browser native prompt is a device check.
+Expected: PASS.
 
 **Step 5: Commit**
 
@@ -1547,50 +1753,80 @@ git commit -s -m "feat(scorecard): guard leaving an open game"
 - Modify: `scorecard_v2/src/App.tsx`
 - Test: `scorecard_v2/src/App.test.tsx`
 
-**Step 1: Write the failing test**
+**Step 1: Write the failing tests**
 
-At the `App` level, render a tracking game (use the existing test helpers),
-spy on `window.confirm`, dispatch `popstate`, and assert the message. This is a
-wiring test; the cancel/confirm branches are already covered by Task 6.1.
+At the `App` level, render a game, spy on `window.confirm`, dispatch
+`popstate`, and assert the message. Add a sentinel-count assertion:
+
+```ts
+it("installs one leave guard per game, not per phase", async () => {
+  const push = vi.spyOn(window.history, "pushState");
+  // open setup → tracking → finalize with the existing helpers
+  // ...
+  expect(push).toHaveBeenCalledTimes(1);
+});
+```
+
+Also keep `flow.failures.test.tsx:523-534` in the run; it asserts that
+`beforeunload` is **not** prevented.
 
 **Step 2: Run it**
 
 ```bash
 npm --prefix scorecard_v2 run test -- run src/App.test.tsx
+npm --prefix scorecard_v2 run test -- run src/app/flow.failures.test.tsx
 ```
 
-Expected: FAIL — no guard is installed.
+Expected: FAIL for the new wiring; the #2204 test passes.
 
-**Step 3: Add the effect**
+**Step 3: Add the effect and preserve history state**
+
+`rewriteUrl` currently calls `history.replaceState(null, "", url)`, which
+erases the sentinel marker on every in-app screen change. Preserve the state:
+
+```ts
+globalThis.history.replaceState(
+  globalThis.history.state,
+  "",
+  url.toString(),
+);
+```
+
+Then, inside `Flow()`:
 
 ```ts
 import { installLeaveGuard } from "./app/leaveGuard";
 
-// inside Flow(), near the other effects
-useEffect(() => {
-  const active =
-    state.game !== null &&
-    (state.phase === "setup" ||
-      state.phase === "tracking" ||
-      state.phase === "finalize");
-  return installLeaveGuard(
-    active,
-    "Spiel verlassen? Du musst dich danach neu anmelden.",
-  );
-}, [state.game?.id, state.phase]);
+const guardActive =
+  state.game !== null &&
+  (state.phase === "setup" ||
+    state.phase === "tracking" ||
+    state.phase === "finalize");
+
+useEffect(
+  () =>
+    installLeaveGuard(
+      guardActive,
+      "Spiel verlassen? Du musst dich danach neu anmelden.",
+    ),
+  [state.game?.id, guardActive],
+);
 ```
 
-Do not guard `result` or the lists. Do not intercept the `Screen` back button;
-`handleBack` stays as it is.
+`guardActive` stays `true` across setup→tracking→finalize, so the dependency
+does not change and the sentinel is not re-pushed. It changes only when the
+game opens or closes. Do not guard `result` or the lists. Do not intercept the
+`Screen` back button; `handleBack` stays as it is.
 
 **Step 4: Run it**
 
 ```bash
 npm --prefix scorecard_v2 run test -- run src/App.test.tsx
+npm --prefix scorecard_v2 run test -- run src/app/flow.failures.test.tsx
 npm --prefix scorecard_v2 run test:run
 ```
 
-Expected: PASS.
+Expected: PASS, including the #2204 test.
 
 **Step 5: Commit**
 
@@ -1600,13 +1836,14 @@ git commit -s -m "feat(scorecard): confirm before leaving an open game"
 ```
 
 **Device check:** on stage, open a game, swipe back → dialog; cancel → same
-game; confirm → leaves. Repeat with the header back button (must not prompt).
-Reload → native prompt.
+game; confirm → leaves; in-app **Zurück** does not prompt; reload does **not**
+prompt (#2204). Record the browser/OS in the PR.
 
 **Risk / rollback:** A history trap can be hostile. Keep it scoped to an open
-game and always provide a way out (confirm). If a browser double-fires
-`popstate`, the `leaving` flag prevents a second prompt. Reverting App.tsx
-restores the old behaviour; the module is unused.
+game, install once per game, and always provide a way out (confirm). If a
+browser double-fires `popstate`, the `leaving` flag prevents a second prompt.
+Cleanup pops exactly its own sentinel. Reverting App.tsx restores the old
+behaviour; the module is unused.
 
 ---
 
@@ -1621,9 +1858,11 @@ restores the old behaviour; the module is unused.
 - Create: `gamedays/service/score_service.py`
 - Create: `gamedays/tests/test_score_service.py`
 - Create: `gamedays/api/tests/test_game_score_api.py`
+- Create: `gamedays/tests/conftest.py` (shared `v2_game` fixture)
 - Modify: `gamedays/constants.py` (add `API_GAME_SCORE`)
 - Modify: `gamedays/api/urls.py`
 - Modify: `gamedays/api/game_views.py` (new `GameScoreAPIView`)
+- Modify: `gamedays/api/views.py` (use the shared half rule in the staff result edit)
 - Reuse: `gameevents/service/result.py::record_result_correction`
 
 **Contract (proposed):**
@@ -1641,15 +1880,24 @@ cumulative** score at that point, exactly as the feedback describes.
 - `half: 1` sets `fh`; the stored `sh` is left alone.
 - `half: 2` keeps `fh` and sets `sh = entered - fh`; without a prior first-half
   entry, `fh` counts as `0` (so a lone `20:30` means `0:0` + `20:30`).
+- `Gameresult.fh`/`.sh` are nullable (`gamedays/models.py:243-244`); read them
+  as `fh or 0` / `sh or 0` before `split_score`.
 - A second-half value below the stored first-half value is rejected (`400`);
   the official must correct the first half first.
 - The game status is not changed by this endpoint. Finishing remains
   `POST /api/game/<id>/finalize`.
+- A finished game (`finished_game_response`) is refused with its existing
+  `409`/response, like the other write endpoints.
 - The endpoint uses the same device lock as possession
   (`device_lock_response`), so a second phone gets the existing `409`.
 - After writing `Gameresult`, call `record_result_correction(game,
   author=request.user)` so the v2 projection (ticker/feed) shows the same
   score. No `TeamLog` row is written (D5).
+- Mirror the result to the designer canvas node with
+  `designer_hooks.sync_canvas_node_scores(game, halftime, final)`.
+- The write runs in `transaction.atomic()` and rolls back on a
+  `ScoreInputError`, `NegativeResult` or `InvalidEnvelope` (the same pattern as
+  `GameResultUpdateAPIView`).
 
 **Acceptance criteria:**
 
@@ -1692,7 +1940,7 @@ def test_split_score(half, entered, fh, sh, expected):
     assert split_score(half, entered, fh, sh) == expected
 
 
-@pytest.mark.parametrize("half", [0, 3, None, "1"])
+@pytest.mark.parametrize("half", [0, 3, None, "1", True])
 def test_half_must_be_one_or_two(half):
     with pytest.raises(ScoreInputError):
         split_score(half, 10, 0, 0)
@@ -1707,6 +1955,11 @@ def test_entered_must_be_a_non_negative_integer(entered):
 def test_second_half_cannot_be_below_the_first_half():
     with pytest.raises(ScoreInputError):
         split_score(2, 7, 10, 0)
+
+
+def test_nullable_stored_halves_count_as_zero():
+    # Gameresult.fh/sh are nullable; the service coerces before split_score.
+    assert split_score(2, 20, 0, 0) == HalfScore(0, 20)
 ```
 
 **Step 2: Run it**
@@ -1751,7 +2004,7 @@ def split_score(half, entered, fh, sh) -> HalfScore:
     ``half=2`` keeps the first half and derives the second-half delta, so the
     cumulative entry is the total the official sees on the board.
     """
-    if half not in (1, 2):
+    if isinstance(half, bool) or half not in (1, 2):
         raise ScoreInputError("half must be 1 or 2")
     entered = _non_negative_int(entered, "score")
     fh = _non_negative_int(fh, "first half")
@@ -1766,8 +2019,9 @@ def split_score(half, entered, fh, sh) -> HalfScore:
 ```
 
 Keep the function pure; the ORM write lives in the next task. `set_cumulative_score`
-calls it once per side and writes the returned `HalfScore` into `Gameresult.fh`
-and `.sh`.
+reads `Gameresult.fh or 0` / `.sh or 0` (both nullable), calls `split_score`
+once per side and writes the returned `HalfScore` into `Gameresult.fh` and
+`.sh`.
 
 **Step 4: Run it**
 
@@ -1793,6 +2047,57 @@ git commit -s -m "feat(scorecard): add cumulative half-score arithmetic"
 **Step 1: Write the failing DB test**
 
 ```python
+import pytest
+
+from gameevents.models import GameEvent
+from gameevents.service.append import append_submission
+from gameevents.service.projector import GameEventValue
+from gameevents.tests.api.support import make_game
+from gamedays.models import Gameresult
+from gamedays.service.score_service import set_cumulative_score
+
+
+@pytest.fixture
+def v2_game():
+    """A game with a home/away Gameresult pair and one canonical event.
+
+    ``is_v2_owned`` is what makes ``record_result_correction`` write; use the
+    same ``period/start`` marker the event-store tests use.
+    """
+    game, home, away = make_game("score-v2")
+    append_submission(
+        game,
+        [
+            GameEventValue(
+                type=GameEvent.Type.PERIOD,
+                code="start",
+                period=1,
+                client_id="score-fixture",
+                payload={},
+            )
+        ],
+        client_id="score-fixture",
+        source=GameEvent.Source.V2,
+        write_rows=True,
+    )
+    return game
+
+
+def results(game):
+    home = Gameresult.objects.get(gameinfo=game, isHome=True)
+    away = Gameresult.objects.get(gameinfo=game, isHome=False)
+    return home, away
+
+
+def correction_payload(game):
+    event = (
+        GameEvent.objects.filter(game=game, type=GameEvent.Type.CORRECTION)
+        .order_by("-seq")
+        .first()
+    )
+    return None if event is None else event.payload
+
+
 @pytest.mark.django_db
 def test_writes_the_halves_and_a_result_correction(v2_game):
     set_cumulative_score(v2_game, half=1, home=10, away=20, author=None)
@@ -1806,10 +2111,22 @@ def test_writes_the_halves_and_a_result_correction(v2_game):
         "away": 30,
         "before": {"home": 10, "away": 20},
     }
+
+
+@pytest.mark.django_db
+def test_only_the_second_half_means_a_zero_first_half(v2_game):
+    set_cumulative_score(v2_game, half=2, home=20, away=30, author=None)
+
+    home, away = results(v2_game)
+    assert (home.fh, home.sh, home.fh + home.sh) == (0, 20, 20)
+    assert (away.fh, away.sh, away.fh + away.sh) == (0, 30, 30)
 ```
 
 Use the project's existing game fixtures; the test must also cover a legacy
-game (no correction) and the incomplete-result path (no home/away rows).
+game (no correction), a nullable `fh`/`sh` row, and the incomplete-result path
+(no home/away rows). Put `v2_game` in `gamedays/tests/conftest.py` (or a small
+shared helper module) so `gamedays/api/tests/test_game_score_api.py` can use
+the same fixture instead of redefining it.
 
 **Step 2: Run it**
 
@@ -1821,19 +2138,25 @@ Expected: FAIL — `set_cumulative_score` missing.
 
 **Step 3: Implement the write**
 
+- Wrap the write in `with transaction.atomic():` so a correction failure
+  cannot leave `Gameresult` ahead of the log.
 - Lock in the same order as the result view: `Gameresult` rows first, then
   `Gameinfo` (`select_for_update`).
 - Read both rows; if either is missing, raise a domain error the view maps to
   `400`/`404` (decide in the test).
-- Compute with `split_score`.
+- Coerce the nullable stored values: `fh = row.fh or 0`, `sh = row.sh or 0`.
+- Compute with `split_score` for the home and away sides.
 - Update both rows with `updated_at=timezone.now()` (the queryset `.update()`
   bypasses `auto_now`).
-- Bump the game row so the games ETag changes: `game.save(update_fields=["updated_at"])`
-  if `Gameinfo.updated_at` exists; otherwise rely on the `Gameresult` stamp.
+- Bump the game row so the games ETag changes: `game.save(update_fields=["updated_at"])`.
 - Call `record_result_correction` via a **local import** inside the function
   (avoid the `gamedays` ↔ `gameevents` import cycle; `gameevents/service/result.py`
-  already imports `gamedays.models`).
+  already imports `gamedays.models`). Let `NegativeResult`/`InvalidEnvelope`
+  propagate; the view catches them.
+- Call `designer_hooks.sync_canvas_node_scores` with the stored halves and the
+  new totals, exactly like the staff result view (`gamedays/api/views.py:675`).
 - Return a small dict with `half`, `home`, `away`, and the stored halves.
+- Do not change `game.status`; finishing is a separate endpoint.
 
 **Step 4: Run it**
 
@@ -1860,14 +2183,36 @@ git commit -s -m "feat(scorecard): write a cumulative score into Gameresult"
 
 **Step 1: Write the failing API tests**
 
+Define the login and the request helper once; the view is `IsAuthenticated`,
+so every test logs in:
+
 ```python
-@pytest.mark.django_db
-def test_put_score_returns_the_new_total(client, v2_game):
-    response = client.put(
-        reverse(API_GAME_SCORE, kwargs={"pk": v2_game.pk}),
-        {"half": 1, "home": 10, "away": 20},
+import pytest
+from rest_framework.reverse import reverse
+
+from gameevents.tests.api.support import lock_device, login, make_game
+from gamedays.constants import API_GAME_SCORE
+from gamedays.models import Gameinfo
+
+
+def put_score(client, game, **body):
+    return client.put(
+        reverse(API_GAME_SCORE, kwargs={"pk": game.pk}),
+        body,
         content_type="application/json",
     )
+
+
+@pytest.fixture
+def v2_game():
+    # Same fixture as gamedays/tests/test_score_service.py.
+    ...
+
+
+@pytest.mark.django_db
+def test_put_score_returns_the_new_total(client, v2_game):
+    login(client)
+    response = put_score(client, v2_game, half=1, home=10, away=20)
 
     assert response.status_code == 200
     assert response.json()["home"] == 10
@@ -1876,6 +2221,7 @@ def test_put_score_returns_the_new_total(client, v2_game):
 
 @pytest.mark.django_db
 def test_second_half_derives_the_delta(client, v2_game):
+    login(client)
     put_score(client, v2_game, half=1, home=10, away=20)
     response = put_score(client, v2_game, half=2, home=20, away=30)
 
@@ -1887,14 +2233,40 @@ def test_second_half_derives_the_delta(client, v2_game):
 
 @pytest.mark.django_db
 def test_rejects_a_second_half_below_the_first(client, v2_game):
+    login(client)
     put_score(client, v2_game, half=1, home=10, away=20)
     response = put_score(client, v2_game, half=2, home=7, away=20)
 
     assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_rejects_a_finished_game(client, v2_game):
+    login(client)
+    Gameinfo.objects.filter(pk=v2_game.pk).update(status=Gameinfo.STATUS_COMPLETED)
+
+    response = put_score(client, v2_game, half=1, home=1, away=0)
+
+    assert response.status_code == 409
+
+
+@pytest.mark.django_db
+def test_rejects_another_device(client, v2_game):
+    login(client)
+    lock_device(v2_game, "device-a")
+
+    response = client.put(
+        reverse(API_GAME_SCORE, kwargs={"pk": v2_game.pk}),
+        {"half": 1, "home": 1, "away": 0},
+        content_type="application/json",
+        HTTP_X_SCORECARD_DEVICE="device-b",
+    )
+
+    assert response.status_code == 409
 ```
 
-Add the device-lock case (another device → `409`) and the
-`assertNumQueries` wrapper.
+Add the `assertNumQueries` / `django_assert_num_queries` wrapper and the
+invalid-input cases (`half: True`, negative, missing).
 
 **Step 2: Run it**
 
@@ -1907,11 +2279,18 @@ Expected: FAIL — 404, route missing.
 **Step 3: Add the view**
 
 ```python
+from gameevents.service.result import NegativeResult
+from gamedays.service.score_service import ScoreInputError, set_cumulative_score
+
+
 class GameScoreAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def put(self, request, pk):
         game = get_object_or_404(Gameinfo, pk=pk)
+        finished = finished_game_response(game)
+        if finished is not None:
+            return finished
         conflict = device_lock_response(request, pk)
         if conflict is not None:
             return conflict
@@ -1924,9 +2303,33 @@ class GameScoreAPIView(APIView):
                 author=request.user,
             )
         except ScoreInputError as error:
-            raise ValidationError({"detail": str(error)})
+            return Response({"detail": str(error)}, status=400)
+        except NegativeResult:
+            return Response(
+                {
+                    "detail": "The result cannot be recorded: each team's "
+                    "score must be a non-negative number."
+                },
+                status=400,
+            )
+        except InvalidEnvelope:
+            logger.exception(
+                "Score edit of game %s could not be recorded in its event log",
+                game.pk,
+            )
+            return Response(
+                {
+                    "detail": "The result cannot be recorded in this game's "
+                    "event log. Please contact an administrator."
+                },
+                status=400,
+            )
         return Response(answer)
 ```
+
+`set_cumulative_score` already wraps `transaction.atomic()`, so an exception
+rolls back `Gameresult` and the correction together. Do **not** catch inside
+the atomic block; the view returns the fixed messages above.
 
 Add `API_GAME_SCORE = "api-game-score"` to `gamedays/constants.py` and the
 route next to possession:
@@ -1935,9 +2338,12 @@ route next to possession:
 path("game/<int:pk>/score", GameScoreAPIView.as_view(), name=API_GAME_SCORE),
 ```
 
-Import `IsAuthenticated` from `rest_framework.permissions` if it is not already
-imported. Do not reuse `GameResultUpdateAPIView`'s staff permission; the
-scorecard official is not the gameday author.
+`IsAuthenticated`, `transaction`, `logger`, `InvalidEnvelope` and
+`finished_game_response` are already imported in `game_views.py`. Add
+`get_object_or_404` from `django.shortcuts`, `NegativeResult` from
+`gameevents.service.result`, and the score-service import. Do not reuse
+`GameResultUpdateAPIView`'s staff permission; the scorecard official is not the
+gameday author.
 
 **Step 4: Run it**
 
@@ -1956,6 +2362,86 @@ git add gamedays/constants.py gamedays/api/urls.py gamedays/api/game_views.py \
         gamedays/api/tests/test_game_score_api.py
 git commit -s -m "feat(scorecard): add a device-locked score endpoint"
 ```
+
+### Task 7.4: One half-score rule for both result writers
+
+**Files:**
+- Modify: `gamedays/api/views.py:609-638`
+- Test: `gamedays/api/tests/test_game_result_designer_sync.py` (or the
+  existing result-edit tests)
+
+The staff `PATCH /api/gameinfo/<pk>/result/` already computes
+`sh = final - fh` (`views.py:609-638`). Do not ship a second rule in
+`score_service.py`.
+
+**Step 1: Characterization tests first**
+
+Add/adjust tests for the current result edit:
+
+- `halftime_score` only → `fh` set, `sh` untouched.
+- `halftime_score` then `final_score` → `sh = final - fh`.
+- `final_score` only → `fh` stays the stored value (not 0).
+- A final below the first half is rejected/rolled back by the existing
+  `NegativeResult` path.
+
+Run them against the current code; they must pass before the refactor:
+
+```bash
+pytest gamedays/api/tests/test_game_result_designer_sync.py -v
+```
+
+**Step 2: Replace the arithmetic**
+
+Use `split_score` for both branches, preserving the view's status/completion
+behavior:
+
+```python
+home_result = Gameresult.objects.get(gameinfo=game, isHome=True)
+away_result = Gameresult.objects.get(gameinfo=game, isHome=False)
+home_fh = home_result.fh or 0
+away_fh = away_result.fh or 0
+
+if halftime_score is not None:
+    home = split_score(1, halftime_score.get("home", 0),
+                       home_fh, home_result.sh or 0)
+    away = split_score(1, halftime_score.get("away", 0),
+                       away_fh, away_result.sh or 0)
+    home_fh, away_fh = home.fh, away.fh
+    # update fh, keep sh
+
+if final_score is not None:
+    home = split_score(2, final_score.get("home", 0),
+                       home_fh, home_result.sh or 0)
+    away = split_score(2, final_score.get("away", 0),
+                       away_fh, away_result.sh or 0)
+    # update fh and sh
+```
+
+Keep the existing `transaction.atomic()`, locks, `record_result_correction`
+and rollback. If the characterization tests change behavior, stop and flag it
+instead of weakening them.
+
+**Step 3: Run it**
+
+```bash
+pytest gamedays/api/tests/test_game_result_designer_sync.py -v
+pytest gamedays/api/tests/test_game_score_api.py -v
+pytest gamedays/tests/test_score_service.py -v
+```
+
+Expected: PASS.
+
+**Step 4: Commit**
+
+```bash
+git add gamedays/api/views.py gamedays/api/tests/test_game_result_designer_sync.py
+git commit -s -m "refactor(gamedays): share the half-score rule with the result edit"
+```
+
+**Risk / rollback:** This touches the staff result edit, which is a live
+write path. The characterization tests are the guard; if they cannot be made
+green without behavior changes, ship PR 7 without this task and open a
+follow-up. The scorecard endpoint itself does not depend on the refactor.
 
 **Risk / rollback:** The endpoint writes the same two tables a staff result
 edit writes; the correction keeps the ticker consistent. The main risk is the
@@ -2250,13 +2736,15 @@ it("corrects the score from the board", async () => {
   );
   const sheet = screen.getByRole("dialog", { name: "Spielstand" });
   await userEvent.clear(within(sheet).getByRole("textbox", { name: /Ravens/ }));
-  await userEvent.type(within(sheet).getByRole("textbox", { name: /Ravens/ }), "20");
+  await userEvent.type(within(sheet).getByRole("textbox", { name: /Ravens/ }), "21");
   await userEvent.click(
     within(sheet).getByRole("button", { name: "Spielstand speichern" }),
   );
 
-  expect(await screen.findByText(/Spielstand gespeichert/)).toBeInTheDocument();
-  expect(screen.getByText("20")).toBeInTheDocument();
+  expect(await screen.findByText("Spielstand gespeichert")).toBeInTheDocument();
+  expect(
+    await screen.findByRole("button", { name: /Ravens, 21 Punkte/ }),
+  ).toBeInTheDocument();
 });
 ```
 
@@ -2275,10 +2763,13 @@ Expected: FAIL — no sheet/handler.
   ```ts
   const answer = await putScore(game.id, input);
   await session.refresh();
+  setConfirmation("Spielstand gespeichert");
   setScoreOpen(false);
   ```
   The `session.refresh()` is what replaces the board's score with the server's
-  `GameLog`; do not hand-edit `log.home.score`.
+  `GameLog`; do not hand-edit `log.home.score`. `confirmation` is the existing
+  saved strip (`TrackingPanels.tsx:368-370`); it is what the integration test
+  asserts. Clear `quick` so the strip shows no "Rückgängig" for a score edit.
 - Pass `onScore={() => setScoreOpen(true)}` through `TrackingPanels` to
   `ScoreHeader`.
 - In `TrackingSheets.tsx`, render `<ScoreSheet …>` when `scoreOpen`; pass
@@ -2347,16 +2838,16 @@ server's last score — no queued op, no silent divergence.
 
 | Feedback | Unit | Integration | Backend | Device |
 |---|---|---|---|---|
-| 1 Interception | `drive.test.ts` (existing), `PlaySheet.test.tsx`, `SeriesSheet.test.tsx` | `Tracking.test.tsx` save payload | — | stage: catch B4 + 5 → A9 |
+| 1 Interception | `drive.test.ts` (existing), `PlaySheet.test.tsx`, `SeriesSheet.test.tsx` | `Tracking.test.tsx` save payload | — | stage: catch B4 + 5 → A9; override B20 → A20 |
 | 2 Pass edit defense | `EditSheet.test.tsx` | `Tracking.test.tsx` | — | — |
 | 3 TD label | `PlaySheet.test.tsx` | — | — | — |
 | 4 Penalty aliases | `PenaltySheet.test.tsx` | — | `test_rules_definition.py` | — |
-| 5 Challenge 250 | `ChallengeSheet.test.tsx`, `EditSheet.test.tsx` | — | `test_challenge_length.py` | — |
-| 6 Spielzeit keyboard | `Sheet.test.tsx` | — | — | iPhone + Android |
-| 7 Auszeit scroll | — | — | — | iPhone + Android |
-| 8 Leave guard | `leaveGuard.test.ts` | `App.test.tsx` | — | swipe-back + reload |
-| 9 Score endpoint | `test_score_service.py` | — | `test_game_score_api.py` | — |
-| 9 Score dialog | `ScoreSheet.test.tsx`, `ScoreHeader.test.tsx`, `score.test.ts` | `Tracking.test.tsx` | — | stage: H1, H2, correction |
+| 5 Challenge 250 | `ChallengeSheet.test.tsx`, `EditSheet.test.tsx` | — | `test_challenge_length.py` (envelope + legacy + non-string) | — |
+| 6 Spielzeit keyboard | `Sheet.test.tsx` (viewport + `node === null`) | — | — | iPhone + Android |
+| 7 Auszeit scroll | `Sheet.test.tsx` (touch-action is CSS) | — | — | iPhone + Android |
+| 8 Leave guard | `leaveGuard.test.ts` (cancel/confirm/cleanup/double-pop/no beforeunload), `App.test.tsx` (one sentinel) | `flow.failures.test.tsx` (#2204) | — | swipe-back; **no** reload prompt |
+| 9 Score endpoint | `test_score_service.py` (None, bool half, errors) | — | `test_game_score_api.py` (login, fixture, 400/409, queries), result-view characterization | — |
+| 9 Score dialog | `ScoreSheet.test.tsx`, `ScoreHeader.test.tsx`, `score.test.ts` | `Tracking.test.tsx` (confirmation + refreshed board) | — | stage: H1, H2, correction |
 
 ---
 
@@ -2365,8 +2856,9 @@ server's last score — no queued op, no silent divergence.
 Use a real game on `stage.leaguesphere.app`, two phones if possible.
 
 1. **Interception:** pass, Interception, catch `B4`, return `5` → preview
-   `A9`; save; the board shows the opponent on `A9`; the log row reads the
-   catch/return, not a second manual spot.
+   `Nächster Ballbesitz: … A9`; save; the board shows the opponent on `A9`; the
+   log row reads the catch/return, not a second manual spot. Repeat with the
+   optional override `B20` (throwing offence's view) → preview `A20`.
 2. **Pass edit:** edit a `Pass unvollständig`, add defense `11`, save; reopen
    → defense is `11` and the row says `Deflection #11`; edit again, choose
    “Ohne Nummer”, save → `Deflection` is gone.
@@ -2374,13 +2866,14 @@ Use a real game on `stage.leaguesphere.app`, two phones if possible.
 4. **Penalty:** type `IKD` and `il kon de`; both list “illegaler Kontakt
    Defense” first; `IKO` lists Offense.
 5. **Challenge:** paste 260 characters; the field stops at 250; save; the log
-   shows the full 250; the row survives a reload.
+   shows the full 250; the row survives a reload. The legacy scorecard entry
+   is covered by the backend test, not by the v2 UI.
 6. **Spielzeit:** tap the minutes field on a phone; the sheet and footer stay
    above the keyboard; type `08:12`, save.
 7. **Auszeit:** open it; drag from the history, the fields and the footer; all
    scroll; the countdown still starts and ends.
 8. **Leave guard:** swipe back → dialog; cancel → same game; confirm → leaves;
-   reload → native prompt; the in-app back button does not prompt.
+   the in-app back button does not prompt; **reload does not prompt** (#2204).
 9. **Score:** H1 enter `10:20`; board `10:20`; H2 enter `20:30`; board
    `20:30`, finalize screen shows H1 `10:20` / H2 `10:10`; correct H2 down to
    `15:20`; board `15:20`, H2 `5:0`; the ticker matches after a reload.
@@ -2391,9 +2884,9 @@ Record any deviation as a product finding, not as a test tweak.
 
 ## 14. Open questions for the reviewer
 
-1. **D1:** Is removing the direct “Ball tot bei” field acceptable, or does an
-   official sometimes know only the end spot? If yes, we can keep it as a
-   mirrored **optional** shortcut in a follow-up.
+1. **D1:** The optional override is entered in the throwing offence's view and
+   mirrored; confirm the label “Ball tot bei (optional, Sicht …)” is clear, or
+   whether the field should be hidden until tapped.
 2. **D2:** Is 500 the right storage width, or should `TeamLog.input` become a
    `TextField`? 500 is the smaller migration and covers 250 + room.
 3. **D4:** Does the field need offline score entry in the same release? If yes,
@@ -2405,6 +2898,8 @@ Record any deviation as a product finding, not as a test tweak.
 5. **PR 7 permission:** confirm that any authenticated scorecard official may
    set the score, or only the device holding the lock (proposed: device lock +
    authenticated, same as possession).
+6. **D6:** #2204 removed `beforeunload`; this plan keeps that and adds only the
+   popstate confirmation. Confirm that reload/close should stay unguarded.
 
 ---
 
