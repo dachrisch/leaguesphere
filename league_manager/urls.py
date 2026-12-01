@@ -182,6 +182,7 @@ urlpatterns = [
         name="openapi-swagger-ui",
     ),
     # ToDo: fix gameday urls
+    path("api/chat/", include("league_manager.chat_agent.urls")),
     path("api/", include("gameevents.api.urls")),
     path("api/", include("gamedays.api.urls")),
     path("api/league-table/", include("league_table.api.urls")),

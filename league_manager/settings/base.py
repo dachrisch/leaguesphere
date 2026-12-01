@@ -386,3 +386,11 @@ SPECTACULAR_SETTINGS = {
         "league_manager.openapi.dedupe_operation_ids",
     ],
 }
+# --- in-app chat copilot --------------------------------------------------
+CHAT_AGENT_ENABLED = os.environ.get("CHAT_AGENT_ENABLED", "false") == "true"
+OPENCODE_BASE_URL = os.environ.get("OPENCODE_BASE_URL", "")
+OPENCODE_API_KEY = os.environ.get("OPENCODE_API_KEY", "")
+OPENCODE_ALLOW_INSECURE_TLS = (
+    os.environ.get("OPENCODE_ALLOW_INSECURE_TLS", "false") == "true"
+)
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
