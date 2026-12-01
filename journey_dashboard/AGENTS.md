@@ -34,6 +34,11 @@ cd leaguesphere/journey_dashboard && npm run eslint
 ```
 
 
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.
+
 ## CI scope (scoped CI)
 
 Changes here run: **journey_dashboard_js frontend job (npm --prefix journey_dashboard/); FE-only, no Python tests.** Scoping details: [Scoped CI](../docs/topics/deployment/scoped-ci.md).

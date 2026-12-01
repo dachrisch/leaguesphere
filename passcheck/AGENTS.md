@@ -58,6 +58,11 @@ cd leaguesphere/passcheck && npm run eslint   # ZERO errors — CI blocks merge
 ```
 
 
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.
+
 ## CI scope (scoped CI)
 
 Changes here run: **python-designer backend shard (pytest passcheck/tests/) + passcheck_js frontend job (npm --prefix passcheck/).** Scoping details: [Scoped CI](../docs/topics/deployment/scoped-ci.md).

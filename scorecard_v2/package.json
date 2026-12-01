@@ -12,7 +12,9 @@
     "eslint": "eslint ./src",
     "eslint:junit": "eslint ./src --format junit -o /tmp/eslint/js-lint-results-scorecard-v2.xml",
     "typecheck": "tsc -b --noEmit",
-    "test:phase3": "vitest run --config vitest.phase3.config.ts --coverage"
+    "test:phase3": "vitest run --config vitest.phase3.config.ts --coverage",
+    "verify": "python3 ../scripts/verify_app.py --app scorecard-v2",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.3.0",

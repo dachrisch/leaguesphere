@@ -51,6 +51,7 @@ for the spike result, the Docker/CI mechanics and the rollback.
 npm --prefix packages/ls-client run test:coverage  # 100% branches, provider v8
 npm --prefix packages/ls-client run typecheck
 npm --prefix packages/ls-client run eslint
+npm --prefix packages/ls-client run verify     # all of the above via scripts/verify_app.py
 python3 scripts/tests/test_ls_client_packaging.py
 python3 scripts/check_scope_coverage.py
 ```

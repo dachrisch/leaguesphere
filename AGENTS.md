@@ -39,6 +39,9 @@ npm run test:run
 # Lint (REQUIRED before pushing — CI blocks merge on errors)
 npm run eslint
 
+# Everything CI runs for this app, including the diff-scoped branch gate
+npm run verify
+
 # Run dev server
 npm run dev
 ```

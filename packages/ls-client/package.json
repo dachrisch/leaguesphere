@@ -16,7 +16,8 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "eslint": "eslint ./src"
+    "eslint": "eslint ./src",
+    "verify": "python3 ../../scripts/verify_app.py --app ls-client"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -52,3 +52,8 @@ server, no API key.
 ## Tests
 - Python: `DJANGO_SETTINGS_MODULE=league_manager.settings.test_sqlite .venv/bin/python -m pytest share -q`
 - Frontend: `npm --prefix share/ run test:run`, plus `typecheck`, `eslint`, `build`.
+
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.

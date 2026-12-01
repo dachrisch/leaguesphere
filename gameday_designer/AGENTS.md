@@ -100,6 +100,11 @@ cd leaguesphere/gameday_designer && npm run eslint   # ZERO errors — CI blocks
 ```
 
 
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.
+
 ## CI scope (scoped CI)
 
 Changes here run: **python-designer backend shard (pytest gameday_designer/tests/) + gameday_designer_js frontend job (npm --prefix gameday_designer/) + e2e.** Scoping details: [Scoped CI](../docs/topics/deployment/scoped-ci.md).
