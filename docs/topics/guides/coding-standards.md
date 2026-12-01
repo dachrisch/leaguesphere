@@ -6,6 +6,10 @@ LeagueSphere maintains high-quality standards across its polyglot codebase (Pyth
 - **Separation of Concerns**: Business logic should reside in Django `service/` modules or React `hooks/`.
 - **DRY (Don't Repeat Yourself)**: Shared utilities are centralized in `league_manager/utils/` (backend) or `src/lib/` (frontend).
 - **SOLID**: Aim for single-responsibility components and classes.
+- **Size budget**: a new source file must stay ≤ 900 lines, and a changed file
+  must not newly cross 900. Existing files above the limit are grandfathered
+  until N4 splits them. The rule is a tripwire, not a design metric; CI runs
+  `scripts/check_source_size_budget.py`.
 
 ## 🐍 Python / Django Standards
 - **Version**: Django 6.1.3; Python 3.12+.
