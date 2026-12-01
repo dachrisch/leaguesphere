@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.4.1](https://github.com/dachrisch/leaguesphere/compare/v6.4.0...v6.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **ci:** run the equivalence harness in its own pytest session ([b34a325](https://github.com/dachrisch/leaguesphere/commit/b34a325012ea6cd45d2b19b3c315c015184e104e))
+* **ci:** unbreak master — run the equivalence harness in its own pytest session ([e1cbe32](https://github.com/dachrisch/leaguesphere/commit/e1cbe32a9b4813adb33d562c156b15fb58ee88dd))
+
 ## [6.4.0](https://github.com/dachrisch/leaguesphere/compare/v6.3.7...v6.4.0) (2026-11-30)
 
 
