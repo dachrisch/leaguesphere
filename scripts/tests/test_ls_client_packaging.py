@@ -82,16 +82,15 @@ def test_dockerfile_copies_the_package():
 
 
 def test_gha_cache_keys_include_the_package_manifest():
-    for workflow in (
-        ".github/workflows/part_node_build.yaml",
-        ".github/workflows/part_node_test_matrix.yaml",
+    # Phase 5 Layer 9 deleted the caller-less part_node_build workflow; the
+    # remaining node matrix is the one that caches the shared package.
+    workflow = ".github/workflows/part_node_test_matrix.yaml"
+    text = _read(workflow)
+    for manifest in (
+        "packages/ls-client/package.json",
+        "packages/ls-client/package-lock.json",
     ):
-        text = _read(workflow)
-        for manifest in (
-            "packages/ls-client/package.json",
-            "packages/ls-client/package-lock.json",
-        ):
-            assert manifest in text, f"{workflow} npm cache key ignores {manifest}"
+        assert manifest in text, f"{workflow} npm cache key ignores {manifest}"
 
 
 def test_scope_rules_cover_all_frontend_jobs():
