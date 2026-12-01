@@ -293,6 +293,7 @@ export function TrackingSheets({
           payload={editing.payload}
           onSubmit={submitEdit}
           onClose={() => setEditing(null)}
+          opponentName={opponentName ?? "Gegner"} // pragma: no branch -- a game always names both teams
           roster={roster}
           side={
             editing.team !== null && editing.team === log.away.name
