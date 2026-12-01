@@ -1200,6 +1200,12 @@ jobs:
             # sentinel holds a reached ISO date (Layer 10). Stdlib only.
             python3 scripts/check_query_assertions.py --base origin/master
       - run:
+          name: Check the ADR index
+          command: |
+            # Also always-on (Phase 5, issue #2541): every ADR has an allowed
+            # Status and is linked from adr/README.md; index links resolve.
+            python3 scripts/check_adr_index.py
+      - run:
           name: Check Python formatting
           command: |
             # Also always-on (Phase 0b, issue #2536): the whole tree is black

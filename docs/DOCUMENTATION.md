@@ -18,6 +18,7 @@ docs/
 │   │   ├── architecture-overview.md
 │   │   ├── tech-stack.md
 │   │   └── adr/                       # Architecture Decision Records
+│   │       ├── README.md              # index (checked in CI)
 │   │       ├── 0001-migrate-to-uv-package-manager.md
 │   │       └── [more ADRs...]
 │   ├── guides/                        # How-to guides, setup, workflows

@@ -52,4 +52,4 @@ disagree.
 - **Security**: Mandatory token authentication for sensitive operations; strict validation of player eligibility in the backend.
 - **Scalability**: Decoupled frontends allow for independent scaling and maintenance; load-tested with the k6 suite (`load-test-k6.js`).
 
-Refer to `docs/topics/architecture/adr/` for specific ADRs (Architectural Decision Records).
+Refer to the [ADR index](./adr/README.md) for specific Architecture Decision Records.
