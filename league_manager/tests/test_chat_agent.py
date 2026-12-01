@@ -65,6 +65,19 @@ class ChatAgentRoutingTests(TestCase):
             == "spieltag-v2"
         )
 
+    def test_aliases_and_typos_find_the_dedicated_topic(self):
+        from league_manager.chat_agent.help_tools import search_help_topics
+
+        assert search_help_topics("scrorecard", user=None)[0]["slug"] == "spieltag-v2"
+        assert search_help_topics("Livetikker", user=None)[0]["slug"] == "liveticker"
+
+    def test_retrieval_limit_is_respected(self):
+        from league_manager.chat_agent.help_tools import search_help_topics
+
+        results = search_help_topics("Spiel Ergebnisse Liga", user=None, limit=2)
+
+        assert len(results) <= 2
+
 
 class AnonymousChatEndpointTests(TestCase):
     def setUp(self):

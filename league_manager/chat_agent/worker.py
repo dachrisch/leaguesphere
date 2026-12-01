@@ -46,9 +46,9 @@ WORD_INSTRUCTION = (
 )
 
 
-def select_topics(message):
+def select_topics(message, limit=3):
     """Topic selection stays app-side; staff-only topics are never selected."""
-    return search_help_topics(message)[:3]
+    return search_help_topics(message, limit=limit)
 
 
 def _sanitized_query(value, fallback):
@@ -125,7 +125,7 @@ def process_job(job):
             job.stage = ChatJob.Stage.DONE
         else:
             query = _sanitized_query(decision.get("query"), job.message)
-            topics = select_topics(query)
+            topics = select_topics(query, 2)
             allowed = [topic["slug"] for topic in topics]
             wording = prompt(
                 WORD_INSTRUCTION
@@ -148,6 +148,8 @@ def process_job(job):
                 "reply": reply.strip()[:MAX_REPLY_LENGTH],
                 "login_url": None,
                 "topic_slug": slug,
+                "query": query,
+                "topic_slugs": allowed,
                 "suggestions": [t for t in topics if t["slug"] == slug],
             }
             job.stage = ChatJob.Stage.DONE

@@ -252,12 +252,25 @@ class ClassificationSanitisingTests(TestCase):
                 "title": "Scorecard v2",
                 "summary": "Erfassung am Feld",
                 "url": "/help/spieltag-v2/",
-            }
+            },
+            {
+                "slug": "ergebnisse-erfassen",
+                "title": "Ergebnisse erfassen",
+                "summary": "Ergebnisse eintragen",
+                "url": "/help/ergebnisse-erfassen/",
+            },
+            {
+                "slug": "whats-new-2026",
+                "title": "Was ist neu 2026",
+                "summary": "Neuerungen",
+                "url": "/help/whats-new-2026/",
+            },
         ]
 
         with (
             patch(
-                "league_manager.chat_agent.worker.select_topics", return_value=topics
+                "league_manager.chat_agent.worker.select_topics",
+                side_effect=lambda query, limit: topics[:limit],
             ) as select,
             patch(
                 "league_manager.chat_agent.worker.prompt",
@@ -269,11 +282,16 @@ class ClassificationSanitisingTests(TestCase):
         ):
             process_chat_jobs()
 
-        select.assert_called_once_with("Scorecard")
+        select.assert_called_once_with("Scorecard", 2)
         assert '"query"' in model_call.call_args_list[0].args[0]
-        assert "Scorecard" in model_call.call_args_list[1].args[0]
+        wording_prompt = model_call.call_args_list[1].args[0]
+        assert "spieltag-v2" in wording_prompt
+        assert "ergebnisse-erfassen" in wording_prompt
+        assert "whats-new-2026" not in wording_prompt
         job.refresh_from_db()
         assert job.stage == ChatJob.Stage.DONE
+        assert job.response["query"] == "Scorecard"
+        assert job.response["topic_slugs"] == ["spieltag-v2", "ergebnisse-erfassen"]
 
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
     def test_invalid_sanitized_query_falls_back_to_the_original_question(self):
@@ -303,7 +321,7 @@ class ClassificationSanitisingTests(TestCase):
         ):
             process_chat_jobs()
 
-        select.assert_called_once_with("whats the scrorecard")
+        select.assert_called_once_with("whats the scrorecard", 2)
 
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
     def test_overlong_sanitized_query_falls_back(self):
@@ -333,7 +351,7 @@ class ClassificationSanitisingTests(TestCase):
         ):
             process_chat_jobs()
 
-        select.assert_called_once_with("whats the scrorecard")
+        select.assert_called_once_with("whats the scrorecard", 2)
 
 
 class ModelRoutingViewTests(TestCase):
