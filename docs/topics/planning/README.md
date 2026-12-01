@@ -21,6 +21,7 @@ See [current/](./current/) for active planning work.
 - [2026-11-08 Scorecard — Field Test 9316](./current/2026-11-08-scorecard-field-test-9316.md): an operator's first-half feedback triaged against the code (series engine, try state, play wizard, board layout, timeout/half-time dialogs) as layers L1–L6, with the implementation status and the resolved decisions
 - [2026-11-25 Architecture Remediation Roadmap](./current/2026-11-25-architecture-remediation-roadmap.md): agreed five-issue ranking, phase order 0a → 0c → 0b → 1–5, equivalence step, delivery workflow and all 18 user decisions
 - [2026-11-28 SOLID and Architecture Scan: Proposal](./current/2026-11-28-solid-architecture-scan.md): post-Phase-3 scan of backend and frontends. Findings table with evidence and severity, mapping onto #2540/#2541/#2594, and five proposed follow-up issues (quick wins, acyclic app graph, designer canvas home, split wave 3b, shared domain contract). Proposal only, nothing filed.
+- [2026-12-01 Scorecard v2 — Feedback Hardening & Exact Score Entry](./current/2026-12-01-scorecard-v2-feedback-hardening.md): the nine 2026-12-01 field-feedback items as eight reviewable PRs (interception orientation, pass-edit defense, penalty aliases, 250-character challenges, mobile sheets, leave guard, and the score endpoint/dialog), with decisions, TDD tasks, test matrix and stage checklist.
 
 ### Completed Plans
 Phases 0–4 of the architecture remediation are merged (2026-11-30). Their plans and records are archived in [history/](./history/):
