@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.4.2](https://github.com/dachrisch/leaguesphere/compare/v6.4.1...v6.4.2) (2026-12-01)
+
+
+### Documentation
+
+* **planning:** correct the master CI red-baseline evidence ([1e995b4](https://github.com/dachrisch/leaguesphere/commit/1e995b42db9c7d49abd9bf839b75bcc874b1ab2c))
+* **planning:** rebase Phase 5 plan on current master ([6f9c267](https://github.com/dachrisch/leaguesphere/commit/6f9c267875f86a72a8d0657b6c085b1ac1efdb2a))
+
 ## [6.4.1](https://github.com/dachrisch/leaguesphere/compare/v6.4.0...v6.4.1) (2026-12-01)
 
 
