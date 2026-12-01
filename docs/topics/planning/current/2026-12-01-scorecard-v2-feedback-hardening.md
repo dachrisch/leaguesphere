@@ -10,7 +10,7 @@
 review, then add an exact-score entry that writes the official half scores
 without inventing a second scoring rule.
 
-**Architecture:** Six independent frontend-first fixes, one backend endpoint,
+**Architecture:** Six frontend-first fixes, one backend endpoint,
 and one frontend dialog on top of it. The interception **math** already exists
 and is correct (`drive.ts` / `interceptionReturnSpot`); the defect is the
 entry orientation in the two interception sheets. The score feature reuses the
@@ -34,8 +34,9 @@ result edit, behind a scorecard-permitted, device-locked endpoint.
 9. New feature: tap the score to enter the exact current score, with the
    half-score semantics described in the feedback.
 
-**How to review this document:** read §1 (the six decisions), §2 (PR split and
-merge order) and §12 (test matrix) first; those three pages are the review.
+**How to review this document:** read §1 (the six decisions), §2 (PR split,
+native `gh stack` chain and touch points) and §12 (test matrix) first; those
+three pages are the review.
 §4–§11 are the implementation detail for the engineer and can be skimmed per
 PR. Every task is RED → GREEN → commit, with exact paths and commands.
 
@@ -56,36 +57,62 @@ If any answer changes, update the matching PR section before implementation.
 
 ---
 
-## 2. PR map and merge order
+## 2. PR map and native `gh stack`
+
+All eight PRs are **one native `gh stack` stack**, linear, rooted on
+`master`, bottom → top in this order. Each PR's base is the branch below it;
+PR 1 is based on `master`, PR 8 is the top and is based on PR 7. Keep every PR
+a draft; the human merges bottom-up with `gh stack merge`.
 
 ```
-PR 1  fix/scorecard-play-wizard          (items 1, 3)      independent
-PR 2  fix/scorecard-edit-pass-defense    (item 2)          independent
-PR 3  feat/scorecard-penalty-aliases     (item 4)          independent
-PR 4  fix/scorecard-challenge-limit      (item 5)          independent
-PR 5  fix/scorecard-mobile-sheets        (items 6, 7)      independent
-PR 6  fix/scorecard-leave-guard          (item 8)          independent
-PR 7  feat/scorecard-score-endpoint      (item 9a)         independent
-PR 8  feat/scorecard-score-dialog        (item 9b)         stacks on PR 7
+master
+ └── fix/scorecard-play-wizard          PR 1  (items 1, 3)
+  └── fix/scorecard-edit-pass-defense   PR 2  (item 2)
+   └── feat/scorecard-penalty-aliases   PR 3  (item 4)
+    └── fix/scorecard-challenge-limit   PR 4  (item 5)
+     └── fix/scorecard-mobile-sheets    PR 5  (items 6, 7)
+      └── fix/scorecard-leave-guard     PR 6  (item 8)
+       └── feat/scorecard-score-endpoint PR 7  (item 9a)
+        └── feat/scorecard-score-dialog  PR 8  (item 9b)  ← top
 ```
 
-**Merge order:** PR 1–6 in any order (small reviews, no shared files except
-`app.css` in PR 5 and `TrackingSheets.tsx` in PR 2/8 — see “file collisions”
-below). PR 7 → PR 8 after the score semantics are signed off.
+**Stack workflow (non-interactive, per the `gh-stack` skill):**
 
-**File collisions to schedule around:**
+```bash
+git fetch origin --prune
+git switch master && git pull --ff-only
+
+# Bottom layer
+gh stack init --base master fix/scorecard-play-wizard
+# implement + commit PR 1, then add the next layer:
+gh stack add fix/scorecard-edit-pass-defense
+# implement + commit PR 2 … repeat through PR 8
+gh stack add feat/scorecard-score-endpoint
+gh stack add feat/scorecard-score-dialog
+
+# Draft PRs for every layer, auto-titled:
+gh stack submit --auto
+gh stack view --json
+```
+
+`gh stack submit --auto` may be run after each added layer for earlier CI
+feedback; it updates the existing PRs. Never use plain `gh pr create` for these
+eight PRs, never create a second stack, and never merge them yourself. If a
+change belongs in a lower layer, check it out, edit there, then
+`gh stack rebase --upstack`.
+
+**Touch points to schedule around (not merge conflicts anymore, because the
+stack is linear):**
 
 - `EditSheet.tsx`: PR 2 adds the defense picker; PR 4 adds the text
-  `maxLength`. Different regions, but the later one rebases.
-- `Tracking.test.tsx`: PR 1 (interception copy), PR 2 (edit defense) and PR 8
-  (score dialog) each add/adjust an integration case.
-- `TrackingSheets.tsx`: PR 2 adds `opponentName` to `EditSheet`; PR 8 adds
-  `ScoreSheet`. Different regions, but rebase the later one.
-- `app.css`: PR 5 and PR 8 add rules; append in separate sections.
-- `spieltag-v2.de.md`: PR 1 and PR 8 both edit the help topic; rebase the
-  later one.
-- `App.tsx` / `flow.failures.test.tsx`: PR 6 lands the popstate guard; any PR
-  that changes the flow's URL rewriting must keep the sentinel test green.
+  `maxLength`. Make the change in the branch where the plan puts it; rebase
+  upstack.
+- `Tracking.test.tsx`: PR 1, PR 2 and PR 8 each adjust an integration case.
+- `TrackingSheets.tsx`: PR 2 adds `opponentName`; PR 8 adds `ScoreSheet`.
+- `app.css`: PR 5 and PR 8 add rules in separate sections.
+- `spieltag-v2.de.md`: PR 1 and PR 8 edit the help topic.
+- `App.tsx` / `flow.failures.test.tsx`: PR 6 lands the popstate guard; keep
+  the #2204 test green.
 
 **Out of scope for all PRs:** v1 scorecard (`/scorecard/`), liveticker UI,
 public snapshot schema, backfilling old rows, changing the event vocabulary.
@@ -2975,12 +3002,17 @@ Record any deviation as a product finding, not as a test tweak.
 
 ## 15. Handoff
 
-After sign-off, execute in this order:
+After sign-off, execute bottom-up in one native `gh stack` chain:
 
-1. PR 1–6 (parallel, one review each).
-2. PR 7, then PR 8.
-3. Stage checklist (§13), then merge bottom-up.
+1. PR 1 → PR 8 in the order of §2, adding each layer with `gh stack add`
+   after the previous layer is committed.
+2. `gh stack submit --auto` creates the draft PRs; `gh stack view --json`
+   verifies the chain and bases.
+3. Review/fix each layer, then `gh stack rebase --upstack` after a lower-layer
+   change.
+4. Stage checklist (§13), then the human merges bottom-up with
+   `gh stack merge --yes` (agents never merge).
 
-**REQUIRED SUB-SKILL for execution:** `executing-plans` for a batch in a
-separate session, or `subagent-driven-development` for one fresh subagent per
-task with review between tasks.
+**REQUIRED SUB-SKILL for execution:** `executing-plans` plus `gh-stack` for
+the single native stack; `subagent-driven-development` if one fresh helper per
+task is preferred.
