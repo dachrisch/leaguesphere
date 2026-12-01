@@ -1,5 +1,27 @@
 # Changelog
 
+## [6.5.0](https://github.com/dachrisch/leaguesphere/compare/v6.4.2...v6.5.0) (2026-12-01)
+
+
+### Features
+
+* **ci:** add a changed-file source size budget ([0d89597](https://github.com/dachrisch/leaguesphere/commit/0d89597c3bbc3a7ec5a96e97d4471f2f734fe729))
+* **ci:** gate changed DB-touching tests on query assertions ([65052b8](https://github.com/dachrisch/leaguesphere/commit/65052b8280d3b129328980f28a9ae5bdf02a01b6))
+* **eslint:** enforce frontend import boundaries ([420e3e1](https://github.com/dachrisch/leaguesphere/commit/420e3e1be1a5ea876a523e46f8d9be4912b2bb38))
+* **verify:** add one-command per-app verification ([b423a8b](https://github.com/dachrisch/leaguesphere/commit/b423a8ba52698094af19f3fb48848d49a082b843))
+
+
+### Bug Fixes
+
+* **ci:** give equivalence test modules unique package names ([4e52f07](https://github.com/dachrisch/leaguesphere/commit/4e52f0708e8dafabaa8c14a16a15643220ca0e63))
+* **deps:** update dependency globals to v17.15.0 ([#2687](https://github.com/dachrisch/leaguesphere/issues/2687)) ([400cffd](https://github.com/dachrisch/leaguesphere/commit/400cffd892f78bea40c50180f52ec87e47677bce))
+
+
+### Documentation
+
+* **adr:** number, index and status-normalise the ADR set ([9403df7](https://github.com/dachrisch/leaguesphere/commit/9403df7f05aa808ed2e7001e7b082ce29b24c1dd))
+* match Phase 5 code, gates and event store ([1be4217](https://github.com/dachrisch/leaguesphere/commit/1be42176ee8fc770923dc6f8b076f8b7aabf9c9b))
+
 ## [6.4.2](https://github.com/dachrisch/leaguesphere/compare/v6.4.1...v6.4.2) (2026-12-01)
 
 
