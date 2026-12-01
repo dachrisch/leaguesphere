@@ -85,7 +85,9 @@ class ChatRun(models.Model):
 
     class State(models.TextChoices):
         DRAFT = "draft", "Draft"
+        CONFIRMING = "confirming", "Confirming"
         COMMITTED = "committed", "Committed"
+        UNDOING = "undoing", "Undoing"
         UNDONE = "undone", "Undone"
         FAILED = "failed", "Failed"
 
@@ -108,8 +110,25 @@ class ChatRun(models.Model):
     payload = models.JSONField(default=dict)
     payload_hash = models.CharField(max_length=64, blank=True)
     result = models.JSONField(default=dict)
+    error_code = models.CharField(max_length=64, blank=True)
     issue_number = models.CharField(max_length=32, blank=True)
     issue_url = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chat_run_confirmations",
+    )
     undone_at = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chat_run_undos",
+    )
+    undo_reason = models.TextField(blank=True)
