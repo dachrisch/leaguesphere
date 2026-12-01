@@ -50,10 +50,11 @@ never delete sibling bundles there.
   `league_manager/chat_agent/urls.py`.
 - Only render links supplied by the API (`login_url`, `suggestions`). Never use
   `dangerouslySetInnerHTML`; model text is plain text.
-- History currently returns only `{role, text}` per turn, so restored
-  conversations cannot show the original topic links. Do not fake them.
+- `GET /api/chat/conversations/<id>/` returns assistant turns with their stored
+  `suggestions` and `login_url`, plus `pending_job` (`{job_id, state}` or
+  `null`). Restoring a pending job resumes polling and shows the spinner.
 - The API returns `202` + `job_id` for queued work. Ignore the placeholder
   `reply` in that response and show the pending spinner instead.
 - Stage values: `queued`, `running`, `done`, `failed`, `cancelled`.
-- Keep the `?v=` cache-buster on both the script and CSS in the Django
-  templates in sync with the built bundle.
+- Keep the `?v=` cache-buster on the script in the Django template in sync with
+  the built bundle (CSS is injected from the same bundle).

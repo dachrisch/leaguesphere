@@ -271,6 +271,18 @@ export default function ChatWidget({ config }) {
         if (messagesStateRef.current.length > 0) return;
         setConversationId(stored);
         setMessages(turnsToMessages(data.turns));
+        const pendingJob = data.pending_job;
+        if (
+          pendingJob &&
+          Number.isInteger(pendingJob.job_id) &&
+          pendingJob.job_id > 0 &&
+          (pendingJob.state === 'queued' || pendingJob.state === 'running')
+        ) {
+          setPending(true);
+          setPhraseIndex(0);
+          setStatus('Antwort wird vorbereitet.');
+          startPolling(pendingJob.job_id, generation);
+        }
       })
       .catch(() => {
         if (cancelled || generation !== generationRef.current) return;
@@ -280,6 +292,9 @@ export default function ChatWidget({ config }) {
     return () => {
       cancelled = true;
     };
+    // startPolling is recreated per render by design; this restore must run
+    // once per stored conversation, not restart on unrelated renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.conversationUrlTemplate]);
 
   function stopPolling() {
