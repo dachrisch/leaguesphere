@@ -23,6 +23,8 @@ See [current/](./current/) for active planning work.
 - [2026-11-25 Phase 0 Implementation Plan](./current/2026-11-25-phase0-plan.md): self-contained brief for the implementing session — 0a boundary check, 0c equivalence harness (repo + infra PR), 0b black reformat, as a `gh stack`
 - [2026-11-25 Phase 1 Implementation Plan](./current/2026-11-25-phase1-plan.md): self-contained brief for inverting the five consumer imports out of `gamedays` — guardrails and 100% branch gate, schedule-strategy and hook registries, seven `gh stack` layers, characterization and equivalence exits
 - [2026-11-27 Fresh Multi-Tenant RBAC — Requirements & Plan](./current/2026-11-27-multi-tenant-rbac-requirements-and-plan.md): start-fresh requirements (R1–R64), 9 decisions (3 settled), target architecture, 8-phase (P0–P7) delivery, isolation test strategy and the `is_staff` write→view→deprecate ladder
+- [2026-12-01 Multi-Tenant RBAC — Implementation Plan](./current/2026-12-01-multi-tenant-rbac-implementation-plan.md): recommendations for the open decisions, 55 stacked PRs across P0–P7 with tests, gates and rollback, dependencies on the remediation stack, R1–R64 traceability, code drift (C1–C13) and suggested changes to the requirements
+- [2026-12-01 Multi-Tenant RBAC — Business Design](./current/2026-12-01-multi-tenant-rbac-business-design.md): the five roles, who may do what, rules for special cases, decisions in business terms and what users notice in each rollout stage
 
 ### Completed Plans
 See [history/](./history/) for completed and archived plans.
