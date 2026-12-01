@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { apiGet } from "./api/client";
 import type { Game, Gameday } from "./api/types";
@@ -66,6 +66,11 @@ const TEAMS_PAGE = {
     },
   ],
 };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  globalThis.history.replaceState(null, "", "/");
+});
 
 beforeEach(() => {
   resetRuntime();
@@ -153,6 +158,81 @@ describe("App", () => {
       expect(logo).toHaveAttribute("src", RAVENS_LOGO),
     );
     expect(logo).toHaveAttribute("alt", "");
+  });
+
+  it("asks before browser back leaves an open game", async () => {
+    globalThis.history.replaceState(null, "", "/scorecard/v2/?game=42");
+    apiGetMock.mockImplementation((path: string) => {
+      if (path === "/api/game/42/summary") {
+        return Promise.resolve({ game: GAME, gameday: GAMEDAY });
+      }
+      if (path === "/api/gameday/list/") {
+        return Promise.resolve([GAMEDAY]);
+      }
+      if (path === "/accounts/auth/user/") {
+        return Promise.resolve({ id: 1, username: "crew" });
+      }
+      return Promise.reject(new Error(`unexpected GET ${path}`));
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.spyOn(window.history, "back").mockImplementation(() => {});
+
+    const { unmount } = render(<App />);
+    await screen.findByRole("heading", { name: "Spiel vorbereiten" });
+    window.dispatchEvent(new PopStateEvent("popstate"));
+
+    expect(confirm).toHaveBeenCalledWith(
+      "Spiel verlassen? Du musst dich danach neu anmelden.",
+    );
+    unmount();
+  });
+
+  it("installs one leave guard per game, not per phase", async () => {
+    globalThis.history.replaceState(null, "", "/scorecard/v2/?game=42");
+    apiGetMock.mockImplementation((path: string) => {
+      if (path === "/api/game/42/summary") {
+        return Promise.resolve({ game: GAME, gameday: GAMEDAY });
+      }
+      if (path === "/api/gameday/list/") {
+        return Promise.resolve([GAMEDAY]);
+      }
+      if (path === "/accounts/auth/user/") {
+        return Promise.resolve({ id: 1, username: "crew" });
+      }
+      return Promise.reject(new Error(`unexpected GET ${path}`));
+    });
+    const push = vi.spyOn(window.history, "pushState");
+    vi.spyOn(window.history, "back").mockImplementation(() => {});
+
+    const { unmount } = render(<App />);
+    await screen.findByRole("heading", { name: "Spiel vorbereiten" });
+
+    expect(push).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it("keeps the game URL after the guard is cleaned up", async () => {
+    globalThis.history.replaceState(null, "", "/scorecard/v2/?game=42");
+    apiGetMock.mockImplementation((path: string) => {
+      if (path === "/api/game/42/summary") {
+        return Promise.resolve({ game: GAME, gameday: GAMEDAY });
+      }
+      if (path === "/api/gameday/list/") {
+        return Promise.resolve([GAMEDAY]);
+      }
+      if (path === "/accounts/auth/user/") {
+        return Promise.resolve({ id: 1, username: "crew" });
+      }
+      return Promise.reject(new Error(`unexpected GET ${path}`));
+    });
+    vi.spyOn(window.history, "back").mockImplementation(() => {});
+
+    const { unmount } = render(<App />);
+    await screen.findByRole("heading", { name: "Spiel vorbereiten" });
+    expect(globalThis.location.pathname).toContain("/game/");
+
+    unmount();
+    expect(globalThis.location.pathname).toContain("/game/");
   });
 
   it("shows the gamedays even when the team directory fails", async () => {

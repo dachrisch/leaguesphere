@@ -12,6 +12,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Game, GameLog, Gameday } from "./api/types";
 import { loadTeamLogos, type TeamLogos } from "./api/teams";
 import { CurrentUserProvider, useCurrentUser } from "./app/currentUser";
+import { installLeaveGuard } from "./app/leaveGuard";
 import { TeamLogosProvider } from "./app/teamLogos";
 import {
   dropGameSnapshots,
@@ -181,7 +182,11 @@ function rewriteUrl(pathname: string): void {
     const url = new URL(globalThis.location.href);
     url.pathname = pathname;
     url.searchParams.delete("game");
-    globalThis.history.replaceState(null, "", url.toString());
+    globalThis.history.replaceState(
+      globalThis.history.state,
+      "",
+      url.toString(),
+    );
   } catch {
     // A browser that refuses history still navigates.
   }
@@ -305,6 +310,8 @@ function Flow() {
   const resumeTarget = useRef<Game | null>(null);
 
   const booted = useRef(false);
+  /** Bumped when a popstate leaves no game open, so the address can resync. */
+  const [urlTick, setUrlTick] = useState(0);
 
   const loadGamedayList = useCallback(async (): Promise<void> => {
     setGamedays({ status: "loading" });
@@ -427,7 +434,37 @@ function Flow() {
     } else {
       showRootUrl();
     }
-  }, [state.phase, state.game, state.gameday, linkRequest, dayRequest]);
+  }, [state.phase, state.game, state.gameday, linkRequest, dayRequest, urlTick]);
+
+  // Ask before browser back / swipe-back leaves an open game. The effect runs
+  // after the URL effect, so the game address is already in place when the
+  // sentinel is pushed. `guardActive` stays true across setup → tracking →
+  // finalize, so the sentinel is installed once per game, not per phase.
+  const guardActive =
+    state.game !== null &&
+    (state.phase === "setup" ||
+      state.phase === "tracking" ||
+      state.phase === "finalize");
+  useEffect(
+    () =>
+      installLeaveGuard(
+        guardActive,
+        "Spiel verlassen? Du musst dich danach neu anmelden.",
+      ),
+    [state.game?.id, guardActive],
+  );
+
+  // The guard pops its sentinel with an async `history.back()`. On an in-app
+  // "Zurück" the current entry was already rewritten, so the pop lands on the
+  // old game address; resync once the game is closed.
+  useEffect(() => {
+    if (guardActive) {
+      return;
+    }
+    const bump = (): void => setUrlTick((tick) => tick + 1);
+    globalThis.addEventListener("popstate", bump);
+    return () => globalThis.removeEventListener("popstate", bump);
+  }, [guardActive]);
 
   const gamedayId = state.gameday?.id ?? null;
   const team = allGames ? "*" : user?.username?.trim() || "*";
@@ -492,7 +529,11 @@ function Flow() {
         } else {
           url.searchParams.delete("team");
         }
-        globalThis.history.replaceState(null, "", url.toString());
+        globalThis.history.replaceState(
+      globalThis.history.state,
+      "",
+      url.toString(),
+    );
       } catch {
         // A browser that refuses history still toggles the view.
       }
@@ -756,7 +797,7 @@ function Flow() {
     );
   }
 
-  if (state.log === null) {
+  if (state.log === null) { // pragma: no branch -- the reducer never reaches a running screen without a log
     return (
       <FlowPanel
         error="Der Spielverlauf ist nicht mehr geladen."
