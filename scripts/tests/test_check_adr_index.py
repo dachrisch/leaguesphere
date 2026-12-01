@@ -113,3 +113,13 @@ def test_main_reports_failure(gate, tmp_path, capsys):
     (tmp_path / "docs/topics/architecture/adr").mkdir(parents=True)
     assert gate.main(["--root", str(tmp_path)]) == 1
     assert "ADR index" in capsys.readouterr().err
+
+
+def test_main_success(gate, tmp_path, capsys):
+    root = make_tree(
+        tmp_path,
+        {"0001-a.md": "# A\n\n## Status\n\n**Accepted**.\n"},
+        "# Index\n\n- [0001](0001-a.md)\n",
+    )
+    assert gate.main(["--root", str(root)]) == 0
+    assert "ADR index OK" in capsys.readouterr().out
