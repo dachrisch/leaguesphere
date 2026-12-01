@@ -8,6 +8,7 @@ import {
   driveText,
   interceptionReturnSpot,
   isTurnoverOnDowns,
+  mirror,
   type DriveState,
   type Geometry,
   spotText,
@@ -240,7 +241,8 @@ export function resultOptions(type: PlayType): {
  * The result step's rows: what the play was first, how it scored or ended
  * second (field report 2026-11-18). Six results in one grid made the operator
  * read every label; two short rows fit a phone and keep each tile a full touch
- * target. The scoring results share the short "TD" the scoreboard uses.
+ * target. The scoring result spells out "Touchdown" instead of the scoreboard's
+ * "TD": the field report 2026-12-01 read the abbreviation as a different play.
  */
 export function resultRows(type: PlayType): {
   value: PlayResult;
@@ -254,7 +256,7 @@ export function resultRows(type: PlayType): {
         { value: "interception", label: "Interception" },
       ],
       [
-        { value: "touchdown", label: "TD" },
+        { value: "touchdown", label: "Touchdown" },
         { value: "safety", label: "Safety" },
         { value: "sack", label: "Sack" },
       ],
@@ -267,7 +269,7 @@ export function resultRows(type: PlayType): {
         { value: "sack", label: "Sack" },
       ],
       [
-        { value: "touchdown", label: "TD" },
+        { value: "touchdown", label: "Touchdown" },
         { value: "safety", label: "Safety" },
       ],
     ];
@@ -412,11 +414,11 @@ interface PlaySheetProps {
  * `advance` the board uses. A touchdown prefills the distance to the goal line
  * and hides the loss switch; a safety prefills the run to the own goal line.
  *
- * An interception asks for the defender and **where the play ended** (from the
- * intercepting team's view, because that is where its series starts). The
- * catch spot and the return are optional detail kept for the statistics, in
- * the throwing offence's orientation; without any spot the next series starts
- * on the own 5 (touchback). A pick six has no dead-ball spot.
+ * An interception asks for the defender, where the ball was caught and how far
+ * the return went — all in the throwing offence's orientation, before the field
+ * turns. The sheet previews the new offence's spot and mirrors an optional
+ * end-spot override only on save. Without a catch spot or override the next
+ * series starts on the own 5 (touchback). A pick six has no dead-ball spot.
  */
 export default function PlaySheet({
   teamName,
@@ -502,16 +504,22 @@ export default function PlaySheet({
   }
   const catchSpot = spotFrom(catchSide, catchYards, geometry);
   const catchInvalid = catchYards.trim() !== "" && catchSpot === null;
-  // The explicit dead-ball spot wins; the catch + return are the fallback for
-  // an official who still enters them out of habit.
   const deadBallSpot = spotFrom(deadBallSide, deadBallYards, geometry);
   const deadBallInvalid =
     deadBallYards.trim() !== "" && deadBallSpot === null;
+  // Catch + return are the pre-turnover inputs. An explicit end spot wins, but
+  // it is entered in the same orientation and mirrored only on save (R 5-1-1).
+  const derivedDeadBall = interceptionReturnSpot(
+    catchSpot,
+    yardsValue(returnYards),
+    geometry,
+  );
   // A pick six is a touchdown, not a spot: its ball is dead in the end zone.
   const deadBall = pickSix
     ? null
-    : (deadBallSpot ??
-      interceptionReturnSpot(catchSpot, yardsValue(returnYards), geometry));
+    : deadBallSpot === null
+      ? derivedDeadBall
+      : mirror(deadBallSpot, geometry);
   const distanceMissing =
     distanceMode === "end"
       ? endSpot === null || drive?.ballOn == null
@@ -574,7 +582,7 @@ export default function PlaySheet({
   };
 
   const save = async (): Promise<void> => {
-    if (saving.current || !stepReady || posting) {
+    if (saving.current || !stepReady || posting) { // pragma: no branch -- the save button is disabled while a write is in flight
       return;
     }
     saving.current = true;
@@ -911,88 +919,11 @@ export default function PlaySheet({
             value={defender}
           />
           <h3 className="sheetsection">
-            Ball tot bei (Sicht {opponentName})
+            Fangstelle und Return (Sicht {teamName})
           </h3>
-          <div aria-label="Feldhälfte" className="seg" role="group">
-            <button
-              aria-label="Ball tot: A eigene Hälfte"
-              aria-pressed={deadBallSide === "A"}
-              className={deadBallSide === "A" ? "sel" : undefined}
-              disabled={posting || pickSix}
-              onClick={() => setDeadBallSide("A")}
-              type="button"
-            >
-              A · eigene
-            </button>
-            <button
-              aria-label="Ball tot: B gegnerische Hälfte"
-              aria-pressed={deadBallSide === "B"}
-              className={deadBallSide === "B" ? "sel" : undefined}
-              disabled={posting || pickSix}
-              onClick={() => setDeadBallSide("B")}
-              type="button"
-            >
-              B · gegnerische
-            </button>
-          </div>
-          <div className="sheetfield">
-            <label className="sheetlabel" htmlFor="interception-deadball">
-              Ball tot bei (0–25)
-            </label>
-            <input
-              autoComplete="off"
-              className="sheetinput sheetinput-num"
-              disabled={posting || pickSix}
-              id="interception-deadball"
-              inputMode="decimal"
-              onChange={(event) => setDeadBallYards(event.target.value)}
-              onFocus={(event) => event.target.select()}
-              pattern="[0-9.,]*"
-              type="text"
-              value={deadBallYards}
-            />
-          </div>
-          {pickSix ? (
-            <p className="sheetnote">
-              Pick six: Der Ball ist in der Endzone tot, der nächste Angriff
-              startet an der eigenen 5 (Touchback).
-            </p>
-          ) : deadBallInvalid ? (
-            <p className="sheetwarn" role="alert">
-              Die Feldposition liegt zwischen 0 und 25.
-            </p>
-          ) : (
-            <p className="sheetnote">
-              Wo der Spielzug endet – die nächste Serie startet dort.
-              {deadBall === null
-                ? " Ohne Angabe beginnt der neue Angriff an der eigenen 5 (Touchback)."
-                : ` Ballbesitz ab ${spotText(deadBall, geometry)}.`}
-            </p>
-          )}
-          <div aria-label="Pick six" className="seg" role="group">
-            <button
-              aria-pressed={pickSix}
-              className={pickSix ? "sel" : undefined}
-              disabled={posting}
-              onClick={() => {
-                const next = !pickSix;
-                setPickSix(next);
-                // A touchdown has no return yardage to record.
-                if (next) {
-                  setReturnYards("");
-                }
-              }}
-              type="button"
-            >
-              Pick six (Touchdown)
-            </button>
-          </div>
-
-          <h3 className="sheetsection">Details (optional)</h3>
           <p className="sheetnote">
-            Fangstelle und Return aus Sicht des werfenden Teams: A eigene
-            Hälfte, B angegriffene. Sie ändern den Ballbesitz nicht mehr – der
-            steht mit „Ball tot bei".
+            A ist die eigene Hälfte des werfenden Teams, B die angegriffene.
+            Die App rechnet daraus aus, wo der neue Angriff startet.
           </p>
           <div aria-label="Feldhälfte" className="seg" role="group">
             <button
@@ -1058,6 +989,82 @@ export default function PlaySheet({
               type="text"
               value={returnYards}
             />
+          </div>
+          <h3 className="sheetsection">
+            Ball tot bei (optional, Sicht {teamName})
+          </h3>
+          <div aria-label="Feldhälfte" className="seg" role="group">
+            <button
+              aria-label="Ball tot: A eigene Hälfte"
+              aria-pressed={deadBallSide === "A"}
+              className={deadBallSide === "A" ? "sel" : undefined}
+              disabled={posting || pickSix}
+              onClick={() => setDeadBallSide("A")}
+              type="button"
+            >
+              A · eigene
+            </button>
+            <button
+              aria-label="Ball tot: B gegnerische Hälfte"
+              aria-pressed={deadBallSide === "B"}
+              className={deadBallSide === "B" ? "sel" : undefined}
+              disabled={posting || pickSix}
+              onClick={() => setDeadBallSide("B")}
+              type="button"
+            >
+              B · gegnerische
+            </button>
+          </div>
+          <div className="sheetfield">
+            <label className="sheetlabel" htmlFor="interception-deadball">
+              Ball tot bei (0–25)
+            </label>
+            <input
+              autoComplete="off"
+              className="sheetinput sheetinput-num"
+              disabled={posting || pickSix}
+              id="interception-deadball"
+              inputMode="decimal"
+              onChange={(event) => setDeadBallYards(event.target.value)}
+              onFocus={(event) => event.target.select()}
+              pattern="[0-9.,]*"
+              type="text"
+              value={deadBallYards}
+            />
+          </div>
+          {pickSix ? (
+            <p className="sheetnote">
+              Pick six: Der Ball ist in der Endzone tot, der nächste Angriff
+              startet an der eigenen 5 (Touchback).
+            </p>
+          ) : deadBallInvalid ? (
+            <p className="sheetwarn" role="alert">
+              Die Feldposition liegt zwischen 0 und 25.
+            </p>
+          ) : (
+            <p className="sheetnote">
+              {deadBall === null
+                ? "Ohne Angabe: Touchback, der neue Angriff startet an der eigenen 5."
+                : `Nächster Ballbesitz: ${opponentName} ab ${spotText(deadBall, geometry)}.`}
+            </p>
+          )}
+          <div aria-label="Pick six" className="seg" role="group">
+            <button
+              aria-pressed={pickSix}
+              className={pickSix ? "sel" : undefined}
+              disabled={posting}
+              onClick={() => {
+                const next = !pickSix;
+                setPickSix(next);
+                // A touchdown has no return yardage to record.
+                if (next) {
+                  setReturnYards("");
+                }
+              }}
+              type="button"
+            >
+              Pick six (Touchdown)
+            </button>
           </div>
           <p className="sheetnote">
             Interception durch {opponentName}. Der Ballbesitz wechselt im
