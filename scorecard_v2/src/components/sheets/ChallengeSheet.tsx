@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import type { GameLogEventInput } from "../../api/types";
+import { MAX_CHALLENGE_TEXT } from "../../app/limits";
 import { errorMessage } from "./errors";
 import Sheet from "./Sheet";
 
@@ -11,7 +12,7 @@ import Sheet from "./Sheet";
  * visible detail, so the ticker and the report say what was challenged.
  */
 export function challengeEvent(text: string): GameLogEventInput {
-  const trimmed = text.trim();
+  const trimmed = text.trim().slice(0, MAX_CHALLENGE_TEXT);
   return trimmed === ""
     ? { name: "Challenge" }
     : { name: "Challenge", input: trimmed };
@@ -39,7 +40,7 @@ export default function ChallengeSheet({
   const saving = useRef(false);
 
   const save = async (): Promise<void> => {
-    if (saving.current) {
+    if (saving.current) { // pragma: no branch -- the save button is disabled while a write is in flight
       return;
     }
     saving.current = true;
@@ -90,11 +91,17 @@ export default function ChallengeSheet({
           className="sheetinput"
           disabled={posting}
           id="challenge-text"
-          onChange={(event) => setText(event.target.value)}
+          maxLength={MAX_CHALLENGE_TEXT}
+          onChange={(event) =>
+            setText(event.target.value.slice(0, MAX_CHALLENGE_TEXT))
+          }
           type="text"
           value={text}
         />
       </div>
+      <p className="sheetnote">
+        {text.length}/{MAX_CHALLENGE_TEXT}
+      </p>
     </Sheet>
   );
 }

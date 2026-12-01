@@ -46,6 +46,27 @@ describe("ChallengeSheet", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("stops at 250 characters and saves the 250", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderSheet();
+
+    const input = screen.getByRole("textbox", {
+      name: /Was wird gechallenget/,
+    });
+    await user.type(input, "x".repeat(260));
+
+    expect(input).toHaveValue("x".repeat(250));
+    expect(screen.getByText("250/250")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Challenge speichern" }),
+    );
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: "Challenge",
+      input: "x".repeat(250),
+    });
+  });
+
   it("saves the reason when one is typed", async () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet();
