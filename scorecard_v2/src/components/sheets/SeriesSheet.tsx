@@ -5,6 +5,7 @@ import {
   FIELD_LENGTH,
   MIDFIELD,
   interceptionReturnSpot,
+  mirror,
   spotText,
 } from "../../app/drive";
 import { spotValue } from "./FieldPositionSheet";
@@ -125,8 +126,10 @@ export function seriesEvent(
  * the *new* offence's own-goal-based spot: the sheet takes the catch and the
  * return in the throwing offence's orientation and mirrors them
  * (`interceptionReturnSpot`), because the field only turns with the new
- * series. The spot is optional because a lower-league operator may only know
- * "we have the ball"; the return yards are stored for the statistics.
+ * series. An optional end spot is entered in the same orientation and mirrored
+ * on save; it wins over the catch and the return. The spot is optional because
+ * a lower-league operator may only know "we have the ball"; the return yards
+ * are stored for the statistics.
  */
 export function interceptionEvent(
   jersey: number | null,
@@ -300,8 +303,8 @@ export default function SeriesSheet({
       : Math.round(
           (catchSide === "A" ? catchLine : FIELD_LENGTH - catchLine) * 10,
         ) / 10;
-  // The dead ball is what the next series starts from, so it is entered from
-  // the intercepting team's view and wins over the catch + return details.
+  // The optional end spot is entered in the throwing offence's orientation,
+  // like the catch and the return; it wins over them and is mirrored on save.
   const deadBallLine = spotValue(deadBallYards);
   const deadBallInvalid =
     intercepts &&
@@ -316,15 +319,20 @@ export default function SeriesSheet({
         ) / 10;
   // The catch and the return are entered before the field turns; the row keeps
   // the dead ball the way the new offence reads it (`interceptionReturnSpot`).
+  const derivedDeadBall = interceptionReturnSpot(
+    catchSpot,
+    yardsValue(returnYards),
+  );
   const deadBall = intercepts
-    ? (deadBallSpot ??
-      interceptionReturnSpot(catchSpot, yardsValue(returnYards)))
+    ? deadBallSpot === null
+      ? derivedDeadBall
+      : mirror(deadBallSpot)
     : null;
   const ready =
     !posting && validation === null && !catchInvalid && !deadBallInvalid;
 
   const save = async (): Promise<void> => {
-    if (saving.current || !ready) {
+    if (saving.current || !ready) { // pragma: no branch -- the save button is disabled while a write is in flight
       return;
     }
     saving.current = true;
@@ -514,63 +522,11 @@ export default function SeriesSheet({
       {intercepts ? (
         <>
           <h3 className="sheetsection">
-            Ball tot bei (Sicht {opponentName})
+            Fangstelle und Return (Sicht {teamName})
           </h3>
-          <div aria-label="Feldhälfte" className="seg" role="group">
-            <button
-              aria-label="Ball tot: A eigene Hälfte"
-              aria-pressed={deadBallSide === "A"}
-              className={deadBallSide === "A" ? "sel" : undefined}
-              disabled={posting}
-              onClick={() => setDeadBallSide("A")}
-              type="button"
-            >
-              A · eigene
-            </button>
-            <button
-              aria-label="Ball tot: B gegnerische Hälfte"
-              aria-pressed={deadBallSide === "B"}
-              className={deadBallSide === "B" ? "sel" : undefined}
-              disabled={posting}
-              onClick={() => setDeadBallSide("B")}
-              type="button"
-            >
-              B · gegnerische
-            </button>
-          </div>
-          <div className="sheetfield">
-            <label className="sheetlabel" htmlFor={deadBallId}>
-              Ball tot bei (0–25)
-            </label>
-            <input
-              autoComplete="off"
-              className="sheetinput sheetinput-num"
-              disabled={posting}
-              id={deadBallId}
-              inputMode="decimal"
-              onChange={(changeEvent) => setDeadBallYards(changeEvent.target.value)}
-              pattern="[0-9.,]*"
-              type="text"
-              value={deadBallYards}
-            />
-          </div>
-          {deadBallInvalid ? (
-            <p className="sheetwarn" role="alert">
-              Die Feldposition liegt zwischen 0 und 25.
-            </p>
-          ) : (
-            <p className="sheetnote">
-              Wo der Spielzug endet – die nächste Serie startet dort.
-              {deadBall === null
-                ? " Ohne Angabe beginnt der neue Angriff an der eigenen 5 (Touchback)."
-                : ` Ballbesitz ab ${spotText(deadBall)}.`}
-            </p>
-          )}
-
-          <h3 className="sheetsection">Details (optional)</h3>
           <p className="sheetnote">
-            Fangstelle und Return aus Sicht des werfenden Teams: A eigene
-            Hälfte, B angegriffene. Sie ändern den Ballbesitz nicht mehr.
+            A ist die eigene Hälfte des werfenden Teams, B die angegriffene.
+            Die App rechnet daraus aus, wo der neue Angriff startet.
           </p>
           <div aria-label="Feldhälfte" className="seg" role="group">
             <button
@@ -629,6 +585,58 @@ export default function SeriesSheet({
               value={returnYards}
             />
           </div>
+          <h3 className="sheetsection">
+            Ball tot bei (optional, Sicht {teamName})
+          </h3>
+          <div aria-label="Feldhälfte" className="seg" role="group">
+            <button
+              aria-label="Ball tot: A eigene Hälfte"
+              aria-pressed={deadBallSide === "A"}
+              className={deadBallSide === "A" ? "sel" : undefined}
+              disabled={posting}
+              onClick={() => setDeadBallSide("A")}
+              type="button"
+            >
+              A · eigene
+            </button>
+            <button
+              aria-label="Ball tot: B gegnerische Hälfte"
+              aria-pressed={deadBallSide === "B"}
+              className={deadBallSide === "B" ? "sel" : undefined}
+              disabled={posting}
+              onClick={() => setDeadBallSide("B")}
+              type="button"
+            >
+              B · gegnerische
+            </button>
+          </div>
+          <div className="sheetfield">
+            <label className="sheetlabel" htmlFor={deadBallId}>
+              Ball tot bei (0–25)
+            </label>
+            <input
+              autoComplete="off"
+              className="sheetinput sheetinput-num"
+              disabled={posting}
+              id={deadBallId}
+              inputMode="decimal"
+              onChange={(changeEvent) => setDeadBallYards(changeEvent.target.value)}
+              pattern="[0-9.,]*"
+              type="text"
+              value={deadBallYards}
+            />
+          </div>
+          {deadBallInvalid ? (
+            <p className="sheetwarn" role="alert">
+              Die Feldposition liegt zwischen 0 und 25.
+            </p>
+          ) : (
+            <p className="sheetnote">
+              {deadBall === null
+                ? "Ohne Angabe: Touchback, der neue Angriff startet an der eigenen 5."
+                : `Nächster Ballbesitz: ${opponentName} ab ${spotText(deadBall)}.`}
+            </p>
+          )}
           <p className="sheetnote">
             Interception durch {opponentName}. Der Ballbesitz wechselt im
             Spielverlauf zu {opponentName}.
