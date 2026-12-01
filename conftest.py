@@ -75,3 +75,7 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers", "skip_query_check: skip query count validation for this test"
     )
+    config.addinivalue_line(
+        "markers",
+        "query_assertion_exempt(reason): reviewed reason a DB-touching test has no query assertion",
+    )

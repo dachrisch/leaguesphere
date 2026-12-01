@@ -1192,6 +1192,14 @@ jobs:
             # Static analysis only; no project deps are needed.
             pip install import-linter==2.17 && lint-imports
       - run:
+          name: Check query assertions on changed DB-touching tests
+          command: |
+            # Also always-on (Phase 5, issue #2541): every changed DB-touching
+            # test must assert its query count, or carry a reviewed reasoned
+            # exemption. Diff-scoped here; --global is inert until the cutoff
+            # sentinel holds a reached ISO date (Layer 10). Stdlib only.
+            python3 scripts/check_query_assertions.py --base origin/master
+      - run:
           name: Check Python formatting
           command: |
             # Also always-on (Phase 0b, issue #2536): the whole tree is black
