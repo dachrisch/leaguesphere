@@ -143,18 +143,11 @@ def extract_first_json_object(text):
 
 def _cleanup(session_id):
     """Abandoned sessions keep running and consume quota: always clean up."""
+    session_url = "{}/{}/{}".format(_base(), SESSION_PATH.strip("/"), session_id)
     with suppress(requests.RequestException):
-        requests.post(
-            "{}/{}/interrupt".format(_base(), SESSION_PATH.strip("/"), session_id),
-            headers=_headers(),
-            timeout=30,
-        )
+        requests.post(session_url + "/interrupt", headers=_headers(), timeout=30)
     with suppress(requests.RequestException):
-        requests.delete(
-            "{}/{}/{}".format(_base(), SESSION_PATH.strip("/"), session_id),
-            headers=_headers(),
-            timeout=30,
-        )
+        requests.delete(session_url, headers=_headers(), timeout=30)
 
 
 def _entry_text(entry):

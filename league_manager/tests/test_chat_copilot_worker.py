@@ -164,3 +164,30 @@ class ConfiguredMessageTests(TestCase):
         assert response.json()["stage"] == ChatJob.State.QUEUED
         assert ChatJob.objects.get().state == ChatJob.State.QUEUED
         assert ChatMessage.objects.filter(role="assistant").count() == 0
+
+
+class NoTopicFallbackTests(TestCase):
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_no_matching_topic_falls_back_deterministically(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = make_job("völlig unbekannte frage")
+
+        with (
+            patch(
+                "league_manager.chat_agent.worker.help_tools.search_help_topics",
+                return_value=[],
+            ),
+            patch(
+                "league_manager.chat_agent.worker.prompt",
+                return_value='{"intent": "help", "query": "unbekannt"}',
+            ) as decision,
+            patch("league_manager.chat_agent.worker.prompt_with_session") as wording,
+        ):
+            process_chat_jobs()
+
+        job.refresh_from_db()
+        assert job.state == ChatJob.State.DONE
+        assert job.error_code == "no_help_topic"
+        assert not wording.called
+        assert decision.call_count == 1

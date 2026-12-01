@@ -64,6 +64,13 @@ class ChatJob(models.Model):
     message = models.OneToOneField(
         ChatMessage, on_delete=models.CASCADE, related_name="job"
     )
+    response_message = models.OneToOneField(
+        ChatMessage,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="job_response",
+    )
     state = models.CharField(max_length=10, choices=State.choices, default=State.QUEUED)
     attempts = models.PositiveIntegerField(default=0)
     error_code = models.CharField(max_length=64, blank=True)

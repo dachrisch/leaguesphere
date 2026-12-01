@@ -283,13 +283,13 @@ class ChatFoundationTests(TestCase):
         user_message = ChatMessage.objects.create(
             conversation=conversation, role="user", text="Frage"
         )
-        ChatMessage.objects.create(
+        assistant = ChatMessage.objects.create(
             conversation=conversation,
             role="assistant",
             text="",
             response={"reply": "Antwort"},
         )
-        job = ChatJob.objects.create(message=user_message)
+        job = ChatJob.objects.create(message=user_message, response_message=assistant)
 
         response = self.client.get(reverse("chat-job-detail", args=[job.pk]))
 
@@ -307,7 +307,7 @@ class ChatFoundationTests(TestCase):
             text="",
             response={"reply": "Direkt"},
         )
-        job = ChatJob.objects.create(message=assistant)
+        job = ChatJob.objects.create(message=assistant, response_message=assistant)
 
         response = self.client.get(reverse("chat-job-detail", args=[job.pk]))
 

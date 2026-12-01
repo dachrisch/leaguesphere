@@ -149,11 +149,12 @@ def create_message(request, conversation_id):
         }
     else:
         answer = route_message(message)
-        ChatMessage.objects.create(
+        assistant = ChatMessage.objects.create(
             conversation=conversation, role="assistant", text="", response=answer
         )
         job = ChatJob.objects.create(
             message=user_message,
+            response_message=assistant,
             state=ChatJob.State.DONE,
             expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
         )
@@ -188,14 +189,7 @@ def job_detail(request, job_id):
     job = jobs.first()
     if job is None:
         return JsonResponse({"error": "not_found"}, status=404)
-    answer = job.message.response or {}
-    if job.message.role == "user":
-        assistant = (
-            job.message.conversation.messages.filter(role="assistant")
-            .order_by("created_at")
-            .last()
-        )
-        answer = assistant.response if assistant else {}
+    answer = job.response_message.response if job.response_message else {}
     return JsonResponse(
         {
             "job_id": job.pk,
