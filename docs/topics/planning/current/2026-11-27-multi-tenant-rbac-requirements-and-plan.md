@@ -8,7 +8,7 @@
 | **Thesis basis** | Bachelorarbeit, Niklas Just (2123394), Feb 2026 — actor/role definitions, tenant grain, library survey, sport-agnostic requirement and Model 3 decision (§3–4); chapters 5–7 contain no implementation or conclusion text, so the detailed requirements below come from the response document |
 | **Decision** | start fresh; do **not** resurrect `feat/multi-tenancy` (`da87406d`, 2026-03-18) |
 | **Supersedes** | nothing. The 2026-02-25 response document stays as the historical requirement source; this document turns it into buildable, testable requirements. |
-| **Related** | [Snapshot as the only public API](./2026-10-04-snapshot-only-public-api.md), [Architecture Remediation Roadmap](./2026-11-25-architecture-remediation-roadmap.md), [Phase 0 plan](./2026-11-25-phase0-plan.md) |
+| **Related** | [Snapshot as the only public API](./2026-10-04-snapshot-only-public-api.md), [Architecture Remediation Roadmap](./2026-11-25-architecture-remediation-roadmap.md), [Phase 0 plan](./2026-11-25-phase0-plan.md), [Implementation plan (2026-12-01)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [Business design (2026-12-01)](./2026-12-01-multi-tenant-rbac-business-design.md) |
 | **Tracking** | [#2594](https://github.com/dachrisch/leaguesphere/issues/2594) — epic and status checklist |
 
 ---
