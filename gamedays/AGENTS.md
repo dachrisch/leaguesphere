@@ -48,6 +48,8 @@ Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 ## Conventions & gotchas
 - **Every DB-touching test must assert query count** (`assertNumQueries`) and the count must not
   grow with result-set size. Note the known flakiness under `pytest -n` (xdist ordering).
+  CI enforces this on changed tests via `scripts/check_query_assertions.py`; a test that genuinely
+  cannot assert a stable count needs a reviewed `# query-assertion-exempt: <reason>`.
 - Use `select_related()`/`prefetch_related()` on any endpoint returning gameday data.
 - Schedule JSON references **placeholder teams** that must exist in the DB
   (`spinup_test_db.sh --fresh` creates them; see `tests/setup_factories/db_setup.py`).
