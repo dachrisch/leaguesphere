@@ -102,3 +102,14 @@ def test_module_entrypoint_real_tree():
     )
     assert result.returncode == 0
     assert "ADR index OK" in result.stdout
+
+
+def test_missing_index_fails(gate, tmp_path):
+    (tmp_path / "docs/topics/architecture/adr").mkdir(parents=True)
+    assert gate.check(str(tmp_path))[0].startswith("missing ADR index")
+
+
+def test_main_reports_failure(gate, tmp_path, capsys):
+    (tmp_path / "docs/topics/architecture/adr").mkdir(parents=True)
+    assert gate.main(["--root", str(tmp_path)]) == 1
+    assert "ADR index" in capsys.readouterr().err
