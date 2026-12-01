@@ -21,6 +21,14 @@ WORKFLOWS = ".github/workflows"
 DELETE = {
     "ci.yaml",
     "ci_pr.yaml",
+    "part_docker_build.yaml",
+    "part_docker_test.yaml",
+    "part_check_migrations.yaml",
+    "part_test_compose_network.yaml",
+    "part_docker_push_staging.yaml",
+    "part_run_migrations.yaml",
+    "part_docker_push_artifact.yaml",
+    "part_node_build.yaml",
 }
 KEEP = {
     "ci_branch.yaml",
@@ -32,14 +40,6 @@ KEEP = {
     "release-please-finalize.yaml",
     "part_build_test.yaml",
     "part_node_test_matrix.yaml",
-    "part_check_migrations.yaml",
-    "part_docker_build.yaml",
-    "part_docker_push_artifact.yaml",
-    "part_docker_push_staging.yaml",
-    "part_docker_test.yaml",
-    "part_node_build.yaml",
-    "part_run_migrations.yaml",
-    "part_test_compose_network.yaml",
 }
 USES_RE = re.compile(r"uses:\s*\./\.github/workflows/([A-Za-z0-9._-]+)")
 
