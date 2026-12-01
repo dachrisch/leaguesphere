@@ -1219,6 +1219,12 @@ jobs:
             # grandfathered until N4 splits them.
             python3 scripts/check_source_size_budget.py --base origin/master
       - run:
+          name: Check the GitHub Actions workflow inventory
+          command: |
+            # Always-on (Phase 5, issue #2541): dead workflows stay deleted, kept
+            # workflows keep their triggers, and in-repo `uses:` resolve.
+            python3 scripts/check_gha_workflow_inventory.py
+      - run:
           name: Check Python formatting
           command: |
             # Also always-on (Phase 0b, issue #2536): the whole tree is black
