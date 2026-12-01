@@ -47,6 +47,9 @@ parameters:
   run-journey:
     type: boolean
     default: false
+  run-help-chat:
+    type: boolean
+    default: false
   run-share:
     type: boolean
     default: false
@@ -668,6 +671,37 @@ jobs:
             - run:
                 name: "JavaScript Build"
                 command: npm --prefix journey_dashboard/ run build
+
+  help_chat_js:
+    parameters:
+      needed:
+        type: boolean
+        default: true
+    executor:
+      name: node/default
+      tag: "24.17"
+    working_directory: ~/repo
+    steps:
+      - scoped_job:
+          job_name: help_chat_js
+          needed: << parameters.needed >>
+          steps:
+            - checkout
+            - node/install-packages:
+                app-dir: help_chat/
+            - run:
+                name: "JavaScript Test Suite"
+                command: npm --prefix help_chat/ run test:run
+            - run:
+                name: "JavaScript Linter"
+                command: |
+                  mkdir -p /tmp/eslint
+                  npm --prefix help_chat/ run eslint:junit
+            - store_test_results:
+                path: /tmp/eslint
+            - run:
+                name: "JavaScript Build"
+                command: npm --prefix help_chat/ run build
 
   share_js:
     parameters:
@@ -1688,6 +1722,11 @@ workflows:
               only: /.*/
       - journey_dashboard_js:
           needed: << pipeline.parameters.run-journey >>
+          filters:
+            tags:
+              only: /.*/
+      - help_chat_js:
+          needed: << pipeline.parameters.run-help-chat >>
           filters:
             tags:
               only: /.*/

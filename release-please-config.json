@@ -9,6 +9,7 @@
           "path": "league_manager/__init__.py"
         },
         {"type": "json", "path": "journey_dashboard/package.json", "jsonpath": "$.version"},
+        {"type": "json", "path": "help_chat/package.json", "jsonpath": "$.version"},
         {"type": "json", "path": "liveticker/package.json", "jsonpath": "$.version"},
         {"type": "json", "path": "passcheck/package.json", "jsonpath": "$.version"},
         {"type": "json", "path": "scorecard/package.json", "jsonpath": "$.version"},

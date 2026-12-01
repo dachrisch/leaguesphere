@@ -54,6 +54,7 @@ VERSION_FILES = {
     "scorecard_v2/package.json": "package-json",
     "gameday_designer/package.json": "package-json",
     "journey_dashboard/package.json": "package-json",
+    "help_chat/package.json": "package-json",
     "share/package.json": "package-json",
     "uv.lock": "uv-lock",
 }
