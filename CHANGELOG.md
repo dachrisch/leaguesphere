@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.2](https://github.com/dachrisch/leaguesphere/compare/v6.5.1...v6.5.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** update dependency playwright-core to v1.65.2 ([#2696](https://github.com/dachrisch/leaguesphere/issues/2696)) ([3909a41](https://github.com/dachrisch/leaguesphere/commit/3909a41dc93c8d3eae438a464dea877dd8301e42))
+
 ## [6.5.1](https://github.com/dachrisch/leaguesphere/compare/v6.5.0...v6.5.1) (2026-12-01)
 
 
