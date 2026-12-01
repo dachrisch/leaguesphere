@@ -38,8 +38,20 @@ jobs:
           curl -LsSf https://astral.sh/uv/install.sh | sh
           export PATH="$HOME/.local/bin:$PATH"
           uv sync --extra test
+      # The frontend journey harness is deliberately excluded: it has no
+      # `__init__.py` package chain and ships a second `test_runner.py`, so
+      # collecting it in the same session makes `scripts/equivalence/tests/
+      # test_runner.py` unimportable ("import file mismatch"). CircleCI always
+      # ran it as its own `--confcutdir` session; the next step does the same.
+      # scripts/tests/test_gha_pytest_scope.py pins both halves.
       - name: 🚀🧪 Run Tests
-        run: uv run pytest --cov --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
+        run: uv run pytest --ignore=scripts/equivalence/frontend --cov --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
+        env:
+          MYSQL_HOST: 0.0.0.0
+          SECRET_KEY: 123456-TEST
+          CIRCLECI: 1
+      - name: 🚀🧪 Run frontend journey harness tests
+        run: uv run pytest --confcutdir=scripts/equivalence/frontend/tests scripts/equivalence/frontend/tests --junitxml=junit-harness.xml -o junit_family=legacy
         env:
           MYSQL_HOST: 0.0.0.0
           SECRET_KEY: 123456-TEST
@@ -50,7 +62,7 @@ jobs:
         with:
           summary: Test report python 3.14
           require_tests: true
-          report_paths: '**/junit.xml'
+          report_paths: '**/junit*.xml'
       - name: 📊 Upload Coverage to Codecov
         # secrets not directly accessible https://stackoverflow.com/questions/72925899/github-actions-detect-if-secret-exists
         env:
