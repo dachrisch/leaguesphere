@@ -53,6 +53,9 @@ Refer to the **[Project README](../../../README.md)** for a full directory list.
 | **Linting** | ⚠️ Optional | ✅ `npm run eslint` (ZERO errors) | **CI BLOCKS MERGE** on any error |
 | **Type Safety** | Type hints | No `any` types | **CI BLOCKS MERGE** on violations |
 | **Security** | Input validation | Secure randomness | Code review enforcement |
+| **Branch coverage** | ✅ 100% of changed functions | ✅ 100% of changed functions | CI diff-scoped gates |
+| **Query assertions** | ✅ changed DB-touching tests | — | CI diff-scoped gate (`check_query_assertions.py`) |
+| **One-command verify** | — | ✅ `npm run verify` | Local pre-push check |
 
 See **[Coding Standards](coding-standards.md)** for detailed rules, examples, and linting requirements.
 
@@ -134,6 +137,6 @@ LeagueSphere uses **release-please** for fully automated semantic versioning. **
 - CI enforces this via `check_version_sequence` (branch pipelines) alongside `check_release_sequence` (tag pipelines): manifest downgrades, desynced version files, and `-rc`/`+demo` versions on release-please/master are blocked.
 
 ### Feature Documentation
-- Document progress in `docs/features/current/` for in-progress features
-- Move completed features to `docs/features/history/` after release
+- Document progress in `docs/topics/planning/current/` for in-progress features
+- Move completed plans to `docs/topics/planning/history/` after release
 - Include problem statement, solution approach, and test results
