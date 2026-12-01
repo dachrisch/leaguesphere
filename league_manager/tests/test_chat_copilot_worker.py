@@ -198,3 +198,19 @@ class NoTopicFallbackTests(TestCase):
         assert job.error_code == "no_help_topic"
         assert not wording.called
         assert decision.call_count == 1
+
+
+class ClaimTests(TestCase):
+    def test_claim_marks_jobs_running_so_a_second_worker_gets_none(self):
+        from league_manager.chat_agent.worker import claim_jobs
+
+        job = make_job("Was ist die Scorecard?")
+
+        first = claim_jobs()
+        second = claim_jobs()
+
+        assert len(first) == 1
+        assert second == []
+        job.refresh_from_db()
+        assert job.state == ChatJob.State.RUNNING
+        assert job.started_at is not None

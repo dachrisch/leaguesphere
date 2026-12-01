@@ -4,6 +4,7 @@ import logging
 
 import requests
 from django.db import transaction
+from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
 
@@ -135,10 +136,6 @@ def process_job(job):
         _finish(job, route_message(job.message.text), error_code="model_unavailable")
         return
 
-    job.state = ChatJob.State.RUNNING
-    job.started_at = timezone.now()
-    job.attempts += 1
-    job.save(update_fields=["state", "started_at", "attempts"])
     topics = []
     try:
         decision = extract_first_json_object(
@@ -230,6 +227,12 @@ def claim_jobs(limit=5):
         .order_by("created_at")
         .values_list("pk", flat=True)[:limit]
     )
+    if pks:
+        ChatJob.objects.filter(pk__in=pks).update(
+            state=ChatJob.State.RUNNING,
+            started_at=timezone.now(),
+            attempts=F("attempts") + 1,
+        )
     return list(ChatJob.objects.filter(pk__in=pks))
 
 
