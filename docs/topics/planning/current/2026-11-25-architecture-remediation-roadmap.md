@@ -1,6 +1,8 @@
 # Architecture Remediation Roadmap (agreed, 2026-11-25)
 
-> **Status:** Phases 0–4 merged (2026-11-30); **Phase 5 (Enforcement & docs) in progress**.
+> **Status:** Phases 0–5 merged (2026-12-02). **Phase 5 Layer 10 (global query
+> gate) is intentionally deferred** in favour of the shipped diff-scoped gate;
+> see [the inventory](../testing/query-assertion-inventory.md).
 > **Baseline:** `master` at `a34514c7a` (release 6.4.0) for Phase 5; the original review counts
 > came from `387fad15f` / `d53e6d848` and have been re-measured in the Phase 5 plan.
 > **Detailed plans:** completed Phase 0–4 plans are archived in [`../history/`](../history/);
