@@ -1212,6 +1212,13 @@ jobs:
             # gate fails CI if a config silently loses the rule block.
             python3 scripts/check_frontend_boundaries.py
       - run:
+          name: Check source size budget
+          command: |
+            # Also always-on (Phase 5, issue #2541): no new file over 900 lines
+            # and no changed file newly crossing it; existing giants are
+            # grandfathered until N4 splits them.
+            python3 scripts/check_source_size_budget.py --base origin/master
+      - run:
           name: Check Python formatting
           command: |
             # Also always-on (Phase 0b, issue #2536): the whole tree is black
