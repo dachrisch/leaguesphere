@@ -39,3 +39,13 @@ class ChatLauncherTemplateTests(TestCase):
         assert response.status_code == 200
         self.assertNotContains(response, 'id="help-chat"')
         self.assertNotContains(response, "chat_agent.js")
+
+
+class ChatEnabledContextProcessorTests(TestCase):
+    def test_chat_enabled_reflects_the_setting(self):
+        from league_manager.context_processors import chat_enabled
+
+        with override_settings(CHAT_AGENT_ENABLED=True):
+            assert chat_enabled(None) == {"chat_enabled": True}
+        with override_settings(CHAT_AGENT_ENABLED=False):
+            assert chat_enabled(None) == {"chat_enabled": False}
