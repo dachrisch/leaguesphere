@@ -40,6 +40,7 @@ FILES_AT_BASE = {
     "scorecard_v2/package.json": "4.23.0",
     "gameday_designer/package.json": "4.23.0",
     "journey_dashboard/package.json": "4.23.0",
+    "help_chat/package.json": "4.23.0",
     "share/package.json": "4.23.0",
     "uv.lock": "4.23.0",
 }

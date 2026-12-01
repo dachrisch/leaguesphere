@@ -1,0 +1,21 @@
+{% load static %}
+{% comment %}
+Global in-app chat copilot. Mounted from base.html on every page except
+``?isExtern`` embeds, where the surrounding page owns the UI.
+{% endcomment %}
+<div
+    data-authenticated="{% if request.user.is_authenticated %}1{% else %}0{% endif %}"
+    data-close-url-template="{% url 'chat-conversation-close' 0 %}"
+    data-conversation-url-template="{% url 'chat-conversation-detail' 0 %}"
+    data-conversations-url="{% url 'chat-conversation-list' %}"
+    data-job-url-template="{% url 'chat-job-detail' 0 %}"
+    data-message-url-template="{% url 'chat-message-list' 0 %}"
+    id="help-chat"
+>
+    <form hidden id="help-chat-csrf">{% csrf_token %}</form>
+    <div id="help-chat-react"></div>
+    <noscript>
+        <div class="alert alert-info m-3">Bitte aktiviere JavaScript für den Hilfe-Chat.</div>
+    </noscript>
+</div>
+<script defer src="{% static 'league_manager/js/chat_agent.js' %}?v=6"></script>

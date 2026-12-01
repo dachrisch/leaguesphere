@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeagueSphere Hilfe-Chat</title>
+  </head>
+  <body>
+    <div
+      id="help-chat"
+      data-conversations-url="/api/chat/conversations/"
+      data-conversation-url-template="/api/chat/conversations/0/"
+      data-message-url-template="/api/chat/conversations/0/messages/"
+      data-close-url-template="/api/chat/conversations/0/close/"
+      data-job-url-template="/api/chat/jobs/0/"
+    >
+      <form id="help-chat-csrf">
+        <input name="csrfmiddlewaretoken" type="hidden" value="dev" />
+      </form>
+      <div id="help-chat-react"></div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
