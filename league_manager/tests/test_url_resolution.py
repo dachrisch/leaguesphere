@@ -59,6 +59,7 @@ def test_collect_all_url_patterns_includes_patterns():
 
 
 @pytest.mark.django_db
+@pytest.mark.query_assertion_exempt("route smoke test; query behavior is covered by the view tests.")
 def test_all_registered_urls_resolve(authenticated_client, url_test_fixtures):
     """
     Test that all registered URL patterns actually resolve.
