@@ -1558,7 +1558,7 @@ data. Revert the CSS and the effect together.
 
 - Create: `scorecard_v2/src/app/leaveGuard.ts`
 - Create: `scorecard_v2/src/app/leaveGuard.test.ts`
-- Modify: `scorecard_v2/src/App.tsx:179-188, 261-336`
+- Modify: `scorecard_v2/src/App.tsx:179-188, 261-336, 410-430` (the URL effect must run before the guard effect)
 - Modify: `scorecard_v2/src/App.test.tsx` (wiring + sentinel count)
 - Keep green: `scorecard_v2/src/app/flow.failures.test.tsx:523-534`
   (#2204: no `beforeunload`)
@@ -2642,7 +2642,15 @@ it("prefills the current total and previews the split in the second half", () =>
 
 it("blocks a second-half total below the first half", async () => {
   const onSubmit = vi.fn(async () => undefined);
-  render(/* half 2, home fh 10 */);
+  render(
+    <ScoreSheet
+      away={{ name: "Wolves", score: 20, firsthalf: 20 }}
+      half={2}
+      home={{ name: "Ravens", score: 20, firsthalf: 10 }}
+      onClose={vi.fn()}
+      onSubmit={onSubmit}
+    />,
+  );
 
   await userEvent.clear(screen.getByRole("textbox", { name: /Ravens/ }));
   await userEvent.type(screen.getByRole("textbox", { name: /Ravens/ }), "7");
@@ -2654,7 +2662,15 @@ it("blocks a second-half total below the first half", async () => {
 
 it("submits the cumulative entry", async () => {
   const onSubmit = vi.fn(async () => undefined);
-  render(/* ... */);
+  render(
+    <ScoreSheet
+      away={{ name: "Wolves", score: 30, firsthalf: 20 }}
+      half={2}
+      home={{ name: "Ravens", score: 20, firsthalf: 10 }}
+      onClose={vi.fn()}
+      onSubmit={onSubmit}
+    />,
+  );
 
   await userEvent.click(screen.getByRole("button", { name: "Spielstand speichern" }));
 
