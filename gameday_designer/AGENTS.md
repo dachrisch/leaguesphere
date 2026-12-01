@@ -42,7 +42,9 @@ Serializers in `serializers.py`; `permissions.py` guards access; `management/` h
   types) because the graph shape (Field > Stage > Game, winner/loser/rank wiring) is still exactly
   a graph — only the rendering changed.
 - `src/api/` (backend calls), `src/context/` + `src/hooks/` (state — no Redux),
-  `src/components/`, `src/types/`, `src/i18n/` (localized), `src/utils/`.
+  `src/components/`, `src/types/`, `src/i18n/` (localized), `src/utils/`, and
+  `src/trackEvent.ts` (one-line switch to the shared `ls-client` analytics
+  helper; `trackEvent.legacy.ts` keeps the original body).
 - Built with Vite (`vite.config.mts`) into `static/`.
 
 ### Expert Mode / Progression Inspector
