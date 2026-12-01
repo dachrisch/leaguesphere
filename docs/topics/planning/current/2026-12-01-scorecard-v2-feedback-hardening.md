@@ -1030,6 +1030,7 @@ The JSON change is additive. Reverting both files restores the old behaviour.
 - Create: `gamedays/migrations/00xx_alter_teamlog_input.py` (generated)
 - Modify: `gameevents/api/serializers.py`
 - Modify: `gamedays/api/write_guards.py`
+- Create: `scorecard_v2/src/app/limits.ts` (`MAX_CHALLENGE_TEXT`)
 - Modify: `scorecard_v2/src/components/sheets/ChallengeSheet.tsx`
 - Modify: `scorecard_v2/src/components/sheets/ChallengeSheet.test.tsx`
 - Modify: `scorecard_v2/src/components/sheets/EditSheet.tsx` (text field)
@@ -1768,7 +1769,15 @@ it("installs one leave guard per game, not per phase", async () => {
 ```
 
 Also keep `flow.failures.test.tsx:523-534` in the run; it asserts that
-`beforeunload` is **not** prevented.
+`beforeunload` is **not** prevented. Add a URL-after-cleanup test:
+
+```ts
+it("keeps the game URL after the guard is cleaned up", async () => {
+  // open a game (setup → tracking → finalize) with the existing helpers
+  // ...
+  expect(globalThis.location.pathname).toContain("/game/");
+});
+```
 
 **Step 2: Run it**
 
@@ -1792,7 +1801,8 @@ globalThis.history.replaceState(
 );
 ```
 
-Then, inside `Flow()`:
+Then, inside `Flow()`, **after** the URL-sync effect (`App.tsx:410-430`) so
+the game URL is already in place before the sentinel is pushed:
 
 ```ts
 import { installLeaveGuard } from "./app/leaveGuard";
@@ -1815,8 +1825,11 @@ useEffect(
 
 `guardActive` stays `true` across setup→tracking→finalize, so the dependency
 does not change and the sentinel is not re-pushed. It changes only when the
-game opens or closes. Do not guard `result` or the lists. Do not intercept the
-`Screen` back button; `handleBack` stays as it is.
+game opens or closes. Effect order matters: if the guard effect ran before the
+URL effect, the sentinel would be pushed on the list URL and cleanup would pop
+back to the list while the game/result screen is still mounted. Do not guard
+`result` or the lists. Do not intercept the `Screen` back button; `handleBack`
+stays as it is.
 
 **Step 4: Run it**
 
@@ -1858,7 +1871,7 @@ behaviour; the module is unused.
 - Create: `gamedays/service/score_service.py`
 - Create: `gamedays/tests/test_score_service.py`
 - Create: `gamedays/api/tests/test_game_score_api.py`
-- Create: `gamedays/tests/conftest.py` (shared `v2_game` fixture)
+- Create: `gamedays/conftest.py` (shared `v2_game` fixture)
 - Modify: `gamedays/constants.py` (add `API_GAME_SCORE`)
 - Modify: `gamedays/api/urls.py`
 - Modify: `gamedays/api/game_views.py` (new `GameScoreAPIView`)
@@ -1907,6 +1920,9 @@ cumulative** score at that point, exactly as the feedback describes.
   - A correction downwards in H2 → the second-half delta shrinks, total follows.
 - Negative, non-integer, `half` outside `1|2`, and a second-half value below
   `fh` return `400` with a stable message.
+- The staff result edit (`GameResultUpdateAPIView`) uses the same rule and now
+  also returns `400` for a final below the first half (intentional behavior
+  change; see Task 7.4).
 - A device-lock conflict returns the existing `409` body.
 - A v2-owned game gets a `correction/result`; a legacy game only updates
   `Gameresult`.
@@ -2046,6 +2062,9 @@ git commit -s -m "feat(scorecard): add cumulative half-score arithmetic"
 
 **Step 1: Write the failing DB test**
 
+Create `gamedays/conftest.py` (shared by this module and
+`gamedays/api/tests/test_game_score_api.py`):
+
 ```python
 import pytest
 
@@ -2053,8 +2072,6 @@ from gameevents.models import GameEvent
 from gameevents.service.append import append_submission
 from gameevents.service.projector import GameEventValue
 from gameevents.tests.api.support import make_game
-from gamedays.models import Gameresult
-from gamedays.service.score_service import set_cumulative_score
 
 
 @pytest.fixture
@@ -2081,6 +2098,16 @@ def v2_game():
         write_rows=True,
     )
     return game
+```
+
+Then `gamedays/tests/test_score_service.py`:
+
+```python
+import pytest
+
+from gameevents.models import GameEvent
+from gamedays.models import Gameresult
+from gamedays.service.score_service import set_cumulative_score
 
 
 def results(game):
@@ -2124,7 +2151,7 @@ def test_only_the_second_half_means_a_zero_first_half(v2_game):
 
 Use the project's existing game fixtures; the test must also cover a legacy
 game (no correction), a nullable `fh`/`sh` row, and the incomplete-result path
-(no home/away rows). Put `v2_game` in `gamedays/tests/conftest.py` (or a small
+(no home/away rows). Put `v2_game` in `gamedays/conftest.py` (or a small
 shared helper module) so `gamedays/api/tests/test_game_score_api.py` can use
 the same fixture instead of redefining it.
 
@@ -2144,7 +2171,9 @@ Expected: FAIL — `set_cumulative_score` missing.
   `Gameinfo` (`select_for_update`).
 - Read both rows; if either is missing, raise a domain error the view maps to
   `400`/`404` (decide in the test).
-- Coerce the nullable stored values: `fh = row.fh or 0`, `sh = row.sh or 0`.
+- Coerce the nullable stored values: `fh = row.fh or 0`,
+  `sh = max(0, row.sh or 0)` (old rows may carry a negative `sh` from the
+  permissive staff path; the new rule must not choke on them).
 - Compute with `split_score` for the home and away sides.
 - Update both rows with `updated_at=timezone.now()` (the queryset `.update()`
   bypasses `auto_now`).
@@ -2203,10 +2232,7 @@ def put_score(client, game, **body):
     )
 
 
-@pytest.fixture
-def v2_game():
-    # Same fixture as gamedays/tests/test_score_service.py.
-    ...
+# `v2_game` comes from gamedays/conftest.py; do not redefine it here.
 
 
 @pytest.mark.django_db
@@ -2374,17 +2400,29 @@ The staff `PATCH /api/gameinfo/<pk>/result/` already computes
 `sh = final - fh` (`views.py:609-638`). Do not ship a second rule in
 `score_service.py`.
 
+**Current behavior (verified):** a `final_score` below the first half stores a
+negative `sh` and commits. `NegativeResult` does not fire because
+`fh + sh == final`, which is still non-negative. This task **intentionally
+tightens** the staff path: both writers reject a final below the first half
+with `400` and roll back. That is a behavior change for the staff result edit;
+it must be in the PR description.
+
 **Step 1: Characterization tests first**
 
-Add/adjust tests for the current result edit:
+Add/adjust tests for the **current** result edit and pin the behavior change:
 
 - `halftime_score` only → `fh` set, `sh` untouched.
 - `halftime_score` then `final_score` → `sh = final - fh`.
 - `final_score` only → `fh` stays the stored value (not 0).
-- A final below the first half is rejected/rolled back by the existing
-  `NegativeResult` path.
+- A final below the first half → **currently** stores a negative `sh`; after
+  this task it returns `400` and leaves `Gameresult` unchanged. Write the
+  characterization first (it documents the old behavior), then change the
+  expectation in the same commit as the refactor.
+- Missing `Gameresult` rows are tolerated by the current `.first()` + `0`
+  fallback; keep that behavior (do not turn it into a 404/500).
 
-Run them against the current code; they must pass before the refactor:
+Run them against the current code; the characterization cases must pass before
+the refactor:
 
 ```bash
 pytest gamedays/api/tests/test_game_result_designer_sync.py -v
@@ -2392,34 +2430,48 @@ pytest gamedays/api/tests/test_game_result_designer_sync.py -v
 
 **Step 2: Replace the arithmetic**
 
-Use `split_score` for both branches, preserving the view's status/completion
-behavior:
+Use `split_score` for both branches, preserving the view's `.first()` + `0`
+tolerance for a missing result row and its status/completion behavior:
 
 ```python
-home_result = Gameresult.objects.get(gameinfo=game, isHome=True)
-away_result = Gameresult.objects.get(gameinfo=game, isHome=False)
-home_fh = home_result.fh or 0
-away_fh = away_result.fh or 0
+from gamedays.service.score_service import ScoreInputError, split_score
 
-if halftime_score is not None:
-    home = split_score(1, halftime_score.get("home", 0),
-                       home_fh, home_result.sh or 0)
-    away = split_score(1, halftime_score.get("away", 0),
-                       away_fh, away_result.sh or 0)
-    home_fh, away_fh = home.fh, away.fh
-    # update fh, keep sh
+# inside the existing transaction.atomic() and locks
+home_result = Gameresult.objects.filter(gameinfo=game, isHome=True).first()
+away_result = Gameresult.objects.filter(gameinfo=game, isHome=False).first()
+home_fh = (home_result.fh if home_result else 0) or 0
+away_fh = (away_result.fh if away_result else 0) or 0
+home_sh = max(0, (home_result.sh if home_result else 0) or 0)
+away_sh = max(0, (away_result.sh if away_result else 0) or 0)
 
-if final_score is not None:
-    home = split_score(2, final_score.get("home", 0),
-                       home_fh, home_result.sh or 0)
-    away = split_score(2, final_score.get("away", 0),
-                       away_fh, away_result.sh or 0)
-    # update fh and sh
+try:
+    if halftime_score is not None:
+        home = split_score(1, halftime_score.get("home", 0),
+                           home_fh, home_sh)
+        away = split_score(1, halftime_score.get("away", 0),
+                           away_fh, away_sh)
+        home_fh, away_fh = home.fh, away.fh
+
+    if final_score is not None:
+        home = split_score(2, final_score.get("home", 0),
+                           home_fh, home_sh)
+        away = split_score(2, final_score.get("away", 0),
+                           away_fh, away_sh)
+except ScoreInputError:
+    # Deliberate tightening: a final below the first half is a 400,
+    # not a committed negative second half.
+    transaction.set_rollback(True)
+    return Response(
+        {"detail": "The final score cannot be below the first-half score."},
+        status=400,
+    )
 ```
 
 Keep the existing `transaction.atomic()`, locks, `record_result_correction`
-and rollback. If the characterization tests change behavior, stop and flag it
-instead of weakening them.
+and rollback. The `.filter(...).update(...)` writes stay unchanged; a missing
+row still means "no row to update", exactly as today. If the characterization
+tests change behavior beyond the intentional 400, stop and flag it instead of
+weakening them.
 
 **Step 3: Run it**
 
@@ -2622,6 +2674,8 @@ Expected: FAIL — component missing.
 
 - Props: `home`/`away` as `{name, score, firsthalf}`; `half: 1 | 2`;
   `onSubmit(input)`; `onClose`.
+- Render it inside `<Sheet title="Spielstand" …>`; the integration test finds
+  the dialog by that accessible name.
 - Two controlled numeric fields, prefilled with `score`, `inputMode="numeric"`,
   `pattern="[0-9]*"`.
 - A live preview that computes the split exactly like the backend:
