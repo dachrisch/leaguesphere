@@ -238,7 +238,7 @@ class HelpPageChatPanelTests(TestCase):
             response,
             'data-conversation-url-template="/api/chat-agent/conversations/0/"',
         )
-        self.assertContains(response, "chat_agent.js?v=4")
+        self.assertContains(response, "chat_agent.js?v=5")
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
 
     def test_launcher_is_available_outside_the_help_section(self):

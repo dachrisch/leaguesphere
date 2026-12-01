@@ -129,6 +129,49 @@ describe('ChatWidget', () => {
     );
   });
 
+  it('shows a rolling football and a playful phrase while the job is pending', async () => {
+    global.fetch.mockImplementation((url, options) =>
+      options?.method === 'POST'
+        ? jsonResponse({ job_id: 99, conversation_id: 7, stage: 'classify' })
+        : new Promise(() => {}),
+    );
+
+    openDrawer();
+    fireEvent.change(screen.getByLabelText('Deine Frage'), {
+      target: { value: 'Was ist die Scorecard?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Fragen' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Ball in Bewegung …')).toBeTruthy(),
+    );
+    expect(document.querySelector('.ls-chat-ball')).toBeTruthy();
+  });
+
+  it('stops polling when a job is gone instead of retrying 60 times', async () => {
+    global.fetch.mockImplementation((url, options) => {
+      if (options?.method === 'POST') {
+        return jsonResponse({ job_id: 99, conversation_id: 7, stage: 'classify' });
+      }
+      return Promise.resolve({
+        ok: false,
+        json: async () => ({ error: 'not_found' }),
+      });
+    });
+
+    openDrawer();
+    fireEvent.change(screen.getByLabelText('Deine Frage'), {
+      target: { value: 'Was ist die Scorecard?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Fragen' }));
+
+    await waitFor(() => expect(screen.getByText('Chat nicht verfügbar.')).toBeTruthy());
+    const polls = global.fetch.mock.calls.filter(
+      (call) => call[0] === config.pollUrlTemplate.replace('0', '99'),
+    );
+    expect(polls.length).toBe(1);
+  });
+
   it('hides ticket reporting from anonymous visitors and shows it to signed-in visitors', () => {
     const { unmount } = render(<ChatWidget config={config} />);
     fireEvent.click(screen.getByLabelText('Hilfe-Chat öffnen'));

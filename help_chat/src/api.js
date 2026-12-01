@@ -22,5 +22,9 @@ export async function postJson(url, body) {
 
 export async function getJson(url) {
   const response = await fetch(url);
-  return response.json();
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || "request_failed");
+  }
+  return data;
 }

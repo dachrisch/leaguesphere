@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { getJson, postJson } from './api.js';
 
 const STORAGE_KEY = 'leaguesphere-chat-conversation';
+const THINKING_PHRASES = [
+  'Ball in Bewegung …',
+  'Spielzug wird aufgebaut …',
+  'Auf zum Touchdown …',
+];
 
 function linksFrom(data) {
   const links = [];
@@ -21,7 +26,18 @@ export default function ChatWidget({ config }) {
   const [conversationId, setConversationId] = useState(null);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [phraseIndex, setPhraseIndex] = useState(0);
   const canReport = config.authenticated === '1' && Boolean(config.ticketDraftUrl);
+
+  useEffect(() => {
+    if (!pending) return undefined;
+    const timer = window.setInterval(
+      () => setPhraseIndex((current) => (current + 1) % THINKING_PHRASES.length),
+      1800,
+    );
+    return () => window.clearInterval(timer);
+  }, [pending]);
 
   useEffect(() => {
     try {
@@ -71,17 +87,25 @@ export default function ChatWidget({ config }) {
   function pollJob(jobId, attempts) {
     if (attempts <= 0) {
       appendAssistant('Antwort nicht verfügbar.');
+      setPending(false);
       return;
     }
     getJson(config.pollUrlTemplate.replace('0', String(jobId)))
       .then((data) => {
         if (data.stage === 'done' || data.stage === 'failed') {
           appendAssistant(data.reply || 'Keine Antwort verfügbar.', data);
+          setPending(false);
+        } else if (!data.stage) {
+          appendAssistant('Chat nicht verfügbar.');
+          setPending(false);
         } else {
           window.setTimeout(() => pollJob(jobId, attempts - 1), 2000);
         }
       })
-      .catch(() => appendAssistant('Chat nicht verfügbar.'));
+      .catch(() => {
+        appendAssistant('Chat nicht verfügbar.');
+        setPending(false);
+      });
   }
 
   async function send(event) {
@@ -91,6 +115,8 @@ export default function ChatWidget({ config }) {
     setBusy(true);
     setQuestion('');
     setDraft(null);
+    setPhraseIndex(0);
+    setPending(true);
     setMessages((current) => [...current, { role: 'user', text: message }]);
     try {
       const payload = { message, context: config.contextKey || '' };
@@ -100,11 +126,13 @@ export default function ChatWidget({ config }) {
       remember(data.conversation_id);
       if (data.stage === 'done' || data.stage === 'failed') {
         appendAssistant(data.reply || 'Keine Antwort verfügbar.', data);
+        setPending(false);
       } else {
-        pollJob(data.job_id, 30);
+        pollJob(data.job_id, 60);
       }
     } catch {
       appendAssistant('Chat nicht verfügbar.');
+      setPending(false);
     } finally {
       setBusy(false);
     }
@@ -207,6 +235,39 @@ export default function ChatWidget({ config }) {
                 </div>
               ))}
             </div>
+            {pending && (
+              <div className="ls-chat-thinking" role="status" aria-live="polite">
+                <svg
+                  className="ls-chat-ball"
+                  viewBox="0 0 40 24"
+                  width="34"
+                  height="20"
+                  aria-hidden="true"
+                >
+                  <ellipse
+                    cx="20"
+                    cy="12"
+                    rx="16"
+                    ry="8"
+                    fill="#8b4513"
+                    stroke="#5a2d0c"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M8 12 Q20 4 32 12 M8 12 Q20 20 32 12"
+                    fill="none"
+                    stroke="#f8f9fa"
+                    strokeWidth="1"
+                  />
+                  <path
+                    d="M17 9 L23 15 M17 15 L23 9 M20 8 L20 16"
+                    stroke="#f8f9fa"
+                    strokeWidth="1.2"
+                  />
+                </svg>
+                <span>{THINKING_PHRASES[phraseIndex]}</span>
+              </div>
+            )}
             <form className="d-flex gap-2 mt-3" onSubmit={send}>
               <input
                 className="form-control"

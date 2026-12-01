@@ -24,6 +24,26 @@
         overflow-wrap: anywhere;
     }
     .ls-chat-user { color: #0d6efd; }
+    .ls-chat-thinking {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: 0.75rem;
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    .ls-chat-ball {
+        transform-origin: center;
+        animation: ls-chat-roll 1.2s ease-in-out infinite;
+    }
+    @keyframes ls-chat-roll {
+        0% { transform: rotate(0deg) scaleX(1); }
+        50% { transform: rotate(180deg) scaleX(0.55); }
+        100% { transform: rotate(360deg) scaleX(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ls-chat-ball { animation: none; }
+    }
     @media (max-width: 575.98px) {
         .ls-chat-drawer {
             left: 0;
@@ -50,4 +70,4 @@
     <div id="help-chat-react"></div>
     <noscript><div class="alert alert-info m-3">Bitte aktiviere JavaScript für den Hilfe-Chat.</div></noscript>
 </div>
-<script defer src="{% static 'league_manager/js/chat_agent.js' %}?v=4"></script>
+<script defer src="{% static 'league_manager/js/chat_agent.js' %}?v=5"></script>
