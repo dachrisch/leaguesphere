@@ -113,18 +113,20 @@ def _word_reply(text, conversation):
 
 
 def _finish(job, answer, state=ChatJob.State.DONE, error_code=""):
-    job.state = state
-    job.error_code = error_code
-    job.finished_at = timezone.now()
-    job.save(update_fields=["state", "error_code", "finished_at"])
+    response_message = None
     if answer:
-        ChatMessage.objects.create(
+        response_message = ChatMessage.objects.create(
             conversation=job.message.conversation,
             role="assistant",
             text="",
             response=answer,
             status="done" if state == ChatJob.State.DONE else "failed",
         )
+    job.response_message = response_message
+    job.state = state
+    job.error_code = error_code
+    job.finished_at = timezone.now()
+    job.save(update_fields=["response_message", "state", "error_code", "finished_at"])
 
 
 def process_job(job):
@@ -158,6 +160,9 @@ def process_job(job):
 
         query = _sanitized_query(decision.get("query"), job.message.text)
         topics = _select_topics(query)
+        if not topics:
+            _finish(job, route_message(job.message.text), error_code="no_help_topic")
+            return
         allowed = [topic["slug"] for topic in topics]
         wording_prompt = (
             WORD_INSTRUCTION
@@ -201,6 +206,7 @@ def process_job(job):
         requests.RequestException,
         ModelUnavailable,
         PromptTimeout,
+        OSError,
     ) as error:
         logger.exception("chat job %s failed", job.pk)
         fallback = route_message(job.message.text)
