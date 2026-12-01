@@ -47,7 +47,9 @@ npm run dev
 `"ls-client": "file:../packages/ls-client"` (no root `package.json`, no npm
 workspaces). Validate the plumbing with
 `python3 scripts/tests/test_ls_client_packaging.py` and the package itself with
-`npm --prefix packages/ls-client run test:coverage`. See
+`npm --prefix packages/ls-client run test:coverage`. The package also hosts the
+shared journey-event helper (`createTrackEvent`/`selectTrackEvent`); each app
+keeps a one-line switch and its original body as `trackEvent.legacy.ts`. See
 `docs/topics/architecture/adr/0027-frontend-client-packaging.md`.
 
 ### Database & Infrastructure

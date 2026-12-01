@@ -88,6 +88,11 @@ layer keeps a one-line rollback.
   stale `share/package-lock.json` root version `6.0.0 → 6.2.0` to match
   `share/package.json`; that bump is incidental and behaviour-neutral.
 
+- Phase 5 adds the shared analytics helper (`createTrackEvent`,
+  `selectTrackEvent`) to the package. Each app keeps a one-line
+  `USE_SHARED_TRACK_EVENT` switch and its original body as
+  `trackEvent.legacy.ts`; no legacy code is deleted in Phase 5.
+
 ## References
 
 - Roadmap §4.8/§4.9, Phase 4 plan §5/§15.3/§17 P0/P2

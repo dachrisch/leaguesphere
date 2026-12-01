@@ -1,46 +1,16 @@
 /**
- * Track a user journey event by posting to the backend.
- * Call this utility in React apps whenever a user performs a key action.
- * Uses Django session authentication with CSRF protection.
- *
- * Example:
- *   trackEvent('gameday_created', { gameday_id: 123 })
+ * Journey-event helper (Phase 5, issue #2541): one shared implementation in
+ * `ls-client`, with the Phase 4-era body kept verbatim in `trackEvent.legacy.ts`.
+ * Flip `USE_SHARED_TRACK_EVENT` to false to restore the legacy body.
  */
-export function trackEvent(
-  eventName: string,
-  metadata: Record<string, unknown> = {}
-): void {
-  // Get CSRF token from cookie
-  const getCookie = (name: string): string | null => {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-      const cookies = document.cookie.split(';');
-      for (let i = 0; i < cookies.length; i++) {
-        const cookie = cookies[i].trim();
-        if (cookie.substring(0, name.length + 1) === name + '=') {
-          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-          break;
-        }
-      }
-    }
-    return cookieValue;
-  };
+import { createTrackEvent, selectTrackEvent } from 'ls-client';
 
-  const csrftoken = getCookie('csrftoken');
+import { trackEvent as legacyTrackEvent } from './trackEvent.legacy';
 
-  fetch('/api/journey/events/', {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(csrftoken && { 'X-CSRFToken': csrftoken }),
-    },
-    body: JSON.stringify({
-      event_name: eventName,
-      metadata,
-    }),
-  }).catch((err) => {
-    // Silently fail — tracking loss is acceptable
-    console.error('trackEvent error:', err);
-  });
-}
+export const USE_SHARED_TRACK_EVENT = true;
+
+export const trackEvent = selectTrackEvent(
+  USE_SHARED_TRACK_EVENT,
+  createTrackEvent({ auth: 'session-csrf' }),
+  legacyTrackEvent
+);

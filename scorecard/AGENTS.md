@@ -24,7 +24,9 @@ to the backend; results land in [gamedays](../gamedays/AGENTS.md) models and are
 ## Frontend (React — JavaScript, Redux)
 - Entry: `src/index.jsx`. **Redux** state — `src/actions/`, `src/reducers/`, `src/store.js`
   (same pattern as liveticker; unlike the Context/hooks apps).
-- `src/components/`, `src/trackEvent.ts` (analytics), `src/reportWebVitals.js`.
+- `src/components/`, `src/trackEvent.ts` (one-line switch to the shared
+  `ls-client` analytics helper; the original body is `trackEvent.legacy.ts`),
+  `src/reportWebVitals.js`.
 - Built with Vite (`vite.config.mjs`) into `static/`.
 
 ---

@@ -22,6 +22,12 @@ export type {
   RequestOptions,
   TokenStorage,
 } from './types';
+export { createTrackEvent, selectTrackEvent } from './trackEvent';
+export type {
+  TrackEvent,
+  TrackEventAuth,
+  TrackEventOptions,
+} from './trackEvent';
 
 export type SnapshotInclude = 'games' | 'teams' | 'standings' | 'live';
 

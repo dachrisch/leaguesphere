@@ -41,8 +41,9 @@ for the spike result, the Docker/CI mechanics and the rollback.
   `token`. There is no dual-read or dual-write.
 - All migrated apps use one `LsApiError` internally; the small app-specific
   adapters that preserved older observable error shapes were removed from the
-  migrated apps in Layer 10. Analytics (`trackEvent.ts`) stays in the apps and
-  is out of scope for Phase 4.
+  migrated apps in Layer 10. Phase 5 moves the shared journey-event helper
+  (`createTrackEvent`/`selectTrackEvent`) into this package; each app keeps a
+  one-line switch and its original body as `trackEvent.legacy.ts`.
 
 ## Checks
 
