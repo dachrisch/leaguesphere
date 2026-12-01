@@ -68,6 +68,7 @@
     "test:coverage": "vitest run --coverage",
     "build:v2": "vite build --config vite.config.v2.mjs",
     "start:v2": "vite --config vite.config.v2.mjs",
-    "typecheck": "tsc -p tsconfig.v2.json --noEmit"
+    "typecheck": "tsc -p tsconfig.v2.json --noEmit",
+    "verify": "python3 ../scripts/verify_app.py --app liveticker"
   }
 }

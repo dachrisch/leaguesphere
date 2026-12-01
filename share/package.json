@@ -11,7 +11,8 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "eslint": "eslint ./src"
+    "eslint": "eslint ./src",
+    "verify": "python3 ../scripts/verify_app.py --app share"
   },
   "dependencies": {
     "ls-client": "file:../packages/ls-client",

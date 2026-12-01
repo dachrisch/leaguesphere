@@ -43,6 +43,11 @@ cd leaguesphere/liveticker && npm run eslint   # ZERO errors — CI blocks merge
 ```
 
 
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.
+
 ## CI scope (scoped CI)
 
 Changes here run: **python-live backend shard (pytest liveticker/tests/) + liveticker_js frontend job (npm --prefix liveticker/).** Scoping details: [Scoped CI](../docs/topics/deployment/scoped-ci.md).

@@ -39,7 +39,8 @@
     "dev": "vite build",
     "i18n:types": "i18next-resources-for-ts toc -i ./src/i18n/locales/de -o ./src/i18n/types.d.ts",
     "prebuild": "npm run i18n:types",
-    "test:phase3": "vitest run --config vitest.phase3.config.mts --coverage"
+    "test:phase3": "vitest run --config vitest.phase3.config.mts --coverage",
+    "verify": "python3 ../scripts/verify_app.py --app gameday-designer"
   },
   "browserslist": {
     "production": [
