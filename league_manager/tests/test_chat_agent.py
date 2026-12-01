@@ -56,6 +56,15 @@ class ChatAgentRoutingTests(TestCase):
         )
         assert "dbaccess" not in {result["slug"] for result in results}
 
+    def test_title_match_ranks_the_dedicated_topic_first(self):
+        from league_manager.chat_agent.help_tools import search_help_topics
+
+        assert search_help_topics("Scorecard", user=None)[0]["slug"] == "spieltag-v2"
+        assert (
+            search_help_topics("Was ist die Scorecard", user=None)[0]["slug"]
+            == "spieltag-v2"
+        )
+
 
 class AnonymousChatEndpointTests(TestCase):
     def setUp(self):

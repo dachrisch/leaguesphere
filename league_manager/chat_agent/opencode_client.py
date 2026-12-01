@@ -181,13 +181,21 @@ def prompt(text, model=None, poll_interval=1, timeout=120):
 
         deadline = time.monotonic() + timeout
         while True:
-            poll = requests.get(
-                "{}/{}/message".format(session_url, session_id),
-                params={"limit": MESSAGE_LIMIT, "order": "desc"},
-                headers=_headers(),
-                timeout=30,
-            )
-            poll.raise_for_status()
+            try:
+                poll = requests.get(
+                    "{}/{}/message".format(session_url, session_id),
+                    params={"limit": MESSAGE_LIMIT, "order": "desc"},
+                    headers=_headers(),
+                    timeout=30,
+                )
+                poll.raise_for_status()
+            except requests.RequestException:
+                # TLS hiccups happen on code.lehel.xyz; retry until the deadline
+                # instead of dropping an otherwise healthy session.
+                if time.monotonic() >= deadline:
+                    raise PromptTimeout("reply timed out")
+                time.sleep(poll_interval)
+                continue
             for entry in _as_list(poll.json()):
                 if entry.get("type") != "assistant":
                     continue

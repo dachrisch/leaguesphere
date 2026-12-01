@@ -32,9 +32,13 @@ MAX_REPLY_LENGTH = 2000
 SIGN_IN_REPLY = "Bitte melde dich an, um fortzufahren."
 
 CLASSIFY_INSTRUCTION = (
-    'Classify the question. Return only one JSON object: {"intent": "help|'
-    'app_data|bug_or_feature|unprocessable"}. Question: '
+    "Check whether this is a real question, then sanitize and correct its "
+    "spelling into short German help keywords (no question words). Return only "
+    'one JSON object: {"intent": "help|app_data|bug_or_feature|unprocessable", '
+    '"query": "<corrected keywords>"}. '
+    'Use "unprocessable" for greetings, nonsense or empty input. Question: '
 )
+MAX_QUERY_LENGTH = 400
 WORD_INSTRUCTION = (
     "Answer the question using ONLY the supplied help text. Return one JSON "
     'object: {"reply": "...", "topic_slug": "<one allowed slug>"}. '
@@ -45,6 +49,16 @@ WORD_INSTRUCTION = (
 def select_topics(message):
     """Topic selection stays app-side; staff-only topics are never selected."""
     return search_help_topics(message)[:3]
+
+
+def _sanitized_query(value, fallback):
+    """Accept only a bounded, non-empty corrected query from the classifier."""
+    if not isinstance(value, str):
+        return fallback
+    cleaned = " ".join(value.split())
+    if not cleaned or len(cleaned) > MAX_QUERY_LENGTH:
+        return fallback
+    return cleaned
 
 
 def _topic_context(topics):
@@ -86,19 +100,22 @@ def _sign_in_result(intent):
 
 
 def process_job(job):
-    topics = select_topics(job.message)
     if not configured():
         job.stage = ChatJob.Stage.FAILED
-        job.response = _suggestion_result(topics, error="model_unavailable")
+        job.response = _suggestion_result(
+            select_topics(job.message), error="model_unavailable"
+        )
         job.save(update_fields=["stage", "intent", "model_used", "response"])
         return
 
     job.model_used = "active-cost-0"
+    topics = []
     try:
         classification = prompt(
             CLASSIFY_INSTRUCTION + job.message, poll_interval=0, timeout=120
         )
-        intent = extract_first_json_object(classification).get("intent")
+        decision = extract_first_json_object(classification)
+        intent = decision.get("intent")
         if intent not in ALLOWED_INTENTS:
             raise ValueError("intent outside allowlist")
         job.intent = intent
@@ -107,6 +124,8 @@ def process_job(job):
             job.response = _sign_in_result(intent)
             job.stage = ChatJob.Stage.DONE
         else:
+            query = _sanitized_query(decision.get("query"), job.message)
+            topics = select_topics(query)
             allowed = [topic["slug"] for topic in topics]
             wording = prompt(
                 WORD_INSTRUCTION
@@ -114,7 +133,7 @@ def process_job(job):
                 + "\n\n"
                 + _topic_context(topics)
                 + "\nQuestion: "
-                + job.message,
+                + query,
                 poll_interval=0,
                 timeout=120,
             )
@@ -143,6 +162,8 @@ def process_job(job):
         logger.exception("chat agent job %s failed", job.pk)
         invalid_output = isinstance(error, ValueError)
         job.stage = ChatJob.Stage.FAILED
+        if not topics:
+            topics = select_topics(job.message)
         job.response = _suggestion_result(
             topics,
             error="invalid_model_output" if invalid_output else "model_unavailable",

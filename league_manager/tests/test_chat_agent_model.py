@@ -232,6 +232,110 @@ class WorkerTests(TestCase):
         assert job.response["suggestions"] == topics
 
 
+class ClassificationSanitisingTests(TestCase):
+    def _job(self):
+        return ChatJob.objects.create(
+            message="whats the scrorecard",
+            stage=ChatJob.Stage.CLASSIFY,
+            anonymous_owner="owner-token",
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_classifier_query_drives_topic_selection(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = self._job()
+        topics = [
+            {
+                "slug": "spieltag-v2",
+                "title": "Scorecard v2",
+                "summary": "Erfassung am Feld",
+                "url": "/help/spieltag-v2/",
+            }
+        ]
+
+        with (
+            patch(
+                "league_manager.chat_agent.worker.select_topics", return_value=topics
+            ) as select,
+            patch(
+                "league_manager.chat_agent.worker.prompt",
+                side_effect=[
+                    '{"intent": "help", "query": "Scorecard"}',
+                    '{"reply": "Antwort", "topic_slug": "spieltag-v2"}',
+                ],
+            ) as model_call,
+        ):
+            process_chat_jobs()
+
+        select.assert_called_once_with("Scorecard")
+        assert '"query"' in model_call.call_args_list[0].args[0]
+        assert "Scorecard" in model_call.call_args_list[1].args[0]
+        job.refresh_from_db()
+        assert job.stage == ChatJob.Stage.DONE
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_invalid_sanitized_query_falls_back_to_the_original_question(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = self._job()
+        topics = [
+            {
+                "slug": "getting-started",
+                "title": "Erste Schritte",
+                "summary": "",
+                "url": "/help/getting-started/",
+            }
+        ]
+
+        with (
+            patch(
+                "league_manager.chat_agent.worker.select_topics", return_value=topics
+            ) as select,
+            patch(
+                "league_manager.chat_agent.worker.prompt",
+                side_effect=[
+                    '{"intent": "help", "query": ""}',
+                    '{"reply": "Antwort", "topic_slug": "getting-started"}',
+                ],
+            ),
+        ):
+            process_chat_jobs()
+
+        select.assert_called_once_with("whats the scrorecard")
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_overlong_sanitized_query_falls_back(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = self._job()
+        topics = [
+            {
+                "slug": "getting-started",
+                "title": "Erste Schritte",
+                "summary": "",
+                "url": "/help/getting-started/",
+            }
+        ]
+
+        with (
+            patch(
+                "league_manager.chat_agent.worker.select_topics", return_value=topics
+            ) as select,
+            patch(
+                "league_manager.chat_agent.worker.prompt",
+                side_effect=[
+                    '{"intent": "help", "query": "' + ("x" * 500) + '"}',
+                    '{"reply": "Antwort", "topic_slug": "getting-started"}',
+                ],
+            ),
+        ):
+            process_chat_jobs()
+
+        select.assert_called_once_with("whats the scrorecard")
+
+
 class ModelRoutingViewTests(TestCase):
     @override_settings(
         CHAT_AGENT_ENABLED=True, OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key"
@@ -319,6 +423,59 @@ class PromptEdgeTests(SimpleTestCase):
                 assert "Model unavailable" in str(error)
             else:
                 raise AssertionError("expected RuntimeError")
+
+        assert delete.called
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_poll_retries_a_transient_read_timeout(self):
+        from requests.exceptions import ReadTimeout
+
+        from league_manager.chat_agent.opencode_client import prompt
+
+        ok = Mock()
+        ok.json.return_value = {"data": [_entry("assistant", "stop", "done")]}
+
+        with (
+            patch(
+                "league_manager.chat_agent.opencode_client.create_session",
+                return_value="ses_1",
+            ),
+            patch("league_manager.chat_agent.opencode_client.requests.post"),
+            patch(
+                "league_manager.chat_agent.opencode_client.requests.get",
+                side_effect=[ReadTimeout("slow"), ok],
+            ),
+        ):
+            assert (
+                prompt("question", model=MODEL, poll_interval=0, timeout=10) == "done"
+            )
+
+    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    def test_poll_timeout_exception_stops_the_job(self):
+        from requests.exceptions import ReadTimeout
+
+        from league_manager.chat_agent.opencode_client import PromptTimeout, prompt
+
+        with (
+            patch(
+                "league_manager.chat_agent.opencode_client.create_session",
+                return_value="ses_1",
+            ),
+            patch("league_manager.chat_agent.opencode_client.requests.post"),
+            patch(
+                "league_manager.chat_agent.opencode_client.requests.get",
+                side_effect=ReadTimeout("slow"),
+            ),
+            patch(
+                "league_manager.chat_agent.opencode_client.requests.delete"
+            ) as delete,
+        ):
+            try:
+                prompt("question", model=MODEL, poll_interval=0, timeout=0)
+            except PromptTimeout:
+                pass
+            else:
+                raise AssertionError("expected PromptTimeout")
 
         assert delete.called
 
