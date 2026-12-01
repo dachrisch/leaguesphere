@@ -134,3 +134,24 @@ def test_main_success(module, tmp_path, monkeypatch, capsys):
     set_fake_run(module, monkeypatch, calls)
     assert module.main(["--app", "share", "--root", str(root), "--base", "main"]) == 0
     assert "verify OK" in capsys.readouterr().out
+
+
+def test_run_success(module, monkeypatch):
+    class Result:
+        returncode = 0
+
+    monkeypatch.setattr(
+        module.subprocess, "run", lambda *a, **k: Result(), raising=False
+    )
+    module.run(["npm", "run", "x"], ".")
+
+
+def test_run_failure(module, monkeypatch):
+    class Result:
+        returncode = 2
+
+    monkeypatch.setattr(
+        module.subprocess, "run", lambda *a, **k: Result(), raising=False
+    )
+    with pytest.raises(module.VerifyError, match="step failed"):
+        module.run(["npm", "run", "x"], ".")
