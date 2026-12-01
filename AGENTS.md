@@ -52,7 +52,10 @@ workspaces). Validate the plumbing with
 `python3 scripts/tests/test_ls_client_packaging.py` and the package itself with
 `npm --prefix packages/ls-client run test:coverage`. The package also hosts the
 shared journey-event helper (`createTrackEvent`/`selectTrackEvent`); each app
-keeps a one-line switch and its original body as `trackEvent.legacy.ts`. See
+keeps a one-line switch and its original body as `trackEvent.legacy.ts`. ESLint
+enforces the frontend boundaries: no tests/testdata from production source, no
+cross-app source imports, and axios only through the shared client (scorecard
+v1 is the documented exception until N4). See
 `docs/topics/architecture/adr/0027-frontend-client-packaging.md`.
 
 ### Database & Infrastructure
