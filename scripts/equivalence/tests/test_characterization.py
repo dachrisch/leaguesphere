@@ -22,8 +22,12 @@ import scenarios  # noqa: E402
 from diff import TYPE, VALUE, Diff  # noqa: E402
 from transport import RecordedSession, Response  # noqa: E402
 
-from test_runner import routes_for, server_factory, write_manifest  # noqa: E402
-from test_scenarios import CONTEXT  # noqa: E402
+from equivalence.tests.test_runner import (  # noqa: E402
+    routes_for,
+    server_factory,
+    write_manifest,
+)
+from equivalence.tests.test_scenarios import CONTEXT  # noqa: E402
 
 GAMEDAYS = [
     {
@@ -218,7 +222,7 @@ def test_characterization_baked_sha_fallbacks():
 
 
 def test_characterization_scenario_capture_failure_is_tolerated():
-    from test_scenarios import FakeApi, CONTEXT
+    from equivalence.tests.test_scenarios import FakeApi, CONTEXT
 
     api = FakeApi(id_base=900)
     api.empty_games = True

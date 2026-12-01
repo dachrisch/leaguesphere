@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[4]
 for part in ("scripts/equivalence", "scripts/equivalence/frontend"):
     sys.path.insert(0, str(ROOT / part))
 
-import runner  # noqa: E402
+from equivalence.frontend import runner  # noqa: E402
 from diff import Diff  # noqa: E402
 
 
