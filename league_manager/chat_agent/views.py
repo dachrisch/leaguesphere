@@ -148,7 +148,7 @@ def create_message(request, conversation_id):
             "suggestions": [],
         }
     else:
-        answer = route_message(message)
+        answer = route_message(message, user=request.user)
         assistant = ChatMessage.objects.create(
             conversation=conversation, role="assistant", text="", response=answer
         )
