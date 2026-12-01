@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.1](https://github.com/dachrisch/leaguesphere/compare/v6.5.0...v6.5.1) (2026-12-01)
+
+
+### Documentation
+
+* defer the global query gate and close Phase 5 ([31b5004](https://github.com/dachrisch/leaguesphere/commit/31b5004d9bad0f3761addbc053385308f7f815d2))
+
 ## [6.5.0](https://github.com/dachrisch/leaguesphere/compare/v6.4.2...v6.5.0) (2026-12-01)
 
 
