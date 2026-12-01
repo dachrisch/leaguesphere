@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from league_manager.chat_agent import opencode_client
 from league_manager.chat_agent.context import resolve_context
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.router import MAX_MESSAGE_LENGTH, route_message
@@ -129,18 +130,33 @@ def create_message(request, conversation_id):
     if _rate_limited(request):
         return JsonResponse({"error": "rate_limited"}, status=429)
 
-    answer = route_message(message)
     user_message = ChatMessage.objects.create(
         conversation=conversation, role="user", text=message
     )
-    ChatMessage.objects.create(
-        conversation=conversation, role="assistant", text="", response=answer
-    )
-    job = ChatJob.objects.create(
-        message=user_message,
-        state=ChatJob.State.DONE,
-        expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
-    )
+    if opencode_client.configured():
+        job = ChatJob.objects.create(
+            message=user_message,
+            state=ChatJob.State.QUEUED,
+            expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
+        )
+        answer = {
+            "intent": "help",
+            "action": "queued",
+            "reply": "Frage wird bearbeitet …",
+            "login_url": None,
+            "topic_slug": None,
+            "suggestions": [],
+        }
+    else:
+        answer = route_message(message)
+        ChatMessage.objects.create(
+            conversation=conversation, role="assistant", text="", response=answer
+        )
+        job = ChatJob.objects.create(
+            message=user_message,
+            state=ChatJob.State.DONE,
+            expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
+        )
     conversation.last_activity = timezone.now()
     conversation.save(update_fields=["last_activity", "updated_at"])
     return JsonResponse(
