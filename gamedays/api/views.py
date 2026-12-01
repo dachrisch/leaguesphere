@@ -54,6 +54,8 @@ from gamedays.serializers.game_results import (
     GameInfoSerializer,
 )
 from gamedays.service import designer_hooks
+from gamedays.service.score_service import ScoreInputError, split_score
+from gamedays.service.score_service import ScoreInputError, split_score
 from gamedays.service.designer_hooks import AutoAssignOfficialsError
 from gamedays.service.gameday_service import (
     GamedayService,
@@ -593,48 +595,65 @@ class GameResultUpdateAPIView(APIView):
                 .order_by("pk")
             )
             game = Gameinfo.objects.select_for_update().get(pk=game.pk)
-            if halftime_score is not None:
-                if game.status == Gameinfo.STATUS_PUBLISHED or game.status == "Geplant":
-                    game.status = Gameinfo.STATUS_IN_PROGRESS
-                # Sync to Gameresult records.
-                # Queryset .update() bypasses save(), so auto_now would not fire:
-                # stamp explicitly. The games ETag depends on Max(updated_at).
-                Gameresult.objects.filter(gameinfo=game, isHome=True).update(
-                    fh=halftime_score.get("home"), updated_at=timezone.now()
-                )
-                Gameresult.objects.filter(gameinfo=game, isHome=False).update(
-                    fh=halftime_score.get("away"), updated_at=timezone.now()
-                )
+            home_res = Gameresult.objects.filter(gameinfo=game, isHome=True).first()
+            away_res = Gameresult.objects.filter(gameinfo=game, isHome=False).first()
+            home_fh = (home_res.fh if home_res else 0) or 0
+            away_fh = (away_res.fh if away_res else 0) or 0
+            # Old rows may carry a negative `sh` from the permissive staff path;
+            # the shared rule must not choke on them.
+            home_sh = max(0, (home_res.sh if home_res else 0) or 0)
+            away_sh = max(0, (away_res.sh if away_res else 0) or 0)
 
-            if final_score is not None:
-                game.status = Gameinfo.STATUS_COMPLETED
-                # Sync to Gameresult records
-                # Final score in JSON is total, in Gameresult it's sh (since fh is already set)
-                home_res = Gameresult.objects.filter(gameinfo=game, isHome=True).first()
-                away_res = Gameresult.objects.filter(
-                    gameinfo=game, isHome=False
-                ).first()
+            try:
+                if halftime_score is not None:
+                    if (
+                        game.status == Gameinfo.STATUS_PUBLISHED
+                        or game.status == "Geplant"
+                    ):
+                        game.status = Gameinfo.STATUS_IN_PROGRESS
+                    home = split_score(
+                        1, halftime_score.get("home", 0), home_fh, home_sh
+                    )
+                    away = split_score(
+                        1, halftime_score.get("away", 0), away_fh, away_sh
+                    )
+                    home_fh, home_sh = home.fh, home.sh
+                    away_fh, away_sh = away.fh, away.sh
+                    # Sync to Gameresult records.
+                    # Queryset .update() bypasses save(), so auto_now would not
+                    # fire: stamp explicitly. The games ETag depends on
+                    # Max(updated_at).
+                    Gameresult.objects.filter(gameinfo=game, isHome=True).update(
+                        fh=home_fh, sh=home_sh, updated_at=timezone.now()
+                    )
+                    Gameresult.objects.filter(gameinfo=game, isHome=False).update(
+                        fh=away_fh, sh=away_sh, updated_at=timezone.now()
+                    )
 
-                home_fh = (
-                    halftime_score.get("home", 0)
-                    if halftime_score
-                    else (home_res.fh if home_res else 0)
+                if final_score is not None:
+                    home = split_score(2, final_score.get("home", 0), home_fh, home_sh)
+                    away = split_score(2, final_score.get("away", 0), away_fh, away_sh)
+                    game.status = Gameinfo.STATUS_COMPLETED
+                    Gameresult.objects.filter(gameinfo=game, isHome=True).update(
+                        fh=home.fh, sh=home.sh, updated_at=timezone.now()
+                    )
+                    Gameresult.objects.filter(gameinfo=game, isHome=False).update(
+                        fh=away.fh, sh=away.sh, updated_at=timezone.now()
+                    )
+            except ScoreInputError as error:
+                # Deliberate tightening: a final below the first half is a 400,
+                # not a committed negative second half. Negative input keeps
+                # the result edit's established message.
+                transaction.set_rollback(True)
+                detail = (
+                    "The result cannot be recorded: each team's score must be "
+                    "a non-negative number."
+                    if "non-negative" in str(error)
+                    else "The final score cannot be below the first-half score."
                 )
-                away_fh = (
-                    halftime_score.get("away", 0)
-                    if halftime_score
-                    else (away_res.fh if away_res else 0)
-                )
-
-                Gameresult.objects.filter(gameinfo=game, isHome=True).update(
-                    fh=home_fh,
-                    sh=final_score.get("home", 0) - (home_fh or 0),
-                    updated_at=timezone.now(),
-                )
-                Gameresult.objects.filter(gameinfo=game, isHome=False).update(
-                    fh=away_fh,
-                    sh=final_score.get("away", 0) - (away_fh or 0),
-                    updated_at=timezone.now(),
+                return Response(
+                    {"detail": detail},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
             game.save()
