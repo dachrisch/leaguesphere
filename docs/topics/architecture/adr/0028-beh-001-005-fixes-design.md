@@ -1,5 +1,9 @@
 # BEH-001 to BEH-005 Fixes — Design Spec
 
+## Status
+
+**Accepted** (design spec, implemented).
+
 **Date:** 2026-03-13
 **Branch:** feature/dual-progression
 **Source:** Regression analysis v3.1.7 → v3.1.8-rc.3

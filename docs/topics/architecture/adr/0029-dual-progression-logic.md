@@ -1,5 +1,9 @@
 # Design: Dual-Logic Tournament Progression
 
+## Status
+
+**Accepted** (historical design).
+
 ## Overview
 This design re-introduces the advanced tournament progression logic required by the Gameday Designer while maintaining full backward compatibility for legacy gamedays that rely on JSON-based schedule files.
 
