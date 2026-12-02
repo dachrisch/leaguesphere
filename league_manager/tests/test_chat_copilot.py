@@ -1,8 +1,11 @@
 import json
+import os
+import subprocess
+import sys
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -477,3 +480,25 @@ class ChatRetrievalTests(TestCase):
         assert "dbaccess" in {
             item["slug"] for item in search_help_topics("dbaccess", user=staff)
         }
+
+
+class ChatModelRegistrationTests(SimpleTestCase):
+    def test_chat_models_register_without_importing_chat_modules(self):
+        """``pytest --nomigrations`` builds tables from the app registry only.
+
+        A shard that collects no chat test must still know the models, or its
+        database is created without the chat tables and unrelated fixtures fail
+        on the foreign key.
+        """
+        code = (
+            "import django\n"
+            "django.setup()\n"
+            "from django.apps import apps\n"
+            "assert apps.get_model('league_manager', 'ChatConversation')\n"
+        )
+        env = dict(os.environ)
+        env.setdefault("DJANGO_SETTINGS_MODULE", "league_manager.settings.dev")
+
+        subprocess.run(
+            [sys.executable, "-c", code], check=True, env=env, capture_output=True
+        )

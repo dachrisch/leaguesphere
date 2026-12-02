@@ -1,5 +1,11 @@
 from django.db import models
 
+# The copilot models live in ``chat_agent`` (a plain package inside this
+# app, not an installed app of its own). Importing the module here keeps
+# them in the app registry even when no chat test is collected, so
+# ``--nomigrations`` test databases still get their tables.
+from league_manager.chat_agent import models as _chat_agent_models  # noqa: F401
+
 
 class SiteConfiguration(models.Model):
     maintenance_mode = models.BooleanField(default=False)
