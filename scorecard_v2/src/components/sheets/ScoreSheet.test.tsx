@@ -49,6 +49,32 @@ describe("ScoreSheet", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("blocks a second-half away total below the first half", async () => {
+    const { onSubmit } = renderSheet(2);
+
+    await userEvent.clear(screen.getByRole("textbox", { name: /Wolves/ }));
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /Wolves/ }),
+      "15",
+    );
+
+    expect(screen.getByText(/mindestens 20/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Spielstand speichern" }),
+    ).toBeDisabled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("waits for an empty field", async () => {
+    renderSheet(2);
+
+    await userEvent.clear(screen.getByRole("textbox", { name: /Wolves/ }));
+
+    expect(
+      screen.getByRole("button", { name: "Spielstand speichern" }),
+    ).toBeDisabled();
+  });
+
   it("submits the cumulative entry", async () => {
     const { onSubmit } = renderSheet(2);
 
@@ -68,6 +94,38 @@ describe("ScoreSheet", () => {
 
     expect(onSubmit).toHaveBeenCalledWith({ half: 1, home: 20, away: 30 });
     expect(screen.getByText(/1. Halbzeit 20:30/)).toBeInTheDocument();
+  });
+
+  it("blocks a second-half total below the first half on the away side", async () => {
+    renderSheet(2);
+
+    await userEvent.clear(screen.getByRole("textbox", { name: /Wolves/ }));
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /Wolves/ }),
+      "7",
+    );
+
+    expect(screen.getByText(/mindestens 20/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Spielstand speichern" }),
+    ).toBeDisabled();
+  });
+
+  it("uses zero for an empty field in the first half", async () => {
+    renderSheet(1);
+
+    await userEvent.clear(screen.getByRole("textbox", { name: /Wolves/ }));
+
+    expect(screen.getByText(/1. Halbzeit 20:0/)).toBeInTheDocument();
+  });
+
+  it("treats a missing navigator as online", () => {
+    vi.stubGlobal("navigator", undefined);
+    renderSheet(2);
+
+    expect(
+      screen.getByRole("button", { name: "Spielstand speichern" }),
+    ).not.toBeDisabled();
   });
 
   it("is online only", () => {

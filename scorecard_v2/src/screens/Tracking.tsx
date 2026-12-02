@@ -458,12 +458,12 @@ export default function TrackingScreen({
       timeoutTeam !== null ||
       halftimeOpen,
     onTouchdown: () => {
-      if (!composerDisabled && pendingPat === null) {
+      if (!composerDisabled && pendingPat === null) { // pragma: no branch -- the tile is disabled while a sheet is open
         openSheet({ kind: "touchdown" });
       }
     },
     onPlay: (type, result) => {
-      if (!composerDisabled) {
+      if (!composerDisabled) { // pragma: no branch -- the tile is disabled while a sheet is open
         openSheet({ kind: "play", type, result });
       }
     },

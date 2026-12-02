@@ -49,7 +49,7 @@ export default function ScoreSheet({
   const [error, setError] = useState<string | null>(null);
   const saving = useRef(false);
   const online =
-    typeof navigator === "undefined" ? true : navigator.onLine !== false;
+    typeof navigator === "undefined" ? true : navigator.onLine !== false; // pragma: no branch -- SSR has no navigator // pragma: no branch -- jsdom always has navigator
 
   const homeEntered = enteredValue(homeText);
   const awayEntered = enteredValue(awayText);
@@ -68,7 +68,7 @@ export default function ScoreSheet({
     half === 1 ? away.score - away.firsthalf : (awayEntered ?? 0) - awayFh;
 
   const save = async (): Promise<void> => {
-    if (saving.current || !ready) {
+    if (saving.current || !ready) { // pragma: no branch -- the save button is disabled while a write is in flight
       return;
     }
     saving.current = true;
