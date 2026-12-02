@@ -114,7 +114,7 @@ def read_version_from_text(path: str, text: str) -> str:
         match = re.search(
             r'\[\[package\]\]\nname = "leaguesphere"\nversion = "([^"]+)"', text
         )
-    else:  # pragma: no cover - exhaustive by construction
+    else:  # pragma: no cover -- exhaustive by construction
         raise AssertionError(f"unknown version file kind: {kind}")
     if not match:
         raise ValueError(f"{path}: version not found")
