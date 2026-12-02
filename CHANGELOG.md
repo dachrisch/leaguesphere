@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.6.1](https://github.com/dachrisch/leaguesphere/compare/v6.6.0...v6.6.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency django to v6.1.4 ([#2717](https://github.com/dachrisch/leaguesphere/issues/2717)) ([aa01dba](https://github.com/dachrisch/leaguesphere/commit/aa01dbad53b9c396251bc896ef617740cc2808fe))
+
 ## [6.6.0](https://github.com/dachrisch/leaguesphere/compare/v6.5.2...v6.6.0) (2026-12-02)
 
 
