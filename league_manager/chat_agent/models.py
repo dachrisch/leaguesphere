@@ -28,6 +28,8 @@ class ChatConversation(models.Model):
         related_name="chat_conversations",
     )
     anonymous_owner = models.CharField(max_length=64, blank=True)
+    # Keyed hash of the caller's address, for the anonymous abuse limits.
+    client_key = models.CharField(max_length=64, blank=True, db_index=True)
     state = models.CharField(max_length=8, choices=State.choices, default=State.ACTIVE)
     context_key = models.CharField(max_length=64, blank=True)
     session_id = models.CharField(max_length=255, blank=True)
@@ -71,38 +73,3 @@ class ChatJob(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(default=default_expires_at)
-
-
-class ChatRun(models.Model):
-    """Audit record for a ticket draft, confirmation or undo."""
-
-    class State(models.TextChoices):
-        DRAFT = "draft", "Draft"
-        COMMITTED = "committed", "Committed"
-        UNDONE = "undone", "Undone"
-        FAILED = "failed", "Failed"
-
-    owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="chat_runs",
-    )
-    conversation = models.ForeignKey(
-        ChatConversation,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="runs",
-    )
-    action = models.CharField(max_length=32)
-    state = models.CharField(max_length=12, choices=State.choices, default=State.DRAFT)
-    payload = models.JSONField(default=dict)
-    payload_hash = models.CharField(max_length=64, blank=True)
-    result = models.JSONField(default=dict)
-    issue_number = models.CharField(max_length=32, blank=True)
-    issue_url = models.CharField(max_length=500, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    confirmed_at = models.DateTimeField(null=True, blank=True)
-    undone_at = models.DateTimeField(null=True, blank=True)
