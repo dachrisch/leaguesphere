@@ -119,7 +119,7 @@ jobs:
           NEW_VERSION: ${{ steps.version.outputs.new }}
         run: |
           sed -i "s/__version__ = \".*\"/__version__ = \"$NEW_VERSION\"/" league_manager/__init__.py
-          for pkg in liveticker passcheck scorecard scorecard_v2 gameday_designer journey_dashboard share; do
+          for pkg in liveticker passcheck scorecard scorecard_v2 gameday_designer journey_dashboard help_chat share; do
             sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$NEW_VERSION\"/" "$pkg/package.json"
           done
           sed -i "s/^version = \".*\"/version = \"$NEW_VERSION\"/" pyproject.toml
@@ -148,6 +148,7 @@ jobs:
             scorecard/package.json scorecard_v2/package.json \
             gameday_designer/package.json \
             journey_dashboard/package.json \
+            help_chat/package.json \
             share/package.json \
             pyproject.toml uv.lock
 

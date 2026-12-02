@@ -1747,6 +1747,7 @@ workflows:
             - passcheck_js
             - gameday_designer_js
             - journey_dashboard_js
+            - help_chat_js
             - share_js
             - e2e_scorecard
             - e2e_scorecard_v2
