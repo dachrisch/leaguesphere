@@ -2,11 +2,12 @@ import pytest
 from django_webtest import WebTest
 from http import HTTPStatus
 from rest_framework.reverse import reverse
-from gamedays.models import Gameday, Gameinfo
+from gamedays.models import Gameday, Gameinfo, Gameresult
 from gamedays.tests.setup_factories.db_setup import DBSetup
 
 
 class TestGameResult(WebTest):
+    # query-assertion-exempt: WebTest cannot take pytest-django's query fixture
     def test_update_halftime_score_success(self):
         gameday = DBSetup().g62_status_empty()
         # Publish first
@@ -30,6 +31,7 @@ class TestGameResult(WebTest):
         gameday.refresh_from_db()
         assert gameday.status == Gameday.STATUS_IN_PROGRESS
 
+    # query-assertion-exempt: WebTest cannot take pytest-django's query fixture
     def test_update_final_score_success(self):
         gameday = DBSetup().g62_status_empty()
         gameday.status = Gameday.STATUS_PUBLISHED
@@ -49,12 +51,16 @@ class TestGameResult(WebTest):
         game.refresh_from_db()
         assert game.status == Gameinfo.STATUS_COMPLETED
 
+    # query-assertion-exempt: the WebTest client cannot take pytest-django's query-count fixture here
     def test_gameday_completed_when_all_games_finished(self):
         gameday = DBSetup().g62_status_empty()
         gameday.status = Gameday.STATUS_PUBLISHED
         gameday.save()
 
         games = Gameinfo.objects.filter(gameday=gameday)
+        # The intentional tightening: a final below the stored first half is a
+        # 400, so this completion test starts every game from 0:0.
+        Gameresult.objects.filter(gameinfo__in=games).update(fh=0, sh=0)
 
         for game in games:
             url = reverse("api-game-result", kwargs={"pk": game.pk})

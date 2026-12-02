@@ -1,30 +1,36 @@
 import json
 import logging
-import uuid
 from collections import OrderedDict
 from http import HTTPStatus
 
 from django.db import transaction
-from django.db.models import F, Max
+from django.db.models import F
+from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.generics import UpdateAPIView, RetrieveUpdateAPIView
+from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from gameevents.models import GameEvent
-from gameevents.service.append import append_legacy as shadow_append
+from gameevents.service.legacy import from_legacy_entries
 from gameevents.service.log_payload import (
     event_payloads_for_rows,
     event_seqs_for_rows,
 )
 from gameevents.service.projector import InvalidEnvelope
-from gameevents.service.rules import load_rules, penalty_catalogue
+from gameevents.service.result import NegativeResult
 from gameevents.service.undo import record_legacy_undo
+from gamedays.api.write_guards import (
+    device_conflict,
+    device_lock_response,
+    finished_game_response,
+    requested_device,
+    validate_gamelog_payload,
+)
 from gamedays.api.serializers import (
     GamedaySerializer,
-    GameFinalizer,
     GameSetupSerializer,
     GameLogSerializer,
 )
@@ -32,127 +38,30 @@ from gamedays.models import (
     Team,
     Gameinfo,
     GameSetup,
-    GameLogSubmission,
     Gameresult,
     TeamLog,
 )
-from gamedays.service.device_lock import release_device_lock, stored_device
 from gamedays.service.game_service import GameService
 from gamedays.service.gamelog import gameday_ref_now, serialize_events
 from gamedays.service.wrapper.gameinfo_wrapper import IllegalGameTransition
 from gamedays.service.gameday_service import GamedayService
 from gamedays.service.model_helper import GameresultHelper, TeamLogHelper
+from gamedays.service.score_service import ScoreInputError, set_cumulative_score
 from gamedays.service import passcheck_hooks
 
 logger = logging.getLogger(__name__)
 
-DEVICE_LOCK_DETAIL = "Dieses Spiel läuft auf einem anderen Gerät."
-GAME_FINISHED_DETAIL = "Dieses Spiel ist beendet."
-
-
-def _finished_game_response(game) -> Response | None:
-    """409 once a game is `beendet`, ``None`` while it is still open.
-
-    A finished game is the final word: the old app navigates away from the
-    scorecard after the result, and v2 must not append to (or undo) a log the
-    result already covers. Clients replay their queue, so this is the guard
-    that a stale tab or a late flush runs into — not a silent extra row.
-    """
-    if str(getattr(game, "status", "") or "").strip().lower() == "beendet":
-        return Response(
-            {"detail": GAME_FINISHED_DETAIL},
-            status=HTTPStatus.CONFLICT,
-        )
-    return None
-
-
-def _device_conflict(stored: str, incoming: str):
-    """409 when ``incoming`` may not write, ``None`` when it may.
-
-    An empty ``incoming`` is the old app (it sends no device at all) and is
-    always allowed; the first non-empty id wins and only staff can release it.
-    """
-    if incoming and stored and incoming != stored:
-        return Response(
-            {"detail": DEVICE_LOCK_DETAIL, "device_id": stored},
-            status=HTTPStatus.CONFLICT,
-        )
-    return None
-
-
-def _requested_device(request: Request, data) -> str:
-    """The device a write claims: the header first, then the body.
-
-    The v2 client sends both (`X-Scorecard-Device` on every request and
-    ``device_id`` in the setup payload); the old app sends neither.
-    """
-    device = request.headers.get("X-Scorecard-Device") or data.get("device_id")
-    return str(device).strip() if device else ""
-
-
-def _device_lock_response(request: Request, game_id, data=None):
-    """409 when the calling device may not write this game, else ``None``.
-
-    Every write to a game goes through this: a stale second tab must not be
-    able to undo, start the second half, set possession or finalize a game
-    that another device holds. A missing device id is still allowed (old app).
-    """
-    return _device_conflict(
-        stored_device(game_id),
-        _requested_device(request, request.data if data is None else data),
-    )
-
-
-def _client_id(raw):
-    """``None`` when no id was sent (old app), a UUID, or a 400."""
-    if raw in (None, ""):
-        return None
-    try:
-        # A padded id (copy/paste, sloppy serializer) is still that id.
-        return uuid.UUID(str(raw).strip())
-    except (AttributeError, TypeError, ValueError):
-        raise ValidationError({"client_id": "must be a UUID"})
-
-
-def _submission_already_applied(game, client_id) -> bool:
-    """Whether this submission has already written its rows.
-
-    Both write endpoints accept the same outbox, and a retried op can land on
-    the other one (the app moves from ``/api/gamelog/`` to
-    ``/api/game/<id>/events`` between releases). The claim therefore has two
-    homes: ``GameLogSubmission`` for the writes this endpoint took, and the
-    event store's unique ``(game, client_id)`` for the ones the canonical
-    endpoint took (which the shadow also records here). Checking only the
-    former would write a canonical submission's ``TeamLog`` rows a second time
-    on a replay; checking only the latter would do the same for a legacy one.
-    """
-    if client_id is None:
-        return False
-    if GameLogSubmission.objects.filter(gameinfo=game, client_id=client_id).exists():
-        return True
-    return GameEvent.objects.filter(game=game, client_id=str(client_id)).exists()
-
-
-def _validate_gamelog_payload(data):
-    """Reject malformed gamelog write payloads with a 400 instead of a 500.
-
-    The scorecard posts ``event`` as a list of ``{name, player?, input?}``
-    objects and ``half`` as ``1``/``2``. Anything else (e.g. a bare-string
-    event that ``GameLogCreator`` would iterate char-by-char, or a half that
-    cannot be stored) is client error, not server failure (#1980 F1).
-    """
-    event = data.get("event")
-    half = data.get("half")
-    if not isinstance(event, list) or not event:
-        raise ValidationError({"event": "must be a non-empty list of event objects"})
-    for entry in event:
-        if not isinstance(entry, dict):
-            raise ValidationError({"event": "each entry must be an object"})
-        name = entry.get("name")
-        if not isinstance(name, str) or not name:
-            raise ValidationError({"event": "each entry must have a non-empty 'name'"})
-    if half not in (1, 2):
-        raise ValidationError({"half": "must be 1 or 2"})
+# Phase 3 Layer 4: device-lock/finalize/config orchestration lives in its own
+# module; re-exported so ``api/urls.py`` and internal callers stay unchanged.
+from .game_device_views import (  # noqa: F401
+    _client_id,
+    _submission_already_applied,
+    GameHalftimeAPIView,
+    GameFinalizeUpdateView,
+    GameDeviceLockAPIView,
+    ConfigPenalties,
+    ConfigRules,
+)
 
 
 class GameLogAPIView(APIView):
@@ -252,7 +161,7 @@ class GameLogAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
             data = request.data
-            _validate_gamelog_payload(data)
+            validate_gamelog_payload(data)
             client_id = _client_id(data.get("client_id"))
             with transaction.atomic():
                 # Rows and events are one unit. Locking the game row before the
@@ -276,22 +185,36 @@ class GameLogAPIView(APIView):
                         ),
                         status=HTTPStatus.OK,
                     )
-                finished = _finished_game_response(game)
+                # Without the shadow, a v2-owned game's GameState would not
+                # see a v1 play. Refuse it instead of silently diverging;
+                # replays were answered above, so this only affects new writes.
+                if GameEvent.objects.filter(
+                    game=game, source=GameEvent.Source.V2
+                ).exists():
+                    return Response(
+                        {
+                            "detail": "this game is event-sourced; use "
+                            "/api/game/<id>/events"
+                        },
+                        status=HTTPStatus.CONFLICT,
+                    )
+                finished = finished_game_response(game)
                 if finished is not None:
                     return finished
-                conflict = _device_lock_response(request, game.pk, data)
+                conflict = device_lock_response(request, game.pk, data)
                 if conflict is not None:
                     return conflict
-                # The rows this request writes are the ones above this
-                # watermark: the game row is locked for the whole request, so
-                # no other writer can insert in between. They are handed to the
-                # shadow so each event can name the row it produced.
-                watermark = (
-                    TeamLog.objects.filter(gameinfo=game).aggregate(Max("pk"))[
-                        "pk__max"
-                    ]
-                    or 0
+                # The v1 name table is still a client contract: an unknown
+                # name used to fail in the shadow's translation (400, no
+                # rows). Reuse that table instead of copying it here so the
+                # projector and this endpoint cannot drift apart.
+                from_legacy_entries(
+                    data.get("event", []),
+                    side="home",
+                    half=data.get("half") or 1,
                 )
+                # A repeated submission (same client id) writes nothing; the
+                # legacy writer remains the only writer of TeamLog rows.
                 gamelog, applied = game_service.create_gamelog_once(
                     data.get("team"),
                     data.get("event"),
@@ -299,33 +222,9 @@ class GameLogAPIView(APIView):
                     data.get("half"),
                     client_id=client_id,
                 )
-                written = list(
-                    TeamLog.objects.filter(gameinfo=game, pk__gt=watermark).order_by(
-                        "pk"
-                    )
-                )
-                # The legacy writer already inserted the TeamLog rows, so the
-                # shadow records the events only (write_rows=False) and moves
-                # GameState to their projection.
-                shadow_append(
-                    game,
-                    # The legacy body may carry a pk, a name or the description
-                    # (v1 posts names); resolve it exactly like the writer did
-                    # so the shadow records the same side.
-                    team=GameService._resolve_team(data.get("team")),
-                    entries=data.get("event"),
-                    half=data.get("half"),
-                    # _client_id normalises to a UUID; the event store stores
-                    # it as text (and the outbox ids are UUID strings).
-                    client_id=str(client_id) if client_id is not None else None,
-                    author=request.user,
-                    rows=written,
-                )
-            # Serialize *after* the shadow append: ``GameLog`` builds its
-            # ``events`` list lazily, and the rows just written only carry
-            # their event ``seq`` once ``append_legacy`` has linked them. The
-            # answer a client gets for its own write is therefore complete --
-            # do not move this call inside the block above.
+            # Serialize the log after the write: ``GameLog`` builds its
+            # ``events`` list lazily, so the answer a client gets for its own
+            # write is complete. Do not move this call inside the block above.
             return Response(
                 json.loads(gamelog.as_json(), object_pairs_hook=OrderedDict),
                 # A repeated submission wrote nothing, so it is a 200.
@@ -368,12 +267,12 @@ class GameLogAPIView(APIView):
                     detail=f"Could not delete team logs ... gameId {game_id} not found"
                 )
             # A finished game cannot be undone: the result already covers the log.
-            finished = _finished_game_response(game)
+            finished = finished_game_response(game)
             if finished is not None:
                 return finished
             # Undo is a write like any other: a stale second tab must not delete
             # entries of a game another device holds.
-            conflict = _device_lock_response(request, game.pk)
+            conflict = device_lock_response(request, game.pk)
             if conflict is not None:
                 return conflict
             game_service = GameService(game_id)
@@ -440,62 +339,6 @@ class GameLogAPIView(APIView):
         return not row.isDeleted and row.author_id == user.pk
 
 
-class GameHalftimeAPIView(APIView):
-    def put(self, request, *args, **kwargs):
-        pk = kwargs.get("pk")
-        try:
-            game_service = GameService(pk)
-        except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
-        conflict = _device_lock_response(request, pk)
-        if conflict is not None:
-            return conflict
-        try:
-            game_service.update_halftime(request.user)
-        except IllegalGameTransition as e:
-            logger.warning(
-                "Rejected halftime transition for game %s: %s", kwargs.get("pk"), e
-            )
-            return Response(
-                {"detail": "Dieser Spielstatus erlaubt keine Halbzeit."},
-                status=HTTPStatus.CONFLICT,
-            )
-        return Response()
-
-
-class GameFinalizeUpdateView(UpdateAPIView):
-    serializer_class = GameFinalizer
-    queryset = GameSetup.objects.all()
-
-    def update(self, request, *args, **kwargs):
-        pk = kwargs.get("pk")
-        try:
-            game_service = GameService(pk)
-        except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
-        conflict = _device_lock_response(request, pk)
-        if conflict is not None:
-            return conflict
-        try:
-            game_service.update_game_finished(request.user)
-        except IllegalGameTransition as e:
-            logger.warning("Rejected finalize for game %s: %s", pk, e)
-            return Response(
-                {"detail": "Dieser Spielstatus erlaubt kein Spielende."},
-                status=HTTPStatus.CONFLICT,
-            )
-        # Historic duplicate setup rows must not raise MultipleObjectsReturned.
-        game_setup = GameSetup.objects.filter(gameinfo_id=pk).order_by("pk").first()
-        if game_setup is None:
-            game_setup = GameSetup.objects.create(gameinfo_id=pk)
-        serializer = GameFinalizer(instance=game_setup, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=HTTPStatus.OK)
-        else:
-            return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
-
-
 class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
     serializer_class = GameSetupSerializer
     queryset = GameSetup.objects.all()
@@ -511,13 +354,13 @@ class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
             return Response(data={}, status=HTTPStatus.OK)
         serializer = GameSetupSerializer(game_setup)
         data = dict(serializer.data)
-        device = _requested_device(request, {})
+        device = requested_device(request, {})
         if device:
             # A v2 device learns on open that another device holds the game,
             # not on its first write. The stored id stays write-only, and the
             # v1 client (no device header) keeps its body unchanged.
             data["locked_elsewhere"] = (
-                _device_conflict(game_setup.device_id, device) is not None
+                device_conflict(game_setup.device_id, device) is not None
             )
             # Whether this user may lift the lock (``DELETE .../device``):
             # the screen only offers "Spiel übernehmen" then; the endpoint
@@ -547,8 +390,8 @@ class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
                 if not serializer.is_valid():
                     return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
 
-                incoming_device = _requested_device(request, serializer.validated_data)
-                conflict = _device_conflict(
+                incoming_device = requested_device(request, serializer.validated_data)
+                conflict = device_conflict(
                     game_setup.device_id if game_setup is not None else "",
                     incoming_device,
                 )
@@ -586,31 +429,6 @@ class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
                 status=HTTPStatus.CONFLICT,
             )
         return Response(serializer.data, status=HTTPStatus.OK)
-
-
-class GameDeviceLockAPIView(APIView):
-    """Release the device lock of a game (staff only).
-
-    Without this a lost or replaced phone would lock the game for good.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    def delete(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            raise PermissionDenied(
-                detail="Nur die Turnierleitung kann die Gerätesperre aufheben."
-            )
-        pk = kwargs.get("pk")
-        try:
-            game = Gameinfo.objects.get(pk=pk)
-        except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
-        game_setup = GameSetup.objects.filter(gameinfo=game).order_by("pk").first()
-        if game_setup is None:
-            raise NotFound(detail=f"No game setup found for gameId {pk}")
-        release_device_lock(pk)
-        return Response(status=HTTPStatus.NO_CONTENT)
 
 
 class GamesToWhistleAPIView(APIView):
@@ -769,6 +587,57 @@ class GameRosterAPIView(APIView):
         return person.last_name or person.first_name or None
 
 
+class GameScoreAPIView(APIView):
+    """Set the exact cumulative score of the half the official is in.
+
+    ``PUT /api/game/<id>/score`` with ``{"half": 1|2, "home": n, "away": n}``.
+    Half 1 writes ``fh`` and keeps ``sh``; half 2 keeps ``fh`` and derives
+    ``sh``. The game status is not changed -- finishing stays ``/finalize``.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def put(self, request, pk):
+        game = get_object_or_404(Gameinfo, pk=pk)
+        finished = finished_game_response(game)
+        if finished is not None:
+            return finished
+        conflict = device_lock_response(request, pk)
+        if conflict is not None:
+            return conflict
+        try:
+            answer = set_cumulative_score(
+                game,
+                half=request.data.get("half"),
+                home=request.data.get("home"),
+                away=request.data.get("away"),
+                author=request.user,
+            )
+        except ScoreInputError as error:
+            return Response({"detail": str(error)}, status=400)
+        except NegativeResult:
+            return Response(
+                {
+                    "detail": "The result cannot be recorded: each team's "
+                    "score must be a non-negative number."
+                },
+                status=400,
+            )
+        except InvalidEnvelope:
+            logger.exception(
+                "Score edit of game %s could not be recorded in its event log",
+                game.pk,
+            )
+            return Response(
+                {
+                    "detail": "The result cannot be recorded in this game's "
+                    "event log. Please contact an administrator."
+                },
+                status=400,
+            )
+        return Response(answer)
+
+
 class GamePossessionAPIView(APIView):
     def put(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
@@ -776,7 +645,7 @@ class GamePossessionAPIView(APIView):
             game_service = GameService(pk)
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")
-        conflict = _device_lock_response(request, pk)
+        conflict = device_lock_response(request, pk)
         if conflict is not None:
             return conflict
         team = request.data.get("team")
@@ -793,22 +662,3 @@ class GamePossessionAPIView(APIView):
             )
         game_service.update_team_in_possesion(team)
         return Response()
-
-
-class ConfigPenalties(APIView):
-    """The penalty catalogue, projected from the rule definition.
-
-    The response shape is the one the shipped scorecard reads (``name``,
-    ``subtext``, ``isPenaltyAgainstOpponent``); only the definition may add
-    rows. See :mod:`gameevents.service.rules`.
-    """
-
-    def get(self, request, *args, **kwargs):
-        return Response(penalty_catalogue())
-
-
-class ConfigRules(APIView):
-    """The whole sport definition: the values the field app calculates with."""
-
-    def get(self, request, *args, **kwargs):
-        return Response(load_rules())

@@ -1,5 +1,361 @@
 # Changelog
 
+## [6.6.1](https://github.com/dachrisch/leaguesphere/compare/v6.6.0...v6.6.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency django to v6.1.4 ([#2717](https://github.com/dachrisch/leaguesphere/issues/2717)) ([aa01dba](https://github.com/dachrisch/leaguesphere/commit/aa01dbad53b9c396251bc896ef617740cc2808fe))
+
+## [6.6.0](https://github.com/dachrisch/leaguesphere/compare/v6.5.2...v6.6.0) (2026-12-02)
+
+
+### Features
+
+* **scorecard:** penalty search understands IKD / il kon de ([#2699](https://github.com/dachrisch/leaguesphere/issues/2699)) ([3f86355](https://github.com/dachrisch/leaguesphere/commit/3f863556a11d5ae36b1fd3020a96521f8557ab58))
+
+
+### Bug Fixes
+
+* **deps:** update dependency @vitejs/plugin-react to v6.3.1 ([#2715](https://github.com/dachrisch/leaguesphere/issues/2715)) ([2c4a83f](https://github.com/dachrisch/leaguesphere/commit/2c4a83ff837480dac4d9da194595ff5aff6db4f7))
+* **deps:** update dependency cryptography to v51 ([#2712](https://github.com/dachrisch/leaguesphere/issues/2712)) ([8c41e21](https://github.com/dachrisch/leaguesphere/commit/8c41e218ba16750525935f1526260fb383c0b2d7))
+* **deps:** update js dev deps ([#2713](https://github.com/dachrisch/leaguesphere/issues/2713)) ([8880489](https://github.com/dachrisch/leaguesphere/commit/88804896571d6b5d9e6ffc940ec83b2f1bf61d8e))
+* **officials:** include season-boundary gamedays in add assignment ([#2716](https://github.com/dachrisch/leaguesphere/issues/2716)) ([eee92fa](https://github.com/dachrisch/leaguesphere/commit/eee92fab2c2224fa02d162f5f8d48b62a603f3c0))
+* **scorecard:** 250-character challenge texts, end to end ([#2700](https://github.com/dachrisch/leaguesphere/issues/2700)) ([a301acf](https://github.com/dachrisch/leaguesphere/commit/a301acf6c639e5047b979e810766dbeeee266ea1))
+* **scorecard:** defense an/abwählen when editing a pass ([#2698](https://github.com/dachrisch/leaguesphere/issues/2698)) ([33c3581](https://github.com/dachrisch/leaguesphere/commit/33c3581566f746ab2632f2bd019906674225665f))
+* **scorecard:** interception orientation and Touchdown label ([#2693](https://github.com/dachrisch/leaguesphere/issues/2693)) ([3ac54f5](https://github.com/dachrisch/leaguesphere/commit/3ac54f5d356dad465b41d69b4f9a3386cf953652))
+
+## [6.5.2](https://github.com/dachrisch/leaguesphere/compare/v6.5.1...v6.5.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** update dependency playwright-core to v1.65.2 ([#2696](https://github.com/dachrisch/leaguesphere/issues/2696)) ([3909a41](https://github.com/dachrisch/leaguesphere/commit/3909a41dc93c8d3eae438a464dea877dd8301e42))
+
+## [6.5.1](https://github.com/dachrisch/leaguesphere/compare/v6.5.0...v6.5.1) (2026-12-01)
+
+
+### Documentation
+
+* defer the global query gate and close Phase 5 ([31b5004](https://github.com/dachrisch/leaguesphere/commit/31b5004d9bad0f3761addbc053385308f7f815d2))
+
+## [6.5.0](https://github.com/dachrisch/leaguesphere/compare/v6.4.2...v6.5.0) (2026-12-01)
+
+
+### Features
+
+* **ci:** add a changed-file source size budget ([0d89597](https://github.com/dachrisch/leaguesphere/commit/0d89597c3bbc3a7ec5a96e97d4471f2f734fe729))
+* **ci:** gate changed DB-touching tests on query assertions ([65052b8](https://github.com/dachrisch/leaguesphere/commit/65052b8280d3b129328980f28a9ae5bdf02a01b6))
+* **eslint:** enforce frontend import boundaries ([420e3e1](https://github.com/dachrisch/leaguesphere/commit/420e3e1be1a5ea876a523e46f8d9be4912b2bb38))
+* **verify:** add one-command per-app verification ([b423a8b](https://github.com/dachrisch/leaguesphere/commit/b423a8ba52698094af19f3fb48848d49a082b843))
+
+
+### Bug Fixes
+
+* **ci:** give equivalence test modules unique package names ([4e52f07](https://github.com/dachrisch/leaguesphere/commit/4e52f0708e8dafabaa8c14a16a15643220ca0e63))
+* **deps:** update dependency globals to v17.15.0 ([#2687](https://github.com/dachrisch/leaguesphere/issues/2687)) ([400cffd](https://github.com/dachrisch/leaguesphere/commit/400cffd892f78bea40c50180f52ec87e47677bce))
+
+
+### Documentation
+
+* **adr:** number, index and status-normalise the ADR set ([9403df7](https://github.com/dachrisch/leaguesphere/commit/9403df7f05aa808ed2e7001e7b082ce29b24c1dd))
+* match Phase 5 code, gates and event store ([1be4217](https://github.com/dachrisch/leaguesphere/commit/1be42176ee8fc770923dc6f8b076f8b7aabf9c9b))
+
+## [6.4.2](https://github.com/dachrisch/leaguesphere/compare/v6.4.1...v6.4.2) (2026-12-01)
+
+
+### Documentation
+
+* **planning:** correct the master CI red-baseline evidence ([1e995b4](https://github.com/dachrisch/leaguesphere/commit/1e995b42db9c7d49abd9bf839b75bcc874b1ab2c))
+* **planning:** rebase Phase 5 plan on current master ([6f9c267](https://github.com/dachrisch/leaguesphere/commit/6f9c267875f86a72a8d0657b6c085b1ac1efdb2a))
+
+## [6.4.1](https://github.com/dachrisch/leaguesphere/compare/v6.4.0...v6.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **ci:** run the equivalence harness in its own pytest session ([b34a325](https://github.com/dachrisch/leaguesphere/commit/b34a325012ea6cd45d2b19b3c315c015184e104e))
+* **ci:** unbreak master — run the equivalence harness in its own pytest session ([e1cbe32](https://github.com/dachrisch/leaguesphere/commit/e1cbe32a9b4813adb33d562c156b15fb58ee88dd))
+
+## [6.4.0](https://github.com/dachrisch/leaguesphere/compare/v6.3.7...v6.4.0) (2026-11-30)
+
+
+### Features
+
+* **legacy-removal:** delete old clients and dual-read ([#2540](https://github.com/dachrisch/leaguesphere/issues/2540) L10, MERGE ONLY AFTER PROD SOAK) ([8a18145](https://github.com/dachrisch/leaguesphere/commit/8a18145e47bc0790d05871299814403eec332923))
+* **legacy-removal:** delete retained clients and switches, drop dual-read ([5f3e093](https://github.com/dachrisch/leaguesphere/commit/5f3e093fccf732d822dff1d627628a06945c8e30))
+
+
+### Bug Fixes
+
+* **legacy-removal:** pin token-only clear and clean stale rollback tests ([b552912](https://github.com/dachrisch/leaguesphere/commit/b552912699449402005022b4f4b5db3b3693166d))
+* **passcheck:** treat blank eligibility limits as no limit ([e2e36c9](https://github.com/dachrisch/leaguesphere/commit/e2e36c931c0c0b66334adef8535be2aa84602ccc))
+* **phase4:** finish the L10 cleanup and harden passcheck limits ([c1662cf](https://github.com/dachrisch/leaguesphere/commit/c1662cf1885033478dbbbb170bb0ca169c58a73a))
+* **seed:** create the demo passcheck eligibility rule ([55b494e](https://github.com/dachrisch/leaguesphere/commit/55b494ebff633c37c8bb2b3bb66c35ccc02e146c))
+* **top:** retain shim coverage after legacy test deletion ([e3a0546](https://github.com/dachrisch/leaguesphere/commit/e3a054642fbe839c56e2a4bf7149308b2717a00a))
+
+
+### Documentation
+
+* **clients:** drop stale dual-read and legacy-client comments ([d83e4cd](https://github.com/dachrisch/leaguesphere/commit/d83e4cd0f0e5d4d18571f20af9a6260288c5d96f))
+* **planning:** archive the completed Phase 0–4 plans ([a213b35](https://github.com/dachrisch/leaguesphere/commit/a213b351e2b7bb4bf24ccd9d1ac42bd977ad2ecb))
+* **planning:** archive the completed Phase 0–4 plans ([1a48215](https://github.com/dachrisch/leaguesphere/commit/1a48215e530572220fdc4ef4a7a7599fe919e00d))
+* **planning:** rebase Phase 4 plan on master and reconcile SOLID scan ([2d2ae68](https://github.com/dachrisch/leaguesphere/commit/2d2ae68663196caacf700535456aae91d1aa63ce))
+
+## [6.3.7](https://github.com/dachrisch/leaguesphere/compare/v6.3.6...v6.3.7) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** update dependency pandas to v3.1.2 ([#2668](https://github.com/dachrisch/leaguesphere/issues/2668)) ([3017102](https://github.com/dachrisch/leaguesphere/commit/30171026947e0cf319ed056f4b7c79a4308c0442))
+
+## [6.3.6](https://github.com/dachrisch/leaguesphere/compare/v6.3.5...v6.3.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci:** create bump PR instead of pushing to master ([7082c59](https://github.com/dachrisch/leaguesphere/commit/7082c59f0b0ca75a62b5a35060d1bc6b064f0b78))
+* **ci:** create bump PR instead of pushing to master ([697d0de](https://github.com/dachrisch/leaguesphere/commit/697d0dee373fdbe1a093bc1e04d5aa83c7279b2a))
+
+## [6.3.5](https://github.com/dachrisch/leaguesphere/compare/v6.3.4...v6.3.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#2663](https://github.com/dachrisch/leaguesphere/issues/2663)) ([b39ee17](https://github.com/dachrisch/leaguesphere/commit/b39ee17f5b209900d4142f9d68a6eeb0a993354b))
+
+## [6.3.4](https://github.com/dachrisch/leaguesphere/compare/v6.3.3...v6.3.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#2661](https://github.com/dachrisch/leaguesphere/issues/2661)) ([f5c968a](https://github.com/dachrisch/leaguesphere/commit/f5c968ac4f97e2940c8d054714d0283d4ebcf3c8))
+
+## [6.3.3](https://github.com/dachrisch/leaguesphere/compare/v6.3.2...v6.3.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#2659](https://github.com/dachrisch/leaguesphere/issues/2659)) ([881d249](https://github.com/dachrisch/leaguesphere/commit/881d249594bc2987c8460d1c8cef9ef44b28f1bc))
+
+## [6.3.2](https://github.com/dachrisch/leaguesphere/compare/v6.3.1...v6.3.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#2657](https://github.com/dachrisch/leaguesphere/issues/2657)) ([9409d12](https://github.com/dachrisch/leaguesphere/commit/9409d12c450d6e008ac1fe092362b72213c7e793))
+
+## [6.3.1](https://github.com/dachrisch/leaguesphere/compare/v6.3.0...v6.3.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#2655](https://github.com/dachrisch/leaguesphere/issues/2655)) ([84c27ff](https://github.com/dachrisch/leaguesphere/commit/84c27ffbd5e6e51d806fa2fb715a8c4479049b0d))
+
+## [6.3.0](https://github.com/dachrisch/leaguesphere/compare/v6.2.2...v6.3.0) (2026-11-29)
+
+
+### Features
+
+* add packages/ls-client and wire the file: dependency (green) ([27142c1](https://github.com/dachrisch/leaguesphere/commit/27142c1eb435b0fb471c783a52d873f458244a0f))
+* **client:** add typed fetch core, error and token contract (green) ([a7a9f1d](https://github.com/dachrisch/leaguesphere/commit/a7a9f1d6ed9bf633298db458041d5266b886b807))
+* **designer:** migrate axios clients to ls-client with one-line switch ([#2540](https://github.com/dachrisch/leaguesphere/issues/2540) L6) ([1fb54d5](https://github.com/dachrisch/leaguesphere/commit/1fb54d553ccef7b6ff3e787dfc0a1d377291c398))
+* **designer:** wire ls-client file: dependency ([#2540](https://github.com/dachrisch/leaguesphere/issues/2540) L6) ([f3f0844](https://github.com/dachrisch/leaguesphere/commit/f3f08441b817c7da2469c63deea4d35c307d2b79))
+* **journey:** migrate dashboard client to ls-client with canonical token reads ([c72797e](https://github.com/dachrisch/leaguesphere/commit/c72797e7515e1358edc28589d1024dce47105bfb))
+* **liveticker:** migrate anonymous polling client to ls-client ([bd9bc9c](https://github.com/dachrisch/leaguesphere/commit/bd9bc9cf5937277e722facfcb1f8c275a863f96a))
+* **passcheck:** migrate permissioned client to ls-client with one-line switch ([11161c2](https://github.com/dachrisch/leaguesphere/commit/11161c253c9ffd0b560f72b1658621c0b06e28d6))
+* **scorecard-v1:** migrate Redux write client to ls-client with token lifecycle ([ded8dd6](https://github.com/dachrisch/leaguesphere/commit/ded8dd60a6f7fdbda9736f24bd9dbcf9cf169d88))
+* **scorecard-v2:** migrate PWA client to ls-client with one-line switch ([15efafe](https://github.com/dachrisch/leaguesphere/commit/15efafe6909de924a93f000780b982d02172d9a7))
+* **share:** migrate public widget client onto ls-client (one-line switch) ([8dba040](https://github.com/dachrisch/leaguesphere/commit/8dba04087dd641fa76b3c24b9566e7bc86f682f8))
+
+
+### Bug Fixes
+
+* **ci:** attribute gate branches to whole function bodies ([03f09bd](https://github.com/dachrisch/leaguesphere/commit/03f09bd5dad07334244e85d3dbfb602eff2525ce))
+* **ci:** cover every gate branch and format Python with black ([f7109d3](https://github.com/dachrisch/leaguesphere/commit/f7109d3a1cba086e2d8dc6e916f5f9a90ba3448c))
+* **ci:** exclude frozen legacy backs from the frontend gate ([b76dec3](https://github.com/dachrisch/leaguesphere/commit/b76dec3d483ebdf0c8eb3a65a76e075132fb62f3))
+* **client:** add strictJson so legacy json() rejection is preserved ([0a4724d](https://github.com/dachrisch/leaguesphere/commit/0a4724dec275e7947171fbafa36f81b37c61eb4f))
+* **client:** fall back to text-phase parsing and swallow unreadable error bodies ([d442cec](https://github.com/dachrisch/leaguesphere/commit/d442cecb2aa730a099ca94ab086ae9f64052f133))
+* **client:** json-first body reading for minimal fetch stubs ([58f4aad](https://github.com/dachrisch/leaguesphere/commit/58f4aad7269332785cb313cf88eab19dff2d076e))
+* **client:** omit implicit GET method to preserve fetch wire signatures ([dbc72d2](https://github.com/dachrisch/leaguesphere/commit/dbc72d294b32a4a27771bb358f73fd9ad3857a07))
+* **client:** resolve token storage lazily so stubbed localStorage is seen ([d50536a](https://github.com/dachrisch/leaguesphere/commit/d50536a0f196430ef3f3eccfb00608fff4c55f3e))
+* **client:** run 401 policy before parsing strict error bodies ([3716e6d](https://github.com/dachrisch/leaguesphere/commit/3716e6db430d681efde113c6dba16b1660d12357))
+* **client:** tolerate error-only fetch stubs without body/headers ([cc537d5](https://github.com/dachrisch/leaguesphere/commit/cc537d589f60cd5c97d4f6f47cfe500c400cd05c))
+* **deps:** update dependency @reduxjs/toolkit to v2.16.0 ([#2652](https://github.com/dachrisch/leaguesphere/issues/2652)) ([b832790](https://github.com/dachrisch/leaguesphere/commit/b832790e2dcf1042eb059a745f862809d492deea))
+* **journey:** keep legacy plain-Error shape on non-OK responses ([08c7b30](https://github.com/dachrisch/leaguesphere/commit/08c7b302c82fcf632ceaa252e2d49c05461b3b5d))
+* **liveticker:** pin Accept header and add dual-back characterization ([e6305e8](https://github.com/dachrisch/leaguesphere/commit/e6305e8dfd130746ffc0ea1dba93c7dbae1f0f9f))
+* **packaging:** address Layer 1 review findings ([94cc3ed](https://github.com/dachrisch/leaguesphere/commit/94cc3ed105a74b6511530e55ad6e052f8cbd16a2))
+* **passcheck:** restore CSRF, error message and production 401 parity ([4d6cea4](https://github.com/dachrisch/leaguesphere/commit/4d6cea4e1fec7554f2d4ec2608b5331b40a59494))
+* **scorecard-v1:** restore CSRF and cover all changed branches ([df7a7e0](https://github.com/dachrisch/leaguesphere/commit/df7a7e0c64649e3cb4749bb904723ec361db5fff))
+* **scorecard-v2:** omit empty CSRF cookie and pin the contract ([a2cd1c3](https://github.com/dachrisch/leaguesphere/commit/a2cd1c3ca2e842a51a2b9260d9d566562ec5c365))
+* **scorecard-v2:** put branch pragma on the branch line ([a6f5383](https://github.com/dachrisch/leaguesphere/commit/a6f5383127c66b100858fc3964c98163cdf819e6))
+* **share:** convert wrapped fetch rejection to a plain Error ([ef1bf38](https://github.com/dachrisch/leaguesphere/commit/ef1bf38b4f5503ebd34f6b460ee1185ee1db64b5))
+* **share:** preserve legacy error contract through the shared client ([05f7ce8](https://github.com/dachrisch/leaguesphere/commit/05f7ce8f8fc9781183b8b28c97da18e5b9152be4))
+* **share:** rethrow non-HTTP errors unchanged (TS2554 fix) ([2615221](https://github.com/dachrisch/leaguesphere/commit/26152210b0ce8c1f69e920071c6208725116eeb1))
+
+
+### Documentation
+
+* **packaging:** correct Layer 1 rollback wording (no runtime switch) ([2da3eeb](https://github.com/dachrisch/leaguesphere/commit/2da3eeb5c2bc254a7a31b9bcc72e8ee7d0f2cb4f))
+
+## [6.2.2](https://github.com/dachrisch/leaguesphere/compare/v6.2.1...v6.2.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **equivalence:** ignore frontend harness order and toast noise ([f5ba232](https://github.com/dachrisch/leaguesphere/commit/f5ba232e797f01fddda91f8c5b0d7a87c5d94e61))
+* **stage:** trust agent-stage tunnel origins for CSRF ([c11503f](https://github.com/dachrisch/leaguesphere/commit/c11503f4da6c574d0af764a96c1c1754d2d57912))
+* **stage:** trust agent-stage tunnels and silence frontend equivalence noise ([5302d8c](https://github.com/dachrisch/leaguesphere/commit/5302d8c506f495a8f041e5b27ed7e8140378046b))
+
+## [6.2.1](https://github.com/dachrisch/leaguesphere/compare/v6.2.0...v6.2.1) (2026-11-29)
+
+
+### Documentation
+
+* add agent-stage skill for cross-host stage operations ([#2640](https://github.com/dachrisch/leaguesphere/issues/2640)) ([eb84e9e](https://github.com/dachrisch/leaguesphere/commit/eb84e9e1fd2372db529d7ac5e0b6dbab8046ca70))
+
+## [6.2.0](https://github.com/dachrisch/leaguesphere/compare/v6.1.1...v6.2.0) (2026-11-29)
+
+
+### Features
+
+* **gamedays:** check hook implementations against their call contract (N2) ([4afc81e](https://github.com/dachrisch/leaguesphere/commit/4afc81e90ca0673466e9a709da11813855bc2c27))
+
+
+### Bug Fixes
+
+* **accounts:** make registration staff-only and test the auth API (N1) ([24f4930](https://github.com/dachrisch/leaguesphere/commit/24f49309cbc16606ea6158cb7a48dd731cccaa0c))
+* **designer:** refresh moved-module references and publish test ([25d08e5](https://github.com/dachrisch/leaguesphere/commit/25d08e5080e1c46cd62fc3f5048bc8db18a04cba))
+* **gamedays:** close two gaps in the hook contract check (review) ([bdc91f3](https://github.com/dachrisch/leaguesphere/commit/bdc91f3f8920b64a6a6bb23c99e94f96ef807f1b))
+* honour the base contracts of eligibility rules and form saves (N1) ([0c4dac7](https://github.com/dachrisch/leaguesphere/commit/0c4dac7291b89a12623db74aa30a3650338cc6e3))
+* **officials:** reject a second different provider ([1d8e71f](https://github.com/dachrisch/leaguesphere/commit/1d8e71fecd208476296b34cd678f37114c16c17d))
+* **scorecard:** stop shipping test fixtures in production code (N1) ([f449d64](https://github.com/dachrisch/leaguesphere/commit/f449d640cf8f3cd5c076fb9e86e867a96f23dc35))
+
+
+### Documentation
+
+* **ci:** state that the layer contract sees static imports only (review) ([31cbfe9](https://github.com/dachrisch/leaguesphere/commit/31cbfe9e53d5af30bef2d186ebd1c14ed5825b96))
+* **events:** point at the public write-guard API ([4704f6e](https://github.com/dachrisch/leaguesphere/commit/4704f6e003b1d2e73640441b8b1debc297a63622))
+* **planning:** align N1-N3 scope with the shipped stack ([74613e3](https://github.com/dachrisch/leaguesphere/commit/74613e3a8df9b5ddb7bbb1649c5cac631668dfdb))
+* **planning:** correct two pieces of scan evidence (review) ([1fb04a0](https://github.com/dachrisch/leaguesphere/commit/1fb04a0dc69056eab641a759982bbff7813b7f27))
+* **planning:** deduplicate the N3 exit criteria ([5c1f811](https://github.com/dachrisch/leaguesphere/commit/5c1f81169ea05d33ff80e7e424f4fff7b8e83880))
+* **planning:** record the post-Phase-3 SOLID and architecture scan proposal ([eb5c39e](https://github.com/dachrisch/leaguesphere/commit/eb5c39eadba75b2d220200c29a838305458d0faa))
+
+## [6.1.1](https://github.com/dachrisch/leaguesphere/compare/v6.1.0...v6.1.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **deps:** update dependency uvicorn to v0.55.0 ([1588917](https://github.com/dachrisch/leaguesphere/commit/15889175e66d0449a84da61695c20fb6a82d7b82))
+
+## [6.1.0](https://github.com/dachrisch/leaguesphere/compare/v6.0.0...v6.1.0) (2026-11-28)
+
+
+### Features
+
+* add frontend equivalence harness and agent images ([b675bc7](https://github.com/dachrisch/leaguesphere/commit/b675bc724ded2efe639c124c1634d8ef45302b5a))
+
+
+### Bug Fixes
+
+* capture frontend steps after the DOM settles ([85332ed](https://github.com/dachrisch/leaguesphere/commit/85332ede604713aca02599ad3fd8ce5343fed24e))
+* capture frontend steps only after the network is quiet ([8309c10](https://github.com/dachrisch/leaguesphere/commit/8309c101dbe05414cbc1da3e2bff1b22f8bbbf11))
+* **cross:** keep both gate call signatures after stack restack ([18d7888](https://github.com/dachrisch/leaguesphere/commit/18d78886b170293f4d4236b7ef299c15b921b6b1))
+* **cross:** make forced files bypass coverage omissions ([7895f1e](https://github.com/dachrisch/leaguesphere/commit/7895f1eccb32f8155e7ed3c0a6d3b0d92d9efa1b))
+* **deps:** update dependency @babel/plugin-transform-private-property-in-object to v8.1.4 ([#2608](https://github.com/dachrisch/leaguesphere/issues/2608)) ([a4ff29b](https://github.com/dachrisch/leaguesphere/commit/a4ff29b21db1a7b548fa153422a10512a4fc36fb))
+* **deps:** update dependency eslint to v10.16.0 ([#2606](https://github.com/dachrisch/leaguesphere/issues/2606)) ([4770604](https://github.com/dachrisch/leaguesphere/commit/4770604c6dd4f232ee16b190dee763db9c890406))
+* **equivalence:** accept follow_redirects in the capture-many fake session ([b0beb4d](https://github.com/dachrisch/leaguesphere/commit/b0beb4dbf449894eee661e2f135d6fae635df311))
+* **equivalence:** keep both request signatures in scenario test doubles ([b97d5ca](https://github.com/dachrisch/leaguesphere/commit/b97d5cab38fa31d6a70aeae71e45e743f06c0e22))
+* **equivalence:** keep both waits after restack conflict ([7a50869](https://github.com/dachrisch/leaguesphere/commit/7a50869489ee4ffd9910d405cc8c1368486f48f0))
+* **equivalence:** keep every body shape and fail on skipped steps ([c7aab56](https://github.com/dachrisch/leaguesphere/commit/c7aab566d56d06b2a2f7c370e7d6024ef2d38bcd))
+* **equivalence:** keep repeated form fields as lists when stringifying ([7f51236](https://github.com/dachrisch/leaguesphere/commit/7f512364ae60c1af99ab35b87c14d4b57d166c4f))
+* **equivalence:** make journeys write and fail on absent selectors ([2e58706](https://github.com/dachrisch/leaguesphere/commit/2e587065d16aaa7af2359b698367d59a02ea5d23))
+* **equivalence:** make the frontend journeys write or fail ([c409c7a](https://github.com/dachrisch/leaguesphere/commit/c409c7a14629076bc8cb83a115d4d1e52c1e5233))
+* **equivalence:** make the frontend noise floor green ([64126f9](https://github.com/dachrisch/leaguesphere/commit/64126f908ea9689429c4fed90e646f9959921c11))
+* **equivalence:** repair frontend harness noise-floor defects ([d498bc6](https://github.com/dachrisch/leaguesphere/commit/d498bc67f492f462d02bfd9b166dc4684f9fd70b))
+* **equivalence:** require both GameSetup start writes ([8e0da98](https://github.com/dachrisch/leaguesphere/commit/8e0da981b6081cb83f0841c05ccfee660428ea42))
+* **equivalence:** resolve the fixture gameday before publishing ([2f0ef59](https://github.com/dachrisch/leaguesphere/commit/2f0ef590803b15ee0fc1295d966658d58d05f55a))
+* **equivalence:** stabilise journeys and normalise volatile clock tokens ([eff4ddd](https://github.com/dachrisch/leaguesphere/commit/eff4ddd4d1eb1e8d24b061425703d3083e4763c0))
+* **equivalence:** submit wizard form values as strings ([3c37249](https://github.com/dachrisch/leaguesphere/commit/3c37249d0f4bd680e718df9fc60200072c36869e))
+* **equivalence:** wait for designer data before capture ([98f2b6f](https://github.com/dachrisch/leaguesphere/commit/98f2b6fe73b48a9a2d883b7c1a62bb4b1f7b9695))
+* **equivalence:** wait for each debounced official search ([b3b8749](https://github.com/dachrisch/leaguesphere/commit/b3b8749fbf82ab15625f93808ad659c2985e3639))
+* **gamedays:** characterize real device conflicts and probe moved views ([5630ff3](https://github.com/dachrisch/leaguesphere/commit/5630ff3871886348a5582d41a870cc44f4f0b9a2))
+* **gamedays:** trim game_device_views imports and send a real device header ([0d204cc](https://github.com/dachrisch/leaguesphere/commit/0d204cc29e3a8eb5578eb2ba39dc2f49313b773a))
+* give frontend journeys the side URL for API setup ([d80e160](https://github.com/dachrisch/leaguesphere/commit/d80e16053d9bc392e1f65a8f26969500baba0517))
+* handle list-shaped games responses in journey discovery ([d17f222](https://github.com/dachrisch/leaguesphere/commit/d17f22235efc3b6a2ab56a34f90d0ea97a4a8879))
+* keep harness probes inside the anonymous throttle budget ([48cc33d](https://github.com/dachrisch/leaguesphere/commit/48cc33d62fc91553ccc9fca3b788184c636f0779))
+* leave the frontend harness to its own branch gate ([3fcfcf5](https://github.com/dachrisch/leaguesphere/commit/3fcfcf54f16f5c12e16ad4136df17f33a512b9e4))
+* make frontend journeys reach the split scorecard screens ([35c4fee](https://github.com/dachrisch/leaguesphere/commit/35c4feecb25e59a46caa41622c8a98ffa3a07ce9))
+* make frontend journeys trustworthy on the agent stage ([c37790c](https://github.com/dachrisch/leaguesphere/commit/c37790c515e98c98eb5141c2c80a5e4470bcacd0))
+* **nav:** add flat Spieltage link to the gameday list ([67c3844](https://github.com/dachrisch/leaguesphere/commit/67c3844e2e9f94c547bb6a76d0ca428501d00289))
+* **nav:** add flat Spieltage link to the gameday list ([d9b93f5](https://github.com/dachrisch/leaguesphere/commit/d9b93f5b000058d3020036a7354ba71a15a22926))
+* **officials:** probe import POST paths and drop dead imports ([b7c3cd2](https://github.com/dachrisch/leaguesphere/commit/b7c3cd2d179e4836e1041d27eb49b8b7f49401cc))
+* **scorecard-v2:** accumulate the phase3 coverage gate ([109364f](https://github.com/dachrisch/leaguesphere/commit/109364fa0d683ac6a4a31df8a657a7ecd84be295))
+* **scorecard-v2:** pin the forced retry on a read-only screen, restore rationale ([7896dc6](https://github.com/dachrisch/leaguesphere/commit/7896dc640e87d9b9359e51608ec90cc435379f15))
+* **scorecard-v2:** satisfy lint/type gates in start characterization ([c7e4226](https://github.com/dachrisch/leaguesphere/commit/c7e4226ce46df4fc72741ff1d7e1daad7d822e3a))
+
+
+### Documentation
+
+* base the Phase 3 stack on master and re-measure the targets ([80563e5](https://github.com/dachrisch/leaguesphere/commit/80563e53051c03e3e01573b614432aa1bde0a0c1))
+* **plan:** flag stale equivalence facts in section 1.4 ([d990d06](https://github.com/dachrisch/leaguesphere/commit/d990d06a22d46e82c3af55d158c320d2f1c54794))
+* **plan:** record the re-baselined zero-diff reports ([ace9299](https://github.com/dachrisch/leaguesphere/commit/ace92992c51e42019e7d4ef93ef10d5584e4fe00))
+* **plan:** record the unresolved equivalence re-baseline ([892bbbf](https://github.com/dachrisch/leaguesphere/commit/892bbbfcd975b6c912b821551b7bb5546fe985f5))
+* record Phase 3 plan (provisional decisions pending user review) ([73cff82](https://github.com/dachrisch/leaguesphere/commit/73cff82320ca6a32179ee67ab65c8f1cd575bf21))
+* record the journey fixture cleanup as the one stage-delete exception ([35af4c5](https://github.com/dachrisch/leaguesphere/commit/35af4c5e2f5f79b3a3fa90cba1a0ad938d73508d))
+
+## [6.0.0](https://github.com/dachrisch/leaguesphere/compare/v5.30.1...v6.0.0) (2026-11-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* **gameevents:** finish the v2 cutover without stale flag guidance
+* **gameevents:** scorecard_v2 can no longer continue a game that the old scorecard started; that game is finished on the old app.
+* **gameevents:** preserve v1 validation and idempotency after shadow removal
+
+### Features
+
+* add --report to check_game_projection with source-aware legacy acceptance ([82c936a](https://github.com/dachrisch/leaguesphere/commit/82c936a8df17215dc73d5eecc0811ce14beff982))
+* extend equivalence harness with feed, liveticker and cutover scenarios ([c60c3ed](https://github.com/dachrisch/leaguesphere/commit/c60c3edaaed44e1d1100e5d2918f62e815550b32))
+
+
+### Bug Fixes
+
+* **deps:** update dependency i18next to v27.2.10 ([#2603](https://github.com/dachrisch/leaguesphere/issues/2603)) ([710127e](https://github.com/dachrisch/leaguesphere/commit/710127e1f296337d8caece55c83306c8b44037ca))
+* **equivalence:** exercise the reconciliation flag path ([b045f27](https://github.com/dachrisch/leaguesphere/commit/b045f2707c6ae4ba6e68914b7802f4d09aa02f45))
+* **equivalence:** keep ETag revalidation probes and report unrun ones ([5940d9c](https://github.com/dachrisch/leaguesphere/commit/5940d9cc4b82fd60115ef8c0c634a43dabf283a6))
+* **equivalence:** skip unresolved probes and patch the active team lookup ([2f351b6](https://github.com/dachrisch/leaguesphere/commit/2f351b6535f839514eb0a567252f65488fce5851))
+* **gamedays:** answer a rejected result edit with a fixed message ([5597ba9](https://github.com/dachrisch/leaguesphere/commit/5597ba9d009402dc5d889e642218247e58c64fcb))
+* **gameevents:** describe shadow-only games accurately and fix the ADR flag wording ([1b99738](https://github.com/dachrisch/leaguesphere/commit/1b9973897a30ee7185c7d0450d2c00137beeb0f7))
+* **gameevents:** do not count lifecycle markers as old-app plays ([f077c07](https://github.com/dachrisch/leaguesphere/commit/f077c07bc27d61236abd3ed1bccac0d2ca3b749d))
+* **gameevents:** finish the v2 cutover without stale flag guidance ([5abcd75](https://github.com/dachrisch/leaguesphere/commit/5abcd75a851d6472abf2d5e88f5360f4bff3762c))
+* **gameevents:** keep the projection on the result after a manual edit ([6acf125](https://github.com/dachrisch/leaguesphere/commit/6acf125a83a958459047b329bd0902243f2a5a60))
+* **gameevents:** measure the whole accepted legacy set ([ec2a52f](https://github.com/dachrisch/leaguesphere/commit/ec2a52f3d240c46e43e90bf07fb907738f493e24))
+* **gameevents:** preserve v1 validation and idempotency after shadow removal ([12ae316](https://github.com/dachrisch/leaguesphere/commit/12ae316ec7de0d6435d70f107303f034610dcce3))
+* **gameevents:** record a manual result edit on a v2 game as a correction ([a715123](https://github.com/dachrisch/leaguesphere/commit/a71512383fdfe10187105fca4503b863fc3ebd33))
+* **gameevents:** refuse canonical writes to games the old app started ([0c19320](https://github.com/dachrisch/leaguesphere/commit/0c19320038d4143b3e0039b469c07da51407be73))
+* make cutover scenarios pass on the shared stage and normalise wizard ids ([bef8cb1](https://github.com/dachrisch/leaguesphere/commit/bef8cb11623b2a5b124de6c64ee3351bb229dca2))
+* **report:** keep stdout counting games with no events only ([3e4fc45](https://github.com/dachrisch/leaguesphere/commit/3e4fc45565c57fc70df706204e6ddaa7aa15f105))
+* **report:** sort seasons numerically and document game-mode report ([797f89d](https://github.com/dachrisch/leaguesphere/commit/797f89d7b3182e0da6cb8193433cba8b0b8d8dec))
+* **report:** sort the unknown season last instead of failing ([d0f6285](https://github.com/dachrisch/leaguesphere/commit/d0f62856fdbff698b63a533d28e043510d8db5a3))
+
+
+### Documentation
+
+* add ADR-0026 for event store ownership (Phase 2 layer 1) ([f2c4e6c](https://github.com/dachrisch/leaguesphere/commit/f2c4e6c86d5d83d63936a63b49305c3c7fb9b82d))
+* **adr:** accept ADR-0026 and correct cutover gate wording ([2c0282c](https://github.com/dachrisch/leaguesphere/commit/2c0282c2e2e075b04a1d56541fe49f52c7819b6e))
+* **equivalence:** record the L4 flag-on run and soften claims ([fe87e3f](https://github.com/dachrisch/leaguesphere/commit/fe87e3f2262f36a9362570e6cb8af49c092f6dbe))
+* **equivalence:** record the phase 2 flag-on validation run (P2 L4) ([a2fd012](https://github.com/dachrisch/leaguesphere/commit/a2fd012c5b84ae7e2db520b2a0d3f7a844e53b54))
+* **equivalence:** state what the L4 flag-on run did not cover ([def79d0](https://github.com/dachrisch/leaguesphere/commit/def79d072f1da5888c3fd52c38e4c63b8d931121))
+* **gameevents:** retire stale flag-on guidance after cutover ([aec2e6a](https://github.com/dachrisch/leaguesphere/commit/aec2e6ac54e4424571e1f807fde80ded05938e44))
+* **planning:** apply approved phase 2 review decisions ([820109f](https://github.com/dachrisch/leaguesphere/commit/820109f5c9c39b4ef8d5fab08900047f9a5708e0))
+* **planning:** drop provisional wording and align Phase 1 layer count ([d070483](https://github.com/dachrisch/leaguesphere/commit/d070483149576575a5a6d13bb9d7b5527d10d459))
+* **planning:** record joint L5/L6 release and gate details ([c3421b0](https://github.com/dachrisch/leaguesphere/commit/c3421b01c83e9b4db0afefde5ee5f257f844391b))
+* record accepted legacy set from the agent-stage reconciliation report ([d67e4b9](https://github.com/dachrisch/leaguesphere/commit/d67e4b980c3dd1c7bf2f9bb44a70938daa9d53a9))
+* record Phase 2 plan (provisional decisions pending user review) ([9a8f677](https://github.com/dachrisch/leaguesphere/commit/9a8f6774ca35f264ea0611f93dbf14ff0c58e1c1))
+* record the Phase 2 flag-on validation procedure and result ([119f77a](https://github.com/dachrisch/leaguesphere/commit/119f77ad10c41b9a7df36dfa42e268e3faf32050))
+* **report:** pin the accepted set to its snapshot boundary ([da65180](https://github.com/dachrisch/leaguesphere/commit/da65180601f710fe5663fc7ffbaa2ba366349a7b))
+
 ## [5.30.1](https://github.com/dachrisch/leaguesphere/compare/v5.30.0...v5.30.1) (2026-11-27)
 
 

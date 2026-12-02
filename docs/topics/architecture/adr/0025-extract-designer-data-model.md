@@ -1,5 +1,9 @@
 # Extract designer_data from Gameday Model to Dedicated Model
 
+## Status
+
+**Accepted**.
+
 ## Context
 
 The `designer_data` JSONField currently lives directly on the `Gameday` model (added in migration `0025_gameday_designer_data.py`). This field stores draft/visual state for the React gameday designer UI.

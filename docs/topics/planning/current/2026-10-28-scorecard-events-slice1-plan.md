@@ -50,7 +50,7 @@ Envelope: `type` + `code` + `side` + `player` + `period` + `payload`.
 `POST /api/game/<id>/events` — the existing `/api/gamelog/<id>` payload is accepted unchanged and translated to the envelope server-side (`from_legacy_event`), so **no app release** is needed.
 
 - device lock (reuse `GameSetup.device_id` + `X-Scorecard-Device`), auth, CSRF — unchanged;
-- **device lock and finished-game guard: delegated, both now enforced** — the scorecard stack merged, so the endpoint calls `gamedays.api.game_views._device_lock_response` and `_finished_game_response` and reuses their status/message; never add a second lock or a second "beendet" refusal here. Order (same as `POST /api/gamelog/`): replay → finished → lock, so an already-applied submission is never pinned by either guard. A submission the canonical endpoint applied is also a replay for `/api/gamelog/` (the claim is read from `GameLogSubmission` **and** the store), so a retry that lands on the other endpoint writes no second row group;
+- **device lock and finished-game guard: delegated, both now enforced** — the scorecard stack merged, so the endpoint calls the public `gamedays.api.write_guards.device_lock_response` and `finished_game_response` (shared with the canonical `/api/gamelog/` path) and reuses their status/message; never add a second lock or a second "beendet" refusal here. Order (same as `POST /api/gamelog/`): replay → finished → lock, so an already-applied submission is never pinned by either guard. A submission the canonical endpoint applied is also a replay for `/api/gamelog/` (the claim is read from `GameLogSubmission` **and** the store), so a retry that lands on the other endpoint writes no second row group;
 - `client_id` seen → `200 {state, cursor}`, no second apply;
 - `seq` ≠ `max+1` → `409 {expected_next}`; unknown `code` → `400` **before** storing;
 - one transaction: append → project → `TeamLog` rows + `GameState`;
@@ -77,13 +77,13 @@ Implemented decisions (`gameevents/service/feed.py`):
 - the reconciliation flag is checked for event-sourced games only; a legacy
   game's rows are the source of truth, so it is always served from them.
 
-## T5 — the liveticker consumes the feed (behind a flag)
+## T5 — the liveticker consumes the feed (flag removed in Phase 2)
 
 **Files:** `liveticker/service/liveticker_service.py`, `liveticker/api/views.py`, tests, `league_manager/settings/base.py`
 
-`SCORECARD_EVENT_FEED` (default **off**): when on, live games with events take score/period/ticks from `GameState` + feed; everything else keeps today's query. **The widget payload does not change** — the React app is untouched.
+Live games with a `source=v2` event take score/period from `GameState`; ticks remain the projected `TeamLog` rows. Shadow-only and no-event games keep the row-based path. The flag was removed in Phase 2; **the widget payload does not change** — the React app is untouched.
 
-**Acceptance:** with the flag off, byte-identical payload to today (snapshot test); with it on, an event-sourced game reports the same score, period and last 5 ticks as the row-based path (comparison test on the same fixture); the ETag still changes when a new event arrives.
+**Acceptance:** an event-sourced game reports the same score, period and last 5 ticks as the row-based path (comparison test on the same fixture); the ETag still changes when a new event arrives; legacy samples stay byte-identical (Phase 2 equivalence).
 
 Implemented decisions (`liveticker/service/liveticker_service.py`,
 `liveticker/api/views.py`, `league_manager/settings/base.py`):
@@ -153,6 +153,6 @@ Sport definitions (`I4.x`), the template-driven UI, async workers, statistics, q
 
 ## Rollout
 
-1. Merge with `SCORECARD_EVENT_FEED=off` — the append path stores events and keeps writing identical rows; nothing user-visible changes.
+1. Merged with `SCORECARD_EVENT_FEED=off` — the append path stored events and kept writing identical rows; nothing user-visible changed.
 2. On stage, run `check_game_projection --all` after a gameday: expect zero drift.
-3. Flip the flag, watch the liveticker on one gameday, then keep it on.
+3. Phase 2 ran the full flag-ON validation on the agent stage, then made the event path permanent and removed the flag after a gameday rehearsal on ref vs cand (no prod soak; this plan's historical rollout step is complete).

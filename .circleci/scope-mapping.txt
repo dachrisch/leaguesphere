@@ -44,6 +44,9 @@
 # --- league_manager (project config/urls/middleware): core + image ---
 league_manager/.* run-python-core true
 league_manager/.* run-images true
+# --- core (shared kernel, imported by every app): core + image ---
+core/.* run-python-core true
+core/.* run-images true
 
 # --- home (personal home page): presentation only, core shard + image ---
 home/.* run-python-core true
@@ -110,6 +113,15 @@ journey_dashboard/.* run-journey true
 journey_dashboard/.* run-images true
 journey/(static|templates)/.* run-journey true
 journey/(static|templates)/.* run-images true
+# --- shared frontend client: a package-only edit triggers every consumer + the image build ---
+packages/ls-client/.* run-share true
+packages/ls-client/.* run-journey true
+packages/ls-client/.* run-passcheck true
+packages/ls-client/.* run-designer true
+packages/ls-client/.* run-liveticker true
+packages/ls-client/.* run-scorecard true
+packages/ls-client/.* run-scorecard-v2 true
+packages/ls-client/.* run-images true
 # --- share (embeddable widget): small backend shard + own frontend ---
 share/.*\.py run-python-core true
 share/.*\.py run-images true

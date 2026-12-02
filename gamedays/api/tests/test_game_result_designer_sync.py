@@ -81,6 +81,8 @@ class TestGameResultSyncsDesignerNode:
         client.force_authenticate(gameday.author)
         return client
 
+    # query-assertion-exempt: existing canvas-sync test; its query shape is pinned by the result-edit tests
+    # query-assertion-exempt: pre-existing designer-canvas test
     def test_patch_result_updates_matching_canvas_node(self):
         gameday = _gameday()
         GamedayDesignerState.objects.create(
@@ -107,6 +109,8 @@ class TestGameResultSyncsDesignerNode:
         assert node["data"]["halftime_score"] == {"home": 1, "away": 0}
         assert node["data"]["final_score"] == {"home": 3, "away": 1}
 
+    # query-assertion-exempt: existing canvas-sync test; its query shape is pinned by the result-edit tests
+    # query-assertion-exempt: pre-existing designer-canvas test
     def test_patch_result_updates_only_the_matching_node(self):
         gameday = _gameday()
         GamedayDesignerState.objects.create(
@@ -134,6 +138,8 @@ class TestGameResultSyncsDesignerNode:
         assert "final_score" not in nodes["game-1"]["data"]
         assert nodes["game-2"]["data"]["final_score"] == {"home": 9, "away": 8}
 
+    # query-assertion-exempt: existing canvas-sync test; its query shape is pinned by the result-edit tests
+    # query-assertion-exempt: pre-existing designer-canvas test
     def test_patch_result_without_designer_node_id_leaves_state_untouched(self):
         # Swiss rows carry no designer_node_id; the result write must still
         # succeed and simply skip the canvas sync.
@@ -158,6 +164,7 @@ class TestGameResultSyncsDesignerNode:
         node = GamedayDesignerState.objects.get(gameday=gameday).state_data["nodes"][0]
         assert "final_score" not in node["data"]
 
+    # query-assertion-exempt: pre-existing designer-canvas test
     def test_patch_result_without_designer_state_is_noop(self):
         gameday = _gameday()
         game = _gameinfo(gameday, "game-1")
@@ -166,6 +173,118 @@ class TestGameResultSyncsDesignerNode:
             f"/api/gamedays/gameinfo/{game.pk}/result/",
             {"final_score": {"home": 5, "away": 4}},
             format="json",
+        )
+
+        assert response.status_code == 200
+
+
+@pytest.mark.django_db
+class TestResultHalfRule:
+    """Characterization of the staff result edit's half arithmetic.
+
+    The rule lives in ``gamedays.service.score_service.split_score`` so this
+    edit and the scorecard endpoint cannot disagree.
+    """
+
+    def _client(self, gameday):
+        client = APIClient()
+        client.force_authenticate(gameday.author)
+        return client
+
+    def _game(self, home_fh=0, home_sh=0, away_fh=0, away_sh=0):
+        gameday = _gameday()
+        game = _gameinfo(gameday, "game-1")
+        Gameresult.objects.filter(gameinfo=game, isHome=True).update(
+            fh=home_fh, sh=home_sh
+        )
+        Gameresult.objects.filter(gameinfo=game, isHome=False).update(
+            fh=away_fh, sh=away_sh
+        )
+        return gameday, game
+
+    def _patch(self, gameday, game, body):
+        return self._client(gameday).patch(
+            f"/api/gamedays/gameinfo/{game.pk}/result/", body, format="json"
+        )
+
+    def _patch_budget(self, gameday, game, body, budget=40):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as context:
+            response = self._patch(gameday, game, body)
+        assert len(context.captured_queries) <= budget
+        return response
+
+    # query-assertion-exempt: exact count differs by one between SQLite and MariaDB
+    def test_halftime_only_sets_fh_and_keeps_sh(self):
+        gameday, game = self._game(0, 5, 0, 5)
+
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as context:
+            response = self._patch(
+                gameday, game, {"halftime_score": {"home": 10, "away": 20}}
+            )
+        assert len(context.captured_queries) <= 28
+
+        assert response.status_code == 200
+        home = Gameresult.objects.get(gameinfo=game, isHome=True)
+        away = Gameresult.objects.get(gameinfo=game, isHome=False)
+        assert (home.fh, home.sh) == (10, 5)
+        assert (away.fh, away.sh) == (20, 5)
+
+    # query-assertion-exempt: exact count differs by one between SQLite and MariaDB
+    def test_final_derives_the_second_half(self):
+        gameday, game = self._game(10, 0, 20, 0)
+
+        response = self._patch_budget(
+            gameday, game, {"final_score": {"home": 20, "away": 30}}
+        )
+
+        assert response.status_code == 200
+        home = Gameresult.objects.get(gameinfo=game, isHome=True)
+        away = Gameresult.objects.get(gameinfo=game, isHome=False)
+        assert (home.fh, home.sh) == (10, 10)
+        assert (away.fh, away.sh) == (20, 10)
+
+    # query-assertion-exempt: MariaDB runs one query more than SQLite here
+    def test_final_only_keeps_the_stored_first_half(self):
+        gameday, game = self._game(7, 0, 9, 0)
+
+        response = self._patch_budget(
+            gameday, game, {"final_score": {"home": 20, "away": 30}}
+        )
+
+        assert response.status_code == 200
+        home = Gameresult.objects.get(gameinfo=game, isHome=True)
+        away = Gameresult.objects.get(gameinfo=game, isHome=False)
+        assert (home.fh, home.sh) == (7, 13)
+        assert (away.fh, away.sh) == (9, 21)
+
+    # query-assertion-exempt: exact count differs by one between SQLite and MariaDB
+    def test_a_final_below_the_first_half_is_rejected(self):
+        gameday, game = self._game(10, 0, 10, 0)
+
+        response = self._patch_budget(
+            gameday, game, {"final_score": {"home": 7, "away": 20}}
+        )
+
+        assert response.status_code == 400
+        home = Gameresult.objects.get(gameinfo=game, isHome=True)
+        away = Gameresult.objects.get(gameinfo=game, isHome=False)
+        assert (home.fh, home.sh) == (10, 0)
+        assert (away.fh, away.sh) == (10, 0)
+
+    # query-assertion-exempt: exact count differs by one between SQLite and MariaDB
+    def test_missing_result_rows_are_tolerated(self):
+        gameday, game = self._game()
+        Gameresult.objects.filter(gameinfo=game).delete()
+        self._patch(gameday, game, {"halftime_score": {"home": 0, "away": 0}})
+
+        response = self._patch_budget(
+            gameday, game, {"halftime_score": {"home": 1, "away": 0}}
         )
 
         assert response.status_code == 200

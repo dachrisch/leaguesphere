@@ -261,7 +261,7 @@ jobs:
             - checkout
             - setup_uv
             - python_shard_test:
-                paths: "league_manager/tests/ share/tests/ home/tests/ dbaccess/tests/"
+                paths: "league_manager/tests/ core/tests/ share/tests/ home/tests/ dbaccess/tests/"
                 junit: "test-results-core.xml"
                 cov_flag: "python-core"
 
@@ -311,7 +311,7 @@ jobs:
             - checkout
             - setup_uv
             - python_shard_test:
-                paths: "officials/tests/ teammanager/"
+                paths: "officials/tests/ teammanager/ accounts/tests/"
                 junit: "test-results-officials.xml"
                 cov_flag: "python-officials"
 
@@ -389,6 +389,18 @@ jobs:
                 paths: "tests/ scripts/tests/ scripts/equivalence/tests/"
                 junit: "test-results-cross.xml"
                 cov_flag: "python-cross"
+            - run:
+                name: Frontend journey harness branch gate (python-cross)
+                command: |
+                  uv run coverage run --rcfile=scripts/equivalence/frontend/.coveragerc \
+                    -m pytest --confcutdir=scripts/equivalence/frontend/tests \
+                    scripts/equivalence/frontend/tests -q
+                  uv run coverage json -o coverage-frontend.json
+                  python3 scripts/check_branch_coverage.py \
+                    --coverage coverage-frontend.json --base origin/master \
+                    --root . \
+                    --require-file scripts/equivalence/frontend/capture.py \
+                    --require-file scripts/equivalence/frontend/runner.py
 
   scorecard_js:
     parameters:
@@ -410,6 +422,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix scorecard/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (scorecard)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage scorecard/coverage/coverage-final.json --base origin/master --shard scorecard
             - codecov/upload:
                 dir: scorecard/coverage
                 flags: scorecard
@@ -444,6 +459,12 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix scorecard_v2/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (scorecard_v2)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage scorecard_v2/coverage/coverage-final.json --base origin/master --shard scorecard-v2
+            - run:
+                name: "Phase 3 branch-coverage gate (scorecard_v2)"
+                command: npm --prefix scorecard_v2/ run test:phase3
             - codecov/upload:
                 dir: scorecard_v2/coverage
                 flags: scorecard-v2
@@ -488,6 +509,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix liveticker/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (liveticker)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage liveticker/coverage/coverage-final.json --base origin/master --shard liveticker
             - codecov/upload:
                 dir: liveticker/coverage
                 flags: liveticker
@@ -522,6 +546,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix passcheck/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (passcheck)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage passcheck/coverage/coverage-final.json --base origin/master --shard passcheck
             - codecov/upload:
                 dir: passcheck/coverage
                 flags: passcheck
@@ -559,6 +586,12 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix gameday_designer/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (gameday_designer)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage gameday_designer/coverage/coverage-final.json --base origin/master --shard gameday-designer
+            - run:
+                name: "Phase 3 branch-coverage gate (designer)"
+                command: npm --prefix gameday_designer/ run test:phase3
             - codecov/upload:
                 dir: gameday_designer/coverage
                 flags: gameday_designer
@@ -592,6 +625,9 @@ jobs:
             - run:
                 name: "JavaScript Test Suite"
                 command: npm --prefix journey_dashboard/ run test:run
+            - run:
+                name: "Phase 4 frontend branch gate (journey_dashboard)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage journey_dashboard/coverage/coverage-final.json --base origin/master --shard journey-dashboard
             - codecov/upload:
                 dir: journey_dashboard/coverage
                 flags: journey_dashboard
@@ -628,7 +664,10 @@ jobs:
                 app-dir: share/
             - run:
                 name: "JavaScript Test Suite"
-                command: npm --prefix share/ run test:run
+                command: npm --prefix share/ run test:coverage
+            - run:
+                name: "Phase 4 frontend branch gate (share)"
+                command: python3 scripts/check_frontend_branch_coverage.py --coverage share/coverage/coverage-final.json --base origin/master --shard share
             - run:
                 name: "TypeScript Typecheck"
                 command: npm --prefix share/ run typecheck
@@ -1144,6 +1183,47 @@ jobs:
             # unless allowlisted; stale entries fail so the list only shrinks.
             # stdlib only.
             python3 scripts/check_app_boundaries.py --root .
+      - run:
+          name: Check app layer contracts (import-linter)
+          command: |
+            # Also always-on (architecture scan 2026-11-28, N2): the app
+            # graph is a DAG -- league_manager composes, core is the kernel,
+            # gamedays <-> gameevents is the one declared two-way boundary.
+            # Static analysis only; no project deps are needed.
+            pip install import-linter==2.17 && lint-imports
+      - run:
+          name: Check query assertions on changed DB-touching tests
+          command: |
+            # Also always-on (Phase 5, issue #2541): every changed DB-touching
+            # test must assert its query count, or carry a reviewed reasoned
+            # exemption. Diff-scoped here; --global is inert until the cutoff
+            # sentinel holds a reached ISO date (Layer 10). Stdlib only.
+            python3 scripts/check_query_assertions.py --base origin/master
+      - run:
+          name: Check the ADR index
+          command: |
+            # Also always-on (Phase 5, issue #2541): every ADR has an allowed
+            # Status and is linked from adr/README.md; index links resolve.
+            python3 scripts/check_adr_index.py
+      - run:
+          name: Check frontend boundary rule presence
+          command: |
+            # Also always-on (Phase 5, issue #2541): ESLint owns enforcement; this
+            # gate fails CI if a config silently loses the rule block.
+            python3 scripts/check_frontend_boundaries.py
+      - run:
+          name: Check source size budget
+          command: |
+            # Also always-on (Phase 5, issue #2541): no new file over 900 lines
+            # and no changed file newly crossing it; existing giants are
+            # grandfathered until N4 splits them.
+            python3 scripts/check_source_size_budget.py --base origin/master
+      - run:
+          name: Check the GitHub Actions workflow inventory
+          command: |
+            # Always-on (Phase 5, issue #2541): dead workflows stay deleted, kept
+            # workflows keep their triggers, and in-repo `uses:` resolve.
+            python3 scripts/check_gha_workflow_inventory.py
       - run:
           name: Check Python formatting
           command: |

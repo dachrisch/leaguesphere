@@ -1751,6 +1751,29 @@ button.game-row:active {
   color: var(--muted);
 }
 
+/* The score is one tap target for the exact-score dialog; keep the type. */
+.scorebtn {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.scorebtn:hover {
+  color: var(--heading);
+}
+
+.scorebtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.scorebtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .half {
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -2596,7 +2619,11 @@ button.game-row:active {
   flex-direction: column;
   width: 100%;
   max-width: min(var(--shell-width), 640px);
-  max-height: calc(92dvh / var(--ui-scale));
+  max-height: min(
+    calc(92dvh / var(--ui-scale)),
+    calc(var(--sheet-vv-height, 100dvh) / var(--ui-scale) - var(--space-4))
+  );
+  margin-bottom: calc(var(--sheet-vv-bottom, 0px) / var(--ui-scale));
   padding: var(--space-3) var(--page-gutter) 0;
   overflow: hidden;
   background: var(--panel);
@@ -2687,6 +2714,7 @@ button.game-row:active {
   min-height: 0;
   padding: var(--space-3) 0 var(--space-4);
   overflow-y: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
@@ -4400,6 +4428,8 @@ button.syncbadge {
     width: min(680px, 100%);
     max-width: 680px;
     max-height: min(calc(86dvh / var(--ui-scale)), 860px);
+    /* A centred dialog: no phone keyboard offset. */
+    margin-bottom: 0;
     padding: var(--space-4) var(--space-6) 0;
     border-bottom: 1px solid var(--line);
     border-radius: var(--radius-lg);

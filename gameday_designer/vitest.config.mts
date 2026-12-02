@@ -24,7 +24,7 @@ export default defineConfig({
     testTimeout: 60000,
     coverage: {
       provider: 'v8',
-      reporter: ['lcov', 'text', 'cobertura'],
+      reporter: ['lcov', 'text', 'cobertura', 'json'],
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.test.{ts,tsx}',

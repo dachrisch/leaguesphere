@@ -4,7 +4,7 @@ import pytest
 from django.test import TestCase
 
 from gamedays.models import SeasonLeagueTeam, Person
-from gamedays.tests.setup_factories.factories import GamedayFactory
+from gamedays.tests.setup_factories.factories import GamedayFactory, LeagueFactory
 from passcheck.api.serializers import RosterSerializer
 from passcheck.models import EligibilityRule
 from passcheck.service.eligibility_validation import (
@@ -14,6 +14,7 @@ from passcheck.service.eligibility_validation import (
     ValidationError,
 )
 from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
+from passcheck.tests.setup_factories.factories_passcheck import EligibilityRuleFactory
 
 
 class TestValidators(TestCase):
@@ -126,6 +127,18 @@ class TestValidators(TestCase):
         )
         assert str(exception.value) == expected_error_message
 
+    def test_regular_player_within_limits_passes(self):
+        prime_league, _, _, season, team = DbSetupPasscheck.create_eligibility_rules()
+        season_league: SeasonLeagueTeam = SeasonLeagueTeam.objects.get(teams=team)
+        prime_gameday = GamedayFactory(season=season, league=prime_league)
+        ev = EligibilityValidator(season_league.league, prime_gameday)
+        senior_player = {
+            RosterSerializer.YEAR_OF_BIRTH_C: 1982,
+            f"{prime_gameday.league.pk}": 1,
+            RosterSerializer.SEX_C: Person.MALE,
+        }
+        assert ev.validate(senior_player) is True
+
     def test_validate_final_gameday(self):
         prime_league, _, _, season, team = DbSetupPasscheck.create_eligibility_rules()
         season_league: SeasonLeagueTeam = SeasonLeagueTeam.objects.get(teams=team)
@@ -165,3 +178,57 @@ class TestValidators(TestCase):
         with pytest.raises(ValidationError) as exception:
             ev.validate(male_player)
         assert str(exception.value) == expected_error_message
+
+
+class TestValidatorLimits(TestCase):
+    """The nullable limit fields mean "no limit" (the model's ``-1`` sentinel).
+
+    A rule saved through the admin with a blank maximum used to crash the
+    roster endpoint with ``None < 0``; these tests pin the no-limit contract.
+    """
+
+    def _validator(self, **overrides):
+        league = LeagueFactory(name="Limits League")
+        values = {
+            "league": league,
+            "eligible_in": [league],
+            "max_gamedays": 3,
+            "minimum_player_strength": 1,
+        }
+        values.update(overrides)
+        EligibilityRuleFactory(**values)
+        gameday = GamedayFactory(league=league)
+        return EligibilityValidator(league, gameday)
+
+    def test_blank_maximum_player_strength_reports_only_the_minimum(self):
+        validator = self._validator(maximum_player_strength=None)
+
+        assert validator.get_player_strength() == {"minimum_player_strength": 1}
+
+    def test_negative_maximum_player_strength_reports_only_the_minimum(self):
+        validator = self._validator(maximum_player_strength=-1)
+
+        assert validator.get_player_strength() == {"minimum_player_strength": 1}
+
+    def test_positive_maximum_player_strength_reports_both_bounds(self):
+        validator = self._validator(maximum_player_strength=5)
+
+        assert validator.get_player_strength() == {
+            "minimum_player_strength": 1,
+            "maximum_player_strength": 5,
+        }
+
+    def test_blank_max_subs_in_other_leagues_is_no_limit(self):
+        validator = self._validator(max_subs_in_other_leagues=None)
+
+        assert validator.get_max_subs() == {}
+
+    def test_negative_max_subs_in_other_leagues_is_no_limit(self):
+        validator = self._validator(max_subs_in_other_leagues=-1)
+
+        assert validator.get_max_subs() == {}
+
+    def test_positive_max_subs_in_other_leagues_is_reported(self):
+        validator = self._validator(max_subs_in_other_leagues=2)
+
+        assert validator.get_max_subs() == {"max_subs_in_other_leagues": 2}

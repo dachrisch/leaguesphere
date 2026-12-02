@@ -189,13 +189,13 @@ describe("PlaySheet helpers", () => {
       resultRows("pass").map((row) => row.map((option) => option.label)),
     ).toEqual([
       ["Complete", "Incomplete", "Interception"],
-      ["TD", "Safety", "Sack"],
+      ["Touchdown", "Safety", "Sack"],
     ]);
     expect(
       resultRows("run").map((row) => row.map((option) => option.label)),
     ).toEqual([
       ["Raumgewinn", "Sack"],
-      ["TD", "Safety"],
+      ["Touchdown", "Safety"],
     ]);
     expect(
       resultRows("sack").map((row) => row.map((option) => option.label)),
@@ -547,7 +547,7 @@ describe("PlaySheet wizard", () => {
     const user = userEvent.setup();
     renderSheet({ drive: seriesAt(45), initialType: "run" });
 
-    await user.click(screen.getByRole("button", { name: "TD" }));
+    await user.click(screen.getByRole("button", { name: "Touchdown" }));
     await next(user); // player → field position
 
     expect(
@@ -669,25 +669,21 @@ describe("PlaySheet wizard", () => {
     expect(yards).toHaveProperty("selectionEnd", 1);
   });
 
-  it("records an interception with where the play ended", async () => {
+  it("derives the new offence's spot from catch at B4 and a 5-yard return", async () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
     await user.click(screen.getByRole("button", { name: "Interception" }));
     await next(user); // qb → interception
-    expect(screen.getByText("Trikotnummer Verteidiger (optional)")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Defense 11, Wolf" }));
-    // The ball dies on the intercepting team's own 9 — the spot its series
-    // starts from is the number the official enters (field report 2026-11-18).
     await user.click(
-      screen.getByRole("button", { name: "Ball tot: A eigene Hälfte" }),
+      screen.getByRole("button", { name: "B · gegnerische" }),
     );
-    await user.type(
-      screen.getByRole("textbox", { name: /Ball tot bei/ }),
-      "9",
-    );
+    await user.type(screen.getByRole("textbox", { name: /Gefangen an/ }), "4");
+    await user.type(screen.getByRole("textbox", { name: /Return-Yards/ }), "5");
 
-    expect(screen.getByText(/Ballbesitz ab A9/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Nächster Ballbesitz: .* ab A9/),
+    ).toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: "Spielzug speichern" }),
@@ -697,91 +693,19 @@ describe("PlaySheet wizard", () => {
       expect.objectContaining({ name: "Pass unvollständig" }),
       expect.objectContaining({
         name: "Interception",
-        player: 11,
-        payload: expect.objectContaining({
-          deadBall: 9,
-          defense: true,
-        }),
+        payload: expect.objectContaining({ deadBall: 9, returnYards: 5 }),
       }),
     ]);
   });
 
-  it("falls back to the catch spot and the return", async () => {
+  it("mirrors a dead-ball override entered in the throwing offence's view", async () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
     await user.click(screen.getByRole("button", { name: "Interception" }));
     await next(user); // qb → interception
-    // Caught at B4 — in the throwing offence's orientation — and carried 5
-    // yards the other way, to B9. The new offence starts on its own 9.
-    await user.click(screen.getByRole("button", { name: "B · gegnerische" }));
-    await user.type(
-      screen.getByRole("textbox", { name: /Gefangen an/ }),
-      "4",
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: /Return-Yards/ }),
-      "5",
-    );
-
-    expect(screen.getByText(/Ballbesitz ab A9/)).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: "Spielzug speichern" }),
-    );
-
-    expect(onSubmit).toHaveBeenCalledWith([
-      expect.objectContaining({ name: "Pass unvollständig" }),
-      expect.objectContaining({
-        name: "Interception",
-        payload: expect.objectContaining({
-          deadBall: 9,
-          returnYards: 5,
-        }),
-      }),
-    ]);
-  });
-
-  it("lets the dead-ball spot beat the catch details", async () => {
-    const user = userEvent.setup();
-    const { onSubmit } = renderSheet({ lastQuarterback: 12 });
-
-    await user.click(screen.getByRole("button", { name: "Interception" }));
-    await next(user); // qb → interception
-    // The details still describe the catch, but the play ended on A11.
-    await user.type(
-      screen.getByRole("textbox", { name: /Gefangen an/ }),
-      "4",
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: /Return-Yards/ }),
-      "5",
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: /Ball tot bei/ }),
-      "11",
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Spielzug speichern" }),
-    );
-
-    expect(onSubmit).toHaveBeenCalledWith([
-      expect.objectContaining({ name: "Pass unvollständig" }),
-      expect.objectContaining({
-        name: "Interception",
-        payload: expect.objectContaining({ deadBall: 11, returnYards: 5 }),
-      }),
-    ]);
-  });
-
-  it("lists the interception's spot from the new offence's side", async () => {
-    const user = userEvent.setup();
-    renderSheet({ lastQuarterback: 12 });
-
-    await user.click(screen.getByRole("button", { name: "Interception" }));
-    await next(user); // qb → interception
-    // The interceptor's opponent's half: 20 yards from the throwing team's
-    // goal line, which the board names B20.
+    // B20 in the throwing offence's orientation is 30 from its own goal; the
+    // new offence reads the same dead ball as A20.
     await user.click(
       screen.getByRole("button", { name: "Ball tot: B gegnerische Hälfte" }),
     );
@@ -790,16 +714,43 @@ describe("PlaySheet wizard", () => {
       "20",
     );
 
-    expect(screen.getByText(/Ballbesitz ab B20/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Nächster Ballbesitz: .* ab A20/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Spielzug speichern" }),
+    );
+
+    expect(onSubmit).toHaveBeenCalledWith([
+      expect.objectContaining({ name: "Pass unvollständig" }),
+      expect.objectContaining({
+        name: "Interception",
+        payload: expect.objectContaining({ deadBall: 20 }),
+      }),
+    ]);
   });
 
-  it("records a pick six without a dead-ball spot", async () => {
+  it("writes a touchback without a catch spot or override", async () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
     await user.click(screen.getByRole("button", { name: "Interception" }));
     await next(user); // qb → interception
-    await user.click(screen.getByRole("button", { name: "Defense 11, Wolf" }));
+    await user.click(
+      screen.getByRole("button", { name: "Spielzug speichern" }),
+    );
+
+    const [, interception] = onSubmit.mock.calls[0][0] as unknown[];
+    expect(interception).not.toHaveProperty("payload.deadBall");
+  });
+
+  it("keeps a pick six free of a dead-ball spot", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderSheet({ lastQuarterback: 12 });
+
+    await user.click(screen.getByRole("button", { name: "Interception" }));
+    await next(user); // qb → interception
     await user.click(
       screen.getByRole("button", { name: "Pick six (Touchdown)" }),
     );
@@ -811,10 +762,103 @@ describe("PlaySheet wizard", () => {
       expect.objectContaining({ name: "Pass unvollständig" }),
       expect.objectContaining({
         name: "Interception",
-        player: 11,
-        payload: { defense: true },
+        payload: expect.not.objectContaining({
+          deadBall: expect.anything(),
+        }),
       }),
-      { name: "Touchdown", player: 11, payload: { defense: true } },
+      expect.objectContaining({ name: "Touchdown" }),
+    ]);
+  });
+
+  it("flags an impossible catch spot", async () => {
+    const user = userEvent.setup();
+    renderSheet({ lastQuarterback: 12 });
+
+    await user.click(screen.getByRole("button", { name: "Interception" }));
+    await next(user); // qb → interception
+    await user.type(
+      screen.getByRole("textbox", { name: /Gefangen an/ }),
+      "30",
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "zwischen 0 und 25",
+    );
+  });
+
+  it("flags an impossible dead-ball override", async () => {
+    const user = userEvent.setup();
+    renderSheet({ lastQuarterback: 12 });
+
+    await user.click(screen.getByRole("button", { name: "Interception" }));
+    await next(user); // qb → interception
+    await user.type(
+      screen.getByRole("textbox", { name: /Ball tot bei/ }),
+      "30",
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "zwischen 0 und 25",
+    );
+  });
+
+  it("falls back to the catch spot when the return is cleared", async () => {
+    const user = userEvent.setup();
+    renderSheet({ lastQuarterback: 12 });
+
+    await user.click(screen.getByRole("button", { name: "Interception" }));
+    await next(user); // qb → interception
+    const returnField = screen.getByRole("textbox", {
+      name: /Return-Yards/,
+    });
+    await user.type(returnField, "5");
+    await user.clear(returnField);
+
+    expect(returnField).toHaveValue("");
+  });
+
+  it("toggles the pick six back off", async () => {
+    const user = userEvent.setup();
+    renderSheet({ lastQuarterback: 12 });
+
+    await user.click(screen.getByRole("button", { name: "Interception" }));
+    await next(user); // qb → interception
+    await user.click(screen.getByRole("button", { name: "Pick six (Touchdown)" }));
+    await user.click(screen.getByRole("button", { name: "Pick six (Touchdown)" }));
+
+    expect(
+      screen.getByRole("button", { name: "Pick six (Touchdown)" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("mirrors an own-half override into the new offence's view", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderSheet({ lastQuarterback: 12 });
+
+    await user.click(screen.getByRole("button", { name: "Interception" }));
+    await next(user); // qb → interception
+    await user.click(
+      screen.getByRole("button", { name: "Ball tot: A eigene Hälfte" }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /Ball tot bei/ }),
+      "20",
+    );
+
+    expect(
+      screen.getByText(/Nächster Ballbesitz: .* ab B20/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Spielzug speichern" }),
+    );
+
+    expect(onSubmit).toHaveBeenCalledWith([
+      expect.objectContaining({ name: "Pass unvollständig" }),
+      expect.objectContaining({
+        name: "Interception",
+        payload: expect.objectContaining({ deadBall: 30 }),
+      }),
     ]);
   });
 
@@ -961,7 +1005,7 @@ describe("the touchdown is the play's result", () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
-    await user.click(screen.getByRole("button", { name: "TD" }));
+    await user.click(screen.getByRole("button", { name: "Touchdown" }));
     await user.click(screen.getByRole("button", { name: "Trikot 7, Meier" }));
     // A touchdown has no defender: the jersey tap lands on the field position.
     // The field position is the last step: it saves.
@@ -982,7 +1026,7 @@ describe("the touchdown is the play's result", () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12, initialType: "run" });
 
-    await user.click(screen.getByRole("button", { name: "TD" }));
+    await user.click(screen.getByRole("button", { name: "Touchdown" }));
     await next(user); // player → field position
     await user.click(
       screen.getByRole("button", { name: "Spielzug speichern" }),
@@ -999,7 +1043,7 @@ describe("the touchdown is the play's result", () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
-    await user.click(screen.getByRole("button", { name: "TD" }));
+    await user.click(screen.getByRole("button", { name: "Touchdown" }));
     // The tap already left the result step; going back is how it is corrected.
     await user.click(screen.getByRole("button", { name: "Zurück" }));
     await user.click(screen.getByRole("button", { name: "Complete" }));
@@ -1019,7 +1063,7 @@ describe("the touchdown is the play's result", () => {
     renderSheet({ initialType: "sack" });
 
     expect(screen.getByRole("button", { name: "Sack" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "TD" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Touchdown" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Touchdown" })).toBeNull();
   });
 });
@@ -1030,6 +1074,19 @@ describe("the distance has to fit the field", () => {
     await next(user); // player → defender
     await next(user); // defender → distance
   }
+
+  it("reads a typed minus sign as a loss", async () => {
+    const user = userEvent.setup();
+    renderSheet({ drive: FIRST_AND_TEN, initialType: "run" });
+
+    await toDistance(user);
+    await setYards(user, "-5");
+
+    expect(screen.getByRole("button", { name: "Verlust" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 
   it("warns instead of silently shortening a gain past the goal line", async () => {
     const user = userEvent.setup();

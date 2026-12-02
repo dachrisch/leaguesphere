@@ -16,7 +16,9 @@ season via query params. There is **no Django app in this folder** (no `apps.py`
 - Entry: `src/main.tsx` → `src/App.tsx`.
 - `src/api/` — calls to the journey progress API.
 - `src/components/`, `src/types/` (+ `types.ts`), `src/i18n/` (localized),
-  `src/styles/` + `src/index.css`, `src/utils/`, `src/trackEvent.ts` (analytics).
+  `src/styles/` + `src/index.css`, `src/utils/`, `src/trackEvent.ts` (one-line
+  switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`
+  keeps the original token body).
 - Built with Vite (`vite.config.ts`) into `static/` for Django `collectstatic`.
 
 ## Conventions & gotchas
@@ -31,6 +33,11 @@ cd leaguesphere/journey_dashboard && npm run test:run
 cd leaguesphere/journey_dashboard && npm run eslint
 ```
 
+
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.
 
 ## CI scope (scoped CI)
 

@@ -23,9 +23,12 @@ Establish mandatory performance standards and automated checks to maintain Leagu
 - **Automated**: Pytest plugin warns if tests execute > expected queries
 
 #### Rollout
-- **Phase 1** (now): Document standards in [Performance Guide](performance-guide.md)
-- **Phase 2** (sprint 2): Enable `assertNumQueries()` enforcement in CI
-- **Phase 3** (sprint 3): Retrofit existing tests with query assertions
+- **Shipped (Phase 5)**: `scripts/check_query_assertions.py` runs always-on in
+  the `scope_coverage` job. It is diff-scoped: every changed DB-touching test
+  must assert its query count or carry a reviewed reasoned exemption.
+- **Pending (cutoff-gated)**: the same checker runs `--global` after
+  `scripts/query_assertion_global_cutoff.txt` holds a reached ISO date
+  (merge date + 28 days). It fails closed while the file says `PENDING`.
 
 ### 2. HTTP Caching via ETags (RECOMMENDED)
 
@@ -119,16 +122,15 @@ with assertNumQueries(1):  # Verify exactly 1 query
 ### Available Markers
 
 ```python
-# Skip query check for this test (document why!)
-@pytest.mark.skip_query_check
-def test_expensive_operation():
-    ...
-
-# Mark as high-query test (expected > normal)
-@pytest.mark.high_query_count
+# Reviewed exemption: the reason is mandatory and is printed by the checker.
+# skip_query_check is NOT an exemption.
+@pytest.mark.query_assertion_exempt("third-party helper opens its own connection")
 def test_complex_calculation():
     ...
 ```
+
+`skip_query_check` still skips the pytest-side check for local debugging, but
+the Phase 5 query gate does not accept it as a reason.
 
 ### CI Integration
 
@@ -170,6 +172,6 @@ pytest --maxfail=5 --tb=short
 ## References
 
 - [Performance Guide](performance-guide.md) — Detailed optimization patterns
-- [Contributor Guide](contributor-guide.md) — Testing and QA standards
-- [Code Review Standards](../review-standards.md) — What reviewers check
+- [Contributor Guide](../guides/contributor-guide.md) — Testing and QA standards
+- [Coding Standards](../guides/coding-standards.md) — What reviewers check
 - [Django Query Optimization](https://docs.djangoproject.com/en/6.0/topics/db/optimization/) — Official docs

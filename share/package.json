@@ -1,6 +1,6 @@
 {
   "name": "share",
-  "version": "5.30.1",
+  "version": "6.6.1",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -11,9 +11,11 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "eslint": "eslint ./src"
+    "eslint": "eslint ./src",
+    "verify": "python3 ../scripts/verify_app.py --app share"
   },
   "dependencies": {
+    "ls-client": "file:../packages/ls-client",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -22,18 +24,18 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
-    "@testing-library/user-event": "14.6.13",
+    "@testing-library/user-event": "14.6.14",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
-    "eslint": "10.15.0",
+    "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "jsdom": "31.0.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
   }
 }

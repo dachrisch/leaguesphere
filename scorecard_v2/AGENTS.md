@@ -89,3 +89,8 @@ scripts/run_scorecard_scenarios.sh --mysql    # MariaDB in servyy-test
 
 The script rebuilds the bundle first. A failure that names an invariant (I1–
 I5) is a product finding, not a harness error; do not weaken it.
+
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.

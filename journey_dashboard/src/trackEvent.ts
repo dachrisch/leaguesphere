@@ -1,32 +1,16 @@
 /**
- * Track a user journey event by posting to the backend.
- * Call this utility in React apps whenever a user performs a key action.
- *
- * Example:
- *   trackEvent('gameday_created', { gameday_id: 123 })
+ * Journey-event helper (Phase 5, issue #2541): one shared implementation in
+ * `ls-client`, with the Phase 4-era token body kept verbatim in
+ * `trackEvent.legacy.ts`. Flip `USE_SHARED_TRACK_EVENT` to false to restore it.
  */
-export function trackEvent(
-  eventName: string,
-  metadata: Record<string, unknown> = {}
-): void {
-  const token = localStorage.getItem('authToken');
-  if (!token) {
-    console.warn('trackEvent: No authToken found in localStorage');
-    return;
-  }
+import { createTrackEvent, selectTrackEvent } from 'ls-client';
 
-  fetch('/api/journey/events/', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Token ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      event_name: eventName,
-      metadata,
-    }),
-  }).catch((err) => {
-    // Silently fail — tracking loss is acceptable
-    console.error('trackEvent error:', err);
-  });
-}
+import { trackEvent as legacyTrackEvent } from './trackEvent.legacy';
+
+export const USE_SHARED_TRACK_EVENT = true;
+
+export const trackEvent = selectTrackEvent(
+  USE_SHARED_TRACK_EVENT,
+  createTrackEvent({ auth: 'token' }),
+  legacyTrackEvent
+);

@@ -6,8 +6,16 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from gamedays.models import Gameday, Gameresult, Gameinfo, GameOfficial, Team
+from gamedays.models import (
+    Gameday,
+    Gameresult,
+    Gameinfo,
+    GameOfficial,
+    League,
+    Team,
+)
 from passcheck.models import (
+    EligibilityRule,
     PasscheckVerification,
     Playerlist,
     PlayerlistGameday,
@@ -94,3 +102,22 @@ class SeedScorecardDemoTest(TestCase):
         self._seed(date=date(2026, 10, 28))
 
         assert Playerlist.objects.filter(team__name__startswith="Demo ").count() == 56
+
+    def test_creates_the_passcheck_eligibility_rule_for_the_demo_league(self):
+        self._seed(date=date(2026, 10, 28))
+
+        league = League.objects.get(name="Scorecard Demo League")
+        rule = EligibilityRule.objects.get(league=league)
+        assert list(rule.eligible_in.all()) == [league]
+        assert rule.max_gamedays == 100
+        assert rule.minimum_player_strength == 0
+        assert rule.maximum_player_strength == -1
+        assert rule.max_subs_in_other_leagues is None
+
+    def test_reuses_the_eligibility_rule_when_reseeded(self):
+        day = date(2026, 10, 28)
+        self._seed(date=day)
+        self._seed(date=day)
+
+        league = League.objects.get(name="Scorecard Demo League")
+        assert EligibilityRule.objects.filter(league=league).count() == 1

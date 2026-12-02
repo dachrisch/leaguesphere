@@ -19,7 +19,10 @@ from typing import Optional
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
+from gamedays.api.write_guards import validate_gamelog_payload
+from gameevents.constants import MAX_CHALLENGE_TEXT
 from gameevents.service.append import normalise_client_id
+from gameevents.service.projector import RESULT_CORRECTION_CODE
 
 
 class EventEnvelopeSerializer(serializers.Serializer):
@@ -69,6 +72,26 @@ def _offline_recorded_by(data) -> Optional[str]:
     return claimed
 
 
+def _challenge_text(event) -> str | None:
+    payload = event.get("payload") or {}
+    text = payload.get("text") or payload.get("input")
+    return text if isinstance(text, str) else None
+
+
+def _validate_challenge_lengths(events):
+    for event in events:
+        if event.get("type") != "challenge":
+            continue
+        text = _challenge_text(event)
+        if text is not None and len(text) > MAX_CHALLENGE_TEXT:
+            raise ValidationError(
+                {
+                    "events": f"a challenge text may be at most "
+                    f"{MAX_CHALLENGE_TEXT} characters"
+                }
+            )
+
+
 def _game_id(data) -> Optional[int]:
     raw = data.get("gameId")
     if raw is None:
@@ -100,9 +123,7 @@ def parse_event_request(data) -> EventRequest:
     if has_legacy:
         # The canonical endpoint accepts the app's payload unchanged, so it
         # uses the same payload validation as the gamelog view.
-        from gamedays.api.game_views import _validate_gamelog_payload
-
-        _validate_gamelog_payload(data)
+        validate_gamelog_payload(data)
         if data.get("team") in (None, ""):
             raise ValidationError({"team": "is required for a legacy payload"})
         return EventRequest(
@@ -121,6 +142,20 @@ def parse_event_request(data) -> EventRequest:
     serializer = EventEnvelopeSerializer(data=raw, many=True)
     serializer.is_valid(raise_exception=True)
     events = serializer.validated_data
+    _validate_challenge_lengths(events)
+    if any(
+        event["type"] == "correction" and event.get("code") == RESULT_CORRECTION_CODE
+        for event in events
+    ):
+        # A result correction records a manual result edit; only
+        # ``PATCH /api/gameinfo/<id>/result/`` writes one (by the gameday's
+        # staff). A scorecard device must not set the score by fiat.
+        raise ValidationError(
+            {
+                "events": "correction/result is recorded by the result edit, "
+                "not by the scorecard"
+            }
+        )
     ids = {event["client_id"] for event in events if event.get("client_id")}
     if len(ids) > 1:
         raise ValidationError(

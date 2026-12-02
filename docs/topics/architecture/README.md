@@ -48,3 +48,8 @@ What are the impacts (positive and negative)?
 
 3. Update this README.md to link the new ADR
 4. Reference the ADR in the appropriate docs
+
+### ADR index
+
+[adr/README.md](./adr/README.md) lists every decision, its status and its link.
+The index is checked in CI, so a new ADR is only complete once it appears there.

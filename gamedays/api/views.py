@@ -36,6 +36,8 @@ from gamedays.api.serializers import (
     LeagueSerializer,
     TeamSerializer,
 )
+from gameevents.service.projector import InvalidEnvelope
+from gameevents.service.result import NegativeResult, record_result_correction
 from gamedays.models import (
     Gameday,
     Gameinfo,
@@ -51,10 +53,9 @@ from gamedays.serializers.game_results import (
     GameResultsUpdateSerializer,
     GameInfoSerializer,
 )
-from gamedays.service.auto_assign_officials_service import (
-    AutoAssignOfficialsError,
-    AutoAssignOfficialsService,
-)
+from gamedays.service import designer_hooks
+from gamedays.service.score_service import ScoreInputError, split_score
+from gamedays.service.designer_hooks import AutoAssignOfficialsError
 from gamedays.service.gameday_service import (
     GamedayService,
     TABLE_HEADERS,
@@ -259,12 +260,8 @@ class GamedayViewSet(viewsets.ModelViewSet):
             )
 
         from django.utils import timezone
-        from gamedays.service.canvas_publish_service import CanvasPublishService
-        from gamedays.service.canvas_progression_validation_service import (
-            validate_progression_for_gameday,
-        )
 
-        issues = validate_progression_for_gameday(gameday)
+        issues = designer_hooks.validate_canvas_progression(gameday)
         if issues:
             return Response(
                 {
@@ -288,7 +285,7 @@ class GamedayViewSet(viewsets.ModelViewSet):
         gameday.published_at = timezone.now()
         gameday.save()
 
-        CanvasPublishService(gameday).apply()
+        designer_hooks.publish_canvas(gameday)
 
         return Response(GamedaySerializer(gameday).data, status=status.HTTP_200_OK)
 
@@ -542,11 +539,7 @@ class GamedayPublishAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        from gamedays.service.canvas_progression_validation_service import (
-            validate_progression_for_gameday,
-        )
-
-        issues = validate_progression_for_gameday(gameday)
+        issues = designer_hooks.validate_canvas_progression(gameday)
         if issues:
             return Response(
                 {
@@ -573,42 +566,6 @@ class GamedayPublishAPIView(APIView):
         return Response(GamedaySerializer(gameday).data, status=status.HTTP_200_OK)
 
 
-def _sync_designer_node_scores(game, halftime_score, final_score):
-    """Mirror a game result into its designer canvas node (server-side).
-
-    The canvas stores each game's scores in the node ``data``. On a locked
-    (published) gameday the client may not PUT the whole ``state_data`` blob,
-    so the result endpoint owns this single-node sync. The node is resolved
-    via ``Gameinfo.designer_node_id`` (set by CanvasPublishService); rows
-    without one (e.g. Swiss games) are skipped.
-    """
-    node_id = game.designer_node_id
-    if not node_id:
-        return
-    try:
-        state = GamedayDesignerState.objects.select_for_update().get(
-            gameday_id=game.gameday_id
-        )
-    except GamedayDesignerState.DoesNotExist:
-        return
-    state_data = dict(state.state_data or {})
-    nodes = state_data.get("nodes")
-    if not isinstance(nodes, list):
-        return
-    for node in nodes:
-        if node.get("id") != node_id:
-            continue
-        data = dict(node.get("data") or {})
-        if halftime_score is not None:
-            data["halftime_score"] = halftime_score
-        if final_score is not None:
-            data["final_score"] = final_score
-        node["data"] = data
-        state.state_data = state_data
-        state.save(update_fields=["state_data"])
-        return
-
-
 class GameResultUpdateAPIView(APIView):
     permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
 
@@ -626,55 +583,114 @@ class GameResultUpdateAPIView(APIView):
         final_score = request.data.get("final_score")
 
         with transaction.atomic():
-            if halftime_score is not None:
-                if game.status == Gameinfo.STATUS_PUBLISHED or game.status == "Geplant":
-                    game.status = Gameinfo.STATUS_IN_PROGRESS
-                # Sync to Gameresult records.
-                # Queryset .update() bypasses save(), so auto_now would not fire:
-                # stamp explicitly. The games ETag depends on Max(updated_at).
-                Gameresult.objects.filter(gameinfo=game, isHome=True).update(
-                    fh=halftime_score.get("home"), updated_at=timezone.now()
-                )
-                Gameresult.objects.filter(gameinfo=game, isHome=False).update(
-                    fh=halftime_score.get("away"), updated_at=timezone.now()
-                )
+            # Lock before the first read, in the order every result writer
+            # uses (Gameresult, then Gameinfo). On MySQL REPEATABLE READ the
+            # snapshot starts at the first plain read; taken after the locks it
+            # sees a scorecard submission that committed while we waited, so
+            # the correction below does not reuse its seq.
+            list(
+                Gameresult.objects.select_for_update()
+                .filter(gameinfo=game)
+                .order_by("pk")
+            )
+            game = Gameinfo.objects.select_for_update().get(pk=game.pk)
+            home_res = Gameresult.objects.filter(gameinfo=game, isHome=True).first()
+            away_res = Gameresult.objects.filter(gameinfo=game, isHome=False).first()
+            home_fh = (home_res.fh if home_res else 0) or 0
+            away_fh = (away_res.fh if away_res else 0) or 0
+            # Old rows may carry a negative `sh` from the permissive staff path;
+            # the shared rule must not choke on them.
+            home_sh = max(0, (home_res.sh if home_res else 0) or 0)
+            away_sh = max(0, (away_res.sh if away_res else 0) or 0)
 
-            if final_score is not None:
-                game.status = Gameinfo.STATUS_COMPLETED
-                # Sync to Gameresult records
-                # Final score in JSON is total, in Gameresult it's sh (since fh is already set)
-                home_res = Gameresult.objects.filter(gameinfo=game, isHome=True).first()
-                away_res = Gameresult.objects.filter(
-                    gameinfo=game, isHome=False
-                ).first()
+            try:
+                if halftime_score is not None:
+                    if (
+                        game.status == Gameinfo.STATUS_PUBLISHED
+                        or game.status == "Geplant"
+                    ):
+                        game.status = Gameinfo.STATUS_IN_PROGRESS
+                    home = split_score(
+                        1, halftime_score.get("home", 0), home_fh, home_sh
+                    )
+                    away = split_score(
+                        1, halftime_score.get("away", 0), away_fh, away_sh
+                    )
+                    home_fh, home_sh = home.fh, home.sh
+                    away_fh, away_sh = away.fh, away.sh
+                    # Sync to Gameresult records.
+                    # Queryset .update() bypasses save(), so auto_now would not
+                    # fire: stamp explicitly. The games ETag depends on
+                    # Max(updated_at).
+                    Gameresult.objects.filter(gameinfo=game, isHome=True).update(
+                        fh=home_fh, sh=home_sh, updated_at=timezone.now()
+                    )
+                    Gameresult.objects.filter(gameinfo=game, isHome=False).update(
+                        fh=away_fh, sh=away_sh, updated_at=timezone.now()
+                    )
 
-                home_fh = (
-                    halftime_score.get("home", 0)
-                    if halftime_score
-                    else (home_res.fh if home_res else 0)
+                if final_score is not None:
+                    home = split_score(2, final_score.get("home", 0), home_fh, home_sh)
+                    away = split_score(2, final_score.get("away", 0), away_fh, away_sh)
+                    game.status = Gameinfo.STATUS_COMPLETED
+                    Gameresult.objects.filter(gameinfo=game, isHome=True).update(
+                        fh=home.fh, sh=home.sh, updated_at=timezone.now()
+                    )
+                    Gameresult.objects.filter(gameinfo=game, isHome=False).update(
+                        fh=away.fh, sh=away.sh, updated_at=timezone.now()
+                    )
+            except ScoreInputError as error:
+                # Deliberate tightening: a final below the first half is a 400,
+                # not a committed negative second half. Negative input keeps
+                # the result edit's established message.
+                transaction.set_rollback(True)
+                detail = (
+                    "The result cannot be recorded: each team's score must be "
+                    "a non-negative number."
+                    if error.reason == "non-negative"
+                    else "The final score cannot be below the first-half score."
                 )
-                away_fh = (
-                    halftime_score.get("away", 0)
-                    if halftime_score
-                    else (away_res.fh if away_res else 0)
-                )
-
-                Gameresult.objects.filter(gameinfo=game, isHome=True).update(
-                    fh=home_fh,
-                    sh=final_score.get("home", 0) - (home_fh or 0),
-                    updated_at=timezone.now(),
-                )
-                Gameresult.objects.filter(gameinfo=game, isHome=False).update(
-                    fh=away_fh,
-                    sh=final_score.get("away", 0) - (away_fh or 0),
-                    updated_at=timezone.now(),
+                return Response(
+                    {"detail": detail},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
             game.save()
 
+            # A v2-owned game is served from its event projection (ADR-0026):
+            # record the edit as a correction so the liveticker and the feed
+            # show the entered result, not the last scorecard score.
+            try:
+                record_result_correction(game, author=request.user)
+            except NegativeResult:
+                # Roll the whole edit back: the result and the log must not
+                # disagree. Fixed messages: the exception text is internal
+                # (CodeQL py/stack-trace-exposure).
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        "detail": "The result cannot be recorded: each team's "
+                        "score must be a non-negative number."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            except InvalidEnvelope:
+                logger.exception(
+                    "Result edit of game %s could not be recorded in its event log",
+                    game.pk,
+                )
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        "detail": "The result cannot be recorded in this game's "
+                        "event log. Please contact an administrator."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             # Mirror the result onto the designer canvas node so its scores
             # survive a reload without the client PUTting the whole state.
-            _sync_designer_node_scores(game, halftime_score, final_score)
+            designer_hooks.sync_canvas_node_scores(game, halftime_score, final_score)
 
             # Update gameday status
             gameday = game.gameday
@@ -758,8 +774,7 @@ class AutoAssignOfficialsView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            service = AutoAssignOfficialsService(pk)
-            assignments = service.assign()
+            assignments = designer_hooks.auto_assign_officials(pk)
             return Response(
                 {"assigned_count": len(assignments), "assignments": assignments}
             )

@@ -8,17 +8,29 @@ LeagueSphere follows a modern hybrid architecture, combining a robust Django bac
 - **Role**: Serves as the central API, manages data persistence, handles authentication (DRF + Knox), and performs complex business logic for tournament management.
 - **Key Modules**:
   - `gamedays`: Core scheduling and tournament logic.
+  - `gameevents`: Append-only event store and projectors; the source of truth for v2 games.
   - `accounts`: User authentication and authorization.
   - `league_table`: Dynamic standings calculation.
   - `teammanager`: Club and roster management.
+  - `core`: Shared kernel (menu, ETag, HTML, serializer and URL helpers); imports no app.
+  - `home`: Personal home page, staff readiness and checks.
+  - `share`: Public team/league widget and its embed surface.
+  - `dbaccess`: Temporary production database access requests, approvals and audit trail.
+
+**Event store (v2 games):** `gameevents` is the source of truth for v2 games. The
+legacy scorecard path remains readable for the explicitly accepted legacy game
+set (see ADR-0026); reconciliation reports any v2 game whose projection and log
+disagree.
 
 ### Frontend: Multiple React Apps (Vite)
 - **Role**: Provides rich, interactive user interfaces for specific roles (officials, managers, fans).
 - **Independent Apps**:
   - `gameday_designer`: Flowchart-based scheduling tool.
   - `passcheck`: Player eligibility verification.
-  - `liveticker`: Real-time fan updates.
-  - `scorecard`: On-field scoring interface.
+  - `liveticker`: Real-time fan updates (v1 Redux, v2 TypeScript).
+  - `scorecard`: On-field scoring interface (v1 Redux, v2 PWA).
+  - `journey_dashboard`: Game-progress dashboard with live scores.
+  - `share`: Public widget frontend consumed by embeds.
 - **Integration**: Apps are developed as standalone Vite projects and built into the Django `static/` directory to be served by Django templates.
 
 ### Database: MariaDB / MySQL
@@ -38,6 +50,6 @@ LeagueSphere follows a modern hybrid architecture, combining a robust Django bac
 
 ## 🛡 Security and Scalability
 - **Security**: Mandatory token authentication for sensitive operations; strict validation of player eligibility in the backend.
-- **Scalability**: Decoupled frontends allow for independent scaling and maintenance; load-tested with Locust.
+- **Scalability**: Decoupled frontends allow for independent scaling and maintenance; load-tested with the k6 suite (`load-test-k6.js`).
 
-Refer to `docs/topics/architecture/adr/` for specific ADRs (Architectural Decision Records).
+Refer to the [ADR index](./adr/README.md) for specific Architecture Decision Records.

@@ -36,7 +36,9 @@ with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's AP
 ## Frontend (React — TypeScript)
 - Entry: `src/index.tsx` → `src/App.tsx`. TypeScript + **Context/hooks** state
   (`src/context/`, `src/hooks/`) — no Redux.
-- `src/components/`, `src/common/`, `src/utils/`, `src/trackEvent.ts` (analytics).
+- `src/components/`, `src/common/`, `src/utils/`, `src/trackEvent.ts` (one-line
+  switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`
+  keeps the original body).
 - Built with Vite (`vite.config.mts`) into `static/` for Django `collectstatic`.
 
 ---
@@ -55,6 +57,11 @@ cd leaguesphere/passcheck && npm run test:run # frontend
 cd leaguesphere/passcheck && npm run eslint   # ZERO errors — CI blocks merge
 ```
 
+
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.
 
 ## CI scope (scoped CI)
 

@@ -1,7 +1,7 @@
 # Tech Stack
 
 ## Backend
-- **Django 5.2+**: Core web framework.
+- **Django 6.1.3**: Core web framework.
 - **Django REST Framework (DRF)**: API layer.
 - **Knox**: Token-based authentication.
 - **MySQL/MariaDB**: Persistent storage.

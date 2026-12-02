@@ -1,3 +1,5 @@
+/** Token lifecycle after Layer 10: canonical `token` only. */
+import { clearToken, readToken, writeToken } from 'ls-client';
 import {
   USER_LOADED,
   USER_LOADING,
@@ -8,13 +10,18 @@ import {
 } from '../actions/types';
 
 const initialState = {
-  token: localStorage.getItem('token'),
+  token: null,
   isAuthenticated: null,
   isLoading: false,
   user: null,
 };
 
-export default (state = initialState, action) => {
+export default (state, action) => {
+  // Resolve lazily so a token written after import (or a stubbed store) is
+  // still seen on the first reducer call.
+  if (state === undefined) {
+    state = { ...initialState, token: readToken() };
+  }
   switch (action.type) {
     case USER_LOADING:
       return {
@@ -29,7 +36,7 @@ export default (state = initialState, action) => {
         user: action.payload,
       };
     case LOGIN_SUCCESS:
-      localStorage.setItem('token', action.payload.token);
+      writeToken(action.payload.token);
       return {
         ...state,
         ...action.payload,
@@ -39,7 +46,7 @@ export default (state = initialState, action) => {
     case AUTH_ERROR:
     case LOGIN_FAIL:
     case LOGOUT_SUCCESS:
-      localStorage.removeItem('token');
+      clearToken();
       return {
         ...state,
         token: null,

@@ -1428,13 +1428,17 @@ describe("the touchdown's Raumgewinn", () => {
     renderTracking({ log });
     const user = userEvent.setup();
 
-    const sheet = await openPlay(user, "Run");
-    await user.click(within(sheet).getByRole("button", { name: "TD" }));
+    const playSheet = await openPlay(user, "Run");
     await user.click(
-      await within(sheet).findByRole("button", { name: "Trikot 23, Schulz" }),
+      within(playSheet).getByRole("button", { name: "Touchdown" }),
     );
     await user.click(
-      within(sheet).getByRole("button", { name: "Spielzug speichern" }),
+      await within(playSheet).findByRole("button", {
+        name: "Trikot 23, Schulz",
+      }),
+    );
+    await user.click(
+      within(playSheet).getByRole("button", { name: "Spielzug speichern" }),
     );
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled());
@@ -2721,8 +2725,10 @@ describe("Tracking extra point after the try", () => {
     renderTracking();
     const user = userEvent.setup();
 
-    await openPlay(user, "Run");
-    await user.click(screen.getByRole("button", { name: "TD" }));
+    const playSheet = await openPlay(user, "Run");
+    await user.click(
+      within(playSheet).getByRole("button", { name: "Touchdown" }),
+    );
     await wizardNext(user); // player → field position
     await user.click(screen.getByRole("button", { name: "Spielzug speichern" }));
 
@@ -4957,7 +4963,7 @@ describe("a scoring play", () => {
     const user = userEvent.setup();
 
     const sheet = await openPlay(user, "Pass");
-    await user.click(within(sheet).getByRole("button", { name: "TD" }));
+    await user.click(within(sheet).getByRole("button", { name: "Touchdown" }));
     await user.click(
       await within(sheet).findByRole("button", { name: "Trikot 23, Schulz" }),
     );
@@ -5576,5 +5582,73 @@ describe("editing a row in the shared bucket", () => {
     };
     expect(body.events).toHaveLength(1);
     expect(body.events[0].type).toBe("penalty");
+  });
+});
+
+describe("the exact score", () => {
+  it("corrects the score from the board", async () => {
+    apiPutMock.mockResolvedValue({
+      half: 1,
+      home: 21,
+      away: 30,
+      fh: { home: 21, away: 30 },
+      sh: { home: 10, away: 0 },
+    });
+    const updated = makeLog({
+      inPossession: "Ravens",
+      home: team({
+        score: 21,
+        firsthalf: { score: 21, entries: [] },
+        secondhalf: { score: 10, entries: [] },
+      }),
+      away: team({
+        id: 2,
+        name: "Wolves",
+        score: 30,
+        firsthalf: { score: 30, entries: [] },
+      }),
+    });
+    routeGets({ log: updated });
+    renderTracking({
+      log: makeLog({
+        inPossession: "Ravens",
+        home: team({
+          score: 20,
+          firsthalf: { score: 10, entries: [] },
+          secondhalf: { score: 10, entries: [] },
+        }),
+        away: team({
+          id: 2,
+          name: "Wolves",
+          score: 30,
+          firsthalf: { score: 20, entries: [] },
+          secondhalf: { score: 10, entries: [] },
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(
+      screen.getByRole("button", { name: "Spielstand korrigieren" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Spielstand" });
+    await user.clear(within(sheet).getByRole("textbox", { name: /Ravens/ }));
+    await user.type(
+      within(sheet).getByRole("textbox", { name: /Ravens/ }),
+      "21",
+    );
+    await user.click(
+      within(sheet).getByRole("button", { name: "Spielstand speichern" }),
+    );
+
+    expect(await screen.findByText("Spielstand gespeichert")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Ravens, 21 Punkte/ }),
+    ).toBeInTheDocument();
+    expect(apiPutMock).toHaveBeenCalledWith("/api/game/42/score", {
+      half: 1,
+      home: 21,
+      away: 30,
+    });
   });
 });

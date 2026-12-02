@@ -11,7 +11,7 @@ real gamedays.
 
 ## Role in the system
 Produces schedules that become `Gameday`/`Gameinfo` records in [gamedays](../gamedays/AGENTS.md)
-(whose `service/canvas_*` and `schedule_resolution_service.py` handle the canvas + bracket
+(`gameday_designer/service/canvas_*` and `gamedays/service/schedule_resolution_service.py` handle the canvas + bracket
 resolution). Applying a template is the write path into the core scheduling model.
 
 ---
@@ -42,7 +42,9 @@ Serializers in `serializers.py`; `permissions.py` guards access; `management/` h
   types) because the graph shape (Field > Stage > Game, winner/loser/rank wiring) is still exactly
   a graph — only the rendering changed.
 - `src/api/` (backend calls), `src/context/` + `src/hooks/` (state — no Redux),
-  `src/components/`, `src/types/`, `src/i18n/` (localized), `src/utils/`.
+  `src/components/`, `src/types/`, `src/i18n/` (localized), `src/utils/`, and
+  `src/trackEvent.ts` (one-line switch to the shared `ls-client` analytics
+  helper; `trackEvent.legacy.ts` keeps the original body).
 - Built with Vite (`vite.config.mts`) into `static/`.
 
 ### Expert Mode / Progression Inspector
@@ -64,7 +66,7 @@ Deliberately kept separate from the always-on `useFlowValidation`/`FlowValidatio
   simulator over `winner`/`loser`/`rank`/`groupRank` `TeamReference`s, distinguishing
   `basis: 'actual'` (already happened) from `basis: 'projected'` (hypothetical, e.g. "if the home
   team wins"). Its stage-standings tiebreak (win points, then point diff, then points-for) is
-  copied from `gamedays/service/canvas_progression_service.py::_compute_stage_standings` — keep
+  copied from `gameday_designer/service/canvas_progression_service.py::_compute_stage_standings` — keep
   the two in sync if that backend logic changes.
 - **Hook**: `useProgressionInspection.ts`, wired into `useDesignerController.ts` as a value fully
   separate from `validation` (different return type, never merged) — this is what makes the
@@ -97,6 +99,11 @@ cd leaguesphere/gameday_designer && npm run test:run # frontend
 cd leaguesphere/gameday_designer && npm run eslint   # ZERO errors — CI blocks merge
 ```
 
+
+## Verify
+
+`npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
+Phase 4 diff-scoped frontend branch gate for this app.
 
 ## CI scope (scoped CI)
 

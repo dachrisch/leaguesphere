@@ -36,7 +36,7 @@ from gameevents.models import GameEvent, GameState
 from gameevents.service.projector import GameStateValue
 from gamedays.models import Gameresult, TeamLog
 from gamedays.service.gamelog import GameLog
-from league_manager.utils.etag import build_etag
+from core.etag import build_etag
 
 
 class ProjectionUnavailable(Exception):
@@ -92,9 +92,13 @@ def get_feed(game, after: int = 0) -> Feed:
     projection may not be served (flagged, or missing altogether).
     """
 
-    events = GameEvent.objects.filter(game=game).select_related("undo_of")
-    if not events.exists():
+    # The source decides *ownership*, not which events are served: a v2-owned
+    # game still shows its pre-cutover shadow events and legacy-sourced undo
+    # corrections, so the event list adds up to GameState.
+    all_events = GameEvent.objects.filter(game=game).select_related("undo_of")
+    if not all_events.filter(source=GameEvent.Source.V2).exists():
         return legacy_feed(game)
+    events = all_events
 
     state = GameState.objects.filter(game=game).first()
     if state is None:

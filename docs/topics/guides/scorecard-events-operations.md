@@ -34,25 +34,59 @@ Read-only and public, like the other game read endpoints.
 - `409 {"detail": "…", "needs_reconciliation": true}` means the projection is
   flagged: it is **not** served as a score. Run the rebuild below.
 
-## `SCORECARD_EVENT_FEED`
+## The event read path (formerly `SCORECARD_EVENT_FEED`)
 
-Default **off** (`false`; set the environment variable to `true` to enable).
-With the flag off the liveticker runs exactly the query it ran before the
-event store existed.
-
-With the flag on, a live game that has events takes its total score from
+The event path is now permanent: the flag and its environment variable were
+removed in Phase 2 after the gameday rehearsal on the agent stage (there was
+no prod soak). A live game takes its total score from
 `GameState` and, while `Gameinfo.status` is in progress, the half it displays
 from `GameState.period` (`1. Halbzeit`/`2. Halbzeit`). Which games are live,
 upcoming or the previous slot is still selected from `Gameinfo.status` — the
 projection never changes the selection. Ticks remain the projected `TeamLog`
 rows, so their ordering and text are the ones the widget has always rendered.
 
-A game whose projection is flagged `needs_reconciliation` falls back to its
+A game is event-sourced only when it has a `source=v2` event. Games with rows
+but no events — and games whose only events are shadow/legacy audit records —
+stay on the row-based read path; they are the accepted legacy set (below).
+A v2 projection flagged `needs_reconciliation` also falls back to its
 `TeamLog` rows for that response (one warning per liveticker request names the
-games); the public widget never sees the feed's `409` and never blanks a game.
-The liveticker ETag includes the projection's `last_seq` while the flag is on,
-so an event that writes no tick (a plain possession change) still invalidates a
+games), so the public widget never sees the feed's `409` and never blanks a
+game. The liveticker ETag always includes the projection's `last_seq`, so an
+event that writes no tick (a plain possession change) still invalidates a
 cached response.
+
+## Manual result edits on a v2 game
+
+`PATCH /api/gameinfo/<id>/result/` (the designer's result entry) writes
+`Gameresult`. On a v2-owned game it also appends one `correction` event with
+`code: "result"` and `source: "staff"`, in the same transaction:
+
+```json
+{"seq": 9, "type": "correction", "code": "result", "side": null,
+ "payload": {"home": 21, "away": 3, "before": {"home": 6, "away": 0}},
+ "undo_of": null, "source": "staff"}
+```
+
+- The projector sets `GameState` to `payload.home`/`payload.away`; later
+  events add to that score. No `TeamLog` row is written or marked: the rows
+  stay the recorded play-by-play, the corrected total is the result's.
+- The score comes from the `Gameresult` rows after the edit (`fh + sh` per
+  side). If it already equals the projected score (a repeated PATCH, a
+  halftime edit that leaves the total alone) nothing is recorded.
+- Games without a `source=v2` event (legacy, shadow-only, unscored) keep the
+  old behaviour: only `Gameresult` changes, no event, no `GameState`.
+- After a manual result, later writes still move `Gameresult` by the half-score
+  delta rule (#1988), which stores a half that would go below 0 as 0. When a
+  later append (a v2 event, a v2 undo or a legacy DELETE) leaves the projection
+  different from `Gameresult`, a further `correction/result` with
+  `"reason": "follows_result"` is recorded in the same transaction. Example:
+  TD 6:0, then a halftime edit to 0:0, then an undo of the TD ends at 0:0
+  everywhere, not -6.
+- The scorecard cannot send `correction/result` (400), and a
+  `correction/undo` naming one is a 400: edit the result again instead.
+- A negative result total is a 400 that rolls the whole edit back.
+- `check_game_projection` and `rebuild_game_projection` replay the
+  correction like any other event, so they agree with the edited score.
 
 ## `check_game_projection`
 
@@ -127,22 +161,39 @@ is maintained by the write path, not derived from the log.
 Run `check_game_projection --game <id>` after a rebuild to confirm; the
 command is idempotent.
 
-## Where the flag has to be set (and where it cannot)
+## Accepted legacy set
 
-`SCORECARD_EVENT_FEED` is read from the process environment
-(`league_manager/settings/base.py`). Setting it inside a deployed image has no
-effect: the container's environment comes from the host, not the build.
+`check_game_projection --all --report <path>` writes a JSON record of the
+reconciliation state without changing the command's stdout, exit status or
+six-query budget. Games are classified by `GameEvent.source`: only a game with
+a `source=v2` event must reconcile; shadow-only (`source=legacy`) games and
+games with rows but no events are the **accepted legacy set** and keep the
+row-based read path. There is no `Gameinfo.event_source` field, so no migration
+is involved.
 
-- **Local dev**: `.env_template` / your shell.
-- **Staging/demo**: the env file Ansible renders from
-  `deployed/ls.env.staging.template` (and the demo equivalent). That template
-  does **not** carry the variable yet, so flipping the flag on stage needs a
-  change there on `master` plus the Ansible sync — the same gate as
-  `container/nginx.staging.conf`, which staging mounts from the host jail.
+The accepted set is recorded by count, SHA-256 digest of its sorted ids, a
+`shadow_only` breakdown, per-season counts and an id cutoff (`--legacy-cutoff`)
+that makes the digest reproducible — **not** by storing the raw ids in a public
+repository. The accepted set and `--legacy-cutoff` shape the report only: stdout
+keeps the pre-report meaning, so `skipped N legacy game(s) without events`
+counts games with no events at all, and a shadow-only game is counted under
+`checked`, never under `skipped`. Every drift/flagged entry carries its `source`; the gate reads
+`v2_drift == 0` and `v2_flagged == 0`, not the exit code alone. The agent-stage
+measurement (6,369 games; zero drift; zero flagged v2 games) and the
+regeneration command are in
+[the Phase 2 acceptance record](../planning/history/2026-11-25-phase2-legacy-acceptance.md).
+**No backfill is performed**: those games are not rewritten or event-sourced.
+A flagged v2 game is repaired with a data-only
+`rebuild_game_projection --game <id>`, never a code change.
 
-Consequence: a release candidate can be *validated* against the event path
-(feed endpoint, `check_game_projection`) without the flag, but the liveticker
-cannot switch to the projection from an image alone.
+## Environment after the cutover
+
+There is no flag to set: `SCORECARD_EVENT_FEED` was removed from the settings,
+`.env_template` and `deployed/ls.env.staging.template`. Old values left in a
+host env file are ignored. The remaining user-gated work is a separate
+`dachrisch/servyy-container` cleanup of the stage/demo/prod env files (and the
+agent-stage validation override), not an app change.
+
 
 Validation done on stage for `v5.1.1-rc.1`, for the record:
 

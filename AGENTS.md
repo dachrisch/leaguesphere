@@ -39,9 +39,24 @@ npm run test:run
 # Lint (REQUIRED before pushing — CI blocks merge on errors)
 npm run eslint
 
+# Everything CI runs for this app, including the diff-scoped branch gate
+npm run verify
+
 # Run dev server
 npm run dev
 ```
+
+**Shared frontend client:** apps consume `packages/ls-client` via
+`"ls-client": "file:../packages/ls-client"` (no root `package.json`, no npm
+workspaces). Validate the plumbing with
+`python3 scripts/tests/test_ls_client_packaging.py` and the package itself with
+`npm --prefix packages/ls-client run test:coverage`. The package also hosts the
+shared journey-event helper (`createTrackEvent`/`selectTrackEvent`); each app
+keeps a one-line switch and its original body as `trackEvent.legacy.ts`. ESLint
+enforces the frontend boundaries: no tests/testdata from production source, no
+cross-app source imports, and axios only through the shared client (scorecard
+v1 is the documented exception until N4). See
+`docs/topics/architecture/adr/0027-frontend-client-packaging.md`.
 
 ### Database & Infrastructure
 ```bash
@@ -257,8 +272,12 @@ Before marking a task complete (reviewers: see [.claude/skills/reviewing-prs/SKI
 4. ✅ Format backend code: `black .` (CI enforces `uv run black --check .`)
 5. ✅ Lint frontend: `npm run eslint` (ZERO errors)
 6. ✅ Scoped CI coverage passes: `python3 scripts/check_scope_coverage.py` (update `.circleci/scope-mapping.txt`/`scope-exclude.txt` when adding files or CI rules — see [Scoped CI](docs/topics/deployment/scoped-ci.md))
-7. ✅ Dependency boundary passes: `python3 scripts/check_app_boundaries.py --root .` (`gamedays` must not import its consumer apps; the allowlist may only shrink — see [Phase 0 plan](docs/topics/planning/current/2026-11-25-phase0-plan.md))
-8. ✅ Branch coverage of changed functions passes: `python3 scripts/check_branch_coverage.py --coverage coverage.json --base origin/master --shard <shard>` (100% of branches in every created, changed or moved function; pragmas need an inline reason — see [Phase 1 plan](docs/topics/planning/current/2026-11-25-phase1-plan.md))
+7. ✅ Dependency boundary passes: `python3 scripts/check_app_boundaries.py --root .` (`gamedays` must not import its consumer apps; the allowlist may only shrink — see [Phase 0 plan](docs/topics/planning/history/2026-11-25-phase0-plan.md))
+7a. ✅ App layer contracts pass: `pip install import-linter==2.17 && lint-imports` (contracts in `.importlinter`: `league_manager` is the composition root no app imports, `core` is the kernel that imports no app, and only `gamedays` <-> `gameevents` may import each other; static imports only, so do not route a cross-app edge through `import_module`)
+8. ✅ Branch coverage of changed functions passes: `python3 scripts/check_branch_coverage.py --coverage coverage.json --base origin/master --shard <shard>` (100% of branches in every created, changed or moved function; pragmas need an inline reason — see [Phase 1 plan](docs/topics/planning/history/2026-11-25-phase1-plan.md))
+8a. ✅ Frontend branch coverage of changed JS/TS functions passes: `python3 scripts/check_frontend_branch_coverage.py --coverage <app>/coverage/coverage-final.json --base origin/master --shard <shard>` (vitest v8 JSON; the `ls-client` package itself uses 100% vitest thresholds — see [Phase 4 plan](docs/topics/planning/history/2026-11-25-phase4-plan.md))
+8b. ✅ Query assertions on changed DB-touching tests pass: `python3 scripts/check_query_assertions.py --base origin/master` (diff-scoped; add `assertNumQueries`/`django_assert_num_queries`/`assert_num_queries`, or a reviewed `# query-assertion-exempt: <reason>` / `@pytest.mark.query_assertion_exempt("<reason>")` — see [Phase 5 plan](docs/topics/planning/current/2026-11-25-phase5-plan.md))
+8c. ✅ Source size budget passes: `python3 scripts/check_source_size_budget.py --base origin/master` (new source files ≤ 900 lines; changed files must not newly cross 900; existing giants are grandfathered until N4)
 9. ✅ Verify on staging: `./container/deploy.sh stage`, then test at [stage.leaguesphere.app](https://stage.leaguesphere.app)
 
 ---

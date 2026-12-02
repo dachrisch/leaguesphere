@@ -2,7 +2,9 @@
 
 **Date:** 2025-12-02
 
-**Status:** Completed
+## Status
+
+**Accepted** (implemented 2025-12-02).
 
 **Context:** The LeagueSphere project is migrating from traditional pip-based dependency management (requirements.txt and test_requirements.txt) to the modern uv package manager with pyproject.toml-based configuration.
 
