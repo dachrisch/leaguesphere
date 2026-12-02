@@ -15,7 +15,7 @@ class ChatLauncherTemplateTests(TestCase):
         self.client.force_login(self.user)
         self.url = reverse(LEAGUE_MANAGER_MAINTENANCE)
 
-    @pytest.mark.query_assertion_exempt("template rendering behavior; no query-count contract.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_launcher_is_present_on_a_normal_page(self):
         response = self.client.get(self.url)
 
@@ -27,7 +27,7 @@ class ChatLauncherTemplateTests(TestCase):
         )
         self.assertContains(response, "league_manager/js/chat_agent.js?v=6")
 
-    @pytest.mark.query_assertion_exempt("template rendering behavior; no query-count contract.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_launcher_is_absent_for_external_embeds(self):
         response = self.client.get(self.url, {"isExtern": "1"})
 
@@ -36,7 +36,7 @@ class ChatLauncherTemplateTests(TestCase):
         self.assertNotContains(response, "chat_agent.js")
 
     @override_settings(CHAT_AGENT_ENABLED=False)
-    @pytest.mark.query_assertion_exempt("template rendering behavior; no query-count contract.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_launcher_is_absent_when_the_copilot_is_disabled(self):
         response = self.client.get(self.url)
 
@@ -46,7 +46,7 @@ class ChatLauncherTemplateTests(TestCase):
 
 
 class ChatEnabledContextProcessorTests(TestCase):
-    @pytest.mark.query_assertion_exempt("template rendering behavior; no query-count contract.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_chat_enabled_reflects_the_setting(self):
         from league_manager.context_processors import chat_enabled
 
