@@ -55,7 +55,6 @@ from gamedays.serializers.game_results import (
 )
 from gamedays.service import designer_hooks
 from gamedays.service.score_service import ScoreInputError, split_score
-from gamedays.service.score_service import ScoreInputError, split_score
 from gamedays.service.designer_hooks import AutoAssignOfficialsError
 from gamedays.service.gameday_service import (
     GamedayService,
@@ -648,7 +647,7 @@ class GameResultUpdateAPIView(APIView):
                 detail = (
                     "The result cannot be recorded: each team's score must be "
                     "a non-negative number."
-                    if "non-negative" in str(error)
+                    if error.reason == "non-negative"
                     else "The final score cannot be below the first-half score."
                 )
                 return Response(

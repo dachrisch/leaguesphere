@@ -9,7 +9,15 @@ from gamedays.models import Gameresult, Gameinfo
 
 
 class ScoreInputError(ValueError):
-    """The requested score is not a valid cumulative half score."""
+    """The requested score is not a valid cumulative half score.
+
+    ``reason`` lets the caller choose a stable HTTP detail without matching
+    the human-readable message text.
+    """
+
+    def __init__(self, message: str, *, reason: str = "invalid") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -23,7 +31,9 @@ class HalfScore:
 def _non_negative_int(value, field: str) -> int:
     # bool is an int subclass; a checkbox must not become 1.
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ScoreInputError(f"{field} must be a non-negative integer")
+        raise ScoreInputError(
+            f"{field} must be a non-negative integer", reason="non-negative"
+        )
     return value
 
 
@@ -35,14 +45,16 @@ def split_score(half, entered, fh, sh) -> HalfScore:
     cumulative entry is the total the official sees on the board.
     """
     if isinstance(half, bool) or half not in (1, 2):
-        raise ScoreInputError("half must be 1 or 2")
+        raise ScoreInputError("half must be 1 or 2", reason="half")
     entered = _non_negative_int(entered, "score")
     fh = _non_negative_int(fh, "first half")
     sh = _non_negative_int(sh, "second half")
     if half == 1:
         return HalfScore(fh=entered, sh=sh)
     if entered < fh:
-        raise ScoreInputError("the total cannot be below the first-half score")
+        raise ScoreInputError(
+            "the total cannot be below the first-half score", reason="below-first"
+        )
     return HalfScore(fh=fh, sh=entered - fh)
 
 

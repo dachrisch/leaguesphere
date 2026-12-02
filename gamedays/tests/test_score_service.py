@@ -1,6 +1,13 @@
 import pytest
 
-from gamedays.service.score_service import HalfScore, ScoreInputError, split_score
+from gameevents.models import GameEvent
+from gamedays.models import Gameresult
+from gamedays.service.score_service import (
+    HalfScore,
+    ScoreInputError,
+    set_cumulative_score,
+    split_score,
+)
 
 
 @pytest.mark.parametrize(
@@ -37,11 +44,6 @@ def test_second_half_cannot_be_below_the_first_half():
 def test_nullable_stored_halves_count_as_zero():
     # Gameresult.fh/sh are nullable; the service coerces before split_score.
     assert split_score(2, 20, 0, 0) == HalfScore(0, 20)
-
-
-from gameevents.models import GameEvent  # noqa: E402
-from gamedays.models import Gameresult  # noqa: E402
-from gamedays.service.score_service import set_cumulative_score  # noqa: E402
 
 
 def results(game):
