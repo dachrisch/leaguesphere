@@ -8,7 +8,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from league_manager.chat_agent import limits, opencode_client
+from league_manager.chat_agent import limits, opencode_client, worker
 from league_manager.chat_agent.context import resolve_context
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.router import MAX_MESSAGE_LENGTH, route_message
@@ -135,7 +135,9 @@ def create_message(request, conversation_id):
     user_message = ChatMessage.objects.create(
         conversation=conversation, role="user", text=message
     )
-    if opencode_client.configured():
+    # Only signed-in users reach the model; anonymous questions are
+    # answered by the deterministic router, inline.
+    if opencode_client.configured() and request.user.is_authenticated:
         job = ChatJob.objects.create(
             message=user_message,
             state=ChatJob.State.QUEUED,
@@ -191,6 +193,8 @@ def job_detail(request, job_id):
     job = jobs.first()
     if job is None:
         return JsonResponse({"error": "not_found"}, status=404)
+    if worker.answer_stale_job(job):
+        job.refresh_from_db()
     answer = job.response_message.response if job.response_message else {}
     return JsonResponse(
         {
@@ -210,7 +214,12 @@ def close_conversation(request, conversation_id):
     if conversation is None:
         return JsonResponse({"error": "not_found"}, status=404)
     if conversation.state != ChatConversation.State.CLOSED:
+        if conversation.session_id and opencode_client.configured():
+            opencode_client.delete_session(conversation.session_id)
         conversation.state = ChatConversation.State.CLOSED
         conversation.closed_at = timezone.now()
-        conversation.save(update_fields=["state", "closed_at", "updated_at"])
+        conversation.session_id = ""
+        conversation.save(
+            update_fields=["state", "closed_at", "session_id", "updated_at"]
+        )
     return JsonResponse({"state": conversation.state})
