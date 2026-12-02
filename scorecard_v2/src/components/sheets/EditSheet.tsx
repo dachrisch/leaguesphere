@@ -4,6 +4,7 @@ import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import { FIELD_LENGTH, MIDFIELD, SERIES_START, formatYards } from "../../app/drive";
 import JerseyPicker, { jerseyOptions } from "../JerseyPicker";
 import QuarterbackPick from "../QuarterbackPick";
+import { MAX_CHALLENGE_TEXT } from "../../app/limits";
 import { errorMessage } from "./errors";
 import { fieldPositionEvent, spotValue, type FieldSide } from "./FieldPositionSheet";
 import { playInput, type PlayType } from "./PlaySheet";
@@ -458,6 +459,9 @@ export default function EditSheet({
             className="sheetinput"
             disabled={posting}
             id={textId}
+            maxLength={
+              event === "Challenge" ? MAX_CHALLENGE_TEXT : undefined
+            }
             onChange={(changeEvent) => setText(changeEvent.target.value)}
             type="text"
             value={text}

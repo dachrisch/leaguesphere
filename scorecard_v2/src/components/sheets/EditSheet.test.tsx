@@ -515,6 +515,26 @@ describe("correcting a pass's defense", () => {
   });
 });
 
+describe("the challenge text limit", () => {
+  it("stops a challenge correction at 250 characters", async () => {
+    renderSheet({ event: "Challenge", input: null });
+
+    const input = screen.getByRole("textbox", { name: /Text/ });
+    await userEvent.type(input, "x".repeat(260));
+
+    expect(input).toHaveValue("x".repeat(250));
+  });
+
+  it("leaves the turnover text unlimited", async () => {
+    renderSheet({ event: "Turnover", input: null });
+
+    const input = screen.getByRole("textbox", { name: /Text/ });
+    await userEvent.type(input, "x".repeat(260));
+
+    expect(input).toHaveValue("x".repeat(260));
+  });
+});
+
 describe("correcting the play's numbers in the sheet", () => {
   it("sends a typed loss and keeps the sign in the payload", async () => {
     const user = userEvent.setup();
