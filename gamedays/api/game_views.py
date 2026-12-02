@@ -5,6 +5,7 @@ from http import HTTPStatus
 
 from django.db import transaction
 from django.db.models import F
+from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -19,6 +20,7 @@ from gameevents.service.log_payload import (
     event_seqs_for_rows,
 )
 from gameevents.service.projector import InvalidEnvelope
+from gameevents.service.result import NegativeResult
 from gameevents.service.undo import record_legacy_undo
 from gamedays.api.write_guards import (
     device_conflict,
@@ -44,6 +46,7 @@ from gamedays.service.gamelog import gameday_ref_now, serialize_events
 from gamedays.service.wrapper.gameinfo_wrapper import IllegalGameTransition
 from gamedays.service.gameday_service import GamedayService
 from gamedays.service.model_helper import GameresultHelper, TeamLogHelper
+from gamedays.service.score_service import ScoreInputError, set_cumulative_score
 from gamedays.service import passcheck_hooks
 
 logger = logging.getLogger(__name__)
@@ -582,6 +585,57 @@ class GameRosterAPIView(APIView):
     @staticmethod
     def _display_name(person):
         return person.last_name or person.first_name or None
+
+
+class GameScoreAPIView(APIView):
+    """Set the exact cumulative score of the half the official is in.
+
+    ``PUT /api/game/<id>/score`` with ``{"half": 1|2, "home": n, "away": n}``.
+    Half 1 writes ``fh`` and keeps ``sh``; half 2 keeps ``fh`` and derives
+    ``sh``. The game status is not changed -- finishing stays ``/finalize``.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def put(self, request, pk):
+        game = get_object_or_404(Gameinfo, pk=pk)
+        finished = finished_game_response(game)
+        if finished is not None:
+            return finished
+        conflict = device_lock_response(request, pk)
+        if conflict is not None:
+            return conflict
+        try:
+            answer = set_cumulative_score(
+                game,
+                half=request.data.get("half"),
+                home=request.data.get("home"),
+                away=request.data.get("away"),
+                author=request.user,
+            )
+        except ScoreInputError as error:
+            return Response({"detail": str(error)}, status=400)
+        except NegativeResult:
+            return Response(
+                {
+                    "detail": "The result cannot be recorded: each team's "
+                    "score must be a non-negative number."
+                },
+                status=400,
+            )
+        except InvalidEnvelope:
+            logger.exception(
+                "Score edit of game %s could not be recorded in its event log",
+                game.pk,
+            )
+            return Response(
+                {
+                    "detail": "The result cannot be recorded in this game's "
+                    "event log. Please contact an administrator."
+                },
+                status=400,
+            )
+        return Response(answer)
 
 
 class GamePossessionAPIView(APIView):
