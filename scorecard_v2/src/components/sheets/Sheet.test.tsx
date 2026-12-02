@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import Sheet from "./Sheet";
 
@@ -337,5 +337,157 @@ describe("Sheet defaults", () => {
 
     expect(() => unmount()).not.toThrow();
     spy.mockRestore();
+  });
+});
+
+describe("Sheet and the visual viewport", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(window, "visualViewport");
+  });
+
+  it("tracks the visual viewport so the sheet stays above the keyboard", () => {
+    const listeners = new Set<() => void>();
+    const viewport = {
+      height: 420,
+      offsetTop: 0,
+      addEventListener: (_: string, callback: () => void) =>
+        listeners.add(callback),
+      removeEventListener: (_: string, callback: () => void) =>
+        listeners.delete(callback),
+    };
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: viewport,
+    });
+
+    render(
+      <Sheet onClose={vi.fn()} title="Spielzeit">
+        <input aria-label="Minuten" />
+      </Sheet>,
+    );
+
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.style.getPropertyValue("--sheet-vv-height")).toBe("420px");
+
+    viewport.height = 300;
+    act(() => listeners.forEach((callback) => callback()));
+    expect(sheet.style.getPropertyValue("--sheet-vv-height")).toBe("300px");
+  });
+
+  it("wraps Tab from the last control and Shift+Tab from the container", () => {
+    render(
+      <Sheet
+        footer={<button type="button">Speichern</button>}
+        onClose={vi.fn()}
+        title="Tastatur"
+      >
+        <p>Inhalt</p>
+      </Sheet>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const close = screen.getByRole("button", { name: "Schließen" });
+    const save = screen.getByRole("button", { name: "Speichern" });
+
+    save.focus();
+    fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(close).toHaveFocus();
+
+    dialog.focus();
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(save).toHaveFocus();
+  });
+
+  it("keeps a child's own autofocus", () => {
+    render(
+      <Sheet onClose={vi.fn()} title="Spielzeit">
+        <input aria-label="Minuten" autoFocus />
+      </Sheet>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Minuten" })).toHaveFocus();
+  });
+
+  it("leaves Tab alone for a control in the middle of the form", () => {
+    render(
+      <Sheet
+        footer={<button type="button">Speichern</button>}
+        onClose={vi.fn()}
+        title="Tastatur"
+      >
+        <p>Inhalt</p>
+      </Sheet>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const close = screen.getByRole("button", { name: "Schließen" });
+    close.focus();
+
+    fireEvent.keyDown(dialog, { key: "Tab" });
+
+    expect(close).toHaveFocus();
+  });
+
+  it("does not throw when the browser has no visualViewport", () => {
+    expect(() =>
+      render(
+        <Sheet onClose={vi.fn()} title="Ohne viewport">
+          <p>Inhalt</p>
+        </Sheet>,
+      ),
+    ).not.toThrow();
+  });
+
+  it("ignores a resize after the sheet unmounted", () => {
+    let listener: (() => void) | null = null;
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: {
+        height: 420,
+        offsetTop: 0,
+        addEventListener: (_: string, callback: () => void) => {
+          listener = callback;
+        },
+        removeEventListener: () => undefined,
+      },
+    });
+    const { unmount } = render(
+      <Sheet onClose={vi.fn()} title="Spielzeit">
+        <input aria-label="Minuten" />
+      </Sheet>,
+    );
+
+    unmount();
+
+    expect(() => act(() => listener?.())).not.toThrow();
+  });
+});
+
+describe("Sheet keyboard edge cases", () => {
+  it("keeps a child's own autofocus", () => {
+    render(
+      <Sheet onClose={vi.fn()} title="Spielzeit">
+        <input aria-label="Minuten" autoFocus />
+      </Sheet>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Minuten" })).toHaveFocus();
+  });
+
+  it("leaves Tab alone for a control in the middle of the form", () => {
+    render(
+      <Sheet
+        footer={<button type="button">Speichern</button>}
+        onClose={vi.fn()}
+        title="Tastatur"
+      >
+        <p>Inhalt</p>
+      </Sheet>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const close = screen.getByRole("button", { name: "Schließen" });
+    close.focus();
+
+    fireEvent.keyDown(dialog, { key: "Tab" });
+
+    expect(close).toHaveFocus();
   });
 });

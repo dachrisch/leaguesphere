@@ -1,5 +1,30 @@
 # Changelog
 
+## [6.6.1](https://github.com/dachrisch/leaguesphere/compare/v6.6.0...v6.6.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency django to v6.1.4 ([#2717](https://github.com/dachrisch/leaguesphere/issues/2717)) ([aa01dba](https://github.com/dachrisch/leaguesphere/commit/aa01dbad53b9c396251bc896ef617740cc2808fe))
+
+## [6.6.0](https://github.com/dachrisch/leaguesphere/compare/v6.5.2...v6.6.0) (2026-12-02)
+
+
+### Features
+
+* **scorecard:** penalty search understands IKD / il kon de ([#2699](https://github.com/dachrisch/leaguesphere/issues/2699)) ([3f86355](https://github.com/dachrisch/leaguesphere/commit/3f863556a11d5ae36b1fd3020a96521f8557ab58))
+
+
+### Bug Fixes
+
+* **deps:** update dependency @vitejs/plugin-react to v6.3.1 ([#2715](https://github.com/dachrisch/leaguesphere/issues/2715)) ([2c4a83f](https://github.com/dachrisch/leaguesphere/commit/2c4a83ff837480dac4d9da194595ff5aff6db4f7))
+* **deps:** update dependency cryptography to v51 ([#2712](https://github.com/dachrisch/leaguesphere/issues/2712)) ([8c41e21](https://github.com/dachrisch/leaguesphere/commit/8c41e218ba16750525935f1526260fb383c0b2d7))
+* **deps:** update js dev deps ([#2713](https://github.com/dachrisch/leaguesphere/issues/2713)) ([8880489](https://github.com/dachrisch/leaguesphere/commit/88804896571d6b5d9e6ffc940ec83b2f1bf61d8e))
+* **officials:** include season-boundary gamedays in add assignment ([#2716](https://github.com/dachrisch/leaguesphere/issues/2716)) ([eee92fa](https://github.com/dachrisch/leaguesphere/commit/eee92fab2c2224fa02d162f5f8d48b62a603f3c0))
+* **scorecard:** 250-character challenge texts, end to end ([#2700](https://github.com/dachrisch/leaguesphere/issues/2700)) ([a301acf](https://github.com/dachrisch/leaguesphere/commit/a301acf6c639e5047b979e810766dbeeee266ea1))
+* **scorecard:** defense an/abwählen when editing a pass ([#2698](https://github.com/dachrisch/leaguesphere/issues/2698)) ([33c3581](https://github.com/dachrisch/leaguesphere/commit/33c3581566f746ab2632f2bd019906674225665f))
+* **scorecard:** interception orientation and Touchdown label ([#2693](https://github.com/dachrisch/leaguesphere/issues/2693)) ([3ac54f5](https://github.com/dachrisch/leaguesphere/commit/3ac54f5d356dad465b41d69b4f9a3386cf953652))
+
 ## [6.5.2](https://github.com/dachrisch/leaguesphere/compare/v6.5.1...v6.5.2) (2026-12-01)
 
 
