@@ -1,3 +1,4 @@
+import logging
 from http import HTTPStatus
 
 from rest_framework import permissions
@@ -13,6 +14,8 @@ from passcheck.service.passcheck_service import (
     PasscheckException,
 )
 from passcheck.service.request_api_service import RequestApiService
+
+logger = logging.getLogger(__name__)
 
 
 class PasscheckGamesAPIView(APIView):
@@ -87,9 +90,16 @@ class PasscheckRosterAPIView(APIView):
             raise PermissionDenied(
                 detail=f"Permission denied for Gameday: {gameday_id}"
             )
-        except LookupError as exception:
+        except LookupError:
+            # The cause stays in the server log; the response only names the
+            # ids from the URL (CodeQL py/stack-trace-exposure).
+            logger.exception(
+                "Roster lookup failed for team %s on gameday %s",
+                team_id,
+                gameday_id,
+            )
             raise NotFound(
-                detail=f"Not found for Team: {team_id} on Gameday: {gameday_id} -> {exception}"
+                detail=f"Not found for Team: {team_id} on Gameday: {gameday_id}"
             )
 
     def put(self, request, **kwargs):
