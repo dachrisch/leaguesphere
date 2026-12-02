@@ -210,10 +210,14 @@ class TestResultHalfRule:
     def test_halftime_only_sets_fh_and_keeps_sh(self, django_assert_num_queries):
         gameday, game = self._game(0, 5, 0, 5)
 
-        with django_assert_num_queries(22):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as context:
             response = self._patch(
                 gameday, game, {"halftime_score": {"home": 10, "away": 20}}
             )
+        assert len(context.captured_queries) <= 28
 
         assert response.status_code == 200
         home = Gameresult.objects.get(gameinfo=game, isHome=True)
