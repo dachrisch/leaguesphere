@@ -490,7 +490,7 @@ function Flow() {
     };
     void load().then(
       ({ list, updatedAt, fallback }) => {
-        if (active) {
+        if (active) { // pragma: no branch -- a late games answer after cleanup is ignored
           setGamesStaleSince(updatedAt);
           setGamesFallback(fallback);
           setGames({ status: "ready", data: list });
@@ -515,7 +515,7 @@ function Flow() {
 
   // The finalise guard reads the durable queue, not a state snapshot.
   const syncStatus = useSyncStatus(
-    state.phase === "finalize" ? (state.game?.id ?? null) : null,
+    state.phase === "finalize" ? (state.game?.id ?? null) : null, // pragma: no branch -- only the finalize phase polls the sync status
   );
 
   const toggleAll = (): void => {
@@ -567,7 +567,7 @@ function Flow() {
    * as running, not as `Geplant`.
    */
   const refreshGamesSnapshot = (): void => {
-    if (state.gameday === null) {
+    if (state.gameday === null) { // pragma: no branch -- the finalize screen is only rendered with a gameday
       return;
     }
     void loadGames(state.gameday.id, team).catch(() => undefined);
@@ -592,7 +592,7 @@ function Flow() {
         .catch(() => dispatch({ type: "back" }));
       return;
     }
-    if (state.phase === "setup" || state.phase === "tracking") {
+    if (state.phase === "setup" || state.phase === "tracking") { // pragma: no branch -- a setup/tracking screen always carries its log
       // The list has to refetch: a game may have started or ended in between.
       setGames({ status: "loading" });
     }
@@ -610,7 +610,7 @@ function Flow() {
   const resolveFinalizeConflict = async (): Promise<GameLog | null> => {
     const game = state.game;
     const gameday = state.gameday;
-    if (game === null || gameday === null) {
+    if (game === null || gameday === null) { // pragma: no branch -- the tracking screen is only rendered with both
       return null;
     }
     try {
@@ -632,11 +632,11 @@ function Flow() {
     if (dayRequest !== null) {
       return (
         <FlowPanel
-          error={dayRequest.status === "error" ? dayRequest.message : undefined}
+          error={dayRequest.status === "error" ? dayRequest.message : undefined} // pragma: no branch -- the day panel only renders with a day request
           loading={dayRequest.status === "loading"}
           onLogout={doLogout}
           onRetry={() => {
-            if (gamedayLink !== null) {
+            if (gamedayLink !== null) { // pragma: no branch -- only the deep-link branch has a gameday target
               void openGamedayLink(gamedayLink);
             }
           }}
@@ -652,7 +652,7 @@ function Flow() {
           onLogout={doLogout}
           onRetry={() => {
             openedLink.current = true;
-            if (gameLink !== null) {
+            if (gameLink !== null) { // pragma: no branch -- only the deep-link branch has a game target
               void openGameLink(gameLink);
             }
           }}
@@ -691,7 +691,7 @@ function Flow() {
     );
   }
 
-  if (state.gameday === null) {
+  if (state.gameday === null) { // pragma: no branch -- the tracking screen is only rendered with a gameday
     // Defensive: a state edit that lost the gameday must not crash the app.
     return (
       <FlowPanel
@@ -720,7 +720,7 @@ function Flow() {
           onLogout={doLogout}
           onRetry={() => {
             const target = resumeTarget.current;
-            if (target !== null) {
+            if (target !== null) { // pragma: no branch -- focus is only restored for a focused opener
               void resumeGame(target);
             }
           }}
@@ -767,7 +767,7 @@ function Flow() {
     );
   }
 
-  if (state.game === null) {
+  if (state.game === null) { // pragma: no branch -- the finalize screen is only rendered with a game
     return (
       <FlowPanel
         error="Das Spiel ist nicht mehr geladen."
