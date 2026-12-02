@@ -135,7 +135,7 @@ class TeamRosterTests(DataAccessBase):
         assert "Max Muster" in data["rows"][0]["value"]
         assert "#7" in data["rows"][0]["label"]
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_roster_without_name_permission_hides_player_names(self):
         manager = User.objects.create_user(username="manager", password="pw")
         UserProfile.objects.create(user=manager, team=self.team)
@@ -145,7 +145,7 @@ class TeamRosterTests(DataAccessBase):
 
         assert data["rows"][0]["value"] == "Spieler"
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_roster_without_jersey_is_still_deterministic(self):
         person = Person.objects.create(first_name="Max", last_name="Muster")
         player = Player.objects.create(person=person, pass_number="11")
@@ -155,7 +155,7 @@ class TeamRosterTests(DataAccessBase):
 
         assert data["rows"][0]["value"] == "Max Muster"
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_user_without_a_team_gets_no_roster(self):
         outsider = User.objects.create_user(username="outsider", password="pw")
 
@@ -185,7 +185,7 @@ class TeamRosterTests(DataAccessBase):
         assert "Testliga" in data["summary"]
         assert "2026" in data["summary"]
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_team_without_a_membership_still_gets_a_roster_summary(self):
         team = Team.objects.create(
             name="free-agent", description="Ohne Liga", location="Teststadt"
@@ -214,7 +214,7 @@ class NextGamedayTests(DataAccessBase):
         assert "14:30" in data["rows"][0]["label"]
         assert "Anderes Team" in data["rows"][0]["value"]
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_drafts_are_hidden_from_broad_questions(self):
         today = date(2026, 5, 1)
         author = User.objects.create_user(username="author", password="pw")
@@ -222,7 +222,7 @@ class NextGamedayTests(DataAccessBase):
 
         assert data_access.next_gameday(self.user, today=today) is None
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_the_author_and_staff_see_their_own_draft(self):
         today = date(2026, 5, 1)
         self.make_gameday(day=today, status=Gameday.STATUS_DRAFT, author=self.user)
@@ -237,7 +237,7 @@ class NextGamedayTests(DataAccessBase):
     def test_no_upcoming_gameday_returns_none(self):
         assert data_access.next_gameday(self.user, today=date(2026, 5, 1)) is None
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_user_without_memberships_gets_no_gameday(self):
         team = Team.objects.create(
             name="no-league", description="Ohne Liga", location="Teststadt"
@@ -329,7 +329,7 @@ class GamesAndResultsTests(DataAccessBase):
     def test_no_gameday_in_scope_returns_none(self):
         assert data_access.games_and_results(self.user, today=date(2026, 5, 1)) is None
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_no_memberships_returns_none(self):
         team = Team.objects.create(
             name="alone", description="Allein", location="Teststadt"
@@ -406,7 +406,7 @@ class StandingsTests(DataAccessBase):
         assert len(data["rows"]) == 2
         assert data["rows"][0]["label"].startswith("1. ")
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_explicit_league_and_season_must_be_authorized(self):
         other_league = League.objects.create(name="Fremdliga")
         other_season = Season.objects.create(name="2025")
@@ -447,7 +447,7 @@ class StandingsTests(DataAccessBase):
         assert data["rows"] == []
         assert "noch keine Tabelle" in data["summary"]
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_no_memberships_returns_none(self):
         team = Team.objects.create(
             name="solo", description="Solo", location="Teststadt"
@@ -457,7 +457,7 @@ class StandingsTests(DataAccessBase):
 
         assert data_access.standings(user) is None
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_rows_are_capped_at_twenty(self):
         teams = []
         for index in range(25):
@@ -489,7 +489,7 @@ class StandingsTests(DataAccessBase):
 
 
 class ViewSelectionTests(TestCase):
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_fixed_keywords_select_app_owned_views(self):
         assert (
             data_access.select_view("zeig mir die tabelle")
@@ -502,17 +502,17 @@ class ViewSelectionTests(TestCase):
         assert data_access.select_view("ergebnisse heute") == data_access.VIEW_GAMES
         assert data_access.select_view("mein team kader") == data_access.VIEW_TEAM
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_unknown_question_matches_no_view(self):
         assert data_access.select_view("wie ist das wetter") is None
         assert data_access.select_view(None) is None
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_answer_for_query_returns_none_for_unsupported_questions(self):
         assert data_access.answer_for_query(None, "wetter") is None
 
     @override_settings(CHAT_AGENT_ENABLED=True)
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_unavailable_answer_offers_deterministic_help(self):
         answer = data_access.unavailable_answer(None, "unbekannte datenfrage")
 
@@ -581,7 +581,7 @@ class WorkerDataIntentTests(DataAccessBase):
         answer = job.message.conversation.messages.get(role="assistant").response
         assert answer["action"] == "not_available"
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_anonymous_app_data_still_requires_sign_in(self):
         conversation = ChatConversation.objects.create(
             anonymous_owner="owner",
@@ -662,7 +662,7 @@ class RouterDataIntentTests(DataAccessBase):
         assert answer["action"] == "data"
         assert answer["data"]["view"] == data_access.VIEW_TEAM
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_authenticated_app_data_without_a_view_gets_the_fallback(self):
         from league_manager.chat_agent.router import route_message
 
@@ -679,7 +679,7 @@ class RouterDataIntentTests(DataAccessBase):
 
         assert answer["action"] == "sign_in"
 
-    @pytest.mark.query_assertion_exempt("permission/shape behavior; dedicated query-count tests assert the SQL budget.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_degraded_message_uses_the_data_layer_for_authenticated_users(self):
         self.client.force_login(self.user)
         self.make_player(self.team, 7)
