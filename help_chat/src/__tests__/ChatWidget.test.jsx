@@ -4,6 +4,7 @@ import ChatWidget, {
   STORAGE_KEY,
   THINKING_PHRASES,
   approvedLinks,
+  isApprovedHref,
 } from '../ChatWidget.jsx';
 
 const BASE_CONFIG = {
@@ -514,6 +515,7 @@ describe('ChatWidget', () => {
       expect(screen.queryByText('Alte Antwort')).not.toBeInTheDocument(),
     );
     expect(screen.getByText(/Frag mich rund um LeagueSphere/)).toBeInTheDocument();
+    expect(screen.getByText(/externen KI-Dienst/)).toBeInTheDocument();
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(closeCalls).toBe(1);
   });
@@ -557,6 +559,26 @@ describe('ChatWidget', () => {
     expect(
       screen.getByRole('link', { name: /Anmelden und fortfahren/ }),
     ).toHaveAttribute('href', '/accounts/login/?next=/help/');
+  });
+});
+
+describe('isApprovedHref', () => {
+  const origin = 'https://leaguesphere.app';
+
+  it('accepts same-origin paths only', () => {
+    expect(isApprovedHref('/help/spieltage/', origin)).toBe(true);
+    expect(isApprovedHref('//evil.example/x', origin)).toBe(false);
+    expect(isApprovedHref('/\\evil.example/x', origin)).toBe(false);
+    expect(isApprovedHref('https://evil.example/', origin)).toBe(false);
+    expect(isApprovedHref(42, origin)).toBe(false);
+  });
+
+  it('refuses a path that cannot be resolved', () => {
+    expect(isApprovedHref('/x', 'not a url')).toBe(false);
+  });
+
+  it('uses the page origin by default', () => {
+    expect(isApprovedHref('/help/')).toBe(true);
   });
 });
 

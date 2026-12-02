@@ -48,8 +48,15 @@ function forgetConversationId() {
   }
 }
 
-function isApprovedHref(url) {
-  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//');
+export function isApprovedHref(url, origin = window.location.origin) {
+  if (typeof url !== 'string' || !url.startsWith('/')) return false;
+  // Browsers read `/\host` like `//host`; resolving against the page origin
+  // catches every spelling of another host.
+  try {
+    return new URL(url, origin).origin === origin;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -174,6 +181,10 @@ function EmptyState({ onPick }) {
       <p className="ls-chat-empty-copy">
         Spieltage, Tabellen, Ergebnisse oder eine Funktion, die nicht so will
         wie gedacht.
+      </p>
+      <p className="ls-chat-privacy">
+        Fragen angemeldeter Nutzer können von einem externen KI-Dienst
+        verarbeitet werden. Gib bitte keine persönlichen Daten ein.
       </p>
       <div className="ls-chat-starters">
         {STARTERS.map((starter) => (
