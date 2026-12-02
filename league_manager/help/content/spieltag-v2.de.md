@@ -33,7 +33,8 @@ wie die bisherige Scorecard
    Assistent startet direkt beim **Ergebnis** und fragt dann
    **Quarterback und Trikotnummer** (ein Schritt) → **Defense** →
    **Feldposition** (zuletzt). **Sack** ist ein Ergebnis bei Pass und Run,
-   **Interception** ein Ergebnis beim Pass. Übersprungene Schritte (kein QB
+   **Interception** ein Ergebnis beim Pass. Die Ergebnis-Kachel heißt
+   **Touchdown** (nicht „TD“). Übersprungene Schritte (kein QB
    beim Lauf, kein Tackle beim Sack, kein Tackler beim Touchdown) fallen weg.
    Im Schritt
    **Feldposition** trägst du den Raumgewinn als **Yards** oder über die
@@ -44,9 +45,15 @@ wie die bisherige Scorecard
    **Touchdown** trägt die Distanz bis zur Endzone
    ein und blendet den Verlust-Schalter aus; **Safety** (bei Run, Sack und
    Pass) trägt den Weg bis zur eigenen Endzone ein.
-   **Interception** fragt zusätzlich Verteidiger, **Ballbesitz ab** und
-   optional **Pick six (Touchdown)**. Sobald du **Return-Yards** einträgst,
-   gilt der Return als beendet und der Touchdown wird wieder abgewählt.
+   **Interception** fragt Verteidiger, **Fangstelle** und **Return-Yards** –
+   alle in der Sicht des werfenden Teams (A eigene Hälfte, B angegriffene),
+   solange das Feld noch nicht gedreht ist. Darunter zeigt die App, wo der
+   nächste Angriff startet (z. B. **Nächster Ballbesitz: … ab A9**); das Feld
+   dreht erst mit dem neuen Ballbesitz. Kennst du den Endpunkt, trägst du ihn
+   optional unter **Ball tot bei** in derselben Sicht ein – er hat Vorrang.
+   Mit **Pick six (Touchdown)** entfällt der Endpunkt. Sobald du
+   **Return-Yards** einträgst, gilt der Return als beendet und der Touchdown
+   wird wieder abgewählt.
    Die Verteidiger-Trikotnummer steht unter
    **Defense**; bei einem unvollständigen Pass ist diese Nummer eine
    **Deflection**, bei einem vollständigen ein **Tackle** – ein eigener

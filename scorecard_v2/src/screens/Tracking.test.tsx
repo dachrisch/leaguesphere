@@ -1428,13 +1428,17 @@ describe("the touchdown's Raumgewinn", () => {
     renderTracking({ log });
     const user = userEvent.setup();
 
-    const sheet = await openPlay(user, "Run");
-    await user.click(within(sheet).getByRole("button", { name: "TD" }));
+    const playSheet = await openPlay(user, "Run");
     await user.click(
-      await within(sheet).findByRole("button", { name: "Trikot 23, Schulz" }),
+      within(playSheet).getByRole("button", { name: "Touchdown" }),
     );
     await user.click(
-      within(sheet).getByRole("button", { name: "Spielzug speichern" }),
+      await within(playSheet).findByRole("button", {
+        name: "Trikot 23, Schulz",
+      }),
+    );
+    await user.click(
+      within(playSheet).getByRole("button", { name: "Spielzug speichern" }),
     );
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled());
@@ -2721,8 +2725,10 @@ describe("Tracking extra point after the try", () => {
     renderTracking();
     const user = userEvent.setup();
 
-    await openPlay(user, "Run");
-    await user.click(screen.getByRole("button", { name: "TD" }));
+    const playSheet = await openPlay(user, "Run");
+    await user.click(
+      within(playSheet).getByRole("button", { name: "Touchdown" }),
+    );
     await wizardNext(user); // player → field position
     await user.click(screen.getByRole("button", { name: "Spielzug speichern" }));
 
@@ -4957,7 +4963,7 @@ describe("a scoring play", () => {
     const user = userEvent.setup();
 
     const sheet = await openPlay(user, "Pass");
-    await user.click(within(sheet).getByRole("button", { name: "TD" }));
+    await user.click(within(sheet).getByRole("button", { name: "Touchdown" }));
     await user.click(
       await within(sheet).findByRole("button", { name: "Trikot 23, Schulz" }),
     );
