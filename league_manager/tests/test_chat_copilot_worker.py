@@ -11,11 +11,15 @@ from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMess
 import pytest
 
 BASE = "https://opencode.example"
+ALLOWLIST = ["opencode/free-opencode", "openrouter/free-other", "opencode/free"]
 
 
-def make_job(message, session_id=""):
+def make_job(message, session_id="", owner="worker-user"):
+    if owner is not None:
+        owner, _ = get_user_model().objects.get_or_create(username=owner)
     conversation = ChatConversation.objects.create(
-        anonymous_owner="owner-token",
+        owner=owner,
+        anonymous_owner="" if owner else "owner-token",
         context_key="help",
         session_id=session_id,
         expires_at=timezone.now() + timedelta(minutes=15),
@@ -30,7 +34,12 @@ def make_job(message, session_id=""):
     )
 
 
-@override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+@override_settings(
+    OPENCODE_BASE_URL=BASE,
+    OPENCODE_API_KEY="key",
+    OPENCODE_AGENT="leaguesphere-chat",
+    OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+)
 class ChatWorkerTests(TestCase):
     def topics(self):
         return [
@@ -101,7 +110,7 @@ class ChatWorkerTests(TestCase):
             process_chat_jobs()
 
         assert word_call.call_args.kwargs["session_id"] == "ses_existing"
-        assert "do not repeat a previous answer" in word_call.call_args.args[0]
+        assert "<user_question>" in word_call.call_args.args[0]
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_invalid_model_output_marks_the_job_failed(self):
@@ -149,7 +158,11 @@ class ChatWorkerTests(TestCase):
 
 
 @override_settings(
-    CHAT_AGENT_ENABLED=True, OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key"
+    CHAT_AGENT_ENABLED=True,
+    OPENCODE_BASE_URL=BASE,
+    OPENCODE_API_KEY="key",
+    OPENCODE_AGENT="leaguesphere-chat",
+    OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
 )
 class ConfiguredMessageTests(TestCase):
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
@@ -173,7 +186,12 @@ class ConfiguredMessageTests(TestCase):
 
 
 class NoTopicFallbackTests(TestCase):
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_no_matching_topic_falls_back_deterministically(self):
         from league_manager.chat_agent.worker import process_chat_jobs
@@ -201,7 +219,7 @@ class NoTopicFallbackTests(TestCase):
 
 
 class ClaimTests(TestCase):
-    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    # query-assertion-exempt: behavior test of the claim lock.
     def test_claim_marks_jobs_running_so_a_second_worker_gets_none(self):
         from league_manager.chat_agent.worker import claim_jobs
 

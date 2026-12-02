@@ -38,7 +38,7 @@ def issue_payload(number=42, title="Schedule will not save"):
 
 @override_settings(
     CHAT_AGENT_ENABLED=True,
-    GITHUB_TOKEN=TOKEN,
+    CHAT_GITHUB_ISSUES_TOKEN=TOKEN,
     CHAT_TICKET_DRAFT_DAILY_LIMIT=5,
     CHAT_TICKET_CONFIRM_DAILY_LIMIT=3,
     CHAT_TICKET_UNDO_WINDOW_SECONDS=600,
@@ -131,7 +131,7 @@ class TicketAvailabilityTests(TicketFlowTestCase):
         assert self.post_json(reverse(CONFIRM_URL, args=[1])).status_code == 403
         assert self.post_json(reverse(UNDO_URL, args=[1])).status_code == 403
 
-    @override_settings(GITHUB_TOKEN="")
+    @override_settings(CHAT_GITHUB_ISSUES_TOKEN="")
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_draft_is_unavailable_without_a_github_token(self):
         response = self.draft()
@@ -150,7 +150,7 @@ class TicketAvailabilityTests(TicketFlowTestCase):
             "requires_sign_in": True,
         }
 
-    @override_settings(GITHUB_TOKEN="")
+    @override_settings(CHAT_GITHUB_ISSUES_TOKEN="")
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_config_disables_tickets_without_a_token(self):
         response = self.client.get(reverse("chat-config"))
@@ -469,7 +469,7 @@ class TicketDuplicateTests(TicketFlowTestCase):
 
         assert response.status_code == 502
 
-    @override_settings(GITHUB_TOKEN="")
+    @override_settings(CHAT_GITHUB_ISSUES_TOKEN="")
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_requires_a_github_token(self):
         run = self.make_run()
@@ -614,7 +614,7 @@ class TicketConfirmTests(TicketFlowTestCase):
     def test_requires_a_github_token(self):
         draft = self.draft_data()
 
-        with self.settings(GITHUB_TOKEN=""), patch(POST) as post:
+        with self.settings(CHAT_GITHUB_ISSUES_TOKEN=""), patch(POST) as post:
             response = self.confirm(draft)
 
         assert response.status_code == 503
@@ -911,7 +911,7 @@ class TicketUndoTests(TicketFlowTestCase):
     def test_requires_a_github_token(self):
         run = self.committed()
 
-        with self.settings(GITHUB_TOKEN=""):
+        with self.settings(CHAT_GITHUB_ISSUES_TOKEN=""):
             response = self.post_json(reverse(UNDO_URL, args=[run.pk]))
 
         assert response.status_code == 503

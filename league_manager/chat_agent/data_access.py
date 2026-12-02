@@ -12,10 +12,13 @@ fields; it only gets the bounded answer this module builds.
 
 import re
 
+from functools import reduce
+
 from django.db.models import Q
 from django.utils import timezone
 
 from gamedays.models import Gameday, Gameinfo, Gameresult, SeasonLeagueTeam
+from gamedays.service.team_permission import PermissionHelper
 from home.service.home_service import team_for_user
 from league_table.api.standings import build_standings
 from league_table.models import LeagueSeasonConfig
@@ -124,15 +127,23 @@ def _memberships(team):
 
 
 def _scope(memberships):
-    return (
-        {membership["league_id"] for membership in memberships},
-        {membership["season_id"] for membership in memberships},
+    """Gamedays in exactly the team's (league, season) pairs.
+
+    Filtering league and season ids separately would also match the cross
+    product: a league the team played last season, in this season.
+    """
+    return reduce(
+        lambda left, right: left | right,
+        (
+            Q(league_id=membership["league_id"], season_id=membership["season_id"])
+            for membership in memberships
+        ),
     )
 
 
-def _can_read_names(user, team):
-    """Mirror the existing team-manager rule for visible roster names."""
-    return bool(user.is_staff or team.name == user.username)
+def _can_read_roster(user, team):
+    """The existing team-manager rule, from its one implementation."""
+    return PermissionHelper.manages_team(user, team)
 
 
 def _visible_gamedays(user):
@@ -151,12 +162,22 @@ def _row(label, value=""):
 
 
 def team_roster(user, today=None):
-    """The signed-in user's own team and a bounded roster summary."""
+    """The signed-in user's own team; the roster only for its manager or staff.
+
+    Other users linked to the team through a profile see the team summary but
+    no roster rows (no names, jersey numbers or head count).
+    """
     team = _authorized_team(user)
     if team is None:
         return None
     memberships = _memberships(team)
-    can_read_names = _can_read_names(user, team)
+    if not _can_read_roster(user, team):
+        return {
+            "view": VIEW_TEAM,
+            "title": "Dein Team",
+            "summary": _team_summary(team, memberships),
+            "rows": [],
+        }
     players = list(
         Playerlist.objects.filter(team=team, left_on__isnull=True)
         .select_related("player__person")
@@ -171,40 +192,38 @@ def team_roster(user, today=None):
     rows = []
     for player in players:
         jersey = player["jersey_number"]
-        if can_read_names:
-            name = "{} {}".format(
-                player["player__person__first_name"] or "",
-                player["player__person__last_name"] or "",
-            ).strip()
-        else:
-            name = "Spieler"
+        name = "{} {}".format(
+            player["player__person__first_name"] or "",
+            player["player__person__last_name"] or "",
+        ).strip()
         rows.append(_row("#{}".format(jersey) if jersey is not None else "", name))
-
-    summary = team.description
-    if memberships:
-        summary = "{} · {} · {}".format(
-            team.description,
-            memberships[0]["league__name"],
-            memberships[0]["season__name"],
-        )
     return {
         "view": VIEW_TEAM,
         "title": "Dein Team",
-        "summary": summary,
+        "summary": _team_summary(team, memberships),
         "rows": rows,
     }
 
 
+def _team_summary(team, memberships):
+    if not memberships:
+        return team.description
+    return "{} · {} · {}".format(
+        team.description,
+        memberships[0]["league__name"],
+        memberships[0]["season__name"],
+    )
+
+
 def _team_games(gameday_pk, team):
+    # next_gameday only selects gamedays the team plays on, so ``games`` is
+    # never empty here.
     games = list(
         Gameinfo.objects.filter(gameday_id=gameday_pk, gameresult__team=team)
         .distinct()
         .order_by("scheduled", "field", "pk")
         .values("pk", "scheduled", "field")[:MAX_ROWS]
     )
-    if not games:
-        return []
-
     results = list(
         Gameresult.objects.filter(
             gameinfo_id__in=[game["pk"] for game in games],
@@ -241,15 +260,13 @@ def next_gameday(user, today=None):
     memberships = _memberships(team)
     if not memberships:
         return None
-    league_ids, season_ids = _scope(memberships)
     day = today or timezone.localdate()
     gameday = (
-        Gameday.objects.filter(
-            date__gte=day,
-            league_id__in=league_ids,
-            season_id__in=season_ids,
-        )
+        Gameday.objects.filter(_scope(memberships), date__gte=day)
+        # The team's next gameday: one it actually plays on.
+        .filter(gameinfo__gameresult__team=team)
         .filter(_visible_gamedays(user))
+        .distinct()
         .select_related("league", "season")
         .order_by("date", "start", "pk")
         .values(*_GAMEDAY_FIELDS)
@@ -332,11 +349,8 @@ def games_and_results(user, today=None):
     memberships = _memberships(team)
     if not memberships:
         return None
-    league_ids, season_ids = _scope(memberships)
     day = today or timezone.localdate()
-    base = Gameday.objects.filter(
-        league_id__in=league_ids, season_id__in=season_ids
-    ).filter(_visible_gamedays(user))
+    base = Gameday.objects.filter(_scope(memberships)).filter(_visible_gamedays(user))
     gameday = (
         base.filter(date__gte=day)
         .order_by("date", "start", "pk")

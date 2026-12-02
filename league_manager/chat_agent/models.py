@@ -28,6 +28,8 @@ class ChatConversation(models.Model):
         related_name="chat_conversations",
     )
     anonymous_owner = models.CharField(max_length=64, blank=True)
+    # Keyed hash of the caller's address, for the anonymous abuse limits.
+    client_key = models.CharField(max_length=64, blank=True, db_index=True)
     state = models.CharField(max_length=8, choices=State.choices, default=State.ACTIVE)
     context_key = models.CharField(max_length=64, blank=True)
     session_id = models.CharField(max_length=255, blank=True)

@@ -158,6 +158,36 @@ services:
       - com.centurylinklabs.watchtower.update-strategy=blue-green
     restart: unless-stopped
 
+  # Answers queued chat-copilot questions (league_manager/chat_agent). Off
+  # unless the "chat" profile is enabled (COMPOSE_PROFILES=chat), which goes
+  # together with CHAT_AGENT_ENABLED=true and the OPENCODE_* settings in
+  # ls.env. The loop also requeues jobs whose worker died and purges expired
+  # conversations. Without it, queued questions are answered by the
+  # deterministic router after 90 s instead of hanging.
+  chat-worker:
+    image: leaguesphere/backend:latest
+    container_name: ${COMPOSE_PROJECT_NAME}.chat-worker
+    profiles: ["chat"]
+    command: python manage.py chat_copilot_worker --loop --batch 1
+    mem_limit: 256m
+    memswap_limit: 512m
+    environment:
+      DJANGO_SETTINGS_MODULE: league_manager.settings.prod
+      RUN_MIGRATIONS: "false"
+    env_file: ls.env
+    networks:
+      - database
+    # No HTTP port: the image healthcheck would poll :8000 and fail.
+    healthcheck:
+      disable: true
+    labels:
+      - traefik.enable=false
+      - io.portainer.accesscontrol.teams=leaguesphere
+      - com.centurylinklabs.watchtower.scope=prod
+      # Claims are row-locked, so a green worker may overlap the blue one.
+      - com.centurylinklabs.watchtower.update-strategy=blue-green
+    restart: unless-stopped
+
   db:
     # Pinned to the MINOR, the patch floats (D1): `mariadb:13.0` lets
     # watchtower's `db` scope deliver 13.0.x fixes in the daily 06:00 window

@@ -28,9 +28,12 @@ lives in `league_manager/chat_agent/`.
 - `src/__tests__/` — component and config tests.
 - `vite.config.js` — IIFE build to
   `league_manager/static/league_manager/js/chat_agent.js`; Vite injects the
-  imported CSS into that bundle.
-- `league_manager/templates/includes/chat_launcher.html` — Django mount and
-  `?v=` cache-buster.
+  imported CSS into that bundle. The bundle is a build artifact (gitignored)
+  like every other app's: the nginx image builds it
+  (`container/nginx.Dockerfile`), `container/start_dev_server.sh` builds it
+  for local development.
+- `league_manager/templates/includes/chat_launcher.html` — Django mount; the
+  `?v=` cache-buster is the release version (`APP_VERSION_NUMBER`).
 
 ## Build, test, lint
 
@@ -38,7 +41,7 @@ lives in `league_manager/chat_agent/`.
 npm install
 npm run test:run     # vitest + coverage
 npm run eslint
-npm run build        # commit the rebuilt static bundle
+npm run build        # local bundle for runserver; not committed
 ```
 
 `npm run build` writes `emptyOutDir: false` into the shared static folder, so
@@ -56,5 +59,9 @@ never delete sibling bundles there.
 - The API returns `202` + `job_id` for queued work. Ignore the placeholder
   `reply` in that response and show the pending spinner instead.
 - Stage values: `queued`, `running`, `done`, `failed`, `cancelled`.
-- Keep the `?v=` cache-buster on the script in the Django template in sync with
-  the built bundle (CSS is injected from the same bundle).
+- The `?v=` cache-buster follows the release version, so a release always
+  serves the bundle it was built with (CSS is injected from the same bundle).
+- Only same-origin paths are rendered as links (`isApprovedHref`), checked by
+  resolving them against the page origin, so `//host` and `/\host` are refused.
+- The intro tells visitors that signed-in questions may be processed by an
+  external AI service; keep it when changing the empty state.

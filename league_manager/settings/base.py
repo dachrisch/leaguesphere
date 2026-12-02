@@ -363,15 +363,27 @@ LOGGING = {
 CHAT_AGENT_ENABLED = os.environ.get("CHAT_AGENT_ENABLED", "false") == "true"
 OPENCODE_BASE_URL = os.environ.get("OPENCODE_BASE_URL", "")
 OPENCODE_API_KEY = os.environ.get("OPENCODE_API_KEY", "")
-OPENCODE_ALLOW_INSECURE_TLS = (
-    os.environ.get("OPENCODE_ALLOW_INSECURE_TLS", "false") == "true"
-)
-GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+# Server-side agent with every tool and permission denied (see .env_template).
+OPENCODE_AGENT = os.environ.get("OPENCODE_AGENT", "")
+# Comma-separated provider/model pairs user text may be sent to.
+OPENCODE_MODEL_ALLOWLIST = [
+    entry.strip()
+    for entry in os.environ.get("OPENCODE_MODEL_ALLOWLIST", "").split(",")
+    if entry.strip()
+]
+# Guided feedback (see .env_template for the token's required scope).
+CHAT_GITHUB_ISSUES_TOKEN = os.environ.get("CHAT_GITHUB_ISSUES_TOKEN", "")
 CHAT_TICKET_DRAFT_DAILY_LIMIT = int(
     os.environ.get("CHAT_TICKET_DRAFT_DAILY_LIMIT", "5")
 )
 CHAT_TICKET_CONFIRM_DAILY_LIMIT = int(
     os.environ.get("CHAT_TICKET_CONFIRM_DAILY_LIMIT", "3")
+)
+CHAT_TICKET_GLOBAL_DAILY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_GLOBAL_DAILY_LIMIT", "20")
+)
+CHAT_TICKET_SEARCH_HOURLY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_SEARCH_HOURLY_LIMIT", "20")
 )
 CHAT_TICKET_UNDO_WINDOW_SECONDS = int(
     os.environ.get("CHAT_TICKET_UNDO_WINDOW_SECONDS", "600")

@@ -1,4 +1,6 @@
 from django.contrib.auth import get_user_model
+
+import league_manager
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -25,7 +27,10 @@ class ChatLauncherTemplateTests(TestCase):
             response,
             'data-message-url-template="/api/chat/conversations/0/messages/"',
         )
-        self.assertContains(response, "league_manager/js/chat_agent.js?v=6")
+        self.assertContains(
+            response,
+            "league_manager/js/chat_agent.js?v={}".format(league_manager.__version__),
+        )
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_launcher_is_absent_for_external_embeds(self):

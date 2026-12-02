@@ -26,12 +26,12 @@ class GitHubError(Exception):
 
 
 def configured():
-    return bool(getattr(settings, "GITHUB_TOKEN", ""))
+    return bool(getattr(settings, "CHAT_GITHUB_ISSUES_TOKEN", ""))
 
 
 def _headers():
     return {
-        "Authorization": "Bearer {}".format(settings.GITHUB_TOKEN),
+        "Authorization": "Bearer {}".format(settings.CHAT_GITHUB_ISSUES_TOKEN),
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json",
     }

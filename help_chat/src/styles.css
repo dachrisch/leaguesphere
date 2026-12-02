@@ -158,6 +158,13 @@
   font-size: 0.85rem;
 }
 
+.ls-chat-privacy {
+  margin: 0 auto 0.9rem;
+  max-width: 18rem;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 0.75rem;
+}
+
 .ls-chat-starters {
   display: flex;
   flex-direction: column;
