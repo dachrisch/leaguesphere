@@ -160,6 +160,44 @@ describe("PenaltySheet helpers", () => {
     expect(filterPenalties(list, "fehlstart")).toEqual([list[0]]);
   });
 
+  it.each([
+    ["IKD", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+    ["ikd", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+    ["IlKonDe", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+    ["il kon de", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+    ["IKO", "illegaler Kontakt Offense", "illegaler Kontakt Defense"],
+    ["il kon of", "illegaler Kontakt Offense", "illegaler Kontakt Defense"],
+    ["il-kon-de", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+    ["i.k.d.", "illegaler Kontakt Defense", "illegaler Kontakt Offense"],
+  ])("finds %s", (query, expected, other) => {
+    const illegalContact: Penalty[] = [
+      {
+        code: "illegaler_kontakt_defense",
+        name: "illegaler Kontakt Defense",
+        short: "IC",
+        name_en: "Illegal Contact (Defense)",
+        aliases: ["Holding", "DH", "IKD", "IlKonDe", "il kon de"],
+        subtext: "BS/1st 10",
+        isPenaltyAgainstOpponent: true,
+      },
+      {
+        code: "illegaler_kontakt_offense",
+        name: "illegaler Kontakt Offense",
+        short: "IC",
+        name_en: "Illegal Contact (Offense)",
+        aliases: ["Holding", "OH", "IKO", "IlKonOf", "il kon of"],
+        subtext: "BS/LoD 10",
+        isPenaltyAgainstOpponent: false,
+      },
+    ];
+    const names = filterPenalties(illegalContact, query).map(
+      (penalty) => penalty.name,
+    );
+
+    expect(names).toContain(expected);
+    expect(names).not.toContain(other);
+  });
+
   it("defaults the team from the flag and leaves the choice open", () => {
     const defense = PENALTIES[0];
     const offense = PENALTIES[1];
