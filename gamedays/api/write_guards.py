@@ -14,6 +14,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from gameevents.constants import MAX_CHALLENGE_TEXT
 from gamedays.service.device_lock import stored_device
 
 DEVICE_LOCK_DETAIL = "Dieses Spiel läuft auf einem anderen Gerät."
@@ -91,5 +92,14 @@ def validate_gamelog_payload(data):
         name = entry.get("name")
         if not isinstance(name, str) or not name:
             raise ValidationError({"event": "each entry must have a non-empty 'name'"})
+        if name == "Challenge":
+            text = entry.get("input")
+            if isinstance(text, str) and len(text) > MAX_CHALLENGE_TEXT:
+                raise ValidationError(
+                    {
+                        "event": f"a challenge text may be at most "
+                        f"{MAX_CHALLENGE_TEXT} characters"
+                    }
+                )
     if half not in (1, 2):
         raise ValidationError({"half": "must be 1 or 2"})

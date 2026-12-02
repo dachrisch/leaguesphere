@@ -136,6 +136,7 @@ function baseProps(overrides: Partial<TrackingPanelsProps> = {}): TrackingPanels
     replacing: null,
     editing: null,
     timeoutTeam: null,
+    scoreOpen: false,
     halftimeOpen: false,
     breakStartedAt: null,
     logTeamName: (t) => t.name ?? null,
@@ -144,6 +145,9 @@ function baseProps(overrides: Partial<TrackingPanelsProps> = {}): TrackingPanels
     submitEdit: asyncFn(),
     undo: asyncFn(),
     setTimeoutTeam: setter(),
+    onScore: vi.fn(),
+    setScoreOpen: setter(),
+    saveScore: asyncFn(),
     openSheet: setter(),
     closeSheet: setter(),
     backSheet: setter(),
@@ -196,6 +200,47 @@ describe("TrackingPanels (Phase 3 characterization)", () => {
     expect(screen.getByRole("button", { name: /Spielzug/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Spiel beenden/ })).toBeTruthy();
     expect(screen.getAllByText(/Einträge/)).toHaveLength(2);
+  });
+
+  it("opens the edit sheet without an opponent name", () => {
+    draw({
+      opponentName: null,
+      editing: {
+        key: "e1",
+        teamLogId: 1,
+        eventSeq: 1,
+        groupSequence: 1,
+        team: "Ravens",
+        event: "Touchdown",
+        player: null,
+        input: null,
+        half: 1,
+        cop: false,
+        isDeleted: false,
+        time: "2026-11-05T10:00:00Z",
+        payload: null,
+      },
+    });
+
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("renders the exact-score sheet for both halves and unknown names", () => {
+    const log = makeLog();
+    draw({
+      scoreOpen: true,
+      officialLog: {
+        ...log,
+        isFirstHalf: false,
+        home: { ...log.home, name: null },
+        away: { ...log.away, name: null },
+      },
+    });
+    expect(screen.getByRole("dialog", { name: "Spielstand" })).toBeTruthy();
+    cleanup();
+
+    draw({ scoreOpen: true });
+    expect(screen.getByRole("dialog", { name: "Spielstand" })).toBeTruthy();
   });
 
   it("shows the finished note instead of the finish button", () => {

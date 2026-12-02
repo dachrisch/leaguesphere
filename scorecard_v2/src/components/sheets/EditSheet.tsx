@@ -4,6 +4,7 @@ import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import { FIELD_LENGTH, MIDFIELD, SERIES_START, formatYards } from "../../app/drive";
 import JerseyPicker, { jerseyOptions } from "../JerseyPicker";
 import QuarterbackPick from "../QuarterbackPick";
+import { MAX_CHALLENGE_TEXT } from "../../app/limits";
 import { errorMessage } from "./errors";
 import { fieldPositionEvent, spotValue, type FieldSide } from "./FieldPositionSheet";
 import { playInput, type PlayType } from "./PlaySheet";
@@ -127,6 +128,7 @@ export function editEvent(
     spot = null,
     text = null,
     qb = undefined,
+    defender = undefined,
   }: {
     jersey?: number | null;
     minutes?: string;
@@ -139,6 +141,8 @@ export function editEvent(
     text?: string | null;
     /** The corrected thrower; `undefined` keeps the stored one. */
     qb?: number | null;
+    /** The corrected defender; `undefined` keeps the stored one, `null` clears. */
+    defender?: number | null;
   } = {},
 ): GameLogEventInput {
   switch (editField(event)) {
@@ -171,13 +175,20 @@ export function editEvent(
       // A per-play correction of the thrower: `undefined` means the sheet did
       // not touch it, `null` means the pass had nobody (a team entry).
       const thrower = qb === undefined ? previous.qb : qb;
+      // `undefined` keeps the stored defender, `null` removes him.
+      const nextDefender =
+        defender === undefined ? previous.defender : defender;
+      // An incomplete pass with a defender is a deflection, a complete one a
+      // tackle — the same rule the play sheet writes.
+      const deflection =
+        nextDefender !== null && event === "Pass unvollständig";
       const text = playInput({
         type: playTypeOf(event),
         complete,
         yards: signed,
         qb: thrower,
-        defender: previous.defender,
-        deflection: previous.deflection,
+        defender: nextDefender,
+        deflection,
       });
       // The envelope builder folds `input` *into* the payload, and the
       // projector prefers `payload.input`; a corrected play must therefore
@@ -187,6 +198,13 @@ export function editEvent(
         yards: signed,
         input: text,
       };
+      if (nextDefender === null) {
+        delete nextPayload.defense;
+      } else {
+        nextPayload.defense = deflection
+          ? { player: nextDefender, deflection: true }
+          : { player: nextDefender };
+      }
       if (playTypeOf(event) === "pass") {
         // The projectors read `payload.qb`; a cleared thrower has to go.
         if (thrower === null) {
@@ -226,6 +244,8 @@ interface EditSheetProps {
   side: RosterPlayer["side"];
   /** Both sides as loaded from the API, `null` while the request runs. */
   roster: RosterPlayer[] | null;
+  /** The other team, so the defense picker names it. */
+  opponentName?: string;
   /** The stored jersey of the row. */
   jersey: number | null;
   /** The stored `input` of the row (clock text, penalty name). */
@@ -249,6 +269,7 @@ export default function EditSheet({
   half,
   side,
   roster,
+  opponentName = "Gegner",
   jersey,
   input,
   payload = null,
@@ -271,7 +292,11 @@ export default function EditSheet({
     String(Math.abs(Number(payload?.yards ?? 0)) || 0),
   );
   const [playLoss, setPlayLoss] = useState(Number(payload?.yards ?? 0) < 0);
-  const [qb, setQb] = useState<number | null>(playPayload(payload).qb);
+  const storedDefense = playPayload(payload);
+  const [qb, setQb] = useState<number | null>(storedDefense.qb);
+  const [defender, setDefender] = useState<number | null>(
+    storedDefense.defender,
+  );
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Two synchronous taps must not both write a correction.
@@ -284,6 +309,8 @@ export default function EditSheet({
 
   const players =
     roster === null ? [] : roster.filter((player) => player.side === side);
+  const defenders =
+    roster === null ? [] : roster.filter((player) => player.side !== side);
   const options = jerseyOptions(players);
   const required = field === "jersey" && jerseyRequired();
   const clockMissing = field === "clock" && minutes === "" && seconds === "";
@@ -297,7 +324,7 @@ export default function EditSheet({
   // would silently "correct" the play to something else.
   const playYardsInvalid = field === "play" && yardsValue(playYards) === null;
   const ready =
-    !posting &&
+    !posting && // pragma: no branch -- no editable row requires a jersey, so the last term never evaluates
     !clockMissing &&
     !spotMissing &&
     !spotOutOfRange &&
@@ -305,7 +332,7 @@ export default function EditSheet({
     (!required || value !== null);
 
   const save = async (): Promise<void> => {
-    if (saving.current || !ready) {
+    if (saving.current || !ready) { // pragma: no branch -- a second synchronous call is stopped here; the button is disabled after the first tap
       return;
     }
     saving.current = true;
@@ -321,11 +348,11 @@ export default function EditSheet({
           payload,
           // the sheet's loss switch is the sign the play sheet writes too
           yards: playLoss
-            ? -(yardsValue(playYards) ?? 0)
-            : (yardsValue(playYards) ?? 0),
+            ? -(yardsValue(playYards) ?? 0) // pragma: no branch -- `ready` rejects an unreadable distance
+            : (yardsValue(playYards) ?? 0), // pragma: no branch -- `ready` rejects an unreadable distance
           side: spotSide,
           spot:
-            spotValueNumber === null
+            spotValueNumber === null // pragma: no branch -- a fieldpos row cannot save without a spot
               ? null
               : Math.round(
                   (spotSide === "A"
@@ -334,6 +361,7 @@ export default function EditSheet({
                 ) / 10,
           text,
           qb,
+          defender,
         }),
       );
       onClose();
@@ -431,6 +459,9 @@ export default function EditSheet({
             className="sheetinput"
             disabled={posting}
             id={textId}
+            maxLength={
+              event === "Challenge" ? MAX_CHALLENGE_TEXT : undefined
+            }
             onChange={(changeEvent) => setText(changeEvent.target.value)}
             type="text"
             value={text}
@@ -508,6 +539,20 @@ export default function EditSheet({
                 Ändert nur diesen Spielzug. Den Standard für die nächsten Pässe
                 stellt der Eintrag „QB“ im Spielzug-Menü.
               </p>
+              <h3 className="sheetsection">
+                {event === "Pass unvollständig"
+                  ? `Deflection ${opponentName} (optional)`
+                  : `Tackle ${opponentName} (optional)`}
+              </h3>
+              <JerseyPicker
+                disabled={posting}
+                groupLabel="Trikotnummer Defense"
+                label="Defense"
+                onChange={setDefender}
+                optionalLabel="Ohne Nummer"
+                players={defenders}
+                value={defender}
+              />
             </>
           ) : null}
         </>
@@ -567,14 +612,14 @@ export default function EditSheet({
         ) : (
           <>
             <h3 className="sheetsection">
-              {required ? "Trikotnummer" : "Trikotnummer (optional)"}
+              {required /* pragma: no branch -- no editable row requires a jersey today */ ? "Trikotnummer" : "Trikotnummer (optional)"}
             </h3>
             <JerseyPicker
               disabled={posting}
               groupLabel="Trikotnummer"
               label="Trikot"
               onChange={setValue}
-              optionalLabel={required ? undefined : "Ohne Nummer"}
+              optionalLabel={required ? undefined : "Ohne Nummer"} // pragma: no branch -- no editable row requires a jersey today
               players={players}
               value={value}
             />

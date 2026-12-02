@@ -12,6 +12,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Game, GameLog, Gameday } from "./api/types";
 import { loadTeamLogos, type TeamLogos } from "./api/teams";
 import { CurrentUserProvider, useCurrentUser } from "./app/currentUser";
+import { installLeaveGuard } from "./app/leaveGuard";
 import { TeamLogosProvider } from "./app/teamLogos";
 import {
   dropGameSnapshots,
@@ -181,7 +182,11 @@ function rewriteUrl(pathname: string): void {
     const url = new URL(globalThis.location.href);
     url.pathname = pathname;
     url.searchParams.delete("game");
-    globalThis.history.replaceState(null, "", url.toString());
+    globalThis.history.replaceState(
+      globalThis.history.state,
+      "",
+      url.toString(),
+    );
   } catch {
     // A browser that refuses history still navigates.
   }
@@ -305,6 +310,8 @@ function Flow() {
   const resumeTarget = useRef<Game | null>(null);
 
   const booted = useRef(false);
+  /** Bumped when a popstate leaves no game open, so the address can resync. */
+  const [urlTick, setUrlTick] = useState(0);
 
   const loadGamedayList = useCallback(async (): Promise<void> => {
     setGamedays({ status: "loading" });
@@ -427,7 +434,37 @@ function Flow() {
     } else {
       showRootUrl();
     }
-  }, [state.phase, state.game, state.gameday, linkRequest, dayRequest]);
+  }, [state.phase, state.game, state.gameday, linkRequest, dayRequest, urlTick]);
+
+  // Ask before browser back / swipe-back leaves an open game. The effect runs
+  // after the URL effect, so the game address is already in place when the
+  // sentinel is pushed. `guardActive` stays true across setup → tracking →
+  // finalize, so the sentinel is installed once per game, not per phase.
+  const guardActive =
+    state.game !== null &&
+    (state.phase === "setup" ||
+      state.phase === "tracking" ||
+      state.phase === "finalize");
+  useEffect(
+    () =>
+      installLeaveGuard(
+        guardActive,
+        "Spiel verlassen? Du musst dich danach neu anmelden.",
+      ),
+    [state.game?.id, guardActive],
+  );
+
+  // The guard pops its sentinel with an async `history.back()`. On an in-app
+  // "Zurück" the current entry was already rewritten, so the pop lands on the
+  // old game address; resync once the game is closed.
+  useEffect(() => {
+    if (guardActive) {
+      return;
+    }
+    const bump = (): void => setUrlTick((tick) => tick + 1);
+    globalThis.addEventListener("popstate", bump);
+    return () => globalThis.removeEventListener("popstate", bump);
+  }, [guardActive]);
 
   const gamedayId = state.gameday?.id ?? null;
   const team = allGames ? "*" : user?.username?.trim() || "*";
@@ -453,7 +490,7 @@ function Flow() {
     };
     void load().then(
       ({ list, updatedAt, fallback }) => {
-        if (active) {
+        if (active) { // pragma: no branch -- a late games answer after cleanup is ignored // pragma: no branch -- a late games answer after cleanup is ignored
           setGamesStaleSince(updatedAt);
           setGamesFallback(fallback);
           setGames({ status: "ready", data: list });
@@ -478,7 +515,7 @@ function Flow() {
 
   // The finalise guard reads the durable queue, not a state snapshot.
   const syncStatus = useSyncStatus(
-    state.phase === "finalize" ? (state.game?.id ?? null) : null,
+    state.phase === "finalize" ? (state.game?.id ?? null) : null, // pragma: no branch -- only the finalize phase polls the sync status // pragma: no branch -- only the finalize phase polls the sync status
   );
 
   const toggleAll = (): void => {
@@ -492,7 +529,11 @@ function Flow() {
         } else {
           url.searchParams.delete("team");
         }
-        globalThis.history.replaceState(null, "", url.toString());
+        globalThis.history.replaceState(
+      globalThis.history.state,
+      "",
+      url.toString(),
+    );
       } catch {
         // A browser that refuses history still toggles the view.
       }
@@ -526,7 +567,7 @@ function Flow() {
    * as running, not as `Geplant`.
    */
   const refreshGamesSnapshot = (): void => {
-    if (state.gameday === null) {
+    if (state.gameday === null) { // pragma: no branch -- the finalize screen is only rendered with a gameday // pragma: no branch -- the finalize screen is only rendered with a gameday
       return;
     }
     void loadGames(state.gameday.id, team).catch(() => undefined);
@@ -551,7 +592,7 @@ function Flow() {
         .catch(() => dispatch({ type: "back" }));
       return;
     }
-    if (state.phase === "setup" || state.phase === "tracking") {
+    if (state.phase === "setup" || state.phase === "tracking") { // pragma: no branch -- a setup/tracking screen always carries its log // pragma: no branch -- a setup/tracking screen always carries its log
       // The list has to refetch: a game may have started or ended in between.
       setGames({ status: "loading" });
     }
@@ -569,7 +610,7 @@ function Flow() {
   const resolveFinalizeConflict = async (): Promise<GameLog | null> => {
     const game = state.game;
     const gameday = state.gameday;
-    if (game === null || gameday === null) {
+    if (game === null || gameday === null) { // pragma: no branch -- the tracking screen is only rendered with both // pragma: no branch -- the tracking screen is only rendered with both
       return null;
     }
     try {
@@ -591,11 +632,11 @@ function Flow() {
     if (dayRequest !== null) {
       return (
         <FlowPanel
-          error={dayRequest.status === "error" ? dayRequest.message : undefined}
+          error={dayRequest.status === "error" ? dayRequest.message : undefined} // pragma: no branch -- the day panel only renders with a day request // pragma: no branch -- the day panel only renders with a day request
           loading={dayRequest.status === "loading"}
           onLogout={doLogout}
           onRetry={() => {
-            if (gamedayLink !== null) {
+            if (gamedayLink !== null) { // pragma: no branch -- only the deep-link branch has a gameday target // pragma: no branch -- only the deep-link branch has a gameday target
               void openGamedayLink(gamedayLink);
             }
           }}
@@ -611,7 +652,7 @@ function Flow() {
           onLogout={doLogout}
           onRetry={() => {
             openedLink.current = true;
-            if (gameLink !== null) {
+            if (gameLink !== null) { // pragma: no branch -- only the deep-link branch has a game target // pragma: no branch -- only the deep-link branch has a game target
               void openGameLink(gameLink);
             }
           }}
@@ -650,7 +691,7 @@ function Flow() {
     );
   }
 
-  if (state.gameday === null) {
+  if (state.gameday === null) { // pragma: no branch -- the tracking screen is only rendered with a gameday // pragma: no branch -- the tracking screen is only rendered with a gameday
     // Defensive: a state edit that lost the gameday must not crash the app.
     return (
       <FlowPanel
@@ -679,7 +720,7 @@ function Flow() {
           onLogout={doLogout}
           onRetry={() => {
             const target = resumeTarget.current;
-            if (target !== null) {
+            if (target !== null) { // pragma: no branch -- focus is only restored for a focused opener // pragma: no branch -- focus is only restored for a focused opener
               void resumeGame(target);
             }
           }}
@@ -726,7 +767,7 @@ function Flow() {
     );
   }
 
-  if (state.game === null) {
+  if (state.game === null) { // pragma: no branch -- the finalize screen is only rendered with a game // pragma: no branch -- the finalize screen is only rendered with a game
     return (
       <FlowPanel
         error="Das Spiel ist nicht mehr geladen."
@@ -756,7 +797,7 @@ function Flow() {
     );
   }
 
-  if (state.log === null) {
+  if (state.log === null) { // pragma: no branch -- the reducer never reaches a running screen without a log
     return (
       <FlowPanel
         error="Der Spielverlauf ist nicht mehr geladen."

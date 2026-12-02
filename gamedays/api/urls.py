@@ -13,6 +13,7 @@ from gamedays.api.game_views import (
     ConfigPenalties,
     ConfigRules,
     GamePossessionAPIView,
+    GameScoreAPIView,
 )
 from gamedays.api.snapshot import SnapshotAPIView
 from gamedays.api.views import (
@@ -38,6 +39,7 @@ from gamedays.constants import (
     API_CONFIG_SCORECARD_PENALTIES,
     API_CONFIG_SCORECARD_RULES,
     API_GAME_POSSESSION,
+    API_GAME_SCORE,
     API_GAME_FINALIZE,
     API_GAME_HALFTIME,
     API_GAME_OFFICIALS,
@@ -160,6 +162,11 @@ urlpatterns = [
         "game/<int:pk>/possession",
         GamePossessionAPIView.as_view(),
         name=API_GAME_POSSESSION,
+    ),
+    path(
+        "game/<int:pk>/score",
+        GameScoreAPIView.as_view(),
+        name=API_GAME_SCORE,
     ),
     path(
         "gameday/<int:pk>/auto-assign-officials/",

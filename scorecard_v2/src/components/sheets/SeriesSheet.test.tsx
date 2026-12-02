@@ -475,12 +475,138 @@ describe("the interception sheet takes the spot and the return", () => {
       "5",
     );
 
-    expect(screen.getByText(/Ballbesitz ab A9/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Nächster Ballbesitz: Wolves ab A9/),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Speichern" }));
 
     expect(onSubmit).toHaveBeenCalledWith([
       expect.objectContaining({ payload: { deadBall: 9, returnYards: 5 } }),
+    ]);
+  });
+});
+
+describe("the interception sheet rejects impossible spots", () => {
+  it("flags an impossible catch spot", async () => {
+    renderSheet("interception");
+    const user = userEvent.setup();
+
+    await user.type(
+      screen.getByRole("textbox", { name: /Gefangen an/ }),
+      "30",
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("zwischen 0 und 25");
+  });
+
+  it("flags an impossible dead-ball override", async () => {
+    renderSheet("interception");
+    const user = userEvent.setup();
+
+    await user.type(
+      screen.getByRole("textbox", { name: /Ball tot bei/ }),
+      "30",
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("zwischen 0 und 25");
+  });
+
+  it("mirrors an own-half override into the new offence's view", async () => {
+    const onSubmit = vi.fn<Submit>(async () => undefined);
+    renderSheet("interception", onSubmit);
+    const user = userEvent.setup();
+
+    await user.click(
+      screen.getByRole("button", { name: "Ball tot: A eigene Hälfte" }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /Ball tot bei/ }),
+      "20",
+    );
+
+    expect(
+      screen.getByText(/Nächster Ballbesitz: Wolves ab B20/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(onSubmit).toHaveBeenCalledWith([
+      expect.objectContaining({
+        name: "Interception",
+        payload: expect.objectContaining({ deadBall: 30 }),
+      }),
+    ]);
+  });
+});
+
+describe("the interception override stays in the throwing offence's view", () => {
+  it("derives the interception spot from catch and return", async () => {
+    const onSubmit = vi.fn<Submit>(async () => undefined);
+    render(
+      <SeriesSheet
+        mode="interception"
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        opponentName="Wolves"
+        roster={ROSTER}
+        side="home"
+        teamName="Ravens"
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "B · gegnerische" }),
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: /Gefangen an/ }), "4");
+    await userEvent.type(screen.getByRole("textbox", { name: /Return-Yards/ }), "5");
+
+    expect(
+      screen.getByText(/Nächster Ballbesitz: Wolves ab A9/),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(onSubmit).toHaveBeenCalledWith([
+      expect.objectContaining({
+        name: "Interception",
+        payload: expect.objectContaining({ deadBall: 9, returnYards: 5 }),
+      }),
+    ]);
+  });
+
+  it("mirrors a dead-ball override in the series sheet", async () => {
+    const onSubmit = vi.fn<Submit>(async () => undefined);
+    render(
+      <SeriesSheet
+        mode="interception"
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        opponentName="Wolves"
+        roster={ROSTER}
+        side="home"
+        teamName="Ravens"
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Ball tot: B gegnerische Hälfte" }),
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /Ball tot bei/ }),
+      "20",
+    );
+    expect(
+      screen.getByText(/Nächster Ballbesitz: Wolves ab A20/),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(onSubmit).toHaveBeenCalledWith([
+      expect.objectContaining({
+        name: "Interception",
+        payload: expect.objectContaining({ deadBall: 20 }),
+      }),
     ]);
   });
 });
