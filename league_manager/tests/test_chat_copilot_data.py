@@ -136,14 +136,15 @@ class TeamRosterTests(DataAccessBase):
         assert "#7" in data["rows"][0]["label"]
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
-    def test_roster_without_name_permission_hides_player_names(self):
-        manager = User.objects.create_user(username="manager", password="pw")
-        UserProfile.objects.create(user=manager, team=self.team)
+    def test_roster_without_manager_permission_shows_no_roster_rows(self):
+        member = User.objects.create_user(username="member", password="pw")
+        UserProfile.objects.create(user=member, team=self.team)
         self.make_player(self.team, 7, "Max", "Muster")
 
-        data = data_access.team_roster(manager)
+        data = data_access.team_roster(member)
 
-        assert data["rows"][0]["value"] == "Spieler"
+        assert data["summary"].startswith("Test Team")
+        assert data["rows"] == []
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_roster_without_jersey_is_still_deterministic(self):
@@ -225,7 +226,10 @@ class NextGamedayTests(DataAccessBase):
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_the_author_and_staff_see_their_own_draft(self):
         today = date(2026, 5, 1)
-        self.make_gameday(day=today, status=Gameday.STATUS_DRAFT, author=self.user)
+        draft = self.make_gameday(
+            day=today, status=Gameday.STATUS_DRAFT, author=self.user
+        )
+        self.add_match(self.make_game(draft), self.team, self.other_team)
 
         assert data_access.next_gameday(self.user, today=today) is not None
 
@@ -233,6 +237,41 @@ class NextGamedayTests(DataAccessBase):
         UserProfile.objects.create(user=staff, team=self.team)
 
         assert data_access.next_gameday(staff, today=today) is not None
+
+    # query-assertion-exempt: behavior test of the (league, season) pairing.
+    def test_league_and_season_are_matched_as_a_pair(self):
+        today = date(2026, 5, 1)
+        last_season = Season.objects.create(name="2025")
+        old_league = League.objects.create(name="Alte Liga")
+        old_membership = SeasonLeagueTeam.objects.create(
+            season=last_season, league=old_league
+        )
+        old_membership.teams.add(self.team)
+        # The old league plays this season too, but the team is not in it.
+        wrong = self.make_gameday(
+            day=today + timedelta(days=1), name="Falsche Liga", league=old_league
+        )
+        self.add_match(self.make_game(wrong), self.team, self.other_team)
+        right = self.make_gameday(day=today + timedelta(days=5), name="Richtige Liga")
+        self.add_match(self.make_game(right), self.team, self.other_team)
+
+        assert "Richtige Liga" in data_access.next_gameday(self.user, today)["summary"]
+        assert (
+            "Richtige Liga"
+            in data_access.games_and_results(self.user, today)["summary"]
+        )
+
+    # query-assertion-exempt: behavior test of the team filter.
+    def test_a_gameday_the_team_does_not_play_on_is_not_its_next(self):
+        today = date(2026, 5, 1)
+        third = Team.objects.create(name="third", description="Drittes Team")
+        self.membership.teams.add(third)
+        without_us = self.make_gameday(day=today + timedelta(days=1), name="Ohne uns")
+        self.add_match(self.make_game(without_us), third, self.other_team)
+        ours = self.make_gameday(day=today + timedelta(days=3), name="Mit uns")
+        self.add_match(self.make_game(ours), self.team, self.other_team)
+
+        assert "Mit uns" in data_access.next_gameday(self.user, today)["summary"]
 
     def test_no_upcoming_gameday_returns_none(self):
         assert data_access.next_gameday(self.user, today=date(2026, 5, 1)) is None
@@ -523,7 +562,11 @@ class ViewSelectionTests(TestCase):
 
 
 @override_settings(
-    CHAT_AGENT_ENABLED=True, OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key"
+    CHAT_AGENT_ENABLED=True,
+    OPENCODE_BASE_URL=BASE,
+    OPENCODE_API_KEY="key",
+    OPENCODE_AGENT="leaguesphere-chat",
+    OPENCODE_MODEL_ALLOWLIST=["opencode/free-opencode"],
 )
 class WorkerDataIntentTests(DataAccessBase):
     def make_conversation_job(self, text, owner):
