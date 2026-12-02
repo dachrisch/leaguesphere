@@ -6,11 +6,13 @@ transition is persisted before and after the network call.
 """
 
 import hashlib
+import hmac
 import json
 import re
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.http import JsonResponse
 from django.urls import reverse
@@ -18,7 +20,11 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from league_manager.chat_agent import github_client
-from league_manager.chat_agent.models import ChatConversation, ChatRun
+from league_manager.chat_agent.models import (
+    ChatConversation,
+    ChatRun,
+    ChatTicketSearch,
+)
 
 ACTION_DRAFT = "ticket.draft"
 CATEGORY_LABELS = {"bug": ("bug",), "feature": ("enhancement",)}
@@ -33,7 +39,10 @@ CONTEXT_MAX = 100
 UNDO_REASON_MAX = 500
 DRAFT_DAILY_LIMIT = 5
 CONFIRM_DAILY_LIMIT = 3
+GLOBAL_DAILY_LIMIT = 20
+SEARCH_HOURLY_LIMIT = 20
 UNDO_WINDOW_SECONDS = 600
+ISSUE_HEADER = "Meldung aus dem LeagueSphere-Hilfe-Chat:"
 
 PII_WARNING = (
     "Bitte prüfe den Text vor dem Veröffentlichen: Er wird öffentlich auf "
@@ -61,11 +70,22 @@ GUIDANCE = (
     "jederzeit unter /help/."
 )
 UNDO_COMMENT = "Closed via LeagueSphere help chat undo."
+RECONCILE_PENDING = (
+    "Die letzte Veröffentlichung ist noch ungeklärt. Bestätige den Entwurf "
+    "erneut, damit kein doppeltes Issue entsteht."
+)
+SEARCH_LIMIT_WARNING = (
+    "Die Duplikatsuche ist für diese Stunde ausgeschöpft. Du kannst das Ticket "
+    "trotzdem erstellen."
+)
 
 EMAIL_PATTERN = re.compile(
     r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}"
 )
 PHONE_PATTERN = re.compile(r"(?<!\w)\+?[0-9][0-9 ()\-/.]{5,24}[0-9](?!\w)")
+MENTION_PATTERN = re.compile(r"@(?=[A-Za-z0-9])")
+IMAGE_PATTERN = re.compile(r"!\[[^\]\n]{0,200}\]\([^)\n]{0,500}\)")
+URL_PATTERN = re.compile(r"https?://[^\s`<>]{1,500}")
 
 
 def _enabled():
@@ -78,6 +98,14 @@ def _draft_limit():
 
 def _confirm_limit():
     return getattr(settings, "CHAT_TICKET_CONFIRM_DAILY_LIMIT", CONFIRM_DAILY_LIMIT)
+
+
+def _global_limit():
+    return getattr(settings, "CHAT_TICKET_GLOBAL_DAILY_LIMIT", GLOBAL_DAILY_LIMIT)
+
+
+def _search_limit():
+    return getattr(settings, "CHAT_TICKET_SEARCH_HOURLY_LIMIT", SEARCH_HOURLY_LIMIT)
 
 
 def _undo_window():
@@ -130,6 +158,50 @@ def _redact(text):
 
     text = PHONE_PATTERN.sub(replace_phone, text)
     return text, bool(email_count or phone_count)
+
+
+def _neutralize(text):
+    """Defuse the Markdown that acts on others once the issue is public.
+
+    @mentions would notify GitHub users, remote images load from the viewer's
+    browser and bare links invite phishing under the project's name. Mentions
+    get a zero-width space, images are dropped and links become code spans,
+    so the reporter's words stay readable but inert.
+    """
+    text = IMAGE_PATTERN.sub("[Bild entfernt]", text)
+    text = URL_PATTERN.sub(lambda match: "`{}`".format(match.group(0)), text)
+    return MENTION_PATTERN.sub("@\u200b", text)
+
+
+def _keyed(purpose, value, length):
+    digest = hmac.new(
+        settings.SECRET_KEY.encode("utf-8"),
+        "{}:{}".format(purpose, value).encode("utf-8"),
+        hashlib.sha256,
+    )
+    return digest.hexdigest()[:length]
+
+
+def _run_marker(run):
+    """An unguessable per-run token, put in the issue body for reconciling."""
+    return "ls-chat-run-{}".format(_keyed("chat-run", run.pk, 24))
+
+
+def _issue_body(run):
+    """The published text: the confirmed body, quoted, plus a footer.
+
+    The footer names the reporter by an opaque reference (no name, no id
+    anyone outside can map) so moderation can trace abuse through ChatRun.
+    """
+    quoted = "\n".join(
+        "> {}".format(line) if line else ">" for line in run.payload["body"].split("\n")
+    )
+    return "{}\n\n{}\n\n---\nMeldung {} · <!-- {} -->".format(
+        ISSUE_HEADER,
+        quoted,
+        _keyed("chat-user", run.owner_id, 12),
+        _run_marker(run),
+    )
 
 
 def _bounded_context(raw):
@@ -266,10 +338,21 @@ def _draft_quota_reached(user):
 
 
 def _confirm_quota_reached(user):
+    today = ChatRun.objects.filter(confirmed_at__gte=_day_start())
     return (
-        ChatRun.objects.filter(owner=user, confirmed_at__gte=_day_start()).count()
-        >= _confirm_limit()
+        today.filter(owner=user).count() >= _confirm_limit()
+        or today.count() >= _global_limit()
     )
+
+
+def _search_quota_reached(user):
+    since = timezone.now() - timedelta(hours=1)
+    recent = ChatTicketSearch.objects.filter(owner=user, created_at__gte=since)
+    return recent.count() >= _search_limit()
+
+
+def _reconcile_pending(run):
+    return run.state == ChatRun.State.FAILED and bool(run.result.get("uncertain"))
 
 
 def _duplicate_query(run):
@@ -335,6 +418,10 @@ def ticket_draft(request):
             return _error("not_found", 404)
         if run.state not in (ChatRun.State.DRAFT, ChatRun.State.FAILED):
             return _error("invalid_state", 409)
+        if _reconcile_pending(run):
+            # Editing now would drop the "uncertain" flag, and the next confirm
+            # would skip the reconcile and could open a second issue.
+            return _error("reconcile_pending", 409, warning=RECONCILE_PENDING)
 
     conversation = None
     if "conversation_id" in data:
@@ -367,6 +454,8 @@ def ticket_draft(request):
 
     title, title_redacted = _redact(title)
     body, body_redacted = _redact(body)
+    title = _neutralize(title)
+    body = _neutralize(body)
     payload = _build_payload(category, title, body, context)
     if len(payload["body"]) > BODY_MAX:
         return _error("invalid_body", 400)
@@ -413,6 +502,25 @@ def ticket_duplicates(request, draft_id):
         return _error("invalid_state", 409)
     if not github_client.configured():
         return _error("ticket_unavailable", 503)
+    cached = run.result.get("duplicates") or {}
+    if cached.get("payload_hash") == run.payload_hash:
+        return JsonResponse(
+            {
+                "available": True,
+                "matches": cached.get("matches", []),
+                "can_proceed": True,
+                "note": DUPLICATE_NOTE,
+            }
+        )
+    if _search_quota_reached(request.user):
+        return _error(
+            "search_limited",
+            429,
+            matches=[],
+            can_proceed=True,
+            warning=SEARCH_LIMIT_WARNING,
+        )
+    ChatTicketSearch.objects.create(owner=request.user)
     try:
         matches = github_client.search_issues(
             _duplicate_query(run), run.payload["labels"][0]
@@ -425,6 +533,11 @@ def ticket_duplicates(request, draft_id):
             can_proceed=True,
             warning=SEARCH_WARNING,
         )
+    run.result = {
+        **run.result,
+        "duplicates": {"payload_hash": run.payload_hash, "matches": matches},
+    }
+    run.save(update_fields=["result", "updated_at"])
     return JsonResponse(
         {
             "available": True,
@@ -452,6 +565,9 @@ def ticket_confirm(request, draft_id):
         return _error("ticket_unavailable", 503)
 
     with transaction.atomic():
+        # Serialise one user's confirmations, so two drafts confirmed at the
+        # same moment cannot both pass the daily count.
+        get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()
         run = (
             ChatRun.objects.select_for_update()
             .filter(pk=draft_id, owner=request.user)
@@ -496,12 +612,12 @@ def ticket_confirm(request, draft_id):
             ]
         )
         title = run.payload["title"]
-        body = run.payload["body"]
+        body = _issue_body(run)
         labels = list(run.payload["labels"])
 
     if reconcile:
         try:
-            existing = github_client.find_recent_issue(title, since)
+            existing = github_client.find_issue_by_marker(_run_marker(run), since)
         except github_client.GitHubError as exc:
             _record_failure(run, "github_reconcile_failed", exc)
             return _error(

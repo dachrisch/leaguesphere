@@ -134,3 +134,14 @@ class ChatRun(models.Model):
         related_name="chat_run_undos",
     )
     undo_reason = models.TextField(blank=True)
+
+
+class ChatTicketSearch(models.Model):
+    """One GitHub duplicate search, counted for the per-user hourly limit."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="chat_ticket_searches",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

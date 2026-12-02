@@ -13,7 +13,9 @@ API_ROOT = "https://api.github.com"
 SEARCH_URL = API_ROOT + "/search/issues"
 ISSUES_URL = API_ROOT + "/repos/{}/issues".format(REPOSITORY)
 ISSUE_PREFIX = "https://github.com/{}/issues/".format(REPOSITORY)
+USER_URL = API_ROOT + "/user"
 TIMEOUT = 10
+_logins = {}
 
 
 class GitHubError(Exception):
@@ -91,24 +93,37 @@ def search_issues(query, label):
     return matches
 
 
-def find_recent_issue(title, since):
-    """Find an issue with the exact title created after ``since``.
+def token_login():
+    """The login the token acts as; asked once per token and process."""
+    token = settings.CHAT_GITHUB_ISSUES_TOKEN
+    if token not in _logins:
+        data = _call(requests.get, USER_URL)
+        login = data.get("login") if isinstance(data, dict) else None
+        if not isinstance(login, str) or not login:
+            raise GitHubError("github user response malformed", uncertain=True)
+        _logins[token] = login
+    return _logins[token]
 
-    Used after an uncertain create so a retry does not open a duplicate.
+
+def find_issue_by_marker(marker, since):
+    """Find the issue this run created, by its unguessable body marker.
+
+    Used after an uncertain create so a retry does not open a duplicate. A
+    title match is not enough: another user's issue can carry the same title.
+    The issue must contain the marker and be authored by the token's account.
     """
-    quoted = '"{}"'.format(title.replace('"', " "))
-    q = "repo:{} is:issue in:title {} created:>={}".format(
-        REPOSITORY, quoted, since.strftime("%Y-%m-%d")
+    q = 'repo:{} is:issue "{}" in:body created:>={}'.format(
+        REPOSITORY, marker, since.strftime("%Y-%m-%d")
     )
     data = _call(requests.get, SEARCH_URL, params={"q": q, "per_page": 10})
+    login = None
     for item in _items(data):
         match = _match(item)
-        if match is None:
+        if match is None or marker not in str(item.get("body") or ""):
             continue
-        if (
-            " ".join(match["title"].split()).casefold()
-            == " ".join(title.split()).casefold()
-        ):
+        author = item.get("user") if isinstance(item.get("user"), dict) else {}
+        login = login or token_login()
+        if author.get("login") == login:
             return match
     return None
 
@@ -129,10 +144,20 @@ def create_issue(title, body, labels):
 
 
 def close_issue(number, comment):
+    """Comment, then close as not planned. The reporter's text stays as is.
+
+    A PATCH with ``body`` would replace the issue text; GitHub keeps edit
+    history, so that would not even remove what was published.
+    """
+    _call(
+        requests.post,
+        "{}/{}/comments".format(ISSUES_URL, number),
+        json={"body": comment},
+    )
     data = _call(
         requests.patch,
         "{}/{}".format(ISSUES_URL, number),
-        json={"state": "closed", "body": comment},
+        json={"state": "closed", "state_reason": "not_planned"},
     )
     if not isinstance(data, dict):
         raise GitHubError("github close response malformed", uncertain=True)

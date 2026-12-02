@@ -8,8 +8,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from league_manager.chat_agent import tickets
-from league_manager.chat_agent.models import ChatConversation, ChatRun
+from league_manager.chat_agent import github_client, retention, tickets
+from league_manager.chat_agent.models import (
+    ChatConversation,
+    ChatRun,
+    ChatTicketSearch,
+)
 import pytest
 
 TOKEN = "ghp_test_token"
@@ -21,6 +25,7 @@ GET = "league_manager.chat_agent.github_client.requests.get"
 POST = "league_manager.chat_agent.github_client.requests.post"
 PATCH = "league_manager.chat_agent.github_client.requests.patch"
 ISSUE_URL = "https://github.com/dachrisch/leaguesphere/issues/42"
+BOT = "leaguesphere-bot"
 
 
 def github_response(payload, status=200):
@@ -36,6 +41,26 @@ def issue_payload(number=42, title="Schedule will not save"):
     }
 
 
+def created_by(run, number, author=BOT, marker=None):
+    """A search hit for the issue ``run`` created: its marker, by ``author``."""
+    return {
+        **issue_payload(number),
+        "body": "text <!-- {} -->".format(marker or tickets._run_marker(run)),
+        "user": {"login": author},
+    }
+
+
+def github_get(items, login=BOT):
+    """Answer the reconcile search and the token's /user lookup."""
+
+    def answer(url, **kwargs):
+        if url == github_client.USER_URL:
+            return github_response({"login": login})
+        return github_response({"items": items})
+
+    return answer
+
+
 @override_settings(
     CHAT_AGENT_ENABLED=True,
     CHAT_GITHUB_ISSUES_TOKEN=TOKEN,
@@ -49,6 +74,7 @@ class TicketFlowTestCase(TestCase):
             username="reporter", password="pw"
         )
         self.client.force_login(self.user)
+        github_client._logins.clear()
 
     def post_json(self, url, payload=None, raw=None):
         data = raw if raw is not None else json.dumps(payload or {})
@@ -360,6 +386,18 @@ class TicketDraftTests(TicketFlowTestCase):
         assert response.json()["error"] == "invalid_draft"
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_markdown_that_reaches_other_people_is_neutralized(self):
+        data = self.draft_data(
+            title="Ping @maintainer",
+            body="See ![x](https://evil.example/p.png) and https://evil.example/login",
+        )
+
+        assert "@\u200bmaintainer" in data["title"]
+        assert "evil.example/p.png" not in data["body"]
+        assert "[Bild entfernt]" in data["body"]
+        assert "`https://evil.example/login`" in data["body"]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_daily_draft_quota_is_enforced(self):
         for _ in range(5):
             self.make_run()
@@ -392,6 +430,48 @@ class TicketDuplicateTests(TicketFlowTestCase):
         query = get.call_args.kwargs["params"]["q"]
         assert "label:bug" in query
         assert "Schedule" in query
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_repeat_search_for_the_same_draft_is_served_from_the_run(self):
+        run = self.make_run()
+        payload = {"items": [issue_payload(7)]}
+        url = reverse(DUPLICATES_URL, args=[run.pk])
+        with patch(GET, return_value=github_response(payload)) as get:
+            first = self.client.get(url)
+            second = self.client.get(url)
+
+        assert get.call_count == 1
+        assert first.json()["matches"] == second.json()["matches"]
+        assert ChatTicketSearch.objects.count() == 1
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_hourly_search_limit_skips_github_but_lets_the_user_proceed(self):
+        run = self.make_run()
+        for _ in range(2):
+            ChatTicketSearch.objects.create(owner=self.user)
+
+        with (
+            self.settings(CHAT_TICKET_SEARCH_HOURLY_LIMIT=2),
+            patch(GET) as get,
+        ):
+            response = self.client.get(reverse(DUPLICATES_URL, args=[run.pk]))
+
+        assert response.status_code == 429
+        assert response.json()["error"] == "search_limited"
+        assert response.json()["can_proceed"] is True
+        get.assert_not_called()
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_purge_drops_old_search_records(self):
+        old = ChatTicketSearch.objects.create(owner=self.user)
+        ChatTicketSearch.objects.filter(pk=old.pk).update(
+            created_at=timezone.now() - timedelta(days=2)
+        )
+        ChatTicketSearch.objects.create(owner=self.user)
+
+        retention.purge_expired()
+
+        assert ChatTicketSearch.objects.count() == 1
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_filters_items_that_do_not_look_like_issues(self):
@@ -583,7 +663,7 @@ class TicketConfirmTests(TicketFlowTestCase):
             confirmed_by=self.user,
         )
         with (
-            patch(GET, return_value=github_response({"items": [issue_payload(66)]})),
+            patch(GET, side_effect=github_get([created_by(run, 66)])),
             patch(POST) as post,
         ):
             response = self.post_json(
@@ -714,16 +794,14 @@ class TicketConfirmTests(TicketFlowTestCase):
         assert first.json()["error"] == "github_uncertain"
         assert ChatRun.objects.get(pk=draft["draft_id"]).state == ChatRun.State.FAILED
 
+        run = ChatRun.objects.get(pk=draft["draft_id"])
         with (
             patch(POST, return_value=github_response(issue_payload(number=77))) as post,
-            patch(
-                GET,
-                return_value=github_response(
-                    {"items": [issue_payload(number=77, title=draft["title"])]}
-                ),
-            ),
+            patch(GET, side_effect=github_get([created_by(run, 77)])) as get,
         ):
             second = self.confirm(draft)
+
+        assert tickets._run_marker(run) in get.call_args_list[0].kwargs["params"]["q"]
 
         assert second.status_code == 200
         assert second.json()["issue_number"] == "77"
@@ -757,6 +835,100 @@ class TicketConfirmTests(TicketFlowTestCase):
         assert second.status_code == 201
         assert second.json()["issue_number"] == "78"
         assert post.call_count == 1
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_reconcile_ignores_a_same_title_issue_without_the_marker(self):
+        draft = self.draft_data()
+        with patch(POST, side_effect=requests.ConnectionError("timeout")):
+            self.confirm(draft)
+        run = ChatRun.objects.get(pk=draft["draft_id"])
+        lookalikes = [
+            # Someone else's issue with this title and a guessed marker.
+            created_by(run, 90, marker="ls-chat-run-000000000000000000000000"),
+            # The real marker, quoted by another account.
+            created_by(run, 91, author="someone-else"),
+            # The real marker, but the search hit has no author.
+            {**created_by(run, 92), "user": None},
+        ]
+
+        with (
+            patch(POST, return_value=github_response(issue_payload(number=93))) as post,
+            patch(GET, side_effect=github_get(lookalikes)),
+        ):
+            second = self.confirm(draft)
+
+        assert second.status_code == 201
+        assert second.json()["issue_number"] == "93"
+        assert post.call_count == 1
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_reconcile_fails_safe_when_the_token_login_is_unknown(self):
+        draft = self.draft_data()
+        with patch(POST, side_effect=requests.ConnectionError("timeout")):
+            self.confirm(draft)
+        run = ChatRun.objects.get(pk=draft["draft_id"])
+
+        with (
+            patch(POST) as post,
+            patch(GET, side_effect=github_get([created_by(run, 94)], login=None)),
+        ):
+            second = self.confirm(draft)
+
+        assert second.status_code == 502
+        assert second.json()["error"] == "github_reconcile_failed"
+        post.assert_not_called()
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_token_login_is_asked_once(self):
+        with patch(GET, side_effect=github_get([])) as get:
+            assert github_client.token_login() == BOT
+            assert github_client.token_login() == BOT
+
+        assert get.call_count == 1
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_a_draft_awaiting_reconcile_cannot_be_edited(self):
+        draft = self.draft_data()
+        with patch(POST, side_effect=requests.ConnectionError("timeout")):
+            self.confirm(draft)
+
+        response = self.draft(draft_id=draft["draft_id"], body="Edited")
+
+        assert response.status_code == 409
+        assert response.json()["error"] == "reconcile_pending"
+        assert ChatRun.objects.get(pk=draft["draft_id"]).result["uncertain"] is True
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_published_body_is_quoted_and_carries_an_opaque_footer(self):
+        draft = self.draft_data(body="Line one\n\nLine two")
+        with patch(POST, return_value=github_response(issue_payload())) as post:
+            self.confirm(draft)
+
+        run = ChatRun.objects.get(pk=draft["draft_id"])
+        body = post.call_args.kwargs["json"]["body"]
+        assert body.startswith(tickets.ISSUE_HEADER)
+        assert "> Line one\n>\n> Line two" in body
+        assert tickets._run_marker(run) in body
+        assert "reporter" not in body
+        assert str(self.user.pk) not in body.split("Meldung")[-1].split("<!--")[0]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_global_daily_confirmation_cap_is_enforced(self):
+        other = get_user_model().objects.create_user(username="other", password="pw")
+        for _ in range(2):
+            self.make_run(
+                owner=other,
+                state=ChatRun.State.COMMITTED,
+                confirmed_at=timezone.now(),
+                issue_number="1",
+            )
+        draft = self.draft_data()
+
+        with self.settings(CHAT_TICKET_GLOBAL_DAILY_LIMIT=2), patch(POST) as post:
+            response = self.confirm(draft)
+
+        assert response.status_code == 429
+        post.assert_not_called()
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_retry_is_blocked_when_reconciliation_search_fails(self):
@@ -830,6 +1002,12 @@ class TicketConfirmTests(TicketFlowTestCase):
 
 
 class TicketUndoTests(TicketFlowTestCase):
+    def setUp(self):
+        super().setUp()
+        # The undo comment; committed() patches POST itself while it creates.
+        self.comment = patch(POST, return_value=github_response({"id": 1})).start()
+        self.addCleanup(patch.stopall)
+
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_closes_the_issue_and_records_the_audit_trail(self):
         run = self.committed()
@@ -839,7 +1017,10 @@ class TicketUndoTests(TicketFlowTestCase):
             )
 
         assert response.status_code == 200
-        assert patch_.call_args.kwargs["json"]["state"] == "closed"
+        sent = patch_.call_args.kwargs["json"]
+        assert sent == {"state": "closed", "state_reason": "not_planned"}
+        assert self.comment.call_args.args[0].endswith("/issues/42/comments")
+        assert self.comment.call_args.kwargs["json"]["body"] == tickets.UNDO_COMMENT
         run.refresh_from_db()
         assert run.state == ChatRun.State.UNDONE
         assert run.undone_by == self.user
