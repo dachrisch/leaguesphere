@@ -32,6 +32,8 @@ See [current/](./current/) for active planning work.
 - [2026-12-11 i18n String Extraction](./current/2026-12-11-i18n-string-extraction.md): master plan for extracting every user-facing string (German source, English first target) across the Django backend and all frontends, with the shared `ls-i18n` package, the `django_language` cookie as the single language source, visibility gates and the RBAC cross-conflict marks
 - [2026-12-11 i18n Detailed Implementation Plan](./current/2026-12-11-i18n-detailed-implementation-plan.md): every phase expanded into PR-sized tasks with exact files, RED→GREEN steps, verification commands, test paths and exit criteria, ready for subagent execution
 
+- [2026-12-01 Roster Management](./current/2026-12-01-roster-management-plan.md): season-scoped rosters with guided carry-over, staff-approved transfers with on-the-fly Wechselsperren (§59/§60a/§60b), historicized player data, pass-number approval, Sidelinepässe and passcheck enforcement. Ten phases, one stack layer each.
+
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
 
