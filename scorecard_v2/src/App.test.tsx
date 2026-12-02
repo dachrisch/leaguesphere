@@ -67,12 +67,16 @@ const TEAMS_PAGE = {
   ],
 };
 
-afterEach(() => {
+afterEach(async () => {
+  // A guard's `history.back()` is asynchronous; let it settle before the next
+  // test resets the URL.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   vi.restoreAllMocks();
   globalThis.history.replaceState(null, "", "/");
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
   resetRuntime();
   resetSnapshotStore();
   apiGetMock.mockReset();
@@ -179,6 +183,9 @@ describe("App", () => {
 
     const { unmount } = render(<App />);
     await screen.findByRole("heading", { name: "Spiel vorbereiten" });
+    await waitFor(() =>
+      expect(globalThis.history.state?.scorecardGuard).toBe(true),
+    );
     window.dispatchEvent(new PopStateEvent("popstate"));
 
     expect(confirm).toHaveBeenCalledWith(
@@ -207,7 +214,7 @@ describe("App", () => {
     const { unmount } = render(<App />);
     await screen.findByRole("heading", { name: "Spiel vorbereiten" });
 
-    expect(push).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
     unmount();
   });
 
