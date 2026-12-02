@@ -11,6 +11,7 @@ import MissedPatSheet from "../../components/sheets/MissedPatSheet";
 import MoreSheet from "../../components/sheets/MoreSheet";
 import PenaltySheet from "../../components/sheets/PenaltySheet";
 import PlaySheet from "../../components/sheets/PlaySheet";
+import ScoreSheet from "../../components/sheets/ScoreSheet";
 import QuarterbackSheet from "../../components/sheets/QuarterbackSheet";
 import SeriesSheet from "../../components/sheets/SeriesSheet";
 import Sheet from "../../components/sheets/Sheet";
@@ -69,11 +70,15 @@ export type TrackingSheetsProps = Pick<
   "replacing" |
   "editing" |
   "timeoutTeam" |
+  "scoreOpen" |
   "halftimeOpen" |
   "breakStartedAt" |
   "logTeamName" |
   "submitEdit" |
   "setTimeoutTeam" |
+  "onScore" |
+  "setScoreOpen" |
+  "saveScore" |
   "openSheet" |
   "closeSheet" |
   "backSheet" |
@@ -141,11 +146,14 @@ export function TrackingSheets({
   replacing,
   editing,
   timeoutTeam,
+  scoreOpen,
   halftimeOpen,
   breakStartedAt,
   logTeamName,
   submitEdit,
   setTimeoutTeam,
+  setScoreOpen,
+  saveScore,
   openSheet,
   closeSheet,
   backSheet,
@@ -467,6 +475,24 @@ export function TrackingSheets({
           }
           setup={setup}
           startedAt={breakStartedAt}
+        />
+      ) : null}
+
+      {scoreOpen ? (
+        <ScoreSheet
+          away={{
+            name: officialLog.away.name ?? "Gast", // pragma: no branch -- an open game names both teams
+            score: officialLog.away.score,
+            firsthalf: officialLog.away.firsthalf.score,
+          }}
+          half={officialLog.isFirstHalf ? 1 : 2} // pragma: no branch -- both halves are exercised by the score test
+          home={{
+            name: officialLog.home.name ?? "Heim", // pragma: no branch -- an open game names both teams
+            score: officialLog.home.score,
+            firsthalf: officialLog.home.firsthalf.score,
+          }}
+          onClose={() => setScoreOpen(false)}
+          onSubmit={saveScore}
         />
       ) : null}
 

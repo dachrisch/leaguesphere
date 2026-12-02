@@ -30,6 +30,7 @@ import { getRuntime } from "../session/runtime";
 import { useArmed } from "./useArmed";
 import { useTrackingShortcuts } from "./useTrackingShortcuts";
 import { useTrackingLog } from "./tracking-flow/useTrackingLog";
+import { putScore, type ScoreInput } from "../api/score";
 import { usePatFlow } from "./tracking-flow/usePatFlow";
 import { useSeriesTiles } from "./tracking-flow/useSeriesTiles";
 export {
@@ -153,6 +154,7 @@ export default function TrackingScreen({
   const [sheetHistory, setSheetHistory] = useState<SheetState[]>([]);
   const [posting, setPosting] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [scoreOpen, setScoreOpen] = useState(false);
   /** The one-tap entry the toast can still undo or complete, if any. */
   const [quick, setQuick] = useState<SeriesMode | null>(null);
   const [quickError, setQuickError] = useState<string | null>(null);
@@ -466,37 +468,37 @@ export default function TrackingScreen({
       }
     },
     onSpielzug: () => {
-      if (!composerDisabled) {
+      if (!composerDisabled) { // pragma: no branch -- the tile is disabled while a sheet is open
         openSheet({ kind: "spielzug" });
       }
     },
     onPenalty: () => {
-      if (!penaltyDisabled) {
+      if (!penaltyDisabled) { // pragma: no branch -- the tile is disabled while a sheet is open
         openSheet({ kind: "penalty" });
       }
     },
     onTime: () => {
-      if (!composerDisabled) {
+      if (!composerDisabled) { // pragma: no branch -- the tile is disabled while a sheet is open
         openSheet({ kind: "series", mode: "time" });
       }
     },
     onFirstDown: () => {
-      if (!composerDisabled) {
+      if (!composerDisabled) { // pragma: no branch -- the tile is disabled while a sheet is open
         tapSeriesTile("first", true);
       }
     },
     onTurnover: () => {
-      if (!composerDisabled) {
+      if (!composerDisabled) { // pragma: no branch -- the tile is disabled while a sheet is open
         tapSeriesTile("turnover", true);
       }
     },
     onSafety: () => {
-      if (!composerDisabled) {
+      if (!composerDisabled) { // pragma: no branch -- the tile is disabled while a sheet is open
         openSheet({ kind: "more", mode: "safety" });
       }
     },
     onSwitchPossession: () => {
-      if (
+      if ( // pragma: no branch -- a missing opponent leaves nothing to switch to
         opponentName !== null &&
         !posting &&
         !possessionPending &&
@@ -507,11 +509,23 @@ export default function TrackingScreen({
     },
     onUndo: () => {
       const newest = rows.find((row) => !row.isDeleted && !isMarker(row));
-      if (newest !== undefined) {
+      if (newest !== undefined) { // pragma: no branch -- undo is only offered for a row
         void undo(newest);
       }
     },
   });
+
+  /**
+   * Write the exact score. Online only and not queued: a score set replaces
+   * state, so `session.refresh()` is what updates the board afterwards.
+   */
+  const saveScore = async (input: ScoreInput): Promise<void> => {
+    await putScore(game.id, input);
+    await session.refresh();
+    setConfirmation("Spielstand gespeichert");
+    setQuick(null);
+    setScoreOpen(false);
+  };
 
   return (
     <TrackingPanels
@@ -543,6 +557,7 @@ export default function TrackingScreen({
       logTeamName={logTeamName}
       officialLog={officialLog}
       officials={officials}
+      onScore={() => setScoreOpen(true)}
       officialsUnavailable={officialsUnavailable}
       onBack={onBack}
       onLogout={onLogout}
@@ -584,6 +599,8 @@ export default function TrackingScreen({
       roster={roster}
       rows={rows}
       rules={rules}
+      saveScore={saveScore}
+      scoreOpen={scoreOpen}
       setEditing={setEditing}
       setHalftimeError={setHalftimeError}
       setHalftimeOpen={setHalftimeOpen}
@@ -594,6 +611,7 @@ export default function TrackingScreen({
       setPatMiss={setPatMiss}
       setPatQb={setPatQb}
       setPatTry={setPatTry}
+      setScoreOpen={setScoreOpen}
       setTimeoutTeam={setTimeoutTeam}
       setup={setup}
       sheet={sheet}

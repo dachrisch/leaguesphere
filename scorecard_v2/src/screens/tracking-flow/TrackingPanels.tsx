@@ -18,6 +18,7 @@ import { timeoutBudget, timeoutText } from "../../app/timeouts";
 import AppHeader from "../../components/AppHeader";
 import EventLog, { type LogRow } from "../../components/EventLog";
 import ScoreHeader from "../../components/ScoreHeader";
+import type { ScoreInput } from "../../api/score";
 import GameInfo from "../../components/GameInfo";
 import SnapshotHint from "../../components/SnapshotHint";
 import SyncBadge, { SyncDetails } from "../../components/SyncBadge";
@@ -140,9 +141,13 @@ export interface TrackingPanelsProps {
   replacing: LogRow | null;
   editing: LogRow | null;
   timeoutTeam: string | null;
+  scoreOpen: boolean;
   halftimeOpen: boolean;
   breakStartedAt: number | null;
   logTeamName: Log["logTeamName"];
+  onScore: () => void;
+  setScoreOpen: Dispatch<SetStateAction<boolean>>;
+  saveScore: (input: ScoreInput) => Promise<void>;
   takePossession: Log["takePossession"];
   openEdit: Log["openEdit"];
   submitEdit: Log["submitEdit"];
@@ -247,6 +252,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
     openEdit,
     undo,
     setTimeoutTeam,
+    onScore,
     openSheet,
     undoQuick,
     tapSeriesTile,
@@ -302,6 +308,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
         home={officialLog.home}
         isFirstHalf={officialLog.isFirstHalf}
         onPossession={(team) => void takePossession(team)}
+        onScore={onScore}
         onTimeout={(team) => setTimeoutTeam(team)}
         possession={possession}
         timeoutDisabled={

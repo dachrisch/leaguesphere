@@ -99,6 +99,12 @@ wie die bisherige Scorecard
    neben dem Team im Spielstand: **●●** heißt zwei Auszeiten übrig, **●○**
    eine, **○○** keine. Der Dialog zeigt, wer wann welche Auszeit genommen hat,
    und lässt dich oben zwischen beiden Teams wechseln. Er fragt optional die
+   Den **Spielstand** korrigierst du, indem du oben auf die große Zahl tippst:
+   Trage den aktuellen Gesamtstand ein. In der 1. Halbzeit schreibt die App
+   das Halbzeitergebnis, in der 2. Halbzeit rechnet sie die Punkte der zweiten
+   Halbzeit aus dem Gesamtstand; darunter siehst du die Vorschau
+   (1. Halbzeit · 2. Halbzeit · Endstand). Das braucht eine Verbindung und
+   ändert nur den Spielstand, nicht den Spielverlauf.
    **Restliche Spielzeit** (mm:ss; ein leeres Feld zählt als 0) und zählt
    danach 60 Sekunden herunter. Eine dritte Auszeit in einer
    Halbzeit verlangt einen zweiten Tipp (**Trotzdem erfassen**) und erinnert an

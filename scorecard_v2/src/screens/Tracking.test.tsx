@@ -5584,3 +5584,71 @@ describe("editing a row in the shared bucket", () => {
     expect(body.events[0].type).toBe("penalty");
   });
 });
+
+describe("the exact score", () => {
+  it("corrects the score from the board", async () => {
+    apiPutMock.mockResolvedValue({
+      half: 1,
+      home: 21,
+      away: 30,
+      fh: { home: 21, away: 30 },
+      sh: { home: 10, away: 0 },
+    });
+    const updated = makeLog({
+      inPossession: "Ravens",
+      home: team({
+        score: 21,
+        firsthalf: { score: 21, entries: [] },
+        secondhalf: { score: 10, entries: [] },
+      }),
+      away: team({
+        id: 2,
+        name: "Wolves",
+        score: 30,
+        firsthalf: { score: 30, entries: [] },
+      }),
+    });
+    routeGets({ log: updated });
+    renderTracking({
+      log: makeLog({
+        inPossession: "Ravens",
+        home: team({
+          score: 20,
+          firsthalf: { score: 10, entries: [] },
+          secondhalf: { score: 10, entries: [] },
+        }),
+        away: team({
+          id: 2,
+          name: "Wolves",
+          score: 30,
+          firsthalf: { score: 20, entries: [] },
+          secondhalf: { score: 10, entries: [] },
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(
+      screen.getByRole("button", { name: "Spielstand korrigieren" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Spielstand" });
+    await user.clear(within(sheet).getByRole("textbox", { name: /Ravens/ }));
+    await user.type(
+      within(sheet).getByRole("textbox", { name: /Ravens/ }),
+      "21",
+    );
+    await user.click(
+      within(sheet).getByRole("button", { name: "Spielstand speichern" }),
+    );
+
+    expect(await screen.findByText("Spielstand gespeichert")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Ravens, 21 Punkte/ }),
+    ).toBeInTheDocument();
+    expect(apiPutMock).toHaveBeenCalledWith("/api/game/42/score", {
+      half: 1,
+      home: 21,
+      away: 30,
+    });
+  });
+});
