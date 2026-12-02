@@ -27,6 +27,8 @@ interface ScoreHeaderProps {
   onTimeout?: (teamName: string) => void;
   /** A write is in flight; the circles are inert. */
   timeoutDisabled?: boolean;
+  /** Tapping the score opens the exact-score entry. */
+  onScore?: () => void;
 }
 
 type Side = "home" | "away";
@@ -171,6 +173,7 @@ export default function ScoreHeader({
   timeouts,
   onTimeout,
   timeoutDisabled = false,
+  onScore,
 }: ScoreHeaderProps) {
   const sideTimeouts = (
     team: GameLogTeam,
@@ -190,13 +193,30 @@ export default function ScoreHeader({
           timeouts={sideTimeouts(home)}
         />
         <div className="clock">
-          <p className="score">
-            <span>{home.score}</span>
-            <span aria-hidden="true" className="sep">
-              :
-            </span>
-            <span>{away.score}</span>
-          </p>
+          {onScore === undefined ? (
+            <p className="score">
+              <span>{home.score}</span>
+              <span aria-hidden="true" className="sep">
+                :
+              </span>
+              <span>{away.score}</span>
+            </p>
+          ) : (
+            <button
+              aria-label="Spielstand korrigieren"
+              className="score scorebtn"
+              disabled={disabled}
+              onClick={onScore}
+              title="Spielstand korrigieren"
+              type="button"
+            >
+              <span>{home.score}</span>
+              <span aria-hidden="true" className="sep">
+                :
+              </span>
+              <span>{away.score}</span>
+            </button>
+          )}
           <p className="half">{isFirstHalf ? "1. Halbzeit" : "2. Halbzeit"}</p>
         </div>
         <Team

@@ -131,6 +131,36 @@ export default function Sheet({
     };
   }, []);
 
+  // The sheet sizes against `dvh` (the layout viewport). A focused input opens
+  // the software keyboard, which only shrinks the *visual* viewport, so the
+  // sheet would sit behind it. Track the visual viewport and expose its height
+  // and the gap below it; app.css sizes the phone sheet from both.
+  useEffect(() => {
+    const viewport = globalThis.visualViewport;
+    if (!viewport) {
+      return;
+    }
+    const sync = (): void => {
+      const node = sheet.current;
+      if (node === null) {
+        return;
+      }
+      const bottom = Math.max(
+        0,
+        globalThis.innerHeight - (viewport.height + viewport.offsetTop),
+      );
+      node.style.setProperty("--sheet-vv-height", `${viewport.height}px`);
+      node.style.setProperty("--sheet-vv-bottom", `${bottom}px`);
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, []);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === "Escape") {
       event.stopPropagation();
@@ -143,7 +173,7 @@ export default function Sheet({
       return;
     }
     const nodes = sheet.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-    if (nodes === undefined || nodes.length === 0) {
+    if (nodes === undefined || nodes.length === 0) { // pragma: no branch -- the close button is always focusable
       event.preventDefault();
       return;
     }

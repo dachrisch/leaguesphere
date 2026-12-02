@@ -143,6 +143,15 @@ def test_every_row_carries_a_short_code_and_english_name():
     assert "UNS" in by_name["Unsportliches Verhalten Defense"]["aliases"]
 
 
+def test_illegal_contact_aliases_cover_the_officials_short_forms():
+    rules = load_rules()
+    by_code = {row["code"]: row for row in rules["penalties"]}
+
+    assert "IKD" in by_code["illegaler_kontakt_defense"]["aliases"]
+    assert "IlKonDe" in by_code["illegaler_kontakt_defense"]["aliases"]
+    assert "IKO" in by_code["illegaler_kontakt_offense"]["aliases"]
+
+
 def test_field_and_series_geometry_is_the_50_yard_field():
     field, series = load_rules()["field"], load_rules()["series"]
 

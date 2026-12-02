@@ -34,19 +34,30 @@ function byName(left: Penalty, right: Penalty): number {
   return left.name.localeCompare(right.name, "de", { sensitivity: "base" });
 }
 
+/** Lower-case, no diacritics, no spaces or punctuation. */
+function normalised(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
 /**
  * Case-insensitive substring match on the penalty name.
  *
  * v1 matched character-by-character with `.*` between them, which turned a
  * single letter into "every penalty containing it somewhere" and made the
  * result depend on the order of the characters. A plain substring is what the
- * official means when they type part of the name.
+ * official means when they type part of the name. The comparison ignores
+ * case, diacritics, spaces and punctuation, so `il kon de` and `il-kon-de`
+ * both equal `ilkonde`.
  */
 export function filterPenalties(
   penalties: Penalty[],
   search: string,
 ): Penalty[] {
-  const needle = search.trim().toLowerCase();
+  const needle = normalised(search);
   if (needle === "") {
     return penalties;
   }
@@ -62,8 +73,8 @@ export function filterPenalties(
       ...(penalty.aliases ?? []),
     ]
       .filter((value): value is string => typeof value === "string")
-      .join(" ")
-      .toLowerCase();
+      .map(normalised)
+      .join(" ");
     return haystack.includes(needle);
   });
 }
