@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { GameLogTeam } from "../api/types";
@@ -36,6 +37,32 @@ function renderHeader(
     </TeamLogosProvider>,
   );
 }
+
+describe("ScoreHeader — exact score", () => {
+  it("opens the score entry from the board", async () => {
+    const onScore = vi.fn();
+    render(
+      <TeamLogosProvider logos={new Map()}>
+        <ScoreHeader
+          away={team("Wolves", 20)}
+          disabled={false}
+          home={team("Ravens", 10)}
+          isFirstHalf
+          onPossession={vi.fn()}
+          onScore={onScore}
+          possession={null}
+        />
+      </TeamLogosProvider>,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Spielstand korrigieren" }),
+    );
+
+    expect(onScore).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("1. Halbzeit")).toBeInTheDocument();
+  });
+});
 
 describe("ScoreHeader — team logos", () => {
   it("shows a logo for each side that has one", () => {

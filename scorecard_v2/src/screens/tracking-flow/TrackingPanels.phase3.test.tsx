@@ -136,6 +136,7 @@ function baseProps(overrides: Partial<TrackingPanelsProps> = {}): TrackingPanels
     replacing: null,
     editing: null,
     timeoutTeam: null,
+    scoreOpen: false,
     halftimeOpen: false,
     breakStartedAt: null,
     logTeamName: (t) => t.name ?? null,
@@ -144,6 +145,9 @@ function baseProps(overrides: Partial<TrackingPanelsProps> = {}): TrackingPanels
     submitEdit: asyncFn(),
     undo: asyncFn(),
     setTimeoutTeam: setter(),
+    onScore: vi.fn(),
+    setScoreOpen: setter(),
+    saveScore: asyncFn(),
     openSheet: setter(),
     closeSheet: setter(),
     backSheet: setter(),
@@ -219,6 +223,24 @@ describe("TrackingPanels (Phase 3 characterization)", () => {
     });
 
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("renders the exact-score sheet for both halves and unknown names", () => {
+    const log = makeLog();
+    draw({
+      scoreOpen: true,
+      officialLog: {
+        ...log,
+        isFirstHalf: false,
+        home: { ...log.home, name: null },
+        away: { ...log.away, name: null },
+      },
+    });
+    expect(screen.getByRole("dialog", { name: "Spielstand" })).toBeTruthy();
+    cleanup();
+
+    draw({ scoreOpen: true });
+    expect(screen.getByRole("dialog", { name: "Spielstand" })).toBeTruthy();
   });
 
   it("shows the finished note instead of the finish button", () => {

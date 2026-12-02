@@ -1751,6 +1751,29 @@ button.game-row:active {
   color: var(--muted);
 }
 
+/* The score is one tap target for the exact-score dialog; keep the type. */
+.scorebtn {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.scorebtn:hover {
+  color: var(--heading);
+}
+
+.scorebtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.scorebtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .half {
   font-size: var(--fs-xs);
   font-weight: 600;
