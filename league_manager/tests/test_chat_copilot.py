@@ -481,7 +481,7 @@ class ChatFoundationTests(TestCase):
 
         assert response.json()["pending_job"] is None
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_conversation_detail_with_no_messages_returns_empty_turns(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
