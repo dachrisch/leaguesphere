@@ -216,22 +216,17 @@ class ChatFoundationTests(TestCase):
         )
         assert self.post_json(url, {"message": "x" * 5000}).status_code == 400
 
+    @override_settings(CHAT_MESSAGE_LIMIT=2)
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_user_rate_limit_is_enforced(self):
-        from django.core.cache import cache
-
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
         )
-        cache.set("chat-rate:{}".format(self.user.pk), 30, 900)
+        url = reverse("chat-message-list", args=[conversation.pk])
 
-        response = self.post_json(
-            reverse("chat-message-list", args=[conversation.pk]),
-            {"message": "Frage"},
-        )
-
-        assert response.status_code == 429
-        cache.delete("chat-rate:{}".format(self.user.pk))
+        assert self.post_json(url, {"message": "Frage eins"}).status_code == 202
+        assert self.post_json(url, {"message": "Frage zwei"}).status_code == 202
+        assert self.post_json(url, {"message": "Frage drei"}).status_code == 429
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_anonymous_conversation_gets_a_signed_owner_cookie(self):
@@ -547,6 +542,7 @@ class ChatRetrievalTests(TestCase):
 
         assert route_message("mein team score heute")["intent"] == "app_data"
         assert route_message("das ist ein bug")["intent"] == "bug_or_feature"
+        assert route_message("das ist ein bug")["action"] == "sign_in"
         assert route_message("was ist die scorecard")["action"] == "suggestions"
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.

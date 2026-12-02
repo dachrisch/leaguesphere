@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import Mock, patch
 
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
@@ -8,6 +9,7 @@ from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMess
 import pytest
 
 BASE = "https://opencode.example"
+ALLOWLIST = ["opencode/free-opencode", "openrouter/free-other", "opencode/free"]
 MODEL = {"id": "free-opencode", "providerID": "opencode"}
 
 
@@ -17,7 +19,12 @@ def entry(kind, finish, text=None):
 
 
 class OpenCodeClientTests(SimpleTestCase):
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     def test_model_selection_prefers_opencode_free_models(self):
         from league_manager.chat_agent.opencode_client import pick_free_model
 
@@ -49,7 +56,12 @@ class OpenCodeClientTests(SimpleTestCase):
 
         assert pick_free_model(payload) == MODEL
 
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     def test_new_session_prompt_returns_text_and_cleans_up_on_error(self):
         from league_manager.chat_agent.opencode_client import prompt_with_session
 
@@ -73,7 +85,12 @@ class OpenCodeClientTests(SimpleTestCase):
             )
         assert create.called
 
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     def test_error_finish_cleans_up_and_raises(self):
         from league_manager.chat_agent.opencode_client import prompt_with_session
 
@@ -102,10 +119,15 @@ class OpenCodeClientTests(SimpleTestCase):
                 raise AssertionError("expected RuntimeError")
         assert delete.called
 
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
-    def test_timeout_retries_tool_calls_then_stops(self):
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
+    def test_tool_call_is_rejected_and_the_session_deleted(self):
         from league_manager.chat_agent.opencode_client import (
-            PromptTimeout,
+            ToolUseRejected,
             prompt_with_session,
         )
 
@@ -122,16 +144,24 @@ class OpenCodeClientTests(SimpleTestCase):
                 "league_manager.chat_agent.opencode_client.requests.get",
                 return_value=poll,
             ),
-            patch("league_manager.chat_agent.opencode_client.requests.delete"),
+            patch(
+                "league_manager.chat_agent.opencode_client.requests.delete"
+            ) as delete,
         ):
             try:
                 prompt_with_session("question", model=MODEL, poll_interval=0, timeout=0)
-            except PromptTimeout:
+            except ToolUseRejected:
                 pass
             else:
-                raise AssertionError("expected PromptTimeout")
+                raise AssertionError("expected ToolUseRejected")
+        assert delete.called
 
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     def test_reused_session_is_not_created_or_deleted_on_failure(self):
         from requests.exceptions import ReadTimeout
 
@@ -169,8 +199,9 @@ class OpenCodeClientTests(SimpleTestCase):
 
 class WorkerEdgeTests(TestCase):
     def job(self, message="Was ist die Scorecard?"):
+        owner, _ = get_user_model().objects.get_or_create(username="edge-user")
         conversation = ChatConversation.objects.create(
-            anonymous_owner="owner",
+            owner=owner,
             expires_at=timezone.now() + timedelta(minutes=15),
         )
         user_message = ChatMessage.objects.create(
@@ -198,7 +229,7 @@ class WorkerEdgeTests(TestCase):
         signed_in = _report_result(True)
         anonymous = _report_result(False)
 
-        assert "Problem melden" in signed_in["reply"]
+        assert "melde dich" not in signed_in["reply"]
         assert signed_in["login_url"] is None
         assert anonymous["login_url"]
 
@@ -212,7 +243,12 @@ class WorkerEdgeTests(TestCase):
             assert _word_reply("question", None) == ("answer", None)
         assert call.called
 
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_invalid_intent_and_non_help_intents(self):
         from league_manager.chat_agent.worker import process_chat_jobs
@@ -234,7 +270,7 @@ class WorkerEdgeTests(TestCase):
         assert job.state == ChatJob.State.DONE
         assert (
             job.message.conversation.messages.get(role="assistant").response["action"]
-            == "sign_in"
+            == "not_available"
         )
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
@@ -250,7 +286,12 @@ class WorkerEdgeTests(TestCase):
 
 
 class OpenCodeEdgeCases(SimpleTestCase):
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     def test_free_model_fallback_and_unavailable(self):
         from league_manager.chat_agent.opencode_client import (
             ModelUnavailable,
@@ -293,7 +334,12 @@ class OpenCodeEdgeCases(SimpleTestCase):
         else:
             raise AssertionError("expected ValueError")
 
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     def test_prompt_retries_transient_timeout_and_skips_non_assistant(self):
         from requests.exceptions import ReadTimeout
 
@@ -321,7 +367,12 @@ class OpenCodeEdgeCases(SimpleTestCase):
                 "question", model=MODEL, poll_interval=0, timeout=10
             ) == ("done", "ses_1")
 
-    @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+    @override_settings(
+        OPENCODE_BASE_URL=BASE,
+        OPENCODE_API_KEY="key",
+        OPENCODE_AGENT="leaguesphere-chat",
+        OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+    )
     def test_prompt_continues_after_empty_assistant_text(self):
         from league_manager.chat_agent.opencode_client import prompt_with_session
 
@@ -347,14 +398,20 @@ class OpenCodeEdgeCases(SimpleTestCase):
             )
 
 
-@override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+@override_settings(
+    OPENCODE_BASE_URL=BASE,
+    OPENCODE_API_KEY="key",
+    OPENCODE_AGENT="leaguesphere-chat",
+    OPENCODE_MODEL_ALLOWLIST=ALLOWLIST,
+)
 class InvalidIntentWorkerTests(TestCase):
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_invalid_intent_fails_the_job(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
         conversation = ChatConversation.objects.create(
-            anonymous_owner="owner", expires_at=timezone.now() + timedelta(minutes=15)
+            owner=get_user_model().objects.create_user(username="intent-user"),
+            expires_at=timezone.now() + timedelta(minutes=15),
         )
         user_message = ChatMessage.objects.create(
             conversation=conversation, role="user", text="Frage"
@@ -382,6 +439,7 @@ class CatalogueAndCommandTests(SimpleTestCase):
         assert _as_list({"foo": 1}) == []
         assert _as_list(None) == []
 
+    @override_settings(OPENCODE_MODEL_ALLOWLIST=ALLOWLIST)
     def test_pick_free_model_skips_non_dicts_disabled_and_missing_fields(self):
         from league_manager.chat_agent.opencode_client import pick_free_model
 

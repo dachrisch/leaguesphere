@@ -4,21 +4,22 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core import signing
-from django.core.cache import cache
 from django.http import JsonResponse
-from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from league_manager.chat_agent import opencode_client
+from league_manager.chat_agent import limits, opencode_client, worker
 from league_manager.chat_agent.context import resolve_context
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.router import MAX_MESSAGE_LENGTH, route_message
-from league_manager.chat_agent.tokens import OWNER_COOKIE, cookie_settings, signed_owner
+from league_manager.chat_agent.tokens import (
+    OWNER_COOKIE,
+    SALT,
+    cookie_settings,
+    signed_owner,
+)
 
 CONVERSATION_TTL = 15 * 60
-MESSAGE_LIMIT_PER_WINDOW = 30
-RATE_WINDOW = 15 * 60
 
 
 def _enabled():
@@ -46,14 +47,11 @@ def _conversation_for(request, conversation_id):
     return conversations.filter(owner__isnull=True, anonymous_owner=token).first()
 
 
-def _rate_limited(request):
-    owner, token = _owner(request)
-    key = "chat-rate:{}".format(owner.pk if owner else token)
-    count = cache.get(key, 0)
-    if count >= MESSAGE_LIMIT_PER_WINDOW:
-        return True
-    cache.set(key, count + 1, timeout=RATE_WINDOW)
-    return False
+def _limit_identity(request):
+    """The user, or ``None`` plus the caller's address key for anonymous use."""
+    if request.user.is_authenticated:
+        return request.user, ""
+    return None, limits.client_key(request)
 
 
 @require_GET
@@ -66,10 +64,14 @@ def create_conversation(request):
     if not _enabled():
         return JsonResponse({"error": "chat_unavailable"}, status=503)
     owner, token = _owner(request)
+    user, key = _limit_identity(request)
+    if limits.conversation_limited(user, key):
+        return JsonResponse({"error": "rate_limited"}, status=429)
     context = resolve_context(request)
     conversation = ChatConversation.objects.create(
         owner=owner,
         anonymous_owner="" if owner else token,
+        client_key="" if owner else key,
         context_key=context["route_key"],
         expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
     )
@@ -79,7 +81,7 @@ def create_conversation(request):
     if not owner:
         response.set_cookie(
             OWNER_COOKIE,
-            signing.dumps(token, salt="league_manager.chat.owner"),
+            signing.dumps(token, salt=SALT),
             **cookie_settings(),
         )
     return response
@@ -149,13 +151,15 @@ def create_message(request, conversation_id):
     message = message.strip()
     if len(message) > MAX_MESSAGE_LENGTH:
         return JsonResponse({"error": "message_too_long"}, status=400)
-    if _rate_limited(request):
+    if limits.message_limited(*_limit_identity(request)):
         return JsonResponse({"error": "rate_limited"}, status=429)
 
     user_message = ChatMessage.objects.create(
         conversation=conversation, role="user", text=message
     )
-    if opencode_client.configured():
+    # Only signed-in users reach the model; anonymous questions are
+    # answered by the deterministic router, inline.
+    if opencode_client.configured() and request.user.is_authenticated:
         job = ChatJob.objects.create(
             message=user_message,
             state=ChatJob.State.QUEUED,
@@ -211,6 +215,8 @@ def job_detail(request, job_id):
     job = jobs.first()
     if job is None:
         return JsonResponse({"error": "not_found"}, status=404)
+    if worker.answer_stale_job(job):
+        job.refresh_from_db()
     answer = job.response_message.response if job.response_message else {}
     return JsonResponse(
         {
@@ -230,7 +236,12 @@ def close_conversation(request, conversation_id):
     if conversation is None:
         return JsonResponse({"error": "not_found"}, status=404)
     if conversation.state != ChatConversation.State.CLOSED:
+        if conversation.session_id and opencode_client.configured():
+            opencode_client.delete_session(conversation.session_id)
         conversation.state = ChatConversation.State.CLOSED
         conversation.closed_at = timezone.now()
-        conversation.save(update_fields=["state", "closed_at", "updated_at"])
+        conversation.session_id = ""
+        conversation.save(
+            update_fields=["state", "closed_at", "session_id", "updated_at"]
+        )
     return JsonResponse({"state": conversation.state})
