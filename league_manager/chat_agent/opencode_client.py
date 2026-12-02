@@ -7,7 +7,12 @@ GET /api/session/:id/message?limit=50&order=desc and read the newest assistant
 entry's content[].type == "text"; interrupt + DELETE on failed attempts.
 
 The app owns all facts and permissions. The model receives plain text only and
-never gets tools, credentials, database access or search.
+never gets credentials, database access or search. opencode is a coding agent
+whose default agent has shell, file and web tools, so the client does not rely
+on the server's defaults: every session and prompt names ``OPENCODE_AGENT``,
+which the server must define with every tool and permission denied, and any
+reply that carries a tool part is rejected (``ToolUseRejected``) instead of
+being used. Models are limited to ``OPENCODE_MODEL_ALLOWLIST``.
 """
 
 import json
@@ -30,11 +35,33 @@ class PromptTimeout(RuntimeError):
     """The session did not produce a reply in time."""
 
 
+class ToolUseRejected(RuntimeError):
+    """The model tried to use a tool; the reply is discarded, fail closed."""
+
+
 def configured():
+    """All four settings are required: no agent lock or model list, no model."""
     return bool(
         getattr(settings, "OPENCODE_BASE_URL", "")
         and getattr(settings, "OPENCODE_API_KEY", "")
+        and getattr(settings, "OPENCODE_AGENT", "")
+        and _allowlist()
     )
+
+
+def _allowlist():
+    return {
+        entry.strip()
+        for entry in getattr(settings, "OPENCODE_MODEL_ALLOWLIST", ())
+        if entry and entry.strip()
+    }
+
+
+def _agent():
+    agent = getattr(settings, "OPENCODE_AGENT", "")
+    if not agent:
+        raise ModelUnavailable("OPENCODE_AGENT is not set")
+    return agent
 
 
 def _base():
@@ -59,7 +86,13 @@ def _as_list(payload):
 
 
 def pick_free_model(payload):
-    """Choose an active, enabled, cost-0 model, preferring the opencode provider."""
+    """Choose an allowlisted, active, enabled, cost-0 model.
+
+    Only ``provider/model`` pairs in ``OPENCODE_MODEL_ALLOWLIST`` qualify, so
+    user text never reaches a provider nobody reviewed; an empty allowlist
+    selects nothing. The opencode provider is preferred.
+    """
+    allowed = _allowlist()
     free = []
     for model in _as_list(payload):
         if not isinstance(model, dict):
@@ -82,13 +115,15 @@ def pick_free_model(payload):
         provider = model.get("providerID")
         if not model_id or not provider:
             continue
+        if "{}/{}".format(provider, model_id) not in allowed:
+            continue
         free.append({"id": model_id, "providerID": provider})
     for model in free:
         if model["providerID"] == "opencode":
             return model
     if free:
         return free[0]
-    raise ModelUnavailable("no active cost-0 model available")
+    raise ModelUnavailable("no allowlisted active cost-0 model available")
 
 
 def fetch_models():
@@ -104,7 +139,8 @@ def create_session(model):
             "model": {
                 "id": model["id"],
                 "providerID": model["providerID"],
-            }
+            },
+            "agent": _agent(),
         },
         headers=_headers(),
         timeout=30,
@@ -141,8 +177,10 @@ def extract_first_json_object(text):
     raise ValueError("no JSON object in model reply")
 
 
-def _cleanup(session_id):
-    """Abandoned sessions keep running and consume quota: always clean up."""
+def delete_session(session_id):
+    """Interrupt and delete a session. Abandoned sessions keep consuming quota."""
+    if not session_id:
+        return
     session_url = "{}/{}/{}".format(_base(), SESSION_PATH.strip("/"), session_id)
     with suppress(requests.RequestException):
         requests.post(session_url + "/interrupt", headers=_headers(), timeout=30)
@@ -150,12 +188,83 @@ def _cleanup(session_id):
         requests.delete(session_url, headers=_headers(), timeout=30)
 
 
+_cleanup = delete_session
+
+
 def _entry_text(entry):
     return " ".join(
         part.get("text", "")
         for part in entry.get("content", [])
-        if part.get("type") == "text"
+        if isinstance(part, dict) and part.get("type") == "text"
     ).strip()
+
+
+def _uses_tools(entry):
+    if entry.get("finish") == "tool-calls":
+        return True
+    return any(
+        isinstance(part, dict) and "tool" in str(part.get("type", ""))
+        for part in entry.get("content", [])
+    )
+
+
+def _assistant_entries(entries):
+    """Assistant entries, newest first (the list is requested in desc order)."""
+    return [
+        entry
+        for entry in entries
+        if isinstance(entry, dict) and entry.get("type") == "assistant"
+    ]
+
+
+def _new_assistant_entries(entries, before):
+    """Assistant entries that did not exist before the prompt was sent.
+
+    Matched by id when the server sends ids, by count otherwise. Without this a
+    follow-up in a reused session returned the previous turn's finished answer.
+    """
+    assistants = _assistant_entries(entries)
+    known = {entry.get("id") for entry in before if entry.get("id")}
+    if known and all(entry.get("id") for entry in assistants):
+        return [entry for entry in assistants if entry["id"] not in known]
+    fresh = len(assistants) - len(before)
+    return assistants[:fresh] if fresh > 0 else []
+
+
+def _list_messages(session_url, session_id, deadline, poll_interval):
+    while True:
+        try:
+            poll = requests.get(
+                "{}/{}/message".format(session_url, session_id),
+                params={"limit": MESSAGE_LIMIT, "order": "desc"},
+                headers=_headers(),
+                timeout=30,
+            )
+            poll.raise_for_status()
+            return _as_list(poll.json())
+        except requests.RequestException:
+            # TLS hiccups happen on code.lehel.xyz; retry until the deadline
+            # instead of dropping an otherwise healthy session.
+            if time.monotonic() >= deadline:
+                raise PromptTimeout("reply timed out")
+            time.sleep(poll_interval)
+
+
+def _reply_from(entries, before):
+    """The new turn's text, ``None`` while it is still running."""
+    fresh = _new_assistant_entries(entries, before)
+    if not fresh:
+        return None
+    newest = fresh[0]
+    if _uses_tools(newest):
+        raise ToolUseRejected("model attempted a tool call")
+    finish = newest.get("finish")
+    if not finish:
+        return None
+    reply = _entry_text(newest)
+    if finish == "error":
+        raise RuntimeError(reply or "model error")
+    return reply or None
 
 
 def prompt_with_session(
@@ -167,55 +276,46 @@ def prompt_with_session(
         model = model or pick_free_model(fetch_models())
         session_id = create_session(model)
     session_url = "{}/{}".format(_base(), SESSION_PATH.strip("/"))
+    deadline = time.monotonic() + timeout
     try:
+        before = (
+            []
+            if created
+            else _assistant_entries(
+                _list_messages(session_url, session_id, deadline, poll_interval)
+            )
+        )
         response = requests.post(
             "{}/{}/prompt".format(session_url, session_id),
-            json={"text": text},
+            json={"text": text, "agent": _agent()},
             headers=_headers(),
             timeout=30,
         )
         response.raise_for_status()
 
-        deadline = time.monotonic() + timeout
         while True:
-            try:
-                poll = requests.get(
-                    "{}/{}/message".format(session_url, session_id),
-                    params={"limit": MESSAGE_LIMIT, "order": "desc"},
-                    headers=_headers(),
-                    timeout=30,
-                )
-                poll.raise_for_status()
-            except requests.RequestException:
-                # TLS hiccups happen on code.lehel.xyz; retry until the deadline
-                # instead of dropping an otherwise healthy session.
-                if time.monotonic() >= deadline:
-                    raise PromptTimeout("reply timed out")
-                time.sleep(poll_interval)
-                continue
-            for entry in _as_list(poll.json()):
-                if entry.get("type") != "assistant":
-                    continue
-                finish = entry.get("finish")
-                if not finish or finish == "tool-calls":
-                    continue
-                reply = _entry_text(entry)
-                if finish == "error":
-                    raise RuntimeError(reply or "model error")
-                if reply:
-                    return reply, session_id
+            entries = _list_messages(session_url, session_id, deadline, poll_interval)
+            reply = _reply_from(entries, before)
+            if reply:
+                return reply, session_id
             if time.monotonic() >= deadline:
                 raise PromptTimeout("reply timed out")
             time.sleep(poll_interval)
+    except ToolUseRejected:
+        # A tool call means the agent lock is not in force: never keep using
+        # that session, even a reused one.
+        delete_session(session_id)
+        raise
     except (PromptTimeout, RuntimeError, requests.RequestException):
         if created:
-            _cleanup(session_id)
+            delete_session(session_id)
         raise
 
 
 def prompt(text, model=None, poll_interval=1, timeout=120):
-    """Send one prompt in a new session and return its newest assistant text."""
-    reply, _session_id = prompt_with_session(
+    """Send one prompt in a throwaway session and return its assistant text."""
+    reply, session_id = prompt_with_session(
         text, model=model, poll_interval=poll_interval, timeout=timeout
     )
+    delete_session(session_id)
     return reply

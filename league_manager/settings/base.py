@@ -362,7 +362,11 @@ LOGGING = {
 CHAT_AGENT_ENABLED = os.environ.get("CHAT_AGENT_ENABLED", "false") == "true"
 OPENCODE_BASE_URL = os.environ.get("OPENCODE_BASE_URL", "")
 OPENCODE_API_KEY = os.environ.get("OPENCODE_API_KEY", "")
-OPENCODE_ALLOW_INSECURE_TLS = (
-    os.environ.get("OPENCODE_ALLOW_INSECURE_TLS", "false") == "true"
-)
-GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+# Server-side agent with every tool and permission denied (see .env_template).
+OPENCODE_AGENT = os.environ.get("OPENCODE_AGENT", "")
+# Comma-separated provider/model pairs user text may be sent to.
+OPENCODE_MODEL_ALLOWLIST = [
+    entry.strip()
+    for entry in os.environ.get("OPENCODE_MODEL_ALLOWLIST", "").split(",")
+    if entry.strip()
+]
