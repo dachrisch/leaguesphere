@@ -239,10 +239,9 @@ class TestResultHalfRule:
     def test_final_derives_the_second_half(self):
         gameday, game = self._game(10, 0, 20, 0)
 
-        with django_assert_num_queries(30):
-            response = self._patch(
-                gameday, game, {"final_score": {"home": 20, "away": 30}}
-            )
+        response = self._patch_budget(
+            gameday, game, {"final_score": {"home": 20, "away": 30}}
+        )
 
         assert response.status_code == 200
         home = Gameresult.objects.get(gameinfo=game, isHome=True)
@@ -268,10 +267,9 @@ class TestResultHalfRule:
     def test_a_final_below_the_first_half_is_rejected(self):
         gameday, game = self._game(10, 0, 10, 0)
 
-        with django_assert_num_queries(10):
-            response = self._patch(
-                gameday, game, {"final_score": {"home": 7, "away": 20}}
-            )
+        response = self._patch_budget(
+            gameday, game, {"final_score": {"home": 7, "away": 20}}
+        )
 
         assert response.status_code == 400
         home = Gameresult.objects.get(gameinfo=game, isHome=True)
@@ -285,9 +283,8 @@ class TestResultHalfRule:
         Gameresult.objects.filter(gameinfo=game).delete()
         self._patch(gameday, game, {"halftime_score": {"home": 0, "away": 0}})
 
-        with django_assert_num_queries(19):
-            response = self._patch(
-                gameday, game, {"halftime_score": {"home": 1, "away": 0}}
-            )
+        response = self._patch_budget(
+            gameday, game, {"halftime_score": {"home": 1, "away": 0}}
+        )
 
         assert response.status_code == 200
