@@ -8,6 +8,7 @@ audience.
 from datetime import date
 
 from django import forms
+from django.db.models import Q
 
 from gamedays.models import Association, Gameday, Gameinfo
 from officials.models import OfficialExternalGames
@@ -92,11 +93,17 @@ class AddAssignmentForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.staff = staff
         season = season or date.today().year
-        gamedays = Gameday.objects.filter(date__year=season)
-        if not staff:
+        if staff:
+            # Staff plan ahead across a season boundary (a January gameday is
+            # announced in December), so upcoming gamedays stay selectable
+            # whichever season's list the visitor came from.
+            gamedays = Gameday.objects.filter(
+                Q(date__year=season) | Q(date__gt=date.today())
+            )
+        else:
             # Officials may only report duties that already happened; an
             # early claim would occupy a slot the scorecard will fill later.
-            gamedays = gamedays.filter(date__lte=date.today())
+            gamedays = Gameday.objects.filter(date__year=season, date__lte=date.today())
         self.fields["gameday"].queryset = gamedays.order_by("-date", "name")
         self.fields["gameday"].label_from_instance = _gameday_label
         self.fields["gameinfo"].widget.attrs["class"] = "form-select"
