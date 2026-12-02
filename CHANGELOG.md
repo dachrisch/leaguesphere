@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.6.3](https://github.com/dachrisch/leaguesphere/compare/v6.6.2...v6.6.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* stop exposing exception text in API errors ([#2722](https://github.com/dachrisch/leaguesphere/issues/2722)) ([2b14e6c](https://github.com/dachrisch/leaguesphere/commit/2b14e6c8ca72bf960c8878645f0423337c79d77f))
+
 ## [6.6.2](https://github.com/dachrisch/leaguesphere/compare/v6.6.1...v6.6.2) (2026-12-02)
 
 
