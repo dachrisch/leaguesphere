@@ -8,6 +8,7 @@ audience.
 from datetime import date
 
 from django import forms
+from django.db.models import Q
 
 from gamedays.models import Association, Gameday, Gameinfo
 from officials.models import OfficialExternalGames
@@ -92,7 +93,12 @@ class AddAssignmentForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.staff = staff
         season = season or date.today().year
-        gamedays = Gameday.objects.filter(date__year=season)
+        # The page is season-scoped. A gameday at the year boundary belongs to
+        # its season, not only to the calendar year of its date; keep the date
+        # year as well so existing seasons without a matching FK stay visible.
+        gamedays = Gameday.objects.filter(
+            Q(date__year=season) | Q(season__name=str(season))
+        )
         if not staff:
             # Officials may only report duties that already happened; an
             # early claim would occupy a slot the scorecard will fill later.
