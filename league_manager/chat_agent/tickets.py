@@ -62,8 +62,10 @@ GUIDANCE = (
 )
 UNDO_COMMENT = "Closed via LeagueSphere help chat undo."
 
-EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-PHONE_PATTERN = re.compile(r"(?<![\w])\+?\d[\d\s()./-]{5,}\d(?![\w])")
+EMAIL_PATTERN = re.compile(
+    r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}"
+)
+PHONE_PATTERN = re.compile(r"(?<!\w)\+?[0-9][0-9 ()\-/.]{5,24}[0-9](?!\w)")
 
 
 def _enabled():

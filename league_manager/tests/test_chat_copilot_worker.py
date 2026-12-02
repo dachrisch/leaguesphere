@@ -201,7 +201,7 @@ class NoTopicFallbackTests(TestCase):
 
 
 class ClaimTests(TestCase):
-    @pytest.mark.query_assertion_exempt("worker behavior with stubbed model I/O; query budgets are asserted in data-layer tests.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_claim_marks_jobs_running_so_a_second_worker_gets_none(self):
         from league_manager.chat_agent.worker import claim_jobs
 
