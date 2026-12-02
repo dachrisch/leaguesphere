@@ -139,7 +139,10 @@ function routeGet(path: string, teamName = "crew"): unknown {
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  // The leave guard pops its sentinel with an async `history.back()`; let that
+  // traversal settle before this test installs its own URL.
+  await new Promise((resolve) => setTimeout(resolve, 20));
   // The deep link reads the URL on mount; a leftover parameter would decide
   // the next test's first screen.
   globalThis.history.replaceState(null, "", "/");
@@ -441,7 +444,10 @@ describe("the deep link", () => {
     expect(
       await screen.findByRole("button", { name: /Ravens gegen Wolves/ }),
     ).toBeInTheDocument();
-    expect(globalThis.location.pathname).toBe("/scorecard/v2/gameday/1/");
+    // The guard pops its sentinel with an async `history.back()`.
+    await waitFor(() =>
+      expect(globalThis.location.pathname).toBe("/scorecard/v2/gameday/1/"),
+    );
   });
 
   it("ignores a game parameter that is not an id", async () => {

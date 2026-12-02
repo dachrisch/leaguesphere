@@ -397,6 +397,35 @@ describe("Sheet and the visual viewport", () => {
     expect(save).toHaveFocus();
   });
 
+  it("keeps a child's own autofocus", () => {
+    render(
+      <Sheet onClose={vi.fn()} title="Spielzeit">
+        <input aria-label="Minuten" autoFocus />
+      </Sheet>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Minuten" })).toHaveFocus();
+  });
+
+  it("leaves Tab alone for a control in the middle of the form", () => {
+    render(
+      <Sheet
+        footer={<button type="button">Speichern</button>}
+        onClose={vi.fn()}
+        title="Tastatur"
+      >
+        <p>Inhalt</p>
+      </Sheet>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const close = screen.getByRole("button", { name: "Schließen" });
+    close.focus();
+
+    fireEvent.keyDown(dialog, { key: "Tab" });
+
+    expect(close).toHaveFocus();
+  });
+
   it("does not throw when the browser has no visualViewport", () => {
     expect(() =>
       render(
