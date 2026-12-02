@@ -26,7 +26,7 @@ class ChatFoundationTests(TestCase):
             **kwargs,
         )
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_config_is_available_when_enabled(self):
         response = self.client.get(reverse("chat-config"))
 
@@ -34,14 +34,14 @@ class ChatFoundationTests(TestCase):
         assert response.json()["enabled"] is True
 
     @override_settings(CHAT_AGENT_ENABLED=False)
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_config_reports_disabled(self):
         response = self.client.get(reverse("chat-config"))
 
         assert response.status_code == 200
         assert response.json()["enabled"] is False
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_conversation_uses_server_route_context_not_client_claim(self):
         response = self.post_json(
             reverse("chat-conversation-list"),
@@ -53,7 +53,7 @@ class ChatFoundationTests(TestCase):
         assert conversation.context_key == "general"
         assert "secret-scope" not in conversation.context_key
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_conversation_context_follows_the_requesting_route(self):
         self.client.get("/help/")
         response = self.post_json(
@@ -62,7 +62,7 @@ class ChatFoundationTests(TestCase):
 
         assert ChatConversation.objects.get().context_key == "general"
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_message_creates_message_and_job_without_calling_a_model(self):
         conversation = ChatConversation.objects.create(
             owner=self.user,
@@ -82,7 +82,7 @@ class ChatFoundationTests(TestCase):
         assert ChatJob.objects.get().message == message
         assert response.json()["job_id"] == ChatJob.objects.get().pk
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_message_rejects_invalid_payload(self):
         conversation = ChatConversation.objects.create(
             owner=self.user,
@@ -97,7 +97,7 @@ class ChatFoundationTests(TestCase):
         )
         assert ChatMessage.objects.count() == 0
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_another_user_cannot_read_a_conversation(self):
         conversation = ChatConversation.objects.create(
             owner=self.user,
@@ -115,7 +115,7 @@ class ChatFoundationTests(TestCase):
             == 404
         )
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_closed_conversation_rejects_new_messages(self):
         conversation = ChatConversation.objects.create(
             owner=self.user,
@@ -130,7 +130,7 @@ class ChatFoundationTests(TestCase):
 
         assert response.status_code == 409
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_job_poll_is_owner_scoped(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -149,7 +149,7 @@ class ChatFoundationTests(TestCase):
             == 404
         )
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_help_answer_is_deterministic_without_model_config(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -165,7 +165,7 @@ class ChatFoundationTests(TestCase):
         assert payload["reply"]
         assert all(item["slug"] != "dbaccess" for item in payload["suggestions"])
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_disabled_flag_blocks_mutations_and_reads(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -200,7 +200,7 @@ class ChatFoundationTests(TestCase):
                 == 503
             )
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_invalid_json_and_too_long_messages_are_rejected(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -213,7 +213,7 @@ class ChatFoundationTests(TestCase):
         )
         assert self.post_json(url, {"message": "x" * 5000}).status_code == 400
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_user_rate_limit_is_enforced(self):
         from django.core.cache import cache
 
@@ -230,7 +230,7 @@ class ChatFoundationTests(TestCase):
         assert response.status_code == 429
         cache.delete("chat-rate:{}".format(self.user.pk))
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_anonymous_conversation_gets_a_signed_owner_cookie(self):
         self.client.logout()
 
@@ -242,7 +242,7 @@ class ChatFoundationTests(TestCase):
         assert conversation.owner is None
         assert conversation.anonymous_owner
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_anonymous_without_cookie_cannot_read_a_conversation(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -256,7 +256,7 @@ class ChatFoundationTests(TestCase):
             == 404
         )
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_job_detail_for_anonymous_without_cookie_is_not_found(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -272,7 +272,7 @@ class ChatFoundationTests(TestCase):
             == 404
         )
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_job_detail_returns_the_latest_assistant_answer(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -293,7 +293,7 @@ class ChatFoundationTests(TestCase):
         assert response.status_code == 200
         assert response.json()["reply"] == "Antwort"
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_job_detail_handles_an_assistant_message_without_prior_answer(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -310,7 +310,7 @@ class ChatFoundationTests(TestCase):
 
         assert response.json()["reply"] == "Direkt"
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_close_is_idempotent(self):
         conversation = ChatConversation.objects.create(
             owner=self.user,
@@ -325,14 +325,14 @@ class ChatFoundationTests(TestCase):
         assert response.status_code == 200
         assert response.json()["state"] == "closed"
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_create_conversation_respects_the_flag(self):
         with override_settings(CHAT_AGENT_ENABLED=False):
             response = self.post_json(reverse("chat-conversation-list"), {})
 
         assert response.status_code == 503
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_anonymous_with_cookie_can_read_the_own_conversation(self):
         self.client.logout()
         created = self.post_json(reverse("chat-conversation-list"), {}).json()
@@ -344,7 +344,7 @@ class ChatFoundationTests(TestCase):
         assert response.status_code == 200
         assert response.json()["conversation_id"] == created["conversation_id"]
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_second_anonymous_conversation_reuses_the_signed_owner(self):
         self.client.logout()
         self.post_json(reverse("chat-conversation-list"), {})
@@ -357,7 +357,7 @@ class ChatFoundationTests(TestCase):
             ChatConversation.objects.values_list("anonymous_owner", flat=True)
         ) == {first}
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_conversation_detail_renders_user_and_finished_assistant_turns(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -382,7 +382,7 @@ class ChatFoundationTests(TestCase):
         assert turns[1] == {"role": "assistant", "text": "Antwort"}
         assert len(turns) == 2
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_conversation_detail_with_no_messages_returns_empty_turns(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -394,7 +394,7 @@ class ChatFoundationTests(TestCase):
 
         assert response.json()["turns"] == []
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_message_to_unknown_conversation_is_not_found(self):
         response = self.post_json(
             reverse("chat-message-list", args=[9999]), {"message": "Frage"}
@@ -402,7 +402,7 @@ class ChatFoundationTests(TestCase):
 
         assert response.status_code == 404
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_close_unknown_conversation_is_not_found(self):
         assert (
             self.client.post(
@@ -411,7 +411,7 @@ class ChatFoundationTests(TestCase):
             == 404
         )
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_job_detail_for_anonymous_with_cookie_returns_the_answer(self):
         self.client.logout()
         created = self.post_json(reverse("chat-conversation-list"), {}).json()
@@ -425,7 +425,7 @@ class ChatFoundationTests(TestCase):
         assert response.status_code == 200
         assert response.json()["reply"]
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_close_marks_conversation_closed(self):
         conversation = ChatConversation.objects.create(
             owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
@@ -442,7 +442,7 @@ class ChatFoundationTests(TestCase):
 
 
 class ChatRetrievalTests(TestCase):
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_route_message_classifies_app_data_and_bug_intents(self):
         from league_manager.chat_agent.router import route_message
 
@@ -450,19 +450,19 @@ class ChatRetrievalTests(TestCase):
         assert route_message("das ist ein bug")["intent"] == "bug_or_feature"
         assert route_message("was ist die scorecard")["action"] == "suggestions"
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_aliases_rank_the_dedicated_topic(self):
         from league_manager.chat_agent.help_tools import search_help_topics
 
         assert search_help_topics("scrorecard", user=None)[0]["slug"] == "spieltag-v2"
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_no_match_returns_an_empty_list(self):
         from league_manager.chat_agent.help_tools import search_help_topics
 
         assert search_help_topics("qqqzzz", user=None) == []
 
-    @pytest.mark.query_assertion_exempt("API behavior and ownership checks; data-layer query budgets are asserted separately.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_staff_only_topics_are_hidden_from_anonymous_users(self):
         from league_manager.chat_agent.help_tools import search_help_topics
         from django.contrib.auth import get_user_model
