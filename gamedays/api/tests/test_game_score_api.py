@@ -72,6 +72,8 @@ def test_rejects_a_finished_game(client, v2_game, django_assert_num_queries):
 def test_rejects_another_device(client, v2_game, django_assert_num_queries):
     login(client)
     lock_device(v2_game, "device-a")
+    # Warm the auth/session reads; a second identical conflict is steady state.
+    put_score(client, v2_game, half=0, home=0, away=0)
 
     with django_assert_num_queries(4):
         response = client.put(
