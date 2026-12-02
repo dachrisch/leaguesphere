@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.6.2](https://github.com/dachrisch/leaguesphere/compare/v6.6.1...v6.6.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @babel/plugin-transform-private-property-in-object to v8.1.5 ([#2719](https://github.com/dachrisch/leaguesphere/issues/2719)) ([d3fd218](https://github.com/dachrisch/leaguesphere/commit/d3fd2187c11a8a6108ccf1c387b3fe952aacb233))
+* **deps:** update dependency axios to v1.22.0 ([#2721](https://github.com/dachrisch/leaguesphere/issues/2721)) ([e90c8db](https://github.com/dachrisch/leaguesphere/commit/e90c8dbd3a969129ea672f854a55d1f05c831e69))
+
 ## [6.6.1](https://github.com/dachrisch/leaguesphere/compare/v6.6.0...v6.6.1) (2026-12-02)
 
 
