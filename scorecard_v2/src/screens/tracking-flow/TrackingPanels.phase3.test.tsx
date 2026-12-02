@@ -225,6 +225,24 @@ describe("TrackingPanels (Phase 3 characterization)", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("renders the exact-score sheet for both halves and unknown names", () => {
+    const log = makeLog();
+    draw({
+      scoreOpen: true,
+      officialLog: {
+        ...log,
+        isFirstHalf: false,
+        home: { ...log.home, name: null },
+        away: { ...log.away, name: null },
+      },
+    });
+    expect(screen.getByRole("dialog", { name: "Spielstand" })).toBeTruthy();
+    cleanup();
+
+    draw({ scoreOpen: true });
+    expect(screen.getByRole("dialog", { name: "Spielstand" })).toBeTruthy();
+  });
+
   it("shows the finished note instead of the finish button", () => {
     draw({ finished: true });
     expect(screen.getByRole("status")).toHaveTextContent(
