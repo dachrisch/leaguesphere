@@ -285,6 +285,51 @@ describe("correcting the rows without an edit action before", () => {
     expect(event.payload).toMatchObject({ yards: 12, input: "12 Yards · QB #12" });
   });
 
+  it("adds a deflection to an incomplete pass", () => {
+    const event = editEvent("Pass unvollständig", {
+      payload: { qb: 12, complete: false },
+      defender: 11,
+    });
+
+    expect(event).toEqual({
+      name: "Pass unvollständig",
+      input: "QB #12 · Deflection #11",
+      payload: {
+        qb: 12,
+        complete: false,
+        yards: 0,
+        input: "QB #12 · Deflection #11",
+        defense: { player: 11, deflection: true },
+      },
+    });
+  });
+
+  it("removes the defense again", () => {
+    const event = editEvent("Pass unvollständig", {
+      payload: {
+        qb: 12,
+        complete: false,
+        defense: { player: 11, deflection: true },
+      },
+      defender: null,
+    });
+
+    expect(event.payload).not.toHaveProperty("defense");
+    expect(event.input).toBe("QB #12");
+  });
+
+  it("writes a tackle for a completed pass", () => {
+    const event = editEvent("Pass", {
+      payload: { qb: 12, complete: true },
+      defender: 11,
+      yards: 8,
+    });
+
+    expect(event.payload?.defense).toEqual({ player: 11 });
+    expect(event.payload?.yards).toBe(8);
+    expect(event.input).toBe("8 Yards · QB #12 · Tackle #11");
+  });
+
   it("keeps a sack a loss", () => {
     const event = editEvent("Sack", {
       jersey: 9,
@@ -294,6 +339,43 @@ describe("correcting the rows without an edit action before", () => {
 
     expect(event.payload).toEqual({ yards: -3, input: "3 Yards Verlust" });
     expect(event.input).toBe("3 Yards Verlust");
+  });
+
+  it("writes a clock that only has seconds", () => {
+    expect(editEvent("Auszeit", { seconds: "5" })).toEqual({
+      name: "Auszeit",
+      input: "00:05",
+    });
+  });
+
+  it("keeps a stored text when the sheet sends none", () => {
+    expect(editEvent("Challenge", { input: "alt" })).toEqual({
+      name: "Challenge",
+      input: "alt",
+    });
+  });
+
+  it("drops a text row that has no text at all", () => {
+    expect(editEvent("Challenge", {})).toEqual({ name: "Challenge" });
+  });
+
+  it("clears a challenge's text back to an empty row", () => {
+    expect(editEvent("Challenge", { input: "alt", text: "   " })).toEqual({
+      name: "Challenge",
+    });
+  });
+
+  it("falls back to the stored spot of a Feldposition row", () => {
+    const event = editEvent("Feldposition", { payload: { ballOn: 12 } });
+
+    expect(event.payload).toMatchObject({ ballOn: 12 });
+  });
+
+  it("corrects a play that carries no payload yet", () => {
+    const event = editEvent("Pass", { yards: 5 });
+
+    expect(event.input).toBe("5 Yards");
+    expect(event.payload).toEqual({ yards: 5, input: "5 Yards" });
   });
 
   it("rewrites a challenge's text", () => {
@@ -405,6 +487,31 @@ describe("correcting a pass's thrower", () => {
     renderSheet({ event: "Run", payload: { yards: 8 } });
 
     expect(screen.queryByRole("group", { name: "Quarterback" })).toBeNull();
+  });
+});
+
+describe("correcting a pass's defense", () => {
+  it("shows the opponent's defense on an incomplete pass", async () => {
+    const { onSubmit } = renderSheet({
+      event: "Pass unvollständig",
+      input: "QB #12",
+      payload: { qb: 12, complete: false },
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Defense 11, Wolf" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Änderung speichern" }),
+    );
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          defense: { player: 11, deflection: true },
+        }),
+      }),
+    );
   });
 });
 

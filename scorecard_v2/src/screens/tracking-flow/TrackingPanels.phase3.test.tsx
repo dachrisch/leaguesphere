@@ -198,6 +198,29 @@ describe("TrackingPanels (Phase 3 characterization)", () => {
     expect(screen.getAllByText(/Einträge/)).toHaveLength(2);
   });
 
+  it("opens the edit sheet without an opponent name", () => {
+    draw({
+      opponentName: null,
+      editing: {
+        key: "e1",
+        teamLogId: 1,
+        eventSeq: 1,
+        groupSequence: 1,
+        team: "Ravens",
+        event: "Touchdown",
+        player: null,
+        input: null,
+        half: 1,
+        cop: false,
+        isDeleted: false,
+        time: "2026-11-05T10:00:00Z",
+        payload: null,
+      },
+    });
+
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
   it("shows the finished note instead of the finish button", () => {
     draw({ finished: true });
     expect(screen.getByRole("status")).toHaveTextContent(
