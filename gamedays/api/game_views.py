@@ -587,6 +587,24 @@ class GameRosterAPIView(APIView):
         return person.last_name or person.first_name or None
 
 
+# Fixed client-facing details per ScoreInputError.reason. The service's own
+# message is internal validation text and stays in the server log.
+_SCORE_INPUT_DETAILS = {
+    "half": "The result cannot be recorded: half must be 1 or 2.",
+    "non-negative": "The result cannot be recorded: each team's score must "
+    "be a non-negative number.",
+    "below-first": "The result cannot be recorded: the total cannot be "
+    "below the first-half score.",
+}
+_SCORE_INPUT_FALLBACK_DETAIL = (
+    "The result cannot be recorded: the game has no complete home/away result."
+)
+
+
+def _score_input_detail(reason: str) -> str:
+    return _SCORE_INPUT_DETAILS.get(reason, _SCORE_INPUT_FALLBACK_DETAIL)
+
+
 class GameScoreAPIView(APIView):
     """Set the exact cumulative score of the half the official is in.
 
@@ -614,7 +632,16 @@ class GameScoreAPIView(APIView):
                 author=request.user,
             )
         except ScoreInputError as error:
-            return Response({"detail": str(error)}, status=400)
+            # The exception text is internal validation detail and must not
+            # reach the client (CodeQL py/stack-trace-exposure). ``reason`` is
+            # the stable, explicitly-set attribute the service already uses to
+            # pick a fixed detail (see gamedays/api/views.py); it is also what
+            # the server log records for the real cause.
+            logger.exception("Score edit of game %s rejected: %s", game.pk, error)
+            return Response(
+                {"detail": _score_input_detail(error.reason)},
+                status=400,
+            )
         except NegativeResult:
             return Response(
                 {
