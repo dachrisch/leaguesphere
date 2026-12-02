@@ -331,7 +331,7 @@ export default function EditSheet({
     (!required || value !== null);
 
   const save = async (): Promise<void> => {
-    if (saving.current || !ready) { // pragma: no branch -- the save button is disabled while a write is in flight
+    if (saving.current || !ready) { // pragma: no branch -- a second synchronous call is stopped here; the button is disabled after the first tap
       return;
     }
     saving.current = true;
