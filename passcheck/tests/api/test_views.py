@@ -61,8 +61,9 @@ def _roster_request():
 
 @pytest.mark.django_db
 @patch.object(PasscheckService, "get_roster_with_validation", return_value={"team": {}})
-def test_roster_returns_the_service_payload(mock_lookup):
-    response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
+def test_roster_returns_the_service_payload(mock_lookup, django_assert_num_queries):
+    with django_assert_num_queries(1):
+        response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
 
     assert response.status_code == status.HTTP_200_OK
     assert response.data == {"team": {}}
@@ -70,8 +71,9 @@ def test_roster_returns_the_service_payload(mock_lookup):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("kwargs", [{"gameday": 2}, {"pk": 1}])
-def test_roster_requires_team_and_gameday(kwargs):
-    response = PasscheckRosterAPIView.as_view()(_roster_request(), **kwargs)
+def test_roster_requires_team_and_gameday(kwargs, django_assert_num_queries):
+    with django_assert_num_queries(1):
+        response = PasscheckRosterAPIView.as_view()(_roster_request(), **kwargs)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
 
@@ -82,8 +84,9 @@ def test_roster_requires_team_and_gameday(kwargs):
     "get_roster_with_validation",
     side_effect=PasscheckException("not allowed today"),
 )
-def test_roster_permission_denied(mock_lookup):
-    response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
+def test_roster_permission_denied(mock_lookup, django_assert_num_queries):
+    with django_assert_num_queries(1):
+        response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert str(response.data["detail"]) == "Permission denied for Gameday: 2"
@@ -97,9 +100,14 @@ def test_roster_permission_denied(mock_lookup):
         'No EligibilityRule "Herren" for gameday "Gameday 7" found'
     ),
 )
-def test_roster_lookup_error_hides_the_cause_and_logs_it(mock_lookup, caplog):
+def test_roster_lookup_error_hides_the_cause_and_logs_it(
+    mock_lookup, caplog, django_assert_num_queries
+):
     with caplog.at_level(logging.ERROR, logger="passcheck.api.views"):
-        response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
+        with django_assert_num_queries(1):
+            response = PasscheckRosterAPIView.as_view()(
+                _roster_request(), pk=1, gameday=2
+            )
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
     assert str(response.data["detail"]) == "Not found for Team: 1 on Gameday: 2"

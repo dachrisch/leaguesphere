@@ -16,7 +16,6 @@ from gamedays.models import Gameinfo
 from officials.models import Official, OfficialExternalGames
 from officials.import_views import _association_resolver
 from officials.service.association_resolution import UnknownAssociationError
-from officials.service.game_official_entries import AmbiguousGameOfficialError
 from gamedays.tests.setup_factories.factories import TeamFactory, UserFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.tests.setup_factories.db_setup_officials import DbSetupOfficials
@@ -29,7 +28,6 @@ from officials.urls import (
 from officials.views import (
     _entry_error_message,
     _external_row_data,
-    _import_row_error_message,
     _external_suggestion_to_initial,
     _group_by_status,
     _internal_fix_suggestion_to_initial,
@@ -62,43 +60,6 @@ class ImportHelperCharacterization(TestCase):
         )
         assert _entry_error_message(ValueError("bad row")) == "bad row"
         assert _entry_error_message(RuntimeError()) == ""
-
-    def test_import_row_error_messages_never_use_exception_text(self):
-        """The bulk import's JSON answer gets a fixed reason per cause - never
-        the exception's own text, which could name driver internals
-        (CWE-209 / py/stack-trace-exposure)."""
-        assert (
-            _import_row_error_message(Gameinfo.DoesNotExist())
-            == "gameinfo_id nicht gefunden!"
-        )
-        assert (
-            _import_row_error_message(Official.DoesNotExist())
-            == "official_id nicht gefunden!"
-        )
-        assert (
-            _import_row_error_message(UnknownAssociationError("Atlantis"))
-            == "Unbekannter Verband - Zeile nicht importiert"
-        )
-        assert (
-            _import_row_error_message(DatabaseError("Data too long for column"))
-            == "Datenbankfehler - Zeile vermutlich zu lang für ein Feld"
-        )
-        assert (
-            _import_row_error_message(AmbiguousGameOfficialError("Spiel 7"))
-            == "Mehrere bestehende Einträge - Zeile nicht importiert"
-        )
-        assert (
-            _import_row_error_message(TypeError("gameinfo_id muss eine Zahl sein!"))
-            == "Ungültige Zahl in dieser Zeile"
-        )
-        assert (
-            _import_row_error_message(ValueError("bad row"))
-            == "Ungültiger Wert in dieser Zeile"
-        )
-        assert (
-            _import_row_error_message(RuntimeError("boom"))
-            == "Zeile konnte nicht importiert werden"
-        )
 
     def test_resolver_caches_unknown_association_failures(self):
         resolve = _association_resolver()

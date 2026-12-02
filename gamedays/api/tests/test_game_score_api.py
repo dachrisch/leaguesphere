@@ -138,6 +138,7 @@ def test_rejects_invalid_input(client, v2_game, body, expected_detail):
     "gamedays.api.game_views.set_cumulative_score",
     side_effect=NegativeResult("negative second half"),
 )
+# query-assertion-exempt: patched service raises before any write; pins the error detail, not query shape.
 def test_negative_result_returns_a_fixed_detail(mock_set_score, client, v2_game):
     login(client)
     response = put_score(client, v2_game, half=1, home=1, away=0)
@@ -154,6 +155,7 @@ def test_negative_result_returns_a_fixed_detail(mock_set_score, client, v2_game)
     "gamedays.api.game_views.set_cumulative_score",
     side_effect=InvalidEnvelope("event log mismatch"),
 )
+# query-assertion-exempt: patched service raises before any write; pins the error detail, not query shape.
 def test_invalid_envelope_returns_a_fixed_detail(mock_set_score, client, v2_game):
     login(client)
     response = put_score(client, v2_game, half=1, home=1, away=0)
