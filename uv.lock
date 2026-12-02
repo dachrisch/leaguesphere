@@ -785,7 +785,7 @@ wheels = [
 
 [[package]]
 name = "leaguesphere"
-version = "6.6.0"
+version = "6.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "crispy-bootstrap5" },
