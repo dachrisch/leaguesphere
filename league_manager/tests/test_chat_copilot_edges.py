@@ -182,7 +182,7 @@ class WorkerEdgeTests(TestCase):
             expires_at=timezone.now() + timedelta(minutes=15),
         )
 
-    @pytest.mark.query_assertion_exempt("edge-case behavior with stubbed I/O; query budgets are asserted in data-layer tests.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_sanitized_query_rejects_non_string_empty_and_overlong_values(self):
         from league_manager.chat_agent.worker import _sanitized_query
 
@@ -191,7 +191,7 @@ class WorkerEdgeTests(TestCase):
         assert _sanitized_query("x" * 500, "fallback") == "fallback"
         assert _sanitized_query("  Scorecard  ", "fallback") == "Scorecard"
 
-    @pytest.mark.query_assertion_exempt("edge-case behavior with stubbed I/O; query budgets are asserted in data-layer tests.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_report_result_covers_signed_in_guidance(self):
         from league_manager.chat_agent.worker import _report_result
 
@@ -202,7 +202,7 @@ class WorkerEdgeTests(TestCase):
         assert signed_in["login_url"] is None
         assert anonymous["login_url"]
 
-    @pytest.mark.query_assertion_exempt("edge-case behavior with stubbed I/O; query budgets are asserted in data-layer tests.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_word_reply_without_conversation_uses_one_shot_prompt(self):
         from league_manager.chat_agent.worker import _word_reply
 
@@ -213,7 +213,7 @@ class WorkerEdgeTests(TestCase):
         assert call.called
 
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
-    @pytest.mark.query_assertion_exempt("edge-case behavior with stubbed I/O; query budgets are asserted in data-layer tests.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_invalid_intent_and_non_help_intents(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -237,7 +237,7 @@ class WorkerEdgeTests(TestCase):
             == "sign_in"
         )
 
-    @pytest.mark.query_assertion_exempt("edge-case behavior with stubbed I/O; query budgets are asserted in data-layer tests.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_finish_without_answer_creates_no_assistant_message(self):
         from league_manager.chat_agent.worker import _finish
 
@@ -349,7 +349,7 @@ class OpenCodeEdgeCases(SimpleTestCase):
 
 @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
 class InvalidIntentWorkerTests(TestCase):
-    @pytest.mark.query_assertion_exempt("edge-case behavior with stubbed I/O; query budgets are asserted in data-layer tests.")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_invalid_intent_fails_the_job(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
