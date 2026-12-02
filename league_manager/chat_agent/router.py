@@ -35,13 +35,28 @@ def _sign_in_result(intent):
     }
 
 
-def route_message(message):
+def _authenticated(user):
+    return bool(user is not None and user.is_authenticated)
+
+
+def route_message(message, user=None):
     """Route without exposing private app data or staff-only help content."""
     normalized = " ".join(message.lower().split())
     if any(pattern.search(normalized) for pattern in APP_DATA_PATTERNS):
         return _sign_in_result("app_data")
     if BUG_PATTERN.search(normalized):
-        return _sign_in_result("bug_or_feature")
+        if not _authenticated(user):
+            return _sign_in_result("bug_or_feature")
+        # A signed-in user is never asked to sign in: offer the help topics
+        # that match the problem instead.
+        return {
+            "intent": "bug_or_feature",
+            "action": "suggestions",
+            "reply": "Diese Hilfethemen passen vielleicht zu deinem Anliegen:",
+            "login_url": None,
+            "topic_slug": None,
+            "suggestions": search_help_topics(message, user=user, limit=3),
+        }
 
     if any(
         keyword in normalized

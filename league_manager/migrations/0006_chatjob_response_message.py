@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("league_manager", "0005_chatconversation_chatmessage_chatjob_chatrun"),
+        ("league_manager", "0005_chatconversation_chatmessage_chatjob"),
     ]
 
     operations = [
