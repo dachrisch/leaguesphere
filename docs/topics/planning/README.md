@@ -30,6 +30,8 @@ See [current/](./current/) for active planning work.
 - [2026-12-08 Multi-Tenant RBAC — Overview](./current/2026-12-08-multi-tenant-rbac-overview.md): the plan on one page — phases, roles, every decision and the pre-checks
 - [2026-12-08 Multi-Tenant RBAC — Agent Execution Plan](./current/2026-12-08-multi-tenant-rbac-agent-execution-plan.md): the 52 PRs in 17 file-owned lanes, run by up to three worker sessions that own their PRs, with one coordinator that stacks them; waves, shared-file rules, stage queue, the #2594 checklist, worker brief
 
+- [2026-12-01 Roster Management](./current/2026-12-01-roster-management-plan.md): season-scoped rosters with guided carry-over, staff-approved transfers with on-the-fly Wechselsperren (§59/§60a/§60b), historicized player data, pass-number approval, Sidelinepässe and passcheck enforcement. Ten phases, one stack layer each.
+
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
 
