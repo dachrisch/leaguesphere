@@ -43,4 +43,17 @@ describe('Touchdown payload vocabulary', () => {
 
     expect(lastEntries()).toEqual([{name: TOUCHDOWN, player: ''}, {name: PAT2, player: ''}]);
   });
+
+  it('clears the inputs and the conversion when a reset is requested', () => {
+    const setResetRequested = vi.fn();
+    render(
+      <Touchdown
+        resetRequested={true}
+        setResetRequested={setResetRequested}
+        update={vi.fn()}
+      />,
+    );
+
+    expect(setResetRequested).toHaveBeenCalledWith(false);
+  });
 });

@@ -1,20 +1,25 @@
 
 import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
+import {wireOf} from 'ls-client';
 import {digitsOnly} from '../../util/sanitize';
+
+const TOUCHDOWN = wireOf('touchdown');
+const PAT1 = wireOf('pat1');
+const PAT2 = wireOf('pat2');
 
  
 const Touchdown = (props) => {
   const {resetRequested, setResetRequested, update} = props;
   const [tdInput, setTdInput] = useState('');
   const [patInput, setPatInput] = useState('');
-  const [patRadio, setPatRadio] = useState('1-Extra-Punkt');
+  const [patRadio, setPatRadio] = useState(PAT1);
   const [pat1Selected, setPat1Selected] = useState(true);
   useEffect(() => {
     if (resetRequested) {
       setTdInput('');
       setPatInput('');
-      setPatRadio('1-Extra-Punkt');
+      setPatRadio(PAT1);
       setPat1Selected(true);
       setResetRequested(false);
     }
@@ -22,7 +27,7 @@ const Touchdown = (props) => {
 
   update({
     event: [
-      {name: 'Touchdown', player: tdInput},
+      {name: TOUCHDOWN, player: tdInput},
       {name: patRadio, player: patInput},
     ],
   });
@@ -52,10 +57,10 @@ const Touchdown = (props) => {
             onChange={(ev) => {
               setPatRadio(ev.target.value); setPat1Selected(!pat1Selected);
             }}
-            defaultValue='1-Extra-Punkt' checked={pat1Selected} />
+            defaultValue={PAT1} checked={pat1Selected} />
           <label className="btn btn-outline-warning" htmlFor='pat1'>1</label>
           <input type="radio" id='pat2' name="pat"
-            className="btn-check" defaultValue='2-Extra-Punkte' checked={!pat1Selected}
+            className="btn-check" defaultValue={PAT2} checked={!pat1Selected}
             onChange={(ev) => {
               setPatRadio(ev.target.value); setPat1Selected(!pat1Selected);
             }}/>
