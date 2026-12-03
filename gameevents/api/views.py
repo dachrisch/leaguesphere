@@ -48,6 +48,8 @@ from http import HTTPStatus
 import uuid
 
 from django.http import HttpResponseNotModified
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -149,6 +151,7 @@ def _response(state: GameStateValue, status: int) -> Response:
     )
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class GameFeedAPIView(APIView):
     """``GET /api/game/<id>/feed?after=<seq>`` -- the poller's read model.
 
@@ -266,6 +269,7 @@ def v1_owned_response(game):
     )
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class GameEventsAPIView(APIView):
     def post(self, request, game_id):
         try:

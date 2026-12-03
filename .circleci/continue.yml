@@ -1232,6 +1232,20 @@ jobs:
             # pyproject.toml's black requirement; no project deps are needed.
             pip install black==26.10.1 && black --check .
 
+  openapi_schema:
+    # Always-on (Phase 8, C1): the committed schema is the contract. This job
+    # regenerates it from the views/serializers and fails on any diff, so a
+    # payload change ships its schema update in the same PR.
+    docker:
+      - image: cimg/python:3.15.2
+    working_directory: ~/repo
+    steps:
+      - checkout
+      - setup_uv
+      - run:
+          name: Regenerate the committed OpenAPI schema and fail on drift
+          command: uv run python scripts/check_openapi_schema.py
+
   check_version_sequence:
     docker:
       - image: cimg/base:stable
@@ -1689,6 +1703,13 @@ workflows:
       # Scope safety net (never path-scoped itself).
       - scope_coverage
 
+      # Always-on (Phase 8, C1): the committed OpenAPI schema must match the
+      # views and serializers the API serves.
+      - openapi_schema:
+          filters:
+            tags:
+              only: /.*/
+
       # Every scoped job of a full run, as one fan-in the deploys can require
       # without re-listing the matrix themselves.
       - full_gate:
@@ -1696,6 +1717,7 @@ workflows:
             tags:
               only: /.*/
           requires:
+            - openapi_schema
             - python-core
             - python-gamedays
             - python-officials
