@@ -5,6 +5,8 @@
  * one endpoint whose snapshot also has to remember the team it was fetched for
  * (an offline boot cannot ask who is logged in).
  */
+import type { CurrentUser } from "ls-client";
+
 import { ApiError, apiGet } from "../api/client";
 import type { Gameday, Game, GameLog } from "../api/types";
 import {
@@ -17,10 +19,8 @@ import {
   type Fetched,
 } from "../offline/snapshot";
 
-export interface CurrentUser {
-  id: number;
-  username: string;
-}
+/** The session user: id + username is all the field app reads. */
+export type { CurrentUser } from "ls-client";
 
 /** The games list is stored with the team it was fetched for. */
 interface GamesSnapshot {
