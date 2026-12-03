@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { designerApi } from '../api/designerApi';
 
+/**
+ * The designer's own config payload (`/api/designer/config/`): a username and
+ * an avatar URL. It is not the `User` serializer (`{id, username, email}`), so
+ * it stays a local type rather than a generated alias (Phase 8, C3a finding).
+ */
 export interface CurrentUser {
   username: string;
   avatarUrl: string | null;
