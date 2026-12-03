@@ -125,7 +125,12 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/designer/gamedays/{gameday_id}/league-teams/:
     get:
       operationId: designer_gamedays_league_teams_retrieve
@@ -150,7 +155,10 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema: {}
+          description: ''
   /api/designer/gamedays/{gameday_id}/swiss/generate-round/:
     post:
       operationId: designer_gamedays_swiss_generate_round_create
@@ -179,12 +187,31 @@ paths:
         required: true
       tags:
       - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/designer/gamedays/{gameday_id}/swiss/reset/:
     post:
       operationId: designer_gamedays_swiss_reset_create
@@ -207,12 +234,31 @@ paths:
         required: true
       tags:
       - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/designer/gamedays/{gameday_id}/swiss/round-times/:
     post:
       operationId: designer_gamedays_swiss_round_times_create
@@ -235,12 +281,31 @@ paths:
         required: true
       tags:
       - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/designer/gamedays/{gameday_id}/swiss/setup/:
     post:
       operationId: designer_gamedays_swiss_setup_create
@@ -262,12 +327,31 @@ paths:
         required: true
       tags:
       - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/designer/gamedays/{gameday_id}/swiss/standings/:
     get:
       operationId: designer_gamedays_swiss_standings_retrieve
@@ -294,7 +378,12 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/designer/teams/:
     post:
       operationId: designer_teams_create
@@ -310,12 +399,31 @@ paths:
             400: {"error": "..."} — validation error
       tags:
       - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/designer/teams/bulk/:
     post:
       operationId: designer_teams_bulk_create
@@ -330,12 +438,29 @@ paths:
             400: {"error": "..."} — validation error
       tags:
       - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema: {}
+          description: ''
   /api/designer/templates/:
     get:
       operationId: designer_templates_list
@@ -1440,12 +1565,31 @@ paths:
         required: true
       tags:
       - gameday
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/gameday/{id}/details:
     get:
       operationId: gameday_details_retrieve
@@ -1463,7 +1607,12 @@ paths:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/gameday/{id}/officials/{team}:
     get:
       operationId: gameday_officials_retrieve
@@ -1506,7 +1655,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
   /api/gameday/list/:
     get:
       operationId: gameday_list_list
@@ -1582,7 +1735,7 @@ paths:
           description: ''
   /api/gamedays/{gameday_pk}/games/:
     get:
-      operationId: gamedays_games_retrieve
+      operationId: gamedays_games_list
       description: GET /api/gamedays/{gameday_id}/games/
       parameters:
       - in: path
@@ -1598,7 +1751,13 @@ paths:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GameInfo'
+          description: ''
   /api/gamedays/{gameday_pk}/games/{game_pk}/results/:
     post:
       operationId: gamedays_games_results_create
@@ -1616,6 +1775,18 @@ paths:
         required: true
       tags:
       - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameResultsUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameResultsUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameResultsUpdateRequest'
+        required: true
       security:
       - knoxApiToken: []
       - cookieAuth: []
@@ -1799,7 +1970,12 @@ paths:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/gamedays/{id}/migration-plan/:
     get:
       operationId: gamedays_migration_plan_retrieve
@@ -1952,12 +2128,30 @@ paths:
         required: true
       tags:
       - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameInfo'
+          description: ''
   /api/gameinfo/{id}/:
     get:
       operationId: gameinfo_retrieve
@@ -2052,12 +2246,30 @@ paths:
         required: true
       tags:
       - gameinfo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - knoxApiToken: []
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameInfo'
+          description: ''
   /api/gamelog/{id}:
     get:
       operationId: gamelog_retrieve
@@ -2532,7 +2744,7 @@ paths:
           description: ''
   /api/league-table/{league}/{season}/:
     get:
-      operationId: league_table_retrieve_2
+      operationId: league_table_retrieve_api_league-table_league_season
       description: |-
         Read-only standings for a league (and optional season).
 
@@ -2759,7 +2971,7 @@ paths:
           description: ''
   /api/passcheck/games/{gameday}:
     get:
-      operationId: passcheck_games_retrieve_2
+      operationId: passcheck_games_retrieve_api_passcheck_games_gameday
       parameters:
       - in: path
         name: gameday
@@ -3410,6 +3622,58 @@ components:
         note:
           type: string
           nullable: true
+    GameInfo:
+      type: object
+      description: Serializer for displaying game info with results
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        gameday:
+          type: integer
+          readOnly: true
+        scheduled:
+          type: string
+          format: time
+        field:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        officials:
+          type: integer
+        stage:
+          type: string
+          maxLength: 100
+        standing:
+          type: string
+          maxLength: 100
+        status:
+          type: string
+          maxLength: 100
+        results:
+          type: array
+          items: {}
+          description: Get all results for this game
+          readOnly: true
+        halftime_score:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        final_score:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - field
+      - final_score
+      - gameday
+      - halftime_score
+      - id
+      - results
+      - scheduled
+      - stage
+      - standing
     GameLog:
       type: object
       properties:
@@ -3475,6 +3739,38 @@ components:
           nullable: true
       required:
       - position
+    GameResultRequest:
+      type: object
+      properties:
+        fh:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          nullable: true
+        sh:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          nullable: true
+        pa:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        isHome:
+          type: boolean
+    GameResultsUpdateRequest:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameResultRequest'
+      required:
+      - results
     GameSetup:
       type: object
       properties:
@@ -3556,7 +3852,18 @@ components:
         address:
           type: string
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - IN_PROGRESS
+          - COMPLETED
+          type: string
+          description: |-
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         published_at:
           type: string
           format: date-time
@@ -3616,7 +3923,18 @@ components:
         address:
           type: string
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - IN_PROGRESS
+          - COMPLETED
+          type: string
+          description: |-
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         has_designer_state:
           type: boolean
           readOnly: true
@@ -3653,8 +3971,18 @@ components:
           format: time
           readOnly: true
         status:
-          allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - IN_PROGRESS
+          - COMPLETED
+          type: string
+          description: |-
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
           readOnly: true
         league:
           type: integer
@@ -3713,7 +4041,18 @@ components:
         address:
           type: string
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - IN_PROGRESS
+          - COMPLETED
+          type: string
+          description: |-
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         published_at:
           type: string
           format: date-time
@@ -4121,7 +4460,18 @@ components:
         address:
           type: string
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - IN_PROGRESS
+          - COMPLETED
+          type: string
+          description: |-
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         published_at:
           type: string
           format: date-time
@@ -4197,7 +4547,16 @@ components:
           minimum: 0
           format: int64
         sharing:
-          $ref: '#/components/schemas/SharingEnum'
+          enum:
+          - PRIVATE
+          - ASSOCIATION
+          - GLOBAL
+          type: string
+          description: |-
+            * `PRIVATE` - Private
+            * `ASSOCIATION` - Association
+            * `GLOBAL` - Global
+          x-spec-enum-id: 3ac644fb8195dd19
         association:
           type: integer
           nullable: true
@@ -4289,16 +4648,6 @@ components:
       required:
       - description
       - url
-    RoleEnum:
-      enum:
-      - home
-      - away
-      - official
-      type: string
-      description: |-
-        * `home` - Home Team
-        * `away` - Away Team
-        * `official` - Officials
     ScheduleTemplateDetail:
       type: object
       description: |-
@@ -4336,7 +4685,16 @@ components:
           minimum: 0
           format: int64
         sharing:
-          $ref: '#/components/schemas/SharingEnum'
+          enum:
+          - PRIVATE
+          - ASSOCIATION
+          - GLOBAL
+          type: string
+          description: |-
+            * `PRIVATE` - Private
+            * `ASSOCIATION` - Association
+            * `GLOBAL` - Global
+          x-spec-enum-id: 3ac644fb8195dd19
         association:
           type: integer
           nullable: true
@@ -4427,7 +4785,16 @@ components:
           minimum: 0
           format: int64
         sharing:
-          $ref: '#/components/schemas/SharingEnum'
+          enum:
+          - PRIVATE
+          - ASSOCIATION
+          - GLOBAL
+          type: string
+          description: |-
+            * `PRIVATE` - Private
+            * `ASSOCIATION` - Association
+            * `GLOBAL` - Global
+          x-spec-enum-id: 3ac644fb8195dd19
         association:
           type: integer
           nullable: true
@@ -4472,7 +4839,16 @@ components:
           minimum: 0
           format: int64
         sharing:
-          $ref: '#/components/schemas/SharingEnum'
+          enum:
+          - PRIVATE
+          - ASSOCIATION
+          - GLOBAL
+          type: string
+          description: |-
+            * `PRIVATE` - Private
+            * `ASSOCIATION` - Association
+            * `GLOBAL` - Global
+          x-spec-enum-id: 3ac644fb8195dd19
         association:
           type: integer
           nullable: true
@@ -4528,36 +4904,6 @@ components:
       required:
       - id
       - name
-    SharingEnum:
-      enum:
-      - PRIVATE
-      - ASSOCIATION
-      - GLOBAL
-      type: string
-      description: |-
-        * `PRIVATE` - Private
-        * `ASSOCIATION` - Association
-        * `GLOBAL` - Global
-    StageTypeEnum:
-      enum:
-      - STANDARD
-      - RANKING
-      type: string
-      description: |-
-        * `STANDARD` - Standard Stage
-        * `RANKING` - Ranking Stage
-    StatusEnum:
-      enum:
-      - DRAFT
-      - PUBLISHED
-      - IN_PROGRESS
-      - COMPLETED
-      type: string
-      description: |-
-        * `DRAFT` - Draft
-        * `PUBLISHED` - Published
-        * `IN_PROGRESS` - In Progress
-        * `COMPLETED` - Completed
     Team:
       type: object
       description: |-
@@ -4610,7 +4956,14 @@ components:
           type: string
           maxLength: 50
         stage_type:
-          $ref: '#/components/schemas/StageTypeEnum'
+          enum:
+          - STANDARD
+          - RANKING
+          type: string
+          description: |-
+            * `STANDARD` - Standard Stage
+            * `RANKING` - Ranking Stage
+          x-spec-enum-id: f23c29937199f00a
         standing:
           type: string
           maxLength: 100
@@ -4696,7 +5049,14 @@ components:
           minLength: 1
           maxLength: 50
         stage_type:
-          $ref: '#/components/schemas/StageTypeEnum'
+          enum:
+          - STANDARD
+          - RANKING
+          type: string
+          description: |-
+            * `STANDARD` - Standard Stage
+            * `RANKING` - Ranking Stage
+          x-spec-enum-id: f23c29937199f00a
         standing:
           type: string
           minLength: 1
@@ -4809,7 +5169,16 @@ components:
           type: integer
           readOnly: true
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          enum:
+          - home
+          - away
+          - official
+          type: string
+          description: |-
+            * `home` - Home Team
+            * `away` - Away Team
+            * `official` - Officials
+          x-spec-enum-id: 338fe8a21e4e47d8
         standing:
           type: string
           maxLength: 100
@@ -4841,7 +5210,16 @@ components:
         Handles team assignment rules within update rules.
       properties:
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          enum:
+          - home
+          - away
+          - official
+          type: string
+          description: |-
+            * `home` - Home Team
+            * `away` - Away Team
+            * `official` - Officials
+          x-spec-enum-id: 338fe8a21e4e47d8
         standing:
           type: string
           minLength: 1

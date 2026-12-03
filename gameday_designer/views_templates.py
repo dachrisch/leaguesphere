@@ -6,6 +6,8 @@ from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
 from django.db.models import Q
 from django.shortcuts import render
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
@@ -323,6 +325,7 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         )
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class TeamCreationView(APIView):
     """
     Create a single team by name.
@@ -363,6 +366,7 @@ class TeamCreationView(APIView):
         return Response({"id": team.pk, "name": team.name}, status=response_status)
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.ANY)
 class TeamBulkCreationView(APIView):
     """
     Create N auto-named teams.
@@ -425,6 +429,7 @@ class TeamBulkCreationView(APIView):
         return Response(teams, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(responses=OpenApiTypes.ANY)
 class LeagueTeamsView(APIView):
     """
     GET /api/designer/gamedays/<gameday_id>/league-teams/
@@ -476,6 +481,7 @@ class LeagueTeamsView(APIView):
         )
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class ConfigView(APIView):
     permission_classes = [IsAuthenticated]
 

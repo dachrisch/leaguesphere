@@ -44,3 +44,40 @@ def test_function_views_are_judged_by_their_own_module():
     third_party = _endpoint(third_party_view)
 
     assert exclude_third_party_endpoints([project, third_party]) == [project]
+
+
+def test_operation_ids_are_deduplicated_with_a_path_suffix():
+    from league_manager.openapi import dedupe_operation_ids
+
+    result = {
+        "paths": {
+            "/api/league-table/{league}/": {
+                "get": {"operationId": "league_table_retrieve"}
+            },
+            "/api/league-table/{league}/{season}/": {
+                "parameters": [],
+                "get": {"operationId": "league_table_retrieve"},
+            },
+            "/api/unique/": {"get": {"operationId": "unique_retrieve"}},
+        }
+    }
+
+    dedupe_operation_ids(result=result)
+
+    assert (
+        result["paths"]["/api/league-table/{league}/"]["get"]["operationId"]
+        == "league_table_retrieve"
+    )
+    assert (
+        result["paths"]["/api/league-table/{league}/{season}/"]["get"]["operationId"]
+        == "league_table_retrieve_api_league-table_league_season"
+    )
+    assert result["paths"]["/api/unique/"]["get"]["operationId"] == "unique_retrieve"
+
+
+def test_operations_without_an_id_are_left_alone():
+    from league_manager.openapi import dedupe_operation_ids
+
+    result = {"paths": {"/api/x/": {"get": {}}}}
+
+    assert dedupe_operation_ids(result=result) == result
