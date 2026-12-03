@@ -42,6 +42,10 @@ export type {
   TeamDirectoryEntry,
   User,
 } from './api-types';
+// Generated from the sport definition (Phase 8, V2). The wire name is stored
+// data; switch on `EventCode`, render `labelOf`.
+export { EVENTS, EVENT_CODES, labelOf, wireOf } from './vocabulary';
+export type { EventCode } from './vocabulary';
 
 export type SnapshotInclude = 'games' | 'teams' | 'standings' | 'live';
 

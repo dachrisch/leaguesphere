@@ -1259,6 +1259,18 @@ jobs:
           name: Regenerate the committed API types and fail on drift
           command: python3 scripts/check_generated_types.py
 
+  generated_vocabulary:
+    # Always-on (Phase 8, V2): the committed ls-client vocabulary is generated
+    # from the sport definition; fail when it drifts.
+    docker:
+      - image: cimg/node:26.14
+    working_directory: ~/repo
+    steps:
+      - checkout
+      - run:
+          name: Regenerate the committed event vocabulary and fail on drift
+          command: python3 scripts/check_generated_vocabulary.py
+
   check_version_sequence:
     docker:
       - image: cimg/base:stable
@@ -1730,6 +1742,13 @@ workflows:
             tags:
               only: /.*/
 
+      # Always-on (Phase 8, V2): the generated ls-client event vocabulary must
+      # match the sport definition.
+      - generated_vocabulary:
+          filters:
+            tags:
+              only: /.*/
+
       # Every scoped job of a full run, as one fan-in the deploys can require
       # without re-listing the matrix themselves.
       - full_gate:
@@ -1739,6 +1758,7 @@ workflows:
           requires:
             - openapi_schema
             - generated_types
+            - generated_vocabulary
             - python-core
             - python-gamedays
             - python-officials
