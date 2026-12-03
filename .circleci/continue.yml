@@ -1251,7 +1251,7 @@ jobs:
     # from schema/openapi.yaml; fail when they drift. npx pins the generator so
     # the client's TypeScript 6 lockfile is untouched.
     docker:
-      - image: cimg/node:24.23
+      - image: cimg/node:26.14
     working_directory: ~/repo
     steps:
       - checkout
