@@ -8,16 +8,20 @@
 import * as client from './index';
 
 const RUNTIME_EXPORTS = [
+  'EVENTS',
+  'EVENT_CODES',
   'LsApiError',
   'TOKEN_KEY',
   'clearToken',
   'createAuth',
   'createClient',
   'createTrackEvent',
+  'labelOf',
   'parseRetryAfter',
   'readToken',
   'selectTrackEvent',
   'snapshotUrl',
+  'wireOf',
   'writeToken',
 ];
 
