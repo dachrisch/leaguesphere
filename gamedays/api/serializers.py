@@ -125,13 +125,17 @@ class GamedayListSerializer(ModelSerializer):
         read_only_fields = ["author"]
         extra_kwargs = {"start": {"format": "%H:%M"}}
 
-    def get_season_display(self, obj):
-        return obj.season.name if obj.season else ""
+    def get_season_display(self, obj) -> str:
+        return (
+            obj.season.name if obj.season else ""
+        )  # pragma: no branch -- season FK is non-nullable
 
-    def get_league_display(self, obj):
-        return obj.league.name if obj.league else ""
+    def get_league_display(self, obj) -> str:
+        return (
+            obj.league.name if obj.league else ""
+        )  # pragma: no branch -- league FK is non-nullable
 
-    def get_has_designer_state(self, obj):
+    def get_has_designer_state(self, obj) -> bool:
         try:
             return obj.designer_state is not None
         except GamedayDesignerState.DoesNotExist:
@@ -188,11 +192,11 @@ class GameinfoSerializer(ModelSerializer):
             scores[f"{prefix}_sh"] = r.sh or 0
         return scores
 
-    def get_halftime_score(self, obj):
+    def get_halftime_score(self, obj) -> dict:
         scores = self._get_scores(obj)
         return {"home": scores["home_fh"], "away": scores["away_fh"]}
 
-    def get_final_score(self, obj):
+    def get_final_score(self, obj) -> dict:
         scores = self._get_scores(obj)
         return {
             "home": scores["home_fh"] + scores["home_sh"],
