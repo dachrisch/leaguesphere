@@ -24,6 +24,8 @@ from django.http import JsonResponse
 from django.urls import path, include
 from django.views import View
 from django.views.generic import TemplateView, RedirectView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.permissions import IsAdminUser
 
 from gamedays.constants import LEAGUE_GAMEDAY_LIST
 from league_manager.constants import (
@@ -164,6 +166,21 @@ urlpatterns = [
     path("clear-cache/", ClearCacheView.as_view(), name=CLEAR_CACHE),
     path("admin/", admin.site.urls),
     path("database-error/", database_error_view, name="database-error"),
+    # OpenAPI schema (Phase 8, C1): staff-only. The schema is committed at
+    # schema/openapi.yaml and checked for drift in CI; the route is for
+    # humans and tooling on a running instance, never a public contract.
+    path(
+        "api/schema/",
+        SpectacularAPIView.as_view(permission_classes=[IsAdminUser]),
+        name="openapi-schema",
+    ),
+    path(
+        "api/schema/swagger-ui/",
+        SpectacularSwaggerView.as_view(
+            url_name="openapi-schema", permission_classes=[IsAdminUser]
+        ),
+        name="openapi-swagger-ui",
+    ),
     # ToDo: fix gameday urls
     path("api/", include("gameevents.api.urls")),
     path("api/", include("gamedays.api.urls")),
