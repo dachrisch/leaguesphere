@@ -3618,7 +3618,7 @@ components:
         status:
           $ref: '#/components/schemas/StatusEnum'
         has_designer_state:
-          type: string
+          type: boolean
           readOnly: true
       required:
       - author
@@ -3747,10 +3747,12 @@ components:
           format: time
           nullable: true
         halftime_score:
-          type: string
+          type: object
+          additionalProperties: {}
           readOnly: true
         final_score:
-          type: string
+          type: object
+          additionalProperties: {}
           readOnly: true
       required:
       - final_score
