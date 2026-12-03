@@ -995,7 +995,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description GET /api/gamedays/{gameday_id}/games/ */
-        get: operations["gamedays_games_retrieve"];
+        get: operations["gamedays_games_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1362,7 +1362,7 @@ export interface paths {
          *     Anonymous but internal: serves LeagueSphere's own pages. The public,
          *     cross-origin readable contract is /api/snapshot/?include=standings.
          */
-        get: operations["league_table_retrieve_2"];
+        get: operations["league_table_retrieve_api_league-table_league_season"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1544,7 +1544,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["passcheck_games_retrieve_2"];
+        get: operations["passcheck_games_retrieve_api_passcheck_games_gameday"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1849,6 +1849,27 @@ export interface components {
             hasFinalScoreChanged?: boolean;
             note?: string | null;
         };
+        /** @description Serializer for displaying game info with results */
+        GameInfo: {
+            readonly id: number;
+            readonly gameday: number;
+            /** Format: time */
+            scheduled: string;
+            /** Format: int64 */
+            field: number;
+            officials?: number;
+            stage: string;
+            standing: string;
+            status?: string;
+            /** @description Get all results for this game */
+            readonly results: unknown[];
+            readonly halftime_score: {
+                [key: string]: unknown;
+            };
+            readonly final_score: {
+                [key: string]: unknown;
+            };
+        };
         GameLog: {
             gameId: number;
             readonly isFirstHalf: boolean;
@@ -1871,6 +1892,18 @@ export interface components {
             name?: string | null;
             position: string;
             official?: number | null;
+        };
+        GameResultRequest: {
+            /** Format: int64 */
+            fh?: number | null;
+            /** Format: int64 */
+            sh?: number | null;
+            /** Format: int64 */
+            pa?: number | null;
+            isHome?: boolean;
+        };
+        GameResultsUpdateRequest: {
+            results: components["schemas"]["GameResultRequest"][];
         };
         GameSetup: {
             ctResult?: string;
@@ -1902,7 +1935,14 @@ export interface components {
             start: string;
             format?: string;
             address?: string;
-            status?: components["schemas"]["StatusEnum"];
+            /**
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
+             * @enum {string}
+             */
+            status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
             /** Format: date-time */
             published_at?: string | null;
             /** Format: date-time */
@@ -1925,7 +1965,14 @@ export interface components {
             format?: string;
             readonly author: number;
             address?: string;
-            status?: components["schemas"]["StatusEnum"];
+            /**
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
+             * @enum {string}
+             */
+            status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
             readonly has_designer_state: boolean;
         };
         /**
@@ -1940,7 +1987,14 @@ export interface components {
             readonly date: string;
             /** Format: time */
             readonly start: string;
-            readonly status: components["schemas"]["StatusEnum"];
+            /**
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
+             * @enum {string}
+             */
+            readonly status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
             readonly league: number;
             readonly league_display: string;
             readonly season: number;
@@ -1958,7 +2012,14 @@ export interface components {
             start: string;
             format?: string;
             address?: string;
-            status?: components["schemas"]["StatusEnum"];
+            /**
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
+             * @enum {string}
+             */
+            status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
             /** Format: date-time */
             published_at?: string | null;
             season: number;
@@ -2140,7 +2201,14 @@ export interface components {
             start?: string;
             format?: string;
             address?: string;
-            status?: components["schemas"]["StatusEnum"];
+            /**
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
+             * @enum {string}
+             */
+            status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
             /** Format: date-time */
             published_at?: string | null;
             season?: number;
@@ -2179,7 +2247,13 @@ export interface components {
             num_groups?: number;
             /** Format: int64 */
             game_duration?: number;
-            sharing?: components["schemas"]["SharingEnum"];
+            /**
+             * @description * `PRIVATE` - Private
+             *     * `ASSOCIATION` - Association
+             *     * `GLOBAL` - Global
+             * @enum {string}
+             */
+            sharing?: "PRIVATE" | "ASSOCIATION" | "GLOBAL";
             association?: number | null;
         };
         Register: {
@@ -2224,13 +2298,6 @@ export interface components {
             description: string;
         };
         /**
-         * @description * `home` - Home Team
-         *     * `away` - Away Team
-         *     * `official` - Officials
-         * @enum {string}
-         */
-        RoleEnum: "home" | "away" | "official";
-        /**
          * @description Detailed serializer for template detail views.
          *
          *     Includes nested slots and update rules for complete template representation.
@@ -2248,7 +2315,13 @@ export interface components {
             num_groups?: number;
             /** Format: int64 */
             game_duration?: number;
-            sharing?: components["schemas"]["SharingEnum"];
+            /**
+             * @description * `PRIVATE` - Private
+             *     * `ASSOCIATION` - Association
+             *     * `GLOBAL` - Global
+             * @enum {string}
+             */
+            sharing?: "PRIVATE" | "ASSOCIATION" | "GLOBAL";
             association?: number | null;
             /** @description Get association abbreviation or 'Global' for global templates. */
             readonly association_name: string;
@@ -2282,7 +2355,13 @@ export interface components {
             num_groups?: number;
             /** Format: int64 */
             game_duration?: number;
-            sharing?: components["schemas"]["SharingEnum"];
+            /**
+             * @description * `PRIVATE` - Private
+             *     * `ASSOCIATION` - Association
+             *     * `GLOBAL` - Global
+             * @enum {string}
+             */
+            sharing?: "PRIVATE" | "ASSOCIATION" | "GLOBAL";
             association?: number | null;
         };
         /**
@@ -2303,7 +2382,13 @@ export interface components {
             num_groups?: number;
             /** Format: int64 */
             game_duration?: number;
-            sharing?: components["schemas"]["SharingEnum"];
+            /**
+             * @description * `PRIVATE` - Private
+             *     * `ASSOCIATION` - Association
+             *     * `GLOBAL` - Global
+             * @enum {string}
+             */
+            sharing?: "PRIVATE" | "ASSOCIATION" | "GLOBAL";
             association?: number | null;
             /** @description Get association abbreviation or 'Global' for global templates. */
             readonly association_name: string;
@@ -2322,27 +2407,6 @@ export interface components {
             readonly id: number;
             name: string;
         };
-        /**
-         * @description * `PRIVATE` - Private
-         *     * `ASSOCIATION` - Association
-         *     * `GLOBAL` - Global
-         * @enum {string}
-         */
-        SharingEnum: "PRIVATE" | "ASSOCIATION" | "GLOBAL";
-        /**
-         * @description * `STANDARD` - Standard Stage
-         *     * `RANKING` - Ranking Stage
-         * @enum {string}
-         */
-        StageTypeEnum: "STANDARD" | "RANKING";
-        /**
-         * @description * `DRAFT` - Draft
-         *     * `PUBLISHED` - Published
-         *     * `IN_PROGRESS` - In Progress
-         *     * `COMPLETED` - Completed
-         * @enum {string}
-         */
-        StatusEnum: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
         /**
          * @description Public team directory entry for the embeddable widget/generator.
          *
@@ -2370,7 +2434,12 @@ export interface components {
             /** Format: int64 */
             slot_order: number;
             stage: string;
-            stage_type?: components["schemas"]["StageTypeEnum"];
+            /**
+             * @description * `STANDARD` - Standard Stage
+             *     * `RANKING` - Ranking Stage
+             * @enum {string}
+             */
+            stage_type?: "STANDARD" | "RANKING";
             standing: string;
             /** Format: int64 */
             home_group?: number | null;
@@ -2403,7 +2472,12 @@ export interface components {
             /** Format: int64 */
             slot_order: number;
             stage: string;
-            stage_type?: components["schemas"]["StageTypeEnum"];
+            /**
+             * @description * `STANDARD` - Standard Stage
+             *     * `RANKING` - Ranking Stage
+             * @enum {string}
+             */
+            stage_type?: "STANDARD" | "RANKING";
             standing: string;
             /** Format: int64 */
             home_group?: number | null;
@@ -2450,7 +2524,13 @@ export interface components {
          */
         TemplateUpdateRuleTeam: {
             readonly id: number;
-            role: components["schemas"]["RoleEnum"];
+            /**
+             * @description * `home` - Home Team
+             *     * `away` - Away Team
+             *     * `official` - Officials
+             * @enum {string}
+             */
+            role: "home" | "away" | "official";
             standing: string;
             /** Format: int64 */
             place: number;
@@ -2464,7 +2544,13 @@ export interface components {
          *     Handles team assignment rules within update rules.
          */
         TemplateUpdateRuleTeamRequest: {
-            role: components["schemas"]["RoleEnum"];
+            /**
+             * @description * `home` - Home Team
+             *     * `away` - Away Team
+             *     * `official` - Officials
+             * @enum {string}
+             */
+            role: "home" | "away" | "official";
             standing: string;
             /** Format: int64 */
             place: number;
@@ -2609,12 +2695,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -2629,12 +2718,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": unknown;
+                };
             };
         };
     };
@@ -2647,14 +2737,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -2667,14 +2772,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -2687,14 +2807,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -2707,14 +2842,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -2729,12 +2879,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -2745,14 +2898,29 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -2763,14 +2931,27 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": unknown;
+                };
             };
         };
     };
@@ -3624,14 +3805,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -3646,12 +3842,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -3688,12 +3887,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Gameday"];
+                };
             };
         };
     };
@@ -3765,7 +3965,7 @@ export interface operations {
             };
         };
     };
-    gamedays_games_retrieve: {
+    gamedays_games_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -3776,12 +3976,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["GameInfo"][];
+                };
             };
         };
     };
@@ -3795,7 +3996,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameResultsUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GameResultsUpdateRequest"];
+                "multipart/form-data": components["schemas"]["GameResultsUpdateRequest"];
+            };
+        };
         responses: {
             /** @description No response body */
             200: {
@@ -3966,12 +4173,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -4109,14 +4319,27 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["GameInfo"];
+                };
             };
         };
     };
@@ -4204,14 +4427,27 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["GameInfo"];
+                };
             };
         };
     };
@@ -4676,7 +4912,7 @@ export interface operations {
             };
         };
     };
-    league_table_retrieve_2: {
+    "league_table_retrieve_api_league-table_league_season": {
         parameters: {
             query?: never;
             header?: never;
@@ -4888,7 +5124,7 @@ export interface operations {
             };
         };
     };
-    passcheck_games_retrieve_2: {
+    passcheck_games_retrieve_api_passcheck_games_gameday: {
         parameters: {
             query?: never;
             header?: never;
