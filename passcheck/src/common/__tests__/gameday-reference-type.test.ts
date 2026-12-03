@@ -4,7 +4,7 @@
  * The games overview only needs the id and name of a gameday; pin that before
  * the shape is derived from the generated contract.
  */
-import type { Gameday } from '../common/types';
+import type { Gameday } from '../types';
 
 const GAMEDAY: Gameday = { id: 1, name: 'Spieltag' };
 
