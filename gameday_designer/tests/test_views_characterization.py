@@ -477,3 +477,16 @@ class TestQuerysetBranches:
         assert response.status_code == status.HTTP_200_OK
         for template in response.data["results"]:
             assert template["sharing"] == ScheduleTemplate.SHARING_ASSOCIATION
+
+
+@pytest.mark.django_db
+class TestFlattenErrors:
+    def test_list_and_dict_fields(self):
+        from gameday_designer.views_swiss import _flatten_errors
+
+        assert _flatten_errors({"a": ["one", "two"]}, "fallback") == "a: one; two"
+        assert (
+            _flatten_errors({"a": {"b": ["one"], "c": ["two"]}}, "fallback")
+            == "a: b: one; c: two"
+        )
+        assert _flatten_errors({}, "fallback") == "fallback"
