@@ -1,13 +1,16 @@
 # Architecture Remediation Roadmap (agreed, 2026-11-25)
 
-> **Status:** Phases 0–5 merged (2026-12-02). **Phase 5 Layer 10 (global query
-> gate) is intentionally deferred** in favour of the shipped diff-scoped gate;
-> see [the inventory](../testing/query-assertion-inventory.md).
-> **Baseline:** `master` at `a34514c7a` (release 6.4.0) for Phase 5; the original review counts
-> came from `387fad15f` / `d53e6d848` and have been re-measured in the Phase 5 plan.
-> **Detailed plans:** completed Phase 0–4 plans are archived in [`../history/`](../history/);
-> Phase 5 is the remaining phase — see
-> [the Phase 5 plan](./2026-11-25-phase5-plan.md).
+> **Status (2026-12-03):** Phases 0–5 (#2536–#2541) and the scan follow-ups Q, 6 and 7
+> (#2624–#2626) are merged and closed. **Next:** Phase 3b (N4) and Phase 8 (N5), planned for
+> parallel agents in [the Phase 3b / Phase 8 plan](./2026-12-03-phase3b-phase8-parallel-plan.md)
+> (proposed, issues not yet filed). Phase 5 Layer 10 (global query gate) is intentionally
+> deferred in favour of the shipped diff-scoped gate; see
+> [the inventory](../../testing/query-assertion-inventory.md). RBAC (#2594) is planned
+> separately in #2601.
+> **Baseline:** the original review counts came from `387fad15f` / `d53e6d848`; Phase 3b/8 is
+> re-measured at `ef0f65f` (release 6.6.3).
+> **Detailed plans:** completed plans (Phases 0–5) are archived in [`../history/`](../history/);
+> the follow-up scan is [the 2026-11-28 SOLID scan](./2026-11-28-solid-architecture-scan.md).
 
 ## 1. Why this roadmap exists
 
@@ -25,7 +28,7 @@ The project explicitly claims SOLID/DRY in `docs/topics/guides/coding-standards.
 
 ## 2. Phase sequence
 
-Order is **0a → 0c → 0b → 1 … 5**. The guardrails (0a) and the equivalence harness (0c) must exist before the reformat (0b) and every refactor phase. 0b is the harness's first real end-to-end proof and must produce zero diffs.
+Order is **0a → 0c → 0b → 1 … 5**, then the scan follow-ups **Q → 6 → 7**, then **3b ∥ 8** (parallel streams). The guardrails (0a) and the equivalence harness (0c) must exist before the reformat (0b) and every refactor phase. 0b is the harness's first real end-to-end proof and must produce zero diffs.
 
 | Issue | Phase | Goal / scope | Depends on | Rough size | Exit criteria / guardrail | Decisions (all agreed — §4) | Risk & rollback |
 |---|---|---|---|---|---|---|---|
@@ -37,6 +40,11 @@ Order is **0a → 0c → 0b → 1 … 5**. The guardrails (0a) and the equivalen
 | [#2539](https://github.com/dachrisch/leaguesphere/issues/2539) | **3** Split modules | Orchestration-only extraction of the named backend views and frontend screens. Out: visual redesign, new features. Detailed plan: [Phase 3 implementation plan](../history/2026-11-25-phase3-plan.md) (provisional decisions pending user review). | 1 | L (4–6 w) | No orchestration source file above ~900 lines in the named modules; behaviour preserved; **equivalence report clean** | 7 | UI drift → characterization tests, one slice per commit; rollback = per-commit revert. |
 | [#2540](https://github.com/dachrisch/leaguesphere/issues/2540) | **4** Shared frontend client | Packaging spike → `file:` dependency; one typed client, error model and auth contract (`token` canonical); incremental app migration. Out: merging v1/v2 generations. | 0c | M–L (size depends on spike) | One client / error type / token key; legacy clients deleted after soak; **equivalence report clean** | 8, 9 | Auth breakage → dual-read and staged migration; rollback = old client behind a one-line switch. |
 | [#2541](https://github.com/dachrisch/leaguesphere/issues/2541) | **5** Enforcement & docs | Query-assertion gate (global 4 weeks after it lands), docs/ADR refresh, one-command verify per app, GHA audit removing only dead workflows. Formatting stays in 0b. | 0b | S–M (1–2 w) | Gates green; docs match code; no dead workflows after audit; **equivalence report clean** | 10, 11 | Query-gate noise → start diff-scoped; rollback = widen/soften gate. |
+| [#2624](https://github.com/dachrisch/leaguesphere/issues/2624) | **Q** Correctness quick wins (scan N1) ✅ | Passcheck validator / `Form.save` contracts, `RegisterAPI` staff-only + `accounts` tests, scorecard v1 test data out of src. | none | S | Shipped (stack #2613–#2615) | scan §6 | Per-commit revert. |
+| [#2625](https://github.com/dachrisch/leaguesphere/issues/2625) | **6** Acyclic app graph (scan N2) ✅ | `core` kernel split from `league_manager`; public `gamedays.api.write_guards`; `officials` → `matchreport` cut via a provider port; `.importlinter` layer contracts in CI. | 0 | M | `lint-imports` green; no private cross-app reach-back | scan §6 | Per-commit revert. |
+| [#2626](https://github.com/dachrisch/leaguesphere/issues/2626) | **7** Designer canvas home (scan N3) ✅ | Canvas progression/publish/auto-assign/score sync moved to `gameday_designer/service/`, called through hooks; `GamedayDesignerState` model stays in `gamedays`. | 6 | M | `gamedays` owns no canvas logic | scan §6 | Per-commit revert. |
+| N4 (to file) | **3b** Second split wave | Orchestration-only splits not named in Phase 3 (4 backend, 6 frontend streams) + the gates Phase 5 deferred (props ≤ 25, radon E, components without `api/*`, size ratchet). Plan: [Phase 3b/8 plan §3](./2026-12-03-phase3b-phase8-parallel-plan.md). | 3, 5 | L (parallel: 2–3 w) | No orchestration file > 900 l, no props type > 25 in named modules; **equivalence clean** | plan §5 D1–D2, D7–D8 | Per-PR revert; streams independent. |
+| N5 (to file) | **8** Shared domain contract | OpenAPI schema + generated TS types in `ls-client`; one event vocabulary from the sport definition (wire names unchanged). Plan: [Phase 3b/8 plan §4](./2026-12-03-phase3b-phase8-parallel-plan.md). | 4; parts after N4 streams | M–L | Schema/type freshness in CI; no duplicate hand types; label literals only in vocabulary; **equivalence clean** | plan §5 D3–D6 | Per-PR revert. |
 
 **Phase 1 target directions:** `gameevents` is **allowed**, with the boundary wording: *gameevents may write gamedays projection tables through a defined projector boundary; gamedays → gameevents is limited to the append/read service API* (`gameevents/service/append.py:295,416,443,450` create/save `TeamLog`/`Gameinfo`; `reconcile.py:361,409` delete/create `TeamLog`). `league_table`, `gameday_designer`, `officials`, `passcheck`, `liveticker` are **forbidden from `gamedays`**; their inbound direction stays allowed. Import inversion does not remove schema FKs — `Gameinfo.league_group → "league_table.LeagueGroup"` (`gamedays/models.py:212-214`) and `GameOfficial.official → "officials.Official"` (`gamedays/models.py:267-271`) are string references, kept and documented by decision.
 
