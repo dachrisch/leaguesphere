@@ -11,70 +11,12 @@ import ListCanvas from '../ListCanvas';
 import { GamedayProvider } from '../../context/GamedayContext';
 import i18n from '../../i18n/testConfig';
 import type { ListCanvasProps } from '../ListCanvas';
-import type { FieldNode, GamedayMetadata, FlowValidationResult } from '../../types/flowchart';
+import { makeDesignerCanvasProps } from './designerCanvasTestProps';
+import type { FieldNode } from '../../types/flowchart';
 
 // Helper function to create default props
-const createDefaultProps = (overrides: Partial<ListCanvasProps> = {}): ListCanvasProps => ({
-  nodes: [],
-  edges: [],
-  globalTeams: [],
-  globalTeamGroups: [],
-  onUpdateNode: vi.fn(),
-  onDeleteNode: vi.fn(),
-  onAddStage: vi.fn(),
-  onSelectNode: vi.fn(),
-  selectedNodeId: null,
-  onAddGlobalTeam: vi.fn(),
-  onUpdateGlobalTeam: vi.fn(),
-  onDeleteGlobalTeam: vi.fn(),
-  onReorderGlobalTeam: vi.fn(),
-  onAddGlobalTeamGroup: vi.fn(),
-  onUpdateGlobalTeamGroup: vi.fn(),
-  onDeleteGlobalTeamGroup: vi.fn(),
-  onReorderGlobalTeamGroup: vi.fn(),
-  getTeamUsage: vi.fn(() => [] as { gameId: string; slot: 'home' | 'away' }[]),
-  onAssignTeam: vi.fn(),
-  onAddGame: vi.fn(),
-  onAddField: vi.fn(),
-  highlightedElement: null,
-  onDynamicReferenceClick: vi.fn(),
-  onAddGameToGameEdge: vi.fn(),
-  onAddStageToGameEdge: vi.fn(),
-  onRemoveEdgeFromSlot: vi.fn(),
-  expandedFieldIds: new Set(),
-  expandedStageIds: new Set(),
-  onNotify: vi.fn(),
-  onHighlightElement: vi.fn(),
-  onShowTeamSelection: vi.fn(),
-  onSwapTeams: vi.fn(),
-  onOpenResultModal: vi.fn(),
-  readOnly: false,
-  highlightedSourceGameId: null,
-  metadata: {
-    id: 1,
-    name: 'Test Gameday',
-    date: '2025-01-01',
-    start: '10:00',
-    format: 'tournament',
-    author: 1,
-    address: 'Test Venue',
-    season: 1,
-    league: 1,
-    status: 'DRAFT',
-  } as GamedayMetadata,
-  onUpdateMetadata: vi.fn(),
-  onClearAll: vi.fn(),
-  onDeleteGameday: vi.fn(),
-  onPublishGameday: vi.fn(),
-  onUnlockGameday: vi.fn(() => Promise.resolve()),
-  validation: {
-    isValid: true,
-    errors: [],
-    warnings: [],
-  } as FlowValidationResult,
-  isRowCollapsed: false,
-  ...overrides,
-});
+const createDefaultProps = (overrides: Record<string, unknown> = {}): ListCanvasProps =>
+  makeDesignerCanvasProps(overrides);
 
 const renderCanvas = (props: ListCanvasProps) => {
   return render(

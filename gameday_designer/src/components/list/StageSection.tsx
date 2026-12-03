@@ -21,7 +21,7 @@ import { isGameNode, isStageNode } from '../../types/flowchart';
 import type { GameProgressionCellResult } from '../../types/progression';
 import { ICONS } from '../../utils/iconConstants';
 import { getDraggedGameSourceStageId } from '../../utils/dragState';
-import { designerApi } from '../../api/designerApi';
+import { useDesignerActions } from './context/useDesignerActions';
 import { parseTime, formatTime, isValidTimeFormat } from '../../utils/timeCalculation';
 import './StageSection.css';
 
@@ -95,6 +95,7 @@ const StageSection: React.FC<StageSectionProps> = memo(({
   gamedayId,
   swissCompletedRounds,
 }) => {
+  const designerActions = useDesignerActions();
   const { t } = useTypedTranslation(['ui', 'domain']);
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(stage.data.name);
@@ -213,7 +214,7 @@ const StageSection: React.FC<StageSectionProps> = memo(({
       }
       void (async () => {
         try {
-          await designerApi.updateSwissRoundTimes(gamedayId, { [String(swissRound)]: value });
+          await designerActions.updateSwissRoundTimes(gamedayId, { [String(swissRound)]: value });
         } catch {
           onNotify?.(t('ui:notification.swissRoundTimeFailed'), 'danger', t('ui:notification.title.error'));
           return;
@@ -268,7 +269,7 @@ const StageSection: React.FC<StageSectionProps> = memo(({
       return;
     }
     onUpdate(stage.id, { startTime: value || undefined });
-  }, [stage.id, stage.data.startTime, onUpdate, swissRound, gamedayId, swissCompletedRounds, allNodes, onNotify, t]);
+  }, [stage.id, stage.data.startTime, onUpdate, swissRound, gamedayId, swissCompletedRounds, allNodes, onNotify, t, designerActions]);
 
   const handleColorChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     e.stopPropagation();

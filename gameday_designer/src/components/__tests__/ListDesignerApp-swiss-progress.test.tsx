@@ -239,13 +239,36 @@ async function setup(
   vi.clearAllMocks();
 }
 
-const canvasProps = () => canvasCapture.props as unknown as {
-  onProgressSwissRound: (round: number) => Promise<void>;
-  onSaveBulkResults: (r: unknown) => Promise<void>;
-  swiss: unknown;
-  swissGenerating: boolean;
-  swissResultsVersion: number;
-  onOpenResultModal: (gameId: string) => void;
+// ListCanvas takes grouped props; flatten them back so the assertions below
+// keep reading like the old flat prop surface.
+const canvasProps = () => {
+  const grouped = canvasCapture.props as {
+    data: Record<string, unknown>;
+    selection: Record<string, unknown>;
+    actions: Record<string, unknown>;
+    view: Record<string, unknown>;
+    metadata: Record<string, unknown>;
+    teamPool: Record<string, unknown>;
+    results: Record<string, unknown>;
+    swiss: Record<string, unknown>;
+  };
+  return {
+    ...grouped.data,
+    ...grouped.selection,
+    ...grouped.actions,
+    ...grouped.view,
+    ...grouped.metadata,
+    ...grouped.teamPool,
+    ...grouped.results,
+    ...grouped.swiss,
+  } as unknown as {
+    onProgressSwissRound: (round: number) => Promise<void>;
+    onSaveBulkResults: (r: unknown) => Promise<void>;
+    swiss: unknown;
+    swissGenerating: boolean;
+    swissResultsVersion: number;
+    onOpenResultModal: (gameId: string) => void;
+  };
 };
 
 const adjustProps = () => adjustCapture.props as unknown as {
