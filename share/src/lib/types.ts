@@ -1,3 +1,5 @@
+import type { TeamDirectoryEntry as GeneratedTeamDirectoryEntry } from 'ls-client';
+
 export interface ApiGameResult {
   id: number;
   team_id: number | null;
@@ -70,12 +72,8 @@ export interface Snapshot {
   standings?: LeagueTable[];
 }
 
-export interface TeamDirectoryEntry {
-  id: number;
-  name: string;
-  description: string;
-  logo: string | null;
-}
+/** One row of `GET /api/teams/` (`TeamSerializer`); the generated contract. */
+export type TeamDirectoryEntry = GeneratedTeamDirectoryEntry;
 
 export interface LiveTeamSide {
   name: string;
