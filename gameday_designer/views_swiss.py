@@ -2,6 +2,8 @@
 
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -51,6 +53,7 @@ def _get_swiss_write_gameday(request, gameday_id):
     return gameday
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class SwissSetupView(APIView):
     """
     POST /api/designer/gamedays/<gameday_id>/swiss/setup/
@@ -84,6 +87,7 @@ class SwissSetupView(APIView):
         return Response({"success": True, "config": config})
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class SwissGenerateRoundView(APIView):
     """
     POST /api/designer/gamedays/<gameday_id>/swiss/generate-round/
@@ -133,6 +137,7 @@ class SwissGenerateRoundView(APIView):
         return Response({"success": True, **generated})
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class SwissStandingsView(APIView):
     """
     GET /api/designer/gamedays/<gameday_id>/swiss/standings/
@@ -165,6 +170,7 @@ class SwissStandingsView(APIView):
         )
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class SwissResetView(APIView):
     """
     POST /api/designer/gamedays/<gameday_id>/swiss/reset/
@@ -195,6 +201,7 @@ class SwissResetView(APIView):
         return Response({"success": True, "deleted_games": deleted_games})
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class SwissRoundTimesView(APIView):
     """
     POST /api/designer/gamedays/<gameday_id>/swiss/round-times/

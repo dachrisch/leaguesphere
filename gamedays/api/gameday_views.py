@@ -14,6 +14,8 @@ from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import condition
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
@@ -314,6 +316,7 @@ class GamedayRetrieveUpdate(RetrieveUpdateAPIView):
     queryset = Gameday.objects.select_related("league", "season", "author").all()
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class GamedayScheduleView(APIView):
     # noinspection PyMethodMayBeStatic
     def get(self, request: Request, *args, **kwargs):
@@ -345,6 +348,7 @@ class GamedayCreateView(CreateAPIView):
     serializer_class = GamedaySerializer
 
 
+@extend_schema(request=None, responses=GamedaySerializer)
 class GamedayPublishAPIView(APIView):
     permission_classes = [IsAuthenticatedOrOwnerOrStaff]
 
@@ -392,6 +396,7 @@ class TeamViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ["name", "description"]
 
 
+@extend_schema(responses=GameInfoSerializer(many=True))
 class GameResultsListView(APIView):
     """Get all games for a gameday"""
 
@@ -418,6 +423,7 @@ class GameResultsListView(APIView):
         return Response(serializer.data)
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class AutoAssignOfficialsView(APIView):
     permission_classes = [IsAuthenticatedOrOwnerOrStaff]
 

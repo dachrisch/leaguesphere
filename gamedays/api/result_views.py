@@ -6,6 +6,8 @@ edit itself in ``gamedays/service/result_update_service.py``.
 """
 
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import RetrieveUpdateAPIView
@@ -83,6 +85,7 @@ class GameOfficialCreateOrUpdateView(RetrieveUpdateAPIView):
         return Response(response_data, status=status.HTTP_200_OK)
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=GameInfoSerializer)
 class GameResultUpdateAPIView(APIView):
     permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
 
@@ -116,6 +119,7 @@ class GameResultUpdateAPIView(APIView):
         return Response(GameInfoSerializer(game).data, status=status.HTTP_200_OK)
 
 
+@extend_schema(request=GameResultsUpdateSerializer, responses={200: None})
 class GameResultsUpdateView(APIView):
     """Update game results for a specific game"""
 
