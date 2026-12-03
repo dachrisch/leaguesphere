@@ -1,0 +1,448 @@
+"""Gameday-level API views: the ViewSet, list/detail, publish, schedule, meta.
+
+Result edits live in ``gamedays/api/result_views.py``.
+"""
+
+import hashlib
+import json
+import logging
+from collections import OrderedDict
+from datetime import datetime
+
+from django.conf import settings
+from django.db.models import Count, Max
+from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import condition
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.filters import SearchFilter
+from rest_framework.generics import CreateAPIView, ListAPIView, RetrieveUpdateAPIView
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from gamedays.api.serializers import (
+    GamedayListSerializer,
+    GamedaySerializer,
+    LeagueSerializer,
+    SeasonSerializer,
+    TeamSerializer,
+)
+from gamedays.models import Gameday, Gameinfo, Gameresult, League, Season, Team
+from gamedays.permissions import (
+    IsAuthenticatedOrGamedayOwnerOrStaff,
+    IsAuthenticatedOrOwnerOrStaff,
+)
+from gamedays.serializers.game_results import GameInfoSerializer
+from gamedays.service import designer_hooks
+from gamedays.service.designer_hooks import AutoAssignOfficialsError
+from gamedays.service.gameday_publish_service import (
+    AlreadyMigrated,
+    DesignerStateLocked,
+    PublishConflict,
+    PublishRejected,
+    build_migration_plan,
+    designer_state_payload,
+    publish_gameday,
+    save_designer_state,
+)
+from gamedays.service.gameday_service import (
+    TABLE_HEADERS,
+    GamedayService,
+    HtmlAndJsonRendering,
+)
+from gamedays.service.gameday_settings import (
+    DIFF,
+    PA,
+    PF,
+    STANDING,
+    TEAM_DESCRIPTION,
+    WIN_POINTS,
+)
+
+# Keep the historical logger name: log-based checks and monitoring key on
+# ``gamedays.api.views``, which is where this view used to live.
+logger = logging.getLogger("gamedays.api.views")
+
+
+def _check_gameday_mutation_permission(request, gameday) -> bool:
+    """Return True if user is staff or the gameday's author.
+
+    Delegates to IsAuthenticatedOrOwnerOrStaff so plain APIViews (which never
+    trigger DRF's automatic has_object_permission check) share one definition
+    of the ownership rule with the generic/viewset-based views.
+    """
+    return IsAuthenticatedOrOwnerOrStaff().has_object_permission(request, None, gameday)
+
+
+def generate_gameday_list_etag(request):
+    """Generate ETag for gameday list based on query parameters and gameday state.
+
+    Must change whenever the list response would change: a new/deleted gameday
+    (count), or a field edit on an existing one -- name, status, league, season,
+    etc. (max updated_at). The pk of the newest row alone doesn't cover that last
+    case: publishing gameday N doesn't create a new row, so the pk-only ETag
+    stayed identical across the publish and clients kept serving their
+    pre-publish cached body via a stale 304.
+    """
+    # Include query parameters in ETag
+    etag_data = request.GET.urlencode() or "all"
+
+    aggregate = Gameday.objects.aggregate(
+        count=Count("pk"), latest_update=Max("updated_at")
+    )
+    etag_data += f":{aggregate['count']}:{aggregate['latest_update']}"
+
+    return f'"{hashlib.md5(etag_data.encode()).hexdigest()}"'
+
+
+def generate_gameday_games_etag(request, gameday_pk=None):
+    """Generate ETag for gameday games list based on game/result state.
+
+    Must change whenever the games response would change: a new/deleted game
+    on re-publish (count), or an in-place edit on an existing row -- a score
+    edit on Gameresult (fh/sh/pa) or a status edit on Gameinfo (max
+    updated_at). The pk of the newest result alone doesn't cover that last
+    case: live scoring edits existing rows in place, so the pk-only ETag
+    stayed identical across score updates and clients kept serving their
+    pre-update cached body via a stale 304.
+    """
+    try:
+        Gameday.objects.get(pk=gameday_pk)
+    except Gameday.DoesNotExist:
+        # Stable ETag for a missing gameday; the view still returns its 404.
+        return '""'
+    games = Gameinfo.objects.filter(gameday=gameday_pk).aggregate(
+        count=Count("pk"), latest=Max("updated_at")
+    )
+    latest_result = Gameresult.objects.filter(gameinfo__gameday=gameday_pk).aggregate(
+        latest=Max("updated_at")
+    )["latest"]
+    etag_data = f"{gameday_pk}:{games['count']}:{games['latest']}:{latest_result}"
+    return f'"{hashlib.md5(etag_data.encode()).hexdigest()}"'
+
+
+class StandardResultsSetPagination(PageNumberPagination):
+    page_size = 100
+    page_size_query_param = "page_size"
+    max_page_size = 1000
+
+
+class GamedayViewSet(viewsets.ModelViewSet):
+    serializer_class = GamedaySerializer
+    pagination_class = StandardResultsSetPagination
+    queryset = Gameday.objects.all()
+    permission_classes = [AllowAny]
+
+    # Reads stay public (public gameday pages / dashboards); mutating a gameday
+    # — including its resource URLs, which render on gameday pages — requires an
+    # authenticated user to prevent anonymous tampering / link injection.
+    WRITE_ACTIONS = (
+        "create",
+        "update",
+        "partial_update",
+        "destroy",
+        "publish",
+        "designer_state",
+    )
+
+    def get_permissions(self):
+        if self.action in self.WRITE_ACTIONS:
+            return [IsAuthenticatedOrOwnerOrStaff()]
+        return [AllowAny()]
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return GamedayListSerializer
+        return GamedaySerializer
+
+    @method_decorator(condition(etag_func=generate_gameday_list_etag))
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.status != Gameday.STATUS_DRAFT:
+            return Response(
+                {
+                    "detail": "Published gamedays cannot be deleted. Please unlock the gameday first."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        # Unlocking (-> DRAFT) is what enables a destructive re-publish. Refuse it
+        # when the gameday already has entered results so those cannot be wiped.
+        instance = self.get_object()
+        new_status = request.data.get("status")
+        if (
+            instance.status != Gameday.STATUS_DRAFT
+            and new_status == Gameday.STATUS_DRAFT
+            and instance.has_entered_results()
+        ):
+            return Response(
+                {
+                    "detail": (
+                        "Cannot unlock: this gameday already has entered game "
+                        "results. Unlocking would allow the schedule to be "
+                        "regenerated and delete them. Clear the results first if "
+                        "you really need to unlock."
+                    )
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        return super().update(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = (
+            Gameday.objects.all()
+            .select_related("season", "league", "author", "designer_state")
+            .order_by("date", "name")
+        )
+        search = self.request.query_params.get("search", "")
+        if search:
+            if ":" in search:
+                key, value = search.split(":", 1)
+                key = key.lower().strip()
+                value = value.strip()
+                if key == "season":
+                    queryset = queryset.filter(season__name__icontains=value)
+                elif key == "status":
+                    queryset = queryset.filter(status__iexact=value)
+            else:
+                queryset = queryset.filter(name__icontains=search)
+        has_designer_state = self.request.query_params.get("has_designer_state")
+        if has_designer_state is not None:
+            wants_state = has_designer_state.lower() in ("true", "1", "yes")
+            queryset = queryset.filter(designer_state__isnull=not wants_state)
+        return queryset
+
+    @staticmethod
+    def _has_entered_results(gameday) -> bool:
+        """True if the gameday holds played-game data that regenerating the schedule
+        would destroy. Delegates to the model so publish, unlock and the serialized
+        ``has_results`` flag all share one definition."""
+        return gameday.has_entered_results()
+
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None):
+        gameday = self.get_object()
+        try:
+            publish_gameday(gameday, sync_canvas=True, forbid_entered_results=True)
+        except PublishConflict as error:
+            return Response({"detail": error.detail}, status=status.HTTP_409_CONFLICT)
+        except PublishRejected as error:
+            payload = {"detail": error.detail}
+            if error.issues is not None:
+                payload["issues"] = error.issues
+            return Response(payload, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(GamedaySerializer(gameday).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["get", "put"], url_path="designer-state")
+    def designer_state(self, request, pk=None):
+        gameday = self.get_object()
+        if request.method == "GET":
+            return Response({"state_data": designer_state_payload(gameday)})
+
+        # The action allows only GET (returns above) and PUT.
+        if request.method == "PUT":  # pragma: no branch -- only GET/PUT are routed here
+            try:
+                state_data = save_designer_state(
+                    gameday, request.data.get("state_data", {}), request.user
+                )
+            except DesignerStateLocked as error:
+                return Response(
+                    {"detail": str(error)}, status=status.HTTP_403_FORBIDDEN
+                )
+            return Response({"state_data": state_data})
+
+    @action(detail=True, methods=["get"], url_path="migration-plan")
+    def migration_plan(self, request, pk=None):
+        # Deliberately NOT gated via WRITE_ACTIONS/get_permissions: those
+        # allow SAFE_METHODS through unconditionally (public reads are the
+        # point for the rest of this viewset), but this plan exposes real
+        # team-to-slot mappings from the gameday's actual results, so it
+        # needs the write-style ownership check even though it's a GET.
+        gameday = self.get_object()
+        if not (
+            request.user.is_authenticated
+            and (request.user.is_staff or gameday.author == request.user)
+        ):
+            return Response(
+                {"detail": "You do not have permission to perform this action."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        from gamedays.service.gameday_migration_service import GamedayMigrationError
+
+        try:
+            plan = build_migration_plan(gameday)
+        except AlreadyMigrated as error:
+            return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+        except GamedayMigrationError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(plan, status=status.HTTP_200_OK)
+
+
+class GamedayListAPIView(ListAPIView):
+    serializer_class = GamedaySerializer
+    queryset = Gameday.objects.all()
+
+    @method_decorator(condition(etag_func=generate_gameday_list_etag))
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = Gameday.objects.select_related("league", "season", "author")
+        if settings.DEBUG:
+            return queryset.filter(date=settings.DEBUG_DATE)
+        return queryset.filter(date=datetime.today())
+
+
+class GamedayRetrieveUpdate(RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticatedOrOwnerOrStaff]
+    serializer_class = GamedaySerializer
+    queryset = Gameday.objects.select_related("league", "season", "author").all()
+
+
+class GamedayScheduleView(APIView):
+    # noinspection PyMethodMayBeStatic
+    def get(self, request: Request, *args, **kwargs):
+        gs = GamedayService.create(kwargs["pk"])
+        get = request.query_params.get("get")
+        response = '{"error": "Please use parameter - get "}'
+        orient = request.query_params.get("orient")
+        orient = "index" if orient is None else orient
+        if get == "schedule":
+            response = gs.get_schedule_data().to_json(orient=orient)
+        elif get == "qualify":
+            qualify_table = gs.get_qualify_table()
+            if not isinstance(qualify_table, HtmlAndJsonRendering):
+                qualify_table = qualify_table[
+                    [STANDING, TEAM_DESCRIPTION, WIN_POINTS, PF, PA, DIFF]
+                ]
+                qualify_table = qualify_table.rename(columns=TABLE_HEADERS)
+            response = qualify_table.to_json(orient="split")
+        elif get == "final":
+            final_table = gs.get_final_table()
+            if not isinstance(final_table, HtmlAndJsonRendering):
+                final_table = final_table[[TEAM_DESCRIPTION, WIN_POINTS, PF, PA, DIFF]]
+                final_table = final_table.rename(columns=TABLE_HEADERS)
+            response = final_table.to_json(orient="split")
+        return Response(json.loads(response, object_pairs_hook=OrderedDict))
+
+
+class GamedayCreateView(CreateAPIView):
+    serializer_class = GamedaySerializer
+
+
+class GamedayPublishAPIView(APIView):
+    permission_classes = [IsAuthenticatedOrOwnerOrStaff]
+
+    def post(self, request, *args, **kwargs):
+        pk = kwargs.get("pk")
+        gameday = get_object_or_404(Gameday, pk=pk)
+
+        if not _check_gameday_mutation_permission(request, gameday):
+            return Response(
+                {"detail": "You do not have permission to perform this action."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        try:
+            publish_gameday(gameday, sync_canvas=False, forbid_entered_results=False)
+        except PublishRejected as error:
+            payload = {"detail": error.detail}
+            if error.issues is not None:
+                payload["issues"] = error.issues
+            return Response(payload, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(GamedaySerializer(gameday).data, status=status.HTTP_200_OK)
+
+
+class SeasonViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Season.objects.all().order_by("-name")
+    serializer_class = SeasonSerializer
+    pagination_class = None
+
+
+class LeagueViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = League.objects.all().order_by("name")
+    serializer_class = LeagueSerializer
+    pagination_class = None
+
+
+class TeamViewSet(viewsets.ReadOnlyModelViewSet):
+    """Public team directory: lets the embeddable widget resolve team ids to
+    names/logos and lets the generator search without scraping HTML."""
+
+    queryset = Team.objects.all().order_by("name")
+    serializer_class = TeamSerializer
+    pagination_class = StandardResultsSetPagination
+    filter_backends = [SearchFilter]
+    search_fields = ["name", "description"]
+
+
+class GameResultsListView(APIView):
+    """Get all games for a gameday"""
+
+    @method_decorator(
+        condition(
+            etag_func=lambda request, gameday_pk=None: generate_gameday_games_etag(
+                request, gameday_pk
+            )
+        )
+    )
+    def get(self, request, gameday_pk=None):
+        """GET /api/gamedays/{gameday_id}/games/"""
+        try:
+            gameday = Gameday.objects.get(pk=gameday_pk)
+        except Gameday.DoesNotExist:
+            return Response(
+                {"error": "Gameday not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        games = Gameinfo.objects.filter(gameday=gameday).prefetch_related(
+            "gameresult_set__team"
+        )
+        serializer = GameInfoSerializer(games, many=True)
+        return Response(serializer.data)
+
+
+class AutoAssignOfficialsView(APIView):
+    permission_classes = [IsAuthenticatedOrOwnerOrStaff]
+
+    def post(self, request, pk):
+        gameday = get_object_or_404(Gameday, pk=pk)
+
+        if not _check_gameday_mutation_permission(request, gameday):
+            return Response(
+                {"detail": "You do not have permission to perform this action."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if gameday.status != "DRAFT":
+            return Response(
+                {"error": "Gameday must be in DRAFT status"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            assignments = designer_hooks.auto_assign_officials(pk)
+            return Response(
+                {"assigned_count": len(assignments), "assignments": assignments}
+            )
+        except AutoAssignOfficialsError as e:
+            logger.warning("Auto-assign officials failed for gameday %s: %s", pk, e)
+            return Response(
+                {"error": "Unable to auto-assign officials for this gameday."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
