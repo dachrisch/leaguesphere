@@ -382,4 +382,7 @@ SPECTACULAR_SETTINGS = {
     "PREPROCESSING_HOOKS": [
         "league_manager.openapi.exclude_third_party_endpoints",
     ],
+    "POSTPROCESSING_HOOKS": [
+        "league_manager.openapi.dedupe_operation_ids",
+    ],
 }

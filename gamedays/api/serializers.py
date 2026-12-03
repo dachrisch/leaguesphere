@@ -16,7 +16,7 @@ from gamedays.models import (
     ResourceUrl,
     Team,
 )
-from gamedays.service.gamelog import gameday_ref_now
+from gamedays.service.gamelog import gameday_ref_now, scoring_entry_key
 from gamedays.service.placeholder_service import GamedayPlaceholderService
 from gamedays.service.utils import utc_time_as_iso
 
@@ -359,16 +359,7 @@ class GameLogSerializer(Serializer):
                     }
                 )
             else:
-                if entry["event"] == "Touchdown":
-                    key = "td"
-                elif entry["event"] == "1-Extra-Punkt":
-                    key = "pat1"
-                elif entry["event"] == "2-Extra-Punkte":
-                    key = "pat2"
-                elif entry["event"] == "Overtime":
-                    key = "OT"
-                else:
-                    key = entry["event"]
+                key = scoring_entry_key(entry["event"])
                 result[entry["sequence"]].update({key: entry["player"]})
             if entry["isDeleted"]:
                 result[entry["sequence"]].update({"isDeleted": True})

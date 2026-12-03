@@ -1,0 +1,507 @@
+"""Template, team and config views for the gameday designer API."""
+
+import logging
+
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
+from django.db.models import Q
+from django.shortcuts import render
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from gamedays.models import Gameday, Team
+from gameday_designer.models import ScheduleTemplate
+from gameday_designer.permissions import IsOwnerOrStaff, IsStaffOrReadOnly
+from gameday_designer.serializers import (
+    ApplyTemplateRequestSerializer,
+    ScheduleTemplateDetailSerializer,
+    ScheduleTemplateListSerializer,
+    TemplateApplicationSerializer,
+    TemplateSlotSerializer,
+)
+from gameday_designer.service.template_actions import (
+    TemplateActionError,
+    apply_template,
+    clone_template,
+    preview_slots,
+    save_template_from_designer,
+    template_usage,
+    validate_template,
+)
+from gameday_designer.service.template_application_service import ApplicationError
+
+
+class TemplatePagination(PageNumberPagination):
+    page_size = 1000
+
+
+@login_required
+def index(request):
+    """Render the Gameday Designer React app."""
+    return render(request, "gameday_designer/index.html")
+
+
+class ScheduleTemplateViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for ScheduleTemplate CRUD and custom actions.
+
+    Endpoints:
+    - GET /templates/ - List templates
+    - POST /templates/ - Create template
+    - GET /templates/{id}/ - Retrieve template
+    - PUT/PATCH /templates/{id}/ - Update template
+    - DELETE /templates/{id}/ - Delete template
+    - POST /templates/{id}/apply/ - Apply template to gameday
+    - POST /templates/{id}/clone/ - Clone template
+    - GET /templates/{id}/validate/ - Validate template
+    - GET /templates/{id}/preview/ - Preview schedule
+    - GET /templates/{id}/usage/ - Usage statistics
+    """
+
+    queryset = ScheduleTemplate.objects.all()
+    permission_classes = [IsStaffOrReadOnly]
+    pagination_class = TemplatePagination
+
+    def get_permissions(self):
+        if self.action in ("create", "save_from_designer", "clone"):
+            return [IsAuthenticated()]
+        if self.action in ("update", "partial_update", "destroy"):
+            return [IsOwnerOrStaff()]
+        return [IsStaffOrReadOnly()]
+
+    def get_serializer_class(self):
+        """
+        Return appropriate serializer based on action.
+
+        List uses lightweight serializer, detail uses full serializer with nested data.
+        """
+        if self.action == "list":
+            return ScheduleTemplateListSerializer
+        return ScheduleTemplateDetailSerializer
+
+    def get_queryset(self):
+        """
+        Filter templates based on sharing settings:
+        - GLOBAL templates (visible to everyone)
+        - ASSOCIATION templates (visible to all authenticated users, but restricted write)
+        - PRIVATE templates (visible to creator and staff)
+        Staff users see all templates.
+
+        Supports ?sharing=personal|association|global to narrow results further.
+        """
+        user = self.request.user
+
+        # Staff sees everything
+        if user and user.is_authenticated and user.is_staff:
+            queryset = ScheduleTemplate.objects.all().select_related(
+                "association", "created_by", "updated_by"
+            )
+        else:
+            # Base query: Global templates are ALWAYS visible
+            query = Q(sharing=ScheduleTemplate.SHARING_GLOBAL)
+
+            if user and user.is_authenticated:
+                from gamedays.models import UserProfile
+
+                try:
+                    profile = UserProfile.objects.get(user=user)
+                    user_association = (
+                        profile.team.association if profile.team else None
+                    )
+                except UserProfile.DoesNotExist:
+                    user_association = None
+
+                # Templates owned by this user are always visible, regardless of sharing tier
+                query |= Q(created_by=user)
+
+                # Add association templates (restricted to user's association)
+                if user_association:
+                    query |= Q(
+                        association=user_association,
+                        sharing=ScheduleTemplate.SHARING_ASSOCIATION,
+                    )
+
+            # Support filtering by association if provided in query params
+            assoc_id = self.request.query_params.get("association")
+            if assoc_id:
+                query |= Q(
+                    association_id=assoc_id,
+                    sharing=ScheduleTemplate.SHARING_ASSOCIATION,
+                )
+
+            queryset = (
+                ScheduleTemplate.objects.filter(query)
+                .distinct()
+                .select_related("association", "created_by", "updated_by")
+            )
+
+        # Apply ?sharing= query param to narrow results
+        sharing_param = self.request.query_params.get("sharing")
+        if sharing_param == "personal":
+            queryset = queryset.filter(
+                sharing=ScheduleTemplate.SHARING_PRIVATE, created_by=user
+            )
+        elif sharing_param == "association":
+            queryset = queryset.filter(sharing=ScheduleTemplate.SHARING_ASSOCIATION)
+        elif sharing_param == "global":
+            queryset = queryset.filter(sharing=ScheduleTemplate.SHARING_GLOBAL)
+
+        return queryset
+
+    def perform_create(self, serializer):
+        """
+        Create template, auto-populating created_by and updated_by.
+
+        Serializer handles this, but we ensure it's set.
+        """
+        serializer.save()
+
+    def perform_update(self, serializer):
+        """
+        Update template, auto-populating updated_by.
+
+        Serializer handles this, but we ensure it's set.
+        """
+        serializer.save()
+
+    @action(
+        detail=True,
+        methods=["post"],
+        serializer_class=ApplyTemplateRequestSerializer,
+    )
+    def apply(self, request, pk=None):
+        """
+        Apply template to a gameday.
+
+        POST /templates/{id}/apply/
+        Body: {gameday_id: int, team_mapping: {}}
+
+        Returns:
+            200: {success: true, gameinfos_created: int, message: str}
+            400: {error: str}
+        """
+        template = self.get_object()
+
+        # Validate request data
+        serializer = ApplyTemplateRequestSerializer(
+            data=request.data, context={"request": request}
+        )
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            result = apply_template(
+                template,
+                gameday_id=serializer.validated_data["gameday_id"],
+                team_mapping=serializer.validated_data["team_mapping"],
+                applied_by=request.user if request.user.is_authenticated else None,
+                start_time=serializer.validated_data["start_time"],
+                game_duration=serializer.validated_data["game_duration"],
+                break_duration=serializer.validated_data["break_duration"],
+                num_fields=serializer.validated_data["num_fields"],
+            )
+        except (ApplicationError, IntegrityError):
+            # IntegrityError: template data the schema rejects (e.g. a NOT NULL
+            # column); the transaction is rolled back, so report it as a bad request.
+            logging.exception("Error applying schedule template")
+            return Response(
+                {"error": "Failed to apply template"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {
+                "success": result.success,
+                "gameinfos_created": result.gameinfos_created,
+                "message": result.message,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=["post"])
+    def clone(self, request, pk=None):
+        """
+        Clone template (with all slots and update rules).
+
+        POST /templates/{id}/clone/
+
+        Returns:
+            201: Cloned template data
+        """
+        template = self.get_object()
+
+        cloned_template = clone_template(
+            template,
+            new_name=request.data.get("new_name"),
+            user=request.user,
+        )
+
+        serializer = ScheduleTemplateDetailSerializer(
+            cloned_template, context={"request": request}
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["get"])
+    def validate(self, request, pk=None):
+        """
+        Validate template consistency.
+
+        GET /templates/{id}/validate/
+
+        Returns:
+            200: {is_valid: bool, errors: [], warnings: []}
+        """
+        template = self.get_object()
+        return Response(validate_template(template), status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["get"])
+    def preview(self, request, pk=None):
+        """
+        Preview template schedule.
+
+        GET /templates/{id}/preview/
+
+        Returns:
+            200: {slots: [...]}
+        """
+        template = self.get_object()
+        serializer = TemplateSlotSerializer(
+            preview_slots(template), many=True, context={"request": request}
+        )
+        return Response({"slots": serializer.data}, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"], url_path="save-from-designer")
+    def save_from_designer(self, request):
+        """
+        Create a new ScheduleTemplate from a designer GenericTemplate payload.
+
+        POST /templates/save-from-designer/
+        Body: GenericTemplate JSON (name, num_teams, num_fields, num_groups,
+              game_duration, sharing, slots[])
+
+        Returns:
+            201: {id, name, ...}
+            400: {error: str}
+        """
+        try:
+            template = save_template_from_designer(request.data, request.user)
+        except TemplateActionError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = ScheduleTemplateDetailSerializer(
+            template, context={"request": request}
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["get"])
+    def usage(self, request, pk=None):
+        """
+        Get template usage statistics.
+
+        GET /templates/{id}/usage/
+
+        Returns:
+            200: {applications_count: int, recent_applications: [...]}
+        """
+        template = self.get_object()
+
+        applications_count, recent = template_usage(template)
+        recent_serializer = TemplateApplicationSerializer(
+            recent, many=True, context={"request": request}
+        )
+
+        return Response(
+            {
+                "applications_count": applications_count,
+                "recent_applications": recent_serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
+class TeamCreationView(APIView):
+    """
+    Create a single team by name.
+
+    POST /api/designer/teams/
+    Body: {"name": "Team Alpha"}
+
+    Returns:
+        201: {"id": 1, "name": "Team Alpha"} — team was created
+        200: {"id": 1, "name": "Team Alpha"} — team already existed
+        400: {"error": "..."} — validation error
+    """
+
+    permission_classes = [IsStaffOrReadOnly]
+
+    def post(self, request):
+        name = request.data.get("name", "").strip()
+        if not name:
+            return Response(
+                {"error": "name is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            team, created = Team.objects.get_or_create(
+                name=name,
+                defaults={"description": name, "location": "placeholder"},
+            )
+        except IntegrityError:
+            return Response(
+                {
+                    "error": f"Could not create team '{name}': a team with similar name already exists."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        response_status = status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        return Response({"id": team.pk, "name": team.name}, status=response_status)
+
+
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.ANY)
+class TeamBulkCreationView(APIView):
+    """
+    Create N auto-named teams.
+
+    POST /api/designer/teams/bulk/
+    Body: {"count": 6}
+
+    Returns:
+        201: [{"id": 1, "name": "Team 1"}, ...]
+        400: {"error": "..."} — validation error
+    """
+
+    permission_classes = [IsStaffOrReadOnly]
+
+    def post(self, request):
+        count = request.data.get("count")
+        if count is None:
+            return Response(
+                {"error": "count is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            count = int(count)
+        except (TypeError, ValueError):
+            return Response(
+                {"error": "count must be an integer"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if count < 1:
+            return Response(
+                {"error": "count must be between 1 and 50"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if count > 50:
+            return Response(
+                {"error": "count must be between 1 and 50"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        teams = []
+        for i in range(1, count + 1):
+            name = f"Team {i}"
+            try:
+                team, _ = Team.objects.get_or_create(
+                    name=name,
+                    defaults={"description": name, "location": "placeholder"},
+                )
+            except IntegrityError:
+                return Response(
+                    {
+                        "error": f"Could not create team '{name}': a team with similar name already exists."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            teams.append({"id": team.pk, "name": team.name})
+
+        return Response(teams, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(responses=OpenApiTypes.ANY)
+class LeagueTeamsView(APIView):
+    """
+    GET /api/designer/gamedays/<gameday_id>/league-teams/
+    Returns teams in the gameday's league+season via SeasonLeagueTeam.
+    Falls back to all teams if no SeasonLeagueTeam is configured.
+
+    Pass ?scope=all to skip the league restriction and return all teams
+    regardless of SeasonLeagueTeam - used when picking teams that aren't
+    part of the gameday's own league, e.g. external officials.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, gameday_id):
+        from django.shortcuts import get_object_or_404
+
+        from gamedays.models import SeasonLeagueTeam, Team
+
+        gameday = get_object_or_404(Gameday, pk=gameday_id)
+        scope_all = request.query_params.get("scope") == "all"
+        slt = (
+            None
+            if scope_all
+            else SeasonLeagueTeam.objects.filter(
+                season=gameday.season, league=gameday.league
+            ).first()
+        )
+
+        if slt:
+            teams = slt.teams.select_related("association").all()
+        else:
+            teams = (
+                Team.objects.exclude(location="dummy")
+                .select_related("association")
+                .order_by("name")
+            )
+
+        return Response(
+            [
+                {
+                    "id": t.pk,
+                    "name": t.name,
+                    "association_id": t.association_id,
+                    "association_abbr": t.association.abbr if t.association else None,
+                    "association_name": t.association.name if t.association else None,
+                }
+                for t in teams
+            ]
+        )
+
+
+@extend_schema(responses=OpenApiTypes.OBJECT)
+class ConfigView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from django.conf import settings
+        from gamedays.models import UserProfile
+
+        avatar_url = None
+        try:
+            profile = UserProfile.objects.get(user=request.user)
+            if profile.avatar:
+                avatar_url = profile.avatar.url
+        except UserProfile.DoesNotExist:
+            pass
+
+        return Response(
+            {
+                "mock_teams": getattr(settings, "MOCK_TEAMS", False),
+                "is_staff": bool(request.user and request.user.is_staff),
+                "username": request.user.username,
+                "avatar_url": avatar_url,
+            }
+        )

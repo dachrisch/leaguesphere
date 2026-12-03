@@ -6,23 +6,43 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from gameevents.service.log_payload import event_seqs_for_rows
+from gameevents.service.rules import scoring_values
+from gameevents.service.vocabulary import (
+    CLOCK,
+    FIRST_DOWN,
+    INTERCEPTION,
+    OVERTIME,
+    PAT1,
+    PAT2,
+    PENALTY,
+    TIMEOUT,
+    TOUCHDOWN,
+    TURNOVER,
+)
 from gamedays.models import Gameinfo, Gameresult, TeamLog
 from gamedays.service.utils import AsJsonEncoder, utc_time_as_iso
 
-EXCLUDED_EVENTS = ["Strafe", "Spielzeit", "Auszeit", "First Down"]
+EXCLUDED_EVENTS = [PENALTY, CLOCK, TIMEOUT, FIRST_DOWN]
 
 # Scoring vocabulary: how many points an event is worth. Single source of truth
 # for "which TeamLog rows are scoring events" (the home page's moments card
 # consumes SCORING_EVENTS instead of re-listing these names).
-SCORING_EVENT_VALUES = {
-    "Touchdown": 6,
-    "Overtime": 1,
-    "1-Extra-Punkt": 1,
-    "Safety (+1)": 1,
-    "2-Extra-Punkte": 2,
-    "Safety (+2)": 2,
-}
+SCORING_EVENT_VALUES = scoring_values()
 SCORING_EVENTS = frozenset(SCORING_EVENT_VALUES)
+
+#: The scorecard's short key for a scoring row; every other row keeps its name.
+SCORING_ENTRY_KEYS = {
+    TOUCHDOWN: "td",
+    PAT1: "pat1",
+    PAT2: "pat2",
+    OVERTIME: "OT",
+}
+
+
+def scoring_entry_key(name: str) -> str:
+    """The short entry key for an event row (``td``/``pat1``/``pat2``/``OT``)."""
+    return SCORING_ENTRY_KEYS.get(name, name)
+
 
 # Valid range of TeamLog.player (PositiveSmallIntegerField). Enforced here
 # explicitly because SQLite does not range-check integer columns (#1465).
@@ -66,7 +86,7 @@ class GameLogCreator(object):
             teamlog.sequence = (
                 sequence if entry.get("name") not in EXCLUDED_EVENTS else 0
             )
-            teamlog.cop = entry.get("name") in ["Turnover", "Interception"]
+            teamlog.cop = entry.get("name") in [TURNOVER, INTERCEPTION]
             teamlog.event = entry.get("name")
             teamlog.input = entry.get("input")
             teamlog.player = self._coerce_player(entry.get("player"))
@@ -316,16 +336,7 @@ class GameLog(object):
                     }
                 )
             else:
-                if entry.event == "Touchdown":
-                    key = "td"
-                elif entry.event == "1-Extra-Punkt":
-                    key = "pat1"
-                elif entry.event == "2-Extra-Punkte":
-                    key = "pat2"
-                elif entry.event == "Overtime":
-                    key = "OT"
-                else:
-                    key = entry.event
+                key = scoring_entry_key(entry.event)
                 result[entry.sequence].update({key: entry.player})
             if entry.isDeleted:
                 result[entry.sequence].update({"isDeleted": True})

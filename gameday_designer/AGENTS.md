@@ -31,6 +31,12 @@ resolution). Applying a template is the write path into the core scheduling mode
 `''`, `config/`, `teams/`, `teams/bulk/`, `gamedays/<int:gameday_id>/league-teams/`.
 Serializers in `serializers.py`; `permissions.py` guards access; `management/` has commands.
 
+`views.py` is the import surface only: the views live in `views_templates.py`
+(template CRUD + custom actions, teams, config) and `views_swiss.py` (the five
+Swiss endpoints, with one shared `_flatten_errors`). The bodies behind the
+`apply` / `clone` / `validate` / `preview` / `save_from_designer` / `usage`
+actions are in `service/template_actions.py`; the actions are thin adapters.
+
 ---
 
 ## Frontend (React — TypeScript)
