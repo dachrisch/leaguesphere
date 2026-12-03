@@ -29,6 +29,23 @@ from gameevents.service.projector import (
     InvalidEnvelope,
     UnsupportedEventCode,
 )
+from gameevents.service.vocabulary import (
+    CLOCK,
+    FIRST_DOWN,
+    GAME_END,
+    GAME_START,
+    HALF_TIME,
+    INTERCEPTION,
+    OVERTIME,
+    PAT1,
+    PAT2,
+    PENALTY,
+    SAFETY_1,
+    SAFETY_2,
+    TIMEOUT,
+    TOUCHDOWN,
+    TURNOVER,
+)
 from gamedays.service.gamelog import GameLogCreator
 
 
@@ -52,24 +69,24 @@ class LegacyEvent:
 # Table-driven on purpose: adding a name is one line, and the coverage test in
 # test_legacy_translation.py makes an accidental rename visible.
 LEGACY_EVENTS = {
-    "Touchdown": LegacyEvent("score", "touchdown"),
-    "1-Extra-Punkt": LegacyEvent("score", "pat1"),
-    "2-Extra-Punkte": LegacyEvent("score", "pat2"),
-    "Overtime": LegacyEvent("score", "overtime"),
-    "Safety (+1)": LegacyEvent("score", "safety", points=1),
-    "Safety (+2)": LegacyEvent("score", "safety", points=2),
-    "Turnover": LegacyEvent("possession", "turnover"),
-    "Interception": LegacyEvent("possession", "interception"),
-    "First Down": LegacyEvent("series", "first_down"),
+    TOUCHDOWN: LegacyEvent("score", "touchdown"),
+    PAT1: LegacyEvent("score", "pat1"),
+    PAT2: LegacyEvent("score", "pat2"),
+    OVERTIME: LegacyEvent("score", "overtime"),
+    SAFETY_1: LegacyEvent("score", "safety", points=1),
+    SAFETY_2: LegacyEvent("score", "safety", points=2),
+    TURNOVER: LegacyEvent("possession", "turnover"),
+    INTERCEPTION: LegacyEvent("possession", "interception"),
+    FIRST_DOWN: LegacyEvent("series", "first_down"),
     # The configured penalty name is the envelope code; see module docstring.
-    "Strafe": LegacyEvent("penalty"),
-    "Spielzeit": LegacyEvent("time", "clock", input_in_payload=True),
-    "Auszeit": LegacyEvent("timeout", input_in_payload=True),
+    PENALTY: LegacyEvent("penalty"),
+    CLOCK: LegacyEvent("time", "clock", input_in_payload=True),
+    TIMEOUT: LegacyEvent("timeout", input_in_payload=True),
     # Markers are written by GameService, not by a POST; they are translated
     # anyway so a log import or a future client cannot lose them.
-    "Spiel gestartet": LegacyEvent("period", "start", carries_side=False),
-    "2. Halbzeit gestartet": LegacyEvent("period", "half_time", carries_side=False),
-    "Spiel beendet": LegacyEvent("period", "end", carries_side=False),
+    GAME_START: LegacyEvent("period", "start", carries_side=False),
+    HALF_TIME: LegacyEvent("period", "half_time", carries_side=False),
+    GAME_END: LegacyEvent("period", "end", carries_side=False),
 }
 
 

@@ -48,6 +48,20 @@ PENALTY_FIELDS = (
     "rule",
 )
 
+#: The event row fields every entry must carry. ``wire`` is the persisted
+#: ``TeamLog.event`` value and must never change; ``code`` is stable for code.
+EVENT_FIELDS = ("code", "wire", "label")
+
+#: The codes ``scoring_values`` maps to points. They must exist in ``events``.
+SCORING_EVENT_CODES = (
+    "touchdown",
+    "pat1",
+    "pat2",
+    "overtime",
+    "safety1",
+    "safety2",
+)
+
 
 class RulesDefinitionError(ValueError):
     """The definition file is unreadable or does not match the schema."""
@@ -61,11 +75,11 @@ def _load(sport: str, variant: str) -> dict[str, Any]:
     except (
         FileNotFoundError,
         ModuleNotFoundError,
-    ) as exc:  # pragma: no cover - packaging
+    ) as exc:  # pragma: no cover -- packaging
         raise RulesDefinitionError(f"sport definition {name!r} is missing") from exc
     try:
         definition = json.loads(raw)
-    except json.JSONDecodeError as exc:  # pragma: no cover - data error
+    except json.JSONDecodeError as exc:  # pragma: no cover -- data error
         raise RulesDefinitionError(f"{name} is not valid JSON: {exc}") from exc
     _validate(definition, name)
     return definition
@@ -102,18 +116,21 @@ def penalty_catalogue(rules: dict[str, Any] | None = None) -> list[dict[str, Any
 def scoring_values(rules: dict[str, Any] | None = None) -> dict[str, int]:
     """How many points a ``TeamLog`` row is worth, keyed by the row's name.
 
-    The keys are the legacy wire names the projector and ``GameLogCreator``
-    share; the values come from the definition (IFAF 2023 R 8-1-1).
+    The keys are the persisted wire names (``TeamLog.event``); the values come
+    from the definition (IFAF 2023 R 8-1-1). The names are looked up in the
+    definition's ``events`` list so the wire spelling lives in exactly one
+    place.
     """
     definition = rules if rules is not None else _load(SPORT, VARIANT)
     scoring = definition["scoring"]
+    wire = {row["code"]: row["wire"] for row in definition["events"]}
     return {
-        "Touchdown": scoring["touchdown"],
-        "1-Extra-Punkt": scoring["try"]["5"],
-        "2-Extra-Punkte": scoring["try"]["10"],
-        "Overtime": definition["overtime"]["tiebreak_try"]["points"],
-        "Safety (+1)": scoring["try_safety"],
-        "Safety (+2)": scoring["safety"],
+        wire["touchdown"]: scoring["touchdown"],
+        wire["pat1"]: scoring["try"]["5"],
+        wire["pat2"]: scoring["try"]["10"],
+        wire["overtime"]: definition["overtime"]["tiebreak_try"]["points"],
+        wire["safety1"]: scoring["try_safety"],
+        wire["safety2"]: scoring["safety"],
     }
 
 
@@ -125,6 +142,7 @@ def _validate(definition: dict[str, Any], name: str) -> None:
         "field",
         "series",
         "scoring",
+        "events",
         "periods",
         "timeouts",
         "overtime",
@@ -153,6 +171,27 @@ def _validate(definition: dict[str, Any], name: str) -> None:
         fail("periods.intermission_minutes must be a number")
     if definition["timeouts"].get("per_half", 0) < 1:
         fail("timeouts.per_half must be at least 1")
+
+    rows = definition["events"]
+    if not isinstance(rows, list) or not rows:
+        fail("events must be a non-empty list")
+    event_codes: set[str] = set()
+    event_wires: set[str] = set()
+    for index, row in enumerate(rows):
+        for key in EVENT_FIELDS:
+            if not isinstance(row.get(key), str) or row[key].strip() == "":
+                fail(f"events[{index}].{key} must be a non-empty string")
+        if row["code"] in event_codes:
+            fail(f"duplicate event code {row['code']!r}")
+        if row["wire"] in event_wires:
+            fail(f"duplicate event wire name {row['wire']!r}")
+        event_codes.add(row["code"])
+        event_wires.add(row["wire"])
+    for code in SCORING_EVENT_CODES:
+        if code not in event_codes:
+            fail(f"events misses the scoring code {code!r}")
+    # ``scoring_values`` keys are read from this list, so a scoring wire is a
+    # wire name by construction and cannot drift.
 
     rows = definition["penalties"]
     if not isinstance(rows, list) or not rows:
