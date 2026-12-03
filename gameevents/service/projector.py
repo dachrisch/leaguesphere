@@ -100,6 +100,32 @@ as ordinary exceptions (500).
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
+from gameevents.service.rules import scoring_values
+from gameevents.service.vocabulary import (
+    CHALLENGE,
+    CLOCK,
+    FIELD_POSITION,
+    FIRST_DOWN,
+    GAME_END,
+    GAME_START,
+    HALF_TIME,
+    INTERCEPTION,
+    OVERTIME,
+    OVERTIME_START,
+    PASS,
+    PASS_INCOMPLETE,
+    PAT1,
+    PAT2,
+    PENALTY,
+    RUN,
+    SACK,
+    SAFETY_1,
+    SAFETY_2,
+    TIMEOUT,
+    TOUCHDOWN,
+    TURNOVER,
+)
+
 
 class InvalidEnvelope(Exception):
     """The event envelope cannot be projected (client error -> HTTP 400)."""
@@ -109,27 +135,19 @@ class UnsupportedEventCode(InvalidEnvelope):
     """The envelope's ``code`` is unknown for its type (client error -> 400)."""
 
 
-# Mirrors gamedays.service.gamelog.SCORING_EVENT_VALUES / EXCLUDED_EVENTS.
-# Kept local so this module stays Django-free; the golden tests assert the two
-# copies agree.
-SCORING_EVENT_VALUES = {
-    "Touchdown": 6,
-    "Overtime": 1,
-    "1-Extra-Punkt": 1,
-    "Safety (+1)": 1,
-    "2-Extra-Punkte": 2,
-    "Safety (+2)": 2,
-}
-EXCLUDED_EVENTS = ("Strafe", "Spielzeit", "Auszeit", "First Down")
+# The scoring values come from the sport definition; ``gamelog`` consumes the
+# same mapping, so the writer and the projector cannot disagree.
+SCORING_EVENT_VALUES = scoring_values()
+EXCLUDED_EVENTS = (PENALTY, CLOCK, TIMEOUT, FIRST_DOWN)
 
 # Rows the current writer stores with sequence 0: the excluded events and the
 # half/game markers (GameService._create_log_entry). Duplicated literals are
 # guarded against drift by test_projector.py.
 _MARKER_EVENTS = {
-    "start": "Spiel gestartet",
-    "half_time": "2. Halbzeit gestartet",
-    "overtime": "Overtime startet",
-    "end": "Spiel beendet",
+    "start": GAME_START,
+    "half_time": HALF_TIME,
+    "overtime": OVERTIME_START,
+    "end": GAME_END,
 }
 _ZERO_SEQUENCE_EVENTS = frozenset(EXCLUDED_EVENTS) | frozenset(_MARKER_EVENTS.values())
 
@@ -358,11 +376,11 @@ def _apply_play(state: GameStateValue, event: GameEventValue) -> Projection:
     """
     payload = event.payload or {}
     if event.code == "pass":
-        name = "Pass unvollständig" if payload.get("complete") is False else "Pass"
+        name = PASS_INCOMPLETE if payload.get("complete") is False else PASS
     elif event.code == "run":
-        name = "Run"
+        name = RUN
     elif event.code == "sack":
-        name = "Sack"
+        name = SACK
     else:
         raise UnsupportedEventCode(f"unknown play code {event.code!r}")
 
@@ -390,15 +408,15 @@ def _apply_score(state: GameStateValue, event: GameEventValue) -> Projection:
             raise UnsupportedEventCode(
                 f"safety needs payload.points 1 or 2, got {points!r}"
             )
-        name = f"Safety (+{points})"
+        name = SAFETY_1 if points == 1 else SAFETY_2
         value = points
     else:
         try:
             name = {
-                "touchdown": "Touchdown",
-                "pat1": "1-Extra-Punkt",
-                "pat2": "2-Extra-Punkte",
-                "overtime": "Overtime",
+                "touchdown": TOUCHDOWN,
+                "pat1": PAT1,
+                "pat2": PAT2,
+                "overtime": OVERTIME,
             }[event.code]
         except KeyError:
             raise UnsupportedEventCode(f"unknown score code {event.code!r}") from None
@@ -417,7 +435,7 @@ def _apply_score(state: GameStateValue, event: GameEventValue) -> Projection:
         value=row_value,
         # A missed try's text ("nicht verwandelt · QB #23") is the record the
         # statistics read; the touchdown keeps its yards.
-        input=(_play_detail(event) if name == "Touchdown" or missed else None),
+        input=(_play_detail(event) if name == TOUCHDOWN or missed else None),
     )
 
     if row_value == 0:
@@ -439,7 +457,7 @@ def _apply_fieldpos(state: GameStateValue, event: GameEventValue) -> Projection:
     """
     row = _row(
         event,
-        "Feldposition",
+        FIELD_POSITION,
         side=_require_side(event),
         input=_play_detail(event),
     )
@@ -456,7 +474,7 @@ def _apply_challenge(state: GameStateValue, event: GameEventValue) -> Projection
     text = payload.get("text") or payload.get("input")
     row = _row(
         event,
-        "Challenge",
+        CHALLENGE,
         side=_require_side(event),
         input=text.strip() if isinstance(text, str) and text.strip() else None,
     )
@@ -468,7 +486,7 @@ def _apply_penalty(state: GameStateValue, event: GameEventValue) -> Projection:
     # legacy payload's ``input`` did.
     row = _row(
         event,
-        "Strafe",
+        PENALTY,
         side=_require_side(event),
         player=event.player,
         input=event.code,
@@ -481,7 +499,7 @@ def _apply_series(state: GameStateValue, event: GameEventValue) -> Projection:
         raise UnsupportedEventCode(f"unknown series code {event.code!r}")
     row = _row(
         event,
-        "First Down",
+        FIRST_DOWN,
         side=_require_side(event),
         player=event.player,
         input=_play_detail(event),
@@ -496,7 +514,7 @@ def _apply_possession(state: GameStateValue, event: GameEventValue) -> Projectio
         # invent here.
         return _projection(_advance(state, event, in_possession=event.code))
     if event.code in ("turnover", "interception"):
-        name = "Turnover" if event.code == "turnover" else "Interception"
+        name = TURNOVER if event.code == "turnover" else INTERCEPTION
         row = _row(
             event,
             name,
@@ -517,7 +535,7 @@ def _apply_timeout(state: GameStateValue, event: GameEventValue) -> Projection:
     input_value = event.payload.get("input") or _duration(
         event.payload, pad_minutes=False
     )
-    row = _row(event, "Auszeit", side=side, input=input_value)
+    row = _row(event, TIMEOUT, side=side, input=input_value)
     return _projection(_advance(state, event), [row])
 
 
@@ -525,7 +543,7 @@ def _apply_time(state: GameStateValue, event: GameEventValue) -> Projection:
     input_value = event.payload.get("input") or _duration(
         event.payload, pad_minutes=True
     )
-    row = _row(event, "Spielzeit", side=_require_side(event), input=input_value)
+    row = _row(event, CLOCK, side=_require_side(event), input=input_value)
     return _projection(_advance(state, event), [row])
 
 

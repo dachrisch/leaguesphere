@@ -7,28 +7,45 @@ from rest_framework.serializers import Serializer
 
 from gamedays.service.utils import utc_time_as_iso
 from gameevents.service.legacy import LEGACY_EVENTS
+from gameevents.service.vocabulary import (
+    CHALLENGE,
+    CLOCK,
+    FIELD_POSITION,
+    FIRST_DOWN,
+    OVERTIME_START,
+    PASS,
+    PASS_INCOMPLETE,
+    PAT1,
+    PAT2,
+    PENALTY,
+    RUN,
+    SACK,
+    TIMEOUT,
+    TOUCHDOWN,
+    TURNOVER,
+)
 
 # The rows whose ``input`` is part of the story rather than bookkeeping (the
 # play-by-play, the clocks and the penalty name).
 _EVENTS_WITH_INPUT = frozenset(
     {
-        "Auszeit",
-        "Spielzeit",
-        "Strafe",
-        "Pass",
-        "Pass unvollständig",
-        "Run",
-        "Sack",
-        "Touchdown",
-        "First Down",
-        "Challenge",
-        "Feldposition",
+        TIMEOUT,
+        CLOCK,
+        PENALTY,
+        PASS,
+        PASS_INCOMPLETE,
+        RUN,
+        SACK,
+        TOUCHDOWN,
+        FIRST_DOWN,
+        CHALLENGE,
+        FIELD_POSITION,
     }
 )
 
 # The two conversions. A conversion with ``value`` 0 is a miss: it says so and
 # names the defender, so its input belongs to the story too.
-_TRY_EVENTS = frozenset({"1-Extra-Punkt", "2-Extra-Punkte"})
+_TRY_EVENTS = frozenset({PAT1, PAT2})
 _MISSED_TRY = "nicht verwandelt"
 
 # The API kind for a legacy event's (kind, sub-kind). ``gameevents`` already
@@ -56,13 +73,13 @@ EVENT_TYPE_BY_LEGACY_KIND = {
 # directly, so ``LEGACY_EVENTS`` cannot describe them. They stay explicit here
 # rather than being folded into ``other``.
 LIVETICKER_EVENT_TYPES = {
-    "Pass": "pass",
-    "Pass unvollständig": "pass_incomplete",
-    "Run": "run",
-    "Sack": "sack",
-    "Challenge": "challenge",
-    "Feldposition": "field_position",
-    "Overtime startet": "period_overtime",
+    PASS: "pass",
+    PASS_INCOMPLETE: "pass_incomplete",
+    RUN: "run",
+    SACK: "sack",
+    CHALLENGE: "challenge",
+    FIELD_POSITION: "field_position",
+    OVERTIME_START: "period_overtime",
 }
 
 # Stable machine-readable tick kinds. The value is derived from the stored
@@ -126,17 +143,17 @@ class TeamlogSerializer(Serializer):
             # No ": -" placeholder for a missing jersey: the miss itself is the
             # story. Converted tries keep their slot.
             return f"{text} - {missed}"
-        if obj[self.PLAYER] is None and "Extra" in obj[self.EVENT]:
+        if obj[self.PLAYER] is None and obj[self.EVENT] in _TRY_EVENTS:
             text = f"{text}: -"
         if obj[self.EVENT] in _EVENTS_WITH_INPUT and obj[self.INPUT]:
             text = f"{text} - {obj[self.INPUT]}"
-        if "Turnover" == obj[self.EVENT]:
+        if TURNOVER == obj[self.EVENT]:
             text = "Ballabgabe"
         return text
 
     def get_team(self, obj: dict):
         team_name = obj[self.TEAM_NAME]
-        if team_name is None or obj[self.EVENT] == "Spielzeit":
+        if team_name is None or obj[self.EVENT] == CLOCK:
             return None
         if team_name == self.home_team:
             return "home"
