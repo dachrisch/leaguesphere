@@ -6,6 +6,8 @@ from http import HTTPStatus
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -64,6 +66,7 @@ from .game_device_views import (  # noqa: F401
 )
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=GameLogSerializer)
 class GameLogAPIView(APIView):
 
     def get(self, request: Request, *args, **kwargs):
@@ -431,6 +434,7 @@ class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
         return Response(serializer.data, status=HTTPStatus.OK)
 
 
+@extend_schema(responses=OpenApiTypes.ANY)
 class GamesToWhistleAPIView(APIView):
     def get(self, request, *args, **kwargs):
         gs = GamedayService.create(kwargs["pk"])
@@ -445,6 +449,7 @@ class GamesToWhistleAPIView(APIView):
         passcheck_hooks.annotate_passcheck(games_to_whistle, gameday_id)
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class GameSummaryAPIView(APIView):
     """One game with its gameday, for the scorecard's deep link.
 
@@ -515,6 +520,7 @@ class GameSummaryAPIView(APIView):
         }
 
 
+@extend_schema(responses=OpenApiTypes.ANY)
 class GameRosterAPIView(APIView):
     """Jersey plus surname for both teams of a game.
 
@@ -605,6 +611,7 @@ def _score_input_detail(reason: str) -> str:
     return _SCORE_INPUT_DETAILS.get(reason, _SCORE_INPUT_FALLBACK_DETAIL)
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class GameScoreAPIView(APIView):
     """Set the exact cumulative score of the half the official is in.
 
@@ -665,6 +672,7 @@ class GameScoreAPIView(APIView):
         return Response(answer)
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses={204: None})
 class GamePossessionAPIView(APIView):
     def put(self, request, *args, **kwargs):
         pk = kwargs.get("pk")

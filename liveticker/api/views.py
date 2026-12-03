@@ -8,6 +8,8 @@ from django.views.decorators.http import condition
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from liveticker.service.liveticker_service import LivetickerService
 from liveticker.service.version import liveticker_version
 
@@ -73,7 +75,9 @@ def cache_liveticker(view):
     return wrapped
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class LivetickerAPIView(APIView):
+
     # condition sits outside the data cache: it computes the ETag once and
     # answers 304 on a match; on a mismatch the cache wrapper uses that same
     # ETag as its key.

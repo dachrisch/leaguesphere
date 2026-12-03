@@ -1,0 +1,4899 @@
+openapi: 3.0.3
+info:
+  title: LeagueSphere API
+  version: 1.0.0
+  description: The Django/DRF endpoints the LeagueSphere frontends consume. Internal
+    endpoints; the only public, versioned contract is /api/snapshot/ (docs/topics/features/public-api/snapshot-v1.md).
+paths:
+  /accounts/auth/login/:
+    post:
+      operationId: accounts_auth_login_create
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Login'
+          description: ''
+  /accounts/auth/register/:
+    post:
+      operationId: accounts_auth_register_create
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
+  /accounts/auth/user/:
+    get:
+      operationId: accounts_auth_user_retrieve
+      tags:
+      - accounts
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/config/scorecard/penalties:
+    get:
+      operationId: config_scorecard_penalties_retrieve
+      description: |-
+        The penalty catalogue, projected from the rule definition.
+
+        The response shape is the one the shipped scorecard reads (``name``,
+        ``subtext``, ``isPenaltyAgainstOpponent``); only the definition may add
+        rows. See :mod:`gameevents.service.rules`.
+      tags:
+      - config
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: ''
+  /api/config/scorecard/rules:
+    get:
+      operationId: config_scorecard_rules_retrieve
+      description: 'The whole sport definition: the values the field app calculates
+        with.'
+      tags:
+      - config
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/designer/config/:
+    get:
+      operationId: designer_config_retrieve
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/gamedays/{gameday_id}/league-teams/:
+    get:
+      operationId: designer_gamedays_league_teams_retrieve
+      description: |-
+        GET /api/designer/gamedays/<gameday_id>/league-teams/
+        Returns teams in the gameday's league+season via SeasonLeagueTeam.
+        Falls back to all teams if no SeasonLeagueTeam is configured.
+
+        Pass ?scope=all to skip the league restriction and return all teams
+        regardless of SeasonLeagueTeam - used when picking teams that aren't
+        part of the gameday's own league, e.g. external officials.
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/gamedays/{gameday_id}/swiss/generate-round/:
+    post:
+      operationId: designer_gamedays_swiss_generate_round_create
+      description: |-
+        POST /api/designer/gamedays/<gameday_id>/swiss/generate-round/
+
+        Resolves the next round via SwissRoundResolver and materializes it as
+        Gameinfo/Gameresult rows plus designer Game nodes. Round 1 needs no
+        prior results; later rounds require every game of the previous round to
+        be completed, and generation stops after the configured round count.
+
+        An optional full-manual override envelope replaces the resolver result:
+        {pairings: [{home_team_id, away_team_id, field?, start_time?}],
+         bye_team_id?}. It is validated (team coverage, field range, HH:MM)
+        and any failure returns 400 {error}.
+
+        Returns:
+            200: {success: true, round: int, pairings: [...],
+                  bye_team_id: int | None, game_ids: [int]}
+            400: {error: str}
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/gamedays/{gameday_id}/swiss/reset/:
+    post:
+      operationId: designer_gamedays_swiss_reset_create
+      description: |-
+        POST /api/designer/gamedays/<gameday_id>/swiss/reset/
+
+        Full reset of the Swiss tournament: deletes the ``swiss`` config from
+        the designer state and all Swiss-stage games (cascade removes their
+        results) so setup can run again from scratch. Non-Swiss-stage games
+        are untouched.
+
+        Returns:
+            200: {success: true, deleted_games: int}
+            400: {error: str} (no Swiss setup on this gameday)
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/gamedays/{gameday_id}/swiss/round-times/:
+    post:
+      operationId: designer_gamedays_swiss_round_times_create
+      description: |-
+        POST /api/designer/gamedays/<gameday_id>/swiss/round-times/
+        Body: {round_start_overrides: {round: "HH:MM"}}
+
+        Updates only ``config["roundStartTimes"]``; already-generated games keep
+        their scheduled times (future-rounds-only: generation consumes the plan
+        at materialize time).
+
+        Returns:
+            200: {success: true, roundStartTimes: {...}}
+            400: {error: str} (no Swiss setup, unknown round, or bad time)
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/gamedays/{gameday_id}/swiss/setup/:
+    post:
+      operationId: designer_gamedays_swiss_setup_create
+      description: |-
+        POST /api/designer/gamedays/<gameday_id>/swiss/setup/
+        Body: {seed_team_ids: [int], rounds: int, fields: int,
+               game_duration: int, round_start_overrides?: {round: "HH:MM"}}
+
+        Persists the Swiss tournament config on the gameday's designer state.
+
+        Returns:
+            200: {success: true, config: {...}}
+            400: {error: str}
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/gamedays/{gameday_id}/swiss/standings/:
+    get:
+      operationId: designer_gamedays_swiss_standings_retrieve
+      description: |-
+        GET /api/designer/gamedays/<gameday_id>/swiss/standings/
+
+        Live table from completed Swiss games (win=2/draw=1) plus 2 pts per bye,
+        ordered by points then seed. Read by the organizer's round control panel
+        (the public liveticker view reuses the same query in slice 3).
+
+        Returns:
+            200: {standings: [...], rounds_completed: int, rounds_total: int}
+            400: {error: str} (no Swiss setup on this gameday)
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/teams/:
+    post:
+      operationId: designer_teams_create
+      description: |-
+        Create a single team by name.
+
+        POST /api/designer/teams/
+        Body: {"name": "Team Alpha"}
+
+        Returns:
+            201: {"id": 1, "name": "Team Alpha"} — team was created
+            200: {"id": 1, "name": "Team Alpha"} — team already existed
+            400: {"error": "..."} — validation error
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/teams/bulk/:
+    post:
+      operationId: designer_teams_bulk_create
+      description: |-
+        Create N auto-named teams.
+
+        POST /api/designer/teams/bulk/
+        Body: {"count": 6}
+
+        Returns:
+            201: [{"id": 1, "name": "Team 1"}, ...]
+            400: {"error": "..."} — validation error
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/designer/templates/:
+    get:
+      operationId: designer_templates_list
+      description: |-
+        ViewSet for ScheduleTemplate CRUD and custom actions.
+
+        Endpoints:
+        - GET /templates/ - List templates
+        - POST /templates/ - Create template
+        - GET /templates/{id}/ - Retrieve template
+        - PUT/PATCH /templates/{id}/ - Update template
+        - DELETE /templates/{id}/ - Delete template
+        - POST /templates/{id}/apply/ - Apply template to gameday
+        - POST /templates/{id}/clone/ - Clone template
+        - GET /templates/{id}/validate/ - Validate template
+        - GET /templates/{id}/preview/ - Preview schedule
+        - GET /templates/{id}/usage/ - Usage statistics
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleTemplateListList'
+          description: ''
+    post:
+      operationId: designer_templates_create
+      description: |-
+        ViewSet for ScheduleTemplate CRUD and custom actions.
+
+        Endpoints:
+        - GET /templates/ - List templates
+        - POST /templates/ - Create template
+        - GET /templates/{id}/ - Retrieve template
+        - PUT/PATCH /templates/{id}/ - Update template
+        - DELETE /templates/{id}/ - Delete template
+        - POST /templates/{id}/apply/ - Apply template to gameday
+        - POST /templates/{id}/clone/ - Clone template
+        - GET /templates/{id}/validate/ - Validate template
+        - GET /templates/{id}/preview/ - Preview schedule
+        - GET /templates/{id}/usage/ - Usage statistics
+      tags:
+      - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+  /api/designer/templates/{id}/:
+    get:
+      operationId: designer_templates_retrieve
+      description: |-
+        ViewSet for ScheduleTemplate CRUD and custom actions.
+
+        Endpoints:
+        - GET /templates/ - List templates
+        - POST /templates/ - Create template
+        - GET /templates/{id}/ - Retrieve template
+        - PUT/PATCH /templates/{id}/ - Update template
+        - DELETE /templates/{id}/ - Delete template
+        - POST /templates/{id}/apply/ - Apply template to gameday
+        - POST /templates/{id}/clone/ - Clone template
+        - GET /templates/{id}/validate/ - Validate template
+        - GET /templates/{id}/preview/ - Preview schedule
+        - GET /templates/{id}/usage/ - Usage statistics
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+    put:
+      operationId: designer_templates_update
+      description: |-
+        ViewSet for ScheduleTemplate CRUD and custom actions.
+
+        Endpoints:
+        - GET /templates/ - List templates
+        - POST /templates/ - Create template
+        - GET /templates/{id}/ - Retrieve template
+        - PUT/PATCH /templates/{id}/ - Update template
+        - DELETE /templates/{id}/ - Delete template
+        - POST /templates/{id}/apply/ - Apply template to gameday
+        - POST /templates/{id}/clone/ - Clone template
+        - GET /templates/{id}/validate/ - Validate template
+        - GET /templates/{id}/preview/ - Preview schedule
+        - GET /templates/{id}/usage/ - Usage statistics
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+    patch:
+      operationId: designer_templates_partial_update
+      description: |-
+        ViewSet for ScheduleTemplate CRUD and custom actions.
+
+        Endpoints:
+        - GET /templates/ - List templates
+        - POST /templates/ - Create template
+        - GET /templates/{id}/ - Retrieve template
+        - PUT/PATCH /templates/{id}/ - Update template
+        - DELETE /templates/{id}/ - Delete template
+        - POST /templates/{id}/apply/ - Apply template to gameday
+        - POST /templates/{id}/clone/ - Clone template
+        - GET /templates/{id}/validate/ - Validate template
+        - GET /templates/{id}/preview/ - Preview schedule
+        - GET /templates/{id}/usage/ - Usage statistics
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedScheduleTemplateDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedScheduleTemplateDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedScheduleTemplateDetailRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+    delete:
+      operationId: designer_templates_destroy
+      description: |-
+        ViewSet for ScheduleTemplate CRUD and custom actions.
+
+        Endpoints:
+        - GET /templates/ - List templates
+        - POST /templates/ - Create template
+        - GET /templates/{id}/ - Retrieve template
+        - PUT/PATCH /templates/{id}/ - Update template
+        - DELETE /templates/{id}/ - Delete template
+        - POST /templates/{id}/apply/ - Apply template to gameday
+        - POST /templates/{id}/clone/ - Clone template
+        - GET /templates/{id}/validate/ - Validate template
+        - GET /templates/{id}/preview/ - Preview schedule
+        - GET /templates/{id}/usage/ - Usage statistics
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/designer/templates/{id}/apply/:
+    post:
+      operationId: designer_templates_apply_create
+      description: |-
+        Apply template to a gameday.
+
+        POST /templates/{id}/apply/
+        Body: {gameday_id: int, team_mapping: {}}
+
+        Returns:
+            200: {success: true, gameinfos_created: int, message: str}
+            400: {error: str}
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+  /api/designer/templates/{id}/clone/:
+    post:
+      operationId: designer_templates_clone_create
+      description: |-
+        Clone template (with all slots and update rules).
+
+        POST /templates/{id}/clone/
+
+        Returns:
+            201: Cloned template data
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+  /api/designer/templates/{id}/preview/:
+    get:
+      operationId: designer_templates_preview_retrieve
+      description: |-
+        Preview template schedule.
+
+        GET /templates/{id}/preview/
+
+        Returns:
+            200: {slots: [...]}
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+  /api/designer/templates/{id}/usage/:
+    get:
+      operationId: designer_templates_usage_retrieve
+      description: |-
+        Get template usage statistics.
+
+        GET /templates/{id}/usage/
+
+        Returns:
+            200: {applications_count: int, recent_applications: [...]}
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+  /api/designer/templates/{id}/validate/:
+    get:
+      operationId: designer_templates_validate_retrieve
+      description: |-
+        Validate template consistency.
+
+        GET /templates/{id}/validate/
+
+        Returns:
+            200: {is_valid: bool, errors: [], warnings: []}
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der schedule template identifiziert.
+        required: true
+      tags:
+      - designer
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+  /api/designer/templates/save-from-designer/:
+    post:
+      operationId: designer_templates_save_from_designer_create
+      description: |-
+        Create a new ScheduleTemplate from a designer GenericTemplate payload.
+
+        POST /templates/save-from-designer/
+        Body: GenericTemplate JSON (name, num_teams, num_fields, num_groups,
+              game_duration, sharing, slots[])
+
+        Returns:
+            201: {id, name, ...}
+            400: {error: str}
+      tags:
+      - designer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleTemplateDetailRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleTemplateDetail'
+          description: ''
+  /api/game-progress/:
+    get:
+      operationId: game_progress_list
+      description: |-
+        Read-only viewset for game progress dashboard.
+        Returns gamedays within a configurable time window (-7 to +14 days from today)
+        with all associated games and scores denormalized in the response.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Feld, das zum Sortieren der Ergebnisse verwendet werden soll.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
+      tags:
+      - game-progress
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGamedayProgressList'
+          description: ''
+  /api/game-progress/{id}/:
+    get:
+      operationId: game_progress_retrieve
+      description: |-
+        Read-only viewset for game progress dashboard.
+        Returns gamedays within a configurable time window (-7 to +14 days from today)
+        with all associated games and scores denormalized in the response.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - game-progress
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GamedayProgress'
+          description: ''
+  /api/game/{game_id}/events:
+    post:
+      operationId: game_events_create
+      parameters:
+      - in: path
+        name: game_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/game/{game_id}/feed:
+    get:
+      operationId: game_feed_retrieve
+      description: |-
+        ``GET /api/game/<id>/feed?after=<seq>`` -- the poller's read model.
+
+        Read-only and public like the other game read endpoints (the project's
+        default ``IsAuthenticatedOrReadOnly``); writing the feed is the append
+        endpoint's job.
+      parameters:
+      - in: path
+        name: game_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/game/{id}/device:
+    delete:
+      operationId: game_device_destroy
+      description: |-
+        Release the device lock of a game (staff only).
+
+        Without this a lost or replaced phone would lock the game for good.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/game/{id}/finalize:
+    put:
+      operationId: game_finalize_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameFinalizerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameFinalizerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameFinalizerRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameFinalizer'
+          description: ''
+    patch:
+      operationId: game_finalize_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGameFinalizerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGameFinalizerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGameFinalizerRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameFinalizer'
+          description: ''
+  /api/game/{id}/halftime:
+    put:
+      operationId: game_halftime_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/game/{id}/officials:
+    get:
+      operationId: game_officials_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameOfficial'
+          description: ''
+    put:
+      operationId: game_officials_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameOfficialRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameOfficialRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameOfficialRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameOfficial'
+          description: ''
+    patch:
+      operationId: game_officials_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGameOfficialRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGameOfficialRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGameOfficialRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameOfficial'
+          description: ''
+  /api/game/{id}/possession:
+    put:
+      operationId: game_possession_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/game/{id}/roster:
+    get:
+      operationId: game_roster_retrieve
+      description: |-
+        Jersey plus surname for both teams of a game.
+
+        The touchdown sheet picks players from this list, so it must never leak the
+        pass number. ``IsAuthenticated`` is explicit: the DRF default is
+        ``IsAuthenticatedOrReadOnly``, which would expose surnames and jerseys to
+        anonymous visitors.
+
+        Eligibility mirrors the passcheck (``get_roster_with_validation``): a
+        player is active on the gameday date, not merely "currently on the team".
+        The ``PlayerlistGameday`` snapshot pins the roster to this day. Duplicate
+        jersey numbers are returned as they are — the passcheck validation flags
+        that data problem, and hiding a duplicate here would mask it.
+
+        A name is only served for a team whose passcheck was actually done
+        (``PasscheckVerification`` for that team and gameday). Without it the rows
+        keep the jersey but answer ``name: null``: the snapshot may hold a roster
+        the passcheck never confirmed (a seeded gameday, a check-in cancelled
+        later), and a number with the wrong surname — field feedback: every number
+        of a team showed the same name — is worse than a number with none. The pad
+        then shows plain numbers the official types against the paper sheet.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: ''
+  /api/game/{id}/score:
+    put:
+      operationId: game_score_update
+      description: |-
+        Set the exact cumulative score of the half the official is in.
+
+        ``PUT /api/game/<id>/score`` with ``{"half": 1|2, "home": n, "away": n}``.
+        Half 1 writes ``fh`` and keeps ``sh``; half 2 keeps ``fh`` and derives
+        ``sh``. The game status is not changed -- finishing stays ``/finalize``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/game/{id}/setup:
+    get:
+      operationId: game_setup_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSetup'
+          description: ''
+    put:
+      operationId: game_setup_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameSetupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameSetupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameSetupRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSetup'
+          description: ''
+    patch:
+      operationId: game_setup_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGameSetupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGameSetupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGameSetupRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSetup'
+          description: ''
+  /api/game/{id}/summary:
+    get:
+      operationId: game_summary_retrieve
+      description: |-
+        One game with its gameday, for the scorecard's deep link.
+
+        The field app is a single page and normally reaches a game through its
+        gameday, so a link that names the game directly needs the game row (field,
+        stage, teams, status, passcheck) and the gameday it belongs to.
+
+        The row is built from the game itself, not from the games-to-whistle list:
+        that list only holds games still to be played, and the organisation opens
+        a deep link *after* the game more often than before it. A finished game must
+        answer here, or the link would 404 exactly when it is needed.
+
+        Authenticated on purpose: the link opens the scorecard, which is
+        login-gated, and the row carries the crew.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - game
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/gameday/{id}/:
+    get:
+      operationId: gameday_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameday
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+    put:
+      operationId: gameday_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameday
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+    patch:
+      operationId: gameday_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameday
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGamedayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGamedayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGamedayRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+  /api/gameday/{id}/auto-assign-officials/:
+    post:
+      operationId: gameday_auto_assign_officials_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameday
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/gameday/{id}/details:
+    get:
+      operationId: gameday_details_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameday
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/gameday/{id}/officials/{team}:
+    get:
+      operationId: gameday_officials_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: team
+        schema:
+          type: string
+        required: true
+      tags:
+      - gameday
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: ''
+  /api/gameday/{id}/publish/:
+    post:
+      operationId: gameday_publish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameday
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/gameday/list/:
+    get:
+      operationId: gameday_list_list
+      tags:
+      - gameday
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Gameday'
+          description: ''
+  /api/gamedays/:
+    get:
+      operationId: gamedays_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGamedayListList'
+          description: ''
+    post:
+      operationId: gamedays_create
+      tags:
+      - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+  /api/gamedays/{gameday_pk}/games/:
+    get:
+      operationId: gamedays_games_retrieve
+      description: GET /api/gamedays/{gameday_id}/games/
+      parameters:
+      - in: path
+        name: gameday_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/gamedays/{gameday_pk}/games/{game_pk}/results/:
+    post:
+      operationId: gamedays_games_results_create
+      description: POST /api/gamedays/{gameday_id}/games/{game_id}/results/
+      parameters:
+      - in: path
+        name: game_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: gameday_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/gamedays/{id}/:
+    get:
+      operationId: gamedays_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+    put:
+      operationId: gamedays_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+    patch:
+      operationId: gamedays_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGamedayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGamedayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGamedayRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+    delete:
+      operationId: gamedays_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/gamedays/{id}/designer-state/:
+    get:
+      operationId: gamedays_designer_state_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+    put:
+      operationId: gamedays_designer_state_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+  /api/gamedays/{id}/details:
+    get:
+      operationId: gamedays_details_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/gamedays/{id}/migration-plan/:
+    get:
+      operationId: gamedays_migration_plan_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+  /api/gamedays/{id}/publish/:
+    post:
+      operationId: gamedays_publish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der gameday identifiziert.
+        required: true
+      tags:
+      - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GamedayRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameday'
+          description: ''
+  /api/gamedays/game/{id}/setup:
+    get:
+      operationId: gamedays_game_setup_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSetup'
+          description: ''
+    put:
+      operationId: gamedays_game_setup_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameSetupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameSetupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameSetupRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSetup'
+          description: ''
+    patch:
+      operationId: gamedays_game_setup_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamedays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGameSetupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGameSetupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGameSetupRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameSetup'
+          description: ''
+  /api/gamedays/gameinfo/{id}/result/:
+    patch:
+      operationId: gamedays_gameinfo_result_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamedays
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/gameinfo/{id}/:
+    get:
+      operationId: gameinfo_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameinfo
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameinfo'
+          description: ''
+    put:
+      operationId: gameinfo_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameinfo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameinfoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GameinfoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GameinfoRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameinfo'
+          description: ''
+    patch:
+      operationId: gameinfo_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameinfo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGameinfoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGameinfoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGameinfoRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gameinfo'
+          description: ''
+  /api/gameinfo/{id}/result/:
+    patch:
+      operationId: gameinfo_result_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gameinfo
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/gamelog/{id}:
+    get:
+      operationId: gamelog_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamelog
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameLog'
+          description: ''
+    post:
+      operationId: gamelog_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamelog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameLog'
+          description: ''
+    delete:
+      operationId: gamelog_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - gamelog
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/journey/events/:
+    get:
+      operationId: journey_events_list
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    post:
+      operationId: journey_events_create
+      description: Create event and handle journey boundaries (login/inactivity).
+      tags:
+      - journey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+  /api/journey/events/{id}/:
+    get:
+      operationId: journey_events_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    put:
+      operationId: journey_events_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    patch:
+      operationId: journey_events_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyEventRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyEventRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyEventRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    delete:
+      operationId: journey_events_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/journey/events/adoption/:
+    get:
+      operationId: journey_events_adoption_retrieve
+      description: Return adoption metrics for staff users.
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+  /api/journey/events/stats/:
+    get:
+      operationId: journey_events_stats_retrieve
+      description: Return aggregate event counts for the last 7 days.
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+  /api/journey/gameday-creation-stats/:
+    get:
+      operationId: journey_gameday_creation_stats_retrieve
+      description: |-
+        Get game creation statistics.
+
+        Query Parameters:
+            - days: Comma-separated list of time windows (default: "7,30,90")
+            - league: Optional league name/id filter
+            - season: Optional season name/id filter
+
+        Returns:
+            JSON with summary and by_league statistics.
+
+        Raises:
+            ValidationError (400): If days parameter is invalid.
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/journey/journeys/:
+    get:
+      operationId: journey_journeys_list
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Journey'
+          description: ''
+    post:
+      operationId: journey_journeys_create
+      tags:
+      - journey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+  /api/journey/journeys/{id}/:
+    get:
+      operationId: journey_journeys_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+    put:
+      operationId: journey_journeys_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+    patch:
+      operationId: journey_journeys_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+    delete:
+      operationId: journey_journeys_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/journey/journeys/sessions/:
+    get:
+      operationId: journey_journeys_sessions_retrieve
+      description: Return per-session user journeys (staff-only) for the last N days.
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+  /api/league-table/{league}/:
+    get:
+      operationId: league_table_retrieve
+      description: |-
+        Read-only standings for a league (and optional season).
+
+        Anonymous but internal: serves LeagueSphere's own pages. The public,
+        cross-origin readable contract is /api/snapshot/?include=standings.
+      parameters:
+      - in: path
+        name: league
+        schema:
+          type: string
+        required: true
+      tags:
+      - league-table
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/league-table/{league}/{season}/:
+    get:
+      operationId: league_table_retrieve_2
+      description: |-
+        Read-only standings for a league (and optional season).
+
+        Anonymous but internal: serves LeagueSphere's own pages. The public,
+        cross-origin readable contract is /api/snapshot/?include=standings.
+      parameters:
+      - in: path
+        name: league
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: season
+        schema:
+          type: string
+        required: true
+      tags:
+      - league-table
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/leagues/:
+    get:
+      operationId: leagues_list
+      tags:
+      - leagues
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/League'
+          description: ''
+  /api/leagues/{id}/:
+    get:
+      operationId: leagues_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der league identifiziert.
+        required: true
+      tags:
+      - leagues
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/League'
+          description: ''
+  /api/liveticker/:
+    get:
+      operationId: liveticker_retrieve
+      tags:
+      - liveticker
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/officials/crew-positions/game/{id}:
+    get:
+      operationId: officials_crew_positions_game_retrieve
+      description: |-
+        The crew slots the scorecard should offer for one game.
+
+        The preparation screen only knows the game id, so the league is resolved
+        server-side (game → gameday → league). Serving it here rather than on the
+        game endpoint keeps the scorecard's own surface in the officials app, and a
+        league without configuration answers the built-in defaults — same shape
+        either way, never an empty list.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - officials
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewPositionScorecard'
+          description: ''
+  /api/officials/search/exclude/team/{id}/list:
+    get:
+      operationId: officials_search_exclude_team_list_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - officials
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficialTeamListScorecard'
+          description: ''
+  /api/officials/search/list:
+    get:
+      operationId: officials_search_list_retrieve
+      description: |-
+        Progressive person search for a typing picker (scorecard v2).
+
+        The sibling :class:`OfficialsSearchName` is the opposite contract: it
+        demands both names, refuses a first name shorter than three characters,
+        excludes one team and answers `404`. None of that works for suggestions
+        while an operator types, so this endpoint is separate.
+
+        Every token of the query has to match the first *or* the last name, so
+        "hans berg" finds "Hans van der Berg" as well as "Hans Bergmann". Search is
+        database-wide on purpose (a guest official is still a person); the
+        `team` parameter only moves one team's people to the top.
+      tags:
+      - officials
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficialTeamListScorecard'
+          description: ''
+  /api/officials/team/{id}/list:
+    get:
+      operationId: officials_team_list_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - officials
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficialTeamListScorecard'
+          description: ''
+  /api/passcheck/approval/team/{team_id}:
+    get:
+      operationId: passcheck_approval_team_retrieve
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - passcheck
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/passcheck/games:
+    get:
+      operationId: passcheck_games_retrieve
+      tags:
+      - passcheck
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/passcheck/games/{gameday}:
+    get:
+      operationId: passcheck_games_retrieve_2
+      parameters:
+      - in: path
+        name: gameday
+        schema:
+          type: integer
+        required: true
+      tags:
+      - passcheck
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/passcheck/games/status:
+    get:
+      operationId: passcheck_games_status_retrieve
+      tags:
+      - passcheck
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/passcheck/roster/{id}/gameday/{gameday}:
+    get:
+      operationId: passcheck_roster_gameday_retrieve
+      parameters:
+      - in: path
+        name: gameday
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - passcheck
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: passcheck_roster_gameday_update
+      parameters:
+      - in: path
+        name: gameday
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - passcheck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/seasons/:
+    get:
+      operationId: seasons_list
+      tags:
+      - seasons
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Season'
+          description: ''
+  /api/seasons/{id}/:
+    get:
+      operationId: seasons_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der season identifiziert.
+        required: true
+      tags:
+      - seasons
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Season'
+          description: ''
+  /api/snapshot/:
+    get:
+      operationId: snapshot_retrieve
+      description: 'GET /api/snapshot/ — the public API: one configurable, cached
+        dump.'
+      tags:
+      - snapshot
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/teams/:
+    get:
+      operationId: teams_list
+      description: |-
+        Public team directory: lets the embeddable widget resolve team ids to
+        names/logos and lets the generator search without scraping HTML.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Ein Suchbegriff.
+        schema:
+          type: string
+      tags:
+      - teams
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeamList'
+          description: ''
+  /api/teams/{id}/:
+    get:
+      operationId: teams_retrieve
+      description: |-
+        Public team directory: lets the embeddable widget resolve team ids to
+        names/logos and lets the generator search without scraping HTML.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der team identifiziert.
+        required: true
+      tags:
+      - teams
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+          description: ''
+  /journeys/events/:
+    get:
+      operationId: journeys_events_list
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    post:
+      operationId: journeys_events_create
+      description: Create event and handle journey boundaries (login/inactivity).
+      tags:
+      - journeys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+  /journeys/events/{id}/:
+    get:
+      operationId: journeys_events_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    put:
+      operationId: journeys_events_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journeys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyEventRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    patch:
+      operationId: journeys_events_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journeys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyEventRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyEventRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyEventRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+    delete:
+      operationId: journeys_events_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey event identifiziert.
+        required: true
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /journeys/events/adoption/:
+    get:
+      operationId: journeys_events_adoption_retrieve
+      description: Return adoption metrics for staff users.
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+  /journeys/events/stats/:
+    get:
+      operationId: journeys_events_stats_retrieve
+      description: Return aggregate event counts for the last 7 days.
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+  /journeys/gameday-creation-stats/:
+    get:
+      operationId: journeys_gameday_creation_stats_retrieve
+      description: |-
+        Get game creation statistics.
+
+        Query Parameters:
+            - days: Comma-separated list of time windows (default: "7,30,90")
+            - league: Optional league name/id filter
+            - season: Optional season name/id filter
+
+        Returns:
+            JSON with summary and by_league statistics.
+
+        Raises:
+            ValidationError (400): If days parameter is invalid.
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /journeys/journeys/:
+    get:
+      operationId: journeys_journeys_list
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Journey'
+          description: ''
+    post:
+      operationId: journeys_journeys_create
+      tags:
+      - journeys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+  /journeys/journeys/{id}/:
+    get:
+      operationId: journeys_journeys_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+    put:
+      operationId: journeys_journeys_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journeys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JourneyRequest'
+        required: true
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+    patch:
+      operationId: journeys_journeys_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journeys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedJourneyRequest'
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+    delete:
+      operationId: journeys_journeys_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der journey identifiziert.
+        required: true
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /journeys/journeys/sessions/:
+    get:
+      operationId: journeys_journeys_sessions_retrieve
+      description: Return per-session user journeys (staff-only) for the last N days.
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+          description: ''
+components:
+  schemas:
+    CrewPositionScorecard:
+      type: object
+      description: |-
+        One crew slot for the scorecard's preparation screen.
+
+        `position` is the exact wire value the screen writes back into
+        `GameOfficial.position`; `label` is what the operator sees. A configured
+        league and the built-in defaults answer the same shape.
+      properties:
+        position:
+          type: string
+        label:
+          type: string
+        order:
+          type: integer
+        required:
+          type: boolean
+      required:
+      - label
+      - order
+      - position
+      - required
+    GameFinalizer:
+      type: object
+      properties:
+        homeCaptain:
+          type: string
+          maxLength: 100
+        awayCaptain:
+          type: string
+          maxLength: 100
+        hasFinalScoreChanged:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+    GameFinalizerRequest:
+      type: object
+      properties:
+        homeCaptain:
+          type: string
+          maxLength: 100
+        awayCaptain:
+          type: string
+          maxLength: 100
+        hasFinalScoreChanged:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+    GameLog:
+      type: object
+      properties:
+        gameId:
+          type: integer
+        isFirstHalf:
+          type: boolean
+          readOnly: true
+        inPossession:
+          type: string
+          nullable: true
+        events:
+          type: array
+          items: {}
+          readOnly: true
+        home:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        away:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - away
+      - events
+      - gameId
+      - home
+      - inPossession
+      - isFirstHalf
+    GameOfficial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          nullable: true
+          maxLength: 100
+        position:
+          type: string
+          maxLength: 100
+        official:
+          type: integer
+          nullable: true
+      required:
+      - id
+      - position
+    GameOfficialRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+          maxLength: 100
+        position:
+          type: string
+          minLength: 1
+          maxLength: 100
+        official:
+          type: integer
+          nullable: true
+      required:
+      - position
+    GameSetup:
+      type: object
+      properties:
+        ctResult:
+          type: string
+          maxLength: 100
+        direction:
+          type: string
+          maxLength: 100
+        fhPossession:
+          type: string
+          maxLength: 100
+        qbHome:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        qbAway:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+    GameSetupRequest:
+      type: object
+      properties:
+        ctResult:
+          type: string
+          maxLength: 100
+        direction:
+          type: string
+          maxLength: 100
+        fhPossession:
+          type: string
+          maxLength: 100
+        qbHome:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        qbAway:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        device_id:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 64
+    Gameday:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        resource_urls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceUrl'
+        league_display:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        date:
+          type: string
+          format: date
+        start:
+          type: string
+          format: time
+        format:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        season:
+          type: integer
+        league:
+          type: integer
+        author:
+          type: integer
+          readOnly: true
+      required:
+      - author
+      - date
+      - id
+      - league
+      - league_display
+      - name
+      - season
+      - start
+      - updated_at
+    GamedayList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        season:
+          type: integer
+        season_display:
+          type: string
+          readOnly: true
+        league:
+          type: integer
+        league_display:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+        start:
+          type: string
+          format: time
+        format:
+          type: string
+          maxLength: 100
+        author:
+          type: integer
+          readOnly: true
+        address:
+          type: string
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        has_designer_state:
+          type: string
+          readOnly: true
+      required:
+      - author
+      - date
+      - has_designer_state
+      - id
+      - league
+      - league_display
+      - name
+      - season
+      - season_display
+      - start
+    GamedayProgress:
+      type: object
+      description: |-
+        Serializes gameday with all games denormalized for progress dashboard.
+        Aggregates hierarchical data (Gameday → Gameinfos → Gameresults)
+        into a flat structure suitable for real-time progress tracking.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        start:
+          type: string
+          format: time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        league:
+          type: integer
+          readOnly: true
+        league_display:
+          type: string
+          readOnly: true
+        season:
+          type: integer
+          readOnly: true
+        season_display:
+          type: string
+          readOnly: true
+        games:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameinfoProgress'
+          readOnly: true
+        computed_status:
+          type: string
+          nullable: true
+          description: Compute status from games when Gameday.status is empty.
+          readOnly: true
+      required:
+      - computed_status
+      - date
+      - games
+      - id
+      - league
+      - league_display
+      - name
+      - season
+      - season_display
+      - start
+      - status
+    GamedayRequest:
+      type: object
+      properties:
+        resource_urls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceUrlRequest'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        date:
+          type: string
+          format: date
+        start:
+          type: string
+          format: time
+        format:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        season:
+          type: integer
+        league:
+          type: integer
+      required:
+      - date
+      - league
+      - name
+      - season
+      - start
+    Gameinfo:
+      type: object
+      properties:
+        status:
+          type: string
+          maxLength: 100
+        gameStarted:
+          type: string
+          format: time
+          nullable: true
+        gameHalftime:
+          type: string
+          format: time
+          nullable: true
+        gameFinished:
+          type: string
+          format: time
+          nullable: true
+        halftime_score:
+          type: string
+          readOnly: true
+        final_score:
+          type: string
+          readOnly: true
+      required:
+      - final_score
+      - halftime_score
+    GameinfoProgress:
+      type: object
+      description: Serializes individual game within a gameday.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        field:
+          type: integer
+          readOnly: true
+        scheduled:
+          type: string
+          format: time
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        gameStarted:
+          type: string
+          format: time
+          readOnly: true
+          nullable: true
+        gameFinished:
+          type: string
+          format: time
+          readOnly: true
+          nullable: true
+        gameresult:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          description: Return the home team gameresult if it exists.
+          readOnly: true
+      required:
+      - field
+      - gameFinished
+      - gameStarted
+      - gameresult
+      - id
+      - scheduled
+      - status
+    GameinfoRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          minLength: 1
+          maxLength: 100
+        gameStarted:
+          type: string
+          format: time
+          nullable: true
+        gameHalftime:
+          type: string
+          format: time
+          nullable: true
+        gameFinished:
+          type: string
+          format: time
+          nullable: true
+    Journey:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/JourneyEvent'
+          readOnly: true
+      required:
+      - ended_at
+      - events
+      - id
+      - started_at
+      - user
+    JourneyEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event_name:
+          type: string
+          maxLength: 100
+        metadata: {}
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - event_name
+      - id
+    JourneyEventRequest:
+      type: object
+      properties:
+        event_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        metadata: {}
+      required:
+      - event_name
+    JourneyRequest:
+      type: object
+      properties:
+        user:
+          type: integer
+      required:
+      - user
+    League:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 200
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+      required:
+      - id
+      - name
+    Login:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+      - password
+      - username
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - password
+      - username
+    OfficialTeamListScorecard:
+      type: object
+      properties:
+        team:
+          type: string
+        last_name:
+          type: string
+        first_name:
+          type: string
+        id:
+          type: integer
+        license:
+          type: string
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        is_valid:
+          type: boolean
+      required:
+      - first_name
+      - id
+      - is_valid
+      - last_name
+      - license
+      - team
+      - valid_until
+    PaginatedGamedayListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GamedayList'
+    PaginatedGamedayProgressList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GamedayProgress'
+    PaginatedScheduleTemplateListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleTemplateList'
+    PaginatedTeamList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+    PatchedGameFinalizerRequest:
+      type: object
+      properties:
+        homeCaptain:
+          type: string
+          maxLength: 100
+        awayCaptain:
+          type: string
+          maxLength: 100
+        hasFinalScoreChanged:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+    PatchedGameOfficialRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+          maxLength: 100
+        position:
+          type: string
+          minLength: 1
+          maxLength: 100
+        official:
+          type: integer
+          nullable: true
+    PatchedGameSetupRequest:
+      type: object
+      properties:
+        ctResult:
+          type: string
+          maxLength: 100
+        direction:
+          type: string
+          maxLength: 100
+        fhPossession:
+          type: string
+          maxLength: 100
+        qbHome:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        qbAway:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        device_id:
+          type: string
+          writeOnly: true
+          nullable: true
+          maxLength: 64
+    PatchedGamedayRequest:
+      type: object
+      properties:
+        resource_urls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceUrlRequest'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        date:
+          type: string
+          format: date
+        start:
+          type: string
+          format: time
+        format:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        season:
+          type: integer
+        league:
+          type: integer
+    PatchedGameinfoRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          minLength: 1
+          maxLength: 100
+        gameStarted:
+          type: string
+          format: time
+          nullable: true
+        gameHalftime:
+          type: string
+          format: time
+          nullable: true
+        gameFinished:
+          type: string
+          format: time
+          nullable: true
+    PatchedJourneyEventRequest:
+      type: object
+      properties:
+        event_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        metadata: {}
+    PatchedJourneyRequest:
+      type: object
+      properties:
+        user:
+          type: integer
+    PatchedScheduleTemplateDetailRequest:
+      type: object
+      description: |-
+        Detailed serializer for template detail views.
+
+        Includes nested slots and update rules for complete template representation.
+        Auto-populates created_by/updated_by from request.user.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+        num_teams:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_fields:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_groups:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        game_duration:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        sharing:
+          $ref: '#/components/schemas/SharingEnum'
+        association:
+          type: integer
+          nullable: true
+    Register:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          title: Benutzername
+          description: Erforderlich. 150 Zeichen oder weniger. Nur Buchstaben, Ziffern
+            und @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: E-Mail-Adresse
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+      required:
+      - id
+      - username
+    RegisterRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Benutzername
+          description: Erforderlich. 150 Zeichen oder weniger. Nur Buchstaben, Ziffern
+            und @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: E-Mail-Adresse
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          title: Passwort
+          maxLength: 128
+      required:
+      - password
+      - username
+    ResourceUrl:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          format: uri
+          description: URL welche auf der Gameday Seite sichtbar sein soll
+          maxLength: 500
+        description:
+          type: string
+          description: Beschreibung der URL
+          maxLength: 50
+      required:
+      - description
+      - url
+    ResourceUrlRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          description: URL welche auf der Gameday Seite sichtbar sein soll
+          maxLength: 500
+        description:
+          type: string
+          minLength: 1
+          description: Beschreibung der URL
+          maxLength: 50
+      required:
+      - description
+      - url
+    RoleEnum:
+      enum:
+      - home
+      - away
+      - official
+      type: string
+      description: |-
+        * `home` - Home Team
+        * `away` - Away Team
+        * `official` - Officials
+    ScheduleTemplateDetail:
+      type: object
+      description: |-
+        Detailed serializer for template detail views.
+
+        Includes nested slots and update rules for complete template representation.
+        Auto-populates created_by/updated_by from request.user.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        num_teams:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_fields:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_groups:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        game_duration:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        sharing:
+          $ref: '#/components/schemas/SharingEnum'
+        association:
+          type: integer
+          nullable: true
+        association_name:
+          type: string
+          description: Get association abbreviation or 'Global' for global templates.
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_by_username:
+          type: string
+          description: Get username of creator or 'Unknown' if not set.
+          readOnly: true
+        updated_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        updated_by_username:
+          type: string
+          description: Get username of last updater or 'Unknown' if not set.
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateSlot'
+          readOnly: true
+        update_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateUpdateRule'
+          readOnly: true
+      required:
+      - association_name
+      - created_at
+      - created_by
+      - created_by_username
+      - id
+      - name
+      - num_fields
+      - num_teams
+      - slots
+      - update_rules
+      - updated_at
+      - updated_by
+      - updated_by_username
+    ScheduleTemplateDetailRequest:
+      type: object
+      description: |-
+        Detailed serializer for template detail views.
+
+        Includes nested slots and update rules for complete template representation.
+        Auto-populates created_by/updated_by from request.user.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+        num_teams:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_fields:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_groups:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        game_duration:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        sharing:
+          $ref: '#/components/schemas/SharingEnum'
+        association:
+          type: integer
+          nullable: true
+      required:
+      - name
+      - num_fields
+      - num_teams
+    ScheduleTemplateList:
+      type: object
+      description: |-
+        Lightweight serializer for template list views.
+
+        Includes computed fields but no nested relationships.
+        Optimized for performance in list endpoints.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        num_teams:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_fields:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        num_groups:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        game_duration:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        sharing:
+          $ref: '#/components/schemas/SharingEnum'
+        association:
+          type: integer
+          nullable: true
+        association_name:
+          type: string
+          description: Get association abbreviation or 'Global' for global templates.
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_by_username:
+          type: string
+          description: Get username of creator or 'Unknown' if not set.
+          readOnly: true
+        updated_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        updated_by_username:
+          type: string
+          description: Get username of last updater or 'Unknown' if not set.
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - association_name
+      - created_at
+      - created_by
+      - created_by_username
+      - id
+      - name
+      - num_fields
+      - num_teams
+      - updated_at
+      - updated_by
+      - updated_by_username
+    Season:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+      required:
+      - id
+      - name
+    SharingEnum:
+      enum:
+      - PRIVATE
+      - ASSOCIATION
+      - GLOBAL
+      type: string
+      description: |-
+        * `PRIVATE` - Private
+        * `ASSOCIATION` - Association
+        * `GLOBAL` - Global
+    StageTypeEnum:
+      enum:
+      - STANDARD
+      - RANKING
+      type: string
+      description: |-
+        * `STANDARD` - Standard Stage
+        * `RANKING` - Ranking Stage
+    StatusEnum:
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - IN_PROGRESS
+      - COMPLETED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `PUBLISHED` - Published
+        * `IN_PROGRESS` - In Progress
+        * `COMPLETED` - Completed
+    Team:
+      type: object
+      description: |-
+        Public team directory entry for the embeddable widget/generator.
+
+        Only non-personal display fields: the widget needs a stable id, the full
+        name, the short abbreviation used in results, and the optional logo.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 255
+        logo:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - description
+      - id
+      - name
+    TemplateSlot:
+      type: object
+      description: |-
+        Serializer for TemplateSlot.
+
+        Handles both group/team placeholders and reference strings.
+        Validates mutually exclusive placeholder types.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        template:
+          type: integer
+        field:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        slot_order:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        stage:
+          type: string
+          maxLength: 50
+        stage_type:
+          $ref: '#/components/schemas/StageTypeEnum'
+        standing:
+          type: string
+          maxLength: 100
+        home_group:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        home_team:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        home_reference:
+          type: string
+          maxLength: 100
+        away_group:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        away_team:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        away_reference:
+          type: string
+          maxLength: 100
+        official_group:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        official_team:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        official_reference:
+          type: string
+          maxLength: 100
+        break_after:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+      required:
+      - field
+      - id
+      - slot_order
+      - stage
+      - standing
+      - template
+    TemplateSlotRequest:
+      type: object
+      description: |-
+        Serializer for TemplateSlot.
+
+        Handles both group/team placeholders and reference strings.
+        Validates mutually exclusive placeholder types.
+      properties:
+        template:
+          type: integer
+        field:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        slot_order:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        stage:
+          type: string
+          minLength: 1
+          maxLength: 50
+        stage_type:
+          $ref: '#/components/schemas/StageTypeEnum'
+        standing:
+          type: string
+          minLength: 1
+          maxLength: 100
+        home_group:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        home_team:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        home_reference:
+          type: string
+          maxLength: 100
+        away_group:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        away_team:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        away_reference:
+          type: string
+          maxLength: 100
+        official_group:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        official_team:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        official_reference:
+          type: string
+          maxLength: 100
+        break_after:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+      required:
+      - field
+      - slot_order
+      - stage
+      - standing
+      - template
+    TemplateUpdateRule:
+      type: object
+      description: |-
+        Serializer for TemplateUpdateRule.
+
+        Includes nested team_rules for complete rule representation.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        slot:
+          type: integer
+        pre_finished:
+          type: string
+          maxLength: 100
+        team_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateUpdateRuleTeam'
+          readOnly: true
+      required:
+      - id
+      - pre_finished
+      - slot
+      - team_rules
+    TemplateUpdateRuleRequest:
+      type: object
+      description: |-
+        Serializer for TemplateUpdateRule.
+
+        Includes nested team_rules for complete rule representation.
+      properties:
+        slot:
+          type: integer
+        pre_finished:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - pre_finished
+      - slot
+    TemplateUpdateRuleTeam:
+      type: object
+      description: |-
+        Serializer for TemplateUpdateRuleTeam.
+
+        Handles team assignment rules within update rules.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        standing:
+          type: string
+          maxLength: 100
+        place:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        points:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        pre_finished_override:
+          type: string
+          nullable: true
+          maxLength: 100
+      required:
+      - id
+      - place
+      - role
+      - standing
+    TemplateUpdateRuleTeamRequest:
+      type: object
+      description: |-
+        Serializer for TemplateUpdateRuleTeam.
+
+        Handles team assignment rules within update rules.
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        standing:
+          type: string
+          minLength: 1
+          maxLength: 100
+        place:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        points:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        pre_finished_override:
+          type: string
+          nullable: true
+          maxLength: 100
+      required:
+      - place
+      - role
+      - standing
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          title: Benutzername
+          description: Erforderlich. 150 Zeichen oder weniger. Nur Buchstaben, Ziffern
+            und @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: E-Mail-Adresse
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+      required:
+      - id
+      - username
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    knoxApiToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
