@@ -29,6 +29,20 @@ export type {
   TrackEventOptions,
 } from './trackEvent';
 
+// Generated from schema/openapi.yaml (Phase 8, C2). Types only: no runtime code.
+export type {
+  components,
+  CurrentUser,
+  Gameday,
+  GamedayList,
+  Gameinfo,
+  GameLog,
+  paths,
+  Team,
+  TeamDirectoryEntry,
+  User,
+} from './api-types';
+
 export type SnapshotInclude = 'games' | 'teams' | 'standings' | 'live';
 
 export interface SnapshotFilters {

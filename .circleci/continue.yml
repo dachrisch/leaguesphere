@@ -1246,6 +1246,19 @@ jobs:
           name: Regenerate the committed OpenAPI schema and fail on drift
           command: uv run python scripts/check_openapi_schema.py
 
+  generated_types:
+    # Always-on (Phase 8, C2): the committed ls-client types are generated
+    # from schema/openapi.yaml; fail when they drift. npx pins the generator so
+    # the client's TypeScript 6 lockfile is untouched.
+    docker:
+      - image: cimg/node:24.12
+    working_directory: ~/repo
+    steps:
+      - checkout
+      - run:
+          name: Regenerate the committed API types and fail on drift
+          command: python3 scripts/check_generated_types.py
+
   check_version_sequence:
     docker:
       - image: cimg/base:stable
@@ -1710,6 +1723,13 @@ workflows:
             tags:
               only: /.*/
 
+      # Always-on (Phase 8, C2): the committed generated TypeScript types must
+      # match schema/openapi.yaml.
+      - generated_types:
+          filters:
+            tags:
+              only: /.*/
+
       # Every scoped job of a full run, as one fan-in the deploys can require
       # without re-listing the matrix themselves.
       - full_gate:
@@ -1718,6 +1738,7 @@ workflows:
               only: /.*/
           requires:
             - openapi_schema
+            - generated_types
             - python-core
             - python-gamedays
             - python-officials
