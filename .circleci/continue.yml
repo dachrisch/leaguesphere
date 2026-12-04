@@ -472,6 +472,11 @@ jobs:
                 name: "TypeScript Typecheck"
                 command: npm --prefix scorecard_v2/ run typecheck
             - run:
+                name: "Props budget (scorecard_v2)"
+                # N4 gate G (#2729): no changed *Props type over 25 members;
+                # scripts/props_budget_allowlist.txt may only shrink.
+                command: node scripts/check_props_budget.mjs --app scorecard_v2 --base origin/master
+            - run:
                 name: "JavaScript Linter"
                 command: |
                   mkdir -p /tmp/eslint
@@ -598,6 +603,15 @@ jobs:
             - run:
                 name: "TypeScript Typecheck"
                 command: npm --prefix gameday_designer/ run typecheck
+            - run:
+                name: "Props budget (gameday_designer)"
+                # N4 gate G (#2729): no changed *Props type over 25 members;
+                # scripts/props_budget_allowlist.txt may only shrink. The
+                # checker's own node tests run here, where typescript is
+                # installed (python-cross has no node).
+                command: |
+                  node --test scripts/tests/check_props_budget.test.mjs
+                  node scripts/check_props_budget.mjs --app gameday_designer --base origin/master
             - run:
                 name: "JavaScript Linter"
                 command: npm --prefix gameday_designer/ run eslint

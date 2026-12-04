@@ -1,0 +1,16 @@
+# Props budget allowlist (N4 gate G, dachrisch/leaguesphere#2729).
+#
+# One entry per line: <repo-relative path>#<TypeName>, for a *Props type with
+# more than 25 top-level members. A listed type may not grow.
+#
+# The list may only shrink. An entry whose type is gone or is now within the
+# budget fails until it is deleted, and an entry the base revision does not
+# list fails too.
+#
+# Regenerate one app's entries (bootstrap, or to drop entries):
+#   node scripts/check_props_budget.mjs --app <app> --generate
+gameday_designer/src/components/ListCanvas.tsx#ListCanvasProps
+gameday_designer/src/components/MetadataTeamPoolRow.tsx#MetadataTeamPoolRowProps
+gameday_designer/src/components/list/FieldSection.tsx#FieldSectionProps
+gameday_designer/src/components/list/StageSection.tsx#StageSectionProps
+scorecard_v2/src/screens/tracking-flow/TrackingPanels.tsx#TrackingPanelsProps
