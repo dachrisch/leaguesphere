@@ -224,14 +224,19 @@ def test_judge_scopes_arms_by_effective_lines(gate):
         },
     }
     pragmas = {30: "-- reason"}
-    # line 13 sits inside the branch span: both arms judged, else is missing
-    assert gate.judge(coverage, pragmas, {13}) == (2, [("0", 12, "inner")])
+    # an edit in the covered arm does not scope the untested sibling arm
+    assert gate.judge(coverage, pragmas, {13}) == (1, [])
+    # an edit inside the untested arm does
+    assert gate.judge(coverage, pragmas, {16}) == (1, [("0", 12, "inner")])
+    # an edit on the head line (the condition) judges every arm
+    assert gate.judge(coverage, pragmas, {12}) == (2, [("0", 12, "inner")])
     # line 36 only touches branch 4
     assert gate.judge(coverage, pragmas, {36}) == (2, [("4", 35, "outer")])
     # no effective line near any branch
     assert gate.judge(coverage, pragmas, {5}) == (0, [])
-    # an edit inside an `if` whose implicit else never ran scopes that else
-    assert gate.judge(coverage, pragmas, {39}) == (2, [("5", 38, "outer")])
+    # implicit else: an edit in the body leaves it alone, the condition does not
+    assert gate.judge(coverage, pragmas, {39}) == (1, [])
+    assert gate.judge(coverage, pragmas, {38}) == (2, [("5", 38, "outer")])
     # whole-file judging, restricted to selected functions
     assert gate.judge(coverage, pragmas, None, ["skipped"]) == (0, [])
     assert gate.judge(coverage, pragmas, None) == (

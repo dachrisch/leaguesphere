@@ -7,8 +7,8 @@ threshold would fail on untouched code. This gate judges only the branches the
 diff introduced or changed, using the v8/istanbul JSON the app's own coverage
 run produced.
 
-Scope (#2729, option b). A branch arm is judged when an *effective* line falls
-inside the branch or inside that arm. Effective lines are the lines the diff
+Scope (#2729, option b). A branch arm is judged when an *effective* line is
+the branch's head line (its condition) or falls inside that arm's location. Effective lines are the lines the diff
 added, minus
   - moved lines: lines git's moved-line detection pairs with a line removed
     elsewhere in the same diff (`--color-moved=blocks`, blocks of at least 20
@@ -276,9 +276,13 @@ def judge(file_coverage, pragmas, lines, functions=()):
     """(branch arms judged, [(branch id, line, function name)] uncovered).
 
     `lines=None` judges every arm (new or forced file). Otherwise an arm is
-    judged when an effective line falls in the branch's own span (its
-    condition or expression changed) or in the arm's span (code inside the
-    arm changed). As before, only branches inside a (selected) function count.
+    judged when an effective line is the branch's head line (its condition
+    changed: every arm is judged) or falls inside the arm's own location
+    (code inside that arm changed). Editing one arm of `a ? x : y` therefore
+    does not drag in the untested other arm. An arm whose location is empty
+    (istanbul's implicit `else`) is judged by the head line alone; an arm with
+    no location entry at all falls back to the whole branch span. As before,
+    only branches inside a (selected) function count.
     """
     spans = [
         (function_span(fn), fn.get("name") or "<anonymous>")
@@ -299,9 +303,12 @@ def judge(file_coverage, pragmas, lines, functions=()):
             continue
         locations = branch.get("locations") or []
         uncovered = False
+        head = span[0]
         for index, count in enumerate(entries):
             arm = line_span(locations[index]) if index < len(locations) else span
-            if lines is not None and not touches(lines, span, arm):
+            if arm[0] == 0:
+                arm = (head, head)
+            if lines is not None and head not in lines and not touches(lines, arm):
                 continue
             judged += 1
             uncovered = uncovered or count == 0
