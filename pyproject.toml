@@ -30,7 +30,7 @@ dependencies = [
     "requests==2.34.2",
     "openpyxl==3.1.5",
     # Temporary DB access: Fernet for the one-time credential reveal.
-    "cryptography==51.0.0",
+    "cryptography==51.0.1",
 ]
 
 [project.optional-dependencies]
