@@ -178,6 +178,18 @@ describe('ChatWidget', () => {
     ).toBeInTheDocument();
   });
 
+  it('says so when the user is rate limited', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ error: 'rate_limited' }, 429));
+
+    render(<ChatWidget config={BASE_CONFIG} />);
+    openChat();
+    ask('Frage');
+
+    expect(
+      await screen.findByText(/sehr viele Fragen gestellt/),
+    ).toBeInTheDocument();
+  });
+
   it('creates one conversation and reuses it for follow-ups', async () => {
     let conversationCreations = 0;
     let messageCalls = 0;
