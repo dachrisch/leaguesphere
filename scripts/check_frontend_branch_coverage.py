@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
-"""Fail a diff when any changed JS/TS function has an uncovered branch.
+"""Fail a diff when a JS/TS branch it introduced or changed is uncovered.
 
 Phase 4 (#2540) adds `packages/ls-client` and migrates seven frontends to it.
 vitest's v8 provider gives 100% thresholds to the package, but an app-wide
-threshold would fail on untouched code. This gate judges only functions the
-diff created or changed, using the v8/istanbul JSON the app's own coverage run
-produced. It mirrors `scripts/check_branch_coverage.py` (Phase 1, Python).
+threshold would fail on untouched code. This gate judges only the branches the
+diff introduced or changed, using the v8/istanbul JSON the app's own coverage
+run produced.
+
+Scope (#2729, option b). A branch arm is judged when an *effective* line falls
+inside the branch or inside that arm. Effective lines are the lines the diff
+added, minus
+  - moved lines: lines git's moved-line detection pairs with a line removed
+    elsewhere in the same diff (`--color-moved=blocks`, blocks of at least 20
+    alphanumeric characters, `--color-moved-ws=allow-indentation-change`), so
+    code moved verbatim into a new module, or re-indented, counts as unchanged;
+  - lines with no logic of their own: blank, bracket/punctuation-only, `//`.
+So a one-line call-site edit scopes the branches around that line, not the
+whole function's history, while new code, copied code (nothing removed to pair
+with) and edited moved lines still need 100% branch coverage. Untracked files
+and `--require-file` files are judged whole.
 
 Stdlib only — CircleCI node executors have no uv and no Python packages.
 
@@ -52,12 +65,31 @@ SHARD_ALIASES = {
 EXTENSIONS = (".ts", ".tsx", ".js", ".jsx")
 PRAGMA = re.compile(r"pragma:\s*(no branch|no cover)\b(?P<reason>.*)$", re.I)
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+ANSI = re.compile(r"\x1b\[([0-9;]*)m")
+# Lines that cannot hold a condition: blank, brackets/punctuation, // comments.
+TRIVIAL = re.compile(r"^\s*(?:[{}()\[\];,]\s*)*$|^\s*//")
+# Every moved-line colour slot is forced to magenta (SGR 35), plain adds to
+# green, so the parse does not depend on the user's or CI's git colour config.
+MOVED_SGR = "35"
+DIFF_COLORS = (
+    "color.diff.new=green",
+    "color.diff.newMoved=magenta",
+    "color.diff.newMovedAlternative=magenta",
+    "color.diff.newMovedDimmed=magenta",
+    "color.diff.newMovedAlternativeDimmed=magenta",
+)
 
 
 def git(root, *args):
     """Run git without raising; callers inspect returncode."""
     return subprocess.run(
-        ["git", *args], cwd=root, capture_output=True, text=True, check=False
+        ["git", *args],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
 
 
@@ -70,19 +102,73 @@ def merge_base(root, base):
     return base
 
 
-def changed_files(root, base):
-    """Return (tracked changes, untracked new files) as sets of paths."""
-    diff = git(root, "diff", "--name-only", base, "--")
-    changed = set()
-    if diff.returncode == 0:
-        changed.update(diff.stdout.splitlines())
-    else:
-        print(f"git diff --name-only {base} failed; using untracked files only")
-    untracked = git(root, "ls-files", "--others", "--exclude-standard")
-    new = set()
-    if untracked.returncode == 0:
-        new.update(untracked.stdout.splitlines())
-    return changed, new
+def untracked_files(root):
+    """New files git does not know yet (local runs); they are judged whole."""
+    result = git(root, "ls-files", "--others", "--exclude-standard")
+    return set(result.stdout.splitlines()) if result.returncode == 0 else set()
+
+
+def changed_lines(root, base):
+    """{path: effective added lines} for every file the diff adds lines to.
+
+    It must be one `git diff` over the whole tree: git pairs moved lines only
+    between removals and additions of the same invocation, which is what lets
+    a function moved out of one file into a new module count as unchanged.
+    """
+    config = []
+    for setting in DIFF_COLORS:
+        config += ["-c", setting]
+    result = git(
+        root,
+        *config,
+        "diff",
+        "--no-ext-diff",
+        "-M",
+        "--unified=0",
+        "--color=always",
+        "--color-moved=blocks",
+        "--color-moved-ws=allow-indentation-change",
+        "--ws-error-highlight=none",
+        base,
+        "--",
+    )
+    if result.returncode != 0:
+        print(f"git diff {base} failed; only untracked files are judged")
+        return {}
+    return parse_diff(result.stdout)
+
+
+def parse_diff(text):
+    """Coloured unified=0 diff -> {path: added lines neither moved nor trivial}.
+
+    A file whose additions are all moved or trivial maps to an empty set: it
+    is still "touched" (ownership is checked) but no branch is judged.
+    """
+    files = {}
+    lines = None
+    in_header = False
+    current = 0
+    for raw in text.splitlines():
+        plain = ANSI.sub("", raw)
+        if plain.startswith("diff --git "):
+            in_header, lines = True, None
+            continue
+        header = HUNK.match(plain)
+        if header:
+            in_header, current = False, int(header.group(1))
+            continue
+        if in_header:
+            if plain.startswith("+++ b/"):
+                lines = files.setdefault(plain[6:], set())
+            continue
+        if lines is None or not plain.startswith("+"):
+            continue
+        color = ANSI.match(raw)
+        moved = color is not None and MOVED_SGR in color.group(1).split(";")
+        if not moved and not TRIVIAL.match(plain[1:]):
+            lines.add(current)
+        current += 1
+    return files
 
 
 def is_ignored(path):
@@ -116,21 +202,6 @@ def normalize_shard(shard):
     """Accept app names, CircleCI `run-*` parameters and legacy aliases."""
     name = shard[4:] if shard.startswith("run-") else shard
     return SHARD_ALIASES.get(name, name.replace("_", "-"))
-
-
-def added_lines(root, base, path):
-    """Line numbers added by the diff (unified=0, so no context lines)."""
-    result = git(root, "diff", "--unified=0", base, "--", path)
-    lines = set()
-    current = 0
-    for line in result.stdout.splitlines():
-        header = HUNK.match(line)
-        if header:
-            current = int(header.group(1))
-        elif line.startswith("+") and not line.startswith("+++"):
-            lines.add(current)
-            current += 1
-    return lines
 
 
 def load_coverage(path):
@@ -181,31 +252,64 @@ def check_pragmas(path, text):
     return ok
 
 
+def line_span(loc):
+    """(start, end) lines of an istanbul location; end defaults to start."""
+    start = loc.get("start", {}).get("line", 0)
+    return start, loc.get("end", {}).get("line", start)
+
+
 def function_span(fn):
     """Whole function span: v8's `loc`, not the declaration-only `decl`.
 
     Branch locations live inside function bodies, so `decl` would attribute
     nothing and silently pass a function with uncovered branches.
     """
-    span = fn.get("loc") or fn.get("decl") or {}
-    start = span.get("start", {}).get("line", 0)
-    end = span.get("end", {}).get("line", start)
-    return start, end
+    return line_span(fn.get("loc") or fn.get("decl") or {})
 
 
-def missing_branches(fn_id, fn, file_coverage, pragmas):
-    """Uncovered branch ids attributed to a function by line containment."""
-    start, end = function_span(fn)
-    missing = []
+def touches(lines, *spans):
+    """True when any effective line falls inside any of the spans."""
+    return any(start <= line <= end for line in lines for start, end in spans)
+
+
+def judge(file_coverage, pragmas, lines, functions=()):
+    """(branch arms judged, [(branch id, line, function name)] uncovered).
+
+    `lines=None` judges every arm (new or forced file). Otherwise an arm is
+    judged when an effective line falls in the branch's own span (its
+    condition or expression changed) or in the arm's span (code inside the
+    arm changed). As before, only branches inside a (selected) function count.
+    """
+    spans = [
+        (function_span(fn), fn.get("name") or "<anonymous>")
+        for fn in file_coverage.get("fnMap", {}).values()
+        if not functions or fn.get("name") in functions
+    ]
     counts = file_coverage.get("b", {})
+    judged = 0
+    missing = []
     for branch_id, branch in file_coverage.get("branchMap", {}).items():
-        line = branch.get("loc", {}).get("start", {}).get("line", 0)
-        if not (start <= line <= end) or line in pragmas:
+        loc = branch.get("loc", {})
+        span = line_span(loc)
+        owners = [fn for fn in spans if fn[0][0] <= span[0] <= fn[0][1]]
+        if not owners or span[0] in pragmas:
             continue
         entries = counts.get(branch_id, [])
-        if isinstance(entries, list) and any(count == 0 for count in entries):
-            missing.append((branch_id, line))
-    return missing
+        if not isinstance(entries, list):
+            continue
+        locations = branch.get("locations") or []
+        uncovered = False
+        for index, count in enumerate(entries):
+            arm = line_span(locations[index]) if index < len(locations) else span
+            if lines is not None and not touches(lines, span, arm):
+                continue
+            judged += 1
+            uncovered = uncovered or count == 0
+        if uncovered:
+            # Name the innermost function, the one a reader would open.
+            name = min(owners, key=lambda fn: fn[0][1] - fn[0][0])[1]
+            missing.append((branch_id, span[0], name))
+    return judged, missing
 
 
 def main(argv=None):
@@ -226,29 +330,29 @@ def main(argv=None):
         return 1
 
     base = merge_base(root, args.base)
-    changed, new = changed_files(root, base)
+    changed = changed_lines(root, base)
+    new = untracked_files(root)
     forced = set(args.require_file)
     shard = normalize_shard(args.shard)
 
     failed = False
-    scoped = 0
+    judged = 0
     for key, file_coverage in coverage.items():
         path = relative_path(key, root)
         if not path.endswith(EXTENSIONS) or is_ignored(path):
             continue
-        if args.require_file and path not in args.require_file:
+        if forced and path not in forced:
             continue
+        touched = path in changed or path in new or path in forced
         owner = owner_for(path)
         if owner is None:
-            if path in changed or path in new or path in forced:
+            if touched:
                 print(
                     f"{path}: unmapped changed frontend file -- add an ownership mapping"
                 )
                 failed = True
             continue
-        if shard and owner != shard:
-            continue
-        if path not in changed and path not in new and path not in forced:
+        if (shard and owner != shard) or not touched:
             continue
         source = root / path
         if not source.is_file():
@@ -256,24 +360,19 @@ def main(argv=None):
         text = source.read_text(encoding="utf-8")
         if not check_pragmas(path, text):
             failed = True
-        pragmas = pragma_lines(text)
-        all_functions = path in new or path in forced
-        added = set() if all_functions else added_lines(root, base, path)
-        for fn_id, fn in file_coverage.get("fnMap", {}).items():
-            if args.require_function and fn.get("name") not in args.require_function:
-                continue
-            start, end = function_span(fn)
-            if not all_functions and not any(start <= line <= end for line in added):
-                continue
-            scoped += 1
-            for branch_id, line in missing_branches(fn_id, fn, file_coverage, pragmas):
-                failed = True
-                print(
-                    f"{path}: {fn.get('name', '<anonymous>')}: "
-                    f"missing branch {branch_id} at line {line}"
-                )
+        whole = path in new or path in forced
+        count, missing = judge(
+            file_coverage,
+            pragma_lines(text),
+            None if whole else changed[path],
+            args.require_function,
+        )
+        judged += count
+        for branch_id, line, name in missing:
+            failed = True
+            print(f"{path}: {name}: missing branch {branch_id} at line {line}")
 
-    print(f"{scoped} functions in scope, {len(coverage)} coverage files")
+    print(f"{judged} branch arms in scope, {len(coverage)} coverage files")
     return 1 if failed else 0
 
 
