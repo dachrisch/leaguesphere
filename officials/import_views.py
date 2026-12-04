@@ -79,12 +79,13 @@ def _internal_fix_suggestion_to_initial(suggestion) -> dict:
     }
 
 
-def _entry_error_message(error: Exception) -> str:
-    """Maps the exceptions ExternalGameOfficialEntry/
-    GameOfficialCorrectionEntry.save() can raise to a per-row message,
-    mirroring AddInternalGameOfficialUpdateView's existing (gameinfo_id
-    nicht gefunden! / official_id nicht gefunden!) conventions so both
-    entry points read consistently to staff."""
+def _fixed_entry_error_message(error: Exception):
+    """The fixed, non-revealing message for an entry failure whose cause we
+    know, or ``None`` for anything else.
+
+    Never derived from the exception's own text: the import confirm view
+    returns these per row to the browser (CWE-209 /
+    py/stack-trace-exposure)."""
     if isinstance(error, Gameinfo.DoesNotExist):
         return "gameinfo_id nicht gefunden!"
     if isinstance(error, Official.DoesNotExist):
@@ -99,9 +100,45 @@ def _entry_error_message(error: Exception) -> str:
         # ("Data too long for column ..."), so ``_commit`` logs it with
         # the row number instead; the response stays generic (CWE-209).
         return "Datenbankfehler - Zeile vermutlich zu lang für ein Feld"
+    if isinstance(error, AmbiguousGameOfficialError):
+        return "Mehrere bestehende Einträge - Zeile nicht importiert"
+    return None
+
+
+def _entry_error_message(error: Exception) -> str:
+    """Maps the exceptions ExternalGameOfficialEntry/
+    GameOfficialCorrectionEntry.save() can raise to a per-row message,
+    mirroring AddInternalGameOfficialUpdateView's existing (gameinfo_id
+    nicht gefunden! / official_id nicht gefunden!) conventions so both
+    entry points read consistently to staff.
+
+    The manual entry form renders this directly for staff, so the entry
+    classes' own validation text (TypeError/ValueError) is deliberately kept
+    here. The bulk import's JSON answer never uses this fallback - see
+    ``_import_row_error_message``."""
+    fixed = _fixed_entry_error_message(error)
+    if fixed is not None:
+        return fixed
     if error.args:
         return str(error.args[0])
     return str(error)
+
+
+def _import_row_error_message(error: Exception) -> str:
+    """Per-row message for the bulk import's JSON answer.
+
+    Every failure maps to a fixed reason string: unlike
+    ``_entry_error_message`` this never falls back to the exception's own
+    text, which could expose driver or parser internals to the browser
+    (CWE-209 / py/stack-trace-exposure)."""
+    fixed = _fixed_entry_error_message(error)
+    if fixed is not None:
+        return fixed
+    if isinstance(error, TypeError):
+        return "Ungültige Zahl in dieser Zeile"
+    if isinstance(error, ValueError):
+        return "Ungültiger Wert in dieser Zeile"
+    return "Zeile konnte nicht importiert werden"
 
 
 class GameOfficialImportUploadView(LoginRequiredMixin, UserPassesTestMixin, View):
@@ -377,16 +414,18 @@ class GameOfficialImportConfirmView(LoginRequiredMixin, UserPassesTestMixin, Vie
                 UnknownAssociationError,
                 DatabaseError,
             ) as error:
-                if isinstance(error, DatabaseError):
-                    logger.warning(
-                        "Game official import row %s hit a database error",
-                        row_number,
-                        exc_info=error,
-                    )
+                # The real cause (driver text, parser detail) only ever goes
+                # to the server log, with the row it belongs to; the response
+                # carries a fixed reason.
+                logger.warning(
+                    "Game official import row %s could not be imported",
+                    row_number,
+                    exc_info=error,
+                )
                 errors.append(
                     {
                         "row_number": row_number,
-                        "message": _entry_error_message(error),
+                        "message": _import_row_error_message(error),
                     }
                 )
         return created, errors

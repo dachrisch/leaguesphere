@@ -2,7 +2,7 @@ import time
 
 from django.core.management.base import BaseCommand
 
-from league_manager.chat_agent.retention import purge_expired
+from league_manager.chat_agent.retention import purge_expired, release_closed_sessions
 from league_manager.chat_agent.worker import process_chat_jobs, recover_stuck_jobs
 
 
@@ -40,6 +40,7 @@ class Command(BaseCommand):
             if iteration % options["purge_every"] == 0:
                 purge_expired()
             recover_stuck_jobs()
+            release_closed_sessions()
             processed = process_chat_jobs(limit=options["batch"])
             iteration += 1
             if options["max_iterations"] and iteration >= options["max_iterations"]:

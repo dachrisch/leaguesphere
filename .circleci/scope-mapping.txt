@@ -149,3 +149,8 @@ container/entrypoint\.demo\.sh run-python-cross true
 
 # --- compose network (needs fresh images to test against) ---
 (deployed/docker-compose.*\.ya?ml|deployed/test-compose-network\.sh|deployed/ls\.env.*) run-images true
+
+# --- committed OpenAPI schema (Phase 8, C1): a backend contract change, so
+#     the core shard and the image build must see it too ---
+schema/.* run-python-core true
+schema/.* run-images true

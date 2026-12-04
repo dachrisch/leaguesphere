@@ -6,43 +6,42 @@
  * does not send stays out, even if a later screen would find it convenient.
  */
 
+import type { components, Gameday as ApiGameday } from "ls-client";
+
 /**
  * `GET /api/gameday/list/` and `GET /api/gameday/<pk>/` (`GamedaySerializer`,
  * all model fields). The list endpoint is not paginated and already filters to
  * one day server-side.
  */
-export interface Gameday {
-  id: number;
-  name: string;
-  /** Season pk, not a display name. */
-  season: number;
-  /** League pk, not a display name. */
-  league: number;
-  /** `league.name` — read-only display field added for the mobile clients. */
-  league_display: string;
-  /** `YYYY-MM-DD`. */
-  date: string;
-  /** `HH:MM` — the serializer formats the TimeField. */
-  start: string;
-  format: string;
-  /** User pk of the gameday author. */
-  author: number;
-  address: string;
-  status: GamedayStatus;
-  published_at: string | null;
-  updated_at: string;
-  resource_urls: ResourceUrl[];
-}
+/**
+ * `GamedaySerializer`. Derived from the generated contract; the app renders
+ * every picked field, so they are required here even where the schema marks
+ * them optional (the server always sends them for this endpoint).
+ */
+export type Gameday = Required<
+  Pick<
+    ApiGameday,
+    | "id"
+    | "name"
+    | "season"
+    | "league"
+    | "league_display"
+    | "date"
+    | "start"
+    | "format"
+    | "author"
+    | "address"
+    | "published_at"
+    | "updated_at"
+    | "resource_urls"
+  >
+> & { status: GamedayStatus };
 
 /** Gameday lifecycle (`Gameday.STATUS_CHOICES`), not the per-game status. */
-export type GamedayStatus = "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
+export type GamedayStatus = NonNullable<ApiGameday["status"]>;
 
 /** Nested in {@link Gameday} (`ResourceUrlSerializer`). */
-export interface ResourceUrl {
-  id: number;
-  url: string;
-  description: string;
-}
+export type ResourceUrl = components["schemas"]["ResourceUrl"];
 
 /**
  * One row of `GET /api/gameday/<pk>/officials/<team>` (`GamesToWhistleAPIView`,

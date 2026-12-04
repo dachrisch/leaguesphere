@@ -41,7 +41,7 @@ class GameinfoProgressSerializer(serializers.ModelSerializer):
                 data[field] = utc_time_as_iso(value)
         return data
 
-    def get_gameresult(self, obj):
+    def get_gameresult(self, obj) -> dict | None:
         """Return the home team gameresult if it exists."""
         for result in obj.gameresult_set.all():
             if result.isHome:
@@ -82,7 +82,7 @@ class GamedayProgressSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_computed_status(self, obj):
+    def get_computed_status(self, obj) -> str | None:
         """Compute status from games when Gameday.status is empty."""
         gameday_has_status = obj.status is not None and obj.status != ""
         if gameday_has_status:

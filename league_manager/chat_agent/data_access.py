@@ -67,7 +67,8 @@ VIEW_PATTERNS = (
         VIEW_GAMES,
         (
             re.compile(
-                r"\b(spiele|spiel|games?|ergebnisse?|ergebnis|results?|scores?|resultate?)\b",
+                # Inflected verbs too ("wann spielt …"), but not "spieler".
+                r"\b(spiel(?:e|en|t|st)?|games?|ergebnisse?|results?|scores?|resultate?)\b",
                 re.I,
             ),
         ),
@@ -342,7 +343,12 @@ def _gameday_games(gameday_pk):
 
 
 def games_and_results(user, today=None):
-    """Today's/next games and recent results in the authorized scope."""
+    """Today's/next games and recent results in the authorized scope.
+
+    League-wide on purpose: the next (or last) gameday of the team's league
+    and season, whether or not the team plays on it. ``next_gameday`` is the
+    team's own view.
+    """
     team = _authorized_team(user)
     if team is None:
         return None

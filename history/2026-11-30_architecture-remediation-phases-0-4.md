@@ -48,6 +48,7 @@ preview (`jv2t8v`) and the confirmation is on #2638.
 
 ## Still open
 
-- Phase 5 (#2541): query-assertion gate, docs/ADR refresh, per-app verify command, GHA audit.
+- Phase 5 (#2541): query-assertion gate, docs/ADR refresh, per-app verify command, GHA audit —
+  since shipped; see [the Phases 5–7 record](./2026-12-03_architecture-remediation-phases-5-7.md).
 - The `history/` plan archive now follows the planning README's move-to-`history/` rule; the old
   "delete the plan file" note in this directory's README was retired.

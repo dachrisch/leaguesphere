@@ -493,10 +493,12 @@ export default function ChatWidget({ config }) {
       }
       if (!data.job_id) throw new Error('missing_job');
       startPolling(data.job_id, generation);
-    } catch {
+    } catch (error) {
       if (generation !== generationRef.current) return;
       failChat(
-        'Der Chat ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+        error.status === 429
+          ? 'Du hast gerade sehr viele Fragen gestellt. Bitte warte ein paar Minuten.'
+          : 'Der Chat ist gerade nicht erreichbar. Bitte versuche es später erneut.',
         generation,
       );
     } finally {

@@ -16,12 +16,17 @@ jersey numbers, transfers, `EligibilityRule`) and [officials](../officials/AGENT
 migrations.
 
 ## Key files
-- `service/cards.py` — **pure** card builders, no ORM, no template logic. Every
-  card returns `{key, title, severity, severity_text, summary, rows, links}`;
-  `severity_text` always carries the meaning in words.
+- `service/cards/builders.py` — **pure** card builders, no ORM, no template
+  logic. Every card returns `{key, title, severity, severity_text, summary,
+  rows, links}`; `severity_text` always carries the meaning in words.
+- `service/cards/providers.py` — the role providers behind an ordered registry
+  (`PROVIDERS`: team → official → staff → guest, first match wins), plus the
+  query code per role. This is the layer that queries.
+- `service/cards/__init__.py` — re-exports the builders, so
+  `from home.service.cards import <builder>` keeps working.
 - `service/home_service.py` — `build_context(user, official_id=..., today=...)`
-  is the only layer that queries. Role precedence: `team` → `official` (Moodle
-  session) → `staff` → `guest`.
+  resolves the role provider and adds the presentation shell (greeting, name,
+  avatar, sections).
 - `templates/home/home.html` — server-rendered, German UI, Bootstrap like the
   rest of the site.
 

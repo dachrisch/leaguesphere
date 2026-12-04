@@ -1,5 +1,7 @@
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import condition
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -14,6 +16,7 @@ def generate_league_table_etag(request, league=None, season=None):
     return generate_etag(request, league, season)
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 @method_decorator(condition(etag_func=generate_league_table_etag), name="get")
 class LeagueTableAPIView(APIView):
     """Read-only standings for a league (and optional season).

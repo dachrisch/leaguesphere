@@ -552,6 +552,7 @@ from .import_views import (  # noqa: F401
     _external_suggestion_to_initial,
     _internal_fix_suggestion_to_initial,
     _entry_error_message,
+    _import_row_error_message,
     GameOfficialImportUploadView,
     _group_by_status,
     _association_resolver,

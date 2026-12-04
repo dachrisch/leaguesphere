@@ -305,6 +305,31 @@ def _set(path, value):
 @pytest.mark.parametrize(
     ("mutate", "message"),
     [
+        (_drop("events"), "missing section 'events'"),
+        (_set(("events",), []), "events must be a non-empty list"),
+        (_set(("events",), {}), "events must be a non-empty list"),
+        (
+            lambda rules: rules["events"][0].pop("code"),
+            "events[0].code must be a non-empty string",
+        ),
+        (
+            _set(("events", 0, "wire"), ""),
+            "events[0].wire must be a non-empty string",
+        ),
+        (
+            lambda rules: rules["events"][1].update(code=rules["events"][0]["code"]),
+            "duplicate event code",
+        ),
+        (
+            lambda rules: rules["events"][1].update(wire=rules["events"][0]["wire"]),
+            "duplicate event wire name",
+        ),
+        (
+            lambda rules: rules.update(
+                events=[row for row in rules["events"] if row["code"] != "touchdown"]
+            ),
+            "events misses the scoring code 'touchdown'",
+        ),
         (_drop("field"), "missing section 'field'"),
         (_drop("penalties"), "missing section 'penalties'"),
         (_set(("field", "length"), "50"), "field.length must be a number"),

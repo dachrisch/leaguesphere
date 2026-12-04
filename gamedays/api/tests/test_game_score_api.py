@@ -1,6 +1,10 @@
+from unittest.mock import patch
+
 import pytest
 from rest_framework.reverse import reverse
 
+from gameevents.service.projector import InvalidEnvelope
+from gameevents.service.result import NegativeResult
 from gameevents.tests.api.support import lock_device, login
 from gamedays.constants import API_GAME_SCORE
 from gamedays.models import Gameinfo
@@ -88,17 +92,34 @@ def test_rejects_another_device(client, v2_game, django_assert_num_queries):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "body",
+    ("body", "expected_detail"),
     [
-        {"half": True, "home": 1, "away": 0},
-        {"half": 3, "home": 1, "away": 0},
-        {"half": 1, "home": -1, "away": 0},
-        {"half": 1, "home": "1", "away": 0},
-        {"home": 1, "away": 0},
+        (
+            {"half": True, "home": 1, "away": 0},
+            "The result cannot be recorded: half must be 1 or 2.",
+        ),
+        (
+            {"half": 3, "home": 1, "away": 0},
+            "The result cannot be recorded: half must be 1 or 2.",
+        ),
+        (
+            {"half": 1, "home": -1, "away": 0},
+            "The result cannot be recorded: each team's score must be a "
+            "non-negative number.",
+        ),
+        (
+            {"half": 1, "home": "1", "away": 0},
+            "The result cannot be recorded: each team's score must be a "
+            "non-negative number.",
+        ),
+        (
+            {"home": 1, "away": 0},
+            "The result cannot be recorded: half must be 1 or 2.",
+        ),
     ],
 )
 # query-assertion-exempt: one branch costs one more query on MariaDB than SQLite
-def test_rejects_invalid_input(client, v2_game, body):
+def test_rejects_invalid_input(client, v2_game, body, expected_detail):
     from django.db import connection
     from django.test.utils import CaptureQueriesContext
 
@@ -108,6 +129,42 @@ def test_rejects_invalid_input(client, v2_game, body):
     assert len(context.captured_queries) <= 12
 
     assert response.status_code == 400
+    # A fixed detail, never the ScoreInputError's own text.
+    assert response.json()["detail"] == expected_detail
+
+
+@pytest.mark.django_db
+@patch(
+    "gamedays.api.game_views.set_cumulative_score",
+    side_effect=NegativeResult("negative second half"),
+)
+# query-assertion-exempt: patched service raises before any write; pins the error detail, not query shape.
+def test_negative_result_returns_a_fixed_detail(mock_set_score, client, v2_game):
+    login(client)
+    response = put_score(client, v2_game, half=1, home=1, away=0)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "The result cannot be recorded: each team's score must be a "
+        "non-negative number."
+    )
+
+
+@pytest.mark.django_db
+@patch(
+    "gamedays.api.game_views.set_cumulative_score",
+    side_effect=InvalidEnvelope("event log mismatch"),
+)
+# query-assertion-exempt: patched service raises before any write; pins the error detail, not query shape.
+def test_invalid_envelope_returns_a_fixed_detail(mock_set_score, client, v2_game):
+    login(client)
+    response = put_score(client, v2_game, half=1, home=1, away=0)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "The result cannot be recorded in this game's event log. "
+        "Please contact an administrator."
+    )
 
 
 @pytest.mark.django_db

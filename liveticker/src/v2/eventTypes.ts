@@ -1,3 +1,5 @@
+import { labelOf } from 'ls-client';
+
 export const BACKEND_TYPES = [
   "touchdown",
   "extra_point",
@@ -30,22 +32,22 @@ export interface EventMeta {
 }
 
 export const EVENT_META: Record<BackendType, EventMeta> = {
-  touchdown: { code: "TD", label: "Touchdown" },
+  touchdown: { code: "TD", label: labelOf("touchdown") },
   extra_point: { code: "XP", label: "Extrapunkt" },
-  overtime_score: { code: "OT", label: "Overtime" },
+  overtime_score: { code: "OT", label: labelOf("overtime") },
   safety: { code: "SF", label: "Safety" },
   turnover: { code: "TO", label: "Ballabgabe" },
-  interception: { code: "IN", label: "Interception" },
-  first_down: { code: "FD", label: "First Down" },
-  penalty: { code: "ST", label: "Strafe" },
-  clock: { code: "SZ", label: "Spielzeit" },
-  timeout: { code: "AZ", label: "Auszeit" },
-  pass: { code: "PA", label: "Pass" },
-  pass_incomplete: { code: "PA", label: "Pass unvollständig" },
+  interception: { code: "IN", label: labelOf("interception") },
+  first_down: { code: "FD", label: labelOf("first_down") },
+  penalty: { code: "ST", label: labelOf("penalty") },
+  clock: { code: "SZ", label: labelOf("clock") },
+  timeout: { code: "AZ", label: labelOf("timeout") },
+  pass: { code: "PA", label: labelOf("pass") },
+  pass_incomplete: { code: "PA", label: labelOf("pass_incomplete") },
   run: { code: "LA", label: "Lauf" },
-  sack: { code: "SK", label: "Sack" },
-  challenge: { code: "CH", label: "Challenge" },
-  field_position: { code: "FP", label: "Feldposition" },
+  sack: { code: "SK", label: labelOf("sack") },
+  challenge: { code: "CH", label: labelOf("challenge") },
+  field_position: { code: "FP", label: labelOf("field_position") },
   period_start: { code: "AN", label: "Anpfiff" },
   period_half: { code: "HZ", label: "Halbzeit" },
   period_overtime: { code: "OZ", label: "Overtime-Start" },
