@@ -542,6 +542,12 @@ class ViewSelectionTests(TestCase):
         assert data_access.select_view("mein team kader") == data_access.VIEW_TEAM
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_inflected_play_verbs_select_the_games_view(self):
+        for question in ("wann spielt mein team", "wo spielen wir", "spielst du"):
+            assert data_access.select_view(question) == data_access.VIEW_GAMES
+        assert data_access.select_view("unsere spieler") == data_access.VIEW_TEAM
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_unknown_question_matches_no_view(self):
         assert data_access.select_view("wie ist das wetter") is None
         assert data_access.select_view(None) is None
