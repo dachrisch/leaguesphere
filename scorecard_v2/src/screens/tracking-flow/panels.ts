@@ -1,4 +1,5 @@
 import type { Side } from "./logic";
+import { LABEL } from "../../app/vocabulary";
 
 /**
  * Guards shared by the keyboard shortcuts and the rendered action buttons.
@@ -73,7 +74,9 @@ export function composerDisabled({
 }
 
 export function touchdownLabel(possessionName: string | null): string {
-  return possessionName === null ? "Touchdown" : `Touchdown ${possessionName}`;
+  return possessionName === null
+    ? LABEL.touchdown
+    : `${LABEL.touchdown} ${possessionName}`;
 }
 
 /**

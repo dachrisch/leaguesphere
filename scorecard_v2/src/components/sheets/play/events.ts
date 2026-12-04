@@ -1,6 +1,7 @@
 import type { GameLogEventInput } from "../../../api/types";
 import { interceptionEvent } from "../SeriesSheet";
 import { yardsText } from "../yards";
+import { LABEL, WIRE } from "../../../app/vocabulary";
 
 /**
  * The play wizard's pure parts: the play types and results, the events a
@@ -20,17 +21,24 @@ export type PlayResult =
   | "interception";
 
 export const TITLES: Record<PlayType, string> = {
-  pass: "Pass",
-  run: "Run",
-  sack: "Sack",
+  pass: LABEL.pass,
+  run: LABEL.run,
+  sack: LABEL.sack,
+};
+
+/** The row name of each play type; an incomplete pass has its own. */
+const PLAY_WIRES: Record<PlayType, string> = {
+  pass: WIRE.pass,
+  run: WIRE.run,
+  sack: WIRE.sack,
 };
 
 /** The row name the event store projects for one play. */
 export function playName(type: PlayType, complete: boolean): string {
   if (type === "pass") {
-    return complete ? "Pass" : "Pass unvollständig";
+    return complete ? WIRE.pass : WIRE.pass_incomplete;
   }
-  return TITLES[type];
+  return PLAY_WIRES[type];
 }
 
 /**
@@ -170,7 +178,7 @@ export function playEvents(options: {
     const events = [play, interception];
     if (pickSix) {
       events.push({
-        name: "Touchdown",
+        name: WIRE.touchdown,
         ...(options.defender === null || options.defender === undefined
           ? {}
           : { player: options.defender }),
@@ -180,7 +188,7 @@ export function playEvents(options: {
     return events;
   }
   if (options.safety === true) {
-    return [play, { name: "Safety (+2)", payload: { defense: true } }];
+    return [play, { name: WIRE.safety2, payload: { defense: true } }];
   }
   if (options.touchdown !== true) {
     return [play];
@@ -188,8 +196,8 @@ export function playEvents(options: {
   return [
     play,
     options.player === null
-      ? { name: "Touchdown" }
-      : { name: "Touchdown", player: options.player },
+      ? { name: WIRE.touchdown }
+      : { name: WIRE.touchdown, player: options.player },
   ];
 }
 
@@ -202,22 +210,22 @@ export function resultOptions(type: PlayType): {
     return [
       { value: "gain", label: "Complete" },
       { value: "incomplete", label: "Incomplete" },
-      { value: "sack", label: "Sack" },
-      { value: "touchdown", label: "Touchdown" },
+      { value: "sack", label: LABEL.sack },
+      { value: "touchdown", label: LABEL.touchdown },
       { value: "safety", label: "Safety" },
-      { value: "interception", label: "Interception" },
+      { value: "interception", label: LABEL.interception },
     ];
   }
   if (type === "run") {
     return [
       { value: "gain", label: "Raumgewinn" },
-      { value: "sack", label: "Sack" },
-      { value: "touchdown", label: "Touchdown" },
+      { value: "sack", label: LABEL.sack },
+      { value: "touchdown", label: LABEL.touchdown },
       { value: "safety", label: "Safety" },
     ];
   }
   return [
-    { value: "gain", label: "Sack" },
+    { value: "gain", label: LABEL.sack },
     { value: "safety", label: "Safety" },
   ];
 }
@@ -238,12 +246,12 @@ export function resultRows(type: PlayType): {
       [
         { value: "gain", label: "Complete" },
         { value: "incomplete", label: "Incomplete" },
-        { value: "interception", label: "Interception" },
+        { value: "interception", label: LABEL.interception },
       ],
       [
-        { value: "touchdown", label: "Touchdown" },
+        { value: "touchdown", label: LABEL.touchdown },
         { value: "safety", label: "Safety" },
-        { value: "sack", label: "Sack" },
+        { value: "sack", label: LABEL.sack },
       ],
     ];
   }
@@ -251,17 +259,17 @@ export function resultRows(type: PlayType): {
     return [
       [
         { value: "gain", label: "Raumgewinn" },
-        { value: "sack", label: "Sack" },
+        { value: "sack", label: LABEL.sack },
       ],
       [
-        { value: "touchdown", label: "Touchdown" },
+        { value: "touchdown", label: LABEL.touchdown },
         { value: "safety", label: "Safety" },
       ],
     ];
   }
   return [
     [
-      { value: "gain", label: "Sack" },
+      { value: "gain", label: LABEL.sack },
       { value: "safety", label: "Safety" },
     ],
   ];

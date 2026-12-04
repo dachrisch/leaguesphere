@@ -28,6 +28,7 @@ import {
   DEFAULT_SCORING_VALUES,
   type ScoringValues,
 } from "../app/scoring";
+import { START_OVERTIME, WIRE, wiresOf } from "../app/vocabulary";
 
 /** One event as the append endpoint stores it. */
 export interface EventEnvelope {
@@ -59,25 +60,25 @@ interface LegacySpec {
  * 400, and inventing one here would only move the failure.
  */
 const LEGACY_EVENTS: Record<string, LegacySpec> = {
-  Touchdown: { type: "score", code: "touchdown" },
-  "1-Extra-Punkt": { type: "score", code: "pat1" },
-  "2-Extra-Punkte": { type: "score", code: "pat2" },
-  Overtime: { type: "score", code: "overtime" },
-  "Safety (+1)": { type: "score", code: "safety", points: 1 },
-  "Safety (+2)": { type: "score", code: "safety", points: 2 },
-  Turnover: { type: "possession", code: "turnover" },
-  Interception: { type: "possession", code: "interception" },
-  "First Down": { type: "series", code: "first_down" },
-  Strafe: { type: "penalty", input: "code" },
-  Spielzeit: { type: "time", code: "clock", input: "payload" },
-  Auszeit: { type: "timeout", input: "payload" },
-  Pass: { type: "play", code: "pass", input: "payload" },
-  "Pass unvollständig": { type: "play", code: "pass", input: "payload" },
-  Run: { type: "play", code: "run", input: "payload" },
-  Sack: { type: "play", code: "sack", input: "payload" },
-  Challenge: { type: "challenge", input: "payload" },
-  Feldposition: { type: "fieldpos", input: "payload" },
-  "Overtime starten": { type: "period", code: "overtime" },
+  [WIRE.touchdown]: { type: "score", code: "touchdown" },
+  [WIRE.pat1]: { type: "score", code: "pat1" },
+  [WIRE.pat2]: { type: "score", code: "pat2" },
+  [WIRE.overtime]: { type: "score", code: "overtime" },
+  [WIRE.safety1]: { type: "score", code: "safety", points: 1 },
+  [WIRE.safety2]: { type: "score", code: "safety", points: 2 },
+  [WIRE.turnover]: { type: "possession", code: "turnover" },
+  [WIRE.interception]: { type: "possession", code: "interception" },
+  [WIRE.first_down]: { type: "series", code: "first_down" },
+  [WIRE.penalty]: { type: "penalty", input: "code" },
+  [WIRE.clock]: { type: "time", code: "clock", input: "payload" },
+  [WIRE.timeout]: { type: "timeout", input: "payload" },
+  [WIRE.pass]: { type: "play", code: "pass", input: "payload" },
+  [WIRE.pass_incomplete]: { type: "play", code: "pass", input: "payload" },
+  [WIRE.run]: { type: "play", code: "run", input: "payload" },
+  [WIRE.sack]: { type: "play", code: "sack", input: "payload" },
+  [WIRE.challenge]: { type: "challenge", input: "payload" },
+  [WIRE.field_position]: { type: "fieldpos", input: "payload" },
+  [START_OVERTIME]: { type: "period", code: "overtime" },
 };
 
 /**
@@ -87,19 +88,10 @@ const LEGACY_EVENTS: Record<string, LegacySpec> = {
  */
 
 /** Rows the writer stores with sequence 0 (`EXCLUDED_EVENTS` server-side). */
-export const EXCLUDED_EVENTS = new Set([
-  "Strafe",
-  "Spielzeit",
-  "Auszeit",
-  "First Down",
-]);
+export const EXCLUDED_EVENTS = wiresOf("penalty", "clock", "timeout", "first_down");
 
 /** Period markers: shown in the log, never undoable, never scored. */
-export const MARKER_EVENTS = new Set([
-  "Spiel gestartet",
-  "2. Halbzeit gestartet",
-  "Spiel beendet",
-]);
+export const MARKER_EVENTS = wiresOf("period_start", "period_half", "period_end");
 
 const PLAYER_MIN = 0;
 const PLAYER_MAX = 32767;
@@ -287,14 +279,14 @@ export function displayOf(
         if (points !== 1 && points !== 2) {
           return none();
         }
-        const name = `Safety (+${points})`;
+        const name = points === 1 ? WIRE.safety1 : WIRE.safety2;
         return { ...none(), event: name, value: scoring[name] ?? 0 };
       }
       const name = {
-        touchdown: "Touchdown",
-        pat1: "1-Extra-Punkt",
-        pat2: "2-Extra-Punkte",
-        overtime: "Overtime",
+        touchdown: WIRE.touchdown,
+        pat1: WIRE.pat1,
+        pat2: WIRE.pat2,
+        overtime: WIRE.overtime,
       }[code];
       if (name === undefined) {
         return none();
@@ -308,33 +300,33 @@ export function displayOf(
       return { ...none(), event: name, value: scoring[name] ?? 0 };
     }
     case "penalty":
-      return { ...none(), event: "Strafe", excluded: true };
+      return { ...none(), event: WIRE.penalty, excluded: true };
     case "challenge":
-      return { ...none(), event: "Challenge" };
+      return { ...none(), event: WIRE.challenge };
     case "fieldpos":
-      return { ...none(), event: "Feldposition" };
+      return { ...none(), event: WIRE.field_position };
     case "series":
       return code === "first_down"
-        ? { ...none(), event: "First Down", excluded: true }
+        ? { ...none(), event: WIRE.first_down, excluded: true }
         : none();
     case "possession":
       if (code === "turnover") {
-        return { ...none(), event: "Turnover", cop: true };
+        return { ...none(), event: WIRE.turnover, cop: true };
       }
       if (code === "interception") {
-        return { ...none(), event: "Interception", cop: true };
+        return { ...none(), event: WIRE.interception, cop: true };
       }
       // `home`/`away` only moves the marker; there is no row.
       return none();
     case "time":
-      return { ...none(), event: "Spielzeit", excluded: true };
+      return { ...none(), event: WIRE.clock, excluded: true };
     case "timeout":
-      return { ...none(), event: "Auszeit", excluded: true };
+      return { ...none(), event: WIRE.timeout, excluded: true };
     case "play": {
       const name = {
-        pass: "Pass",
-        run: "Run",
-        sack: "Sack",
+        pass: WIRE.pass,
+        run: WIRE.run,
+        sack: WIRE.sack,
       }[code];
       if (name === undefined) {
         return none();
@@ -344,15 +336,15 @@ export function displayOf(
         code === "pass" && envelope.payload?.complete === false;
       return {
         ...none(),
-        event: incomplete ? "Pass unvollständig" : name,
+        event: incomplete ? WIRE.pass_incomplete : name,
       };
     }
     case "period": {
       const name = {
-        start: "Spiel gestartet",
-        half_time: "2. Halbzeit gestartet",
-        overtime: "Overtime startet",
-        end: "Spiel beendet",
+        start: WIRE.period_start,
+        half_time: WIRE.period_half,
+        overtime: WIRE.period_overtime,
+        end: WIRE.period_end,
       }[code];
       return name === undefined
         ? none()

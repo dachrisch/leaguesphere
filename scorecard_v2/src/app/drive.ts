@@ -23,6 +23,7 @@
  */
 import type { GameRules } from "../api/rules";
 import type { LogRow } from "../components/EventLog";
+import { LEGACY_SAFETY, WIRE, wiresOf } from "./vocabulary";
 
 export interface DriveState {
   /** 1–4. */
@@ -146,39 +147,35 @@ export const FIRST_AND_TEN: DriveState = {
 };
 
 /** The rows a scrimmage play writes (see `PlaySheet`). */
-const PLAY_EVENTS = new Set(["Pass", "Pass unvollständig", "Run", "Sack"]);
+const PLAY_EVENTS = wiresOf("pass", "pass_incomplete", "run", "sack");
 
 /** The row that sets the spot (see `FieldPositionSheet`). */
-const FIELD_EVENT = "Feldposition";
+const FIELD_EVENT = WIRE.field_position;
 
 /** The row whose structured yardage moves the spot (see `PenaltySheet`). */
-const PENALTY_EVENT = "Strafe";
+const PENALTY_EVENT = WIRE.penalty;
 
 /** Rows that end the series and start the next one at the own 5. */
-const KICKOFF_EVENTS = new Set([
-  "Spiel gestartet",
-  "2. Halbzeit gestartet",
-  "Spiel beendet",
-]);
+const KICKOFF_EVENTS = wiresOf("period_start", "period_half", "period_end");
 
 /** The overtime marker: a fresh series at the middle, goal to go (R 3-1-3c). */
-const OVERTIME_EVENT = "Overtime startet";
+const OVERTIME_EVENT = WIRE.period_overtime;
 
 /** Rows that hand the ball over; the new series starts at the own 5. */
-const TURNOVER_EVENTS = new Set(["Turnover", "Interception"]);
+const TURNOVER_EVENTS = wiresOf("turnover", "interception");
 
 /** A safety ends the series too: the defence gets the ball after the kick. */
-const SAFETY_EVENTS = new Set(["Safety", "Safety (+1)", "Safety (+2)"]);
+const SAFETY_EVENTS = new Set([LEGACY_SAFETY, ...wiresOf("safety1", "safety2")]);
 
 /** Yards from the opponent's goal line for the one- and two-point try. */
 export const TRY_ONE = 5;
 export const TRY_TWO = 10;
 
 /** The rows that end the try. */
-const TRY_RESULT_EVENTS = new Set(["1-Extra-Punkt", "2-Extra-Punkte"]);
+const TRY_RESULT_EVENTS = wiresOf("pat1", "pat2");
 
 /** A first down written by hand: it resets the series on the current spot. */
-const FIRST_DOWN_EVENT = "First Down";
+const FIRST_DOWN_EVENT = WIRE.first_down;
 
 function clampSpot(value: number, g: Geometry = DEFAULT_GEOMETRY): number {
   return Math.max(0, Math.min(g.fieldLength, value));
@@ -594,7 +591,7 @@ export function driveAfter(
       held.push(row);
       continue;
     }
-    if (row.event === "Touchdown") {
+    if (row.event === WIRE.touchdown) {
       // The try belongs to the scoring team; the ball only changes hands when
       // its result (or a miss, which the screen writes as a possession change)
       // ends it.
@@ -636,7 +633,7 @@ export function driveAfter(
     } else if (row.event === OVERTIME_EVENT) {
       state = seriesToGoal(g.middle, g);
       lastTeam = row.team;
-    } else if (row.event === "Interception") {
+    } else if (row.event === WIRE.interception) {
       // R 5-1-1: the new series starts at the dead-ball spot, not at the own
       // 5. The spot is the intercepting team's own-goal-based position; the
       // sheet writes it, and an older row without one falls back to the own

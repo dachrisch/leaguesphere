@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput } from "../../api/types";
 import { MAX_CHALLENGE_TEXT } from "../../app/limits";
@@ -14,8 +15,8 @@ import Sheet from "./Sheet";
 export function challengeEvent(text: string): GameLogEventInput {
   const trimmed = text.trim().slice(0, MAX_CHALLENGE_TEXT);
   return trimmed === ""
-    ? { name: "Challenge" }
-    : { name: "Challenge", input: trimmed };
+    ? { name: WIRE.challenge }
+    : { name: WIRE.challenge, input: trimmed };
 }
 
 interface ChallengeSheetProps {

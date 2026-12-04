@@ -10,6 +10,13 @@ import {
   spotText,
 } from "../app/drive";
 import {
+  LABEL,
+  LEGACY_SAFETY,
+  WIRE,
+  codeOf,
+  wiresOf,
+} from "../app/vocabulary";
+import {
   ArrowRight,
   Clock,
   Flag,
@@ -30,18 +37,13 @@ import {
  * scoring entries. They share sequence 0 with each other (and with the game
  * markers), so they can only be undone row by row.
  */
-const EXCLUDED_EVENTS = new Set([
-  "Strafe",
-  "Spielzeit",
-  "Auszeit",
-  "First Down",
-]);
+const EXCLUDED_EVENTS = wiresOf("penalty", "clock", "timeout", "first_down");
 
 const SCORING_KEYS: Record<string, string> = {
-  td: "Touchdown",
-  pat1: "1-Extra-Punkt",
-  pat2: "2-Extra-Punkte",
-  OT: "Overtime",
+  td: WIRE.touchdown,
+  pat1: WIRE.pat1,
+  pat2: WIRE.pat2,
+  OT: WIRE.overtime,
 };
 
 /**
@@ -50,15 +52,15 @@ const SCORING_KEYS: Record<string, string> = {
  * cannot revert `Gameinfo.gameStarted` / `gameFinished`, so undo would lie
  * about the game state.
  */
-const MARKER_EVENTS = new Set([
-  "Spiel gestartet",
-  "2. Halbzeit gestartet",
-  "Overtime startet",
-  "Spiel beendet",
-]);
+const MARKER_EVENTS = wiresOf(
+  "period_start",
+  "period_half",
+  "period_overtime",
+  "period_end",
+);
 
 /** A wrong half-time or overtime start can be stepped back from its row. */
-const UNDOABLE_MARKERS = new Set(["2. Halbzeit gestartet", "Overtime startet"]);
+const UNDOABLE_MARKERS = wiresOf("period_half", "period_overtime");
 
 const FALLBACK_IGNORED_KEYS = new Set([
   "sequence",
@@ -194,25 +196,27 @@ export function isUndoable(row: LogRow): boolean {
  * markers change nothing the official could mistype.
  */
 const EDITABLE_EVENTS = new Set([
-  "Touchdown",
-  "1-Extra-Punkt",
-  "2-Extra-Punkte",
-  "Safety (+1)",
-  "Safety (+2)",
-  "Safety",
-  "Overtime",
-  "First Down",
-  "Interception",
-  "Turnover",
-  "Pass",
-  "Pass unvollständig",
-  "Run",
-  "Sack",
-  "Strafe",
-  "Spielzeit",
-  "Auszeit",
-  "Feldposition",
-  "Challenge",
+  ...wiresOf(
+    "touchdown",
+    "pat1",
+    "pat2",
+    "safety1",
+    "safety2",
+    "overtime",
+    "first_down",
+    "interception",
+    "turnover",
+    "pass",
+    "pass_incomplete",
+    "run",
+    "sack",
+    "penalty",
+    "clock",
+    "timeout",
+    "field_position",
+    "challenge",
+  ),
+  LEGACY_SAFETY,
 ]);
 
 /**
@@ -230,13 +234,8 @@ export function isEditable(row: LogRow): boolean {
 
 /** The scoring rows, for the "Nur Punkte" view. */
 const SCORING_EVENTS = new Set([
-  "Touchdown",
-  "1-Extra-Punkt",
-  "2-Extra-Punkte",
-  "Safety (+1)",
-  "Safety (+2)",
-  "Safety",
-  "Overtime",
+  ...wiresOf("touchdown", "pat1", "pat2", "safety1", "safety2", "overtime"),
+  LEGACY_SAFETY,
 ]);
 
 /** True for the events that put points on the board. */
@@ -247,7 +246,7 @@ export function isScoring(row: LogRow): boolean {
 }
 
 /** The two-point try's and the one-point try's words, as the log names them. */
-const TRY_EVENTS = new Set(["1-Extra-Punkt", "2-Extra-Punkte"]);
+const TRY_EVENTS = wiresOf("pat1", "pat2");
 
 /** The visible detail a missed try starts with (see the write contract). */
 const MISSED_TRY = "nicht verwandelt";
@@ -424,20 +423,35 @@ interface Described {
   missed?: boolean;
 }
 
+/** The safety's points as its row names them. */
+const SAFETY_POINTS: Record<"safety1" | "safety2", string> = {
+  safety1: "+1 Punkt",
+  safety2: "+2 Punkte",
+};
+
+/** A safety row; the old app's bare "Safety" row names no points. */
+function safetyRow(row: LogRow, team: string, points: string | null): Described {
+  return {
+    kind: "safety",
+    primary: `Safety · ${team}`,
+    secondary: join(points, jerseyText(row.player)),
+  };
+}
+
 /** The row's one-line label plus its optional detail line. */
 export function describeRow(row: LogRow): Described {
   const team = row.team ?? "–";
-  switch (row.event) {
-    case "Touchdown":
+  const code = codeOf(row.event);
+  switch (code) {
+    case "touchdown":
       return {
         kind: "td",
-        primary: `Touchdown ${team}`,
+        primary: `${LABEL.touchdown} ${team}`,
         secondary: join(jerseyText(row.player), row.input),
       };
-    case "1-Extra-Punkt":
-    case "2-Extra-Punkte": {
-      const label =
-        row.event === "1-Extra-Punkt" ? "1 Extrapunkt" : "2 Extrapunkte";
+    case "pat1":
+    case "pat2": {
+      const label = code === "pat1" ? "1 Extrapunkt" : "2 Extrapunkte";
       if (isMissedTry(row)) {
         return {
           kind: "pat",
@@ -452,58 +466,47 @@ export function describeRow(row: LogRow): Described {
         secondary: jerseyText(row.player),
       };
     }
-    case "Overtime":
+    case "overtime":
       return {
         kind: "pat",
-        primary: `Overtime ${team}`,
+        primary: `${LABEL.overtime} ${team}`,
         secondary: jerseyText(row.player),
       };
-    case "Turnover":
-    case "Interception":
+    case "turnover":
+    case "interception":
       return {
         kind: "int",
-        primary: `${row.event} ${team}`,
+        primary: `${LABEL[code]} ${team}`,
         // The interception sheet writes where the return ended; the row shows
         // it beside the defender's number, like the play rows show their text.
         secondary: join(jerseyText(row.player), row.input),
       };
-    case "First Down":
+    case "first_down":
       return {
         kind: "first",
         primary: `1st Down ${team}`,
         secondary: join(jerseyText(row.player), row.input),
       };
-    case "Pass":
-    case "Pass unvollständig":
-    case "Run":
-    case "Sack":
+    case "pass":
+    case "pass_incomplete":
+    case "run":
+    case "sack":
       return {
         kind: "play",
-        primary: `${row.event} ${team}`,
+        primary: `${LABEL[code]} ${team}`,
         secondary: join(jerseyText(row.player), row.input),
       };
-    case "Safety (+1)":
-    case "Safety (+2)":
-    case "Safety": {
-      const points = row.event.endsWith("(+1)")
-        ? "+1 Punkt"
-        : row.event.endsWith("(+2)")
-          ? "+2 Punkte"
-          : null;
-      return {
-        kind: "safety",
-        primary: `Safety · ${team}`,
-        secondary: join(points, jerseyText(row.player)),
-      };
-    }
-    case "Strafe": {
+    case "safety1":
+    case "safety2":
+      return safetyRow(row, team, SAFETY_POINTS[code]);
+    case "penalty": {
       const unsportsmanlike =
         typeof row.payload?.unsportsmanlike === "string"
           ? row.payload.unsportsmanlike.trim()
           : "";
       return {
         kind: "pen",
-        primary: `Strafe gegen ${team}`,
+        primary: `${LABEL.penalty} gegen ${team}`,
         secondary: join(
           row.input,
           unsportsmanlike === "" ? null : `Nr. ${unsportsmanlike}`,
@@ -511,7 +514,7 @@ export function describeRow(row: LogRow): Described {
         ),
       };
     }
-    case "Feldposition": {
+    case "field_position": {
       // The row sets the spot and, since the sheet asks, the down and the line
       // to gain: the officials read the whole situation (`Feldposition 1st &
       // M · A4`), not only the yard line. A row the old app wrote carries none
@@ -529,25 +532,32 @@ export function describeRow(row: LogRow): Described {
         return {
           kind: "note",
           // A set spot always has a label; `spotText` is only `null` without one.
-          primary: `Feldposition ${line} · ${spotText(spot)!}`,
+          primary: `${LABEL.field_position} ${line} · ${spotText(spot)!}`,
           secondary: null,
         };
       }
-      return { kind: "note", primary: "Feldposition", secondary: row.input };
-    }
-    case "Auszeit":
       return {
-        kind: "to",
-        primary: `Auszeit ${team}`,
+        kind: "note",
+        primary: LABEL.field_position,
         secondary: row.input,
       };
-    case "Spielzeit":
+    }
+    case "timeout":
+      return {
+        kind: "to",
+        primary: `${LABEL.timeout} ${team}`,
+        secondary: row.input,
+      };
+    case "clock":
       return {
         kind: "time",
-        primary: `Spielzeit ${row.input ?? ""}`.trim(),
+        primary: `${LABEL.clock} ${row.input ?? ""}`.trim(),
         secondary: null,
       };
     default:
+      if (row.event === LEGACY_SAFETY) {
+        return safetyRow(row, team, null);
+      }
       return {
         kind: "note",
         primary: row.event,

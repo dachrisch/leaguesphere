@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LABEL } from "../../app/vocabulary";
 
 import BreakCountdown from "../BreakCountdown";
 import {
@@ -125,9 +126,9 @@ export default function TimeoutSheet({
         <BreakCountdown
           doneLabel="Auszeit beenden"
           durationNote={`Die Auszeit dauert ${seconds} Sekunden.`}
-          label="Auszeit"
+          label={LABEL.timeout}
           onDone={onClose}
-          panelLabel="Auszeit"
+          panelLabel={LABEL.timeout}
           startedAt={startedAt}
           totalSeconds={seconds}
         />

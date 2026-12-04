@@ -10,6 +10,7 @@
  */
 import type { GameLog } from "../api/types";
 import type { LogRow } from "../components/EventLog";
+import { LEGACY_SAFETY, WIRE, wiresOf } from "../app/vocabulary";
 import { sideOfName } from "./events";
 
 /**
@@ -20,17 +21,15 @@ import { sideOfName } from "./events";
  * therefore leave the marker alone — the ball is where the last entry put it,
  * which may well be the opponent after the kickoff.
  */
-const OLD_POSSESSION = new Set(["Turnover", "Overtime"]);
+const OLD_POSSESSION = wiresOf("turnover", "overtime");
 
 /** The try's rows: they end the try and hand the ball to the other team. */
-const TRY_ROWS = new Set(["1-Extra-Punkt", "2-Extra-Punkte"]);
+const TRY_ROWS = wiresOf("pat1", "pat2");
 
 /** Rows whose `team` is the *new* offence after the ball moved. */
 const NEW_POSSESSION = new Set([
-  "Interception",
-  "Safety (+1)",
-  "Safety (+2)",
-  "Safety",
+  ...wiresOf("interception", "safety1", "safety2"),
+  LEGACY_SAFETY,
 ]);
 
 /**
@@ -123,7 +122,7 @@ export function undoGroup(row: LogRow, rows: LogRow[]): LogRow[] {
 /** The touchdown row one undo removes, or `null` for an entry without one. */
 export function undoneTouchdown(row: LogRow, rows: LogRow[]): LogRow | null {
   return (
-    undoGroup(row, rows).find((entry) => entry.event === "Touchdown") ?? null
+    undoGroup(row, rows).find((entry) => entry.event === WIRE.touchdown) ?? null
   );
 }
 

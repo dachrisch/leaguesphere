@@ -56,6 +56,16 @@ React/TypeScript field-entry app. Run `npm ci`, then `npm run test:run`,
   existing light, sun and dark theme tokens. Responsive rules are at the end of
   `src/styles/app.css`.
 
+## Event names
+
+- The app spells no event name itself. `src/app/vocabulary.ts` reads the
+  vocabulary `ls-client` generates from the sport definition: compare stored
+  rows with `WIRE.<code>`, switch on `codeOf(row.event)`, show `LABEL.<code>`.
+- Wire names are stored data (`TeamLog.event`) and stay byte-identical; the
+  tests under `src/__tests__/vocabulary/` pin them and every rendered label.
+- Two names live outside the vocabulary: the old app's bare `LEGACY_SAFETY`
+  row and the `START_OVERTIME` submission.
+
 ## Offline writes
 
 - A queued op can name the op whose action it completes (`originId`). A

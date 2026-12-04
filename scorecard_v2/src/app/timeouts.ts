@@ -8,6 +8,7 @@
  * "charged timeout without a timeout left" (5 yards) applies.
  */
 import type { LogRow } from "../components/EventLog";
+import { WIRE } from "./vocabulary";
 
 /** The timeouts a team has taken in one half, and what is left. */
 export interface TimeoutBudget {
@@ -29,7 +30,7 @@ export function timeoutBudget(
   perHalf: number,
 ): TimeoutBudget {
   const used = rows.filter(
-    (row) => !row.isDeleted && row.event === "Auszeit" && row.team === team && row.half === half,
+    (row) => !row.isDeleted && row.event === WIRE.timeout && row.team === team && row.half === half,
   ).length;
   return {
     perHalf,

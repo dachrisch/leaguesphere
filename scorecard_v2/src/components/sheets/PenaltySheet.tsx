@@ -7,6 +7,7 @@ import { PenaltyTeam } from "./penalty/PenaltyTeam";
 import { PenaltyYardage } from "./penalty/PenaltyYardage";
 import { usePenaltySheet } from "./penalty/usePenaltySheet";
 import Sheet from "./Sheet";
+import { LABEL } from "../../app/vocabulary";
 
 export {
   filterPenalties,
@@ -140,7 +141,7 @@ export default function PenaltySheet({
         </button>
       }
       onClose={onClose}
-      title="Strafe"
+      title={LABEL.penalty}
       wide
     >
       {/* One column on a phone; on a desktop the choice sits beside the

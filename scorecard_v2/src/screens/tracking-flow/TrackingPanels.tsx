@@ -3,6 +3,7 @@ import type {
   RefObject,
   SetStateAction,
 } from "react";
+import { LABEL } from "../../app/vocabulary";
 
 import type { GameRules } from "../../api/rules";
 import type {
@@ -398,7 +399,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
           onClick={() => openSheet({ kind: "fieldpos" })}
           type="button"
         >
-          Feldposition
+          {LABEL.field_position}
         </button>
       </div>
       {possessionError === null || readOnly ? null : (
@@ -539,7 +540,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <Flag className="action-icon" size={20} />
-            <span>Strafe</span>
+            <span>{LABEL.penalty}</span>
             <kbd aria-hidden="true" className="shortcut-hint" data-key="5" />
           </button>
           <button
@@ -549,7 +550,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <Stopwatch className="action-icon" size={20} />
-            <span>Spielzeit</span>
+            <span>{LABEL.clock}</span>
             <kbd aria-hidden="true" className="shortcut-hint" data-key="6" />
           </button>
           <button
@@ -559,7 +560,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <Clock className="action-icon" size={20} />
-            <span>Auszeit</span>
+            <span>{LABEL.timeout}</span>
             {possessionTimeouts === null ? null : (
               <span aria-hidden="true" className="actioncount">
                 {timeoutText(possessionTimeouts)}
@@ -587,7 +588,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <SwapArrows className="action-icon" size={20} />
-            <span>Turnover</span>
+            <span>{LABEL.turnover}</span>
             <kbd aria-hidden="true" className="shortcut-hint" data-key="9" />
           </button>
           <button
@@ -620,7 +621,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
                 ? "+1 XP"
                 : armed === "overtime"
                   ? "Overtime starten"
-                  : "Overtime"}
+                  : LABEL.overtime}
             </span>
           </button>
         </div>

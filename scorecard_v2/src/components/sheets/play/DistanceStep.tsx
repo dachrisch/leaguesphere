@@ -1,5 +1,6 @@
 import { Check } from "../../icons";
 import type { PlaySheetState } from "./usePlaySheet";
+import { LABEL } from "../../../app/vocabulary";
 
 /** The distance: yards or the end spot, with the down & distance preview. */
 export function DistanceStep({ play }: { play: PlaySheetState }) {
@@ -48,7 +49,7 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
           onClick={() => setDistanceMode("end")}
           type="button"
         >
-          Feldposition
+          {LABEL.field_position}
         </button>
       </div>
 

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput } from "../../api/types";
 import {
@@ -51,7 +52,7 @@ export function fieldPositionEvent(
     payload.goal = options.goal;
   }
   return {
-    name: "Feldposition",
+    name: WIRE.field_position,
     input: text,
     payload,
   };
