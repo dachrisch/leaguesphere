@@ -128,14 +128,43 @@ def added_lines(diff_text):
     return added
 
 
-def python_literals(text):
-    """``(line, value)`` of every plain string literal in Python source."""
+FSTRING_START = getattr(tokenize, "FSTRING_START", None)
+
+
+def _plain_fstring(tokens, i):
+    """The text of the f-string at ``tokens[i]``; ``None`` if it interpolates.
+
+    Python 3.12+ splits ``f"Touchdown"`` into START, MIDDLE and END tokens; an
+    f-string without a placeholder is a plain literal in disguise.
+    """
+    middle, end = tokens[i + 1], tokens[i + 2]
+    if middle.type == tokenize.FSTRING_MIDDLE and end.type == tokenize.FSTRING_END:
+        return middle.string
+    return None
+
+
+def python_literals(text, path="<source>"):
+    """``(line, value)`` of every plain string literal in Python source.
+
+    That includes an f-string without a placeholder. A file that does not
+    tokenize is reported on stderr and yields nothing.
+    """
     found = []
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
     except (tokenize.TokenError, SyntaxError):
+        print(
+            f"check_event_literals: {path} does not tokenize; its literals are"
+            " not checked",
+            file=sys.stderr,
+        )
         return found
-    for token in tokens:
+    for i, token in enumerate(tokens):
+        if token.type == FSTRING_START:
+            value = _plain_fstring(tokens, i)
+            if value is not None:
+                found.append((token.start[0], value))
+            continue
         prefix = re.match(r"[A-Za-z]*", token.string).group().lower()
         if token.type != tokenize.STRING or set(prefix) & {"b", "f", "t"}:
             continue
@@ -238,7 +267,7 @@ def js_literals(text):
 
 def literals_of(path, text):
     if pathlib.PurePosixPath(path).suffix in PY_SUFFIXES:
-        return python_literals(text)
+        return python_literals(text, path)
     return js_literals(text)
 
 

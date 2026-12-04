@@ -49,6 +49,24 @@ describe('noHandWrittenApiTypes', () => {
     ).toEqual(['1:no-restricted-syntax', '2:no-restricted-syntax', '3:no-restricted-syntax']);
   });
 
+  it('rejects the same shape made nullable, an array, wrapped or a class', () => {
+    expect(
+      lint(
+        [
+          'export type Gameinfo = { id: number } | null;',
+          'export type GamedayList = { id: number }[];',
+          'export type TeamDirectoryEntry = Readonly<{ id: number }>;',
+          'export class CurrentUser { id = 1 }',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      '1:no-restricted-syntax',
+      '2:no-restricted-syntax',
+      '3:no-restricted-syntax',
+      '4:no-restricted-syntax',
+    ]);
+  });
+
   it('accepts aliases, narrowings and other names', () => {
     expect(
       lint(
@@ -57,6 +75,8 @@ describe('noHandWrittenApiTypes', () => {
           "export type Gameday = Pick<ApiGameday, 'id' | 'name'>;",
           'export type Team = ApiTeam;',
           'export type User = ApiTeam & { extra: boolean };',
+          'export type Gameinfo = ApiTeam | null;',
+          "export type GamedayList = Readonly<Pick<ApiGameday, 'id'>>;",
           'export interface Game { id: number }',
           'export type TeamRow = { name: string };',
         ].join('\n'),

@@ -139,8 +139,22 @@ def test_python_literals_skip_comments_bytes_and_fstrings(gate):
     assert gate.python_literals(text) == [(2, "Touchdown"), (5, "Strafe")]
 
 
-def test_python_literals_of_broken_source_are_empty(gate):
-    assert gate.python_literals("A = '''never closed") == []
+def test_python_literals_read_fstrings_without_placeholders(gate):
+    text = "\n".join(
+        [
+            'A = f"Touchdown"',
+            'B = f"{A}"',
+            'C = f""',
+            "D = f'{\"Strafe\"}'",
+        ]
+    )
+
+    assert gate.python_literals(text) == [(1, "Touchdown"), (4, "Strafe")]
+
+
+def test_python_literals_of_broken_source_are_empty(gate, capsys):
+    assert gate.python_literals("A = '''never closed", "a.py") == []
+    assert "a.py does not tokenize" in capsys.readouterr().err
 
 
 def test_js_literals_skip_comments_and_regexes(gate):

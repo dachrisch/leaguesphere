@@ -79,8 +79,9 @@ together; the scorecard_v2 log alone switched on 18 event-name literals.
 - The event-literal gate is diff-scoped, so the literals that predate it stay
   until their module is next touched: the backend `gamedays`/`matchreport`
   helpers outside V1's modules and the scorecard v1 components outside V3c's
-  two files. They are tracked as follow-up work on #2730, not grandfathered by
-  an allowlist.
+  two files. Removing them is stream V3d ("residual event literals") on #2730,
+  which keeps the exit criterion open until it lands; they are not
+  grandfathered by an allowlist.
 - JSX text is not a string literal; the gate does not see it. scorecard_v2's
   event tiles read `LABEL.*` by convention.
 - Equivalence for every stream was accepted as PENDING (merge on green CI) and

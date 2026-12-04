@@ -66,6 +66,20 @@ def test_missing_api_type_rule_fails(gate, tmp_path, monkeypatch):
     ]
 
 
+def test_commented_out_api_type_rule_fails(gate, tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "APPS", {"share": True})
+    monkeypatch.setattr(gate, "API_SEAM_APPS", ())
+    write_config(
+        tmp_path,
+        "share",
+        "no-restricted-imports __tests__/** testdata/** src/** axios\n"
+        "import { x } from '../packages/ls-client/eslint/apiTypes.mjs';\n"
+        "  // noHandWrittenApiTypes(),\n",
+    )
+    problems = gate.check(str(tmp_path))
+    assert problems == ["share: missing noHandWrittenApiTypes()"]
+
+
 def test_api_type_rule_present_passes(gate, tmp_path, monkeypatch):
     monkeypatch.setattr(gate, "APPS", {"share": True})
     monkeypatch.setattr(gate, "API_SEAM_APPS", ())

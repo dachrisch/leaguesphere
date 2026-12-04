@@ -186,6 +186,13 @@ def resolve_base(root, base):
     return base
 
 
+def uncommented(text):
+    """``text`` without its ``//`` comment lines (a commented-out call is gone)."""
+    return "\n".join(
+        line for line in text.splitlines() if not line.lstrip().startswith("//")
+    )
+
+
 def check(root, base=None):
     root = pathlib.Path(root)
     problems = []
@@ -199,7 +206,8 @@ def check(root, base=None):
         if needs_axios and "axios" not in text:
             missing.append("axios")
         if app in API_TYPE_APPS:
-            missing += [token for token in API_TYPE_TOKENS if token not in text]
+            code = uncommented(text)
+            missing += [token for token in API_TYPE_TOKENS if token not in code]
         if missing:
             problems.append(f"{app}: missing {', '.join(missing)}")
     merge_base = resolve_base(root, base) if base else None

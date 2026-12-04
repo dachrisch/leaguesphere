@@ -5,8 +5,9 @@
  * `src/api-types.ts` exports a friendly name for every generated OpenAPI
  * component an app reads (`Gameday`, `Team`, `GameLog`, ...). An app may alias
  * such a type or narrow it (`type Gameday = Pick<ApiGameday, 'id'>`), but it
- * may not declare its own shape under the same name: that is the duplicate
- * the generated types replace. The names are read from `api-types.ts`, so a
+ * may not declare its own shape under the same name (an interface, a class,
+ * or an object type, also nullable, as an array or wrapped in a generic):
+ * that is the duplicate the generated types replace. The names are read from `api-types.ts`, so a
  * new export is guarded without touching this file.
  *
  * Every TypeScript app adds `noHandWrittenApiTypes()` to its flat config. A
@@ -54,6 +55,16 @@ export function noHandWrittenApiTypes(names = generatedApiTypeNames()) {
           selector: `TSTypeAliasDeclaration[id.name=${name}] > TSTypeLiteral.typeAnnotation`,
           message,
         },
+        // The same shape made nullable or wrapped: `{ ... } | null`,
+        // `{ ... }[]`, `Readonly<{ ... }>`. An intersection over a named type
+        // stays allowed (it narrows or extends the generated one).
+        { selector: `TSTypeAliasDeclaration[id.name=${name}] > TSUnionType > TSTypeLiteral`, message },
+        { selector: `TSTypeAliasDeclaration[id.name=${name}] > TSArrayType > TSTypeLiteral`, message },
+        {
+          selector: `TSTypeAliasDeclaration[id.name=${name}] > TSTypeReference > TSTypeParameterInstantiation > TSTypeLiteral`,
+          message,
+        },
+        { selector: `ClassDeclaration[id.name=${name}]`, message },
       ],
     },
   };
