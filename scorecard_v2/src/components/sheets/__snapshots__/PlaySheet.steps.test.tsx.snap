@@ -1,0 +1,338 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PlaySheet steps and payloads (N4 FE4 characterization) > carries the picked jerseys into the payload 1`] = `
+{
+  "pass/gain": [
+    {
+      "input": "0 Yards · QB #12 · Tackle #11",
+      "name": "Pass",
+      "payload": {
+        "complete": true,
+        "defense": {
+          "player": 11,
+        },
+        "qb": 12,
+        "yards": 0,
+      },
+      "player": 7,
+    },
+  ],
+  "pass/incomplete": [
+    {
+      "input": "QB #12 · Deflection #11",
+      "name": "Pass unvollständig",
+      "payload": {
+        "complete": false,
+        "defense": {
+          "deflection": true,
+          "player": 11,
+        },
+        "qb": 12,
+        "yards": 0,
+      },
+      "player": 7,
+    },
+  ],
+  "pass/interception": [
+    {
+      "input": "QB #12 · Tackle #11",
+      "name": "Pass unvollständig",
+      "payload": {
+        "complete": false,
+        "defense": {
+          "player": 11,
+        },
+        "qb": 12,
+        "yards": 0,
+      },
+    },
+    {
+      "name": "Interception",
+      "payload": {
+        "defense": true,
+      },
+      "player": 11,
+    },
+  ],
+  "pass/touchdown": [
+    {
+      "input": "0 Yards · QB #12",
+      "name": "Pass",
+      "payload": {
+        "complete": true,
+        "qb": 12,
+        "yards": 0,
+      },
+      "player": 7,
+    },
+    {
+      "name": "Touchdown",
+      "player": 7,
+    },
+  ],
+  "run/gain": [
+    {
+      "input": "0 Yards · Tackle #11",
+      "name": "Run",
+      "payload": {
+        "defense": {
+          "player": 11,
+        },
+        "yards": 0,
+      },
+      "player": 7,
+    },
+  ],
+  "run/sack": [
+    {
+      "input": "0 Yards Verlust",
+      "name": "Sack",
+      "payload": {
+        "yards": -0,
+      },
+      "player": 7,
+    },
+  ],
+}
+`;
+
+exports[`PlaySheet steps and payloads (N4 FE4 characterization) > walks every type and result with the defaults 1`] = `
+{
+  "pass/gain": {
+    "events": [
+      {
+        "input": "0 Yards · QB #12",
+        "name": "Pass",
+        "payload": {
+          "complete": true,
+          "qb": 12,
+          "yards": 0,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 4 · Pass · Complete | Ergebnis",
+      "Schritt 2 von 4 · Pass · Complete | Quarterback | Trikotnummer (Passempfänger, optional)",
+      "Schritt 3 von 4 · Pass · Complete | Tackle Wolves (optional)",
+      "Schritt 4 von 4 · Pass · Complete | Raumgewinn / Verlust | = 2nd & M · A20",
+    ],
+  },
+  "pass/incomplete": {
+    "events": [
+      {
+        "input": "QB #12",
+        "name": "Pass unvollständig",
+        "payload": {
+          "complete": false,
+          "qb": 12,
+          "yards": 0,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Pass · Incomplete | Ergebnis",
+      "Schritt 2 von 3 · Pass · Incomplete | Quarterback | Trikotnummer (Passempfänger, optional)",
+      "Schritt 3 von 3 · Pass · Incomplete | Deflection Wolves (optional)",
+    ],
+  },
+  "pass/interception": {
+    "events": [
+      {
+        "input": "QB #12",
+        "name": "Pass unvollständig",
+        "payload": {
+          "complete": false,
+          "qb": 12,
+          "yards": 0,
+        },
+      },
+      {
+        "name": "Interception",
+        "payload": {
+          "defense": true,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Pass · Interception | Ergebnis",
+      "Schritt 2 von 3 · Pass · Interception | Quarterback",
+      "Schritt 3 von 3 · Pass · Interception | Trikotnummer Verteidiger (optional) | Fangstelle und Return (Sicht Ravens) | Ball tot bei (optional, Sicht Ravens)",
+    ],
+  },
+  "pass/sack": {
+    "events": [
+      {
+        "input": "0 Yards Verlust",
+        "name": "Sack",
+        "payload": {
+          "yards": -0,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Pass · Sack | Ergebnis",
+      "Schritt 2 von 3 · Pass · Sack | Trikotnummer (Sack)",
+      "Schritt 3 von 3 · Pass · Sack | Raumverlust | = 2nd & M · A20",
+    ],
+  },
+  "pass/safety": {
+    "events": [
+      {
+        "input": "0 Yards · QB #12",
+        "name": "Pass",
+        "payload": {
+          "complete": true,
+          "qb": 12,
+          "yards": -0,
+        },
+      },
+      {
+        "name": "Safety (+2)",
+        "payload": {
+          "defense": true,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 4 · Pass · Safety | Ergebnis",
+      "Schritt 2 von 4 · Pass · Safety | Quarterback | Trikotnummer (Passempfänger, optional)",
+      "Schritt 3 von 4 · Pass · Safety | Tackle Wolves (optional)",
+      "Schritt 4 von 4 · Pass · Safety | Raumverlust bis zur eigenen Endzone | = Safety",
+    ],
+  },
+  "pass/touchdown": {
+    "events": [
+      {
+        "input": "0 Yards · QB #12",
+        "name": "Pass",
+        "payload": {
+          "complete": true,
+          "qb": 12,
+          "yards": 0,
+        },
+      },
+      {
+        "name": "Touchdown",
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Pass · Touchdown | Ergebnis",
+      "Schritt 2 von 3 · Pass · Touchdown | Quarterback | Trikotnummer (Passempfänger, optional)",
+      "Schritt 3 von 3 · Pass · Touchdown | Raumgewinn bis zur Endzone | = Touchdown",
+    ],
+  },
+  "run/gain": {
+    "events": [
+      {
+        "input": "0 Yards",
+        "name": "Run",
+        "payload": {
+          "yards": 0,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 4 · Run · Raumgewinn | Ergebnis",
+      "Schritt 2 von 4 · Run · Raumgewinn | Trikotnummer (optional)",
+      "Schritt 3 von 4 · Run · Raumgewinn | Tackle Wolves (optional)",
+      "Schritt 4 von 4 · Run · Raumgewinn | Raumgewinn / Verlust | = 2nd & M · A20",
+    ],
+  },
+  "run/sack": {
+    "events": [
+      {
+        "input": "0 Yards Verlust",
+        "name": "Sack",
+        "payload": {
+          "yards": -0,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Run · Sack | Ergebnis",
+      "Schritt 2 von 3 · Run · Sack | Trikotnummer (Sack)",
+      "Schritt 3 von 3 · Run · Sack | Raumverlust | = 2nd & M · A20",
+    ],
+  },
+  "run/safety": {
+    "events": [
+      {
+        "input": "0 Yards",
+        "name": "Run",
+        "payload": {
+          "yards": -0,
+        },
+      },
+      {
+        "name": "Safety (+2)",
+        "payload": {
+          "defense": true,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 4 · Run · Safety | Ergebnis",
+      "Schritt 2 von 4 · Run · Safety | Trikotnummer (optional)",
+      "Schritt 3 von 4 · Run · Safety | Tackle Wolves (optional)",
+      "Schritt 4 von 4 · Run · Safety | Raumverlust bis zur eigenen Endzone | = Safety",
+    ],
+  },
+  "run/touchdown": {
+    "events": [
+      {
+        "input": "0 Yards",
+        "name": "Run",
+        "payload": {
+          "yards": 0,
+        },
+      },
+      {
+        "name": "Touchdown",
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Run · Touchdown | Ergebnis",
+      "Schritt 2 von 3 · Run · Touchdown | Trikotnummer (optional)",
+      "Schritt 3 von 3 · Run · Touchdown | Raumgewinn bis zur Endzone | = Touchdown",
+    ],
+  },
+  "sack/gain": {
+    "events": [
+      {
+        "input": "0 Yards Verlust",
+        "name": "Sack",
+        "payload": {
+          "yards": -0,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Sack · Sack | Ergebnis",
+      "Schritt 2 von 3 · Sack · Sack | Trikotnummer (Sack)",
+      "Schritt 3 von 3 · Sack · Sack | Raumverlust | = 2nd & M · A20",
+    ],
+  },
+  "sack/safety": {
+    "events": [
+      {
+        "input": "0 Yards Verlust",
+        "name": "Sack",
+        "payload": {
+          "yards": -0,
+        },
+      },
+      {
+        "name": "Safety (+2)",
+        "payload": {
+          "defense": true,
+        },
+      },
+    ],
+    "steps": [
+      "Schritt 1 von 3 · Sack · Safety | Ergebnis",
+      "Schritt 2 von 3 · Sack · Safety | Trikotnummer (Sack)",
+      "Schritt 3 von 3 · Sack · Safety | Raumverlust bis zur eigenen Endzone | = Safety",
+    ],
+  },
+}
+`;
