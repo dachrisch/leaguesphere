@@ -1221,6 +1221,14 @@ jobs:
             # may only shrink (stale or added entries fail).
             python3 scripts/check_source_size_budget.py --base origin/master
       - run:
+          name: Check complexity budget
+          command: |
+            # Also always-on (N4 gate G, issue #2729): no changed Python
+            # function may newly reach radon grade E, and one already at E
+            # may not get more complex. Diff-scoped against the base version
+            # of the same function. The pin matches pyproject.toml's radon.
+            pip install radon==6.0.1 && python3 scripts/check_complexity_budget.py --base origin/master
+      - run:
           name: Check the GitHub Actions workflow inventory
           command: |
             # Always-on (Phase 5, issue #2541): dead workflows stay deleted, kept

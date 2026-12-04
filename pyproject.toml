@@ -46,6 +46,8 @@ test = [
     "pytest-playwright>=0.7.2",
     "black==26.10.1",
     "types-factory_boy==0.4.1",
+    # N4 gate G (#2729): scripts/check_complexity_budget.py; CI pins the same.
+    "radon==6.0.1",
 ]
 prod = [
     "gunicorn>=22.0.0",
