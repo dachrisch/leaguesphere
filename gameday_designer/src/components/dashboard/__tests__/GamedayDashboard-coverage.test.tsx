@@ -8,11 +8,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import GamedayDashboard from '../GamedayDashboard';
 import { GamedayProvider } from '../../../context/GamedayContext';
 import i18n from '../../../i18n/testConfig';
-import { gamedayApi } from '../../../api/gamedayApi';
 import type { GamedayListEntry, PaginatedResponse } from '../../../types';
 
 // Mock dependencies
-vi.mock('../../../api/gamedayApi', () => ({
+const { gamedayApi } = vi.hoisted(() => ({
   gamedayApi: {
     listGamedays: vi.fn(),
     createGameday: vi.fn(),
@@ -20,6 +19,11 @@ vi.mock('../../../api/gamedayApi', () => ({
     listSeasons: vi.fn().mockResolvedValue([]),
     listLeagues: vi.fn().mockResolvedValue([]),
   },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../../hooks/api/useDashboardActions', () => ({
+  useDashboardActions: () => gamedayApi,
 }));
 
 const mockNavigate = vi.fn();
@@ -161,6 +165,29 @@ describe('GamedayDashboard Coverage', () => {
     // Error message and restore should happen
     expect(screen.getByText(/failed to delete gameday permanently/i)).toBeInTheDocument();
     expect(screen.getByText('Gameday 2')).toBeInTheDocument();
+  });
+
+  it('removes the gameday after the permanent deletion succeeds', async () => {
+    await renderDashboard();
+
+    vi.useFakeTimers();
+    (gamedayApi.deleteGameday as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+
+    fireEvent.click(screen.getByTitle(/delete gameday/i));
+    expect(screen.queryByText('Gameday 2')).not.toBeInTheDocument();
+
+    await act(async () => {
+        vi.advanceTimersByTime(10001);
+    });
+    await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+    });
+
+    expect(gamedayApi.deleteGameday).toHaveBeenCalledTimes(1);
+    expect(gamedayApi.deleteGameday).toHaveBeenCalledWith(2);
+    expect(screen.queryByText('Gameday 2')).not.toBeInTheDocument();
+    expect(screen.queryByText(/failed to delete gameday permanently/i)).not.toBeInTheDocument();
   });
 
   it('allows undoing a deletion', async () => {

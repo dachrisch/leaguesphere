@@ -7,14 +7,25 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import GamedayMetadataAccordion from "../GamedayMetadataAccordion";
 import type { GamedayMetadata, FlowValidationResult, FlowValidationErrorType, FlowValidationWarningType } from "../../types/flowchart";
 import i18n from "../../i18n/testConfig";
-import { gamedayApi } from "../../api/gamedayApi";
 
 // Mock the network layer so the component's mount effects (listSeasons/
 // listLeagues/getGameday) resolve instead of rejecting. Unmocked axios calls
 // reject asynchronously after the test finishes, and the resulting late
 // console.error lands during vitest worker teardown -> "Closing rpc while
 // onUserConsoleLog was pending" (flaky EnvironmentTeardownError).
-vi.mock("../../api/gamedayApi");
+const { gamedayApi } = vi.hoisted(() => ({
+  gamedayApi: {
+    listSeasons: vi.fn(),
+    listLeagues: vi.fn(),
+    getGameday: vi.fn(),
+    patchGameday: vi.fn(),
+  },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../hooks/api/useGamedayMetadataActions', () => ({
+  useGamedayMetadataActions: () => gamedayApi,
+}));
 
 describe('GamedayMetadataAccordion Coverage', () => {
   const mockMetadata: GamedayMetadata = {

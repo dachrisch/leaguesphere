@@ -51,6 +51,10 @@ actions are in `service/template_actions.py`; the actions are thin adapters.
   `src/components/`, `src/types/`, `src/i18n/` (localized), `src/utils/`, and
   `src/trackEvent.ts` (one-line switch to the shared `ls-client` analytics
   helper; `trackEvent.legacy.ts` keeps the original body).
+- Components do not import `src/api/*`. They reach the backend through the `use<Area>Actions`
+  seam hooks in `src/hooks/api/` (`useDesignerActions`, `useDashboardActions`,
+  `useTemplateLibraryActions`, ...). Each hook returns an injected api or a live object that
+  forwards to `src/api/*` at call time; component tests mock the hook, not the api module.
 - Built with Vite (`vite.config.mts`) into `static/`.
 
 ### Expert Mode / Progression Inspector

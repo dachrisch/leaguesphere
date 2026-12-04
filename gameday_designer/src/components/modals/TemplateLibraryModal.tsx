@@ -5,7 +5,7 @@ import TemplatePreview, { TournamentConfig } from './TemplateLibraryModal/Templa
 import TeamPickerStep from './TemplateLibraryModal/TeamPickerStep';
 import SwissSetupStep from './TemplateLibraryModal/SwissSetupStep';
 import SaveTemplateSheet from './TemplateLibraryModal/SaveTemplateSheet';
-import { designerApi } from '../../api/designerApi';
+import { useTemplateLibraryActions } from '../../hooks/api/useTemplateLibraryActions';
 import { useIsStaff } from '../../hooks/useIsStaff';
 import { GlobalTeam } from '../../types/flowchart';
 import { ScheduleTemplate } from '../../types/api';
@@ -59,6 +59,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
   onSaveTemplate, onNotify,
 }) => {
   const isStaff = useIsStaff();
+  const designerApi = useTemplateLibraryActions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<SelectedTemplate | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,7 +105,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         }))
       ))
       .catch(() => onNotify?.('Failed to load league teams', 'danger'));
-  }, [step, gamedayId, onNotify]);
+  }, [step, gamedayId, onNotify, designerApi]);
 
   const handleSelect = useCallback((item: SelectedTemplate) => {
     const id = item.type === 'builtin'
@@ -190,7 +191,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
       onNotify?.(`Failed to generate teams`, 'danger');
       throw e;
     }
-  }, [leagueTeams.length, onNotify]);
+  }, [leagueTeams.length, onNotify, designerApi]);
 
   const handleClone = useCallback((item: SelectedTemplate) => {
     const srcName = item.type === 'builtin'
@@ -221,7 +222,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
       console.error('Failed to clone template', e);
       onNotify?.('Failed to clone template', 'danger', 'Error');
     }
-  }, [cloneItem, cloneName, onSaveTemplate, onNotify]);
+  }, [cloneItem, cloneName, onSaveTemplate, onNotify, designerApi]);
 
   const handleDelete = useCallback((template: ScheduleTemplate) => {
     onNotify?.(`Delete "${template.name}"? This cannot be undone.`, 'warning', 'Delete Template', async () => {
@@ -237,7 +238,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         onNotify?.('Failed to delete template', 'danger', 'Error');
       }
     }, 10000);
-  }, [onNotify]);
+  }, [onNotify, designerApi]);
 
   const handleSave = useCallback(async (data: { name: string; description: string; sharing: 'PRIVATE' | 'ASSOCIATION' | 'GLOBAL' }) => {
     try {

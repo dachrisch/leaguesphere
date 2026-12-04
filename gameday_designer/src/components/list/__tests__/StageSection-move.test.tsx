@@ -9,7 +9,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
-import StageSection from '../StageSection';
+// Sections read shared values from DesignerListProvider; the harness keeps the flat test props.
+import { StageSectionHarness as StageSection } from './designerListTestHarness';
 import { GamedayProvider } from '../../../context/GamedayContext';
 import i18n from '../../../i18n/testConfig';
 import { setDraggedGameSourceStageId } from '../../../utils/dragState';

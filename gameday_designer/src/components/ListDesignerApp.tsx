@@ -13,12 +13,13 @@ import NotificationToast from './ui/NotificationToast';
 import LoadingOverlay from './ui/LoadingOverlay';
 import TemplateLibraryModal from './modals/TemplateLibraryModal';
 import SwissRoundAdjustModal, { SwissAdjustTeamOption, buildSwissAdjustTeamOptions } from './modals/SwissRoundAdjustModal';
-import { designerApi, SwissRoundPreview, SwissGenerateOverrides } from '../api/designerApi';
+import type { SwissRoundPreview, SwissGenerateOverrides } from '../hooks/api/useDesignerActions';
+import { useDesignerActions } from '../hooks/api/useDesignerActions';
+import { useDesignerListGroups } from './list/context/useDesignerListGroups';
 import { useGamedayContext } from '../context/GamedayContext';
 import type { GameNode } from '../types/flowchart';
 import { isGameNode, GlobalTeam } from '../types/flowchart';
 import { useTypedTranslation } from '../i18n/useTypedTranslation';
-import { gamedayApi } from '../api/gamedayApi';
 import { getAllTemplates } from '../utils/tournamentTemplates';
 import type { GenericTemplate } from '../utils/templateMapper';
 import type { TournamentTemplate } from '../types/tournament';
@@ -45,6 +46,7 @@ const ListDesignerApp: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTypedTranslation(['ui', 'domain']);
+  const designerActions = useDesignerActions();
   const {
     setGamedayName,
     setToolbarProps,
@@ -106,30 +108,12 @@ const ListDesignerApp: React.FC = () => {
     handleExport,
     handleClearAll,
     handleUpdateMetadata,
-    handleUpdateGlobalTeam,
-    handleDeleteGlobalTeam,
     handleReplaceGlobalTeam,
-    handleReorderGlobalTeam,
-    handleUpdateGlobalTeamGroup,
-    handleDeleteGlobalTeamGroup,
-    handleReorderGlobalTeamGroup,
     handleHighlightElement,
-    handleDynamicReferenceClick,
-    handleUpdateGameSlot,
-    handleRemoveEdgeFromSlot,
     handleAssignTeam,
     handleConnectTeam,
-    handleAddGameToGameEdge,
-    handleAddStageToGameEdge,
-    handleSwapTeams,
-    handleMoveGame,
-    handleDeleteNode,
     handleSelectNode,
-    handleAddGlobalTeam,
-    handleAddGlobalTeamGroup,
     handleAddOfficialsGroup,
-    handleAddFieldContainer,
-    handleAddStage,
     handleGenerateTournament,
     handleSaveTemplate,
     dismissNotification,
@@ -182,13 +166,13 @@ const ListDesignerApp: React.FC = () => {
       } else {
         await saveData(flowState.exportState());
       }
-      await designerApi.setupSwissTournament(gamedayId, {
+      await designerActions.setupSwissTournament(gamedayId, {
         seed_team_ids: config.seedTeamIds,
         rounds: config.rounds,
         fields: config.fields,
         game_duration: config.gameDuration,
       });
-      const generated = await designerApi.generateSwissRound(gamedayId);
+      const generated = await designerActions.generateSwissRound(gamedayId);
       trackEvent('swiss_round_generated', { gameday_id: gamedayId, round: generated.round });
       addNotification(t('ui:notification.swissSetupSuccess'), 'success', t('ui:notification.title.success'));
       await loadData();
@@ -200,7 +184,7 @@ const ListDesignerApp: React.FC = () => {
         t('ui:notification.title.error'),
       );
     }
-  }, [id, addNotification, t, loadData, flowState, saveData]);
+  }, [id, addNotification, t, loadData, flowState, saveData, designerActions]);
 
   const swissTeamOptions: SwissAdjustTeamOption[] = buildSwissAdjustTeamOptions(
     flowState.swiss?.seedOrder ?? [],
@@ -212,7 +196,7 @@ const ListDesignerApp: React.FC = () => {
     const gamedayId = parseInt(id);
     setSwissGenerating(true);
     try {
-      const preview = await designerApi.previewSwissRound(gamedayId);
+      const preview = await designerActions.previewSwissRound(gamedayId);
       setSwissAdjustRound(preview.round || roundNumber);
       setSwissAdjustPreview(preview);
       setShowSwissAdjust(true);
@@ -226,13 +210,13 @@ const ListDesignerApp: React.FC = () => {
     } finally {
       setSwissGenerating(false);
     }
-  }, [id, addNotification, t]);
+  }, [id, addNotification, t, designerActions]);
 
   const handleConfirmSwissAdjust = useCallback(async (overrides: SwissGenerateOverrides) => {
     if (!id) return;
     const gamedayId = parseInt(id);
     try {
-      const generated = await designerApi.generateSwissRound(gamedayId, overrides);
+      const generated = await designerActions.generateSwissRound(gamedayId, overrides);
       trackEvent('swiss_round_generated', { gameday_id: gamedayId, round: generated.round });
       addNotification(
         t('ui:notification.swissRoundGenerated', { n: generated.round }),
@@ -252,7 +236,7 @@ const ListDesignerApp: React.FC = () => {
       // Rethrow so the adjust modal stays open and shows the error inline.
       throw e;
     }
-  }, [id, addNotification, t, loadData]);
+  }, [id, addNotification, t, loadData, designerActions]);
 
   // --- Onboarding Tour A (manual build) ---
   const { seen: tourASeen, loading: tourALoading, markSeen: markTourASeen } = useTourSeen('manual_build');
@@ -349,13 +333,13 @@ const ListDesignerApp: React.FC = () => {
   const resultsModeHandler = useCallback(async () => {
     if (!id) return;
     if (!resultsMode) {
-      const games = await gamedayApi.getGamedayGames(parseInt(id));
+      const games = await designerActions.getGamedayGames(parseInt(id));
       setGameResults(games);
       setResultsMode(true);
     } else {
       setResultsMode(false);
     }
-  }, [id, resultsMode, setGameResults, setResultsMode]);
+  }, [id, resultsMode, setGameResults, setResultsMode, designerActions]);
 
   const lastToolbarPropsRef = useRef<string>('');
 
@@ -544,7 +528,7 @@ const ListDesignerApp: React.FC = () => {
 
       const dbIdPart = selectedGameForResult.id.split('-').pop();
       if (dbIdPart && !isNaN(parseInt(dbIdPart))) {
-        await gamedayApi.updateGameResult(parseInt(dbIdPart), { halftime_score: data.halftime_score, final_score: data.final_score });
+        await designerActions.updateGameResult(parseInt(dbIdPart), { halftime_score: data.halftime_score, final_score: data.final_score });
       }
 
       // Canvas node scores are synced server-side by the result endpoint, and
@@ -568,7 +552,7 @@ const ListDesignerApp: React.FC = () => {
       console.error('Failed to save result', error);
       addNotification(t('ui:notification.saveResultFailed'), 'danger', t('ui:notification.title.error'));
     }
-  }, [selectedGameForResult, handleUpdateNode, addNotification, t, id]);
+  }, [selectedGameForResult, handleUpdateNode, addNotification, t, id, designerActions]);
 
   const handleShowTeamSelection = useCallback((slotId: string, side: 'home' | 'away' | 'official' | 'group' | 'replace') => {
     setTeamSelectionModalContext({ slotId, side });
@@ -602,7 +586,7 @@ const ListDesignerApp: React.FC = () => {
     if (!id) return;
     try {
       const updatePromises = Object.entries(results).map(([, scores]) => {
-        return gamedayApi.updateGameResultDetail(scores.gameInfoId!, {
+        return designerActions.updateGameResultDetail(scores.gameInfoId!, {
           fh: scores.fh ?? undefined,
           sh: scores.sh ?? undefined,
         });
@@ -610,7 +594,7 @@ const ListDesignerApp: React.FC = () => {
       
       await Promise.all(updatePromises);
       
-      const updatedGames = await gamedayApi.getGamedayGames(parseInt(id));
+      const updatedGames = await designerActions.getGamedayGames(parseInt(id));
       setGameResults(updatedGames);
       setSwissResultsVersion((v) => v + 1);
 
@@ -619,7 +603,7 @@ const ListDesignerApp: React.FC = () => {
       console.error('Failed to save bulk results', error);
       addNotification(t('ui:notification.resultsSaveFailed'), 'danger', t('ui:notification.title.error'));
     }
-  }, [id, setGameResults, addNotification, t]);
+  }, [id, setGameResults, addNotification, t, designerActions]);
 
   const handleConfirmPublish = useCallback(async () => {
     setShowPublishModal(false); // close immediately before awaiting API
@@ -628,7 +612,7 @@ const ListDesignerApp: React.FC = () => {
       const gameCount = flowState.nodes.filter(n => n.type === 'game').length;
       const stageCount = flowState.nodes.filter(n => n.type === 'stage').length;
 
-      await gamedayApi.publish(parseInt(id!));
+      await designerActions.publish(parseInt(id!));
       addNotification(t('ui:notification.publishSuccess'), 'success', t('ui:notification.title.success'));
 
       // Track gameday published event
@@ -648,17 +632,17 @@ const ListDesignerApp: React.FC = () => {
     } catch {
       addNotification(t('ui:notification.publishFailed'), 'danger', t('ui:notification.title.error'));
     }
-  }, [id, addNotification, t, loadData, flowState.nodes, tourBLoading, tourBSeen]);
+  }, [id, addNotification, t, loadData, flowState.nodes, tourBLoading, tourBSeen, designerActions]);
 
   const handleConfirmDelete = useCallback(async () => {
     setShowDeleteModal(false);
     try {
-      await gamedayApi.deleteGameday(parseInt(id!));
+      await designerActions.deleteGameday(parseInt(id!));
       navigate('/');
     } catch {
       addNotification(t('ui:notification.deleteGamedayPermanentlyFailed'), 'danger', t('ui:notification.title.error'));
     }
-  }, [id, addNotification, t, navigate]);
+  }, [id, addNotification, t, navigate, designerActions]);
 
   const handleAddOfficialsLocal = useCallback(() => {
     handleAddOfficialsGroup();
@@ -668,7 +652,7 @@ const ListDesignerApp: React.FC = () => {
     if (!id) return;
     setIsAutoAssigning(true);
     try {
-      const result = await gamedayApi.autoAssignOfficials(parseInt(id));
+      const result = await designerActions.autoAssignOfficials(parseInt(id));
       addNotification(
         t('ui:notification.officialsAssigned', { count: result.assigned_count }),
         'success',
@@ -680,7 +664,7 @@ const ListDesignerApp: React.FC = () => {
     } finally {
       setIsAutoAssigning(false);
     }
-  }, [id, addNotification, t, loadData]);
+  }, [id, addNotification, t, loadData, designerActions]);
 
   const handleGetTeamUsage = useCallback((teamId: string) => {
     return flowState.nodes
@@ -691,6 +675,22 @@ const ListDesignerApp: React.FC = () => {
         slot: g.data.homeTeamId === teamId ? 'home' as const : 'away' as const 
       }));
   }, [flowState.nodes]);
+
+  const listGroups = useDesignerListGroups({
+    id,
+    flowState,
+    ui,
+    handlers,
+    readOnly: isLocked,
+    expertMode,
+    progressionByGameId: progression?.cellsByGameId,
+    isAutoAssigning,
+    onShowTeamSelection: handleShowTeamSelection,
+    onOpenResultModal: handleOpenResultModal,
+    onAutoAssignOfficials: handleAutoAssignOfficials,
+    getTeamUsage: handleGetTeamUsage,
+    onAddOfficials: handleAddOfficialsLocal,
+  });
 
   if (!id) {
     return (
@@ -723,73 +723,49 @@ const ListDesignerApp: React.FC = () => {
             </div>
           ) : (
             <ListCanvas
-              gamedayId={id ? parseInt(id) : undefined}
-              nodes={flowState.nodes}
-              edges={flowState.edges}
-              globalTeams={flowState.globalTeams}
-              globalTeamGroups={flowState.globalTeamGroups}
-              onUpdateNode={handleUpdateNode}
-              onDeleteNode={handleDeleteNode}
-              onAddField={handleAddFieldContainer}
-              onAddStage={handleAddStage}
-              onSelectNode={handleSelectNode}
-              onHighlightElement={handleHighlightElement}
-              selectedNodeId={ui?.selectedNodeId}
-              onAddGlobalTeam={handleAddGlobalTeam}
-              onUpdateGlobalTeam={handleUpdateGlobalTeam}
-              onDeleteGlobalTeam={handleDeleteGlobalTeam}
-              onReorderGlobalTeam={handleReorderGlobalTeam}
-              onAddGlobalTeamGroup={handleAddGlobalTeamGroup}
-              onUpdateGlobalTeamGroup={handleUpdateGlobalTeamGroup}
-              onDeleteGlobalTeamGroup={handleDeleteGlobalTeamGroup}
-              onReorderGlobalTeamGroup={handleReorderGlobalTeamGroup}
-              onShowTeamSelection={handleShowTeamSelection}
-              getTeamUsage={handleGetTeamUsage}
-              onAssignTeam={handleAssignTeam}
-              onSwapTeams={handleSwapTeams}
-              onAddGame={handleUpdateGameSlot}
-              onAddGameToGameEdge={handleAddGameToGameEdge}
-              onAddStageToGameEdge={handleAddStageToGameEdge}
-              onRemoveEdgeFromSlot={handleRemoveEdgeFromSlot}
-              onOpenResultModal={handleOpenResultModal}
-              onOpenTemplates={() => setShowTemplateLibrary(true)}
-              expandedFieldIds={ui?.expandedFieldIds || new Set()}
-              expandedStageIds={ui?.expandedStageIds || new Set()}
-              highlightedElement={ui?.highlightedElement}
-              highlightedSourceGameId={ui?.highlightedSourceGameId}
-              onDynamicReferenceClick={handleDynamicReferenceClick}
-              onNotify={addNotification}
-              onMoveGame={handleMoveGame}
-              onAddOfficials={handleAddOfficialsLocal}
-              onAutoAssignOfficials={handleAutoAssignOfficials}
-              isAutoAssigning={isAutoAssigning}
-              resultsMode={resultsMode}
-              gameResults={gameResults}
-              onSaveBulkResults={handleSaveBulkResults}
-              readOnly={isLocked}
-              metadata={metadata}
-              onUpdateMetadata={handleUpdateMetadata}
-              onClearAll={handleClearAll}
-              onDeleteGameday={() => setShowDeleteModal(true)}
-              onPublishGameday={() => setShowPublishModal(true)}
-              onUnlockGameday={async () => {
-                try {
-                  await gamedayApi.patchGameday(parseInt(id), { status: 'DRAFT' });
-                  addNotification(t('ui:notification.unlockSuccess'), 'success', t('ui:notification.title.success'));
-                  loadData();
-                } catch {
-                  addNotification(t('ui:notification.unlockFailed'), 'danger', t('ui:notification.title.error'));
-                }
+              {...listGroups}
+              metadata={{
+                metadata,
+                onUpdateMetadata: handleUpdateMetadata,
+                onClearAll: handleClearAll,
+                onDeleteGameday: () => setShowDeleteModal(true),
+                onPublishGameday: () => setShowPublishModal(true),
+                onUnlockGameday: async () => {
+                  try {
+                    await designerActions.patchGameday(parseInt(id), {
+                      status: 'DRAFT',
+                    });
+                    addNotification(
+                      t('ui:notification.unlockSuccess'),
+                      'success',
+                      t('ui:notification.title.success')
+                    );
+                    loadData();
+                  } catch {
+                    addNotification(
+                      t('ui:notification.unlockFailed'),
+                      'danger',
+                      t('ui:notification.title.error')
+                    );
+                  }
+                },
+                validation,
+                isRowCollapsed,
               }}
-              validation={validation}
-              isRowCollapsed={isRowCollapsed}
-              expertMode={expertMode}
-              progression={progression}
-              onHighlightProgressionElement={handleHighlightElement}
-              swiss={flowState.swiss}
-              swissResultsVersion={swissResultsVersion}
-              swissGenerating={swissGenerating}
-              onProgressSwissRound={handleProgressSwissRound}
+              results={{
+                resultsMode,
+                gameResults,
+                onSaveBulkResults: handleSaveBulkResults,
+                onOpenTemplates: () => setShowTemplateLibrary(true),
+              }}
+              swiss={{
+                swiss: flowState.swiss,
+                onProgressSwissRound: handleProgressSwissRound,
+                swissGenerating,
+                swissResultsVersion,
+                progression,
+                onHighlightProgressionElement: handleHighlightElement,
+              }}
             />
           )}
       </div>

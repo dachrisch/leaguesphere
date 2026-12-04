@@ -4,7 +4,7 @@ import { GamedayMetadata, FlowValidationResult, FlowValidationError, FlowValidat
 import { useTypedTranslation } from '../i18n/useTypedTranslation';
 import { ICONS } from '../utils/iconConstants';
 import { DEFAULT_GAME_DURATION, DEFAULT_BREAK_BETWEEN_GAMES } from '../utils/tournamentConstants';
-import { gamedayApi } from '../api/gamedayApi';
+import { useGamedayMetadataActions } from '../hooks/api/useGamedayMetadataActions';
 import { ResourceUrl } from '../types/api';
 import './GamedayMetadataAccordion.css';
 
@@ -210,6 +210,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
 }) => {
 
   const { t, i18n } = useTypedTranslation(['ui', 'domain', 'validation']);
+  const gamedayApi = useGamedayMetadataActions();
   const [seasons, setSeasons] = useState<{ id: number; name: string }[]>([]);
   const [leagues, setLeagues] = useState<{ id: number; name: string }[]>([]);
   const [resourceUrls, setResourceUrls] = useState<ResourceUrl[]>([]);
@@ -244,7 +245,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
       }
     };
     fetchMetadata();
-  }, []);
+  }, [gamedayApi]);
 
   React.useEffect(() => {
     const fetchResourceUrls = async () => {
@@ -257,7 +258,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
       }
     };
     fetchResourceUrls();
-  }, [resourceGamedayId]);
+  }, [resourceGamedayId, gamedayApi]);
 
   const [showValidationPopover, setShowValidationPopover] = useState(false);
   const validationBadgeRef = useRef<HTMLDivElement>(null);

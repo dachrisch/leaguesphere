@@ -14,8 +14,9 @@ import { useTypedTranslation } from '../i18n/useTypedTranslation';
 import GamedayMetadataAccordion from './GamedayMetadataAccordion';
 import TopRowAccordionCard from './TopRowAccordionCard';
 import GlobalTeamTable from './list/GlobalTeamTable';
-import type { GamedayMetadata, FlowValidationResult, HighlightedElement } from '../types/flowchart';
-import type { FlowNode, GlobalTeam, GlobalTeamGroup } from '../types/flowchart';
+import type { GamedayMetadata, FlowValidationResult } from '../types/flowchart';
+import type { GlobalTeam, GlobalTeamGroup } from '../types/flowchart';
+import { useDesignerData, useDesignerSelection } from './list/context/DesignerListContext';
 import { ICONS } from '../utils/iconConstants';
 import './MetadataTeamPoolRow.css';
 
@@ -29,16 +30,11 @@ export interface MetadataTeamPoolRowProps {
   onPublishGameday: () => void;
   onUnlockGameday: () => Promise<void>;
   validation: FlowValidationResult;
-  onHighlightElement: (id: string, type: HighlightedElement['type']) => void;
-  highlightedElement?: HighlightedElement | null;
   readOnly?: boolean;
   hasData?: boolean;
   isCollapsed: boolean;
 
   // Team pool props
-  globalTeams: GlobalTeam[];
-  globalTeamGroups: GlobalTeamGroup[];
-  allNodes: FlowNode[];
   onAddGlobalTeam: (groupId: string) => void;
   onUpdateGlobalTeam: (teamId: string, data: Partial<Omit<GlobalTeam, 'id'>>) => void;
   onDeleteGlobalTeam: (teamId: string) => void;
@@ -47,7 +43,6 @@ export interface MetadataTeamPoolRowProps {
   onUpdateGlobalTeamGroup: (groupId: string, data: Partial<Omit<GlobalTeamGroup, 'id'>>) => void;
   onDeleteGlobalTeamGroup: (groupId: string) => void;
   onReorderGlobalTeamGroup: (groupId: string, direction: 'up' | 'down') => void;
-  onShowTeamSelection: (id: string, mode: 'group' | 'replace' | 'official' | 'home' | 'away') => void;
   getTeamUsage: (teamId: string) => { gameId: string; slot: 'home' | 'away' }[];
   onAddOfficials?: () => void;
 
@@ -65,16 +60,11 @@ const MetadataTeamPoolRow: React.FC<MetadataTeamPoolRowProps> = ({
   onPublishGameday,
   onUnlockGameday,
   validation,
-  onHighlightElement,
-  highlightedElement,
   readOnly = false,
   hasData = false,
   isCollapsed,
 
   // Team pool props
-  globalTeams,
-  globalTeamGroups,
-  allNodes,
   onAddGlobalTeam,
   onUpdateGlobalTeam,
   onDeleteGlobalTeam,
@@ -83,11 +73,12 @@ const MetadataTeamPoolRow: React.FC<MetadataTeamPoolRowProps> = ({
   onUpdateGlobalTeamGroup,
   onDeleteGlobalTeamGroup,
   onReorderGlobalTeamGroup,
-  onShowTeamSelection,
   getTeamUsage,
   onAddOfficials,
   swissPanel,
 }) => {
+  const { nodes: allNodes, globalTeams, globalTeamGroups } = useDesignerData();
+  const { onHighlightElement, highlightedElement, onShowTeamSelection } = useDesignerSelection();
   const { t } = useTypedTranslation(['ui']);
 
   const handleAddGroupHeader = useCallback((e: React.MouseEvent) => {

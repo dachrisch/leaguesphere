@@ -472,6 +472,11 @@ jobs:
                 name: "TypeScript Typecheck"
                 command: npm --prefix scorecard_v2/ run typecheck
             - run:
+                name: "Props budget (scorecard_v2)"
+                # N4 gate G (#2729): no changed *Props type over 25 members;
+                # scripts/props_budget_allowlist.txt may only shrink.
+                command: node scripts/check_props_budget.mjs --app scorecard_v2 --base origin/master
+            - run:
                 name: "JavaScript Linter"
                 command: |
                   mkdir -p /tmp/eslint
@@ -598,6 +603,15 @@ jobs:
             - run:
                 name: "TypeScript Typecheck"
                 command: npm --prefix gameday_designer/ run typecheck
+            - run:
+                name: "Props budget (gameday_designer)"
+                # N4 gate G (#2729): no changed *Props type over 25 members;
+                # scripts/props_budget_allowlist.txt may only shrink. The
+                # checker's own node tests run here, where typescript is
+                # installed (python-cross has no node).
+                command: |
+                  node --test scripts/tests/check_props_budget.test.mjs
+                  node scripts/check_props_budget.mjs --app gameday_designer --base origin/master
             - run:
                 name: "JavaScript Linter"
                 command: npm --prefix gameday_designer/ run eslint
@@ -1209,15 +1223,27 @@ jobs:
           name: Check frontend boundary rule presence
           command: |
             # Also always-on (Phase 5, issue #2541): ESLint owns enforcement; this
-            # gate fails CI if a config silently loses the rule block.
-            python3 scripts/check_frontend_boundaries.py
+            # gate fails CI if a config silently loses the rule block. N4 gate G
+            # (#2729) adds the api/* seam in the designer and scorecard_v2:
+            # their eslint.api-imports.allowlist.txt may only shrink.
+            python3 scripts/check_frontend_boundaries.py --base origin/master
       - run:
           name: Check source size budget
           command: |
-            # Also always-on (Phase 5, issue #2541): no new file over 900 lines
-            # and no changed file newly crossing it; existing giants are
-            # grandfathered until N4 splits them.
+            # Also always-on (Phase 5, issue #2541; ratchet from N4 gate G,
+            # #2729): no new file over 900 lines and no changed file newly
+            # crossing it. Every file above 900 is listed in
+            # scripts/source_size_allowlist.txt, may not grow, and the list
+            # may only shrink (stale or added entries fail).
             python3 scripts/check_source_size_budget.py --base origin/master
+      - run:
+          name: Check complexity budget
+          command: |
+            # Also always-on (N4 gate G, issue #2729): no changed Python
+            # function may newly reach radon grade E, and one already at E
+            # may not get more complex. Diff-scoped against the base version
+            # of the same function. The pin matches pyproject.toml's radon.
+            pip install radon==6.0.1 && python3 scripts/check_complexity_budget.py --base origin/master
       - run:
           name: Check the GitHub Actions workflow inventory
           command: |

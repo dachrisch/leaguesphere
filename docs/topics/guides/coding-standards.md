@@ -7,9 +7,21 @@ LeagueSphere maintains high-quality standards across its polyglot codebase (Pyth
 - **DRY (Don't Repeat Yourself)**: Shared utilities are centralized in `league_manager/utils/` (backend) or `src/lib/` (frontend).
 - **SOLID**: Aim for single-responsibility components and classes.
 - **Size budget**: a new source file must stay ≤ 900 lines, and a changed file
-  must not newly cross 900. Existing files above the limit are grandfathered
-  until N4 splits them. The rule is a tripwire, not a design metric; CI runs
+  must not newly cross 900. The files above the limit are listed in
+  `scripts/source_size_allowlist.txt`: a listed file may not grow, and the list
+  may only shrink (delete the entry in the change that brings the file to 900
+  lines or fewer). The rule is a tripwire, not a design metric; CI runs
   `scripts/check_source_size_budget.py`.
+- **Complexity budget**: no changed Python function may newly reach radon grade
+  E (cyclomatic complexity 31 or more), and a function already at E or F may
+  not get more complex. Split it instead. CI runs
+  `scripts/check_complexity_budget.py` (radon is pinned in the `test` extras).
+- **Props budget**: no changed `*Props` interface or type may have more than 25
+  top-level members. Group related props into typed objects or a context
+  instead. The few grandfathered types are listed in
+  `scripts/props_budget_allowlist.txt`; they may not grow, and the list may only
+  shrink. CI runs `scripts/check_props_budget.mjs` in the designer and
+  scorecard_v2 jobs.
 
 ## 🐍 Python / Django Standards
 - **Version**: Django 6.1.3; Python 3.12+.
@@ -41,6 +53,14 @@ npm run eslint
   - ✅ GOOD: Type the object explicitly: `mockApi.mockResolvedValue<ApiResponse>({...})`
 
 - **`@typescript-eslint/no-unused-vars`**: Remove unused imports and variables.
+
+- **`@typescript-eslint/no-restricted-imports` (API seam)**: in `gameday_designer`
+  and `scorecard_v2`, nothing under `src/components/**` may import `src/api/*` at
+  runtime. Components get data and callbacks from a hook that receives the API
+  module by injection; `import type` from `api/*` is fine. Files that still
+  import the API are listed in `<app>/eslint.api-imports.allowlist.txt`. That
+  list may only shrink: `scripts/check_frontend_boundaries.py` fails an entry
+  whose file no longer imports the API, and an entry that was added.
 
 - **Deprecation Warnings**: Replace deprecated methods:
   - ❌ BAD: `.substr(2, 9)` (deprecated)

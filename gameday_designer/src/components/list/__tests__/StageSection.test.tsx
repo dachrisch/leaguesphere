@@ -8,11 +8,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import StageSection from '../StageSection';
+// Sections read shared values from DesignerListProvider; the harness keeps the flat test props.
+import { StageSectionHarness as StageSection } from './designerListTestHarness';
 import { GamedayProvider } from '../../../context/GamedayContext';
 import i18n from '../../../i18n/testConfig';
 import type { StageNode, GameNode } from '../../../types/flowchart';
-import type { StageSectionProps } from '../StageSection';
+import type { LegacyStageSectionProps as StageSectionProps } from './designerListTestHarness';
 
 // Helper function to create default props
 const createDefaultProps = (overrides: Partial<StageSectionProps> = {}): StageSectionProps => ({

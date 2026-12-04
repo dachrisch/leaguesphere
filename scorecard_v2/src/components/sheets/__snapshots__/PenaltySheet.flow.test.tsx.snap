@@ -1,0 +1,134 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PenaltySheet flows and payloads (N4 FE4 characterization) > pins each path's form states and write 1`] = `
+{
+  "defense": {
+    "sent": [
+      [
+        {
+          "input": "Defense Holding",
+          "name": "Strafe",
+          "payload": {
+            "nextDown": "first_down",
+            "yardage": 10,
+          },
+        },
+      ],
+      "Wolves",
+    ],
+    "states": [
+      "Strafe auswählen. | [Strafe wählen]",
+      "Defense Holding · gegen Wolves · 10 Yards · bis B20 · First Down | [Speichern]",
+    ],
+  },
+  "disqualification": {
+    "sent": [
+      [
+        {
+          "input": "Disqualifikation",
+          "name": "Strafe",
+          "payload": {
+            "nextDown": "repeat",
+            "yardage": -15,
+          },
+          "player": 23,
+        },
+      ],
+      "Ravens",
+    ],
+    "states": [
+      "Strafe auswählen. | [Strafe wählen]",
+      "Disqualifikation · gegen Ravens · -15 Yards · bis A2,5 · Wiederholung | [Nummer wählen] | Bei einer Disqualifikation ist die Trikotnummer Pflicht.",
+      "Disqualifikation · gegen Ravens · -15 Yards · bis A2,5 · Wiederholung | [Speichern]",
+    ],
+  },
+  "lossOfDown": {
+    "sent": [
+      [
+        {
+          "input": "Delay of Game",
+          "name": "Strafe",
+          "payload": {
+            "nextDown": "repeat",
+            "yardage": -3,
+          },
+        },
+      ],
+      "Ravens",
+    ],
+    "states": [
+      "Strafe auswählen. | [Strafe wählen]",
+      "Delay of Game · gegen Ravens · -5 Yards · bis A2,5 · Loss of Down | [Speichern]",
+      "Delay of Game · gegen Ravens · -5 Yards · bis A2,5 · Wiederholung | [Speichern]",
+      "Delay of Game · gegen Ravens · -3 Yards · bis A2,5 · Wiederholung | [Speichern]",
+    ],
+  },
+  "offenseEdited": {
+    "sent": [
+      [
+        {
+          "input": "False Start",
+          "name": "Strafe",
+          "payload": {
+            "nextDown": "first_down",
+            "yardage": 7.5,
+          },
+          "player": 7,
+        },
+      ],
+      "Ravens",
+    ],
+    "states": [
+      "Strafe auswählen. | [Strafe wählen]",
+      "False Start · gegen Ravens · -5 Yards · bis A15 · Wiederholung | [Speichern]",
+      "False Start · gegen Ravens · 5 Yards · bis M · Wiederholung | [Speichern]",
+      "False Start · gegen Ravens · 7.5 Yards · bis B22,5 · Wiederholung | [Speichern]",
+      "False Start · gegen Ravens · 7.5 Yards · bis B22,5 · First Down | [Speichern]",
+      "False Start · gegen Ravens · 7.5 Yards · bis B22,5 · First Down | [Speichern]",
+    ],
+  },
+  "teamSwitch": {
+    "sent": [
+      [
+        {
+          "input": "False Start",
+          "name": "Strafe",
+          "payload": {
+            "nextDown": "repeat",
+            "yardage": -5,
+          },
+        },
+      ],
+      "Wolves",
+    ],
+    "states": [
+      "Strafe auswählen. | [Strafe wählen]",
+      "False Start · gegen Ravens · -5 Yards · bis A2,5 · Wiederholung | [Speichern]",
+      "False Start · gegen Ravens · -5 Yards · bis A2,5 · Wiederholung | [Speichern]",
+      "False Start · gegen Wolves · -5 Yards · bis A2,5 · Wiederholung | [Speichern]",
+      "False Start · gegen Wolves · -5 Yards · bis A2,5 · Wiederholung | [Speichern]",
+    ],
+  },
+  "unsportsmanlike": {
+    "sent": [
+      [
+        {
+          "input": "Unsportliches Verhalten Offense",
+          "name": "Strafe",
+          "payload": {
+            "nextDown": "repeat",
+            "unsportsmanlike": "12, 7",
+            "yardage": -10,
+          },
+        },
+      ],
+      "Ravens",
+    ],
+    "states": [
+      "Strafe auswählen. | [Strafe wählen]",
+      "Unsportliches Verhalten Offense · gegen Ravens · -10 Yards · bis A2,5 · Wiederholung | [Speichern]",
+      "Unsportliches Verhalten Offense · gegen Ravens · -10 Yards · bis A2,5 · Wiederholung · Nr. 12, 7 | [Speichern] | Nr. 12 hat bereits 1 UNV – dieser Eintrag wäre der 2. Damit ist die Person automatisch disqualifiziert.",
+    ],
+  },
+}
+`;

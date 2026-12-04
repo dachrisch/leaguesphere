@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Alert, Button, ListGroup } from 'react-bootstrap';
 import { ScheduleTemplate } from '../../../types/api';
-import { designerApi } from '../../../api/designerApi';
+import { useTemplateLibraryActions } from '../../../hooks/api/useTemplateLibraryActions';
 import { getAllTemplates, TournamentTemplate } from '../../../utils/tournamentTemplates';
 
 export type SelectedTemplate =
@@ -34,6 +34,7 @@ const SCOPE_ICONS: Record<string, React.ReactNode> = {
 };
 
 const TemplateList: React.FC<TemplateListProps> = ({ selectedId, onSelect, searchQuery, filterScope }) => {
+  const designerApi = useTemplateLibraryActions();
   const [groups, setGroups] = useState<GroupedTemplates>({ personal: [], association: [], global: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +58,7 @@ const TemplateList: React.FC<TemplateListProps> = ({ selectedId, onSelect, searc
     } finally {
       setLoading(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, designerApi]);
 
   useEffect(() => { 
     Promise.resolve().then(() => fetchTemplates()); 

@@ -8,93 +8,65 @@ import React, { useState, useCallback, useMemo, memo, useRef } from 'react';
 import { Card, Button, Form } from 'react-bootstrap';
 import { useTypedTranslation } from '../../i18n/useTypedTranslation';
 import GameTable from './GameTable';
-import type { 
-  StageNode, 
-  FlowNode, 
-  FlowEdge, 
-  GameNode, 
-  GlobalTeam, 
-  GlobalTeamGroup,
-  HighlightedElement
-} from '../../types/flowchart';
+import type { StageNode, GameNode } from '../../types/flowchart';
 import { isGameNode, isStageNode } from '../../types/flowchart';
-import type { GameProgressionCellResult } from '../../types/progression';
 import { ICONS } from '../../utils/iconConstants';
 import { getDraggedGameSourceStageId } from '../../utils/dragState';
-import { designerApi } from '../../api/designerApi';
+import { useDesignerActions } from '../../hooks/api/useDesignerActions';
+import {
+  useDesignerActions as useDesignerEditActions,
+  useDesignerData,
+  useDesignerSelection,
+  useDesignerView,
+} from './context/DesignerListContext';
 import { parseTime, formatTime, isValidTimeFormat } from '../../utils/timeCalculation';
 import './StageSection.css';
 
 export interface StageSectionProps {
   stage: StageNode;
-  allNodes: FlowNode[];
-  edges: FlowEdge[];
-  globalTeams: GlobalTeam[];
-  globalTeamGroups: GlobalTeamGroup[];
-  highlightedElement?: HighlightedElement | null;
-  onUpdate: (nodeId: string, data: Record<string, unknown>) => void;
-  onDelete: (nodeId: string) => void;
-  onSelectNode: (nodeId: string | null) => void;
-  onHighlightElement: (id: string, type: import('../../types/flowchart').HighlightedElement['type']) => void;
-  selectedNodeId: string | null;
-  onAssignTeam: (gameId: string, teamId: string, slot: 'home' | 'away') => void;
-  onSwapTeams: (gameId: string) => void;
-  onAddGame: (stageId: string) => void;
-  onAddGameToGameEdge: (sourceGameId: string, outputType: 'winner' | 'loser', targetGameId: string, targetSlot: 'home' | 'away') => void;
-  onAddStageToGameEdge: (sourceStageId: string, sourceRank: number, targetGameId: string, targetSlot: 'home' | 'away', sourceGroup?: string) => void;
-  onRemoveEdgeFromSlot: (targetGameId: string, targetSlot: 'home' | 'away') => void;
-  onOpenResultModal: (gameId: string) => void;
   isExpanded: boolean;
-  highlightedSourceGameId?: string | null;
-  onDynamicReferenceClick: (sourceGameId: string) => void;
-  onNotify?: (message: string, type: import('../../types/designer').NotificationType, title?: string) => void;
-  onMoveGame?: (gameId: string, targetStageId: string) => void;
-  readOnly?: boolean;
-  /** Expert Mode (see `useExpertMode.ts`) — off by default. */
-  expertMode?: boolean;
-  /** Per-game simulated progression, from `useProgressionInspection`. */
-  progressionByGameId?: Map<string, GameProgressionCellResult>;
-  /** Backend gameday PK — required for the Swiss round-times endpoint. */
-  gamedayId?: number;
-  /**
-   * Number of generated Swiss rounds (`swiss.completedRounds.length` from
-   * ListCanvas). A bare number, not the whole swiss object. Rounds above
-   * this count are future-only: their planned start time is editable.
-   */
-  swissCompletedRounds?: number;
 }
 
+/**
+ * The shared canvas values (nodes, selection, editing callbacks, view flags,
+ * gameday id and generated Swiss rounds) come from ``DesignerListProvider``;
+ * only the stage shown and its expansion are props.
+ */
 const StageSection: React.FC<StageSectionProps> = memo(({
   stage,
-  allNodes,
-  edges,
-  globalTeams,
-  globalTeamGroups,
-  highlightedElement,
-  onUpdate,
-  onDelete,
+  isExpanded: isExpandedProp,
+}) => {
+  const {
+    nodes: allNodes,
+    edges,
+    globalTeams,
+    globalTeamGroups,
+    gamedayId,
+    swissCompletedRounds,
+  } = useDesignerData();
+  const {
+    highlightedElement,
     onSelectNode,
     onHighlightElement,
     selectedNodeId,
-  onAssignTeam,
-  onSwapTeams,
-  onAddGame,
+    highlightedSourceGameId,
+    onDynamicReferenceClick,
+  } = useDesignerSelection();
+  const {
+    onUpdate,
+    onDelete,
+    onAssignTeam,
+    onSwapTeams,
+    onAddGame,
     onAddGameToGameEdge,
     onAddStageToGameEdge,
     onRemoveEdgeFromSlot,
     onOpenResultModal,
-    isExpanded: isExpandedProp,
-
-  highlightedSourceGameId,
-  onDynamicReferenceClick,
-  onNotify,
-  onMoveGame,
-  readOnly = false,
-  expertMode = false,
-  progressionByGameId,
-  gamedayId,
-  swissCompletedRounds,
-}) => {
+    onNotify,
+    onMoveGame,
+  } = useDesignerEditActions();
+  const { readOnly = false, expertMode = false, progressionByGameId } = useDesignerView();
+  const designerActions = useDesignerActions();
   const { t } = useTypedTranslation(['ui', 'domain']);
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(stage.data.name);
@@ -213,7 +185,7 @@ const StageSection: React.FC<StageSectionProps> = memo(({
       }
       void (async () => {
         try {
-          await designerApi.updateSwissRoundTimes(gamedayId, { [String(swissRound)]: value });
+          await designerActions.updateSwissRoundTimes(gamedayId, { [String(swissRound)]: value });
         } catch {
           onNotify?.(t('ui:notification.swissRoundTimeFailed'), 'danger', t('ui:notification.title.error'));
           return;
@@ -268,7 +240,7 @@ const StageSection: React.FC<StageSectionProps> = memo(({
       return;
     }
     onUpdate(stage.id, { startTime: value || undefined });
-  }, [stage.id, stage.data.startTime, onUpdate, swissRound, gamedayId, swissCompletedRounds, allNodes, onNotify, t]);
+  }, [stage.id, stage.data.startTime, onUpdate, swissRound, gamedayId, swissCompletedRounds, allNodes, onNotify, t, designerActions]);
 
   const handleColorChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     e.stopPropagation();

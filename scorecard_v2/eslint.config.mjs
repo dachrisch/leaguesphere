@@ -1,8 +1,21 @@
 // @ts-check
 
+import { readFileSync } from "node:fs";
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
+
+// N4 gate G (#2729): components reach the API through hooks, never by importing
+// src/api/* themselves (type-only imports are fine). Files that still do are
+// listed in this data file; it may only shrink, and
+// scripts/check_frontend_boundaries.py fails a stale or added entry.
+const API_IMPORT_ALLOWLIST = readFileSync(
+  new URL("./eslint.api-imports.allowlist.txt", import.meta.url),
+  "utf-8",
+)
+  .split(/\r?\n/)
+  .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith("#"));
 
 export default [
   ...tseslint.config(eslint.configs.recommended, tseslint.configs.recommended),
@@ -20,4 +33,19 @@ export default [
       ] }],      ...reactHooks.configs.recommended.rules,
     },
   },
+  {
+    // N4 gate G (#2729): no **/api/* runtime imports inside src/components/**.
+    files: ["src/components/**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [
+        { regex: "^(\\.\\./)+api(/.*)?$", allowTypeImports: true, message: "Components must not import src/api/* directly; take the data and callbacks from a hook (N4 gate G)." },
+      ] }],
+    },
+  },
+  ...(API_IMPORT_ALLOWLIST.length ? [{
+    // Grandfathered api/* importers (shrink-only data, see above).
+    files: API_IMPORT_ALLOWLIST,
+    rules: { "@typescript-eslint/no-restricted-imports": "off" },
+  }] : []),
 ];

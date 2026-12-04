@@ -8,9 +8,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import FieldSection from '../FieldSection';
+// Sections read shared values from DesignerListProvider; the harness keeps the flat test props.
+import { FieldSectionHarness as FieldSection } from './designerListTestHarness';
 import type { FieldNode, StageNode, GameNode } from '../../../types/flowchart';
-import type { FieldSectionProps } from '../FieldSection';
+import type { LegacyFieldSectionProps as FieldSectionProps } from './designerListTestHarness';
 
 const createDefaultFieldSectionProps = (overrides: Partial<FieldSectionProps> = {}): FieldSectionProps => ({
   field: {} as FieldNode,

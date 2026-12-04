@@ -10,7 +10,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, Spinner, Table } from 'react-bootstrap';
-import { designerApi, SwissStandings } from '../api/designerApi';
+import { useSwissStandingsActions } from '../hooks/api/useSwissStandingsActions';
+import type { SwissStandings } from '../hooks/api/useSwissStandingsActions';
 import { useTypedTranslation } from '../i18n/useTypedTranslation';
 import TopRowAccordionCard from './TopRowAccordionCard';
 import type { SwissTournamentState } from '../types/flowchart';
@@ -56,6 +57,7 @@ const SwissStandingsPanel: React.FC<SwissStandingsPanelProps> = ({
   forceCollapsed = false,
 }) => {
   const { t } = useTypedTranslation(['modal', 'ui']);
+  const designerApi = useSwissStandingsActions();
   const [standings, setStandings] = useState<SwissStandings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +90,7 @@ const SwissStandingsPanel: React.FC<SwissStandingsPanelProps> = ({
     return () => {
       active = false;
     };
-  }, [gamedayId, refreshKey, t]);
+  }, [gamedayId, refreshKey, t, designerApi]);
 
   const complete = standings !== null && standings.rounds_completed >= standings.rounds_total;
 

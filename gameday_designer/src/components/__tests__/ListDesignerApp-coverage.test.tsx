@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import ListDesignerApp from '../ListDesignerApp';
 import AppHeader from '../layout/AppHeader';
-import { GamedayProvider } from '../../context/GamedayContext';
+import { GamedayProvider, useGamedayContext } from '../../context/GamedayContext';
 import i18n from '../../i18n/testConfig';
 import { useDesignerController } from '../../hooks/useDesignerController';
 import { useFlowState } from '../../hooks/useFlowState';
@@ -623,6 +623,56 @@ describe('ListDesignerApp Coverage', () => {
       // At exactly 1500ms it must fire
       await act(async () => { vi.advanceTimersByTime(1); });
       expect(mockHandlers.saveData).toHaveBeenCalled();
+    });
+  });
+
+  describe('grouped canvas props (FE2)', () => {
+    it('falls back to empty expansion sets when the controller ui carries none', async () => {
+      (useDesignerController as Mock).mockReturnValue({
+        ...defaultMockReturn,
+        ui: { highlightedElement: null, showTournamentModal: false, canExport: false, hasData: false },
+      });
+
+      await renderApp();
+
+      expect(screen.getByTestId('gameday-metadata-header')).toBeInTheDocument();
+      expect(screen.getByTestId('add-field-button')).toBeInTheDocument();
+    });
+
+    it('enters and leaves results mode through the toolbar handler', async () => {
+      let onResultsMode: (() => Promise<void>) | undefined;
+      const ToolbarProbe = () => {
+        const { toolbarProps } = useGamedayContext();
+        onResultsMode = (toolbarProps as { onResultsMode?: () => Promise<void> } | null)
+          ?.onResultsMode;
+        return null;
+      };
+
+      render(
+        <MemoryRouter initialEntries={['/designer/1']}>
+          <GamedayProvider>
+            <ToolbarProbe />
+            <Routes>
+              <Route path="/designer/:id" element={<ListDesignerApp />} />
+            </Routes>
+          </GamedayProvider>
+        </MemoryRouter>
+      );
+      await screen.findByTestId('gameday-metadata-header');
+      await waitFor(() => expect(onResultsMode).toBeDefined());
+
+      await act(async () => {
+        await onResultsMode!();
+      });
+      expect(gamedayApi.getGamedayGames).toHaveBeenCalledWith(1);
+      expect(await screen.findByText('Game Results')).toBeInTheDocument();
+      expect(screen.queryByTestId('gameday-metadata-header')).not.toBeInTheDocument();
+
+      await act(async () => {
+        await onResultsMode!();
+      });
+      expect(await screen.findByTestId('gameday-metadata-header')).toBeInTheDocument();
+      expect(gamedayApi.getGamedayGames).toHaveBeenCalledTimes(1);
     });
   });
 });

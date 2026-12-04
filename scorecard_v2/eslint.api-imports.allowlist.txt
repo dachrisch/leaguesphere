@@ -1,0 +1,14 @@
+# Components that still import src/api/* at runtime (N4 gate G, #2729).
+#
+# One path per line, relative to this app directory. ESLint turns
+# @typescript-eslint/no-restricted-imports off for these files only; every
+# other file under src/components/** is checked.
+#
+# The list may only shrink: scripts/check_frontend_boundaries.py fails an
+# entry whose file is gone or no longer imports api/* at runtime, and an entry
+# the base revision does not list.
+#
+# Regenerate: python3 scripts/check_frontend_boundaries.py --generate
+src/components/PersonPicker.tsx
+src/components/TeamLogo.tsx
+src/components/sheets/errors.ts

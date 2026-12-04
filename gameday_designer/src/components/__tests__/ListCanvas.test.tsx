@@ -5,76 +5,18 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ListCanvas from '../ListCanvas';
 import { GamedayProvider } from '../../context/GamedayContext';
 import i18n from '../../i18n/testConfig';
 import type { ListCanvasProps } from '../ListCanvas';
-import type { FieldNode, GamedayMetadata, FlowValidationResult } from '../../types/flowchart';
+import { makeDesignerCanvasProps } from './designerCanvasTestProps';
+import type { FieldNode } from '../../types/flowchart';
 
 // Helper function to create default props
-const createDefaultProps = (overrides: Partial<ListCanvasProps> = {}): ListCanvasProps => ({
-  nodes: [],
-  edges: [],
-  globalTeams: [],
-  globalTeamGroups: [],
-  onUpdateNode: vi.fn(),
-  onDeleteNode: vi.fn(),
-  onAddStage: vi.fn(),
-  onSelectNode: vi.fn(),
-  selectedNodeId: null,
-  onAddGlobalTeam: vi.fn(),
-  onUpdateGlobalTeam: vi.fn(),
-  onDeleteGlobalTeam: vi.fn(),
-  onReorderGlobalTeam: vi.fn(),
-  onAddGlobalTeamGroup: vi.fn(),
-  onUpdateGlobalTeamGroup: vi.fn(),
-  onDeleteGlobalTeamGroup: vi.fn(),
-  onReorderGlobalTeamGroup: vi.fn(),
-  getTeamUsage: vi.fn(() => [] as { gameId: string; slot: 'home' | 'away' }[]),
-  onAssignTeam: vi.fn(),
-  onAddGame: vi.fn(),
-  onAddField: vi.fn(),
-  highlightedElement: null,
-  onDynamicReferenceClick: vi.fn(),
-  onAddGameToGameEdge: vi.fn(),
-  onAddStageToGameEdge: vi.fn(),
-  onRemoveEdgeFromSlot: vi.fn(),
-  expandedFieldIds: new Set(),
-  expandedStageIds: new Set(),
-  onNotify: vi.fn(),
-  onHighlightElement: vi.fn(),
-  onShowTeamSelection: vi.fn(),
-  onSwapTeams: vi.fn(),
-  onOpenResultModal: vi.fn(),
-  readOnly: false,
-  highlightedSourceGameId: null,
-  metadata: {
-    id: 1,
-    name: 'Test Gameday',
-    date: '2025-01-01',
-    start: '10:00',
-    format: 'tournament',
-    author: 1,
-    address: 'Test Venue',
-    season: 1,
-    league: 1,
-    status: 'DRAFT',
-  } as GamedayMetadata,
-  onUpdateMetadata: vi.fn(),
-  onClearAll: vi.fn(),
-  onDeleteGameday: vi.fn(),
-  onPublishGameday: vi.fn(),
-  onUnlockGameday: vi.fn(() => Promise.resolve()),
-  validation: {
-    isValid: true,
-    errors: [],
-    warnings: [],
-  } as FlowValidationResult,
-  isRowCollapsed: false,
-  ...overrides,
-});
+const createDefaultProps = (overrides: Record<string, unknown> = {}): ListCanvasProps =>
+  makeDesignerCanvasProps(overrides);
 
 const renderCanvas = (props: ListCanvasProps) => {
   return render(
@@ -425,6 +367,58 @@ describe('ListCanvas - Inline Add Field Button Pattern', () => {
         })
       );
       expect(screen.getByTestId('progression-inspector-panel')).toBeInTheDocument();
+    });
+  });
+
+  describe('Grouped results/view props (FE2)', () => {
+    it('renders the results table instead of the canvas in results mode', () => {
+      renderCanvas(
+        createDefaultProps({ resultsMode: true, gameResults: [], onSaveBulkResults: vi.fn() })
+      );
+      expect(screen.getByText(i18n.t('ui:label.gameResults'))).toBeInTheDocument();
+      expect(screen.queryByTestId('add-field-button')).not.toBeInTheDocument();
+    });
+
+    it('saves results as a no-op without a bulk-save handler', async () => {
+      const gameResults = [
+        {
+          id: 7,
+          field: 1,
+          scheduled: '10:00',
+          status: 'PUBLISHED',
+          results: [
+            { id: 70, team: { id: 1, name: 'Team A' }, fh: 1, sh: 2, isHome: true },
+          ],
+        },
+      ];
+      renderCanvas(createDefaultProps({ resultsMode: true, gameResults }));
+
+      const [fhInput] = screen.getAllByRole('spinbutton');
+      fireEvent.change(fhInput, { target: { value: '3' } });
+      const save = screen.getByRole('button', { name: i18n.t('ui:button.saveResults') });
+      expect(save).not.toBeDisabled();
+      fireEvent.click(save);
+
+      await waitFor(() => expect(save).toBeDisabled());
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows the loading label on the auto-assign button while assigning', () => {
+      renderCanvas(
+        createDefaultProps({ onAutoAssignOfficials: vi.fn(), isAutoAssigning: true })
+      );
+      expect(screen.getByTestId('auto-assign-officials-button')).toHaveTextContent(
+        i18n.t('ui:message.loading')
+      );
+    });
+
+    it('shows the auto-assign label when not assigning', () => {
+      renderCanvas(
+        createDefaultProps({ onAutoAssignOfficials: vi.fn(), isAutoAssigning: false })
+      );
+      expect(screen.getByTestId('auto-assign-officials-button')).toHaveTextContent(
+        i18n.t('ui:button.autoAssignOfficials')
+      );
     });
   });
 });

@@ -44,47 +44,61 @@ const MigrateGamedayPreview: React.FC<MigrateGamedayPreviewProps> = ({ state }) 
 
   return (
     <ListCanvas
-      gamedayId={metadata.id}
-      nodes={nodes}
-      edges={state.edges}
-      globalTeams={state.globalTeams}
-      globalTeamGroups={state.globalTeamGroups}
-      onUpdateNode={noop}
-      onDeleteNode={noop}
-      onAddField={noop}
-      onAddStage={noop}
-      onSelectNode={noop}
-      onHighlightElement={noop}
-      selectedNodeId={null}
-      onAddGlobalTeam={noop}
-      onUpdateGlobalTeam={noop}
-      onDeleteGlobalTeam={noop}
-      onReorderGlobalTeam={noop}
-      onAddGlobalTeamGroup={noop}
-      onUpdateGlobalTeamGroup={noop}
-      onDeleteGlobalTeamGroup={noop}
-      onReorderGlobalTeamGroup={noop}
-      onShowTeamSelection={noop}
-      getTeamUsage={() => []}
-      onAssignTeam={noop}
-      onSwapTeams={noop}
-      onAddGame={noop}
-      onAddGameToGameEdge={noop}
-      onAddStageToGameEdge={noop}
-      onRemoveEdgeFromSlot={noop}
-      onOpenResultModal={noop}
-      expandedFieldIds={new Set()}
-      expandedStageIds={new Set()}
-      onDynamicReferenceClick={noop}
-      readOnly
-      metadata={metadata}
-      onUpdateMetadata={noop}
-      onClearAll={noop}
-      onDeleteGameday={noop}
-      onPublishGameday={noop}
-      onUnlockGameday={onUnlock}
-      validation={createEmptyFlowValidationResult()}
-      isRowCollapsed={false}
+      data={{
+        gamedayId: metadata.id,
+        nodes,
+        edges: state.edges,
+        globalTeams: state.globalTeams,
+        globalTeamGroups: state.globalTeamGroups,
+      }}
+      selection={{
+        selectedNodeId: null,
+        onSelectNode: noop,
+        onHighlightElement: noop,
+        onDynamicReferenceClick: noop,
+        onShowTeamSelection: noop,
+      }}
+      actions={{
+        onUpdate: noop,
+        onDelete: noop,
+        onAddStage: noop,
+        onAssignTeam: noop,
+        onSwapTeams: noop,
+        onAddGame: noop,
+        onAddGameToGameEdge: noop,
+        onAddStageToGameEdge: noop,
+        onRemoveEdgeFromSlot: noop,
+        onOpenResultModal: noop,
+      }}
+      view={{
+        readOnly: true,
+        expandedFieldIds: new Set(),
+        expandedStageIds: new Set(),
+        onAddField: noop,
+      }}
+      metadata={{
+        metadata,
+        onUpdateMetadata: noop,
+        onClearAll: noop,
+        onDeleteGameday: noop,
+        onPublishGameday: noop,
+        onUnlockGameday: onUnlock,
+        validation: createEmptyFlowValidationResult(),
+        isRowCollapsed: false,
+      }}
+      teamPool={{
+        onAddGlobalTeam: noop,
+        onUpdateGlobalTeam: noop,
+        onDeleteGlobalTeam: noop,
+        onReorderGlobalTeam: noop,
+        onAddGlobalTeamGroup: noop,
+        onUpdateGlobalTeamGroup: noop,
+        onDeleteGlobalTeamGroup: noop,
+        onReorderGlobalTeamGroup: noop,
+        getTeamUsage: () => [],
+      }}
+      results={{}}
+      swiss={{}}
     />
   );
 };

@@ -1,9 +1,24 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import TemplateLibraryModal from '../../TemplateLibraryModal';
-import { designerApi } from '../../../../api/designerApi';
 
-vi.mock('../../../../api/designerApi');
+const { designerApi } = vi.hoisted(() => ({
+  designerApi: {
+    listTemplates: vi.fn(),
+    cloneTemplate: vi.fn(),
+    deleteTemplate: vi.fn(),
+    createTeamsBulk: vi.fn(),
+    getLeagueTeams: vi.fn(),
+    getConfig: vi.fn(),
+  },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../../../hooks/api/useTemplateLibraryActions', () => ({
+  useTemplateLibraryActions: () => designerApi,
+}));
+// Hooks outside components/ still read the api module directly.
+vi.mock('../../../../api/designerApi', () => ({ designerApi }));
 
 const mockEmpty = { results: [], count: 0, next: null, previous: null };
 

@@ -1,11 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SwissRoundAdjustModal from '../SwissRoundAdjustModal';
-import { designerApi } from '../../../api/designerApi';
 import type {
   SwissRoundPreview,
   SwissGenerateOverrides,
-} from '../../../api/designerApi';
+} from '../../../hooks/api/useDesignerActions';
 
 const mockI18n = vi.hoisted(() => ({
   // Stable t across renders, like the real i18next hook: components
@@ -19,7 +18,9 @@ vi.mock('../../../i18n/useTypedTranslation', () => ({
   useTypedTranslation: () => ({ t: mockI18n.t }),
 }));
 
-vi.mock('../../../api/designerApi', () => ({
+// The modal itself never calls the backend; the test stands in for the
+// parent's generate call with a plain mock (FE6: no api/* import here).
+const { designerApi } = vi.hoisted(() => ({
   designerApi: { generateSwissRound: vi.fn() },
 }));
 

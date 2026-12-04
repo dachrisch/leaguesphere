@@ -34,7 +34,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Container } from 'react-bootstrap';
 import { v4 as uuidv4 } from 'uuid';
-import { gamedayApi } from '../../api/gamedayApi';
+import { useMigrationActions } from '../../hooks/api/useMigrationActions';
 import { applyGenericTemplate, GenericTemplate } from '../../utils/templateMapper';
 import { getTeamColor } from '../../utils/tournamentConstants';
 import type { FlowState, GlobalTeam, GlobalTeamGroup, GameNode } from '../../types/flowchart';
@@ -125,6 +125,7 @@ function buildSeedTeams(plan: MigrationPlan): {
 
 const MigrateGamedayRunner: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const gamedayApi = useMigrationActions();
   const navigate = useNavigate();
   const { t } = useTypedTranslation(['ui']);
   const [previewState, setPreviewState] = useState<FlowState | null>(null);
@@ -231,7 +232,7 @@ const MigrateGamedayRunner: React.FC = () => {
         setErrorMessage(extractErrorDetail(error, t('ui:migration.loadPlanFailedFallback')));
       }
     })();
-  }, [id, navigate, t]);
+  }, [id, navigate, t, gamedayApi]);
 
   const handleConfirm = async () => {
     if (!id || !previewState) return;

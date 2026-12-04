@@ -29,67 +29,93 @@ const SWISS: SwissTournamentState = {
   byes: {},
 };
 
-const createProps = (overrides: Partial<ListCanvasProps> = {}): ListCanvasProps => ({
-  gamedayId: 42,
-  nodes: [],
-  edges: [],
-  globalTeams: [],
-  globalTeamGroups: [],
-  onUpdateNode: vi.fn(),
-  onDeleteNode: vi.fn(),
-  onAddStage: vi.fn(),
-  onSelectNode: vi.fn(),
-  selectedNodeId: null,
-  onAddGlobalTeam: vi.fn(),
-  onUpdateGlobalTeam: vi.fn(),
-  onDeleteGlobalTeam: vi.fn(),
-  onReorderGlobalTeam: vi.fn(),
-  onAddGlobalTeamGroup: vi.fn(),
-  onUpdateGlobalTeamGroup: vi.fn(),
-  onDeleteGlobalTeamGroup: vi.fn(),
-  onReorderGlobalTeamGroup: vi.fn(),
-  getTeamUsage: vi.fn(() => [] as { gameId: string; slot: 'home' | 'away' }[]),
-  onAssignTeam: vi.fn(),
-  onAddGame: vi.fn(),
-  onAddField: vi.fn(),
-  highlightedElement: null,
-  onDynamicReferenceClick: vi.fn(),
-  onAddGameToGameEdge: vi.fn(),
-  onAddStageToGameEdge: vi.fn(),
-  onRemoveEdgeFromSlot: vi.fn(),
-  expandedFieldIds: new Set(),
-  expandedStageIds: new Set(),
-  onNotify: vi.fn(),
-  onHighlightElement: vi.fn(),
-  onShowTeamSelection: vi.fn(),
-  onSwapTeams: vi.fn(),
-  onOpenResultModal: vi.fn(),
-  readOnly: false,
-  highlightedSourceGameId: null,
+interface FlatOverrides {
+  swiss?: SwissTournamentState;
+  swissResultsVersion?: number;
+  swissGenerating?: boolean;
+  onProgressSwissRound?: (roundNumber: number) => void;
+  readOnly?: boolean;
+}
+
+const createProps = (overrides: FlatOverrides = {}): ListCanvasProps => ({
+  data: {
+    gamedayId: 42,
+    nodes: [],
+    edges: [],
+    globalTeams: [],
+    globalTeamGroups: [],
+  },
+  selection: {
+    selectedNodeId: null,
+    highlightedElement: null,
+    highlightedSourceGameId: null,
+    onSelectNode: vi.fn(),
+    onHighlightElement: vi.fn(),
+    onDynamicReferenceClick: vi.fn(),
+    onShowTeamSelection: vi.fn(),
+  },
+  actions: {
+    onUpdate: vi.fn(),
+    onDelete: vi.fn(),
+    onAddStage: vi.fn(),
+    onAssignTeam: vi.fn(),
+    onSwapTeams: vi.fn(),
+    onAddGame: vi.fn(),
+    onAddGameToGameEdge: vi.fn(),
+    onAddStageToGameEdge: vi.fn(),
+    onRemoveEdgeFromSlot: vi.fn(),
+    onOpenResultModal: vi.fn(),
+    onNotify: vi.fn(),
+  },
+  view: {
+    readOnly: overrides.readOnly ?? false,
+    expandedFieldIds: new Set(),
+    expandedStageIds: new Set(),
+    onAddField: vi.fn(),
+  },
   metadata: {
-    id: 42,
-    name: 'Swiss Gameday',
-    date: '2025-01-01',
-    start: '09:00',
-    format: 'tournament',
-    author: 1,
-    address: 'Test Venue',
-    season: 1,
-    league: 1,
-    status: 'DRAFT',
-  } as GamedayMetadata,
-  onUpdateMetadata: vi.fn(),
-  onClearAll: vi.fn(),
-  onDeleteGameday: vi.fn(),
-  onPublishGameday: vi.fn(),
-  onUnlockGameday: vi.fn(() => Promise.resolve()),
-  validation: {
-    isValid: true,
-    errors: [],
-    warnings: [],
-  } as FlowValidationResult,
-  isRowCollapsed: false,
-  ...overrides,
+    metadata: {
+      id: 42,
+      name: 'Swiss Gameday',
+      date: '2025-01-01',
+      start: '09:00',
+      format: 'tournament',
+      author: 1,
+      address: 'Test Venue',
+      season: 1,
+      league: 1,
+      status: 'DRAFT',
+    } as GamedayMetadata,
+    onUpdateMetadata: vi.fn(),
+    onClearAll: vi.fn(),
+    onDeleteGameday: vi.fn(),
+    onPublishGameday: vi.fn(),
+    onUnlockGameday: vi.fn(() => Promise.resolve()),
+    validation: {
+      isValid: true,
+      errors: [],
+      warnings: [],
+    } as FlowValidationResult,
+    isRowCollapsed: false,
+  },
+  teamPool: {
+    onAddGlobalTeam: vi.fn(),
+    onUpdateGlobalTeam: vi.fn(),
+    onDeleteGlobalTeam: vi.fn(),
+    onReorderGlobalTeam: vi.fn(),
+    onAddGlobalTeamGroup: vi.fn(),
+    onUpdateGlobalTeamGroup: vi.fn(),
+    onDeleteGlobalTeamGroup: vi.fn(),
+    onReorderGlobalTeamGroup: vi.fn(),
+    getTeamUsage: vi.fn(() => [] as { gameId: string; slot: 'home' | 'away' }[]),
+  },
+  results: {},
+  swiss: {
+    swiss: overrides.swiss,
+    swissResultsVersion: overrides.swissResultsVersion,
+    swissGenerating: overrides.swissGenerating,
+    onProgressSwissRound: overrides.onProgressSwissRound,
+  },
 });
 
 const renderCanvas = (props: ListCanvasProps) => {
@@ -161,7 +187,7 @@ describe('ListCanvas Swiss embedded standings', () => {
   it('refetches standings when results are saved without a new round (results version bump)', async () => {
     const { rerender } = render(
       <GamedayProvider>
-        <ListCanvas {...createProps({ swiss: SWISS })} swissResultsVersion={0} />
+        <ListCanvas {...createProps({ swiss: SWISS, swissResultsVersion: 0 })} />
       </GamedayProvider>,
     );
 
@@ -170,7 +196,7 @@ describe('ListCanvas Swiss embedded standings', () => {
 
     rerender(
       <GamedayProvider>
-        <ListCanvas {...createProps({ swiss: SWISS })} swissResultsVersion={1} />
+        <ListCanvas {...createProps({ swiss: SWISS, swissResultsVersion: 1 })} />
       </GamedayProvider>,
     );
 
@@ -215,5 +241,15 @@ describe('ListCanvas Swiss embedded standings', () => {
 
     expect(await screen.findByTestId('swiss-standings-panel')).toBeInTheDocument();
     expect(screen.queryByTestId('swiss-generate-next')).not.toBeInTheDocument();
+  });
+
+  it('asks for round 1 from the panel when completedRounds is missing', async () => {
+    const legacySwiss = { ...SWISS, completedRounds: undefined } as unknown as SwissTournamentState;
+    const onProgressSwissRound = vi.fn();
+    renderCanvas(createProps({ swiss: legacySwiss, onProgressSwissRound }));
+
+    const button = await screen.findByTestId('swiss-generate-next');
+    fireEvent.click(button);
+    expect(onProgressSwissRound).toHaveBeenCalledWith(1);
   });
 });

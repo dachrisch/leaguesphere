@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Container, Row, Col, Button, Form, Spinner, Card } from 'react-bootstrap';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTypedTranslation } from '../../i18n/useTypedTranslation';
-import { gamedayApi } from '../../api/gamedayApi';
+import { useDashboardActions } from '../../hooks/api/useDashboardActions';
 import { trackEvent } from '../../trackEvent';
 import { useTourSeen } from '../../onboarding/useTourSeen';
 import DesignerTour from '../../onboarding/DesignerTour';
@@ -77,6 +77,7 @@ const GamedayDeletePlaceholder: React.FC<{
 
 const GamedayDashboard: React.FC = () => {
   const { t } = useTypedTranslation(['ui']);
+  const gamedayApi = useDashboardActions();
   const navigate = useNavigate();
   const location = useLocation();
   const [gamedays, setGamedays] = useState<GamedayListEntry[]>([]);
@@ -135,7 +136,7 @@ const GamedayDashboard: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [tourALoading, tourASeen, navigate]);
+  }, [tourALoading, tourASeen, navigate, gamedayApi]);
 
   useEffect(() => {
     gamedaysRef.current = gamedays;
@@ -320,7 +321,7 @@ const GamedayDashboard: React.FC = () => {
       undefined, // No undo on toast anymore, it's on the card
       deleteDuration
     );
-  }, [gamedays, addNotification, t, navigate]);
+  }, [gamedays, addNotification, t, navigate, gamedayApi]);
 
   useEffect(() => {
     Promise.resolve().then(() => loadGamedays());

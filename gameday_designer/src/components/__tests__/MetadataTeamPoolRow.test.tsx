@@ -10,7 +10,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import MetadataTeamPoolRow from '../MetadataTeamPoolRow';
+// Sections read shared values from DesignerListProvider; the harness keeps the flat test props.
+import { MetadataTeamPoolRowHarness as MetadataTeamPoolRow } from './metadataTeamPoolRowHarness';
 import SwissStandingsPanel from '../SwissStandingsPanel';
 import { gamedayApi } from '../../api/gamedayApi';
 import { designerApi } from '../../api/designerApi';
