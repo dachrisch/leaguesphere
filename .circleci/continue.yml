@@ -1223,8 +1223,10 @@ jobs:
           name: Check frontend boundary rule presence
           command: |
             # Also always-on (Phase 5, issue #2541): ESLint owns enforcement; this
-            # gate fails CI if a config silently loses the rule block.
-            python3 scripts/check_frontend_boundaries.py
+            # gate fails CI if a config silently loses the rule block. N4 gate G
+            # (#2729) adds the api/* seam in the designer and scorecard_v2:
+            # their eslint.api-imports.allowlist.txt may only shrink.
+            python3 scripts/check_frontend_boundaries.py --base origin/master
       - run:
           name: Check source size budget
           command: |
