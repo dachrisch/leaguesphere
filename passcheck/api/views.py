@@ -1,9 +1,13 @@
+import logging
 from http import HTTPStatus
 
 from rest_framework import permissions
 from rest_framework.exceptions import PermissionDenied, NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from gamedays.service.team_permission import UserRequestPermission
@@ -14,7 +18,10 @@ from passcheck.service.passcheck_service import (
 )
 from passcheck.service.request_api_service import RequestApiService
 
+logger = logging.getLogger(__name__)
 
+
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class PasscheckGamesAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -33,6 +40,7 @@ class PasscheckGamesAPIView(APIView):
             raise PermissionDenied(detail=f"Permission denied for {team_id}")
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class PasscheckApprovalUrlAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -53,6 +61,7 @@ class PasscheckApprovalUrlAPIView(APIView):
             )
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class PasscheckGamesStatusAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -66,6 +75,7 @@ class PasscheckGamesStatusAPIView(APIView):
         )
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class PasscheckRosterAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -87,9 +97,16 @@ class PasscheckRosterAPIView(APIView):
             raise PermissionDenied(
                 detail=f"Permission denied for Gameday: {gameday_id}"
             )
-        except LookupError as exception:
+        except LookupError:
+            # The cause stays in the server log; the response only names the
+            # ids from the URL (CodeQL py/stack-trace-exposure).
+            logger.exception(
+                "Roster lookup failed for team %s on gameday %s",
+                team_id,
+                gameday_id,
+            )
             raise NotFound(
-                detail=f"Not found for Team: {team_id} on Gameday: {gameday_id} -> {exception}"
+                detail=f"Not found for Team: {team_id} on Gameday: {gameday_id}"
             )
 
     def put(self, request, **kwargs):

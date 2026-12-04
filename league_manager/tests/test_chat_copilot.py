@@ -66,6 +66,67 @@ class ChatFoundationTests(TestCase):
         assert ChatConversation.objects.get().context_key == "general"
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_context_comes_from_the_same_origin_page(self):
+        response = self.post_json(
+            reverse("chat-conversation-list"),
+            {},
+            HTTP_REFERER="http://testserver/gamedays/12/",
+        )
+
+        assert response.json()["context"]["route_key"] == "gamedays"
+        assert ChatConversation.objects.get().context_key == "gamedays"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_context_ignores_a_foreign_page(self):
+        self.post_json(
+            reverse("chat-conversation-list"),
+            {},
+            HTTP_REFERER="https://evil.example/gamedays/",
+        )
+
+        assert ChatConversation.objects.get().context_key == "general"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_context_is_general_for_an_unregistered_page(self):
+        self.post_json(
+            reverse("chat-conversation-list"),
+            {},
+            HTTP_REFERER="http://testserver/officials/",
+        )
+
+        assert ChatConversation.objects.get().context_key == "general"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_message_extends_the_conversation_lifetime(self):
+        conversation = ChatConversation.objects.create(
+            owner=self.user,
+            expires_at=timezone.now() + timedelta(minutes=1),
+        )
+
+        self.post_json(
+            reverse("chat-message-list", args=[conversation.pk]),
+            {"message": "Wie erfasse ich Ergebnisse?"},
+        )
+
+        conversation.refresh_from_db()
+        assert conversation.expires_at > timezone.now() + timedelta(minutes=14)
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_anonymous_message_renews_the_owner_cookie(self):
+        self.client.logout()
+        created = self.post_json(reverse("chat-conversation-list"), {})
+        conversation_id = created.json()["conversation_id"]
+
+        response = self.post_json(
+            reverse("chat-message-list", args=[conversation_id]),
+            {"message": "Wie erfasse ich Ergebnisse?"},
+        )
+
+        assert response.status_code == 202
+        assert "chat_owner" in response.cookies
+        assert response.cookies["chat_owner"]["max-age"] == 15 * 60
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_message_creates_message_and_job_without_calling_a_model(self):
         conversation = ChatConversation.objects.create(
             owner=self.user,

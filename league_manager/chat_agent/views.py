@@ -162,9 +162,14 @@ def create_message(request, conversation_id):
             state=ChatJob.State.DONE,
             expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
         )
+    # The lifetime counts from the last message, not from the first one, so a
+    # conversation in use does not expire mid-chat.
     conversation.last_activity = timezone.now()
-    conversation.save(update_fields=["last_activity", "updated_at"])
-    return JsonResponse(
+    conversation.expires_at = conversation.last_activity + timedelta(
+        seconds=CONVERSATION_TTL
+    )
+    conversation.save(update_fields=["last_activity", "expires_at", "updated_at"])
+    response = JsonResponse(
         {
             "job_id": job.pk,
             "conversation_id": conversation.pk,
@@ -173,6 +178,14 @@ def create_message(request, conversation_id):
         },
         status=202,
     )
+    if conversation.owner_id is None:
+        # The owner cookie lives as long as the conversation it unlocks.
+        response.set_cookie(
+            OWNER_COOKIE,
+            signing.dumps(conversation.anonymous_owner, salt=SALT),
+            **cookie_settings(),
+        )
+    return response
 
 
 @require_GET

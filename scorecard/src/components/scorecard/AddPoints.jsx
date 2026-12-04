@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
+import {wireOf} from 'ls-client';
 import RadioButton from '../layout/RadioButton';
 import Touchdown from './Touchdown';
 import GameEvent from './GameEvent';
 import Series from './gameEvent/Series';
+
+const TOUCHDOWN = wireOf('touchdown');
 
 const AddPoints = (props) => {
   let event = null;
@@ -15,7 +18,7 @@ const AddPoints = (props) => {
   const [reset, setReset] = useState(false);
   const handlePointsSelection = (value) => {
     switch (value) {
-      case 'Touchdown':
+      case TOUCHDOWN:
         setShowStates(true, false, false);
         break;
       case 'GameEvent':
@@ -45,7 +48,7 @@ const AddPoints = (props) => {
     <form className='form-control' onSubmit={(ev) => handleSubmit(ev)}>
       <div className="row mt-2">
         <RadioButton color='warning' name='points' onChange={handlePointsSelection}
-          id='td' text='Touchdown' checked={showTD} value='Touchdown' />
+          id='td' text='Touchdown' checked={showTD} value={TOUCHDOWN} />
         <RadioButton color='secondary' name='points' onChange={handlePointsSelection}
           id='serie' text='Serie' checked={showSerie} value='Serie' />
         <RadioButton color='secondary' name='points' onChange={handlePointsSelection}

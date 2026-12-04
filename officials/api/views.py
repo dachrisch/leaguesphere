@@ -31,6 +31,7 @@ def _with_licenses(officials) -> list:
 
 class OfficialsTeamListAPIView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = OfficialTeamListScorecardSerializer
 
     # noinspection PyMethodMayBeStatic
     def get(self, request, **kwargs):
@@ -48,6 +49,7 @@ class OfficialsTeamListAPIView(APIView):
 
 class OfficialsSearchName(APIView):
     permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = OfficialTeamListScorecardSerializer
 
     # noinspection PyMethodMayBeStatic
     def get(self, request: Request, **kwargs):
@@ -101,6 +103,7 @@ class OfficialsSearchList(APIView):
     """
 
     permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = OfficialTeamListScorecardSerializer
 
     # noinspection PyMethodMayBeStatic
     def get(self, request: Request):
@@ -169,6 +172,7 @@ class CrewPositionsForGameAPIView(APIView):
     """
 
     permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = CrewPositionScorecardSerializer
 
     # noinspection PyMethodMayBeStatic
     def get(self, request: Request, **kwargs):

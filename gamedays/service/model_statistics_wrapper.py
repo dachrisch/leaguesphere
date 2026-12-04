@@ -1,16 +1,24 @@
 import pandas as pd
 from django.core.exceptions import ObjectDoesNotExist
 
+from gameevents.service.vocabulary import (
+    INTERCEPTION,
+    PAT1,
+    PAT2,
+    SAFETY_1,
+    SAFETY_2,
+    TOUCHDOWN,
+)
 from gamedays.models import Gameday, Gameinfo, TeamLog
 from gamedays.service import league_table_hooks, passcheck_hooks
 
 INDIVIDUAL_STATISTIC_EVENTS = [
-    "Touchdown",
-    "Interception",
-    "1-Extra-Punkt",
-    "2-Extra-Punkte",
-    "Safety (+2)",
-    "Safety (+1)",
+    TOUCHDOWN,
+    INTERCEPTION,
+    PAT1,
+    PAT2,
+    SAFETY_2,
+    SAFETY_1,
 ]
 
 TEAM_LOG_COLUMNS = [
@@ -41,11 +49,11 @@ class LeagueStatisticsModelWrapper:
         )
 
         self.scoring_column_values = {
-            "Touchdown": 6,
-            "1-Extra-Punkt": 1,
-            "2-Extra-Punkte": 2,
-            "Safety (+1)": 1,
-            "Safety (+2)": 2,
+            TOUCHDOWN: 6,
+            PAT1: 1,
+            PAT2: 2,
+            SAFETY_1: 1,
+            SAFETY_2: 2,
         }
 
         self._get_gameday_ids()
@@ -88,7 +96,7 @@ class LeagueStatisticsModelWrapper:
                 gameinfo__in=self.gameinfo_ids, event__in=INDIVIDUAL_STATISTIC_EVENTS
             )
             .exclude(isDeleted=True)
-            .exclude(event__in=["1-Extra-Punkt", "2-Extra-Punkte"], value=0)
+            .exclude(event__in=[PAT1, PAT2], value=0)
             .exclude(player__isnull=True)
             .values(*TEAM_LOG_COLUMNS)
         )
@@ -229,36 +237,36 @@ class LeagueStatisticsModelWrapper:
                 "total_points": "Punkte",
                 "rank": "Liga Platzierung",
                 "team_player": "Spieler",
-                "1-Extra-Punkt": "1-XP",
-                "2-Extra-Punkte": "2-XP",
+                PAT1: "1-XP",
+                PAT2: "2-XP",
             }
         )[
             [
                 "Liga Platzierung",
                 "Spieler",
                 "Punkte",
-                "Touchdown",
+                TOUCHDOWN,
                 "1-XP",
                 "2-XP",
-                "Safety (+1)",
-                "Safety (+2)",
+                SAFETY_1,
+                SAFETY_2,
             ]
         ]
 
     def get_top_touchdown_players(self, top=10) -> pd.DataFrame:
-        return self._get_top_event_players("Touchdown", top)
+        return self._get_top_event_players(TOUCHDOWN, top)
 
     def get_top_one_extra_point_players(self, top=10) -> pd.DataFrame:
-        return self._get_top_event_players("1-Extra-Punkt", top)
+        return self._get_top_event_players(PAT1, top)
 
     def get_top_two_extra_point_players(self, top=10) -> pd.DataFrame:
-        return self._get_top_event_players("2-Extra-Punkte", top)
+        return self._get_top_event_players(PAT2, top)
 
     def get_top_interception_players(self, top=10) -> pd.DataFrame:
-        return self._get_top_event_players("Interception", top)
+        return self._get_top_event_players(INTERCEPTION, top)
 
     def get_top_safety_players(self, top=10) -> pd.DataFrame:
-        return self._get_top_event_players("Safety (+2)", top)
+        return self._get_top_event_players(SAFETY_2, top)
 
     def get_team_event_summary(self) -> pd.DataFrame:
 
@@ -297,7 +305,7 @@ class LeagueStatisticsModelWrapper:
             columns={
                 "team__name": "Team",
                 "total_points": "Summe Punkte",
-                "1-Extra-Punkt": "1-XP",
-                "2-Extra-Punkte": "2-XP",
+                PAT1: "1-XP",
+                PAT2: "2-XP",
             }
         )

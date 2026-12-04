@@ -2,6 +2,8 @@ import logging
 import uuid
 from http import HTTPStatus
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import UpdateAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -52,6 +54,7 @@ def _submission_already_applied(game, client_id) -> bool:
     return GameEvent.objects.filter(game=game, client_id=str(client_id)).exists()
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses={204: None})
 class GameHalftimeAPIView(APIView):
     def put(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
@@ -108,6 +111,7 @@ class GameFinalizeUpdateView(UpdateAPIView):
             return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
 
 
+@extend_schema(responses={204: None})
 class GameDeviceLockAPIView(APIView):
     """Release the device lock of a game (staff only).
 
@@ -133,6 +137,7 @@ class GameDeviceLockAPIView(APIView):
         return Response(status=HTTPStatus.NO_CONTENT)
 
 
+@extend_schema(responses=OpenApiTypes.ANY)
 class ConfigPenalties(APIView):
     """The penalty catalogue, projected from the rule definition.
 
@@ -145,6 +150,7 @@ class ConfigPenalties(APIView):
         return Response(penalty_catalogue())
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class ConfigRules(APIView):
     """The whole sport definition: the values the field app calculates with."""
 

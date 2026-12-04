@@ -12,6 +12,8 @@ import type {
   StageCategory
 } from './flowchart';
 
+import type { components, Gameday as ApiGameday } from 'ls-client';
+
 /**
  * Template slot representing a single game in the schedule template.
  * Corresponds to Django TemplateSlot model.
@@ -149,48 +151,49 @@ export interface League {
   name: string;
 }
 
-export interface ResourceUrl {
-  id?: number;
-  url: string;
-  description: string;
-}
+/** Nested in {@link Gameday} (`ResourceUrlSerializer`). */
+export type ResourceUrl = components['schemas']['ResourceUrl'];
 
 /**
  * Gameday metadata for high-level management.
  * Corresponds to Django Gameday model fields.
  */
-export interface GamedayMetadata {
-  id: number;
-  name: string;
-  date: string;
-  start: string;
-  format: string;
-  author: number;
+export type GamedayMetadata = Required<
+  Pick<
+    ApiGameday,
+    | 'id'
+    | 'name'
+    | 'date'
+    | 'start'
+    | 'format'
+    | 'author'
+    | 'address'
+    | 'season'
+    | 'league'
+  >
+> & {
   author_display?: string;
-  address: string;
-  season: number;
   season_display?: string;
-  league: number;
   league_display?: string;
   status: string;
   /** True when the gameday already has entered results (scores / finished games /
    *  team logs). Regenerating the schedule would delete them, so unlock is blocked. */
   has_results?: boolean;
   resource_urls?: ResourceUrl[];
-}
+};
 
 /**
  * Gameday list entry for the dashboard.
  */
-export interface GamedayListEntry extends GamedayMetadata {
+export type GamedayListEntry = GamedayMetadata & {
   status: string;
   has_designer_state?: boolean;
-}
+};
 
 /**
  * Full Gameday structure including tournament designer data.
  */
-export interface Gameday extends GamedayMetadata {
+export type Gameday = GamedayMetadata & {
   has_designer_state?: boolean;
   designer_data?: {
     nodes?: FlowNode[];
@@ -198,7 +201,7 @@ export interface Gameday extends GamedayMetadata {
     globalTeams?: GlobalTeam[];
     globalTeamGroups?: GlobalTeamGroup[];
   };
-}
+};
 
 /**
  * A single slot in a migration plan, describing one game's field/stage
