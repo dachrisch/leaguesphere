@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import bisect
 import io
 import json
 import pathlib
@@ -145,6 +146,66 @@ def python_literals(text):
 REGEX_PRECEDERS = set("(,=:[!&|?{};+-*%~^")
 
 
+def _skip_comment(text, i):
+    """The index after the ``//`` or ``/* */`` comment that starts at ``i``."""
+    if text.startswith("//", i):
+        end = text.find("\n", i)
+        return len(text) if end == -1 else end
+    end = text.find("*/", i + 2)
+    return len(text) if end == -1 else end + 2
+
+
+def _read_quoted(text, i):
+    """``(end, value)`` of the ``'…'``/``"…"`` at ``i``; ``None`` if unclosed.
+
+    A quote never spans a line, so an apostrophe in JSX text costs one line at
+    most.
+    """
+    quote = text[i]
+    j = i + 1
+    while j < len(text) and text[j] not in (quote, "\n"):
+        j += 2 if text[j] == "\\" else 1
+    if j < len(text) and text[j] == quote:
+        return j + 1, text[i + 1 : j]
+    return j, None
+
+
+def _read_template(text, i):
+    """``(end, value)`` of the template at ``i``; ``None`` if it interpolates."""
+    j = i + 1
+    depth = 0
+    interpolated = False
+    while j < len(text) and not (depth == 0 and text[j] == "`"):
+        if text[j] == "\\":
+            j += 2
+            continue
+        if text.startswith("${", j):
+            interpolated = True
+            depth += 1
+            j += 2
+            continue
+        if depth and text[j] == "}":
+            depth -= 1
+        j += 1
+    return j + 1, None if interpolated else text[i + 1 : j]
+
+
+def _skip_regex(text, i):
+    """The index after the regular expression literal that starts at ``i``."""
+    j = i + 1
+    in_class = False
+    while j < len(text) and text[j] != "\n":
+        if text[j] == "\\":
+            j += 2
+            continue
+        if text[j] == "/" and not in_class:
+            break
+        if text[j] in "[]":
+            in_class = text[j] == "["
+        j += 1
+    return j + 1
+
+
 def js_literals(text):
     """``(line, value)`` of every quoted or plain template string in JS/TS.
 
@@ -152,92 +213,26 @@ def js_literals(text):
     reads ``'…'``/``"…"`` up to the end of their line and templates without
     ``${…}``. JSX text is not a literal and is not reported.
     """
+    starts = [0] + [match.end() for match in re.finditer("\n", text)]
     found = []
     i = 0
-    line = 1
-    n = len(text)
     last = ""  # last significant character, to tell a regex from a division
-    while i < n:
+    while i < len(text):
         ch = text[i]
-        if ch == "\n":
-            line += 1
+        if ch.isspace():
             i += 1
-            continue
-        if ch in " \t\r":
-            i += 1
-            continue
-        if text.startswith("//", i):
-            end = text.find("\n", i)
-            i = n if end == -1 else end
-            continue
-        if text.startswith("/*", i):
-            end = text.find("*/", i + 2)
-            end = n if end == -1 else end + 2
-            line += text.count("\n", i, end)
-            i = end
-            continue
-        if ch in "'\"":
-            start_line = line
-            j = i + 1
-            value = []
-            while j < n and text[j] != ch and text[j] != "\n":
-                if text[j] == "\\" and j + 1 < n:
-                    value.append(text[j : j + 2])
-                    j += 2
-                    continue
-                value.append(text[j])
-                j += 1
-            if j < n and text[j] == ch:
-                found.append((start_line, "".join(value)))
-                j += 1
-            i = j
-            last = ch
-            continue
-        if ch == "`":
-            start_line = line
-            j = i + 1
-            depth = 0
-            interpolated = False
-            while j < n:
-                if text[j] == "\\":
-                    j += 2
-                    continue
-                if text[j] == "\n":
-                    line += 1
-                if depth == 0 and text[j] == "`":
-                    break
-                if text.startswith("${", j):
-                    interpolated = True
-                    depth += 1
-                    j += 2
-                    continue
-                if depth and text[j] == "}":
-                    depth -= 1
-                j += 1
-            if not interpolated:
-                found.append((start_line, text[i + 1 : j]))
-            i = j + 1
-            last = "`"
-            continue
-        if ch == "/" and (last == "" or last in REGEX_PRECEDERS):
-            j = i + 1
-            in_class = False
-            while j < n and text[j] != "\n":
-                if text[j] == "\\":
-                    j += 2
-                    continue
-                if text[j] == "[":
-                    in_class = True
-                elif text[j] == "]":
-                    in_class = False
-                elif text[j] == "/" and not in_class:
-                    break
-                j += 1
-            i = j + 1
-            last = "/"
-            continue
-        last = ch
-        i += 1
+        elif text.startswith(("//", "/*"), i):
+            i = _skip_comment(text, i)
+        elif ch in "'\"`":
+            read = _read_template if ch == "`" else _read_quoted
+            end, value = read(text, i)
+            if value is not None:
+                found.append((bisect.bisect_right(starts, i), value))
+            i, last = end, ch
+        elif ch == "/" and (last == "" or last in REGEX_PRECEDERS):
+            i, last = _skip_regex(text, i), "/"
+        else:
+            i, last = i + 1, ch
     return found
 
 

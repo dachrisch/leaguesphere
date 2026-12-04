@@ -187,6 +187,11 @@ def test_unterminated_templates_and_regexes_end_the_scan(gate):
     assert gate.js_literals("const r = /open") == []
 
 
+def test_comments_running_to_the_end_of_the_file(gate):
+    assert gate.js_literals("const a = 'Strafe'; // 'Touchdown'") == [(1, "Strafe")]
+    assert gate.js_literals("const a = 'Strafe'; /* 'Touchdown'") == [(1, "Strafe")]
+
+
 def test_an_unclosed_quote_ends_at_the_line(gate):
     text = "<p>geht's los</p>\nconst a = 'Strafe';"
 
