@@ -163,6 +163,29 @@ describe('GamedayDashboard Coverage', () => {
     expect(screen.getByText('Gameday 2')).toBeInTheDocument();
   });
 
+  it('removes the gameday after the permanent deletion succeeds', async () => {
+    await renderDashboard();
+
+    vi.useFakeTimers();
+    (gamedayApi.deleteGameday as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+
+    fireEvent.click(screen.getByTitle(/delete gameday/i));
+    expect(screen.queryByText('Gameday 2')).not.toBeInTheDocument();
+
+    await act(async () => {
+        vi.advanceTimersByTime(10001);
+    });
+    await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+    });
+
+    expect(gamedayApi.deleteGameday).toHaveBeenCalledTimes(1);
+    expect(gamedayApi.deleteGameday).toHaveBeenCalledWith(2);
+    expect(screen.queryByText('Gameday 2')).not.toBeInTheDocument();
+    expect(screen.queryByText(/failed to delete gameday permanently/i)).not.toBeInTheDocument();
+  });
+
   it('allows undoing a deletion', async () => {
     await renderDashboard();
     
