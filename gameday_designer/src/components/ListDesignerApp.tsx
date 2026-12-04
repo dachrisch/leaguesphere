@@ -725,7 +725,7 @@ const ListDesignerApp: React.FC = () => {
           ) : (
             <ListCanvas
               data={{
-                gamedayId: id ? parseInt(id) : undefined,
+                gamedayId: parseInt(id),
                 nodes: flowState.nodes,
                 edges: flowState.edges,
                 globalTeams: flowState.globalTeams,

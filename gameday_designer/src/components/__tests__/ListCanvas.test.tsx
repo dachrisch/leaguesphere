@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ListCanvas from '../ListCanvas';
 import { GamedayProvider } from '../../context/GamedayContext';
@@ -367,6 +367,58 @@ describe('ListCanvas - Inline Add Field Button Pattern', () => {
         })
       );
       expect(screen.getByTestId('progression-inspector-panel')).toBeInTheDocument();
+    });
+  });
+
+  describe('Grouped results/view props (FE2)', () => {
+    it('renders the results table instead of the canvas in results mode', () => {
+      renderCanvas(
+        createDefaultProps({ resultsMode: true, gameResults: [], onSaveBulkResults: vi.fn() })
+      );
+      expect(screen.getByText(i18n.t('ui:label.gameResults'))).toBeInTheDocument();
+      expect(screen.queryByTestId('add-field-button')).not.toBeInTheDocument();
+    });
+
+    it('saves results as a no-op without a bulk-save handler', async () => {
+      const gameResults = [
+        {
+          id: 7,
+          field: 1,
+          scheduled: '10:00',
+          status: 'PUBLISHED',
+          results: [
+            { id: 70, team: { id: 1, name: 'Team A' }, fh: 1, sh: 2, isHome: true },
+          ],
+        },
+      ];
+      renderCanvas(createDefaultProps({ resultsMode: true, gameResults }));
+
+      const [fhInput] = screen.getAllByRole('spinbutton');
+      fireEvent.change(fhInput, { target: { value: '3' } });
+      const save = screen.getByRole('button', { name: i18n.t('ui:button.saveResults') });
+      expect(save).not.toBeDisabled();
+      fireEvent.click(save);
+
+      await waitFor(() => expect(save).toBeDisabled());
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows the loading label on the auto-assign button while assigning', () => {
+      renderCanvas(
+        createDefaultProps({ onAutoAssignOfficials: vi.fn(), isAutoAssigning: true })
+      );
+      expect(screen.getByTestId('auto-assign-officials-button')).toHaveTextContent(
+        i18n.t('ui:message.loading')
+      );
+    });
+
+    it('shows the auto-assign label when not assigning', () => {
+      renderCanvas(
+        createDefaultProps({ onAutoAssignOfficials: vi.fn(), isAutoAssigning: false })
+      );
+      expect(screen.getByTestId('auto-assign-officials-button')).toHaveTextContent(
+        i18n.t('ui:button.autoAssignOfficials')
+      );
     });
   });
 });

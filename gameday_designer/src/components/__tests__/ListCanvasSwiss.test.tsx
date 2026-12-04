@@ -242,4 +242,14 @@ describe('ListCanvas Swiss embedded standings', () => {
     expect(await screen.findByTestId('swiss-standings-panel')).toBeInTheDocument();
     expect(screen.queryByTestId('swiss-generate-next')).not.toBeInTheDocument();
   });
+
+  it('asks for round 1 from the panel when completedRounds is missing', async () => {
+    const legacySwiss = { ...SWISS, completedRounds: undefined } as unknown as SwissTournamentState;
+    const onProgressSwissRound = vi.fn();
+    renderCanvas(createProps({ swiss: legacySwiss, onProgressSwissRound }));
+
+    const button = await screen.findByTestId('swiss-generate-next');
+    fireEvent.click(button);
+    expect(onProgressSwissRound).toHaveBeenCalledWith(1);
+  });
 });
