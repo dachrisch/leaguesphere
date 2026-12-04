@@ -1,0 +1,28 @@
+# Source size budget allowlist (N4 gate G, dachrisch/leaguesphere#2729).
+#
+# One repo-relative path per line: the source files above 900 lines when the
+# ratchet started. A listed file may not grow; an unlisted file may not cross
+# 900 lines.
+#
+# The list may only shrink. A listed file that is at or below 900 lines, or
+# gone, fails the check until its entry is deleted, and an entry the base
+# revision does not list fails too.
+#
+# Regenerate (bootstrap, or to drop entries):
+#   python3 scripts/check_source_size_budget.py --generate
+gameday_designer/src/components/ListDesignerApp.tsx
+gameday_designer/src/hooks/useFlowValidation.ts
+gameday_designer/src/types/flowchart.ts
+journey/tests.py
+league_manager/management/commands/_finals_demo_data.py
+scorecard_v2/src/app/drive.test.ts
+scorecard_v2/src/components/EventLog.test.tsx
+scorecard_v2/src/components/sheets/PenaltySheet.test.tsx
+scorecard_v2/src/components/sheets/PlaySheet.test.tsx
+scorecard_v2/src/components/sheets/PlaySheet.tsx
+scorecard_v2/src/offline/sync.test.ts
+scorecard_v2/src/offline/sync.ts
+scorecard_v2/src/screens/GameSetup.test.tsx
+scorecard_v2/src/screens/Tracking.test.tsx
+scorecard_v2/src/screens/tracking-flow/useTrackingLog.phase3.test.tsx
+scripts/equivalence/scenarios.py

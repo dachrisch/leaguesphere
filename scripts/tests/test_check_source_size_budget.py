@@ -134,3 +134,151 @@ def test_main_failure_and_success(gate, tmp_path, monkeypatch, capsys):
     fake_git_factory(gate, monkeypatch, [], [])
     assert gate.main(["--root", str(tmp_path), "--base", "main"]) == 0
     assert "size budget OK" in capsys.readouterr().out
+
+
+def ratchet_git(module, monkeypatch, files, changed=(), base=None, base_list=None):
+    """Fake git for the ratchet.
+
+    ``files`` are tracked, ``changed`` is the diff, ``base`` maps a path to its
+    base line count and ``base_list`` is the base allowlist text (None: absent).
+    """
+
+    def fake_git(root, *args):
+        if args[0] == "merge-base":
+            return Result("base-sha\n")
+        if args == ("ls-files",):
+            return Result("\n".join(files) + "\n")
+        if args[0] == "ls-files":
+            return Result("")
+        if args[0] == "diff":
+            return Result("\n".join(changed) + "\n")
+        if args[0] == "show":
+            path = args[1].split(":", 1)[1]
+            if path == module.ALLOWLIST:
+                if base_list is None:
+                    return Result("", 128)
+                return Result(base_list)
+            if base is None or path not in base:
+                return Result("", 128)
+            return Result("x\n" * base[path])
+        raise AssertionError(args)
+
+    monkeypatch.setattr(module, "git", fake_git)
+
+
+def write_allowlist(gate, root, *paths):
+    target = root / gate.ALLOWLIST
+    target.parent.mkdir(parents=True, exist_ok=True)
+    body = "# header\n\n" + "".join(f"{path}\n" for path in paths)
+    target.write_text(body, encoding="utf-8")
+
+
+def test_ratchet_unlisted_oversized_file_fails(gate, tmp_path, monkeypatch):
+    make_file(tmp_path, "app/big.py", 901)
+    make_file(tmp_path, "app/small.py", 10)
+    ratchet_git(gate, monkeypatch, ["app/big.py", "app/small.py", "app/tests/t.py"])
+    assert gate.ratchet_violations(str(tmp_path), "origin/master") == [
+        f"app/big.py: 901 lines (> 900), not in {gate.ALLOWLIST}",
+    ]
+
+
+def test_ratchet_listed_file_unchanged_passes(gate, tmp_path, monkeypatch):
+    make_file(tmp_path, "app/big.py", 950)
+    write_allowlist(gate, tmp_path, "app/big.py")
+    ratchet_git(
+        gate,
+        monkeypatch,
+        ["app/big.py"],
+        changed=["app/big.py", "app/gone.py"],
+        base={"app/big.py": 950},
+        base_list="app/big.py\n",
+    )
+    assert gate.ratchet_violations(str(tmp_path), "origin/master") == []
+
+
+def test_ratchet_listed_file_shrinking_passes(gate, tmp_path, monkeypatch):
+    make_file(tmp_path, "app/big.py", 940)
+    write_allowlist(gate, tmp_path, "app/big.py")
+    ratchet_git(
+        gate,
+        monkeypatch,
+        ["app/big.py"],
+        changed=["app/big.py"],
+        base={"app/big.py": 950},
+        base_list="app/big.py\n",
+    )
+    assert gate.ratchet_violations(str(tmp_path), "origin/master") == []
+
+
+def test_ratchet_listed_file_growing_fails(gate, tmp_path, monkeypatch):
+    make_file(tmp_path, "app/big.py", 951)
+    write_allowlist(gate, tmp_path, "app/big.py")
+    ratchet_git(
+        gate,
+        monkeypatch,
+        ["app/big.py"],
+        changed=["app/big.py"],
+        base={"app/big.py": 950},
+        base_list="app/big.py\n",
+    )
+    assert gate.ratchet_violations(str(tmp_path), "origin/master") == [
+        "app/big.py: grew above 900 lines (950 -> 951)"
+    ]
+
+
+def test_ratchet_bootstrap_without_base_passes(gate, tmp_path, monkeypatch):
+    # no base allowlist and the file is new: only the list itself counts
+    make_file(tmp_path, "app/big.py", 951)
+    write_allowlist(gate, tmp_path, "app/big.py")
+    ratchet_git(gate, monkeypatch, ["app/big.py"], changed=["app/big.py"])
+    assert gate.ratchet_violations(str(tmp_path), "origin/master") == []
+
+
+def test_ratchet_stale_entries_fail(gate, tmp_path, monkeypatch):
+    make_file(tmp_path, "app/shrunk.py", 900)
+    write_allowlist(gate, tmp_path, "app/shrunk.py", "app/deleted.py")
+    ratchet_git(
+        gate,
+        monkeypatch,
+        ["app/shrunk.py"],
+        base_list="app/shrunk.py\napp/deleted.py\n",
+    )
+    assert gate.ratchet_violations(str(tmp_path), "origin/master") == [
+        f"app/shrunk.py: now 900 lines (<= 900); delete it from {gate.ALLOWLIST}",
+        f"app/deleted.py: listed in {gate.ALLOWLIST} but gone; delete it",
+    ]
+
+
+def test_ratchet_added_entry_fails(gate, tmp_path, monkeypatch):
+    make_file(tmp_path, "app/big.py", 950)
+    make_file(tmp_path, "app/other.py", 950)
+    write_allowlist(gate, tmp_path, "app/big.py", "app/other.py")
+    ratchet_git(
+        gate,
+        monkeypatch,
+        ["app/big.py", "app/other.py"],
+        base_list="app/big.py\n",
+    )
+    assert gate.ratchet_violations(str(tmp_path), "origin/master") == [
+        f"app/other.py: added to {gate.ALLOWLIST}; it may only shrink"
+    ]
+
+
+def test_generate_writes_sorted_oversized_files(gate, tmp_path, monkeypatch, capsys):
+    make_file(tmp_path, "b/big.ts", 1000)
+    make_file(tmp_path, "a/big.py", 901)
+    make_file(tmp_path, "a/small.py", 5)
+    (tmp_path / "scripts").mkdir()
+    ratchet_git(gate, monkeypatch, ["b/big.ts", "a/big.py", "a/small.py"])
+    assert gate.main(["--root", str(tmp_path), "--generate"]) == 0
+    text = (tmp_path / gate.ALLOWLIST).read_text(encoding="utf-8")
+    assert text.startswith(gate.HEADER)
+    assert gate.read_allowlist(text) == ["a/big.py", "b/big.ts"]
+    assert "wrote 2 entries" in capsys.readouterr().out
+
+
+def test_main_reports_ratchet_failure(gate, tmp_path, monkeypatch, capsys):
+    make_file(tmp_path, "app/big.py", 950)
+    ratchet_git(gate, monkeypatch, ["app/big.py"], base={"app/big.py": 950})
+    assert gate.main(["--root", str(tmp_path)]) == 1
+    assert f"not in {gate.ALLOWLIST}" in capsys.readouterr().err

@@ -1214,9 +1214,11 @@ jobs:
       - run:
           name: Check source size budget
           command: |
-            # Also always-on (Phase 5, issue #2541): no new file over 900 lines
-            # and no changed file newly crossing it; existing giants are
-            # grandfathered until N4 splits them.
+            # Also always-on (Phase 5, issue #2541; ratchet from N4 gate G,
+            # #2729): no new file over 900 lines and no changed file newly
+            # crossing it. Every file above 900 is listed in
+            # scripts/source_size_allowlist.txt, may not grow, and the list
+            # may only shrink (stale or added entries fail).
             python3 scripts/check_source_size_budget.py --base origin/master
       - run:
           name: Check the GitHub Actions workflow inventory
