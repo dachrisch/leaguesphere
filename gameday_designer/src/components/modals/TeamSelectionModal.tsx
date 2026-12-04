@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Spinner } from 'react-bootstrap';
-import { designerApi } from '../../api/designerApi';
+import { useTeamSelectionActions } from '../../hooks/api/useTeamSelectionActions';
 import TeamPickerStep from './TemplateLibraryModal/TeamPickerStep';
 import type { GlobalTeam } from '../../types/flowchart';
 import { getTeamColor } from '../../utils/tournamentConstants';
@@ -28,6 +28,7 @@ const TeamSelectionModal: React.FC<TeamSelectionModalProps> = ({
   preselectedTeams = [],
   allTeams = false,
 }) => {
+  const designerApi = useTeamSelectionActions();
   const [availableTeams, setAvailableTeams] = useState<GlobalTeam[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -55,7 +56,7 @@ const TeamSelectionModal: React.FC<TeamSelectionModalProps> = ({
     };
 
     loadTeams();
-  }, [show, gamedayId, allTeams]);
+  }, [show, gamedayId, allTeams, designerApi]);
 
   const handleConfirm = (selectedTeams: GlobalTeam[]) => {
     onSelect(selectedTeams);

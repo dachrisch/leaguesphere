@@ -2,14 +2,18 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import TeamPickerStep from '../TeamPickerStep';
 
-import { designerApi } from '../../../../api/designerApi';
 
 // Mock designerApi
-vi.mock('../../../../api/designerApi', () => ({
+const { designerApi } = vi.hoisted(() => ({
   designerApi: {
     getConfig: vi.fn(),
     getLeagueTeams: vi.fn(),
   },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../../../hooks/api/useTemplateLibraryActions', () => ({
+  useTemplateLibraryActions: () => designerApi,
 }));
 
 const mockTeams = [

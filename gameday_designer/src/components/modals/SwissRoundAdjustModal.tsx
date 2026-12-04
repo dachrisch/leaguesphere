@@ -4,7 +4,7 @@ import type {
   SwissRoundPreview,
   SwissGenerateOverrides,
   SwissGeneratePairingOverride,
-} from '../../api/designerApi';
+} from '../../hooks/api/useDesignerActions';
 import { useTypedTranslation } from '../../i18n/useTypedTranslation';
 
 export interface SwissAdjustTeamOption {

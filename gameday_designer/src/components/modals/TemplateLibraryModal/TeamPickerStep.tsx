@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Button, Badge, Alert } from 'react-bootstrap';
 import { GlobalTeam } from '../../../types/flowchart';
-import { designerApi } from '../../../api/designerApi';
+import { useTemplateLibraryActions } from '../../../hooks/api/useTemplateLibraryActions';
 
 interface TeamPickerStepProps {
   requiredTeams: number;
@@ -19,6 +19,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
   onAutoGenerateTeams, backButtonLabel = 'Back to Library', preselectedTeams = [],
   maxTeams,
 }) => {
+  const designerApi = useTemplateLibraryActions();
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
     const preselectedNames = new Set(preselectedTeams.map(t => t.label.toLowerCase()));
     return availableTeams
@@ -42,7 +43,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
         setMockTeams(false);
         setIsStaff(false);
       });
-  }, []);
+  }, [designerApi]);
 
   const allTeams = [...availableTeams, ...localTeams];
 

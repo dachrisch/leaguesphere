@@ -15,18 +15,25 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MigrateGamedayRunner from '../MigrateGamedayRunner';
 import i18n from '../../../i18n/testConfig';
-import { gamedayApi } from '../../../api/gamedayApi';
 import type { MigrationPlan } from '../../../types';
 import { isGameNode, type FlowState } from '../../../types/flowchart';
 import { getTeamColor } from '../../../utils/tournamentConstants';
 
-vi.mock('../../../api/gamedayApi', () => ({
+const { gamedayApi } = vi.hoisted(() => ({
   gamedayApi: {
     getMigrationPlan: vi.fn(),
     getGameday: vi.fn(),
     getDesignerState: vi.fn(),
     updateDesignerState: vi.fn(),
   },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../../hooks/api/useMigrationActions', () => ({
+  useMigrationActions: () => gamedayApi,
+}));
+vi.mock('../../../hooks/api/useGamedayMetadataActions', () => ({
+  useGamedayMetadataActions: () => gamedayApi,
 }));
 
 vi.mock('../../../trackEvent', () => ({

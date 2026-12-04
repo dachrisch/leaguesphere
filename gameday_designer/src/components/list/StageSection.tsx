@@ -12,7 +12,7 @@ import type { StageNode, GameNode } from '../../types/flowchart';
 import { isGameNode, isStageNode } from '../../types/flowchart';
 import { ICONS } from '../../utils/iconConstants';
 import { getDraggedGameSourceStageId } from '../../utils/dragState';
-import { useDesignerActions } from './context/useDesignerActions';
+import { useDesignerActions } from '../../hooks/api/useDesignerActions';
 import {
   useDesignerActions as useDesignerEditActions,
   useDesignerData,

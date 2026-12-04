@@ -9,13 +9,19 @@
  * inject a stub with ``useDesignerActions(api)``.
  */
 
-import { designerApi } from '../../../api/designerApi';
+import { designerApi } from '../../api/designerApi';
 import type {
   SwissGenerateOverrides,
   SwissRoundPreview,
-} from '../../../api/designerApi';
-import { gamedayApi } from '../../../api/gamedayApi';
-import type { Gameday } from '../../../types/api';
+} from '../../api/designerApi';
+import { gamedayApi } from '../../api/gamedayApi';
+import type { Gameday } from '../../types/api';
+
+export type {
+  SwissGenerateOverrides,
+  SwissGeneratePairingOverride,
+  SwissRoundPreview,
+} from '../../api/designerApi';
 
 export interface DesignerActionsApi {
   setupSwissTournament: typeof designerApi.setupSwissTournament;

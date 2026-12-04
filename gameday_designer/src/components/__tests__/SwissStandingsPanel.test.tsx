@@ -11,10 +11,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import SwissStandingsPanel from '../SwissStandingsPanel';
-import { designerApi } from '../../api/designerApi';
-import type { SwissStandings } from '../../api/designerApi';
+import type { SwissStandings } from '../../hooks/api/useSwissStandingsActions';
 import type { SwissTournamentState } from '../../types/flowchart';
 import i18n from '../../i18n/testConfig';
+
+const { designerApi } = vi.hoisted(() => ({
+  designerApi: { getSwissStandings: vi.fn() },
+}));
+
+// The panel reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../hooks/api/useSwissStandingsActions', () => ({
+  useSwissStandingsActions: () => designerApi,
+}));
 
 const TABLE: SwissStandings = {
   standings: [

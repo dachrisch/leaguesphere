@@ -17,7 +17,7 @@ import {
 import {
   liveDesignerActionsApi,
   useDesignerActions as useDesignerApiActions,
-} from '../useDesignerActions';
+} from '../../../../hooks/api/useDesignerActions';
 import { designerApi } from '../../../../api/designerApi';
 import { gamedayApi } from '../../../../api/gamedayApi';
 

@@ -4,11 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import GamedayDashboard from '../GamedayDashboard';
 import { GamedayProvider, useGamedayContext } from '../../../context/GamedayContext';
 import i18n from '../../../i18n/testConfig';
-import { gamedayApi } from '../../../api/gamedayApi';
 import type { GamedayListEntry, PaginatedResponse, Gameday } from '../../../types';
 import type { Step } from 'react-joyride';
 
-vi.mock('../../../api/gamedayApi', () => ({
+const { gamedayApi } = vi.hoisted(() => ({
   gamedayApi: {
     listGamedays: vi.fn(),
     createGameday: vi.fn(),
@@ -17,6 +16,11 @@ vi.mock('../../../api/gamedayApi', () => ({
     listLeagues: vi.fn().mockResolvedValue([]),
     getGameday: vi.fn(),
   },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../../hooks/api/useDashboardActions', () => ({
+  useDashboardActions: () => gamedayApi,
 }));
 
 vi.mock('../../../trackEvent', () => ({

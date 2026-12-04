@@ -10,14 +10,21 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TeamSelectionModal from '../TeamSelectionModal';
-import { designerApi } from '../../../api/designerApi';
 import { getTeamColor } from '../../../utils/tournamentConstants';
 
-vi.mock('../../../api/designerApi', () => ({
+const { designerApi } = vi.hoisted(() => ({
   designerApi: {
     getLeagueTeams: vi.fn(),
     getConfig: vi.fn(),
   },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../../hooks/api/useTeamSelectionActions', () => ({
+  useTeamSelectionActions: () => designerApi,
+}));
+vi.mock('../../../hooks/api/useTemplateLibraryActions', () => ({
+  useTemplateLibraryActions: () => designerApi,
 }));
 
 const LEAGUE_TEAMS = [

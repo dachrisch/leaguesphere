@@ -9,10 +9,21 @@ import { describe, it, expect, vi } from 'vitest';
 import GamedayMetadataAccordion from '../GamedayMetadataAccordion';
 import type { GamedayMetadata } from '../../types';
 import type { FlowValidationResult } from '../../types/flowchart';
-import { gamedayApi } from '../../api/gamedayApi';
 import '../../i18n/testConfig';
 
-vi.mock('../../api/gamedayApi');
+const { gamedayApi } = vi.hoisted(() => ({
+  gamedayApi: {
+    listSeasons: vi.fn(),
+    listLeagues: vi.fn(),
+    getGameday: vi.fn(),
+    patchGameday: vi.fn(),
+  },
+}));
+
+// The component reaches the backend through its hook (FE6): mock the hook.
+vi.mock('../../hooks/api/useGamedayMetadataActions', () => ({
+  useGamedayMetadataActions: () => gamedayApi,
+}));
 
 describe('GamedayMetadataAccordion', () => {
   const mockMetadata: GamedayMetadata = {
