@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import "fake-indexeddb/auto";
@@ -7,9 +13,15 @@ import type { GameRules } from "../../api/rules";
 import type { Game, GameLog, GameLogTeam, GameSetup } from "../../api/types";
 import { DEFAULT_GEOMETRY, firstAndTen } from "../../app/drive";
 import { TeamLogosProvider } from "../../app/teamLogos";
+import { takeOver } from "../../session/lock";
 import type { SyncStatus } from "../../session/useSyncStatus";
 import type { SheetState } from "./logic";
 import { TrackingPanels, type TrackingPanelsProps } from "./TrackingPanels";
+
+vi.mock("../../session/lock", async (original) => ({
+  ...(await original<typeof import("../../session/lock")>()),
+  takeOver: vi.fn(async () => undefined),
+}));
 
 const team = (id: number, name: string, score: number): GameLogTeam => ({
   id,
@@ -623,3 +635,234 @@ describe("TrackingPanels branch characterization (Phase 3)", () => {
   });
 });
 
+/**
+ * Every handler and flag the screen hands the panels reaches its own control.
+ * Pins the wiring before the props are regrouped (N4 FE3): a handler routed
+ * to the wrong group, or a flag read from the wrong one, fails here.
+ */
+describe("TrackingPanels prop wiring (N4 FE3 characterization)", () => {
+  const ROW = {
+    key: "w1",
+    teamLogId: 1,
+    eventSeq: 3,
+    groupSequence: 0,
+    team: "Ravens",
+    event: "First Down",
+    player: null,
+    input: null,
+    half: 1,
+    cop: false,
+    isDeleted: false,
+    time: null,
+    payload: null,
+  } as NonNullable<TrackingPanelsProps["editing"]>;
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+
+  it("routes every action tile to its sheet or series handler", () => {
+    const openSheet = vi.fn();
+    const tapSeriesTile = vi.fn();
+    const setTimeoutTeam = vi.fn();
+    draw({ openSheet, tapSeriesTile, setTimeoutTeam });
+    fireEvent.click(button("Feldposition"));
+    fireEvent.click(button(/Touchdown Ravens/));
+    fireEvent.click(button("Spielzug"));
+    fireEvent.click(button("Strafe"));
+    fireEvent.click(button("Spielzeit"));
+    fireEvent.click(button("Safety"));
+    expect(openSheet.mock.calls).toEqual([
+      [{ kind: "fieldpos" }],
+      [{ kind: "touchdown" }],
+      [{ kind: "spielzug" }],
+      [{ kind: "penalty" }],
+      [{ kind: "series", mode: "time" }],
+      [{ kind: "more", mode: "safety" }],
+    ]);
+    fireEvent.click(button("1st Down"));
+    fireEvent.click(button("Turnover"));
+    expect(tapSeriesTile.mock.calls).toEqual([
+      ["first", true],
+      ["turnover", true],
+    ]);
+    fireEvent.click(button("Auszeit"));
+    expect(setTimeoutTeam).toHaveBeenCalledWith("Ravens");
+  });
+
+  it("disables the tiles by their own flags", () => {
+    draw({ composerDisabled: true });
+    for (const name of [
+      /Touchdown Ravens/,
+      "Spielzug",
+      "Spielzeit",
+      "Auszeit",
+      "1st Down",
+      "Turnover",
+      "Safety",
+      "Overtime",
+    ]) {
+      expect(button(name)).toBeDisabled();
+    }
+    expect(button("Strafe")).toBeEnabled();
+    expect(button("Halbzeit")).toBeEnabled();
+    cleanup();
+    draw({ penaltyDisabled: true, halftimeDisabled: true });
+    expect(button("Strafe")).toBeDisabled();
+    expect(button("Halbzeit")).toBeDisabled();
+    expect(button("Spielzug")).toBeEnabled();
+    cleanup();
+    draw({ readOnly: true });
+    expect(button("Feldposition")).toBeDisabled();
+    expect(button("Spiel beenden")).toBeDisabled();
+    cleanup();
+    draw({ touchdownLabel: "Touchdown ?" });
+    expect(button(/Touchdown \?/)).toBeTruthy();
+  });
+
+  it("routes the board: possession, timeout and score correction", () => {
+    const takePossession = vi.fn(async () => undefined);
+    const setTimeoutTeam = vi.fn();
+    const onScore = vi.fn();
+    draw({ takePossession, setTimeoutTeam, onScore });
+    fireEvent.click(button(/^Wolves, 0 Punkte/));
+    expect(takePossession).toHaveBeenCalledWith("Wolves");
+    fireEvent.click(button("Auszeit Wolves"));
+    expect(setTimeoutTeam).toHaveBeenCalledWith("Wolves");
+    fireEvent.click(button("Spielstand korrigieren"));
+    expect(onScore).toHaveBeenCalled();
+    cleanup();
+    draw({ possessionPending: true });
+    expect(button(/^Wolves, 0 Punkte/)).toBeDisabled();
+    expect(button("Auszeit Wolves")).toBeDisabled();
+    cleanup();
+    draw({ posting: true });
+    expect(button(/^Wolves, 0 Punkte/)).toBeEnabled();
+    expect(button("Auszeit Wolves")).toBeDisabled();
+  });
+
+  it("routes the log's undo and edit to the row", () => {
+    const undo = vi.fn(async () => undefined);
+    const openEdit = vi.fn();
+    draw({ rows: [ROW], undo, openEdit });
+    fireEvent.click(button(/^Rückgängig:/));
+    expect(undo).toHaveBeenCalledWith(ROW);
+    fireEvent.click(button(/^Ändern:/));
+    expect(openEdit).toHaveBeenCalledWith(ROW);
+    cleanup();
+    draw({ rows: [ROW], undoError: "nicht gelöscht" });
+    expect(screen.getByText("nicht gelöscht")).toBeTruthy();
+  });
+
+  it("routes the extra-point answers and the game end", () => {
+    const answerPat = vi.fn();
+    draw({ pendingPat: { team: "Ravens", jersey: 7 }, answerPat });
+    fireEvent.click(button("+1"));
+    fireEvent.click(button("+2"));
+    fireEvent.click(button("nicht verwandelt"));
+    expect(answerPat.mock.calls).toEqual([[1], [2], [0]]);
+    cleanup();
+    draw({ pendingPat: { team: "Ravens", jersey: 7 }, patBusy: true });
+    expect(button("+1")).toBeDisabled();
+    expect(button("Gegner +2")).toBeDisabled();
+    cleanup();
+    const finish = vi.fn();
+    const setHalftimeError = vi.fn();
+    const setHalftimeOpen = vi.fn();
+    draw({ finish, setHalftimeError, setHalftimeOpen });
+    fireEvent.click(button("Spiel beenden"));
+    expect(finish).toHaveBeenCalled();
+    fireEvent.click(button("Halbzeit"));
+    expect(setHalftimeError).toHaveBeenCalledWith(null);
+    expect(setHalftimeOpen).toHaveBeenCalledWith(true);
+    cleanup();
+    const reopen = vi.fn();
+    draw({
+      log: { ...makeLog(), isFirstHalf: false },
+      breakStartedAt: 1000,
+      setHalftimeOpen: reopen,
+    });
+    fireEvent.click(button("Pause"));
+    expect(reopen).toHaveBeenCalledWith(true);
+  });
+
+  it("routes the extra-point dialogs to their writers and resets", () => {
+    const writePat = vi.fn(async () => undefined);
+    const setPatTry = vi.fn();
+    const setPatError = vi.fn();
+    draw({
+      patTry: { team: "Ravens", points: 1, defaultJersey: 7 },
+      patJersey: 7,
+      writePat,
+      setPatTry,
+      setPatError,
+    });
+    fireEvent.click(button("Speichern"));
+    expect(writePat).toHaveBeenCalledWith(7);
+    fireEvent.click(button("Zurück"));
+    fireEvent.click(button("Schließen"));
+    expect(setPatTry.mock.calls).toEqual([[null], [null]]);
+    expect(setPatError.mock.calls).toEqual([[null], [null]]);
+    cleanup();
+
+    const writeDefensiveTry = vi.fn(async () => undefined);
+    const setPatDefense = vi.fn();
+    draw({
+      patDefense: true,
+      patDefenseJersey: 4,
+      writeDefensiveTry,
+      setPatDefense,
+    });
+    expect(screen.getByRole("dialog", { name: "Gegner +2 · Wolves" })).toBeTruthy();
+    fireEvent.click(button("Speichern"));
+    expect(writeDefensiveTry).toHaveBeenCalledWith(4);
+    fireEvent.click(button("Zurück"));
+    fireEvent.click(button("Schließen"));
+    expect(setPatDefense.mock.calls).toEqual([[false], [false]]);
+    cleanup();
+
+    const setPatMiss = vi.fn();
+    const patSideOf = vi.fn(() => "away" as const);
+    draw({ patMiss: { team: "Wolves", defaultJersey: null }, setPatMiss, patSideOf });
+    expect(patSideOf).toHaveBeenCalledWith("Wolves");
+    fireEvent.click(button("Schließen"));
+    expect(setPatMiss).toHaveBeenCalledWith(null);
+  });
+
+  it("routes the correction, score and timeout dialogs' close", () => {
+    const setEditing = vi.fn();
+    draw({ editing: ROW, setEditing });
+    fireEvent.click(button("Schließen"));
+    expect(setEditing).toHaveBeenCalledWith(null);
+    cleanup();
+    const setScoreOpen = vi.fn();
+    draw({ scoreOpen: true, setScoreOpen });
+    fireEvent.click(button("Schließen"));
+    expect(setScoreOpen).toHaveBeenCalledWith(false);
+    cleanup();
+    const setTimeoutTeam = vi.fn();
+    draw({ timeoutTeam: "Ravens", setTimeoutTeam });
+    fireEvent.click(button("Schließen"));
+    expect(setTimeoutTeam).toHaveBeenCalledWith(null);
+  });
+
+  it("routes the sheets' close and the Spielzug pick", () => {
+    const closeSheet = vi.fn();
+    const openSheet = vi.fn();
+    draw({ sheet: { kind: "spielzug" }, closeSheet, openSheet });
+    fireEvent.click(button("Schließen"));
+    expect(closeSheet).toHaveBeenCalled();
+    fireEvent.click(button(/Run/));
+    expect(openSheet).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "play", type: "run" }),
+    );
+  });
+
+  it("routes the sync strip's resume and take-over to the session", async () => {
+    const resume = vi.fn(async () => undefined);
+    draw({ status: syncStatus({ paused: "device", resume }), canRelease: true });
+    fireEvent.click(button("Erneut prüfen"));
+    expect(resume).toHaveBeenCalledTimes(1);
+    fireEvent.click(button("Spiel übernehmen"));
+    fireEvent.click(button("Übernehmen"));
+    await waitFor(() => expect(resume).toHaveBeenCalledTimes(2));
+    expect(takeOver).toHaveBeenCalledWith(42);
+  });
+});
