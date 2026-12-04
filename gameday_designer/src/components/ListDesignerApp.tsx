@@ -15,6 +15,7 @@ import TemplateLibraryModal from './modals/TemplateLibraryModal';
 import SwissRoundAdjustModal, { SwissAdjustTeamOption, buildSwissAdjustTeamOptions } from './modals/SwissRoundAdjustModal';
 import type { SwissRoundPreview, SwissGenerateOverrides } from '../api/designerApi';
 import { useDesignerActions } from './list/context/useDesignerActions';
+import { useDesignerListGroups } from './list/context/useDesignerListGroups';
 import { useGamedayContext } from '../context/GamedayContext';
 import type { GameNode } from '../types/flowchart';
 import { isGameNode, GlobalTeam } from '../types/flowchart';
@@ -107,30 +108,12 @@ const ListDesignerApp: React.FC = () => {
     handleExport,
     handleClearAll,
     handleUpdateMetadata,
-    handleUpdateGlobalTeam,
-    handleDeleteGlobalTeam,
     handleReplaceGlobalTeam,
-    handleReorderGlobalTeam,
-    handleUpdateGlobalTeamGroup,
-    handleDeleteGlobalTeamGroup,
-    handleReorderGlobalTeamGroup,
     handleHighlightElement,
-    handleDynamicReferenceClick,
-    handleUpdateGameSlot,
-    handleRemoveEdgeFromSlot,
     handleAssignTeam,
     handleConnectTeam,
-    handleAddGameToGameEdge,
-    handleAddStageToGameEdge,
-    handleSwapTeams,
-    handleMoveGame,
-    handleDeleteNode,
     handleSelectNode,
-    handleAddGlobalTeam,
-    handleAddGlobalTeamGroup,
     handleAddOfficialsGroup,
-    handleAddFieldContainer,
-    handleAddStage,
     handleGenerateTournament,
     handleSaveTemplate,
     dismissNotification,
@@ -693,6 +676,22 @@ const ListDesignerApp: React.FC = () => {
       }));
   }, [flowState.nodes]);
 
+  const listGroups = useDesignerListGroups({
+    id,
+    flowState,
+    ui,
+    handlers,
+    readOnly: isLocked,
+    expertMode,
+    progressionByGameId: progression?.cellsByGameId,
+    isAutoAssigning,
+    onShowTeamSelection: handleShowTeamSelection,
+    onOpenResultModal: handleOpenResultModal,
+    onAutoAssignOfficials: handleAutoAssignOfficials,
+    getTeamUsage: handleGetTeamUsage,
+    onAddOfficials: handleAddOfficialsLocal,
+  });
+
   if (!id) {
     return (
       <Container className="py-5">
@@ -724,46 +723,7 @@ const ListDesignerApp: React.FC = () => {
             </div>
           ) : (
             <ListCanvas
-              data={{
-                gamedayId: parseInt(id),
-                nodes: flowState.nodes,
-                edges: flowState.edges,
-                globalTeams: flowState.globalTeams,
-                globalTeamGroups: flowState.globalTeamGroups,
-              }}
-              selection={{
-                selectedNodeId: ui?.selectedNodeId,
-                highlightedElement: ui?.highlightedElement,
-                highlightedSourceGameId: ui?.highlightedSourceGameId,
-                onSelectNode: handleSelectNode,
-                onHighlightElement: handleHighlightElement,
-                onDynamicReferenceClick: handleDynamicReferenceClick,
-                onShowTeamSelection: handleShowTeamSelection,
-              }}
-              actions={{
-                onUpdate: handleUpdateNode,
-                onDelete: handleDeleteNode,
-                onAddStage: handleAddStage,
-                onAssignTeam: handleAssignTeam,
-                onSwapTeams: handleSwapTeams,
-                onAddGame: handleUpdateGameSlot,
-                onAddGameToGameEdge: handleAddGameToGameEdge,
-                onAddStageToGameEdge: handleAddStageToGameEdge,
-                onRemoveEdgeFromSlot: handleRemoveEdgeFromSlot,
-                onOpenResultModal: handleOpenResultModal,
-                onNotify: addNotification,
-                onMoveGame: handleMoveGame,
-              }}
-              view={{
-                readOnly: isLocked,
-                expertMode,
-                progressionByGameId: progression?.cellsByGameId,
-                expandedFieldIds: ui?.expandedFieldIds || new Set(),
-                expandedStageIds: ui?.expandedStageIds || new Set(),
-                onAddField: handleAddFieldContainer,
-                onAutoAssignOfficials: handleAutoAssignOfficials,
-                isAutoAssigning,
-              }}
+              {...listGroups}
               metadata={{
                 metadata,
                 onUpdateMetadata: handleUpdateMetadata,
@@ -791,18 +751,6 @@ const ListDesignerApp: React.FC = () => {
                 },
                 validation,
                 isRowCollapsed,
-              }}
-              teamPool={{
-                onAddGlobalTeam: handleAddGlobalTeam,
-                onUpdateGlobalTeam: handleUpdateGlobalTeam,
-                onDeleteGlobalTeam: handleDeleteGlobalTeam,
-                onReorderGlobalTeam: handleReorderGlobalTeam,
-                onAddGlobalTeamGroup: handleAddGlobalTeamGroup,
-                onUpdateGlobalTeamGroup: handleUpdateGlobalTeamGroup,
-                onDeleteGlobalTeamGroup: handleDeleteGlobalTeamGroup,
-                onReorderGlobalTeamGroup: handleReorderGlobalTeamGroup,
-                getTeamUsage: handleGetTeamUsage,
-                onAddOfficials: handleAddOfficialsLocal,
               }}
               results={{
                 resultsMode,

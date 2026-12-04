@@ -8,91 +8,34 @@ import React, { useState, useCallback, memo, useMemo } from 'react';
 import { Card, Button } from 'react-bootstrap';
 import { useTypedTranslation } from '../../i18n/useTypedTranslation';
 import StageSection from './StageSection';
-import type {
-  FieldNode,
-  StageNode,
-  FlowNode,
-  FlowEdge,
-  GlobalTeam,
-  GlobalTeamGroup,
-  HighlightedElement
-} from '../../types/flowchart';
-import type { GameProgressionCellResult } from '../../types/progression';
+import type { FieldNode, StageNode } from '../../types/flowchart';
+import {
+  useDesignerActions as useDesignerEditActions,
+  useDesignerSelection,
+  useDesignerView,
+} from './context/DesignerListContext';
 import { ICONS } from '../../utils/iconConstants';
 import './FieldSection.css';
 
 export interface FieldSectionProps {
   field: FieldNode;
   stages: StageNode[];
-  allNodes: FlowNode[];
-  edges: FlowEdge[];
-  globalTeams: GlobalTeam[];
-  globalTeamGroups: GlobalTeamGroup[];
-  highlightedElement?: HighlightedElement | null;
-  onUpdate: (nodeId: string, data: Record<string, unknown>) => void;
-  onDelete: (nodeId: string) => void;
-  onAddStage: (fieldId: string) => void;
-  onSelectNode: (nodeId: string | null) => void;
-  onHighlightElement: (id: string, type: import('../../types/flowchart').HighlightedElement['type']) => void;
-  selectedNodeId: string | null;
-  onAssignTeam: (gameId: string, teamId: string, slot: 'home' | 'away') => void;
-  onSwapTeams: (gameId: string) => void;
-  onAddGame: (stageId: string) => void;
-  onAddGameToGameEdge: (sourceGameId: string, outputType: 'winner' | 'loser', targetGameId: string, targetSlot: 'home' | 'away') => void;
-  onAddStageToGameEdge: (sourceStageId: string, sourceRank: number, targetGameId: string, targetSlot: 'home' | 'away', sourceGroup?: string) => void;
-  onRemoveEdgeFromSlot: (targetGameId: string, targetSlot: 'home' | 'away') => void;
-  onOpenResultModal: (gameId: string) => void;
   isExpanded: boolean;
-  expandedStageIds: Set<string>;
-  highlightedSourceGameId?: string | null;
-  onDynamicReferenceClick: (sourceGameId: string) => void;
-  onNotify?: (message: string, type: import('../../types/designer').NotificationType, title?: string) => void;
-  onMoveGame?: (gameId: string, targetStageId: string) => void;
-  readOnly?: boolean;
-  /** Expert Mode (see `useExpertMode.ts`) — off by default. */
-  expertMode?: boolean;
-  /** Per-game simulated progression, from `useProgressionInspection`. */
-  progressionByGameId?: Map<string, GameProgressionCellResult>;
-  /** Backend gameday PK — forwarded to StageSection for Swiss round times. */
-  gamedayId?: number;
-  /** Generated Swiss round count — forwarded to StageSection (bare number). */
-  swissCompletedRounds?: number;
 }
 
+/**
+ * The shared canvas values (nodes, selection, editing callbacks, view flags)
+ * come from ``DesignerListProvider``; only the field shown and its stages and
+ * expansion are props.
+ */
 const FieldSection: React.FC<FieldSectionProps> = memo(({
   field,
   stages,
-  allNodes,
-  edges,
-  globalTeams,
-  globalTeamGroups,
-  highlightedElement,
-  onUpdate,
-  onDelete,
-  onAddStage,
-    onSelectNode,
-    onHighlightElement,
-    selectedNodeId,
-  onAssignTeam,
-  onSwapTeams,
-  onAddGame,
-  onAddGameToGameEdge,
-    onAddStageToGameEdge,
-    onRemoveEdgeFromSlot,
-    onOpenResultModal,
-    isExpanded: isExpandedProp,
-
-  expandedStageIds,
-  highlightedSourceGameId,
-  onDynamicReferenceClick,
-  onNotify,
-  onMoveGame,
-  readOnly = false,
-  expertMode = false,
-  progressionByGameId,
-  gamedayId,
-  swissCompletedRounds,
+  isExpanded: isExpandedProp,
 }) => {
+  const { highlightedElement, onSelectNode, selectedNodeId } = useDesignerSelection();
+  const { onUpdate, onDelete, onAddStage } = useDesignerEditActions();
+  const { expandedStageIds = new Set<string>(), readOnly = false } = useDesignerView();
   const { t } = useTypedTranslation(['ui']);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(field.data.name);
@@ -276,34 +219,7 @@ const FieldSection: React.FC<FieldSectionProps> = memo(({
                 <StageSection
                   key={stage.id}
                   stage={stage}
-                  allNodes={allNodes}
-                  edges={edges}
-                  globalTeams={globalTeams}
-                  globalTeamGroups={globalTeamGroups}
-                  highlightedElement={highlightedElement}
-                  onUpdate={onUpdate}
-                  onDelete={onDelete}
-                onSelectNode={onSelectNode}
-                onHighlightElement={onHighlightElement}
-                selectedNodeId={selectedNodeId}
-                  onAssignTeam={onAssignTeam}
-                  onSwapTeams={onSwapTeams}
-                  onAddGame={onAddGame}
-                  onAddGameToGameEdge={onAddGameToGameEdge}
-                onAddStageToGameEdge={onAddStageToGameEdge}
-                onRemoveEdgeFromSlot={onRemoveEdgeFromSlot}
-                onOpenResultModal={onOpenResultModal}
                 isExpanded={expandedStageIds?.has?.(stage.id)}
-
-                  highlightedSourceGameId={highlightedSourceGameId}
-                  onDynamicReferenceClick={onDynamicReferenceClick}
-                  onNotify={onNotify}
-                  onMoveGame={onMoveGame}
-                  readOnly={readOnly}
-                  expertMode={expertMode}
-                  progressionByGameId={progressionByGameId}
-                  gamedayId={gamedayId}
-                  swissCompletedRounds={swissCompletedRounds}
                 />
               ))}
             </>

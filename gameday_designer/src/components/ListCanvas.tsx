@@ -122,36 +122,12 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
   const {
     gamedayId,
     nodes,
-    edges,
     globalTeams,
-    globalTeamGroups,
     swissCompletedRounds: dataSwissCompletedRounds,
   } = data;
-  const {
-    selectedNodeId,
-    highlightedElement,
-    highlightedSourceGameId,
-    onSelectNode,
-    onHighlightElement,
-    onDynamicReferenceClick,
-  } = selection;
-  const {
-    onUpdate: onUpdateNode,
-    onDelete: onDeleteNode,
-    onAddStage,
-    onAssignTeam,
-    onSwapTeams,
-    onAddGame,
-    onAddGameToGameEdge,
-    onAddStageToGameEdge,
-    onRemoveEdgeFromSlot,
-    onOpenResultModal,
-    onNotify,
-    onMoveGame,
-  } = actions;
+  const { highlightedElement } = selection;
   const {
     expandedFieldIds = new Set<string>(),
-    expandedStageIds = new Set<string>(),
     onAddField,
     onAutoAssignOfficials,
     isAutoAssigning = false,
@@ -241,14 +217,9 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
             onPublishGameday={onPublishGameday}
             onUnlockGameday={onUnlockGameday}
             validation={validation}
-            onHighlightElement={onHighlightElement}
-            highlightedElement={highlightedElement}
             readOnly={readOnly}
             hasData={nodes.length > 0 || globalTeams.length > 0}
             isCollapsed={isRowCollapsed}
-            globalTeams={globalTeams}
-            globalTeamGroups={globalTeamGroups}
-            allNodes={nodes}
             onAddGlobalTeam={teamPool.onAddGlobalTeam}
             onUpdateGlobalTeam={teamPool.onUpdateGlobalTeam}
             onDeleteGlobalTeam={teamPool.onDeleteGlobalTeam}
@@ -257,7 +228,6 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
             onUpdateGlobalTeamGroup={teamPool.onUpdateGlobalTeamGroup}
             onDeleteGlobalTeamGroup={teamPool.onDeleteGlobalTeamGroup}
             onReorderGlobalTeamGroup={teamPool.onReorderGlobalTeamGroup}
-            onShowTeamSelection={selection.onShowTeamSelection}
             getTeamUsage={teamPool.getTeamUsage}
             onAddOfficials={teamPool.onAddOfficials}
             swissPanel={
@@ -386,35 +356,7 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
                       key={field.id}
                       field={field}
                       stages={getFieldStagesMap.get(field.id) || []}
-                      allNodes={nodes}
-                      edges={edges}
-                      globalTeams={globalTeams}
-                      globalTeamGroups={globalTeamGroups}
-                      onUpdate={onUpdateNode}
-                      onDelete={onDeleteNode}
-                      onAddStage={onAddStage}
-                      onSelectNode={onSelectNode}
-                      onHighlightElement={onHighlightElement}
-                      selectedNodeId={selectedNodeId}
-                      onAssignTeam={onAssignTeam}
-                      onSwapTeams={onSwapTeams}
-                      onAddGame={onAddGame}
-                      onAddGameToGameEdge={onAddGameToGameEdge}
-                      onAddStageToGameEdge={onAddStageToGameEdge}
-                      onRemoveEdgeFromSlot={onRemoveEdgeFromSlot}
-                      onOpenResultModal={onOpenResultModal}
                       isExpanded={expandedFieldIds?.has?.(field.id)}
-                      expandedStageIds={expandedStageIds}
-                      highlightedElement={highlightedElement}
-                      highlightedSourceGameId={highlightedSourceGameId}
-                      onDynamicReferenceClick={onDynamicReferenceClick}
-                      onNotify={onNotify}
-                      onMoveGame={onMoveGame}
-                      readOnly={readOnly}
-                      expertMode={view.expertMode}
-                      progressionByGameId={view.progressionByGameId}
-                      gamedayId={gamedayId}
-                      swissCompletedRounds={swissCompletedRounds}
                     />
                   ))}
                 </div>
