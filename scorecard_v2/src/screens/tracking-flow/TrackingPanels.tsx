@@ -7,7 +7,6 @@ import type {
 import type { GameRules } from "../../api/rules";
 import type {
   Game,
-  GameLog,
   GameSetup,
   Official,
   RosterPlayer,
@@ -38,7 +37,6 @@ import {
 } from "../../components/icons";
 import type { SeriesMode } from "../../components/sheets/SeriesSheet";
 import { takeOver } from "../../session/lock";
-import type { SyncStatus } from "../../session/useSyncStatus";
 import { SyncStrip } from "./SyncStrip";
 import { TrackingSheets } from "./TrackingSheets";
 import {
@@ -46,7 +44,6 @@ import {
   trackingTitle,
   type JerseyLater,
   type SheetState,
-  type Side,
 } from "./logic";
 import type { usePatFlow } from "./usePatFlow";
 import type { useSeriesTiles } from "./useSeriesTiles";
@@ -56,68 +53,99 @@ type PatFlow = ReturnType<typeof usePatFlow>;
 type Series = ReturnType<typeof useSeriesTiles>;
 type Log = ReturnType<typeof useTrackingLog>;
 
-/**
- * Presentational shell for the tracking screen: the board, possession switch,
- * log, action tiles, composer and every dialog. All state and handlers come
- * from the caller; rendering is byte-identical to the inline screen markup.
- */
-export interface TrackingPanelsProps {
+/** The game and the screen's chrome: what does not change with an entry. */
+export interface TrackingGameGroup {
   game: Game;
-  status: SyncStatus;
   onBack?: () => void;
   onLogout?: () => void;
   gamedayName?: string;
   leagueLabel?: string;
   staleSince?: number | null;
-  canRelease: boolean;
-  log: GameLog;
-  officialLog: GameLog;
-  drained: boolean;
   officials: Official[] | null;
   officialsUnavailable: boolean;
   people: TeamOfficial[];
   setup: GameSetup | null;
   rules: GameRules | null;
   roster: RosterPlayer[] | null;
-  possession: string | null;
-  rows: LogRow[];
-  possessionSide: Side | null;
-  opponentSide: Side | null;
-  possessionName: string | null;
-  opponentName: string | null;
-  possessionPending: boolean;
-  halftimePending: boolean;
   posting: boolean;
-  readOnly: boolean;
-  finished: boolean;
   penaltyDisabled: boolean;
   composerDisabled: boolean;
   touchdownLabel: string;
-  halftimeDisabled: boolean;
+}
+
+/**
+ * The log, the possession and the sync state (`useTrackingLog`), plus the
+ * screen's possession and undo state that goes with them.
+ */
+export type TrackingLogGroup = Pick<
+  Log,
+  | "log"
+  | "officialLog"
+  | "rows"
+  | "geometry"
+  | "timeouts"
+  | "unsportsmanlike"
+  | "finished"
+  | "status"
+  | "readOnly"
+  | "drained"
+  | "canRelease"
+  | "takePossession"
+  | "undo"
+  | "openEdit"
+  | "submitEdit"
+  | "logTeamName"
+  | "possessionSide"
+  | "opponentSide"
+  | "possessionName"
+  | "opponentName"
+> & {
+  possession: string | null;
+  possessionPending: boolean;
   possessionError: string | null;
+  undoKey: string | null;
   undoError: string | null;
-  quickError: string | null;
+};
+
+/**
+ * The sheets and the one-tap tiles (`useSeriesTiles`), plus the sheet stack,
+ * the saved strip and the two-step buttons they drive.
+ */
+export type TrackingSeriesGroup = Pick<
+  Series,
+  | "openSheet"
+  | "closeSheet"
+  | "backSheet"
+  | "undoQuick"
+  | "tapSeriesTile"
+  | "submitPlay"
+  | "submitSeries"
+  | "pickFromSpielzug"
+  | "takeTimeout"
+  | "recentJerseys"
+> & {
+  sheet: SheetState | null;
+  sheetHistory: SheetState[];
+  replacing: LogRow | null;
   confirmation: string | null;
   quick: SeriesMode | null;
-  finishBlocked: boolean;
-  halftimeError: string | null;
-  patError: string | null;
-  undoKey: string | null;
+  quickError: string | null;
   armed: JerseyLater | "overtime" | null;
-  drive: PatFlow["drive"];
-  trySpot: PatFlow["trySpot"];
-  geometry: Log["geometry"];
-  half: PatFlow["half"];
-  timeoutsPerHalf: PatFlow["timeoutsPerHalf"];
-  possessionTimeouts: PatFlow["possessionTimeouts"];
-  timeouts: Log["timeouts"];
-  unsportsmanlike: Log["unsportsmanlike"];
-  touchdownGain: PatFlow["touchdownGain"];
-  overtime: boolean;
-  patSide: PatFlow["patSide"];
-  patPlayers: PatFlow["patPlayers"];
-  patDefensePlayers: PatFlow["patDefensePlayers"];
-  recentJerseys: Series["recentJerseys"];
+  arm: (key: JerseyLater | "overtime") => void;
+};
+
+/** The extra point (`usePatFlow`'s try handlers) and the try's own state. */
+export type TrackingPatGroup = Pick<
+  PatFlow,
+  | "patSide"
+  | "patPlayers"
+  | "patDefensePlayers"
+  | "patSideOf"
+  | "answerPat"
+  | "writePat"
+  | "writeDefensiveTry"
+  | "writeMissedPat"
+> & {
   pendingPat: {
     team: string;
     jersey: number | null;
@@ -129,54 +157,6 @@ export interface TrackingPanelsProps {
     points: 1 | 2;
     defaultJersey: number | null;
   } | null;
-  patMiss: { team: string; defaultJersey: number | null } | null;
-  patDefense: boolean;
-  patDefenseJersey: number | null;
-  patJersey: number | null;
-  patQb: number | null;
-  patBusy: boolean;
-  patFirst: RefObject<HTMLButtonElement | null>;
-  sheet: SheetState | null;
-  sheetHistory: SheetState[];
-  replacing: LogRow | null;
-  editing: LogRow | null;
-  timeoutTeam: string | null;
-  scoreOpen: boolean;
-  halftimeOpen: boolean;
-  breakStartedAt: number | null;
-  logTeamName: Log["logTeamName"];
-  onScore: () => void;
-  setScoreOpen: Dispatch<SetStateAction<boolean>>;
-  saveScore: (input: ScoreInput) => Promise<void>;
-  takePossession: Log["takePossession"];
-  openEdit: Log["openEdit"];
-  submitEdit: Log["submitEdit"];
-  undo: Log["undo"];
-  setTimeoutTeam: Dispatch<SetStateAction<string | null>>;
-  openSheet: Series["openSheet"];
-  closeSheet: Series["closeSheet"];
-  backSheet: Series["backSheet"];
-  undoQuick: Series["undoQuick"];
-  tapSeriesTile: Series["tapSeriesTile"];
-  submitPlay: Series["submitPlay"];
-  submitSeries: Series["submitSeries"];
-  pickFromSpielzug: Series["pickFromSpielzug"];
-  takeTimeout: Series["takeTimeout"];
-  answerPat: PatFlow["answerPat"];
-  writePat: PatFlow["writePat"];
-  writeDefensiveTry: PatFlow["writeDefensiveTry"];
-  writeMissedPat: PatFlow["writeMissedPat"];
-  patSideOf: PatFlow["patSideOf"];
-  submit: PatFlow["submit"];
-  submitTouchdown: PatFlow["submitTouchdown"];
-  startHalftime: PatFlow["startHalftime"];
-  startSecondHalf: PatFlow["startSecondHalf"];
-  openSinglePat: PatFlow["openSinglePat"];
-  startOvertime: PatFlow["startOvertime"];
-  finish: PatFlow["finish"];
-  arm: (key: JerseyLater | "overtime") => void;
-  setPatDefense: Dispatch<SetStateAction<boolean>>;
-  setPatDefenseJersey: Dispatch<SetStateAction<number | null>>;
   setPatTry: Dispatch<
     SetStateAction<{
       team: string;
@@ -184,89 +164,164 @@ export interface TrackingPanelsProps {
       defaultJersey: number | null;
     } | null>
   >;
-  setPatError: Dispatch<SetStateAction<string | null>>;
-  setPatJersey: Dispatch<SetStateAction<number | null>>;
-  setPatQb: Dispatch<SetStateAction<number | null>>;
+  patMiss: { team: string; defaultJersey: number | null } | null;
   setPatMiss: Dispatch<
     SetStateAction<{ team: string; defaultJersey: number | null } | null>
   >;
-  setEditing: Dispatch<SetStateAction<LogRow | null>>;
-  setHalftimeError: Dispatch<SetStateAction<string | null>>;
+  patDefense: boolean;
+  setPatDefense: Dispatch<SetStateAction<boolean>>;
+  patDefenseJersey: number | null;
+  setPatDefenseJersey: Dispatch<SetStateAction<number | null>>;
+  patJersey: number | null;
+  setPatJersey: Dispatch<SetStateAction<number | null>>;
+  patQb: number | null;
+  setPatQb: Dispatch<SetStateAction<number | null>>;
+  patBusy: boolean;
+  patFirst: RefObject<HTMLButtonElement | null>;
+  patError: string | null;
+  setPatError: Dispatch<SetStateAction<string | null>>;
+};
+
+/**
+ * The drive and the game clock (`usePatFlow`'s series, half-time, overtime
+ * and finish handlers), plus the half-time dialog and the finish guard.
+ */
+export type TrackingClockGroup = Pick<
+  PatFlow,
+  | "drive"
+  | "trySpot"
+  | "half"
+  | "timeoutsPerHalf"
+  | "possessionTimeouts"
+  | "overtime"
+  | "touchdownGain"
+  | "submit"
+  | "submitTouchdown"
+  | "startOvertime"
+  | "openSinglePat"
+  | "startHalftime"
+  | "startSecondHalf"
+  | "finish"
+> & {
+  halftimePending: boolean;
+  halftimeDisabled: boolean;
+  halftimeOpen: boolean;
   setHalftimeOpen: Dispatch<SetStateAction<boolean>>;
+  halftimeError: string | null;
+  setHalftimeError: Dispatch<SetStateAction<string | null>>;
+  breakStartedAt: number | null;
+  finishBlocked: boolean;
+};
+
+/** The correction, exact-score and timeout dialogs. */
+export interface TrackingDialogsGroup {
+  editing: LogRow | null;
+  setEditing: Dispatch<SetStateAction<LogRow | null>>;
+  timeoutTeam: string | null;
+  setTimeoutTeam: Dispatch<SetStateAction<string | null>>;
+  scoreOpen: boolean;
+  setScoreOpen: Dispatch<SetStateAction<boolean>>;
+  onScore: () => void;
+  saveScore: (input: ScoreInput) => Promise<void>;
+}
+
+/**
+ * Presentational shell for the tracking screen: the board, possession switch,
+ * log, action tiles, composer and every dialog. All state and handlers come
+ * from the caller, one group per concern; rendering is byte-identical to the
+ * inline screen markup.
+ */
+export interface TrackingPanelsProps {
+  game: TrackingGameGroup;
+  log: TrackingLogGroup;
+  series: TrackingSeriesGroup;
+  pat: TrackingPatGroup;
+  clock: TrackingClockGroup;
+  dialogs: TrackingDialogsGroup;
 }
 
 export function TrackingPanels(props: TrackingPanelsProps) {
   const {
     game,
-    status,
     onBack,
     onLogout,
     gamedayName,
     leagueLabel,
     staleSince,
-    canRelease,
-    log,
-    officialLog,
-    drained,
     officials,
     officialsUnavailable,
     people,
     setup,
+    posting,
+    penaltyDisabled,
+    composerDisabled,
+    touchdownLabel,
+  } = props.game;
+  const {
+    status,
+    canRelease,
+    log,
+    officialLog,
+    drained,
     possession,
     rows,
     possessionSide,
     possessionName,
     possessionPending,
-    halftimePending,
-    posting,
     readOnly,
     finished,
-    penaltyDisabled,
-    composerDisabled,
-    touchdownLabel,
-    halftimeDisabled,
     possessionError,
     undoError,
-    quickError,
-    confirmation,
-    quick,
-    finishBlocked,
-    halftimeError,
-    patError,
     undoKey,
-    armed,
-    drive,
-    trySpot,
     geometry,
-    half,
-    timeoutsPerHalf,
-    possessionTimeouts,
-    overtime,
-    pendingPat,
-    patBusy,
-    patFirst,
-    halftimeOpen,
-    breakStartedAt,
     logTeamName,
     takePossession,
     openEdit,
     undo,
-    setTimeoutTeam,
-    onScore,
+  } = props.log;
+  const {
+    quickError,
+    confirmation,
+    quick,
+    armed,
     openSheet,
     undoQuick,
     tapSeriesTile,
-    answerPat,
-    openSinglePat,
-    startOvertime,
-    finish,
     arm,
+  } = props.series;
+  const {
+    patError,
+    pendingPat,
+    patBusy,
+    patFirst,
+    answerPat,
     setPatDefense,
     setPatDefenseJersey,
     setPatError,
+  } = props.pat;
+  const {
+    halftimePending,
+    halftimeDisabled,
+    finishBlocked,
+    halftimeError,
+    drive,
+    trySpot,
+    half,
+    timeoutsPerHalf,
+    possessionTimeouts,
+    overtime,
+    halftimeOpen,
+    breakStartedAt,
+    openSinglePat,
+    startOvertime,
+    finish,
     setHalftimeError,
     setHalftimeOpen,
-  } = props;
+  } = props.clock;
+  const {
+    setTimeoutTeam,
+    onScore,
+  } = props.dialogs;
   return (
     <div className="app-shell tracking">
       <AppHeader

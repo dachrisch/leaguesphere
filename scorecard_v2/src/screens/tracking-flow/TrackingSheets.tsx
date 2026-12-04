@@ -28,157 +28,93 @@ import type { TrackingPanelsProps } from "./TrackingPanels";
  * overlay block, moved verbatim; `TrackingPanels` renders it at the same spot
  * inside the app shell, so the DOM is unchanged.
  */
-export type TrackingSheetsProps = Pick<
-  TrackingPanelsProps,
-  "game" |
-  "log" |
-  "officialLog" |
-  "setup" |
-  "rules" |
-  "roster" |
-  "rows" |
-  "possessionSide" |
-  "opponentSide" |
-  "possessionName" |
-  "opponentName" |
-  "halftimePending" |
-  "readOnly" |
-  "composerDisabled" |
-  "halftimeDisabled" |
-  "halftimeError" |
-  "patError" |
-  "drive" |
-  "geometry" |
-  "half" |
-  "timeoutsPerHalf" |
-  "timeouts" |
-  "unsportsmanlike" |
-  "touchdownGain" |
-  "patSide" |
-  "patPlayers" |
-  "patDefensePlayers" |
-  "recentJerseys" |
-  "patTry" |
-  "patMiss" |
-  "patDefense" |
-  "patDefenseJersey" |
-  "patJersey" |
-  "patQb" |
-  "patBusy" |
-  "sheet" |
-  "sheetHistory" |
-  "replacing" |
-  "editing" |
-  "timeoutTeam" |
-  "scoreOpen" |
-  "halftimeOpen" |
-  "breakStartedAt" |
-  "logTeamName" |
-  "submitEdit" |
-  "setTimeoutTeam" |
-  "onScore" |
-  "setScoreOpen" |
-  "saveScore" |
-  "openSheet" |
-  "closeSheet" |
-  "backSheet" |
-  "submitPlay" |
-  "submitSeries" |
-  "pickFromSpielzug" |
-  "takeTimeout" |
-  "writePat" |
-  "writeDefensiveTry" |
-  "writeMissedPat" |
-  "patSideOf" |
-  "submit" |
-  "submitTouchdown" |
-  "startHalftime" |
-  "startSecondHalf" |
-  "setPatDefense" |
-  "setPatDefenseJersey" |
-  "setPatTry" |
-  "setPatError" |
-  "setPatJersey" |
-  "setPatQb" |
-  "setPatMiss" |
-  "setEditing" |
-  "setHalftimeOpen"
->;
+export type TrackingSheetsProps = TrackingPanelsProps;
 
-export function TrackingSheets({
-  game,
-  log,
-  officialLog,
-  setup,
-  rules,
-  roster,
-  rows,
-  possessionSide,
-  opponentSide,
-  possessionName,
-  opponentName,
-  halftimePending,
-  readOnly,
-  composerDisabled,
-  halftimeDisabled,
-  halftimeError,
-  patError,
-  drive,
-  geometry,
-  half,
-  timeoutsPerHalf,
-  timeouts,
-  unsportsmanlike,
-  touchdownGain,
-  patSide,
-  patPlayers,
-  patDefensePlayers,
-  recentJerseys,
-  patTry,
-  patMiss,
-  patDefense,
-  patDefenseJersey,
-  patJersey,
-  patQb,
-  patBusy,
-  sheet,
-  sheetHistory,
-  replacing,
-  editing,
-  timeoutTeam,
-  scoreOpen,
-  halftimeOpen,
-  breakStartedAt,
-  logTeamName,
-  submitEdit,
-  setTimeoutTeam,
-  setScoreOpen,
-  saveScore,
-  openSheet,
-  closeSheet,
-  backSheet,
-  submitPlay,
-  submitSeries,
-  pickFromSpielzug,
-  takeTimeout,
-  writePat,
-  writeDefensiveTry,
-  writeMissedPat,
-  patSideOf,
-  submit,
-  submitTouchdown,
-  startHalftime,
-  startSecondHalf,
-  setPatDefense,
-  setPatDefenseJersey,
-  setPatTry,
-  setPatError,
-  setPatJersey,
-  setPatQb,
-  setPatMiss,
-  setEditing,
-  setHalftimeOpen,
-}: TrackingSheetsProps) {
+export function TrackingSheets(props: TrackingSheetsProps) {
+  const {
+    game,
+    setup,
+    rules,
+    roster,
+    composerDisabled,
+  } = props.game;
+  const {
+    log,
+    officialLog,
+    rows,
+    possessionSide,
+    opponentSide,
+    possessionName,
+    opponentName,
+    readOnly,
+    geometry,
+    timeouts,
+    unsportsmanlike,
+    logTeamName,
+    submitEdit,
+  } = props.log;
+  const {
+    recentJerseys,
+    sheet,
+    sheetHistory,
+    replacing,
+    openSheet,
+    closeSheet,
+    backSheet,
+    submitPlay,
+    submitSeries,
+    pickFromSpielzug,
+    takeTimeout,
+  } = props.series;
+  const {
+    patError,
+    patSide,
+    patPlayers,
+    patDefensePlayers,
+    patTry,
+    patMiss,
+    patDefense,
+    patDefenseJersey,
+    patJersey,
+    patQb,
+    patBusy,
+    writePat,
+    writeDefensiveTry,
+    writeMissedPat,
+    patSideOf,
+    setPatDefense,
+    setPatDefenseJersey,
+    setPatTry,
+    setPatError,
+    setPatJersey,
+    setPatQb,
+    setPatMiss,
+  } = props.pat;
+  const {
+    halftimePending,
+    halftimeDisabled,
+    halftimeError,
+    drive,
+    half,
+    timeoutsPerHalf,
+    touchdownGain,
+    halftimeOpen,
+    breakStartedAt,
+    submit,
+    submitTouchdown,
+    startHalftime,
+    startSecondHalf,
+    setHalftimeOpen,
+  } = props.clock;
+  const {
+    editing,
+    timeoutTeam,
+    scoreOpen,
+    setTimeoutTeam,
+    setScoreOpen,
+    saveScore,
+    setEditing,
+  } = props.dialogs;
   return (
     <>
       {patTry !== null ? (
