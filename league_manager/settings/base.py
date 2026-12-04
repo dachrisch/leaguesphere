@@ -402,6 +402,10 @@ OPENCODE_MODEL_ALLOWLIST = [
 ]
 # Guided feedback (see .env_template for the token's required scope).
 CHAT_GITHUB_ISSUES_TOKEN = os.environ.get("CHAT_GITHUB_ISSUES_TOKEN", "")
+# owner/name the issues are filed on; point stage/demo at a test repository.
+CHAT_GITHUB_ISSUES_REPOSITORY = os.environ.get(
+    "CHAT_GITHUB_ISSUES_REPOSITORY", "dachrisch/leaguesphere"
+)
 CHAT_TICKET_DRAFT_DAILY_LIMIT = int(
     os.environ.get("CHAT_TICKET_DRAFT_DAILY_LIMIT", "5")
 )

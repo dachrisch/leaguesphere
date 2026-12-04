@@ -8,11 +8,9 @@ failure instead of inventing an issue number or URL.
 import requests
 from django.conf import settings
 
-REPOSITORY = "dachrisch/leaguesphere"
+DEFAULT_REPOSITORY = "dachrisch/leaguesphere"
 API_ROOT = "https://api.github.com"
 SEARCH_URL = API_ROOT + "/search/issues"
-ISSUES_URL = API_ROOT + "/repos/{}/issues".format(REPOSITORY)
-ISSUE_PREFIX = "https://github.com/{}/issues/".format(REPOSITORY)
 USER_URL = API_ROOT + "/user"
 TIMEOUT = 10
 _logins = {}
@@ -25,6 +23,19 @@ class GitHubError(Exception):
         super().__init__(message)
         self.uncertain = uncertain
         self.status = status
+
+
+def repository():
+    """``owner/name`` the issues go to; a setting, so stage can use a test repo."""
+    return getattr(settings, "CHAT_GITHUB_ISSUES_REPOSITORY", "") or DEFAULT_REPOSITORY
+
+
+def issues_url():
+    return "{}/repos/{}/issues".format(API_ROOT, repository())
+
+
+def _issue_prefix():
+    return "https://github.com/{}/issues/".format(repository())
 
 
 def configured():
@@ -74,14 +85,14 @@ def _match(item):
     url = item.get("html_url")
     if not isinstance(number, int) or not isinstance(title, str):
         return None
-    if not isinstance(url, str) or not url.startswith(ISSUE_PREFIX):
+    if not isinstance(url, str) or not url.startswith(_issue_prefix()):
         return None
     return {"number": str(number), "title": title, "url": url}
 
 
 def search_issues(query, label):
     """Return open issues that look related; never claim a certain duplicate."""
-    q = "repo:{} is:issue is:open label:{} {}".format(REPOSITORY, label, query)
+    q = "repo:{} is:issue is:open label:{} {}".format(repository(), label, query)
     data = _call(requests.get, SEARCH_URL, params={"q": q, "per_page": 5})
     matches = []
     for item in _items(data):
@@ -111,18 +122,33 @@ def find_issue_by_marker(marker, since):
     Used after an uncertain create so a retry does not open a duplicate. A
     title match is not enough: another user's issue can carry the same title.
     The issue must contain the marker and be authored by the token's account.
+
+    The issues list is read instead of ``/search/issues``: search is indexed
+    with a delay, so an issue created seconds ago is often not found there,
+    and the retry would open a duplicate.
     """
-    q = 'repo:{} is:issue "{}" in:body created:>={}'.format(
-        REPOSITORY, marker, since.strftime("%Y-%m-%d")
+    login = token_login()
+    data = _call(
+        requests.get,
+        issues_url(),
+        params={
+            "creator": login,
+            "state": "all",
+            "since": since.isoformat(),
+            "sort": "created",
+            "direction": "desc",
+            "per_page": 100,
+        },
     )
-    data = _call(requests.get, SEARCH_URL, params={"q": q, "per_page": 10})
-    login = None
-    for item in _items(data):
+    if not isinstance(data, list):
+        raise GitHubError("github issues response malformed", uncertain=True)
+    for item in data:
         match = _match(item)
-        if match is None or marker not in str(item.get("body") or ""):
+        if match is None or "pull_request" in item:
+            continue
+        if marker not in str(item.get("body") or ""):
             continue
         author = item.get("user") if isinstance(item.get("user"), dict) else {}
-        login = login or token_login()
         if author.get("login") == login:
             return match
     return None
@@ -131,14 +157,14 @@ def find_issue_by_marker(marker, since):
 def create_issue(title, body, labels):
     data = _call(
         requests.post,
-        ISSUES_URL,
+        issues_url(),
         json={"title": title, "body": body, "labels": labels},
     )
     number = data.get("number") if isinstance(data, dict) else None
     url = data.get("html_url") if isinstance(data, dict) else None
     if not isinstance(number, int) or not isinstance(url, str):
         raise GitHubError("github create response malformed", uncertain=True)
-    if not url.startswith(ISSUE_PREFIX):
+    if not url.startswith(_issue_prefix()):
         raise GitHubError("github create response malformed", uncertain=True)
     return {"issue_number": str(number), "issue_url": url}
 
@@ -151,12 +177,12 @@ def close_issue(number, comment):
     """
     _call(
         requests.post,
-        "{}/{}/comments".format(ISSUES_URL, number),
+        "{}/{}/comments".format(issues_url(), number),
         json={"body": comment},
     )
     data = _call(
         requests.patch,
-        "{}/{}".format(ISSUES_URL, number),
+        "{}/{}".format(issues_url(), number),
         json={"state": "closed", "state_reason": "not_planned"},
     )
     if not isinstance(data, dict):

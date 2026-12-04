@@ -51,11 +51,13 @@ def created_by(run, number, author=BOT, marker=None):
 
 
 def github_get(items, login=BOT):
-    """Answer the reconcile search and the token's /user lookup."""
+    """Answer the token's /user lookup, the issues list and the search."""
 
     def answer(url, **kwargs):
         if url == github_client.USER_URL:
             return github_response({"login": login})
+        if url == github_client.issues_url():
+            return github_response(items)
         return github_response({"items": items})
 
     return answer
@@ -398,6 +400,34 @@ class TicketDraftTests(TicketFlowTestCase):
         assert "`https://evil.example/login`" in data["body"]
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_relative_links_and_raw_html_are_neutralized(self):
+        data = self.draft_data(
+            title="Siehe www.evil.example",
+            body="[hier](//evil.example/login) <img src=x> www.evil.example/a",
+        )
+
+        assert "`www.evil.example`" in data["title"]
+        assert "&lt;" not in data["title"]
+        assert "`//evil.example/login)`" in data["body"]
+        assert "<img" not in data["body"]
+        assert "&lt;img src=x>" in data["body"]
+        assert "`www.evil.example/a`" in data["body"]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_context_values_are_redacted_and_neutralized(self):
+        data = self.draft_data(
+            context={
+                "page": "@octocat ![x](https://evil.example/p.png)",
+                "league": "max@example.org <b>",
+            }
+        )
+
+        assert "@\u200boctocat" in data["body"]
+        assert "evil.example/p.png" not in data["body"]
+        assert "max@example.org" not in data["body"]
+        assert "&lt;b>" in data["body"]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_daily_draft_quota_is_enforced(self):
         for _ in range(5):
             self.make_run()
@@ -472,6 +502,25 @@ class TicketDuplicateTests(TicketFlowTestCase):
         retention.purge_expired()
 
         assert ChatTicketSearch.objects.count() == 1
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_purge_drops_stale_unpublished_drafts_only(self):
+        stale = timezone.now() - timedelta(days=2)
+        draft = self.make_run()
+        failed = self.make_run(state=ChatRun.State.FAILED, result={"uncertain": False})
+        uncertain = self.make_run(
+            state=ChatRun.State.FAILED, result={"uncertain": True}
+        )
+        committed = self.make_run(state=ChatRun.State.COMMITTED, issue_number="1")
+        ChatRun.objects.update(updated_at=stale)
+        fresh = self.make_run()
+
+        retention.purge_expired()
+
+        remaining = set(ChatRun.objects.values_list("pk", flat=True))
+        assert remaining == {uncertain.pk, committed.pk, fresh.pk}
+        assert draft.pk not in remaining
+        assert failed.pk not in remaining
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_filters_items_that_do_not_look_like_issues(self):
@@ -655,11 +704,28 @@ class TicketConfirmTests(TicketFlowTestCase):
         assert response.json()["error"] == "payload_mismatch"
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_a_confirmation_still_in_flight_is_not_repeated(self):
+        draft = self.draft_data()
+        ChatRun.objects.filter(pk=draft["draft_id"]).update(
+            state=ChatRun.State.CONFIRMING,
+            result={"uncertain": True},
+            confirmed_at=timezone.now(),
+        )
+
+        with patch(GET) as get, patch(POST) as post:
+            response = self.confirm(draft)
+
+        assert response.status_code == 409
+        assert response.json()["error"] == "in_progress"
+        get.assert_not_called()
+        post.assert_not_called()
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_resumes_a_confirmation_that_was_left_in_progress(self):
         run = self.make_run(
             state=ChatRun.State.CONFIRMING,
             result={"uncertain": True},
-            confirmed_at=timezone.now(),
+            confirmed_at=timezone.now() - timedelta(minutes=10),
             confirmed_by=self.user,
         )
         with (
@@ -801,7 +867,9 @@ class TicketConfirmTests(TicketFlowTestCase):
         ):
             second = self.confirm(draft)
 
-        assert tickets._run_marker(run) in get.call_args_list[0].kwargs["params"]["q"]
+        listing = get.call_args_list[-1]
+        assert listing.args[0] == github_client.issues_url()
+        assert listing.kwargs["params"]["creator"] == BOT
 
         assert second.status_code == 200
         assert second.json()["issue_number"] == "77"
@@ -820,13 +888,8 @@ class TicketConfirmTests(TicketFlowTestCase):
             patch(POST, return_value=github_response(issue_payload(number=78))) as post,
             patch(
                 GET,
-                return_value=github_response(
-                    {
-                        "items": [
-                            "garbage",
-                            issue_payload(number=79, title="Different title"),
-                        ]
-                    }
+                side_effect=github_get(
+                    ["garbage", issue_payload(number=79, title="Different title")]
                 ),
             ),
         ):
@@ -847,8 +910,10 @@ class TicketConfirmTests(TicketFlowTestCase):
             created_by(run, 90, marker="ls-chat-run-000000000000000000000000"),
             # The real marker, quoted by another account.
             created_by(run, 91, author="someone-else"),
-            # The real marker, but the search hit has no author.
+            # The real marker, but the hit has no author.
             {**created_by(run, 92), "user": None},
+            # The real marker in a pull request by the bot: not an issue.
+            {**created_by(run, 95), "pull_request": {"url": "x"}},
         ]
 
         with (
@@ -877,6 +942,61 @@ class TicketConfirmTests(TicketFlowTestCase):
         assert second.status_code == 502
         assert second.json()["error"] == "github_reconcile_failed"
         post.assert_not_called()
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_reconcile_fails_safe_on_a_malformed_issue_list(self):
+        draft = self.draft_data()
+        with patch(POST, side_effect=requests.ConnectionError("timeout")):
+            self.confirm(draft)
+
+        def answer(url, **kwargs):
+            if url == github_client.USER_URL:
+                return github_response({"login": BOT})
+            return github_response({"items": []})
+
+        with patch(POST) as post, patch(GET, side_effect=answer):
+            second = self.confirm(draft)
+
+        assert second.status_code == 502
+        assert second.json()["error"] == "github_reconcile_failed"
+        post.assert_not_called()
+
+    @override_settings(CHAT_TICKET_CONFIRM_DAILY_LIMIT=1)
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_retrying_the_own_confirmation_does_not_count_twice(self):
+        draft = self.draft_data()
+        with patch(POST, side_effect=requests.ConnectionError("timeout")):
+            self.confirm(draft)
+
+        with (
+            patch(POST, return_value=github_response(issue_payload(number=80))),
+            patch(GET, side_effect=github_get([])),
+        ):
+            second = self.confirm(draft)
+
+        assert second.status_code == 201
+        assert second.json()["issue_number"] == "80"
+
+    @override_settings(CHAT_GITHUB_ISSUES_REPOSITORY="ls-bot/issue-sandbox")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_issues_go_to_the_configured_repository(self):
+        created = {
+            **issue_payload(),
+            "html_url": "https://github.com/ls-bot/issue-sandbox/issues/42",
+        }
+        draft = self.draft_data()
+        with patch(POST, return_value=github_response(created, 201)) as post:
+            response = self.confirm(draft)
+
+        assert response.status_code == 201
+        assert post.call_args.args[0] == (
+            "https://api.github.com/repos/ls-bot/issue-sandbox/issues"
+        )
+
+    @override_settings(CHAT_GITHUB_ISSUES_REPOSITORY="")
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_an_empty_repository_setting_falls_back_to_the_default(self):
+        assert github_client.repository() == github_client.DEFAULT_REPOSITORY
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_token_login_is_asked_once(self):

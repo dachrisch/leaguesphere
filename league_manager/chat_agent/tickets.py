@@ -42,6 +42,10 @@ CONFIRM_DAILY_LIMIT = 3
 GLOBAL_DAILY_LIMIT = 20
 SEARCH_HOURLY_LIMIT = 20
 UNDO_WINDOW_SECONDS = 600
+# A confirmation younger than this may still be talking to GitHub: a second
+# confirm waits instead of reconciling (which would find nothing yet and
+# create a duplicate). Longer than the GitHub calls of one confirm can take.
+CONFIRM_LEASE_SECONDS = 120
 ISSUE_HEADER = "Meldung aus dem LeagueSphere-Hilfe-Chat:"
 
 PII_WARNING = (
@@ -70,6 +74,10 @@ GUIDANCE = (
     "jederzeit unter /help/."
 )
 UNDO_COMMENT = "Closed via LeagueSphere help chat undo."
+CONFIRM_IN_PROGRESS = (
+    "Die Veröffentlichung läuft noch. Bitte warte einen Moment und prüfe "
+    "dann erneut."
+)
 RECONCILE_PENDING = (
     "Die letzte Veröffentlichung ist noch ungeklärt. Bestätige den Entwurf "
     "erneut, damit kein doppeltes Issue entsteht."
@@ -85,7 +93,9 @@ EMAIL_PATTERN = re.compile(
 PHONE_PATTERN = re.compile(r"(?<!\w)\+?[0-9][0-9 ()\-/.]{5,24}[0-9](?!\w)")
 MENTION_PATTERN = re.compile(r"@(?=[A-Za-z0-9])")
 IMAGE_PATTERN = re.compile(r"!\[[^\]\n]{0,200}\]\([^)\n]{0,500}\)")
-URL_PATTERN = re.compile(r"https?://[^\s`<>]{1,500}")
+# Absolute, scheme-relative (``//host``) and ``www.`` links: GitHub turns all
+# of them into live links.
+URL_PATTERN = re.compile(r"(?:https?:)?//[^\s`<>]{1,500}|\bwww\.[^\s`<>]{1,500}")
 
 
 def _enabled():
@@ -173,6 +183,11 @@ def _neutralize(text):
     return MENTION_PATTERN.sub("@\u200b", text)
 
 
+def _escape_html(text):
+    """Raw HTML (``<a href>``, ``<img>``) renders in an issue body: show it as text."""
+    return text.replace("<", "&lt;")
+
+
 def _keyed(purpose, value, length):
     digest = hmac.new(
         settings.SECRET_KEY.encode("utf-8"),
@@ -223,7 +238,9 @@ def _bounded_context(raw):
             continue
         if len(normalized) > CONTEXT_MAX:
             raise ValueError("context value too long")
-        context[key] = normalized
+        # Published like the body, so it is defused like the body.
+        redacted, _ = _redact(normalized)
+        context[key] = _escape_html(_neutralize(redacted))
     return context
 
 
@@ -337,12 +354,19 @@ def _draft_quota_reached(user):
     )
 
 
-def _confirm_quota_reached(user):
-    today = ChatRun.objects.filter(confirmed_at__gte=_day_start())
+def _confirm_quota_reached(user, run):
+    """Today's confirmations, not counting ``run``: a retry is not a new ticket."""
+    today = ChatRun.objects.filter(confirmed_at__gte=_day_start()).exclude(pk=run.pk)
     return (
         today.filter(owner=user).count() >= _confirm_limit()
         or today.count() >= _global_limit()
     )
+
+
+def _confirm_in_flight(run):
+    """A CONFIRMING run whose GitHub call may still be running."""
+    lease = timedelta(seconds=CONFIRM_LEASE_SECONDS)
+    return run.confirmed_at is not None and timezone.now() - run.confirmed_at < lease
 
 
 def _search_quota_reached(user):
@@ -455,7 +479,7 @@ def ticket_draft(request):
     title, title_redacted = _redact(title)
     body, body_redacted = _redact(body)
     title = _neutralize(title)
-    body = _neutralize(body)
+    body = _escape_html(_neutralize(body))
     payload = _build_payload(category, title, body, context)
     if len(payload["body"]) > BODY_MAX:
         return _error("invalid_body", 400)
@@ -582,6 +606,9 @@ def ticket_confirm(request, draft_id):
         if run.state == ChatRun.State.CONFIRMING:
             if not run.result.get("uncertain"):
                 return _error("invalid_state", 409)
+            if _confirm_in_flight(run):
+                return _error("in_progress", 409, warning=CONFIRM_IN_PROGRESS)
+            # The confirming request died mid-call: reconcile, then retry.
             reconcile = True
         elif run.state in (ChatRun.State.DRAFT, ChatRun.State.FAILED):
             reconcile = bool(
@@ -593,7 +620,7 @@ def ticket_confirm(request, draft_id):
             return _error("payload_mismatch", 400)
         if not _payload_valid(run.payload):
             return _error("invalid_payload", 400)
-        if _confirm_quota_reached(request.user):
+        if _confirm_quota_reached(request.user, run):
             return _error("rate_limited", 429)
         since = run.confirmed_at or run.created_at
         run.state = ChatRun.State.CONFIRMING
