@@ -10,7 +10,7 @@ class GameResultSerializer(serializers.ModelSerializer):
         model = Gameresult
         fields = ["id", "team_id", "team_name", "fh", "sh", "pa", "isHome"]
 
-    def get_team_name(self, obj):
+    def get_team_name(self, obj) -> str:
         if obj.team:
             return obj.team.name
 
@@ -86,7 +86,7 @@ class GameInfoSerializer(serializers.ModelSerializer):
             "final_score",
         ]
 
-    def get_results(self, obj):
+    def get_results(self, obj) -> list:
         """Get all results for this game"""
         results = obj.gameresult_set.all()
         return GameResultSerializer(results, many=True).data
@@ -100,11 +100,11 @@ class GameInfoSerializer(serializers.ModelSerializer):
             scores[f"{prefix}_sh"] = r.sh or 0
         return scores
 
-    def get_halftime_score(self, obj):
+    def get_halftime_score(self, obj) -> dict:
         scores = self._get_scores(obj)
         return {"home": scores["home_fh"], "away": scores["away_fh"]}
 
-    def get_final_score(self, obj):
+    def get_final_score(self, obj) -> dict:
         scores = self._get_scores(obj)
         return {
             "home": scores["home_fh"] + scores["home_sh"],

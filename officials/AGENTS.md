@@ -65,13 +65,29 @@ are rejected by the shared resolver instead of being stored blank.
   production values have no association of their own and alias to an existing
   one.
 
-## Self-service (`selfservice.py`, `forms_selfservice.py`)
+## Self-service (`selfservice/`, `forms_selfservice.py`)
 Officials manage their own duties after a Moodle (offd.de) login; staff can do
 the same for anyone. `can_edit_official()` is the permission gate — a Moodle user
 is bound to their own `Official` (a posted `official_id` is ignored unless staff)
 and every write view, all behind `SelfServiceWriteMixin`, rechecks the target
 row's owner server-side.
-- `selfservice.py` — claim/take over a `GameOfficial` row, add an assignment,
+
+`selfservice/` is a package with the old import path kept intact: everything used
+to be importable from `officials.selfservice` is re-exported from
+`selfservice/__init__.py`, so call sites and tests did not change.
+- `identity.py` — the remember-me cookie, `restore_moodle_session` and the two
+  name matchers (`name_matches_official` for display, `official_name_in_typed_name`
+  for the write gate).
+- `policy.py` — `can_edit_official`, `SelfServiceWriteMixin`, `can_take_over_typed_name`
+  and `can_reclaim_official`. These four predicates are the ones RBAC (#2594)
+  will fold into its policy kernel; they move verbatim, never rewritten.
+- `navigation.py` — `safe_next` (the open-redirect guard), `login_url_for`, the
+  `*_url` return helpers and the `view-officials-selfservice-*` URL names.
+- `views/` — one module per group: `claim.py`, `assignment.py` (add, unassign,
+  my assignments), `external.py` (edit, delete, multi-add) and `dffl.py`.
+
+Behaviour of the self-service views (unchanged by the split):
+- claim/take over a `GameOfficial` row, add an assignment,
   clear an official (`unassign`), edit/delete external games, clear a DFFL
   assignment (`DfflGameDeleteView` keeps the row with its typed name and
   position and only sets `official=None`), and add several external games at

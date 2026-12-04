@@ -1,7 +1,7 @@
 version: 2.1
 
 orbs:
-  node: circleci/node@7.2.1
+  node: circleci/node@7.3.0
   github-cli: circleci/github-cli@3.0.1
   codecov: codecov/codecov@6.1.0
 
@@ -1232,6 +1232,45 @@ jobs:
             # pyproject.toml's black requirement; no project deps are needed.
             pip install black==26.10.1 && black --check .
 
+  openapi_schema:
+    # Always-on (Phase 8, C1): the committed schema is the contract. This job
+    # regenerates it from the views/serializers and fails on any diff, so a
+    # payload change ships its schema update in the same PR.
+    docker:
+      - image: cimg/python:3.15.2
+    working_directory: ~/repo
+    steps:
+      - checkout
+      - setup_uv
+      - run:
+          name: Regenerate the committed OpenAPI schema and fail on drift
+          command: uv run python scripts/check_openapi_schema.py
+
+  generated_types:
+    # Always-on (Phase 8, C2): the committed ls-client types are generated
+    # from schema/openapi.yaml; fail when they drift. npx pins the generator so
+    # the client's TypeScript 6 lockfile is untouched.
+    docker:
+      - image: cimg/node:26.14.0
+    working_directory: ~/repo
+    steps:
+      - checkout
+      - run:
+          name: Regenerate the committed API types and fail on drift
+          command: python3 scripts/check_generated_types.py
+
+  generated_vocabulary:
+    # Always-on (Phase 8, V2): the committed ls-client vocabulary is generated
+    # from the sport definition; fail when it drifts.
+    docker:
+      - image: cimg/node:26.14.0
+    working_directory: ~/repo
+    steps:
+      - checkout
+      - run:
+          name: Regenerate the committed event vocabulary and fail on drift
+          command: python3 scripts/check_generated_vocabulary.py
+
   check_version_sequence:
     docker:
       - image: cimg/base:stable
@@ -1689,6 +1728,27 @@ workflows:
       # Scope safety net (never path-scoped itself).
       - scope_coverage
 
+      # Always-on (Phase 8, C1): the committed OpenAPI schema must match the
+      # views and serializers the API serves.
+      - openapi_schema:
+          filters:
+            tags:
+              only: /.*/
+
+      # Always-on (Phase 8, C2): the committed generated TypeScript types must
+      # match schema/openapi.yaml.
+      - generated_types:
+          filters:
+            tags:
+              only: /.*/
+
+      # Always-on (Phase 8, V2): the generated ls-client event vocabulary must
+      # match the sport definition.
+      - generated_vocabulary:
+          filters:
+            tags:
+              only: /.*/
+
       # Every scoped job of a full run, as one fan-in the deploys can require
       # without re-listing the matrix themselves.
       - full_gate:
@@ -1696,6 +1756,9 @@ workflows:
             tags:
               only: /.*/
           requires:
+            - openapi_schema
+            - generated_types
+            - generated_vocabulary
             - python-core
             - python-gamedays
             - python-officials

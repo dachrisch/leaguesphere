@@ -1,0 +1,74 @@
+"""Clear a DFFL assignment while keeping the scorecard row."""
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect, render
+from django.views import View
+
+from gamedays.models import GameOfficial
+
+from ..lookup import get_object_or_404
+from ..navigation import dffl_return_url, selfservice_banner_context
+from ..policy import RECLAIM_ERROR, SelfServiceWriteMixin, can_edit_official
+
+
+class DfflGameDeleteView(SelfServiceWriteMixin, View):
+    """Remove the official from one of their own DFFL assignments.
+
+    The scorecard row itself is kept: only ``official`` is cleared, so name,
+    position and game stay 1:1 and a later scorecard save cannot silently
+    create a duplicate slot.
+    """
+
+    template_name = "officials/selfservice/delete_confirm.html"
+
+    def get(self, request, pk):
+        row = self._get_row(request, pk)
+        game = row.gameinfo
+        return render(
+            request,
+            self.template_name,
+            {
+                "row": row,
+                "game": game,
+                "home": game.gameresult_set.filter(isHome=True)
+                .values_list("team__description", flat=True)
+                .first(),
+                "away": game.gameresult_set.filter(isHome=False)
+                .values_list("team__description", flat=True)
+                .first(),
+                "next_url": dffl_return_url(
+                    request, row.official, game.gameday.date.year
+                ),
+                **selfservice_banner_context(request),
+            },
+        )
+
+    def post(self, request, pk):
+        row = self._get_row(request, pk)
+        official = row.official
+        season = row.gameinfo.gameday.date.year
+        # The scorecard entry stays authoritative: clear only the assignment,
+        # keeping name, position, game and every other value 1:1. The owner
+        # check and this write are separate statements, so guard against a
+        # reassignment landing in between (same pattern as the claim view).
+        cleared = GameOfficial.objects.filter(
+            pk=row.pk, official_id=row.official_id
+        ).update(official=None)
+        if cleared:
+            messages.success(
+                request, "Zuordnung aufgehoben - der Einsatz bleibt erhalten."
+            )
+        else:
+            messages.error(request, RECLAIM_ERROR)
+        return redirect(dffl_return_url(request, official, season))
+
+    @staticmethod
+    def _get_row(request, pk) -> GameOfficial:
+        row = get_object_or_404(
+            GameOfficial.objects.select_related("gameinfo__gameday", "official"),
+            pk=pk,
+        )
+        if not can_edit_official(request, row.official_id):
+            raise PermissionDenied("Dieser Eintrag gehört einer anderen Person.")
+        return row

@@ -29,6 +29,24 @@ export type {
   TrackEventOptions,
 } from './trackEvent';
 
+// Generated from schema/openapi.yaml (Phase 8, C2). Types only: no runtime code.
+export type {
+  components,
+  CurrentUser,
+  Gameday,
+  GamedayList,
+  Gameinfo,
+  GameLog,
+  paths,
+  Team,
+  TeamDirectoryEntry,
+  User,
+} from './api-types';
+// Generated from the sport definition (Phase 8, V2). The wire name is stored
+// data; switch on `EventCode`, render `labelOf`.
+export { EVENTS, EVENT_CODES, labelOf, wireOf } from './vocabulary';
+export type { EventCode } from './vocabulary';
+
 export type SnapshotInclude = 'games' | 'teams' | 'standings' | 'live';
 
 export interface SnapshotFilters {

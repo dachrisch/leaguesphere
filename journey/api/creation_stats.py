@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 from django.utils import timezone
 from django.views.decorators.http import condition
 from django.utils.decorators import method_decorator
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -180,6 +182,7 @@ class GameCreationStatsService:
         return GameCreationStatsSerializer(summary, by_league)
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class GameCreationStatsViewSet(viewsets.ViewSet):
     """
     Read-only ViewSet for game creation statistics.

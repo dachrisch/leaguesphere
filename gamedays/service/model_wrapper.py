@@ -3,6 +3,13 @@ import pandas as pd
 from django.core.exceptions import ObjectDoesNotExist
 from pandas import DataFrame
 
+from gameevents.service.vocabulary import (
+    INTERCEPTION,
+    PAT1,
+    PAT2,
+    SAFETY_2,
+    TOUCHDOWN,
+)
 from gamedays.models import Gameinfo, Gameresult, TeamLog
 from gamedays.service.gameday_settings import (
     STANDING,
@@ -208,7 +215,7 @@ class GamedayModelWrapper:
         return passcheck_hooks.player_jersey_names(self.gameday)
 
     def get_offense_player_statistics_table(self):
-        scoring_events = ["Touchdown", "1-Extra-Punkt", "2-Extra-Punkte"]
+        scoring_events = [TOUCHDOWN, PAT1, PAT2]
 
         output_columns = ["Platz", "Spieler"] + scoring_events + ["Punkte"]
 
@@ -287,7 +294,7 @@ class GamedayModelWrapper:
 
         ints = (
             self._process_events_table(
-                events_by_type.get("Interception", pd.DataFrame()),
+                events_by_type.get(INTERCEPTION, pd.DataFrame()),
                 event_plural_name="Interceptions",
             )
             .reset_index(drop=True)
@@ -295,8 +302,8 @@ class GamedayModelWrapper:
         )
         safeties = (
             self._process_events_table(
-                events_by_type.get("Safety (+2)", pd.DataFrame()),
-                event_plural_name="Safety (+2)",
+                events_by_type.get(SAFETY_2, pd.DataFrame()),
+                event_plural_name=SAFETY_2,
             )
             .reset_index(drop=True)
             .astype(str)
@@ -322,7 +329,7 @@ class GamedayModelWrapper:
             TeamLog.objects.filter(
                 gameinfo__in=self._gameinfo["id"],
                 isDeleted=False,
-                event__in=["Interception", "Safety (+2)"],
+                event__in=[INTERCEPTION, SAFETY_2],
             )
             .exclude(team=None)
             .exclude(player=None)
@@ -330,7 +337,7 @@ class GamedayModelWrapper:
         )
 
         if events.empty:
-            return {"Interception": pd.DataFrame(), "Safety (+2)": pd.DataFrame()}
+            return {INTERCEPTION: pd.DataFrame(), SAFETY_2: pd.DataFrame()}
 
         config = dict()
         if safe_config := self.league_season_config:

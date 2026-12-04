@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "django.contrib.sitemaps",
     "league_manager.apps.LeagueManagerConfig",
     "rest_framework",
+    "drf_spectacular",
     "scorecard",
     "scorecard_v2",
     "liveticker",
@@ -204,6 +205,9 @@ LOGIN_URL = "login"
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
 
 REST_FRAMEWORK = {
+    # drf-spectacular's AutoSchema (Phase 8, C1): the schema is generated from
+    # the same views and serializers the API serves.
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ),
@@ -356,6 +360,31 @@ LOGGING = {
             "propagate": True,
         },
     },
+}
+
+# OpenAPI schema (Phase 8, C1). The committed schema/openapi.yaml is generated
+# from these settings; scripts/check_openapi_schema.py regenerates it in CI and
+# fails on any diff, so a serializer change must ship its schema update.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "LeagueSphere API",
+    "DESCRIPTION": (
+        "The Django/DRF endpoints the LeagueSphere frontends consume. "
+        "Internal endpoints; the only public, versioned contract is "
+        "/api/snapshot/ (docs/topics/features/public-api/snapshot-v1.md)."
+    ),
+    "VERSION": "1.0.0",
+    # The schema endpoint itself must not appear in the schema.
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": "/api",
+    "COMPONENT_SPLIT_REQUEST": True,
+    # Third-party auth views cannot describe themselves; the hook drops them
+    # instead of emitting warnings the repository cannot fix.
+    "PREPROCESSING_HOOKS": [
+        "league_manager.openapi.exclude_third_party_endpoints",
+    ],
+    "POSTPROCESSING_HOOKS": [
+        "league_manager.openapi.dedupe_operation_ids",
+    ],
 }
 
 # --- in-app chat copilot --------------------------------------------------
