@@ -1,6 +1,6 @@
 {
   "name": "gameday_designer",
-  "version": "6.6.1",
+  "version": "6.7.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -55,7 +55,7 @@
     ]
   },
   "devDependencies": {
-    "@babel/plugin-transform-private-property-in-object": "8.1.4",
+    "@babel/plugin-transform-private-property-in-object": "8.1.5",
     "@eslint/js": "10.0.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",

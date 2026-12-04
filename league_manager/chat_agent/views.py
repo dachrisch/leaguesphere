@@ -162,9 +162,14 @@ def create_message(request, conversation_id):
             state=ChatJob.State.DONE,
             expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
         )
+    # The lifetime counts from the last message, not from the first one, so a
+    # conversation in use does not expire mid-chat.
     conversation.last_activity = timezone.now()
-    conversation.save(update_fields=["last_activity", "updated_at"])
-    return JsonResponse(
+    conversation.expires_at = conversation.last_activity + timedelta(
+        seconds=CONVERSATION_TTL
+    )
+    conversation.save(update_fields=["last_activity", "expires_at", "updated_at"])
+    response = JsonResponse(
         {
             "job_id": job.pk,
             "conversation_id": conversation.pk,
@@ -173,6 +178,14 @@ def create_message(request, conversation_id):
         },
         status=202,
     )
+    if conversation.owner_id is None:
+        # The owner cookie lives as long as the conversation it unlocks.
+        response.set_cookie(
+            OWNER_COOKIE,
+            signing.dumps(conversation.anonymous_owner, salt=SALT),
+            **cookie_settings(),
+        )
+    return response
 
 
 @require_GET
@@ -214,12 +227,9 @@ def close_conversation(request, conversation_id):
     if conversation is None:
         return JsonResponse({"error": "not_found"}, status=404)
     if conversation.state != ChatConversation.State.CLOSED:
-        if conversation.session_id and opencode_client.configured():
-            opencode_client.delete_session(conversation.session_id)
+        # The worker loop deletes the opencode session (release_closed_sessions):
+        # a slow opencode server must not hold this request for a minute.
         conversation.state = ChatConversation.State.CLOSED
         conversation.closed_at = timezone.now()
-        conversation.session_id = ""
-        conversation.save(
-            update_fields=["state", "closed_at", "session_id", "updated_at"]
-        )
+        conversation.save(update_fields=["state", "closed_at", "updated_at"])
     return JsonResponse({"state": conversation.state})

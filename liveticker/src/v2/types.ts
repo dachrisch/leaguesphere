@@ -1,3 +1,5 @@
+import type { Gameday as ApiGameday } from 'ls-client';
+
 export type Side = "home" | "away" | null;
 
 export interface Team {
@@ -17,11 +19,8 @@ export interface Tick {
   time: string;
 }
 
-export interface Gameday {
-  id: number;
-  name: string;
-  address: string;
-}
+/** The gameday reference the feed sends (`GamedaySerializer` subset). */
+export type Gameday = Required<Pick<ApiGameday, 'id' | 'name' | 'address'>>;
 
 export interface Game {
   gameId: number;

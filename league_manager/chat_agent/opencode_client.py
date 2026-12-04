@@ -231,6 +231,12 @@ def _new_assistant_entries(entries, before):
     return assistants[:fresh] if fresh > 0 else []
 
 
+def _client_error(error):
+    """True for a 4xx answer; connection errors and 5xx are worth a retry."""
+    response = getattr(error, "response", None)
+    return response is not None and 400 <= response.status_code < 500
+
+
 def _list_messages(session_url, session_id, deadline, poll_interval):
     while True:
         try:
@@ -242,9 +248,12 @@ def _list_messages(session_url, session_id, deadline, poll_interval):
             )
             poll.raise_for_status()
             return _as_list(poll.json())
-        except requests.RequestException:
+        except requests.RequestException as error:
             # TLS hiccups happen on code.lehel.xyz; retry until the deadline
-            # instead of dropping an otherwise healthy session.
+            # instead of dropping an otherwise healthy session. A 4xx (e.g. a
+            # session the server no longer knows) will not heal by waiting.
+            if _client_error(error):
+                raise
             if time.monotonic() >= deadline:
                 raise PromptTimeout("reply timed out")
             time.sleep(poll_interval)

@@ -17,7 +17,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "eslint": "eslint ./src",
-    "verify": "python3 ../../scripts/verify_app.py --app ls-client"
+    "verify": "python3 ../../scripts/verify_app.py --app ls-client",
+    "generate:types": "npx --yes --package openapi-typescript@7.13.0 openapi-typescript ../../schema/openapi.yaml -o src/generated/api.d.ts",
+    "generate:vocabulary": "node scripts/generate-vocabulary.mjs ../../gameevents/sport/flag_football_5v5.json src/vocabulary.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

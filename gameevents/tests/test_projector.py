@@ -253,6 +253,11 @@ def test_possession_rejects_an_unknown_code():
         apply(state(), ev("possession", "sideways"))
 
 
+def test_series_rejects_an_unknown_code():
+    with pytest.raises(UnsupportedEventCode):
+        apply(state(), ev("series", "second_down"))
+
+
 def test_timeout_is_an_auszeit_row_with_its_duration():
     projection = apply(
         state(),

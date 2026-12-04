@@ -1,13 +1,13 @@
+import type { Gameday as ApiGameday } from 'ls-client';
+
 export type GameOverviewInfo = {
   officialsTeamName: string;
   games: Game[];
   gamedays: Gameday[];
 };
 
-export type Gameday = {
-  id: number;
-  name: string;
-};
+/** The gameday reference in the games overview (`GamedaySerializer` subset). */
+export type Gameday = Pick<ApiGameday, 'id' | 'name'>;
 
 export type Roster = Player[];
 

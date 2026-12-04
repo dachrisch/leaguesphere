@@ -1,0 +1,147 @@
+"""Game- and result-level API views.
+
+Split out of ``gamedays/api/views.py``; the gameday-level views (ViewSet,
+publish, schedule) live in ``gamedays/api/gameday_views.py`` and the result
+edit itself in ``gamedays/service/result_update_service.py``.
+"""
+
+from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.exceptions import NotFound
+from rest_framework.generics import RetrieveUpdateAPIView
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from gamedays.api.gameday_views import _check_gameday_mutation_permission
+from gamedays.api.serializers import GameOfficialSerializer, GameinfoSerializer
+from gamedays.models import Gameinfo, GameOfficial
+from gamedays.permissions import IsAuthenticatedOrGamedayOwnerOrStaff
+from gamedays.serializers.game_results import (
+    GameInfoSerializer,
+    GameResultsUpdateSerializer,
+)
+from gamedays.service import officials_hooks
+from gamedays.service import result_update_service
+
+
+class GameinfoUpdateAPIView(RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
+    serializer_class = GameinfoSerializer
+    queryset = Gameinfo.objects.prefetch_related("gameresult_set").all()
+
+
+class GameOfficialCreateOrUpdateView(RetrieveUpdateAPIView):
+    # Deliberately no staff/gameday-author gate here (unlike other mutating
+    # views in this module): officials are assigned on-site by whichever
+    # team/crew is running the scorecard for that specific game, not
+    # necessarily the gameday's staff or author. Bare IsAuthenticatedOrReadOnly
+    # (the DRF default) matches the sibling GameSetupCreateOrUpdateView, which
+    # sets gameStarted via the same "Spiel starten" submit — see #1634.
+    serializer_class = GameOfficialSerializer
+    queryset = GameOfficial.objects.all()
+
+    def get(self, request, *args, **kwargs):
+        game_id = kwargs.get("pk")
+        try:
+            officials = list(
+                GameOfficial.objects.filter(gameinfo_id=game_id).order_by("pk")
+            )
+            serializer = GameOfficialSerializer(instance=officials, many=True)
+            # The scorecard cannot read a licence from the officials team's
+            # directory alone: a guest belongs to another team, and a directory
+            # loaded before the person was created is stale. Answer the licence
+            # with the crew itself - one bulk query for all rows.
+            licenses = officials_hooks.current_licenses(
+                row.official_id for row in officials if row.official_id is not None
+            )
+            data = []
+            for row in serializer.data:
+                official_id = row.get("official")
+                license_data = (
+                    licenses[official_id] if official_id is not None else None
+                )
+                data.append({**row, **(license_data or {})})
+            return Response(data, status=status.HTTP_200_OK)
+        except GameOfficial.DoesNotExist:
+            raise NotFound(detail=f"No officials found for gameId {game_id}")
+
+    def update(self, request, *args, **kwargs):
+        pk = kwargs.get("pk")
+        get_object_or_404(Gameinfo, pk=pk)
+
+        response_data = []
+        for item in request.data:
+            official, _ = GameOfficial.objects.get_or_create(
+                gameinfo_id=pk, position=item["position"]
+            )
+            serializer = GameOfficialSerializer(instance=official, data=item)
+            if serializer.is_valid():
+                serializer.save()
+                response_data.append(serializer.data)
+            else:
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(response_data, status=status.HTTP_200_OK)
+
+
+@extend_schema(request=OpenApiTypes.OBJECT, responses=GameInfoSerializer)
+class GameResultUpdateAPIView(APIView):
+    permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
+
+    def patch(self, request, *args, **kwargs):
+        # Resolved on ``gamedays.api.views`` because the cross-app projection
+        # tests patch it there; the module re-exports this package's names.
+        from gamedays.api import views as views_module
+
+        pk = kwargs.get("pk")
+        game = get_object_or_404(Gameinfo, pk=pk)
+
+        if not _check_gameday_mutation_permission(request, game.gameday):
+            return Response(
+                {"detail": "You do not have permission to perform this action."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        try:
+            game = result_update_service.update_game_result(
+                game,
+                halftime_score=request.data.get("halftime_score"),
+                final_score=request.data.get("final_score"),
+                author=request.user,
+                record_correction=views_module.record_result_correction,
+            )
+        except result_update_service.ResultUpdateError as error:
+            return Response(
+                {"detail": error.detail}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response(GameInfoSerializer(game).data, status=status.HTTP_200_OK)
+
+
+@extend_schema(request=GameResultsUpdateSerializer, responses={200: None})
+class GameResultsUpdateView(APIView):
+    """Update game results for a specific game"""
+
+    permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
+
+    def post(self, request, gameday_pk=None, game_pk=None):
+        """POST /api/gamedays/{gameday_id}/games/{game_id}/results/"""
+        try:
+            game = Gameinfo.objects.get(pk=game_pk, gameday_id=gameday_pk)
+        except Gameinfo.DoesNotExist:
+            return Response(
+                {"error": "Game not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        if not _check_gameday_mutation_permission(request, game.gameday):
+            return Response(
+                {"detail": "You do not have permission to perform this action."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = GameResultsUpdateSerializer(game, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

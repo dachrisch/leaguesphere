@@ -1,6 +1,11 @@
 # SOLID and Architecture Scan: Proposal (2026-11-28)
 
-> **Status:** proposal, not agreed. No issue filed, no code changed.
+> **Status (2026-12-03):** partly delivered. N1 → #2624 (Q), N2 → #2625 (Phase 6) and
+> N3 → #2626 (Phase 7) shipped and are closed; the #2540/#2541 scope additions shipped with
+> Phases 4 and 5. **N4 and N5 are not filed yet**: they are re-measured and planned for parallel
+> agents in [the Phase 3b / Phase 8 plan](./2026-12-03-phase3b-phase8-parallel-plan.md), which
+> supersedes the N4/N5 drafts in §6. The #2594 inputs moved to the RBAC PR #2601. The body
+> below is the original proposal; line numbers are from `15889175e`.
 > **Baseline:** `origin/master` at `15889175e` (after Phases 0–3 merged; release 6.x).
 > **Builds on:** the [Architecture Remediation Roadmap](./2026-11-25-architecture-remediation-roadmap.md)
 > and its issues #2536–#2541, and the RBAC epic #2594. Nothing here re-proposes a filed phase.

@@ -1,0 +1,32 @@
+/**
+ * Characterization of the package's runtime surface (Phase 8, C2).
+ *
+ * The generated API types are re-exported as types only; they must not change
+ * what a consumer gets at runtime. This pins the export list before the
+ * generator lands.
+ */
+import * as client from './index';
+
+const RUNTIME_EXPORTS = [
+  'EVENTS',
+  'EVENT_CODES',
+  'LsApiError',
+  'TOKEN_KEY',
+  'clearToken',
+  'createAuth',
+  'createClient',
+  'createTrackEvent',
+  'labelOf',
+  'parseRetryAfter',
+  'readToken',
+  'selectTrackEvent',
+  'snapshotUrl',
+  'wireOf',
+  'writeToken',
+];
+
+describe('ls-client public runtime surface', () => {
+  it('exports exactly the documented names', () => {
+    expect(Object.keys(client).sort()).toEqual(RUNTIME_EXPORTS);
+  });
+});
