@@ -227,12 +227,9 @@ def close_conversation(request, conversation_id):
     if conversation is None:
         return JsonResponse({"error": "not_found"}, status=404)
     if conversation.state != ChatConversation.State.CLOSED:
-        if conversation.session_id and opencode_client.configured():
-            opencode_client.delete_session(conversation.session_id)
+        # The worker loop deletes the opencode session (release_closed_sessions):
+        # a slow opencode server must not hold this request for a minute.
         conversation.state = ChatConversation.State.CLOSED
         conversation.closed_at = timezone.now()
-        conversation.session_id = ""
-        conversation.save(
-            update_fields=["state", "closed_at", "session_id", "updated_at"]
-        )
+        conversation.save(update_fields=["state", "closed_at", "updated_at"])
     return JsonResponse({"state": conversation.state})
