@@ -1,5 +1,33 @@
 # Changelog
 
+## [6.7.0](https://github.com/dachrisch/leaguesphere/compare/v6.6.3...v6.7.0) (2026-12-04)
+
+
+### Features
+
+* **ls-client:** generate API types from the OpenAPI schema ([1f255ef](https://github.com/dachrisch/leaguesphere/commit/1f255efb5446ba3de2db1a73fedd458f6f3adf4a))
+* **ls-client:** generate API types from the OpenAPI schema ([9997f3e](https://github.com/dachrisch/leaguesphere/commit/9997f3e317adfe35bff006623a548fe3134586bf))
+* **ls-client:** generate the event vocabulary from the sport definition ([b25b6ce](https://github.com/dachrisch/leaguesphere/commit/b25b6ceda46c2e4183c0486ae7c26e56c738cc4f))
+* **schema:** commit and check the OpenAPI document ([09f790c](https://github.com/dachrisch/leaguesphere/commit/09f790c289cd1db8e515453ffc073241fbe4ead2))
+* **schema:** commit and check the OpenAPI document ([57aea54](https://github.com/dachrisch/leaguesphere/commit/57aea54d0a437b7ce159554b354b6edc68877976))
+* **schema:** commit and check the OpenAPI document ([35a5296](https://github.com/dachrisch/leaguesphere/commit/35a5296234aea6640f19e8f54cacfd01ac52be4a))
+* **schema:** hint the split designer and gamedays views ([2d4d242](https://github.com/dachrisch/leaguesphere/commit/2d4d24276ad889aeb0b0629a3884648b4051f200))
+
+
+### Bug Fixes
+
+* **deps:** update dependency cryptography to v51.0.1 ([#2764](https://github.com/dachrisch/leaguesphere/issues/2764)) ([c0db748](https://github.com/dachrisch/leaguesphere/commit/c0db748bdb106852882d0837627afa68286d913a))
+* **deps:** update dependency prettier to v3.10.2 ([#2727](https://github.com/dachrisch/leaguesphere/issues/2727)) ([5eb8ff6](https://github.com/dachrisch/leaguesphere/commit/5eb8ff61bb24e50ce1860d085e039edcf8225d85))
+* **deps:** update node.js to v24.23.0 ([#2762](https://github.com/dachrisch/leaguesphere/issues/2762)) ([f0a194e](https://github.com/dachrisch/leaguesphere/commit/f0a194ef8f4c4b620423ca71e71fa7474b23846e))
+* **schema:** type the gamedays serializer method fields ([6a66de0](https://github.com/dachrisch/leaguesphere/commit/6a66de03909747fba41bf1d977a3c1a1953ea891))
+* **schema:** type the gamedays serializer method fields ([8c37ef0](https://github.com/dachrisch/leaguesphere/commit/8c37ef012fc887499d384af053283e1bf3f541d4))
+
+
+### Documentation
+
+* **planning:** plan Phase 3b (N4) and Phase 8 (N5) for parallel agents ([b37be54](https://github.com/dachrisch/leaguesphere/commit/b37be54cf81e3b4ae325a59eddd301db0291caf8))
+* **planning:** plan Phase 3b and Phase 8 for parallel agents ([5cb5998](https://github.com/dachrisch/leaguesphere/commit/5cb5998f77e46a17ad3a165d0b02e20246009765))
+
 ## [6.6.3](https://github.com/dachrisch/leaguesphere/compare/v6.6.2...v6.6.3) (2026-12-02)
 
 
