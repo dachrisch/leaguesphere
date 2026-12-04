@@ -31,6 +31,8 @@ from django.db.models import Count, Max, Prefetch, Q
 from django.utils import timezone
 from django.views.decorators.http import condition
 from django.utils.decorators import method_decorator
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -612,6 +614,7 @@ def build_snapshot_payload(filters, include):
     return payload
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class SnapshotAPIView(APIView):
     """GET /api/snapshot/ — the public API: one configurable, cached dump."""
 

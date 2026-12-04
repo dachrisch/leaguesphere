@@ -19,11 +19,12 @@ See [current/](./current/) for active planning work.
 - [2026-10-27 Scorecard — Layer Plan](./current/2026-10-27-scorecard-layers-plan.md): the concrete stack (L2 logos → L3 crew labels → L4 period templates → L5 start confirmation) with per-layer specs, acceptance and the subagent protocol
 - [2026-11-05 Scorecard — Rules Validation](./current/2026-11-05-scorecard-rules-validation.md): IFAF 2023 against the field app (9 defects, 5 kept simplifications), the `flag_football_5v5` rule definition as data, the `gh stack` layer chain R0–R15 and the 2026-11-05 meeting cross-check
 - [2026-11-08 Scorecard — Field Test 9316](./current/2026-11-08-scorecard-field-test-9316.md): an operator's first-half feedback triaged against the code (series engine, try state, play wizard, board layout, timeout/half-time dialogs) as layers L1–L6, with the implementation status and the resolved decisions
-- [2026-11-25 Architecture Remediation Roadmap](./current/2026-11-25-architecture-remediation-roadmap.md): agreed five-issue ranking, phase order 0a → 0c → 0b → 1–5, equivalence step, delivery workflow and all 18 user decisions
-- [2026-11-28 SOLID and Architecture Scan: Proposal](./current/2026-11-28-solid-architecture-scan.md): post-Phase-3 scan of backend and frontends. Findings table with evidence and severity, mapping onto #2540/#2541/#2594, and five proposed follow-up issues (quick wins, acyclic app graph, designer canvas home, split wave 3b, shared domain contract). Proposal only, nothing filed.
+- [2026-11-25 Architecture Remediation Roadmap](./current/2026-11-25-architecture-remediation-roadmap.md): the living roadmap. Five-issue ranking, phase order (0–5, then Q/6/7, then 3b ∥ 8), equivalence step, delivery workflow and all 18 user decisions. Phases 0–7 shipped.
+- [2026-11-28 SOLID and Architecture Scan](./current/2026-11-28-solid-architecture-scan.md): post-Phase-3 scan of backend and frontends with evidence and severity. N1–N3 shipped as #2624–#2626; N4/N5 are planned in the Phase 3b/8 plan.
+- [2026-12-03 Phase 3b (N4) and Phase 8 (N5): parallel plan](./current/2026-12-03-phase3b-phase8-parallel-plan.md): second split wave and shared API contract / event vocabulary, cut into file-owned workstreams that several agents can run in parallel, with waves, a shared stage queue, decisions and parent-issue drafts. Proposed.
 
 ### Completed Plans
-Phases 0–4 of the architecture remediation are merged (2026-11-30). Their plans and records are archived in [history/](./history/):
+Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
 
 - [Phase 0 Implementation Plan](./history/2026-11-25-phase0-plan.md): boundary check, equivalence harness and black baseline (#2536)
 - [Phase 1 Implementation Plan](./history/2026-11-25-phase1-plan.md): inverted consumer imports and the branch-coverage gate (#2537)
@@ -32,6 +33,7 @@ Phases 0–4 of the architecture remediation are merged (2026-11-30). Their plan
 - [Phase 2 Flag-ON Report](./history/2026-11-25-phase2-flag-on-report.md): cand-only flag comparison on servyy-test
 - [Phase 3 Implementation Plan](./history/2026-11-25-phase3-plan.md): orchestration-only module splits (#2539)
 - [Phase 4 Implementation Plan](./history/2026-11-25-phase4-plan.md): shared frontend client and legacy-client removal (#2540)
+- [Phase 5 Implementation Plan](./history/2026-11-25-phase5-plan.md): diff-scoped query gate, shared `trackEvent`, docs/ADR refresh, `npm run verify`, ESLint boundaries, size budget, GHA cleanup (#2541); global query gate deferred
 
 ## Overview
 

@@ -31,7 +31,11 @@ This is where the real logic lives — read it before changing behavior:
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
 
 ## API (`api/`)
-`api/game_views.py`, `api/views.py`, `api/serializers.py`, routed via `api/urls.py`.
+`api/game_views.py`, `api/gameday_views.py`, `api/result_views.py`, `api/serializers.py`,
+routed via `api/urls.py`. `api/views.py` is an import surface that re-exports them (and the
+`record_result_correction` / `designer_hooks` patch seams tests use). The result-edit body
+lives in `service/result_update_service.py`; publish and designer-state/migration-plan in
+`service/gameday_publish_service.py`.
 **`api/snapshot.py` (`/api/snapshot/`) is LeagueSphere's only public API** (CORS-readable, versioned,
 additive-only within `schema_version` 1; contract in
 [docs/topics/features/public-api/snapshot-v1.md](../docs/topics/features/public-api/snapshot-v1.md)).

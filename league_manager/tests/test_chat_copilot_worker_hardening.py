@@ -68,6 +68,28 @@ class FollowUpPollingTests(SimpleTestCase):
 
         assert reply == ("NEUE ANTWORT", "ses_1")
 
+    def test_a_4xx_while_polling_is_not_retried(self):
+        import requests
+
+        gone = Mock(status_code=404)
+        error = requests.HTTPError("404", response=gone)
+        responses = [listing(), error]
+
+        try:
+            self.ask(responses)
+        except requests.HTTPError as raised:
+            assert raised is error
+        else:
+            raise AssertionError("expected HTTPError")
+
+    def test_a_5xx_while_polling_is_retried(self):
+        import requests
+
+        busy = requests.HTTPError("503", response=Mock(status_code=503))
+        responses = [listing(), busy, listing(entry("assistant", "stop", "OK"))]
+
+        assert self.ask(responses)[0] == ("OK", "ses_1")
+
     def test_second_turn_matches_by_id_when_the_server_sends_ids(self):
         old = entry("assistant", "stop", "ALTE ANTWORT", entry_id="msg_1")
         responses = [
@@ -266,6 +288,42 @@ class WorkerHardeningTests(TestCase):
         assert job.error_code == "tool_use_rejected"
         assert job.message.conversation.session_id == ""
 
+    def run_with_failing_wording(self, session_id):
+        from league_manager.chat_agent.opencode_client import PromptTimeout
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = make_job(session_id=session_id)
+        with (
+            patch(
+                "league_manager.chat_agent.worker.prompt",
+                return_value='{"intent": "help", "query": "ergebnisse erfassen"}',
+            ),
+            patch(
+                "league_manager.chat_agent.worker.prompt_with_session",
+                side_effect=PromptTimeout("reply timed out"),
+            ),
+            patch("league_manager.chat_agent.worker.delete_session") as delete,
+        ):
+            process_chat_jobs()
+        job.refresh_from_db()
+        return job, delete
+
+    # query-assertion-exempt: behavior test of the stale-session reset.
+    def test_a_reused_session_that_fails_is_forgotten(self):
+        job, delete = self.run_with_failing_wording("ses_dead")
+
+        assert job.state == ChatJob.State.FAILED
+        assert job.error_code == "model_unavailable"
+        delete.assert_called_once_with("ses_dead")
+        assert job.message.conversation.session_id == ""
+
+    # query-assertion-exempt: behavior test of the stale-session reset.
+    def test_a_failing_new_session_needs_no_reset(self):
+        job, delete = self.run_with_failing_wording("")
+
+        assert job.state == ChatJob.State.FAILED
+        assert not delete.called
+
     # query-assertion-exempt: behavior test of the per-job crash guard.
     def test_an_unexpected_error_fails_only_that_job(self):
         from league_manager.chat_agent.worker import process_chat_jobs
@@ -310,6 +368,31 @@ class RecoveryTests(TestCase):
         assert give_up.state == ChatJob.State.FAILED
         assert give_up.error_code == "worker_lost"
         assert fresh.state == ChatJob.State.RUNNING
+
+    # query-assertion-exempt: behavior test of the blue-green race guard.
+    def test_a_lost_job_another_worker_answered_is_left_alone(self):
+        from league_manager.chat_agent.worker import recover_stuck_jobs
+
+        long_ago = timezone.now() - timedelta(minutes=30)
+        job = make_job(state=ChatJob.State.RUNNING, started_at=long_ago, attempts=2)
+
+        with patch("league_manager.chat_agent.worker._claim_lost", return_value=False):
+            recover_stuck_jobs()
+
+        job.refresh_from_db()
+        assert job.state == ChatJob.State.RUNNING
+        assert job.response_message is None
+
+    # query-assertion-exempt: behavior test of the blue-green race guard.
+    def test_claiming_a_lost_job_fails_once_another_worker_took_it(self):
+        from league_manager.chat_agent.worker import _claim_lost
+
+        long_ago = timezone.now() - timedelta(minutes=30)
+        job = make_job(state=ChatJob.State.RUNNING, started_at=long_ago, attempts=2)
+        now = timezone.now()
+
+        assert _claim_lost(job, now) is True
+        assert _claim_lost(job, now) is False
 
     # query-assertion-exempt: behavior test of the no-worker fallback.
     def test_stale_queued_job_is_answered_once(self):
@@ -382,19 +465,20 @@ class ViewHardeningTests(TestCase):
         assert response.json()["reply"]
 
     # query-assertion-exempt: behavior test of session cleanup on close.
-    def test_closing_a_conversation_deletes_its_session(self):
+    def test_closing_a_conversation_leaves_the_session_to_the_worker(self):
         job = make_job(session_id="ses_close")
         conversation = job.message.conversation
         self.client.force_login(conversation.owner)
 
-        with patch(
-            "league_manager.chat_agent.views.opencode_client.delete_session"
-        ) as delete:
-            self.post_json(reverse("chat-conversation-close", args=[conversation.pk]))
+        with patch(CLIENT + ".delete_session") as delete:
+            response = self.post_json(
+                reverse("chat-conversation-close", args=[conversation.pk])
+            )
 
-        delete.assert_called_once_with("ses_close")
+        assert response.json()["state"] == ChatConversation.State.CLOSED
+        assert not delete.called
         conversation.refresh_from_db()
-        assert conversation.session_id == ""
+        assert conversation.session_id == "ses_close"
 
 
 @override_settings(**CONFIGURED)
@@ -416,12 +500,46 @@ class RetentionAndLoopTests(TestCase):
         delete.assert_called_once_with("ses_gone")
         assert not ChatConversation.objects.exists()
 
+    # query-assertion-exempt: behavior test of the closed-session release.
+    def test_release_deletes_the_sessions_of_closed_conversations(self):
+        from league_manager.chat_agent.retention import release_closed_sessions
+
+        closed = make_job(session_id="ses_closed").message.conversation
+        ChatConversation.objects.filter(pk=closed.pk).update(
+            state=ChatConversation.State.CLOSED
+        )
+        active = make_job(session_id="ses_active").message.conversation
+
+        with patch(
+            "league_manager.chat_agent.retention.opencode_client.delete_session"
+        ) as delete:
+            assert release_closed_sessions() == 1
+
+        delete.assert_called_once_with("ses_closed")
+        closed.refresh_from_db()
+        active.refresh_from_db()
+        assert closed.session_id == ""
+        assert active.session_id == "ses_active"
+
+    @override_settings(OPENCODE_AGENT="")
+    # query-assertion-exempt: behavior test of the unconfigured release.
+    def test_release_does_nothing_without_a_model(self):
+        from league_manager.chat_agent.retention import release_closed_sessions
+
+        conversation = make_job(session_id="ses_closed").message.conversation
+        ChatConversation.objects.filter(pk=conversation.pk).update(
+            state=ChatConversation.State.CLOSED
+        )
+
+        assert release_closed_sessions() == 0
+
     # query-assertion-exempt: behavior test of the worker loop.
     def test_loop_recovers_processes_and_purges(self):
         command = "league_manager.management.commands.chat_copilot_worker."
         with (
             patch(command + "purge_expired") as purge,
             patch(command + "recover_stuck_jobs") as recover,
+            patch(command + "release_closed_sessions") as release,
             patch(command + "process_chat_jobs", side_effect=[1, 0, 1]) as process,
             patch(command + "time.sleep") as sleep,
         ):
@@ -431,5 +549,6 @@ class RetentionAndLoopTests(TestCase):
 
         assert purge.call_count == 2
         assert recover.call_count == 3
+        assert release.call_count == 3
         assert process.call_count == 3
         assert sleep.call_count == 1

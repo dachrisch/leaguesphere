@@ -6,6 +6,8 @@ from http import HTTPStatus
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -64,6 +66,7 @@ from .game_device_views import (  # noqa: F401
 )
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses=GameLogSerializer)
 class GameLogAPIView(APIView):
 
     def get(self, request: Request, *args, **kwargs):
@@ -431,6 +434,7 @@ class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
         return Response(serializer.data, status=HTTPStatus.OK)
 
 
+@extend_schema(responses=OpenApiTypes.ANY)
 class GamesToWhistleAPIView(APIView):
     def get(self, request, *args, **kwargs):
         gs = GamedayService.create(kwargs["pk"])
@@ -445,6 +449,7 @@ class GamesToWhistleAPIView(APIView):
         passcheck_hooks.annotate_passcheck(games_to_whistle, gameday_id)
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT)
 class GameSummaryAPIView(APIView):
     """One game with its gameday, for the scorecard's deep link.
 
@@ -515,6 +520,7 @@ class GameSummaryAPIView(APIView):
         }
 
 
+@extend_schema(responses=OpenApiTypes.ANY)
 class GameRosterAPIView(APIView):
     """Jersey plus surname for both teams of a game.
 
@@ -587,6 +593,25 @@ class GameRosterAPIView(APIView):
         return person.last_name or person.first_name or None
 
 
+# Fixed client-facing details per ScoreInputError.reason. The service's own
+# message is internal validation text and stays in the server log.
+_SCORE_INPUT_DETAILS = {
+    "half": "The result cannot be recorded: half must be 1 or 2.",
+    "non-negative": "The result cannot be recorded: each team's score must "
+    "be a non-negative number.",
+    "below-first": "The result cannot be recorded: the total cannot be "
+    "below the first-half score.",
+}
+_SCORE_INPUT_FALLBACK_DETAIL = (
+    "The result cannot be recorded: the game has no complete home/away result."
+)
+
+
+def _score_input_detail(reason: str) -> str:
+    return _SCORE_INPUT_DETAILS.get(reason, _SCORE_INPUT_FALLBACK_DETAIL)
+
+
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class GameScoreAPIView(APIView):
     """Set the exact cumulative score of the half the official is in.
 
@@ -614,7 +639,16 @@ class GameScoreAPIView(APIView):
                 author=request.user,
             )
         except ScoreInputError as error:
-            return Response({"detail": str(error)}, status=400)
+            # The exception text is internal validation detail and must not
+            # reach the client (CodeQL py/stack-trace-exposure). ``reason`` is
+            # the stable, explicitly-set attribute the service already uses to
+            # pick a fixed detail (see gamedays/api/views.py); it is also what
+            # the server log records for the real cause.
+            logger.exception("Score edit of game %s rejected: %s", game.pk, error)
+            return Response(
+                {"detail": _score_input_detail(error.reason)},
+                status=400,
+            )
         except NegativeResult:
             return Response(
                 {
@@ -638,6 +672,7 @@ class GameScoreAPIView(APIView):
         return Response(answer)
 
 
+@extend_schema(request=OpenApiTypes.OBJECT, responses={204: None})
 class GamePossessionAPIView(APIView):
     def put(self, request, *args, **kwargs):
         pk = kwargs.get("pk")

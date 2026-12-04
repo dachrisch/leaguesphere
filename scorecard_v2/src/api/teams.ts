@@ -18,19 +18,13 @@
  *   with the cached map, or an empty one, and the screens keep the initials
  *   circle they had before.
  */
+import type { TeamDirectoryEntry as ApiTeamDirectoryEntry } from "ls-client";
+
 import { apiGet } from "./client";
 import { readSnapshot, snapshotKey, writeSnapshot } from "../offline/snapshot";
 
 /** One entry of `GET /api/teams/` (`TeamSerializer` in `gamedays`). */
-export interface TeamDirectoryEntry {
-  id: number;
-  /** `Team.name`, the long name the game log shows. */
-  name: string;
-  /** `Team.description`, the short name the game list shows. */
-  description: string;
-  /** Absolute URL, or `null` when the team has no logo. */
-  logo: string | null;
-}
+export type TeamDirectoryEntry = ApiTeamDirectoryEntry;
 
 /** The paginated envelope `GET /api/teams/` answers with. */
 export interface TeamsPage {
