@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.7.2](https://github.com/dachrisch/leaguesphere/compare/v6.7.1...v6.7.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update dependency fake-indexeddb to v6.2.9 ([#2784](https://github.com/dachrisch/leaguesphere/issues/2784)) ([e7f4768](https://github.com/dachrisch/leaguesphere/commit/e7f4768f2c1d4487b25b0cb2d6741d79378ec5ed))
+
 ## [6.7.1](https://github.com/dachrisch/leaguesphere/compare/v6.7.0...v6.7.1) (2026-12-04)
 
 
