@@ -1237,6 +1237,14 @@ jobs:
             # may only shrink (stale or added entries fail).
             python3 scripts/check_source_size_budget.py --base origin/master
       - run:
+          name: Check event-name literals
+          command: |
+            # Also always-on (N5 gate G8, issue #2730): a line the diff adds may
+            # not spell an event wire name or label from the sport definition
+            # outside the vocabulary modules, the sport JSON, tests and
+            # migrations; code reads them from the vocabulary. Stdlib only.
+            python3 scripts/check_event_literals.py --base origin/master
+      - run:
           name: Check complexity budget
           command: |
             # Also always-on (N4 gate G, issue #2729): no changed Python

@@ -221,7 +221,15 @@ export interface LogEntry {
   [event: string]: unknown;
 }
 
-/** `GET /api/gamelog/<gameId>/` (`GameLogSerializer`). */
+/**
+ * `GET /api/gamelog/<gameId>/` (`GameLogSerializer`).
+ *
+ * Stays local (G8 contract finding, #2730): the generated `GameLog` types
+ * `events`, `home` and `away` as `unknown` (serializer method fields) and
+ * requires `events`/`inPossession`, which an older server omits. Typing them
+ * in the schema needs a serializer hint, not a payload change.
+ */
+// eslint-disable-next-line no-restricted-syntax -- G8 contract finding: see above.
 export interface GameLog {
   gameId: number;
   /** False once the halftime marker exists. */

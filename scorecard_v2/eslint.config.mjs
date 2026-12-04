@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
+import { noHandWrittenApiTypes } from "../packages/ls-client/eslint/apiTypes.mjs";
 
 // N4 gate G (#2729): components reach the API through hooks, never by importing
 // src/api/* themselves (type-only imports are fine). Files that still do are
@@ -48,4 +49,7 @@ export default [
     files: API_IMPORT_ALLOWLIST,
     rules: { "@typescript-eslint/no-restricted-imports": "off" },
   }] : []),
+  // N5 gate G8 (#2730): no hand-written shape under a generated API type
+  // name (ls-client api-types.ts); alias or narrow the generated type.
+  noHandWrittenApiTypes(),
 ];

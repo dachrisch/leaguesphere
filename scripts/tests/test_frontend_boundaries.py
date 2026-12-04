@@ -51,6 +51,33 @@ def test_missing_axios_fails(gate, tmp_path, monkeypatch):
     assert any("axios" in p for p in gate.check(str(tmp_path)))
 
 
+def test_missing_api_type_rule_fails(gate, tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "APPS", {"share": True})
+    monkeypatch.setattr(gate, "API_SEAM_APPS", ())
+    write_config(
+        tmp_path,
+        "share",
+        "no-restricted-imports __tests__/** testdata/** src/** axios",
+    )
+    problems = gate.check(str(tmp_path))
+    assert problems == [
+        "share: missing packages/ls-client/eslint/apiTypes.mjs,"
+        " noHandWrittenApiTypes()"
+    ]
+
+
+def test_api_type_rule_present_passes(gate, tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "APPS", {"share": True})
+    monkeypatch.setattr(gate, "API_SEAM_APPS", ())
+    write_config(
+        tmp_path,
+        "share",
+        "no-restricted-imports __tests__/** testdata/** src/** axios"
+        " '../packages/ls-client/eslint/apiTypes.mjs' noHandWrittenApiTypes()",
+    )
+    assert gate.check(str(tmp_path)) == []
+
+
 def test_scorecard_axios_override_passes(gate, tmp_path, monkeypatch):
     monkeypatch.setattr(gate, "APPS", {"scorecard": False})
     monkeypatch.setattr(gate, "API_SEAM_APPS", ())

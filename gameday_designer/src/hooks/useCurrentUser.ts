@@ -6,6 +6,7 @@ import { designerApi } from '../api/designerApi';
  * an avatar URL. It is not the `User` serializer (`{id, username, email}`), so
  * it stays a local type rather than a generated alias (Phase 8, C3a finding).
  */
+// eslint-disable-next-line no-restricted-syntax -- C3a contract finding (#2749): the config payload, not the `User` serializer.
 export interface CurrentUser {
   username: string;
   avatarUrl: string | null;
