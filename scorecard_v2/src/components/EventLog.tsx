@@ -558,9 +558,11 @@ export function describeRow(row: LogRow): Described {
       if (row.event === LEGACY_SAFETY) {
         return safetyRow(row, team, null);
       }
+      // The markers and the challenge show their label like every other
+      // vocabulary row; a name outside the vocabulary shows as stored.
       return {
         kind: "note",
-        primary: row.event,
+        primary: code === null ? row.event : LABEL[code],
         secondary: row.input,
       };
   }
