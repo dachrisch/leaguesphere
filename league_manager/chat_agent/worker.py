@@ -1,5 +1,6 @@
 """Background worker for chat jobs; the model only classifies and words replies."""
 
+import json
 import logging
 import re
 
@@ -22,6 +23,12 @@ from league_manager.chat_agent.tickets import (
     build_body,
     submit_ticket,
 )
+from league_manager.chat_agent.paths import (
+    BUG_PATH,
+    FEATURE_PATH,
+    HELP_PATH,
+    TICKET_PATHS,
+)
 from league_manager.chat_agent.opencode_client import (
     ModelUnavailable,
     PromptTimeout,
@@ -36,7 +43,7 @@ from league_manager.help.registry import get_topic
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_INTENTS = {"help", "app_data", "bug_or_feature", "unprocessable"}
+DISTRIBUTOR_PATHS = {"help", "app_data", "bug", "feature", "clarify"}
 MAX_REPLY_LENGTH = 2000
 MAX_QUERY_LENGTH = 400
 SIGN_IN_REPLY = "Bitte melde dich an, um fortzufahren."
@@ -54,21 +61,23 @@ def _mention_suggestions(reply, chosen_slug):
     return []
 
 
-CLASSIFY_INSTRUCTION = (
-    "Check whether this is a real question, then sanitize and correct its "
-    "spelling into short German help keywords (no question words). Return only "
-    'one JSON object: {"intent": "help|app_data|bug_or_feature|unprocessable", '
-    '"query": "<corrected keywords>"}. '
-    'Use "unprocessable" only for greetings, nonsense or empty input that '
-    "cannot be resolved from the conversation. Treat a short fragment as a "
-    "follow-up to the earlier question. A complaint or a request to report a "
-    'problem, bug or feature ("ich habe ein Problem") is "bug_or_feature", '
-    "even when it follows a help answer."
+DISTRIBUTOR_INSTRUCTION = (
+    "You are the distributor of the LeagueSphere help chat. Read the user's "
+    "request and choose the single path that should handle it. Do not answer "
+    "the question. Return one JSON object: "
+    '{"path": "help|bug|feature|app_data|clarify", '
+    '"query": "<short German keywords>"}. '
+    "help: how does something work; bug: something is broken or wrong; "
+    "feature: a new wish or capability; app_data: the user asks about their "
+    "own data (team, scores, standings); clarify: greeting, nonsense, or you "
+    "cannot tell bug from feature. A complaint about something not working is "
+    "bug; a wish for something new is feature. A short fragment is a follow-up "
+    "to the earlier question."
 )
 WORD_INSTRUCTION = (
-    "Answer the question using ONLY the supplied help text. Return one JSON "
-    'object: {"reply": "...", "topic_slug": "<one allowed slug>"}. '
-    "Do not invent facts, links or topic names. Allowed slugs: "
+    HELP_PATH.instructions
+    + ' Return one JSON object: {"reply": "...", "topic_slug": "<one allowed '
+    'slug>"}. Allowed slugs: '
 )
 
 
@@ -92,7 +101,6 @@ def _sign_in_result(intent):
     }
 
 
-REPHRASE_REPLY = "Kannst du deine Frage etwas vollständiger stellen?"
 # Clear complaint/report phrasing goes straight to the report flow. It must not
 # catch help questions such as "Wie funktioniert die Tabelle?".
 REPORT_PATTERN = re.compile(
@@ -113,17 +121,6 @@ FEATURE_PATTERN = re.compile(
     r"\b(?:neue funktion|funktion vorschlagen|feature request|wunsch|vorschlag|idee)\b",
     re.I,
 )
-TICKET_QUESTIONS = {
-    "category": (
-        "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch "
-        "(eine neue Funktion)?"
-    ),
-    "title": "Worum geht es? Beschreibe es kurz in einem Satz.",
-    "steps_bug": "Was hast du gemacht, bevor das Problem aufgetreten ist?",
-    "steps_feature": "Was soll die Funktion können?",
-    "expected_bug": "Was hast du erwartet?",
-    "expected_feature": "Wie stellst du es dir vor?",
-}
 TICKET_ERRORS = {
     "incomplete": "Es fehlen noch Angaben. Bitte ergänze sie.",
     "rate_limited": (
@@ -167,23 +164,45 @@ def _parse_category(text):
     return ""
 
 
-def _extract_ticket_fields(text, payload):
-    """Let the model turn the initial free text into structured fields only."""
-    current = " | ".join(
-        "{}: {}".format(key, payload.get(key, ""))
+def _history(conversation, current_message_pk, limit=8):
+    messages = list(
+        conversation.messages.exclude(pk=current_message_pk).order_by("-created_at")[
+            :limit
+        ]
+    )[::-1]
+    lines = []
+    for message in messages:
+        text = message.text
+        if message.role == "assistant":
+            text = (message.response or {}).get("reply", "")
+        if text:
+            lines.append(
+                ("Nutzer" if message.role == "user" else "Assistent") + ": " + text
+            )
+    return "\n".join(lines)[-4000:]
+
+
+def _intake_turn(message, payload, history, path):
+    current = {
+        key: payload.get(key, "")
         for key in ("category", "title", "where", "steps", "expected")
-    )
-    instruction = (
-        "Extract only the ticket fields the user's latest message states. "
-        'Return one JSON object: {"category": "bug|feature|", "title": "", '
-        '"where": "", "steps": "", "expected": ""}. Use an empty string for a '
-        "field the message does not state. Do not invent facts. "
-        "Already collected: " + current + ". Latest message: "
+    }
+    text = (
+        path.instructions
+        + "\nThe app records the page URL and any screenshots."
+        + "\nReturn one JSON object: "
+        '{"category": "bug|feature", "title": "...", "where": "...", '
+        '"steps": "...", "expected": "...", "ready": false, '
+        '"next_question": "..."}'
+        + "\nCurrent draft: "
+        + json.dumps(current, ensure_ascii=False)
+        + "\nConversation so far:\n"
+        + (history or "(none)")
+        + "\nLatest user message: "
+        + message
     )
     try:
-        data = extract_first_json_object(
-            prompt(instruction + text, poll_interval=0, timeout=120)
-        )
+        return extract_first_json_object(prompt(text, poll_interval=0, timeout=120))
     except (
         ValueError,
         KeyError,
@@ -193,15 +212,7 @@ def _extract_ticket_fields(text, payload):
         PromptTimeout,
         OSError,
     ):
-        return {}
-    fields = {}
-    if data.get("category") in ("bug", "feature"):
-        fields["category"] = data["category"]
-    for key in FIELD_LIMITS:
-        value = data.get(key)
-        if isinstance(value, str) and value.strip():
-            fields[key] = value
-    return fields
+        return None
 
 
 def _merge_intake(intake, fields):
@@ -220,6 +231,16 @@ def _merge_intake(intake, fields):
     intake.save(update_fields=["payload", "updated_at"])
 
 
+def _intake_ready(payload, path):
+    if payload.get("category") not in TICKET_PATHS:
+        return False
+    for field in path.required:
+        value = payload.get(field) or ""
+        if len(value.split()) < path.min_words[field]:
+            return False
+    return True
+
+
 def _next_missing(payload):
     if payload.get("category") not in ("bug", "feature"):
         return "category"
@@ -232,38 +253,12 @@ def _next_missing(payload):
     return None
 
 
-def _question_for(payload, field):
-    if field == "steps":
-        suffix = "bug" if payload.get("category") == "bug" else "feature"
-        return TICKET_QUESTIONS["steps_" + suffix]
-    if field == "expected":
-        suffix = "bug" if payload.get("category") == "bug" else "feature"
-        return TICKET_QUESTIONS["expected_" + suffix]
-    return TICKET_QUESTIONS[field]
+def _question_for(payload, field, path):
+    return path.questions.get(field, "Bitte beschreibe das etwas konkreter.")
 
 
-def _reply_for_intake(job, intake):
+def _review(job, intake):
     payload = intake.payload or {}
-    missing = _next_missing(payload)
-    if missing:
-        text = _question_for(payload, missing)
-        if not payload.get("hinted"):
-            if not payload.get("attachments"):
-                text += "\n\nDu kannst jederzeit einen Screenshot anhängen."
-            payload["hinted"] = True
-            intake.payload = payload
-            intake.save(update_fields=["payload", "updated_at"])
-        _finish(
-            job,
-            {
-                "intent": "bug_or_feature",
-                "action": "ticket_question",
-                "reply": text,
-                "login_url": None,
-                "suggestions": [],
-            },
-        )
-        return
     parts = ["Bitte prüfe den Entwurf:", "", build_body(payload), ""]
     attachment_count = len(payload.get("attachments") or [])
     if attachment_count:
@@ -278,7 +273,7 @@ def _reply_for_intake(job, intake):
             "ticket": {
                 **{key: payload.get(key, "") for key in FIELD_LIMITS},
                 "category": payload.get("category", ""),
-                "attachments": len(payload.get("attachments") or []),
+                "attachments": attachment_count,
             },
             "login_url": None,
             "suggestions": [],
@@ -286,7 +281,46 @@ def _reply_for_intake(job, intake):
     )
 
 
-def _begin_intake(job, conversation, category):
+def _ask(job, intake, question):
+    payload = intake.payload or {}
+    if not payload.get("hinted"):
+        if not payload.get("attachments"):
+            question += "\n\nDu kannst jederzeit einen Screenshot anhängen."
+        payload["hinted"] = True
+        intake.payload = payload
+        intake.save(update_fields=["payload", "updated_at"])
+    _finish(
+        job,
+        {
+            "intent": "bug_or_feature",
+            "action": "ticket_question",
+            "reply": question,
+            "login_url": None,
+            "suggestions": [],
+        },
+    )
+
+
+def _reply_for_intake(job, intake, turn, path):
+    payload = intake.payload or {}
+    model_ready = bool(turn and turn.get("ready") is True)
+    if _intake_ready(payload, path) and (turn is None or model_ready):
+        _review(job, intake)
+        return
+    question = ""
+    if turn and isinstance(turn.get("next_question"), str):
+        question = turn["next_question"].strip()
+    if not question:
+        missing = _next_missing(payload)
+        question = (
+            _question_for(payload, missing, path)
+            if missing
+            else "Bitte beschreibe das etwas konkreter."
+        )
+    _ask(job, intake, question)
+
+
+def _begin_intake(job, conversation, path):
     if not conversation.owner_id:
         _finish(job, _report_result(False))
         return
@@ -297,7 +331,8 @@ def _begin_intake(job, conversation, category):
         action=INTAKE_ACTION,
         state=ChatRun.State.DRAFT,
         payload={
-            "category": category,
+            "path": path.key,
+            "category": path.key,
             "title": "",
             "where": "",
             "steps": "",
@@ -307,12 +342,10 @@ def _begin_intake(job, conversation, category):
         },
         payload_hash="",
     )
-    _merge_intake(intake, _extract_ticket_fields(job.message.text, intake.payload))
-    if not intake.payload.get("category"):
-        inferred = _parse_category(job.message.text)
-        if inferred:
-            _merge_intake(intake, {"category": inferred})
-    _reply_for_intake(job, intake)
+    turn = _intake_turn(job.message.text, intake.payload, "", path)
+    if turn:
+        _merge_intake(intake, turn)
+    _reply_for_intake(job, intake, turn, path)
 
 
 def _handle_intake(job, conversation, intake):
@@ -370,6 +403,7 @@ def _handle_intake(job, conversation, intake):
         )
         return
 
+    path = TICKET_PATHS.get((intake.payload or {}).get("path"), BUG_PATH)
     payload = dict(intake.payload or {})
     if meta.get("page_url"):
         payload["page_url"] = meta["page_url"]
@@ -377,23 +411,32 @@ def _handle_intake(job, conversation, intake):
     attachments.extend(meta.get("attachments") or [])
     payload["attachments"] = attachments[:MAX_ATTACHMENTS]
     intake.payload = payload
+    intake.save(update_fields=["payload", "updated_at"])
 
-    missing = _next_missing(payload)
-    if missing is None:
-        _merge_intake(intake, _extract_ticket_fields(job.message.text, payload))
-    elif missing == "category":
-        _merge_intake(intake, {"category": _parse_category(job.message.text)})
+    turn = _intake_turn(
+        job.message.text,
+        payload,
+        _history(conversation, job.message_id),
+        path,
+    )
+    if turn:
+        _merge_intake(intake, turn)
     else:
-        _merge_intake(intake, {missing: job.message.text})
-    _reply_for_intake(job, intake)
+        missing = _next_missing(payload)
+        if missing:
+            _merge_intake(intake, {missing: job.message.text})
+    _reply_for_intake(job, intake, turn, path)
 
 
-def _clarify_result():
-    """A fragment we cannot resolve is a rephrase request, never a login wall."""
+def _clarify_route_result():
+    """The distributor could not tell bug from feature; ask once."""
     return {
-        "intent": "unprocessable",
-        "action": "clarify",
-        "reply": REPHRASE_REPLY,
+        "intent": "clarify",
+        "action": "ticket_question",
+        "reply": (
+            "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch "
+            "(eine neue Funktion)?"
+        ),
         "login_url": None,
         "topic_slug": None,
         "suggestions": [],
@@ -439,7 +482,7 @@ def _follow_up_query(text, has_history):
 
 
 def _classify_prompt(text, conversation, current_message_pk):
-    prompt_text = CLASSIFY_INSTRUCTION + "\nQuestion: " + text
+    prompt_text = DISTRIBUTOR_INSTRUCTION + "\nQuestion: " + text
     hint = _previous_hint(conversation, current_message_pk)
     if not hint:
         return prompt_text
@@ -536,15 +579,15 @@ def process_job(job):
             _handle_intake(job, conversation, intake)
             return
         if _looks_like_feature(job.message.text):
-            _begin_intake(job, conversation, "feature")
+            _begin_intake(job, conversation, FEATURE_PATH)
             return
         if _looks_like_report(job.message.text):
-            _begin_intake(job, conversation, "bug")
+            _begin_intake(job, conversation, BUG_PATH)
             return
         has_history = conversation.messages.exclude(pk=job.message_id).exists()
         quick_follow = _follow_up_query(job.message.text, has_history)
         if quick_follow:
-            intent = "help"
+            route = "help"
             query = _sanitized_query(quick_follow, quick_follow)
         else:
             decision = extract_first_json_object(
@@ -554,24 +597,27 @@ def process_job(job):
                     timeout=120,
                 )
             )
-            intent = decision.get("intent")
-            if intent not in ALLOWED_INTENTS:
-                raise ValueError("intent outside allowlist")
+            route = decision.get("path")
+            if route not in DISTRIBUTOR_PATHS:
+                raise ValueError("path outside allowlist")
             query = _sanitized_query(decision.get("query"), job.message.text)
-        if intent == "unprocessable":
-            _finish(job, _clarify_result())
+        if route == "clarify":
+            _finish(job, _clarify_route_result())
             return
-        if intent == "app_data":
+        if route == "app_data":
             if not conversation.owner_id:
-                _finish(job, _sign_in_result(intent))
+                _finish(job, _sign_in_result(route))
                 return
             answer = data_access.answer_for_query(
                 conversation.owner, query
             ) or data_access.unavailable_answer(conversation.owner, query)
             _finish(job, answer)
             return
-        if intent == "bug_or_feature":
-            _begin_intake(job, conversation, "")
+        if route == "bug":
+            _begin_intake(job, conversation, BUG_PATH)
+            return
+        if route == "feature":
+            _begin_intake(job, conversation, FEATURE_PATH)
             return
 
         # Every allowed non-help intent is handled above; this is the help path.
