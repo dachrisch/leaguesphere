@@ -1,11 +1,14 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import {wireOf} from 'ls-client';
+
+const TURNOVER = wireOf('turnover');
 
 const Turnover = (props) => {
   const {update} = props;
   update({
     event: [
-      {name: 'Turnover'},
+      {name: TURNOVER},
     ],
   });
   return (

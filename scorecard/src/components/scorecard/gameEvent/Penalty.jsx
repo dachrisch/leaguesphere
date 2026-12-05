@@ -5,6 +5,9 @@ import {FaTrashAlt} from 'react-icons/fa';
 import {connect} from 'react-redux';
 import {getPenalties} from '../../../actions/config';
 import {digitsOnly} from '../../../util/sanitize';
+import {wireOf} from 'ls-client';
+
+const PENALTY = wireOf('penalty');
 
 const Penalty = (props) => {
   const LIMIT_DISPLAYED_PENALTIES = 5;
@@ -55,7 +58,7 @@ const Penalty = (props) => {
   let itemsToDisplay = searchInput ? filteredItems : props.penalties;
   itemsToDisplay = itemsToDisplay.slice(0, LIMIT_DISPLAYED_PENALTIES);
   update({
-    event: [{name: 'Strafe', player: playerNumber, input: selectedPenalty}],
+    event: [{name: PENALTY, player: playerNumber, input: selectedPenalty}],
   }, isPenaltyAgainstOpponent);
   return (
     <div>

@@ -6,6 +6,9 @@ import Safety from './Safety';
 import GameTime from './gameEvent/GameTime';
 import Penalty from './gameEvent/Penalty';
 import InputWithNumber from './gameEvent/InputWithNumber';
+import {labelOf, wireOf} from 'ls-client';
+
+const OVERTIME = wireOf('overtime');
 
 const GameEvent = (props) => {
   const { update } = props;
@@ -21,7 +24,7 @@ const GameEvent = (props) => {
       case 'Penalty':
         setShowStates(false, false, true, false);
         break;
-      case 'Overtime':
+      case OVERTIME:
         setShowStates(false, false, false, true);
         break;
       default:
@@ -40,7 +43,7 @@ const GameEvent = (props) => {
       <div className="row mt-2">
         <div className="col-6">
           <RadioButton color='secondary' name='gameEvent' onChange={handleGameEventSelection}
-            id='penalty' text='Strafe' checked={showPenalty} value='Penalty' />
+            id='penalty' text={labelOf('penalty')} checked={showPenalty} value='Penalty' />
         </div>
         <div className="col-6">
           <RadioButton color='secondary' name='gameEvent' onChange={handleGameEventSelection}
@@ -52,7 +55,7 @@ const GameEvent = (props) => {
         </div>
         <div className="col-6 mt-2">
           <RadioButton color='warning' name='gameEvent' onChange={handleGameEventSelection}
-            id='overtime' text='OT' checked={showOvertime} value='Overtime' />
+            id='overtime' text='OT' checked={showOvertime} value={OVERTIME} />
         </div>
       </div>
       {
@@ -66,7 +69,7 @@ const GameEvent = (props) => {
         <Penalty update={update} />
       }
       {showOvertime &&
-        <InputWithNumber update={update} isOpponentAction={false} label="Overtime" isRequired={true} />
+        <InputWithNumber update={update} isOpponentAction={false} label={OVERTIME} isRequired={true} />
       }
     </div>
   );

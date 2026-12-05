@@ -4,6 +4,11 @@ import PropTypes from 'prop-types';
 import RadioButton from '../../layout/RadioButton';
 import Turnover from './Turnover';
 import InputWithNumber from './InputWithNumber';
+import {labelOf, wireOf} from 'ls-client';
+
+const TURNOVER = wireOf('turnover');
+const INTERCEPTION = wireOf('interception');
+const FIRST_DOWN = wireOf('first_down');
 
 const Series = (props) => {
   const { update } = props;
@@ -13,10 +18,10 @@ const Series = (props) => {
   const [showPenalty, setShowPenalty] = useState(true);
   const handleGameEventSelection = (value) => {
     switch (value) {
-      case 'Interception':
+      case INTERCEPTION:
         setShowStates(false, true, false);
         break;
-      case 'Turnover':
+      case TURNOVER:
         setShowStates(true, false, false);
         break;
       default:
@@ -33,9 +38,9 @@ const Series = (props) => {
     <div>
       <div className="row mt-2">
         <RadioButton color='secondary' name={SERIES_GROUP_NAME} onChange={handleGameEventSelection}
-          id='turnover' text='Turnover' checked={showSafety} value='Turnover' />
+          id='turnover' text={labelOf('turnover')} checked={showSafety} value={TURNOVER} />
         <RadioButton color='secondary' name={SERIES_GROUP_NAME} onChange={handleGameEventSelection}
-          id='interception' text='INT' checked={showGameTime} value='Interception' />
+          id='interception' text='INT' checked={showGameTime} value={INTERCEPTION} />
         <RadioButton color='secondary' name={SERIES_GROUP_NAME} onChange={handleGameEventSelection}
           id='firstdown' text='1st' checked={showPenalty} value='FirstDown' />
       </div>
@@ -44,10 +49,10 @@ const Series = (props) => {
         <Turnover update={update} />
       }
       {showGameTime &&
-        <InputWithNumber update={update} label="Interception" isOpponentAction={true} />
+        <InputWithNumber update={update} label={INTERCEPTION} isOpponentAction={true} />
       }
       {showPenalty &&
-        <InputWithNumber update={update} label="First Down" isOpponentAction={false} />
+        <InputWithNumber update={update} label={FIRST_DOWN} isOpponentAction={false} />
       }
     </div>
   );
