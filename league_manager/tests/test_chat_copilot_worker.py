@@ -1429,3 +1429,44 @@ class TicketIntakeTests(TestCase):
         assert search.call_args_list[0].args[0] == (
             "Wie erfasse ich Ergebnisse auf dem Spieltag?"
         )
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_vague_help_detection(self):
+        from league_manager.chat_agent.worker import _vague_help
+
+        assert _vague_help("Ich habe eine Frage zur Tabelle")
+        assert _vague_help("Tabelle")
+        assert not _vague_help("Wie funktioniert die Tabelle?")
+        assert not _vague_help("Ich verstehe die Punkte in der Tabelle nicht")
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_vague_help_asks_a_clarifying_question(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = self.send("Ich habe eine Frage zur Tabelle")
+        topics = [
+            {
+                "slug": "league-tables",
+                "title": "Ligatabellen",
+                "summary": "Platzierungen je Liga und Saison",
+                "url": "/help/league-tables/",
+            }
+        ]
+        with (
+            patch(
+                "league_manager.chat_agent.worker.help_tools.search_help_topics",
+                return_value=topics,
+            ),
+            patch(
+                "league_manager.chat_agent.worker.prompt",
+                return_value='{"path": "help", "query": "Tabelle"}',
+            ),
+            patch("league_manager.chat_agent.worker.prompt_with_session") as wording,
+        ):
+            process_chat_jobs()
+
+        assert not wording.called
+        answer = self.answer(job)
+        assert answer["action"] == "clarify_help"
+        assert "Was möchtest du über „Ligatabellen“ wissen?" in answer["reply"]
+        assert answer["suggestions"] == topics

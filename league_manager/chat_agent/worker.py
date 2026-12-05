@@ -140,8 +140,22 @@ TICKET_ERRORS = {
 FIELD_LIMITS = {"title": 200, "where": 200, "steps": 1500, "expected": 1500}
 
 
+HELP_CLARIFY_PATTERN = re.compile(
+    r"\b(?:ich habe eine frage|eine frage zu|frage zur|frage zum|hilfe zu|"
+    r"hilfe zur|hilfe zum)\b",
+    re.I,
+)
+
+
 def _looks_like_feature(text):
     return bool(FEATURE_PATTERN.search(text))
+
+
+def _vague_help(text):
+    """A question that only names a topic needs a clarifying question."""
+    if HELP_CLARIFY_PATTERN.search(text):
+        return True
+    return len(text.split()) <= 2
 
 
 def _active_intake(conversation):
@@ -657,6 +671,21 @@ def process_job(job):
         # keeps a continuing session from naming a topic outside the selection.
         chosen = topics[0]
         slug = chosen["slug"]
+        if _vague_help(job.message.text):
+            _finish(
+                job,
+                {
+                    "intent": "help",
+                    "action": "clarify_help",
+                    "reply": "Was möchtest du über „{}“ wissen?".format(
+                        chosen["title"]
+                    ),
+                    "login_url": None,
+                    "topic_slug": slug,
+                    "suggestions": [chosen],
+                },
+            )
+            return
         wording_prompt = (
             WORD_INSTRUCTION
             + slug
