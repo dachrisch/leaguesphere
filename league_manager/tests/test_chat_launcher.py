@@ -25,7 +25,7 @@ class ChatLauncherTemplateTests(TestCase):
             response,
             'data-message-url-template="/api/chat/conversations/0/messages/"',
         )
-        self.assertContains(response, "league_manager/js/chat_agent.js?v=10")
+        self.assertContains(response, "league_manager/js/chat_agent.js?v=11")
 
     @override_settings(GITHUB_TOKEN="test-token")
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.

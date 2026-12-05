@@ -47,6 +47,9 @@ class ChatMessage(models.Model):
     role = models.CharField(max_length=16)
     text = models.TextField()
     response = models.JSONField(default=dict)
+    # Client-supplied context for this turn: uploads, the current page URL and
+    # the ticket action (confirm/cancel). Kept separate from the model answer.
+    client_meta = models.JSONField(default=dict)
     status = models.CharField(max_length=16, default="done")
     created_at = models.DateTimeField(auto_now_add=True)
 

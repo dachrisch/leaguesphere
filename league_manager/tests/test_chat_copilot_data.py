@@ -617,7 +617,8 @@ class WorkerDataIntentTests(DataAccessBase):
 
         job.refresh_from_db()
         answer = job.message.conversation.messages.get(role="assistant").response
-        assert answer["action"] == "report"
+        assert answer["action"] == "ticket_question"
+        assert "Worum geht es?" in answer["reply"]
 
     def test_worker_handles_other_allowed_intents_deterministically(self):
         job = self.make_conversation_job("hallo", self.user)

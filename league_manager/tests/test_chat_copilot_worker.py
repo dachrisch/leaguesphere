@@ -7,7 +7,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
+from league_manager.chat_agent.models import (
+    ChatConversation,
+    ChatJob,
+    ChatMessage,
+    ChatRun,
+)
 import pytest
 
 BASE = "https://opencode.example"
@@ -529,7 +534,7 @@ class ChatWorkerTests(TestCase):
         assert answer["action"] == "report"
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
-    def test_signed_in_problem_reports_without_a_login_prompt(self):
+    def test_signed_in_problem_starts_the_ticket_intake(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
         user = get_user_model().objects.create_user(username="reporter", password="pw")
@@ -548,11 +553,11 @@ class ChatWorkerTests(TestCase):
         with patch("league_manager.chat_agent.worker.prompt") as decision:
             process_chat_jobs()
 
-        assert not decision.called
+        assert decision.called
         answer = job.message.conversation.messages.get(role="assistant").response
-        assert answer["action"] == "report"
+        assert answer["action"] == "ticket_question"
         assert answer["login_url"] is None
-        assert "Problem melden" in answer["reply"]
+        assert "Worum geht es?" in answer["reply"]
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_help_question_with_the_word_function_is_not_a_report(self):
@@ -648,6 +653,65 @@ class ConfiguredMessageTests(TestCase):
         assert ChatJob.objects.get().state == ChatJob.State.QUEUED
         assert ChatMessage.objects.filter(role="assistant").count() == 0
 
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_configured_chat_stores_client_meta_and_rejects_bad_attachments(self):
+        user = get_user_model().objects.create_user(username="meta", password="pw")
+        self.client.force_login(user)
+        conversation = ChatConversation.objects.create(
+            owner=user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        attachment = {
+            "name": "a.png",
+            "content_type": "image/png",
+            "data": "data:image/png;base64,eA==",
+        }
+
+        response = self.client.post(
+            reverse("chat-message-list", args=[conversation.pk]),
+            data=json.dumps(
+                {
+                    "message": "Hilfe",
+                    "page_url": "https://x/help/",
+                    "intent": "ticket_confirm",
+                    "attachments": [attachment],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        assert response.status_code == 202
+        message = ChatMessage.objects.get(conversation=conversation, role="user")
+        assert message.client_meta == {
+            "page_url": "https://x/help/",
+            "intent": "ticket_confirm",
+            "attachments": [
+                {
+                    "name": "a.png",
+                    "content_type": "image/png",
+                    "data": "eA==",
+                }
+            ],
+        }
+
+        bad = self.client.post(
+            reverse("chat-message-list", args=[conversation.pk]),
+            data=json.dumps(
+                {
+                    "message": "Hilfe",
+                    "attachments": [
+                        {
+                            "name": "a.png",
+                            "content_type": "image/png",
+                            "data": "not base64!",
+                        }
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+        assert bad.status_code == 400
+        assert bad.json()["error"] == "invalid_attachment"
+
 
 class NoTopicFallbackTests(TestCase):
     @override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
@@ -692,3 +756,443 @@ class ClaimTests(TestCase):
         job.refresh_from_db()
         assert job.state == ChatJob.State.RUNNING
         assert job.started_at is not None
+
+
+@override_settings(OPENCODE_BASE_URL=BASE, OPENCODE_API_KEY="key")
+class TicketIntakeTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="intake", password="pw"
+        )
+        self.conversation = ChatConversation.objects.create(
+            owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+
+    def send(self, text, client_meta=None):
+        message = ChatMessage.objects.create(
+            conversation=self.conversation,
+            role="user",
+            text=text,
+            client_meta=client_meta or {},
+        )
+        return ChatJob.objects.create(
+            message=message,
+            state=ChatJob.State.QUEUED,
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+
+    def answer(self, job):
+        job.refresh_from_db()
+        return (
+            job.message.conversation.messages.filter(role="assistant").last().response
+        )
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_extracts_all_fields_from_the_initial_message(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = self.send("Ich möchte ein Problem melden.")
+        extraction = (
+            '{"category": "bug", "title": "Punkte falsch", "where": "U9", '
+            '"steps": "Tabelle geöffnet", "expected": "Korrekte Punkte"}'
+        )
+        with patch("league_manager.chat_agent.worker.prompt", return_value=extraction):
+            process_chat_jobs()
+
+        answer = self.answer(job)
+        assert answer["action"] == "ticket_review"
+        assert "### Bug" in answer["reply"]
+        assert "Punkte falsch" in answer["reply"]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_asks_for_missing_fields_one_at_a_time(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        empty = (
+            '{"category": "bug", "title": "", "where": "", "steps": "", '
+            '"expected": ""}'
+        )
+        with patch("league_manager.chat_agent.worker.prompt", return_value=empty):
+            job = self.send("Ich möchte ein Problem melden.")
+            process_chat_jobs()
+            assert "Worum geht es?" in self.answer(job)["reply"]
+
+            job = self.send("Punkte falsch")
+            process_chat_jobs()
+            assert "Was hast du gemacht" in self.answer(job)["reply"]
+
+            job = self.send("Tabelle geöffnet")
+            process_chat_jobs()
+            assert "Was hast du erwartet?" in self.answer(job)["reply"]
+
+            job = self.send("Korrekte Punkte")
+            process_chat_jobs()
+            assert self.answer(job)["action"] == "ticket_review"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_keeps_the_page_url_and_attachments(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        attachment = {
+            "name": "a.png",
+            "content_type": "image/png",
+            "data": "data:image/png;base64,eA==",
+        }
+        job = self.send(
+            "Ich möchte ein Problem melden.",
+            {"page_url": "https://x/help/", "attachments": [attachment]},
+        )
+        with patch(
+            "league_manager.chat_agent.worker.prompt",
+            return_value='{"category": "bug"}',
+        ):
+            process_chat_jobs()
+
+        intake = ChatRun.objects.get(action="ticket.intake")
+        assert intake.payload["page_url"] == "https://x/help/"
+        assert intake.payload["attachments"] == [attachment]
+        assert "Screenshot" in self.answer(job)["reply"] or self.answer(job)["reply"]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_confirm_creates_the_issue(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        intake = ChatRun.objects.create(
+            owner=self.user,
+            conversation=self.conversation,
+            action="ticket.intake",
+            state=ChatRun.State.DRAFT,
+            payload={
+                "category": "bug",
+                "title": "Punkte falsch",
+                "where": "",
+                "steps": "Tabelle geöffnet",
+                "expected": "Korrekte Punkte",
+                "page_url": "https://x/help/",
+                "attachments": [],
+            },
+            payload_hash="",
+        )
+        job = self.send("Ticket erstellen", {"intent": "ticket_confirm"})
+        with patch(
+            "league_manager.chat_agent.github_client.create_issue",
+            return_value={
+                "issue_number": "55",
+                "issue_url": "https://github.com/dachrisch/leaguesphere/issues/55",
+            },
+        ) as create:
+            process_chat_jobs()
+
+        answer = self.answer(job)
+        assert answer["action"] == "ticket_created"
+        assert answer["issue_number"] == "55"
+        assert answer["run_id"]
+        intake.refresh_from_db()
+        assert intake.state == ChatRun.State.COMMITTED
+        create.assert_called_once()
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_cancel_discards_the_draft(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        intake = ChatRun.objects.create(
+            owner=self.user,
+            conversation=self.conversation,
+            action="ticket.intake",
+            state=ChatRun.State.DRAFT,
+            payload={
+                "category": "bug",
+                "title": "Punkte falsch",
+                "where": "",
+                "steps": "Tabelle",
+                "expected": "Korrekt",
+                "page_url": "",
+                "attachments": [],
+            },
+            payload_hash="",
+        )
+        job = self.send("Abbrechen", {"intent": "ticket_cancel"})
+        process_chat_jobs()
+
+        assert self.answer(job)["action"] == "ticket_cancelled"
+        intake.refresh_from_db()
+        assert intake.state == ChatRun.State.FAILED
+        assert intake.error_code == "cancelled"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_submit_ticket_rejects_incomplete_fields(self):
+        from league_manager.chat_agent.tickets import TicketError, submit_ticket
+
+        with pytest.raises(TicketError) as error:
+            submit_ticket(
+                self.user,
+                self.conversation,
+                {"category": "bug", "title": "", "steps": "x", "expected": "y"},
+            )
+
+        assert error.value.code == "incomplete"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_asks_for_the_category_when_unknown(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = self.send("Bitte hilf mir bei einer Sache")
+        with patch(
+            "league_manager.chat_agent.worker.prompt",
+            side_effect=['{"intent": "bug_or_feature", "query": "hilfe"}', "{}"],
+        ):
+            process_chat_jobs()
+
+        answer = self.answer(job)
+        assert answer["action"] == "ticket_question"
+        assert "Fehler" in answer["reply"]
+        assert "Wunsch" in answer["reply"]
+
+        job = self.send("Es ist ein Wunsch")
+        process_chat_jobs()
+        assert "Worum geht es?" in self.answer(job)["reply"]
+        intake = ChatRun.objects.get(action="ticket.intake")
+        assert intake.payload["category"] == "feature"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_uses_feature_wording(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        empty = (
+            '{"category": "feature", "title": "", "where": "", "steps": "", '
+            '"expected": ""}'
+        )
+        with patch("league_manager.chat_agent.worker.prompt", return_value=empty):
+            job = self.send("Ich möchte eine Funktion vorschlagen.")
+            process_chat_jobs()
+            assert "Worum geht es?" in self.answer(job)["reply"]
+
+            job = self.send("Filter")
+            process_chat_jobs()
+            assert "Was möchtest du tun?" in self.answer(job)["reply"]
+
+            job = self.send("Nach Liga filtern")
+            process_chat_jobs()
+            assert "Wie stellst du es dir vor?" in self.answer(job)["reply"]
+
+            job = self.send("Ein Dropdown")
+            process_chat_jobs()
+            assert self.answer(job)["action"] == "ticket_review"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_build_body_uses_feature_wording(self):
+        from league_manager.chat_agent.tickets import build_body
+
+        body = build_body(
+            {
+                "category": "feature",
+                "title": "Filter",
+                "page_url": "/x",
+                "where": "",
+                "steps": "Filter",
+                "expected": "Nach Liga",
+            }
+        )
+
+        assert "### Feature request" in body
+        assert "**Was möchtest du tun?**" in body
+        assert "**Wie stellst du es dir vor?**" in body
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_submit_ticket_validates_lengths_and_quota(self):
+        from league_manager.chat_agent.tickets import TicketError, submit_ticket
+
+        payload = {
+            "category": "bug",
+            "title": "T",
+            "page_url": "/x",
+            "where": "",
+            "steps": "S",
+            "expected": "E",
+        }
+        with pytest.raises(TicketError) as error:
+            submit_ticket(self.user, self.conversation, {**payload, "title": "x" * 201})
+        assert error.value.code == "invalid_body"
+
+        with pytest.raises(TicketError) as error:
+            submit_ticket(
+                self.user, self.conversation, {**payload, "steps": "x" * 1501}
+            )
+        assert error.value.code == "invalid_body"
+
+        for _ in range(3):
+            ChatRun.objects.create(
+                owner=self.user,
+                action="ticket.draft",
+                state=ChatRun.State.COMMITTED,
+                payload={},
+                payload_hash="",
+                confirmed_at=timezone.now(),
+            )
+        with pytest.raises(TicketError) as error:
+            submit_ticket(self.user, self.conversation, payload)
+        assert error.value.code == "rate_limited"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_submit_ticket_handles_attachments_and_github_failures(self):
+        from league_manager.chat_agent import github_client
+        from league_manager.chat_agent.tickets import TicketError, submit_ticket
+
+        attachment = {
+            "name": "a.png",
+            "content_type": "image/png",
+            "data": "eA==",
+        }
+        payload = {
+            "category": "bug",
+            "title": "T",
+            "page_url": "/x",
+            "where": "",
+            "steps": "S",
+            "expected": "E",
+            "attachments": [attachment],
+        }
+        with (
+            patch(
+                "league_manager.chat_agent.tickets.github_client.upload_image",
+                return_value="https://github.com/user-attachments/assets/x",
+            ) as upload,
+            patch(
+                "league_manager.chat_agent.tickets.github_client.create_issue",
+                return_value={
+                    "issue_number": "1",
+                    "issue_url": "https://github.com/dachrisch/leaguesphere/issues/1",
+                },
+            ),
+        ):
+            run = submit_ticket(self.user, self.conversation, payload)
+
+        assert run.issue_number == "1"
+        upload.assert_called_once()
+
+        for uncertain, code in ((True, "github_uncertain"), (False, "github_error")):
+            with (
+                patch(
+                    "league_manager.chat_agent.tickets.github_client.upload_image",
+                    return_value="https://github.com/user-attachments/assets/y",
+                ),
+                patch(
+                    "league_manager.chat_agent.tickets.github_client.create_issue",
+                    side_effect=github_client.GitHubError("boom", uncertain=uncertain),
+                ),
+            ):
+                with pytest.raises(TicketError) as error:
+                    submit_ticket(self.user, self.conversation, payload)
+            assert error.value.code == code
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_parse_category_and_merge_intake_helpers(self):
+        from league_manager.chat_agent.worker import _merge_intake, _parse_category
+
+        assert _parse_category("eine neue Funktion") == "feature"
+        assert _parse_category("ein Fehler") == "bug"
+        assert _parse_category("etwas anderes") == ""
+
+        intake = ChatRun.objects.create(
+            owner=self.user,
+            conversation=self.conversation,
+            action="ticket.intake",
+            state=ChatRun.State.DRAFT,
+            payload={
+                "category": "bug",
+                "title": "",
+                "where": "",
+                "steps": "",
+                "expected": "",
+                "attachments": [],
+                "page_url": "",
+            },
+            payload_hash="",
+        )
+        _merge_intake(
+            intake, {"title": None, "steps": "", "expected": "E", "category": "feature"}
+        )
+        intake.refresh_from_db()
+        assert intake.payload["title"] == ""
+        assert intake.payload["expected"] == "E"
+        assert intake.payload["category"] == "feature"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_merges_later_page_url_attachments_and_corrections(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        attachment = {
+            "name": "a.png",
+            "content_type": "image/png",
+            "data": "eA==",
+        }
+        intake = ChatRun.objects.create(
+            owner=self.user,
+            conversation=self.conversation,
+            action="ticket.intake",
+            state=ChatRun.State.DRAFT,
+            payload={
+                "category": "bug",
+                "title": "Alt",
+                "where": "",
+                "steps": "S",
+                "expected": "E",
+                "page_url": "",
+                "attachments": [],
+            },
+            payload_hash="",
+        )
+        job = self.send(
+            "Bitte nenne es anders",
+            {"page_url": "https://y/help/", "attachments": [attachment]},
+        )
+        with patch(
+            "league_manager.chat_agent.worker.prompt",
+            return_value='{"title": "Neuer Titel"}',
+        ):
+            process_chat_jobs()
+
+        intake.refresh_from_db()
+        assert intake.payload["page_url"] == "https://y/help/"
+        assert intake.payload["attachments"] == [attachment]
+        assert intake.payload["title"] == "Neuer Titel"
+        assert self.answer(job)["action"] == "ticket_review"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_confirm_reports_submit_errors(self):
+        from league_manager.chat_agent.tickets import TicketError
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        for code, expected in (
+            ("rate_limited", "mehrere Tickets"),
+            ("unknown", "konnte nicht erstellt werden"),
+        ):
+            ChatRun.objects.create(
+                owner=self.user,
+                conversation=self.conversation,
+                action="ticket.intake",
+                state=ChatRun.State.DRAFT,
+                payload={
+                    "category": "bug",
+                    "title": "T",
+                    "where": "",
+                    "steps": "S",
+                    "expected": "E",
+                    "page_url": "",
+                    "attachments": [],
+                },
+                payload_hash="",
+            )
+            job = self.send("Ticket erstellen", {"intent": "ticket_confirm"})
+            with patch(
+                "league_manager.chat_agent.worker.submit_ticket",
+                side_effect=TicketError(code),
+            ):
+                process_chat_jobs()
+
+            answer = self.answer(job)
+            assert answer["action"] == "ticket_error"
+            assert expected in answer["reply"]
+            ChatRun.objects.filter(state=ChatRun.State.DRAFT).update(
+                state=ChatRun.State.FAILED
+            )

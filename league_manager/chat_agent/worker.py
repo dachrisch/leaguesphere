@@ -10,7 +10,18 @@ from django.urls import reverse
 from django.utils import timezone
 
 from league_manager.chat_agent import data_access, help_tools
-from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
+from league_manager.chat_agent.models import (
+    ChatConversation,
+    ChatJob,
+    ChatMessage,
+    ChatRun,
+)
+from league_manager.chat_agent.tickets import (
+    MAX_ATTACHMENTS,
+    TicketError,
+    build_body,
+    submit_ticket,
+)
 from league_manager.chat_agent.opencode_client import (
     ModelUnavailable,
     PromptTimeout,
@@ -95,6 +106,280 @@ REPORT_PATTERN = re.compile(
 
 def _looks_like_report(text):
     return bool(REPORT_PATTERN.search(text))
+
+
+INTAKE_ACTION = "ticket.intake"
+FEATURE_PATTERN = re.compile(
+    r"\b(?:neue funktion|funktion vorschlagen|feature request|wunsch|vorschlag|idee)\b",
+    re.I,
+)
+TICKET_QUESTIONS = {
+    "category": (
+        "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch "
+        "(eine neue Funktion)?"
+    ),
+    "title": "Worum geht es? Beschreibe es kurz in einem Satz.",
+    "steps_bug": "Was hast du gemacht, bevor das Problem aufgetreten ist?",
+    "steps_feature": "Was möchtest du tun?",
+    "expected_bug": "Was hast du erwartet?",
+    "expected_feature": "Wie stellst du es dir vor?",
+}
+TICKET_ERRORS = {
+    "incomplete": "Es fehlen noch Angaben. Bitte ergänze sie.",
+    "rate_limited": (
+        "Du hast heute schon mehrere Tickets erstellt. Bitte versuche es "
+        "später erneut."
+    ),
+    "invalid_body": "Der Tickettext ist zu lang. Bitte kürze ihn.",
+    "github_error": "Das Ticket konnte nicht erstellt werden. Bitte versuche es erneut.",
+    "github_uncertain": (
+        "Die Erstellung ist unklar. Bitte prüfe GitHub, bevor du es erneut "
+        "versuchst."
+    ),
+}
+FIELD_LIMITS = {"title": 200, "where": 200, "steps": 1500, "expected": 1500}
+
+
+def _looks_like_feature(text):
+    return bool(FEATURE_PATTERN.search(text))
+
+
+def _active_intake(conversation):
+    return (
+        ChatRun.objects.filter(
+            conversation=conversation,
+            action=INTAKE_ACTION,
+            state=ChatRun.State.DRAFT,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+
+
+def _parse_category(text):
+    lower = text.lower()
+    if any(
+        word in lower for word in ("feature", "funktion", "wunsch", "vorschlag", "idee")
+    ):
+        return "feature"
+    if any(word in lower for word in ("bug", "fehler", "problem")):
+        return "bug"
+    return ""
+
+
+def _extract_ticket_fields(text, payload):
+    """Let the model turn the initial free text into structured fields only."""
+    current = " | ".join(
+        "{}: {}".format(key, payload.get(key, ""))
+        for key in ("category", "title", "where", "steps", "expected")
+    )
+    instruction = (
+        "Extract only the ticket fields the user's latest message states. "
+        'Return one JSON object: {"category": "bug|feature|", "title": "", '
+        '"where": "", "steps": "", "expected": ""}. Use an empty string for a '
+        "field the message does not state. Do not invent facts. "
+        "Already collected: " + current + ". Latest message: "
+    )
+    try:
+        data = extract_first_json_object(
+            prompt(instruction + text, poll_interval=0, timeout=120)
+        )
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        requests.RequestException,
+        ModelUnavailable,
+        PromptTimeout,
+        OSError,
+    ):
+        return {}
+    fields = {}
+    if data.get("category") in ("bug", "feature"):
+        fields["category"] = data["category"]
+    for key in FIELD_LIMITS:
+        value = data.get(key)
+        if isinstance(value, str) and value.strip():
+            fields[key] = value
+    return fields
+
+
+def _merge_intake(intake, fields):
+    payload = dict(intake.payload or {})
+    for key, limit in FIELD_LIMITS.items():
+        value = fields.get(key)
+        if isinstance(value, str):
+            value = value.strip()
+            if value:
+                payload[key] = value[:limit]
+    if fields.get("category") in ("bug", "feature"):
+        payload["category"] = fields["category"]
+    intake.payload = payload
+    intake.save(update_fields=["payload", "updated_at"])
+
+
+def _next_missing(payload):
+    if payload.get("category") not in ("bug", "feature"):
+        return "category"
+    if not payload.get("title"):
+        return "title"
+    if not payload.get("steps"):
+        return "steps"
+    if not payload.get("expected"):
+        return "expected"
+    return None
+
+
+def _question_for(payload, field):
+    if field == "steps":
+        suffix = "bug" if payload.get("category") == "bug" else "feature"
+        return TICKET_QUESTIONS["steps_" + suffix]
+    if field == "expected":
+        suffix = "bug" if payload.get("category") == "bug" else "feature"
+        return TICKET_QUESTIONS["expected_" + suffix]
+    return TICKET_QUESTIONS[field]
+
+
+def _reply_for_intake(job, intake):
+    payload = intake.payload or {}
+    missing = _next_missing(payload)
+    if missing:
+        text = _question_for(payload, missing)
+        if not payload.get("attachments"):
+            text += "\n\nDu kannst jederzeit einen Screenshot anhängen."
+        _finish(
+            job,
+            {
+                "intent": "bug_or_feature",
+                "action": "ticket_question",
+                "reply": text,
+                "login_url": None,
+                "suggestions": [],
+            },
+        )
+        return
+    parts = ["Bitte prüfe den Entwurf:", "", build_body(payload), ""]
+    attachment_count = len(payload.get("attachments") or [])
+    if attachment_count:
+        parts.extend(["Screenshots: {}".format(attachment_count), ""])
+    parts.append("Passt das so? Dann erstelle ich das Ticket.")
+    _finish(
+        job,
+        {
+            "intent": "bug_or_feature",
+            "action": "ticket_review",
+            "reply": "\n".join(parts),
+            "ticket": {
+                **{key: payload.get(key, "") for key in FIELD_LIMITS},
+                "category": payload.get("category", ""),
+                "attachments": len(payload.get("attachments") or []),
+            },
+            "login_url": None,
+            "suggestions": [],
+        },
+    )
+
+
+def _begin_intake(job, conversation, category):
+    if not conversation.owner_id:
+        _finish(job, _report_result(False))
+        return
+    meta = job.message.client_meta or {}
+    intake = ChatRun.objects.create(
+        owner=conversation.owner,
+        conversation=conversation,
+        action=INTAKE_ACTION,
+        state=ChatRun.State.DRAFT,
+        payload={
+            "category": category,
+            "title": "",
+            "where": "",
+            "steps": "",
+            "expected": "",
+            "page_url": meta.get("page_url", ""),
+            "attachments": list(meta.get("attachments") or []),
+        },
+        payload_hash="",
+    )
+    _merge_intake(intake, _extract_ticket_fields(job.message.text, intake.payload))
+    if not intake.payload.get("category"):
+        inferred = _parse_category(job.message.text)
+        if inferred:
+            _merge_intake(intake, {"category": inferred})
+    _reply_for_intake(job, intake)
+
+
+def _handle_intake(job, conversation, intake):
+    meta = job.message.client_meta or {}
+    intent = meta.get("intent")
+    if intent == "ticket_cancel":
+        intake.state = ChatRun.State.FAILED
+        intake.error_code = "cancelled"
+        intake.save(update_fields=["state", "error_code", "updated_at"])
+        _finish(
+            job,
+            {
+                "intent": "bug_or_feature",
+                "action": "ticket_cancelled",
+                "reply": "Okay, ich habe das Ticket verworfen.",
+                "login_url": None,
+                "suggestions": [],
+            },
+        )
+        return
+    if intent == "ticket_confirm":
+        try:
+            run = submit_ticket(conversation.owner, conversation, intake.payload)
+        except TicketError as exc:
+            _finish(
+                job,
+                {
+                    "intent": "bug_or_feature",
+                    "action": "ticket_error",
+                    "reply": TICKET_ERRORS.get(exc.code, TICKET_ERRORS["github_error"]),
+                    "login_url": None,
+                    "suggestions": [],
+                },
+            )
+            return
+        intake.state = ChatRun.State.COMMITTED
+        intake.result = {
+            "run_id": run.pk,
+            "issue_number": run.issue_number,
+            "issue_url": run.issue_url,
+        }
+        intake.save(update_fields=["state", "result", "updated_at"])
+        _finish(
+            job,
+            {
+                "intent": "bug_or_feature",
+                "action": "ticket_created",
+                "reply": "Ticket #{} wurde erstellt.".format(run.issue_number),
+                "issue_number": run.issue_number,
+                "issue_url": run.issue_url,
+                "run_id": run.pk,
+                "login_url": None,
+                "suggestions": [],
+            },
+        )
+        return
+
+    payload = dict(intake.payload or {})
+    if meta.get("page_url"):
+        payload["page_url"] = meta["page_url"]
+    attachments = list(payload.get("attachments") or [])
+    attachments.extend(meta.get("attachments") or [])
+    payload["attachments"] = attachments[:MAX_ATTACHMENTS]
+    intake.payload = payload
+
+    missing = _next_missing(payload)
+    if missing is None:
+        _merge_intake(intake, _extract_ticket_fields(job.message.text, payload))
+    elif missing == "category":
+        _merge_intake(intake, {"category": _parse_category(job.message.text)})
+    else:
+        _merge_intake(intake, {missing: job.message.text})
+    _reply_for_intake(job, intake)
 
 
 def _clarify_result():
@@ -240,8 +525,15 @@ def process_job(job):
 
     topics = []
     try:
+        intake = _active_intake(conversation)
+        if intake is not None:
+            _handle_intake(job, conversation, intake)
+            return
+        if _looks_like_feature(job.message.text):
+            _begin_intake(job, conversation, "feature")
+            return
         if _looks_like_report(job.message.text):
-            _finish(job, _report_result(bool(conversation.owner_id)))
+            _begin_intake(job, conversation, "bug")
             return
         has_history = conversation.messages.exclude(pk=job.message_id).exists()
         quick_follow = _follow_up_query(job.message.text, has_history)
@@ -273,7 +565,7 @@ def process_job(job):
             _finish(job, answer)
             return
         if intent == "bug_or_feature":
-            _finish(job, _report_result(bool(conversation.owner_id)))
+            _begin_intake(job, conversation, "")
             return
 
         # Every allowed non-help intent is handled above; this is the help path.

@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getJson, postJson } from './api.js';
 import { fillTemplate } from './config.js';
 import { MarkdownBlock, MarkdownText } from './markdown.jsx';
-import TicketWizard from './TicketWizard.jsx';
+import {
+  ALLOWED_IMAGE_TYPES,
+  readAttachmentFiles,
+} from './attachments.js';
 
 export const THINKING_PHRASES = [
   'Ball in Bewegung …',
@@ -17,9 +20,20 @@ const PHRASE_INTERVAL_MS = 1800;
 const MAX_MESSAGE_LENGTH = 4000;
 
 const STARTERS = [
-  'Wie erfasse ich Ergebnisse?',
-  'Wie funktioniert die Tabelle?',
-  'Wo finde ich Hilfe zu Spieltagen?',
+  {
+    label: 'Wie funktioniert die Tabelle?',
+    message: 'Wie funktioniert die Tabelle?',
+  },
+  {
+    label: 'Problem melden',
+    message: 'Ich möchte ein Problem melden.',
+    ticket: true,
+  },
+  {
+    label: 'Funktion vorschlagen',
+    message: 'Ich möchte eine Funktion vorschlagen.',
+    ticket: true,
+  },
 ];
 
 function readStoredConversationId(storage = window.sessionStorage) {
@@ -94,6 +108,12 @@ function turnsToMessages(turns) {
       role: turn.role,
       text: turn.text,
       links: approvedLinks(turn),
+      attachments: Array.isArray(turn.attachments) ? turn.attachments : [],
+      action: turn.action,
+      ticket: turn.ticket,
+      issue_number: turn.issue_number,
+      issue_url: turn.issue_url,
+      run_id: turn.run_id,
     }));
 }
 
@@ -131,7 +151,7 @@ function FootballSpinner() {
   );
 }
 
-function Message({ message }) {
+function Message({ busy, message, onAction, undone }) {
   const isUser = message.role === 'user';
   return (
     <div
@@ -146,8 +166,21 @@ function Message({ message }) {
       <div className="ls-chat-bubble">
         {!isUser && <span className="ls-chat-author">Copilot</span>}
         <p className="ls-chat-text">
-          <MarkdownText text={message.text} />
+          {isUser ? (
+            <MarkdownText text={message.text} />
+          ) : (
+            <MarkdownBlock text={message.text} />
+          )}
         </p>
+        {isUser && message.attachments.length > 0 && (
+          <ul className="ls-chat-attachments">
+            {message.attachments.map((file, index) => (
+              <li className="ls-chat-attachment" key={`${file.name}-${index}`}>
+                <img alt={file.name || 'Screenshot'} src={file.data} />
+              </li>
+            ))}
+          </ul>
+        )}
         {message.links && message.links.length > 0 && (
           <ul className="ls-chat-links">
             {message.links.map((link) => (
@@ -163,12 +196,64 @@ function Message({ message }) {
             ))}
           </ul>
         )}
+        {message.action === 'ticket_review' && (
+          <div className="ls-chat-ticket-actions">
+            <button
+              className="btn btn-primary btn-sm"
+              disabled={busy}
+              onClick={() => onAction('ticket_confirm')}
+              type="button"
+            >
+              Ticket erstellen
+            </button>
+            <button
+              className="btn btn-outline-secondary btn-sm"
+              disabled={busy}
+              onClick={() => onAction('ticket_cancel')}
+              type="button"
+            >
+              Abbrechen
+            </button>
+          </div>
+        )}
+        {message.action === 'ticket_created' && (
+          <div className="ls-chat-ticket-actions">
+            {message.issue_url && (
+              <a
+                className="ls-chat-link"
+                href={message.issue_url}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <i
+                  aria-hidden="true"
+                  className="bi bi-box-arrow-up-right me-1"
+                />
+                Ticket öffnen
+              </a>
+            )}
+            {undone ? (
+              <span className="ls-chat-muted">Ticket geschlossen.</span>
+            ) : (
+              message.run_id && (
+                <button
+                  className="btn btn-outline-danger btn-sm"
+                  disabled={busy}
+                  onClick={() => onAction('ticket_undo', message.run_id)}
+                  type="button"
+                >
+                  Rückgängig
+                </button>
+              )
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function EmptyState({ onPick }) {
+function EmptyState({ onPick, starters }) {
   return (
     <div className="ls-chat-empty">
       <div aria-hidden="true" className="ls-chat-empty-icon">
@@ -176,18 +261,18 @@ function EmptyState({ onPick }) {
       </div>
       <p className="ls-chat-empty-title">Frag mich rund um LeagueSphere.</p>
       <p className="ls-chat-empty-copy">
-        Spieltage, Tabellen, Ergebnisse oder eine Funktion, die nicht so will
-        wie gedacht.
+        Spieltage, Tabellen, Ergebnisse – oder melde direkt ein Problem oder
+        einen Wunsch.
       </p>
       <div className="ls-chat-starters">
-        {STARTERS.map((starter) => (
+        {starters.map((starter) => (
           <button
             className="ls-chat-starter"
-            key={starter}
+            key={starter.message}
             onClick={() => onPick(starter)}
             type="button"
           >
-            {starter}
+            {starter.label}
           </button>
         ))}
       </div>
@@ -203,17 +288,17 @@ export default function ChatWidget({ config }) {
   const [pending, setPending] = useState(false);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [status, setStatus] = useState('');
-  const [draft, setDraft] = useState(null);
   const [ticketBusy, setTicketBusy] = useState(false);
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const [ticketError, setTicketError] = useState('');
+  const [pendingAttachments, setPendingAttachments] = useState([]);
+  const [attachmentError, setAttachmentError] = useState('');
+  const [undoneRuns, setUndoneRuns] = useState([]);
 
-  const canReport =
-    Boolean(config.ticketEnabled) &&
-    Boolean(config.authenticated) &&
-    Boolean(config.ticketDraftUrl);
+  const starters = STARTERS.filter(
+    (starter) => !starter.ticket || config.ticketEnabled,
+  );
 
   const launcherRef = useRef(null);
+  const fileInputRef = useRef(null);
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
   const messagesStateRef = useRef(messages);
@@ -336,6 +421,12 @@ export default function ChatWidget({ config }) {
       role: 'assistant',
       text: reply,
       links: approvedLinks(data),
+      attachments: [],
+      action: data.action,
+      ticket: data.ticket,
+      issue_number: data.issue_number,
+      issue_url: data.issue_url,
+      run_id: data.run_id,
     });
   }
 
@@ -343,72 +434,34 @@ export default function ChatWidget({ config }) {
     addMessage({ role: 'assistant', text, error: true, links: [] });
   }
 
-  async function submitTicket(payload) {
-    setTicketBusy(true);
-    setTicketError('');
-    setStatus('Ticket-Entwurf wird erstellt.');
-    try {
-      const draftData = await postJson(config.ticketDraftUrl, {
-        ...payload,
-        ...(conversationId ? { conversation_id: conversationId } : {}),
-      });
-      setDraft(draftData);
-      setWizardOpen(false);
-      try {
-        const created = await postJson(
-          fillTemplate(config.ticketConfirmTemplate, draftData.draft_id),
-          { payload_hash: draftData.payload_hash, confirm: true },
-        );
-        setDraft(created);
-        addAssistant({
-          reply: `Ticket #${created.issue_number} wurde erstellt.`,
-        });
-        setStatus('Ticket erstellt.');
-      } catch {
-        addError(
-          'Der Ticket-Entwurf ist bereit, konnte aber nicht erstellt werden. Bitte versuche es erneut.',
-        );
-        setStatus('Ticket fehlgeschlagen.');
-      }
-    } catch {
-      setTicketError(
-        'Der Ticket-Entwurf konnte nicht erstellt werden. Bitte versuche es erneut.',
-      );
-      setStatus('Ticket-Entwurf fehlgeschlagen.');
-    } finally {
-      setTicketBusy(false);
-    }
+  async function addAttachmentFiles(event) {
+    const files = Array.from(event.target.files);
+    event.target.value = '';
+    const { attachments, error } = await readAttachmentFiles(
+      files,
+      pendingAttachments.length,
+    );
+    setPendingAttachments((current) => [...current, ...attachments]);
+    setAttachmentError(error);
   }
 
-  async function confirmTicket() {
-    setTicketBusy(true);
-    setStatus('Ticket wird erstellt.');
-    try {
-      const data = await postJson(
-        fillTemplate(config.ticketConfirmTemplate, draft.draft_id),
-        { payload_hash: draft.payload_hash, confirm: true },
-      );
-      setDraft(data);
-      addAssistant({ reply: `Ticket #${data.issue_number} wurde erstellt.` });
-      setStatus('Ticket erstellt.');
-    } catch {
-      addError('Das Ticket konnte nicht erstellt werden.');
-      setStatus('Ticket fehlgeschlagen.');
-    } finally {
-      setTicketBusy(false);
-    }
+  function removeAttachment(index) {
+    setPendingAttachments((current) =>
+      current.filter((_, itemIndex) => itemIndex !== index),
+    );
+    setAttachmentError('');
   }
 
-  async function undoTicket() {
+  async function undoTicket(runId) {
     setTicketBusy(true);
     setStatus('Ticket wird geschlossen.');
     try {
-      const data = await postJson(
-        fillTemplate(config.ticketUndoTemplate, draft.draft_id),
-        {},
-      );
-      setDraft({ ...draft, state: data.state });
-      addAssistant({ reply: 'Ticket wurde wieder geschlossen.' });
+      await postJson(fillTemplate(config.ticketUndoTemplate, runId), {});
+      setUndoneRuns((current) => [...current, runId]);
+      addAssistant({
+        reply: 'Ticket wurde wieder geschlossen.',
+        action: 'ticket_undone',
+      });
       setStatus('Ticket geschlossen.');
     } catch {
       addError('Das Ticket konnte nicht geschlossen werden.');
@@ -418,9 +471,15 @@ export default function ChatWidget({ config }) {
     }
   }
 
-  function dismissDraft() {
-    setDraft(null);
-    setStatus('Ticket-Entwurf verworfen.');
+  function handleTicketAction(action, runId) {
+    if (action === 'ticket_undo') {
+      undoTicket(runId);
+      return;
+    }
+    const cancelling = action === 'ticket_cancel';
+    sendMessage(cancelling ? 'Abbrechen' : 'Ticket erstellen', {
+      intent: cancelling ? 'ticket_cancel' : 'ticket_confirm',
+    });
   }
 
   function failChat(text, generation) {
@@ -522,18 +581,33 @@ export default function ChatWidget({ config }) {
     return id;
   }
 
-  async function send(event) {
-    event.preventDefault();
-    const message = question.trim();
+  async function sendMessage(message, options = {}) {
     if (!message || pending || submittingRef.current) return;
-
+    const sentAttachments = options.attachments || [];
     submittingRef.current = true;
     const generation = generationRef.current;
     setQuestion('');
+    setPendingAttachments([]);
     setPending(true);
     setPhraseIndex(0);
     setStatus('Nachricht gesendet. Antwort wird vorbereitet.');
-    addMessage({ role: 'user', text: message, links: [] });
+    addMessage({
+      role: 'user',
+      text: message,
+      links: [],
+      attachments: sentAttachments,
+    });
+
+    const body = {
+      message,
+      page_url: window.location.href,
+      attachments: sentAttachments.map((file) => ({
+        name: file.name,
+        content_type: file.content_type,
+        data: file.data,
+      })),
+      ...(options.intent ? { intent: options.intent } : {}),
+    };
 
     try {
       let id = conversationId;
@@ -544,10 +618,7 @@ export default function ChatWidget({ config }) {
 
       let data;
       try {
-        data = await postJson(
-          fillTemplate(config.messageUrlTemplate, id),
-          { message },
-        );
+        data = await postJson(fillTemplate(config.messageUrlTemplate, id), body);
       } catch (error) {
         if (generation !== generationRef.current) return;
         if (error.status !== 404 && error.status !== 409) throw error;
@@ -557,9 +628,7 @@ export default function ChatWidget({ config }) {
         setConversationId(null);
         id = await createConversation();
         if (generation !== generationRef.current) return;
-        data = await postJson(fillTemplate(config.messageUrlTemplate, id), {
-          message,
-        });
+        data = await postJson(fillTemplate(config.messageUrlTemplate, id), body);
       }
 
       if (generation !== generationRef.current) return;
@@ -584,16 +653,21 @@ export default function ChatWidget({ config }) {
     }
   }
 
+  function send(event) {
+    event.preventDefault();
+    sendMessage(question.trim(), { attachments: pendingAttachments });
+  }
+
   async function startNewConversation() {
     const previousId = conversationId;
     generationRef.current += 1;
     stopPolling();
     submittingRef.current = false;
     setPending(false);
-    setDraft(null);
     setTicketBusy(false);
-    setWizardOpen(false);
-    setTicketError('');
+    setPendingAttachments([]);
+    setAttachmentError('');
+    setUndoneRuns([]);
     setPhraseIndex(0);
     setConversationId(null);
     forgetConversationId();
@@ -622,12 +696,17 @@ export default function ChatWidget({ config }) {
   }
 
   function pickStarter(starter) {
-    setQuestion(starter);
-    inputRef.current?.focus();
+    sendMessage(starter.message);
   }
 
   const visibleMessages = messages.map((message, index) => (
-    <Message key={message.key ?? `history-${index}`} message={message} />
+    <Message
+      busy={ticketBusy}
+      key={message.key ?? `history-${index}`}
+      message={message}
+      onAction={handleTicketAction}
+      undone={message.run_id ? undoneRuns.includes(message.run_id) : false}
+    />
   ));
 
   return (
@@ -683,30 +762,16 @@ export default function ChatWidget({ config }) {
             </div>
           </header>
 
-          {wizardOpen ? (
-            <TicketWizard
-              busy={ticketBusy}
-              currentPath={window.location.pathname}
-              currentUrl={window.location.href}
-              error={ticketError}
-              onCancel={() => {
-                setWizardOpen(false);
-                setTicketError('');
-              }}
-              onSubmit={submitTicket}
-            />
-          ) : (
-            <>
-              <div
-                aria-label="Unterhaltung"
-                aria-live="polite"
-                aria-relevant="additions"
-                className="ls-chat-body"
-                ref={messagesRef}
-                role="log"
-              >
+          <div
+            aria-label="Unterhaltung"
+            aria-live="polite"
+            aria-relevant="additions"
+            className="ls-chat-body"
+            ref={messagesRef}
+            role="log"
+          >
             {messages.length === 0 && !pending && (
-              <EmptyState onPick={pickStarter} />
+              <EmptyState onPick={pickStarter} starters={starters} />
             )}
             {visibleMessages}
             {pending && (
@@ -727,6 +792,31 @@ export default function ChatWidget({ config }) {
             <label className="visually-hidden" htmlFor="ls-chat-input">
               Deine Frage
             </label>
+            {pendingAttachments.length > 0 && (
+              <ul className="ls-chat-attachments ls-chat-attachments--composer">
+                {pendingAttachments.map((file, index) => (
+                  <li
+                    className="ls-chat-attachment"
+                    key={`${file.name}-${index}`}
+                  >
+                    <img alt={file.name} src={file.data} />
+                    <button
+                      aria-label={`${file.name} entfernen`}
+                      className="ls-chat-attachment-remove"
+                      onClick={() => removeAttachment(index)}
+                      type="button"
+                    >
+                      <i aria-hidden="true" className="bi bi-x-lg" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {attachmentError && (
+              <p className="ls-chat-attachment-error" role="alert">
+                {attachmentError}
+              </p>
+            )}
             <textarea
               className="ls-chat-input"
               id="ls-chat-input"
@@ -742,100 +832,36 @@ export default function ChatWidget({ config }) {
               <span className="ls-chat-hint">
                 Enter sendet · Shift+Enter für eine neue Zeile
               </span>
-              <button
-                className="btn btn-primary ls-chat-send"
-                disabled={pending || !question.trim()}
-                type="submit"
-              >
-                {pending ? 'Wartet …' : 'Senden'}
-                <i aria-hidden="true" className="bi bi-send-fill ms-1" />
-              </button>
+              <div className="ls-chat-composer-buttons">
+                <input
+                  accept={ALLOWED_IMAGE_TYPES.join(',')}
+                  aria-label="Screenshot auswählen"
+                  className="visually-hidden"
+                  multiple
+                  onChange={addAttachmentFiles}
+                  ref={fileInputRef}
+                  type="file"
+                />
+                <button
+                  aria-label="Screenshot anhängen"
+                  className="btn btn-outline-secondary ls-chat-attach"
+                  onClick={() => fileInputRef.current?.click()}
+                  type="button"
+                >
+                  <i aria-hidden="true" className="bi bi-paperclip" />
+                </button>
+                <button
+                  className="btn btn-primary ls-chat-send"
+                  disabled={pending || !question.trim()}
+                  type="submit"
+                >
+                  {pending ? 'Wartet …' : 'Senden'}
+                  <i aria-hidden="true" className="bi bi-send-fill ms-1" />
+                </button>
+              </div>
             </div>
           </form>
 
-          {canReport && !draft && (
-            <button
-              className="btn btn-outline-secondary ls-chat-report"
-              disabled={ticketBusy}
-              onClick={() => {
-                setTicketError('');
-                setWizardOpen(true);
-              }}
-              type="button"
-            >
-              <i aria-hidden="true" className="bi bi-flag me-1" />
-              Problem melden
-            </button>
-          )}
-
-          {draft && (
-            <section aria-label="Ticket-Entwurf" className="ls-chat-draft">
-              <p className="ls-chat-draft-label">Ticket-Entwurf</p>
-              <p className="ls-chat-draft-title">{draft.title}</p>
-              <p className="ls-chat-draft-body">
-                <MarkdownBlock text={draft.body} />
-              </p>
-              {draft.warnings.length > 0 && (
-                <ul className="ls-chat-draft-warnings">
-                  {draft.warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              )}
-              {draft.issue_number ? (
-                <div className="ls-chat-draft-actions">
-                  <p className="ls-chat-draft-issue">
-                    {draft.state === 'undone'
-                      ? 'Ticket wurde wieder geschlossen.'
-                      : `Ticket #${draft.issue_number} wurde erstellt.`}
-                  </p>
-                  <a
-                    className="ls-chat-link"
-                    href={draft.issue_url}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    <i
-                      aria-hidden="true"
-                      className="bi bi-box-arrow-up-right me-1"
-                    />
-                    Ticket öffnen
-                  </a>
-                  {draft.state === 'committed' && (
-                    <button
-                      className="btn btn-outline-danger btn-sm"
-                      disabled={ticketBusy}
-                      onClick={undoTicket}
-                      type="button"
-                    >
-                      Rückgängig
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="ls-chat-draft-actions">
-                  <button
-                    className="btn btn-primary btn-sm"
-                    disabled={ticketBusy}
-                    onClick={confirmTicket}
-                    type="button"
-                  >
-                    Ticket erstellen
-                  </button>
-                  <button
-                    className="btn btn-outline-secondary btn-sm"
-                    disabled={ticketBusy}
-                    onClick={dismissDraft}
-                    type="button"
-                  >
-                    Verwerfen
-                  </button>
-                </div>
-              )}
-            </section>
-          )}
-            </>
-          )}
         </section>
       )}
     </>

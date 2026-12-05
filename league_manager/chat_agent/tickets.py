@@ -661,3 +661,76 @@ def ticket_undo(request, run_id):
     run.result = {**run.result, "undo": result}
     run.save(update_fields=["state", "undone_at", "result", "updated_at"])
     return JsonResponse(_serialize_run(run))
+
+
+class TicketError(Exception):
+    """A conversational ticket could not be created."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+def build_body(payload):
+    """Render the structured intake fields into the public issue body."""
+    is_bug = payload.get("category") == "bug"
+    parts = [
+        "### Bug" if is_bug else "### Feature request",
+        "",
+        "**{}**".format(payload.get("title", "")),
+        "",
+        "**Wo ist es passiert?**",
+        payload.get("page_url", ""),
+    ]
+    if payload.get("where"):
+        parts.append(payload["where"])
+    parts.extend(
+        [
+            "",
+            "**Was hast du gemacht?**" if is_bug else "**Was möchtest du tun?**",
+            payload.get("steps", ""),
+            "",
+            "**Was hast du erwartet?**" if is_bug else "**Wie stellst du es dir vor?**",
+            payload.get("expected", ""),
+        ]
+    )
+    return "\n".join(parts)
+
+
+def submit_ticket(user, conversation, payload):
+    """Create and confirm a ticket collected in the chat."""
+    category = payload.get("category")
+    title = _normalize(payload.get("title") or "")
+    steps = _normalize(payload.get("steps") or "")
+    expected = _normalize(payload.get("expected") or "")
+    if category not in CATEGORY_LABELS or not title or not steps or not expected:
+        raise TicketError("incomplete")
+    if len(title) > TITLE_MAX or len(steps) > 1500 or len(expected) > 1500:
+        raise TicketError("invalid_body")
+    if _confirm_quota_reached(user):
+        raise TicketError("rate_limited")
+    body = build_body(payload)
+    attachments = payload.get("attachments") or []
+    draft_payload = _build_payload(category, title, body, {})
+    draft_payload["attachments"] = attachments
+    digest = _payload_hash(draft_payload)
+    run = ChatRun.objects.create(
+        owner=user,
+        conversation=conversation,
+        action=ACTION_DRAFT,
+        state=ChatRun.State.CONFIRMING,
+        payload=draft_payload,
+        payload_hash=digest,
+        confirmed_at=timezone.now(),
+        confirmed_by=user,
+        result={"uncertain": True, "attempted_at": timezone.now().isoformat()},
+    )
+    try:
+        final_body = _attachment_body(body, attachments)
+        result = github_client.create_issue(title, final_body, draft_payload["labels"])
+    except github_client.GitHubError as exc:
+        code = "github_uncertain" if exc.uncertain else "github_error"
+        _record_failure(run, code, exc)
+        raise TicketError(code) from exc
+    _record_issue(run, result)
+    return run
