@@ -420,4 +420,253 @@ describe('templateMapper', () => {
       expect(result.edges).toHaveLength(1);
     });
   });
+
+  describe('applyGenericTemplate scaffolding and ordering', () => {
+    const baseSlot = {
+      field: 1, slot_order: 1, stage: 'Preliminary', stage_type: 'STANDARD' as const,
+      stage_category: 'preliminary' as const, break_after: 0,
+      home_group: 0, home_team: 0, home_reference: '',
+      away_group: 0, away_team: 1, away_reference: '',
+      official_group: null, official_team: null, official_reference: '',
+      start_time: '', manual_time: false,
+    };
+
+    it('scaffolds groups from group_config when none exist', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 2,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        group_config: [{ name: 'Pool A', team_count: 2 }, { name: 'Pool B', team_count: 2 }],
+        slots: [{ ...baseSlot, standing: 'A1' }],
+      };
+      const currentState: FlowState = {
+        nodes: [], edges: [], globalTeams: [], globalTeamGroups: [], metadata: null,
+      } as unknown as FlowState;
+
+      const result = applyGenericTemplate(template, currentState);
+
+      expect(result.globalTeamGroups.map(g => g.name)).toEqual(['Pool A', 'Pool B']);
+      expect(result.globalTeamGroups.map(g => g.id)).toEqual(['g1', 'g2']);
+    });
+
+    it('scaffolds placeholder groups up to num_groups when fewer exist', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 3,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [{ ...baseSlot, standing: 'A1' }],
+      };
+      const currentState: FlowState = {
+        nodes: [], edges: [], globalTeams: [],
+        globalTeamGroups: [{ id: 'g1', name: 'Existing', order: 0 }],
+        metadata: null,
+      } as unknown as FlowState;
+
+      const result = applyGenericTemplate(template, currentState);
+
+      expect(result.globalTeamGroups.map(g => g.name)).toEqual(['Existing', 'Gruppe B', 'Gruppe C']);
+    });
+
+    it('lays out field container nodes at 400px horizontal intervals', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 3, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [{ ...baseSlot, standing: 'A1' }],
+      };
+      const currentState: FlowState = {
+        nodes: [], edges: [], globalTeams: [], globalTeamGroups: [], metadata: null,
+      } as unknown as FlowState;
+
+      const result = applyGenericTemplate(template, currentState);
+
+      const fieldNodes = result.nodes.filter(n => n.type === 'field');
+      expect(fieldNodes.map(n => n.position.x)).toEqual([0, 400, 800]);
+      expect(fieldNodes.map(n => n.data.name)).toEqual(['Feld 1', 'Feld 2', 'Feld 3']);
+    });
+
+    it('orders game nodes topologically so source games precede their dependents', () => {
+      // Alphabetical sort would put "Final" before "SF1"/"SF2"; the topological
+      // sort must place the SF games first so the Final's source is eligible.
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [
+          { ...baseSlot, slot_order: 1, standing: 'Final', home_reference: 'Winner SF1', home_group: null, home_team: null },
+          { ...baseSlot, slot_order: 2, standing: 'SF1' },
+          { ...baseSlot, slot_order: 3, standing: 'SF2' },
+        ],
+      };
+      const currentState: FlowState = {
+        nodes: [], edges: [], globalTeams: [], globalTeamGroups: [], metadata: null,
+      } as unknown as FlowState;
+
+      const result = applyGenericTemplate(template, currentState);
+
+      const standings = result.nodes.filter(isGameNode).map(n => n.data.standing);
+      expect(standings.indexOf('SF1')).toBeLessThan(standings.indexOf('Final'));
+    });
+
+    it('creates a stageToGame edge from a rank-based structured rule', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [
+          { ...baseSlot, slot_order: 1, stage: 'Vorrunde', standing: 'Gruppe 1' },
+          {
+            ...baseSlot, slot_order: 2, stage: 'Finalrunde', standing: 'P1',
+            home_reference: '', home_group: null, home_team: null,
+          },
+        ],
+        update_rules: [{
+          slot_standing: 'P1',
+          slot_field: 1,
+          pre_finished: 'Vorrunde',
+          team_rules: [
+            // place > 2 → Nth place from a stage identified by name
+            { role: 'home' as const, standing: 'Vorrunde', place: 3, points: null },
+          ],
+        }],
+      };
+      const currentState: FlowState = {
+        nodes: [], edges: [], globalTeams: [], globalTeamGroups: [], metadata: null,
+      } as unknown as FlowState;
+
+      const result = applyGenericTemplate(template, currentState);
+
+      expect(result.edges).toHaveLength(1);
+      expect(result.edges[0].type).toBe('stageToGame');
+    });
+  });
+
+  describe('branch coverage: stage fallbacks, officials, rank refs, rule guards', () => {
+    const baseSlot = {
+      field: 1, slot_order: 1, stage: 'Preliminary', stage_type: 'STANDARD' as const,
+      stage_category: 'preliminary' as const, break_after: 0,
+      home_group: 0, home_team: 0, home_reference: '',
+      away_group: 0, away_team: 1, away_reference: '',
+      official_group: null, official_team: null, official_reference: '',
+      start_time: '', manual_time: false,
+    };
+    const emptyState = () => ({
+      nodes: [], edges: [], globalTeams: [], globalTeamGroups: [], metadata: null,
+    } as unknown as FlowState);
+
+    it('genericize falls back to STANDARD type / preliminary category when the stage node omits them', () => {
+      const groups: GlobalTeamGroup[] = [{ id: 'g1', name: 'Group A', order: 0 }];
+      const teams: GlobalTeam[] = [
+        { id: 't1', label: 'Team 1', groupId: 'g1', order: 0 },
+        { id: 't2', label: 'Team 2', groupId: 'g1', order: 1 },
+      ];
+      // Stage node deliberately without stageType/category to exercise the ?? fallbacks
+      const stage = {
+        id: 'stage-1', type: 'stage', position: { x: 0, y: 0 },
+        data: { type: 'stage', name: 'Preliminary' },
+      } as unknown as FlowNode;
+      const game = createGameNodeInStage('game-1', 'stage-1', {
+        standing: 'A1', homeTeamId: 't1', awayTeamId: 't2', official: null, breakAfter: 0,
+      });
+      const flowState = {
+        nodes: [stage, game], edges: [], globalTeams: teams, globalTeamGroups: groups,
+      } as unknown as FlowState;
+
+      const template = genericizeFlowState(flowState, 'Stage Defaults');
+
+      expect(template.slots[0].stage_type).toBe('STANDARD');
+      expect(template.slots[0].stage_category).toBe('preliminary');
+    });
+
+    it('orders game nodes across fields by field then standing', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 2, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [
+          { ...baseSlot, field: 2, slot_order: 1, standing: 'B1' },
+          { ...baseSlot, field: 1, slot_order: 1, standing: 'A1' },
+        ],
+      };
+
+      const result = applyGenericTemplate(template, emptyState());
+
+      const standings = result.nodes.filter(isGameNode).map(n => n.data.standing);
+      expect(standings.indexOf('A1')).toBeLessThan(standings.indexOf('B1'));
+    });
+
+    it('restores official from a reference string (parsed and static fallback)', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [
+          { ...baseSlot, slot_order: 1, standing: 'A1', official_reference: 'Winner A1' },
+          { ...baseSlot, slot_order: 2, standing: 'A2', official_reference: 'Ref Crew' },
+        ],
+      };
+
+      const result = applyGenericTemplate(template, emptyState());
+
+      const games = result.nodes.filter(isGameNode);
+      const a1 = games.find(n => n.data.standing === 'A1')!;
+      const a2 = games.find(n => n.data.standing === 'A2')!;
+      // parseReference resolves "Winner A1"
+      expect(a1.data.official).toEqual({ type: 'winner', matchName: 'A1' });
+      // parseReference fails on "Ref Crew" -> static fallback
+      expect(a2.data.official).toEqual({ type: 'static', name: 'Ref Crew' });
+    });
+
+    it('wires stageToGame edges for rank and group-rank dynamic references', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [
+          { ...baseSlot, slot_order: 1, stage: 'Vorrunde', standing: 'Gruppe 1' },
+          {
+            ...baseSlot, slot_order: 2, stage: 'Finalrunde', standing: 'P1',
+            home_reference: 'Rank 1 from Vorrunde', home_group: null, home_team: null,
+          },
+          {
+            ...baseSlot, slot_order: 3, stage: 'Finalrunde', standing: 'P2',
+            home_reference: 'Rank 1 GroupA from Vorrunde', home_group: null, home_team: null,
+          },
+        ],
+      };
+
+      const result = applyGenericTemplate(template, emptyState());
+
+      const stageEdges = result.edges.filter(e => e.type === 'stageToGame');
+      expect(stageEdges).toHaveLength(2);
+    });
+
+    it('skips a winner structured rule whose source game does not exist', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [
+          { ...baseSlot, slot_order: 1, stage: 'Finalrunde', standing: 'P1', home_reference: '' },
+        ],
+        update_rules: [{
+          slot_standing: 'P1', slot_field: 1, pre_finished: 'X',
+          team_rules: [{ role: 'home' as const, standing: 'Missing Game', place: 1, points: null }],
+        }],
+      };
+
+      const result = applyGenericTemplate(template, emptyState());
+
+      expect(result.edges).toHaveLength(0);
+    });
+
+    it('skips a rank structured rule whose source stage does not exist', () => {
+      const template = {
+        name: 'Test', description: '', num_teams: 2, num_fields: 1, num_groups: 1,
+        game_duration: 15, sharing: 'PRIVATE' as const,
+        slots: [
+          { ...baseSlot, slot_order: 1, stage: 'Finalrunde', standing: 'P1', home_reference: '' },
+        ],
+        update_rules: [{
+          slot_standing: 'P1', slot_field: 1, pre_finished: 'X',
+          team_rules: [{ role: 'home' as const, standing: 'No Such Stage', place: 3, points: null }],
+        }],
+      };
+
+      const result = applyGenericTemplate(template, emptyState());
+
+      expect(result.edges).toHaveLength(0);
+    });
+  });
 });
