@@ -73,6 +73,9 @@ parameters:
   run-journey:
     type: boolean
     default: false
+  run-help-chat:
+    type: boolean
+    default: false
   run-share:
     type: boolean
     default: false

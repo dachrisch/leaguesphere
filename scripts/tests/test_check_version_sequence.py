@@ -40,6 +40,7 @@ FILES_AT_BASE = {
     "scorecard_v2/package.json": "4.23.0",
     "gameday_designer/package.json": "4.23.0",
     "journey_dashboard/package.json": "4.23.0",
+    "help_chat/package.json": "4.23.0",
     "share/package.json": "4.23.0",
     "uv.lock": "4.23.0",
 }
@@ -413,3 +414,27 @@ class TestVersionFileInventory:
             f"{missing} are version files but release-please does not bump "
             "them - the release commit must touch every app's version file"
         )
+
+
+class TestReadVersionFromText:
+    """Direct coverage of the per-kind readers, including their failures."""
+
+    def test_reads_a_package_json_version(self, guard):
+        path = "help_chat/package.json"
+
+        assert guard.read_version_from_text(path, '{"version": "1.2.3"}') == "1.2.3"
+
+    def test_package_json_without_version_is_rejected(self, guard):
+        path = "help_chat/package.json"
+
+        with pytest.raises(ValueError, match="no 'version' key"):
+            guard.read_version_from_text(path, "{}")
+
+    def test_text_without_a_version_is_rejected(self, guard):
+        with pytest.raises(ValueError, match="version not found"):
+            guard.read_version_from_text("pyproject.toml", "nothing here")
+
+    def test_uv_lock_normalizes_the_rc_suffix(self, guard):
+        text = '[[package]]\nname = "leaguesphere"\nversion = "4.23.1rc7"\n'
+
+        assert guard.read_version_from_text("uv.lock", text) == "4.23.1-rc.7"

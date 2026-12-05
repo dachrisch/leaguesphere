@@ -24,3 +24,9 @@ def debug_status(request):
 
 def demo_mode(request):
     return {"DEMO_MODE": getattr(settings, "DEMO_MODE", False)}
+
+
+def chat_enabled(request):
+    """Expose the server-side copilot switch so the global launcher is not
+    rendered while the API would answer 503."""
+    return {"chat_enabled": getattr(settings, "CHAT_AGENT_ENABLED", False)}

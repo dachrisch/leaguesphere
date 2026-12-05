@@ -40,6 +40,7 @@ APPS = {
     "passcheck": True,
     "gameday_designer": True,
     "journey_dashboard": True,
+    "help_chat": False,  # no HTTP client dependency; uses plain fetch
     "share": True,
     "packages/ls-client": True,
 }

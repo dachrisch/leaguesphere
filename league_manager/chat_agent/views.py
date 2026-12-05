@@ -100,12 +100,34 @@ def conversation_detail(request, conversation_id):
             turns.append({"role": message.role, "text": message.text})
         answer = message.response or {}
         if answer.get("reply"):
-            turns.append({"role": "assistant", "text": answer["reply"]})
+            turns.append(
+                {
+                    "role": "assistant",
+                    "text": answer["reply"],
+                    "suggestions": answer.get("suggestions") or [],
+                    "login_url": answer.get("login_url"),
+                }
+            )
+    pending_job = (
+        ChatJob.objects.filter(
+            message__conversation=conversation,
+            expires_at__gt=timezone.now(),
+            state__in=[ChatJob.State.QUEUED, ChatJob.State.RUNNING],
+        )
+        .order_by("-created_at")
+        .values("id", "state")
+        .first()
+    )
     return JsonResponse(
         {
             "conversation_id": conversation.pk,
             "state": conversation.state,
             "turns": turns,
+            "pending_job": (
+                {"job_id": pending_job["id"], "state": pending_job["state"]}
+                if pending_job
+                else None
+            ),
         }
     )
 

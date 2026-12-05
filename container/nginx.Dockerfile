@@ -55,7 +55,7 @@ RUN SECRET_KEY=build-only-dummy-secret-key-not-for-production \
     .venv/bin/python manage.py collectstatic --no-input --clear
 
 FROM node:26-slim AS node-builder
-# All seven app WORKDIRs are one level deep, so ../packages/ls-client resolves
+# All app WORKDIRs are one level deep, so ../packages/ls-client resolves
 # to this path for every npm ci below (Phase 4, #2540).
 COPY packages/ls-client /packages/ls-client
 ARG APP_DIR="/liveticker-app"
@@ -120,6 +120,13 @@ COPY share ${APP_DIR}
 RUN npm ci
 RUN npm run build
 
+ARG APP_DIR="/help-chat-app"
+WORKDIR ${APP_DIR}
+
+COPY help_chat ${APP_DIR}
+RUN npm ci
+RUN npm run build
+
 FROM nginx:stable
 
 LABEL org.opencontainers.image.title="LeagueSphere frontend" \
@@ -137,6 +144,7 @@ COPY --from=node-builder /passcheck-app/static /static
 COPY --from=node-builder /gameday-designer-app/static /static
 COPY --from=node-builder /journey-dashboard-app/static /static
 COPY --from=node-builder /share-app/static /static
+COPY --from=node-builder /league_manager/static/league_manager/js/chat_agent.js /static/league_manager/js/chat_agent.js
 COPY ./container/nginx.conf /etc/nginx/conf.d/default.conf
 COPY ./container/healthcheck.sh /healthcheck.sh
 RUN chmod +x /healthcheck.sh

@@ -19,6 +19,7 @@
 \.circleci/.* run-passcheck true
 \.circleci/.* run-designer true
 \.circleci/.* run-journey true
+\.circleci/.* run-help-chat true
 \.circleci/.* run-share true
 \.circleci/.* run-images true
 
@@ -125,6 +126,9 @@ packages/ls-client/.* run-liveticker true
 packages/ls-client/.* run-scorecard true
 packages/ls-client/.* run-scorecard-v2 true
 packages/ls-client/.* run-images true
+# --- help_chat (global in-app chat client): built into Django static ---
+help_chat/.* run-help-chat true
+help_chat/.* run-images true
 # --- share (embeddable widget): small backend shard + own frontend ---
 share/.*\.py run-python-core true
 share/.*\.py run-images true

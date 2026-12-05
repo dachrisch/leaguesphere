@@ -438,8 +438,104 @@ class ChatFoundationTests(TestCase):
 
         turns = response.json()["turns"]
         assert turns[0] == {"role": "user", "text": "Frage"}
-        assert turns[1] == {"role": "assistant", "text": "Antwort"}
+        assert turns[1] == {
+            "role": "assistant",
+            "text": "Antwort",
+            "suggestions": [],
+            "login_url": None,
+        }
         assert len(turns) == 2
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_detail_preserves_assistant_links(self):
+        conversation = ChatConversation.objects.create(
+            owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        ChatMessage.objects.create(conversation=conversation, role="user", text="Frage")
+        ChatMessage.objects.create(
+            conversation=conversation,
+            role="assistant",
+            text="",
+            response={
+                "reply": "Bitte anmelden.",
+                "login_url": "/accounts/login/?next=/help/",
+                "suggestions": [
+                    {
+                        "slug": "spieltage",
+                        "title": "Spieltage",
+                        "url": "/help/spieltage/",
+                    }
+                ],
+            },
+        )
+
+        response = self.client.get(
+            reverse("chat-conversation-detail", args=[conversation.pk])
+        )
+
+        turn = response.json()["turns"][1]
+        assert turn["login_url"] == "/accounts/login/?next=/help/"
+        assert turn["suggestions"] == [
+            {
+                "slug": "spieltage",
+                "title": "Spieltage",
+                "url": "/help/spieltage/",
+            }
+        ]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_detail_reports_a_queued_job(self):
+        conversation = ChatConversation.objects.create(
+            owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        message = ChatMessage.objects.create(
+            conversation=conversation, role="user", text="Frage"
+        )
+        job = ChatJob.objects.create(message=message, state=ChatJob.State.QUEUED)
+
+        response = self.client.get(
+            reverse("chat-conversation-detail", args=[conversation.pk])
+        )
+
+        assert response.json()["pending_job"] == {
+            "job_id": job.pk,
+            "state": "queued",
+        }
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_detail_reports_a_running_job(self):
+        conversation = ChatConversation.objects.create(
+            owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        message = ChatMessage.objects.create(
+            conversation=conversation, role="user", text="Frage"
+        )
+        job = ChatJob.objects.create(message=message, state=ChatJob.State.RUNNING)
+
+        response = self.client.get(
+            reverse("chat-conversation-detail", args=[conversation.pk])
+        )
+
+        assert response.json()["pending_job"] == {
+            "job_id": job.pk,
+            "state": "running",
+        }
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_detail_has_no_pending_job_when_finished(self):
+        conversation = ChatConversation.objects.create(
+            owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        message = ChatMessage.objects.create(
+            conversation=conversation, role="user", text="Frage"
+        )
+        ChatJob.objects.create(message=message, state=ChatJob.State.DONE)
+
+        response = self.client.get(
+            reverse("chat-conversation-detail", args=[conversation.pk])
+        )
+
+        assert response.json()["pending_job"] is None
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_conversation_detail_with_no_messages_returns_empty_turns(self):
