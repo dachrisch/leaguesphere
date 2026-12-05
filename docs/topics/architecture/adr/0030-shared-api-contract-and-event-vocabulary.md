@@ -60,9 +60,10 @@ together; the scorecard_v2 log alone switched on 18 event-name literals.
 ### Gates (G8)
 
 - `scripts/check_event_literals.py` (always-on, tree-wide): no app source
-  file may hold a string literal equal to a vocabulary wire name or label
-  outside the vocabulary modules, the sport JSON, tests, migrations and test
-  tooling. A literal that is not the event takes a reasoned
+  file (Python, JS/TS, the quoted strings of Django templates) may hold a
+  string literal equal to a vocabulary wire name or label outside the
+  vocabulary modules, the sport JSON, tests (by directory or by file name,
+  Django's `tests.py` included), migrations and test tooling. A literal that is not the event takes a reasoned
   `event-literal: allow -- <reason>` pragma. G8 shipped it diff-scoped; V3d
   replaced the pre-existing literals (gamedays services, the write guard, the
   match report, scorecard v1) and switched it to the whole tree, so the exit
@@ -86,6 +87,14 @@ together; the scorecard_v2 log alone switched on 18 event-name literals.
   tree-wide. No allowlist grandfathers anything; the one remaining literal
   (the match report's "Strafe" column heading) carries a reasoned pragma.
 - JSX text is not a string literal; the gate does not see it. scorecard_v2's
-  event tiles read `LABEL.*` by convention.
+  event tiles read `LABEL.*` by convention. Four JSX texts still spell a
+  label: the result screen's title `Spiel beendet`
+  (`scorecard_v2/src/screens/Result.tsx`, a screen title, not the row) and
+  the sheet headings `Touchdown {teamName}` (`TouchdownSheet.tsx`),
+  `Turnover {teamName}` (`SeriesSheet.tsx`) and scorecard v1's
+  `Auszeit {teamName}` (`Timeout.jsx`).
+- Adding an event to a sport definition can turn the gate red in files the
+  change does not touch, wherever a literal already equals the new wire name
+  or label: read it from the vocabulary there, or give it the pragma.
 - Equivalence for every stream was accepted as PENDING (merge on green CI) and
   runs on the shared agent stage.

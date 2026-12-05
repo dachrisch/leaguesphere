@@ -14,11 +14,20 @@ literal whose whole value is a vocabulary wire name or label, outside
 
 * the vocabulary modules (with ls-client's pinned ``vocabulary.contract.ts``)
   and the sport definition;
-* tests (``tests/``, ``__tests__/``, ``testdata/``, ``test_*.py``,
-  ``*_test.py``, ``conftest.py``, ``*.test.*``, ``*.spec.*``);
+* tests (``tests/``, ``__tests__/``, ``testdata/``, Django's ``tests.py``,
+  ``test_*.py``, ``*_test.py``, ``conftest.py``, ``*.test.*``, ``*.spec.*``,
+  ``*-test.*``, ``setupTests.*``, ``vitest.*``);
 * migrations, which replay historical data;
 * test tooling the plan leaves alone (``scripts/equivalence/``,
-  ``hardening/``) and build output (``static/``, ``dist/``, ``build/``).
+  ``hardening/``), build output (``dist/``, ``build/``) and vendored
+  minified scripts (``*.min.js``). Built bundles under an app's ``static/``
+  are git-ignored and never listed; hand-written ``static/`` scripts are
+  judged.
+
+It reads Python, JavaScript/TypeScript (``.js``, ``.jsx``, ``.ts``, ``.tsx``,
+``.mjs``, ``.cjs``, ``.mts``, ``.cts``) and the quoted strings of Django
+templates (``.html`` under a ``templates/`` directory). JSX text is not a
+string literal and is not judged.
 
 Comments are not literals. A literal that is not the event (a heading that
 happens to read like a label) is allowed by a reviewed pragma on its line::
@@ -64,12 +73,16 @@ EXEMPT_PARTS = {
     "migrations",
     "hardening",
     "node_modules",
-    "static",
     "dist",
     "build",
 }
 PY_SUFFIXES = {".py"}
-JS_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
+JS_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
+TEMPLATE_SUFFIXES = {".html"}
+# Test files by name, beyond ``*.test.*``/``*.spec.*``: Django's ``tests.py``,
+# ``test_*.py``, ``*_test.py``, ``e2e-game-test.js``, ``load-test-k6.js``,
+# ``setupTests.ts``, ``vitest.config.ts``.
+TEST_NAME = re.compile(r"(^|[-_.])tests?([-_.]|$)|^setupTests\.|^vitest\.")
 PRAGMA = re.compile(r"event-literal:\s*allow\s*--\s*\S")
 
 
@@ -93,16 +106,19 @@ def load_vocabulary(root):
 def is_checked(path):
     """True for app source the gate judges; see the module docstring."""
     p = pathlib.PurePosixPath(path)
-    if p.suffix not in PY_SUFFIXES | JS_SUFFIXES:
+    if p.suffix in TEMPLATE_SUFFIXES:
+        if "templates" not in p.parts[:-1]:
+            return False
+    elif p.suffix not in PY_SUFFIXES | JS_SUFFIXES:
         return False
     if path in VOCABULARY_MODULES or path.startswith(EXEMPT_PREFIXES):
         return False
     if EXEMPT_PARTS.intersection(p.parts[:-1]):
         return False
     name = p.name
-    if name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py":
+    if TEST_NAME.search(name) or name == "conftest.py" or name.endswith(".min.js"):
         return False
-    return ".test." not in name and ".spec." not in name
+    return ".spec." not in name
 
 
 def source_files(root):
@@ -162,6 +178,20 @@ def python_literals(text, path="<source>"):
 
 
 REGEX_PRECEDERS = set("(,=:[!&|?{};+-*%~^")
+# After one of these words a ``/`` starts a regex, not a division.
+REGEX_KEYWORDS = {
+    "return", "typeof", "case", "in", "of", "delete", "void", "throw",
+    "new", "instanceof", "yield", "await", "else", "do",
+}  # fmt: skip
+WORD_BEFORE = re.compile(r"([A-Za-z_$][\w$]*)$")
+
+
+def _starts_regex(text, i, last):
+    """True if the ``/`` at ``i`` opens a regular expression literal."""
+    if last == "" or last in REGEX_PRECEDERS:
+        return True
+    word = WORD_BEFORE.search(text[max(0, i - 16) : i].rstrip())
+    return bool(word) and word.group(1) in REGEX_KEYWORDS
 
 
 def _skip_comment(text, i):
@@ -247,16 +277,46 @@ def js_literals(text):
             if value is not None:
                 found.append((bisect.bisect_right(starts, i), value))
             i, last = end, ch
-        elif ch == "/" and (last == "" or last in REGEX_PRECEDERS):
+        elif ch == "/" and _starts_regex(text, i, last):
             i, last = _skip_regex(text, i), "/"
         else:
             i, last = i + 1, ch
     return found
 
 
+TEMPLATE_COMMENTS = (("<!--", "-->"), ("{#", "#}"), ("{% comment", "{% endcomment"))
+
+
+def template_literals(text):
+    """``(line, value)`` of every quoted string in a Django template.
+
+    Attribute values and template-tag arguments alike; HTML, ``{# #}`` and
+    ``{% comment %}`` comments are skipped. Plain text is not a literal.
+    """
+    starts = [0] + [match.end() for match in re.finditer("\n", text)]
+    found = []
+    i = 0
+    while i < len(text):
+        comment = next((c for c in TEMPLATE_COMMENTS if text.startswith(c[0], i)), None)
+        if comment:
+            end = text.find(comment[1], i + len(comment[0]))
+            i = len(text) if end == -1 else end + len(comment[1])
+        elif text[i] in "'\"":
+            end, value = _read_quoted(text, i)
+            if value is not None:
+                found.append((bisect.bisect_right(starts, i), value))
+            i = end
+        else:
+            i += 1
+    return found
+
+
 def literals_of(path, text):
-    if pathlib.PurePosixPath(path).suffix in PY_SUFFIXES:
+    suffix = pathlib.PurePosixPath(path).suffix
+    if suffix in PY_SUFFIXES:
         return python_literals(text, path)
+    if suffix in TEMPLATE_SUFFIXES:
+        return template_literals(text)
     return js_literals(text)
 
 

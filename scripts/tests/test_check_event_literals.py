@@ -48,7 +48,6 @@ def repo(tmp_path):
     write(tmp_path, "app/src/old.ts", "export const OLD = WIRE.touchdown;\n")
     sh(tmp_path, "add", "-A")
     sh(tmp_path, "commit", "-q", "-m", "base")
-    sh(tmp_path, "branch", "base")
     return tmp_path
 
 
@@ -84,7 +83,20 @@ def test_a_definition_without_events_adds_nothing(gate, tmp_path):
         ("gamedays/tests/test_gamelog.py", False),
         ("scorecard_v2/src/__tests__/vocabulary/fixtures.ts", False),
         ("gamedays/migrations/0001_initial.py", False),
-        ("scorecard_v2/static/scorecard_v2/js/app.js", False),
+        # Hand-written static scripts are judged; built bundles are git-ignored.
+        ("league_manager/static/league_manager/js/live_nav.js", True),
+        ("gamedays/static/gamedays/js/jquery.bracket.min.js", False),
+        ("passcheck/vite.config.mts", True),
+        ("app/src/config.cts", True),
+        ("gamedays/templates/gamedays/game_detail.html", True),
+        ("docs/index.html", False),
+        ("liveticker/tests.py", False),
+        ("scripts/stage/e2e-game-test.js", False),
+        ("load-test-k6.js", False),
+        ("scorecard/src/setupTests.js", False),
+        ("scorecard_v2/vitest.config.ts", False),
+        ("gamedays/service/contest.py", True),
+        ("officials/service/attestation.py", True),
         ("gamedays/service/test_helpers.py", False),
         ("gamedays/service/gamelog_test.py", False),
         ("gamedays/conftest.py", False),
@@ -167,6 +179,44 @@ def test_js_literals_read_plain_templates_only(gate):
     ]
 
 
+def test_js_literals_read_a_regex_after_a_keyword(gate):
+    text = "\n".join(
+        [
+            "function f(x) { return /'Strafe'/.test(x); }",
+            "const a = 'Touchdown';",
+            "const b = typeof /x'/;",
+            "const c = total / count / 'Strafe'.length;",
+        ]
+    )
+
+    assert gate.js_literals(text) == [(2, "Touchdown"), (4, "Strafe")]
+
+
+def test_template_literals_read_quoted_strings_outside_comments(gate):
+    text = "\n".join(
+        [
+            '{% if row.event == "Strafe" %}',
+            "<option value='Touchdown'>Touchdown</option>",
+            '<!-- "Strafe" in an HTML comment -->',
+            '{# "Strafe" in a template comment #}',
+            '{% comment %}"Strafe"',
+            '"Touchdown"{% endcomment %}',
+            "<p>geht's los</p>",
+            '<span title="PAT 1">',
+        ]
+    )
+
+    assert gate.template_literals(text) == [
+        (1, "Strafe"),
+        (2, "Touchdown"),
+        (8, "PAT 1"),
+    ]
+
+
+def test_unclosed_template_comments_end_the_scan(gate):
+    assert gate.template_literals("'Strafe' <!-- 'Touchdown'") == [(1, "Strafe")]
+
+
 def test_unterminated_templates_and_regexes_end_the_scan(gate):
     assert gate.js_literals("const r = /a\\/b/;\nconst t = `open") == [(2, "open")]
     assert gate.js_literals("const r = /open") == []
@@ -240,10 +290,19 @@ def test_check_judges_the_whole_tree_not_the_diff(gate, repo, capsys):
     # A literal that was already on the base branch still fails.
     write(repo, "app/src/old.ts", 'export const OLD = "Touchdown";\n')
     sh(repo, "commit", "-q", "-am", "old literal")
-    sh(repo, "branch", "-f", "base")
 
     assert gate.check(repo) == 1
     assert "app/src/old.ts:1: 'Touchdown'" in capsys.readouterr().err
+
+
+def test_check_judges_django_templates(gate, repo, capsys):
+    write(repo, "app/templates/app/row.html", '{% if e == "Strafe" %}x{% endif %}\n')
+    write(repo, "app/tests.py", "assert row.event == 'Strafe'\n")
+
+    assert gate.check(repo) == 1
+    err = capsys.readouterr().err
+    assert "app/templates/app/row.html:1: 'Strafe' is the event 'penalty'" in err
+    assert "app/tests.py" not in err
 
 
 def test_check_reads_untracked_files_but_not_ignored_ones(gate, repo, capsys):

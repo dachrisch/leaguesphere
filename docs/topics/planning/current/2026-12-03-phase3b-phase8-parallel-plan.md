@@ -534,7 +534,7 @@ Exit for the whole phase:
 ### 4.8 G8: N5 gates (after C3a–e and V3a–c)
 
 - **Owns:**
-  - the new `scripts/check_event_literals.py` (diff-scoped);
+  - the new `scripts/check_event_literals.py` (diff-scoped; tree-wide since V3d);
   - app `eslint.config.mjs` (§2.3);
   - `AGENTS.md`;
   - `docs/topics/architecture/` (a new ADR, "Shared API contract and event vocabulary").
