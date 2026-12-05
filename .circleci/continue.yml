@@ -613,6 +613,16 @@ jobs:
                   node --test scripts/tests/check_props_budget.test.mjs
                   node scripts/check_props_budget.mjs --app gameday_designer --base origin/master
             - run:
+                name: "Cyclomatic-complexity budget (gameday_designer)"
+                # Per-module complexity gate: no changed function over the
+                # module max (scripts/complexity_budget_config.json);
+                # scripts/complexity_budget_allowlist.txt may only shrink. The
+                # checker's own node tests run here, where typescript is
+                # installed (python-cross has no node).
+                command: |
+                  node --test scripts/tests/check_complexity_budget.test.mjs
+                  node scripts/check_complexity_budget.mjs --app gameday_designer --base origin/master
+            - run:
                 name: "JavaScript Linter"
                 command: npm --prefix gameday_designer/ run eslint
             - run:
