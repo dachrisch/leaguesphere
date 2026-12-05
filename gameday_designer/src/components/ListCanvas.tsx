@@ -211,6 +211,7 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
           {/* Metadata + Team Pool Row */}
           <MetadataTeamPoolRow
             metadata={gamedayMetadata}
+            gamedayId={gamedayId}
             onUpdateMetadata={onUpdateMetadata}
             onClearAll={onClearAll}
             onDeleteGameday={onDeleteGameday}
