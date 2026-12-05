@@ -59,6 +59,7 @@ def test_collect_all_url_patterns_includes_patterns():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
 def test_all_registered_urls_resolve(authenticated_client, url_test_fixtures):
     """
     Test that all registered URL patterns actually resolve.
@@ -85,6 +86,11 @@ def test_all_registered_urls_resolve(authenticated_client, url_test_fixtures):
 
         try:
             response = authenticated_client.get(url, follow=False)
+
+            # Chat endpoints are feature-flagged and intentionally answer 503
+            # while CHAT_AGENT_ENABLED is off; the URL still resolved.
+            if response.status_code == 503 and url.startswith("/api/chat/"):
+                continue
 
             # 5xx errors indicate real problems
             if response.status_code >= 500:
