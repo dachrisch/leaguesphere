@@ -8,6 +8,7 @@ from gameevents.tests.api.support import (
     post_legacy,
 )
 from gamedays.models import TeamLog
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
 def challenge_body(text):
@@ -37,6 +38,7 @@ def test_a_250_character_challenge_is_stored(client, django_assert_num_queries):
 
     # A first write warms the session/auth caches; the steady-state count is
     # what a second, identical write costs.
+    pin_request_path_caches()
     post_events(client, game, challenge_body("x" * 250))
     with django_assert_num_queries(50):
         response = post_events(client, game, challenge_body("x" * 250))
@@ -51,6 +53,10 @@ def test_a_251_character_challenge_is_rejected(client, django_assert_num_queries
     game, _, _ = make_game("challenge-251")
     login(client)
 
+    # Pin the process-global middleware caches: the DB-guard probe (10 s TTL)
+    # and the maintenance lookup (30 s TTL) would otherwise add a query when a
+    # TTL expires mid-test under CI load.
+    pin_request_path_caches()
     with django_assert_num_queries(3):
         response = post_events(client, game, challenge_body("x" * 251))
 
@@ -80,6 +86,10 @@ def test_the_legacy_challenge_entry_has_the_same_limit(
             legacy_body(game, home, [{"name": "Challenge", "input": "x" * 251}])
         )
 
+    # Pin the process-global middleware caches: the DB-guard probe (10 s TTL)
+    # and the maintenance lookup (30 s TTL) would otherwise add a query when a
+    # TTL expires mid-test under CI load.
+    pin_request_path_caches()
     with django_assert_num_queries(2):
         too_long = post_legacy(
             client,
