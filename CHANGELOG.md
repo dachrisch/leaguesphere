@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.7.3](https://github.com/dachrisch/leaguesphere/compare/v6.7.2...v6.7.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* **designer:** keep gameday id for resource URL loading after context split ([#2790](https://github.com/dachrisch/leaguesphere/issues/2790)) ([f1435bd](https://github.com/dachrisch/leaguesphere/commit/f1435bd895a1da22337339b94e51843d4b6b54b3))
+
 ## [6.7.2](https://github.com/dachrisch/leaguesphere/compare/v6.7.1...v6.7.2) (2026-12-04)
 
 
