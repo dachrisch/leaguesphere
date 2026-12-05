@@ -830,6 +830,26 @@ class TicketConfirmTests(TicketFlowTestCase):
 
 
 class TicketUndoTests(TicketFlowTestCase):
+    def setUp(self):
+        super().setUp()
+        self.comment = patch(POST, return_value=github_response({"id": 9001}))
+        self.comment_mock = self.comment.start()
+        self.addCleanup(self.comment.stop)
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_undo_comments_without_overwriting_the_issue_body(self):
+        run = self.committed()
+
+        with patch(PATCH, return_value=github_response({"state": "closed"})) as patch_:
+            response = self.post_json(reverse(UNDO_URL, args=[run.pk]))
+
+        assert response.status_code == 200
+        assert patch_.call_args.kwargs["json"] == {"state": "closed"}
+        assert self.comment_mock.call_args.kwargs["json"] == {
+            "body": tickets.UNDO_COMMENT
+        }
+        assert self.comment_mock.call_args.args[0].endswith("/issues/42/comments")
+
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_closes_the_issue_and_records_the_audit_trail(self):
         run = self.committed()
