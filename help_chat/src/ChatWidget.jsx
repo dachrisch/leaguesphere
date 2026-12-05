@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getJson, postJson } from './api.js';
 import { fillTemplate } from './config.js';
-import { MarkdownText } from './markdown.jsx';
+import { MarkdownBlock, MarkdownText } from './markdown.jsx';
+import TicketWizard from './TicketWizard.jsx';
 
 export const THINKING_PHRASES = [
   'Ball in Bewegung …',
@@ -204,6 +205,8 @@ export default function ChatWidget({ config }) {
   const [status, setStatus] = useState('');
   const [draft, setDraft] = useState(null);
   const [ticketBusy, setTicketBusy] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [ticketError, setTicketError] = useState('');
 
   const canReport =
     Boolean(config.ticketEnabled) &&
@@ -340,37 +343,38 @@ export default function ChatWidget({ config }) {
     addMessage({ role: 'assistant', text, error: true, links: [] });
   }
 
-  function lastUserText() {
-    for (let index = messagesStateRef.current.length - 1; index >= 0; index -= 1) {
-      const message = messagesStateRef.current[index];
-      if (message.role === 'user') return message.text;
-    }
-    return '';
-  }
-
-  async function reportProblem() {
-    const text = question.trim() || lastUserText();
-    if (!text) {
-      addError('Beschreibe zuerst dein Problem.');
-      inputRef.current?.focus();
-      return;
-    }
+  async function submitTicket(payload) {
     setTicketBusy(true);
+    setTicketError('');
     setStatus('Ticket-Entwurf wird erstellt.');
     try {
-      const data = await postJson(config.ticketDraftUrl, {
-        category: 'bug',
-        title: text.slice(0, 200),
-        body: text,
+      const draftData = await postJson(config.ticketDraftUrl, {
+        ...payload,
         ...(conversationId ? { conversation_id: conversationId } : {}),
       });
-      setDraft(data);
-      setStatus('Ticket-Entwurf erstellt.');
+      setDraft(draftData);
+      setWizardOpen(false);
+      try {
+        const created = await postJson(
+          fillTemplate(config.ticketConfirmTemplate, draftData.draft_id),
+          { payload_hash: draftData.payload_hash, confirm: true },
+        );
+        setDraft(created);
+        addAssistant({
+          reply: `Ticket #${created.issue_number} wurde erstellt.`,
+        });
+        setStatus('Ticket erstellt.');
+      } catch {
+        addError(
+          'Der Ticket-Entwurf ist bereit, konnte aber nicht erstellt werden. Bitte versuche es erneut.',
+        );
+        setStatus('Ticket fehlgeschlagen.');
+      }
     } catch {
-      addError(
-        'Das Ticket konnte nicht erstellt werden. Bitte versuche es später erneut.',
+      setTicketError(
+        'Der Ticket-Entwurf konnte nicht erstellt werden. Bitte versuche es erneut.',
       );
-      setStatus('Ticket fehlgeschlagen.');
+      setStatus('Ticket-Entwurf fehlgeschlagen.');
     } finally {
       setTicketBusy(false);
     }
@@ -588,6 +592,8 @@ export default function ChatWidget({ config }) {
     setPending(false);
     setDraft(null);
     setTicketBusy(false);
+    setWizardOpen(false);
+    setTicketError('');
     setPhraseIndex(0);
     setConversationId(null);
     forgetConversationId();
@@ -677,14 +683,28 @@ export default function ChatWidget({ config }) {
             </div>
           </header>
 
-          <div
-            aria-label="Unterhaltung"
-            aria-live="polite"
-            aria-relevant="additions"
-            className="ls-chat-body"
-            ref={messagesRef}
-            role="log"
-          >
+          {wizardOpen ? (
+            <TicketWizard
+              busy={ticketBusy}
+              currentPath={window.location.pathname}
+              currentUrl={window.location.href}
+              error={ticketError}
+              onCancel={() => {
+                setWizardOpen(false);
+                setTicketError('');
+              }}
+              onSubmit={submitTicket}
+            />
+          ) : (
+            <>
+              <div
+                aria-label="Unterhaltung"
+                aria-live="polite"
+                aria-relevant="additions"
+                className="ls-chat-body"
+                ref={messagesRef}
+                role="log"
+              >
             {messages.length === 0 && !pending && (
               <EmptyState onPick={pickStarter} />
             )}
@@ -737,7 +757,10 @@ export default function ChatWidget({ config }) {
             <button
               className="btn btn-outline-secondary ls-chat-report"
               disabled={ticketBusy}
-              onClick={reportProblem}
+              onClick={() => {
+                setTicketError('');
+                setWizardOpen(true);
+              }}
               type="button"
             >
               <i aria-hidden="true" className="bi bi-flag me-1" />
@@ -749,7 +772,9 @@ export default function ChatWidget({ config }) {
             <section aria-label="Ticket-Entwurf" className="ls-chat-draft">
               <p className="ls-chat-draft-label">Ticket-Entwurf</p>
               <p className="ls-chat-draft-title">{draft.title}</p>
-              <p className="ls-chat-draft-body">{draft.body}</p>
+              <p className="ls-chat-draft-body">
+                <MarkdownBlock text={draft.body} />
+              </p>
               {draft.warnings.length > 0 && (
                 <ul className="ls-chat-draft-warnings">
                   {draft.warnings.map((warning) => (
@@ -808,6 +833,8 @@ export default function ChatWidget({ config }) {
                 </div>
               )}
             </section>
+          )}
+            </>
           )}
         </section>
       )}

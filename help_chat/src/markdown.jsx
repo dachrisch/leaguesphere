@@ -45,6 +45,27 @@ function findNext(text, from) {
   return candidates[0] || null;
 }
 
+export function MarkdownBlock({ text }) {
+  const value = typeof text === 'string' ? text : '';
+  const lines = value.split('\n');
+  return lines.map((line, index) => {
+    const heading = line.match(/^#{1,3}\s+(.*)$/);
+    const content = heading ? heading[1] : line;
+    return (
+      <span key={index}>
+        {heading ? (
+          <strong className="ls-chat-md-heading">
+            <MarkdownText text={content} />
+          </strong>
+        ) : (
+          <MarkdownText text={content} />
+        )}
+        {index < lines.length - 1 ? '\n' : ''}
+      </span>
+    );
+  });
+}
+
 export function MarkdownText({ text }) {
   const value = typeof text === 'string' ? text : '';
   const nodes = [];

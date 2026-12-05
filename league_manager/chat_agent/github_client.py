@@ -13,7 +13,10 @@ API_ROOT = "https://api.github.com"
 SEARCH_URL = API_ROOT + "/search/issues"
 ISSUES_URL = API_ROOT + "/repos/{}/issues".format(REPOSITORY)
 ISSUE_PREFIX = "https://github.com/{}/issues/".format(REPOSITORY)
+UPLOAD_URL = "https://uploads.github.com/user-attachments/assets"
+ATTACHMENT_PREFIX = "https://github.com/user-attachments/"
 TIMEOUT = 10
+_repository_id_cache = {}
 
 
 class GitHubError(Exception):
@@ -111,6 +114,59 @@ def find_recent_issue(title, since):
         ):
             return match
     return None
+
+
+def _repository_id():
+    if "value" not in _repository_id_cache:
+        data = _call(requests.get, "{}/repos/{}".format(API_ROOT, REPOSITORY))
+        repo_id = data.get("id") if isinstance(data, dict) else None
+        if not isinstance(repo_id, int):
+            raise GitHubError("github repository response malformed", uncertain=True)
+        _repository_id_cache["value"] = repo_id
+    return _repository_id_cache["value"]
+
+
+def upload_image(name, content_type, data):
+    """Upload a screenshot through the endpoint ``gh --attach`` uses.
+
+    GitHub documents no REST API for issue attachments; this bearer-token
+    endpoint is the same asset store the web upload uses.
+    """
+    params = {
+        "name": name,
+        "content_type": content_type,
+        "repository_id": _repository_id(),
+    }
+    headers = {
+        "Authorization": "Bearer {}".format(settings.GITHUB_TOKEN),
+        "Accept": "application/json",
+        "Content-Type": content_type,
+    }
+    try:
+        response = requests.post(
+            UPLOAD_URL, params=params, headers=headers, data=data, timeout=30
+        )
+    except requests.RequestException as exc:
+        raise GitHubError("github upload failed", uncertain=True) from exc
+
+    status = getattr(response, "status_code", 0)
+    if status >= 500 or status in (408, 429):
+        raise GitHubError(
+            "github upload temporary failure", uncertain=True, status=status
+        )
+    if status >= 400:
+        raise GitHubError("github upload rejected", uncertain=False, status=status)
+
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise GitHubError(
+            "github upload returned invalid json", uncertain=True
+        ) from exc
+    url = payload.get("url") if isinstance(payload, dict) else None
+    if not isinstance(url, str) or "github.com/user-attachments/" not in url:
+        raise GitHubError("github upload response malformed", uncertain=True)
+    return url if url.startswith("https://") else "https://" + url
 
 
 def create_issue(title, body, labels):
