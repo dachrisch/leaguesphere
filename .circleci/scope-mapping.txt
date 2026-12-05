@@ -100,6 +100,8 @@ gameday_designer/templates/.* run-python-designer true
 # N4 gate G (#2729): the props budget runs in the designer and scorecard_v2 JS jobs
 scripts/(check_props_budget\.mjs|props_budget_allowlist\.txt|tests/check_props_budget\.test\.mjs) run-designer true
 scripts/(check_props_budget\.mjs|props_budget_allowlist\.txt|tests/check_props_budget\.test\.mjs) run-scorecard-v2 true
+# Per-module cyclomatic-complexity gate runs in the designer JS job
+scripts/(check_complexity_budget\.mjs|complexity_budget_config\.json|complexity_budget_allowlist\.txt|tests/check_complexity_budget\.test\.mjs) run-designer true
 
 # --- frontends (src + configs trigger job + image build) ---
 scorecard/(src/.*|__tests__/.*|package\.json|package-lock\.json|vite\..*|vitest\..*|eslint\..*|index\.html|public/.*|\.npmrc|\.prettierrc|\.prettierignore) run-scorecard true

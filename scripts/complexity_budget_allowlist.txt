@@ -1,0 +1,41 @@
+# Cyclomatic-complexity allowlist.
+#
+# One entry per line: <repo-relative path>#<functionName>, for a function whose
+# complexity exceeds its module max in scripts/complexity_budget_config.json. A listed function may not grow.
+#
+# The list may only shrink. An entry whose function is gone or now within budget
+# fails until deleted, and an entry the base revision does not list fails too.
+#
+# Regenerate one module's entries (bootstrap, or to drop entries):
+#   node scripts/check_complexity_budget.mjs --app <module> --generate
+gameday_designer/src/components/GamedayMetadataAccordion.tsx#anonymous@1625
+gameday_designer/src/components/GamedayMetadataAccordion.tsx#anonymous@8183
+gameday_designer/src/components/ListCanvas.tsx#anonymous@3912
+gameday_designer/src/components/ListDesignerApp.tsx#anonymous@2412
+gameday_designer/src/components/SwissStandingsPanel.tsx#anonymous@2283
+gameday_designer/src/components/list/FieldSection.tsx#anonymous@976
+gameday_designer/src/components/list/GameTable.tsx#anonymous@15204
+gameday_designer/src/components/list/GameTable.tsx#anonymous@20863
+gameday_designer/src/components/list/GameTable.tsx#anonymous@27319
+gameday_designer/src/components/list/StageSection.tsx#anonymous@1292
+gameday_designer/src/components/list/StageSection.tsx#anonymous@6152
+gameday_designer/src/hooks/useDesignerController.ts#anonymous@9244
+gameday_designer/src/hooks/validation/capacity.ts#checkTeamCapacity
+gameday_designer/src/hooks/validation/gameInputs.ts#checkIncompleteInputs
+gameday_designer/src/hooks/validation/officials.ts#checkOfficialPlaying
+gameday_designer/src/hooks/validation/progression.ts#anonymous@4753
+gameday_designer/src/hooks/validation/time.ts#checkTimeOverlaps
+gameday_designer/src/utils/bracketEdgeGenerator.ts#create4TeamSingleEliminationEdges
+gameday_designer/src/utils/bracketEdgeGenerator.ts#createPlacementEdges
+gameday_designer/src/utils/bracketResolution.ts#anonymous@701
+gameday_designer/src/utils/flowchartExport.ts#validateForExport
+gameday_designer/src/utils/flowchartImport.ts#importFromScheduleJson
+gameday_designer/src/utils/progressionSimulator.ts#anonymous@11744
+gameday_designer/src/utils/progressionSimulator.ts#anonymous@18637
+gameday_designer/src/utils/progressionSimulator.ts#anonymous@5724
+gameday_designer/src/utils/progressionSimulator.ts#simulateProgression
+gameday_designer/src/utils/searchEngine.ts#matchGameday
+gameday_designer/src/utils/templateMapper.ts#anonymous@11092
+gameday_designer/src/utils/templateMapper.ts#anonymous@5640
+gameday_designer/src/utils/templateMapper.ts#applyGenericTemplate
+gameday_designer/src/utils/timeCalculation.ts#calculateGameTimes
