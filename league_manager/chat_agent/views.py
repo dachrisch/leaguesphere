@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from league_manager.chat_agent import opencode_client
 from league_manager.chat_agent.context import resolve_context
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.router import MAX_MESSAGE_LENGTH, route_message
@@ -129,18 +130,34 @@ def create_message(request, conversation_id):
     if _rate_limited(request):
         return JsonResponse({"error": "rate_limited"}, status=429)
 
-    answer = route_message(message)
     user_message = ChatMessage.objects.create(
         conversation=conversation, role="user", text=message
     )
-    ChatMessage.objects.create(
-        conversation=conversation, role="assistant", text="", response=answer
-    )
-    job = ChatJob.objects.create(
-        message=user_message,
-        state=ChatJob.State.DONE,
-        expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
-    )
+    if opencode_client.configured():
+        job = ChatJob.objects.create(
+            message=user_message,
+            state=ChatJob.State.QUEUED,
+            expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
+        )
+        answer = {
+            "intent": "help",
+            "action": "queued",
+            "reply": "Frage wird bearbeitet …",
+            "login_url": None,
+            "topic_slug": None,
+            "suggestions": [],
+        }
+    else:
+        answer = route_message(message)
+        assistant = ChatMessage.objects.create(
+            conversation=conversation, role="assistant", text="", response=answer
+        )
+        job = ChatJob.objects.create(
+            message=user_message,
+            response_message=assistant,
+            state=ChatJob.State.DONE,
+            expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
+        )
     conversation.last_activity = timezone.now()
     conversation.save(update_fields=["last_activity", "updated_at"])
     return JsonResponse(
@@ -172,14 +189,7 @@ def job_detail(request, job_id):
     job = jobs.first()
     if job is None:
         return JsonResponse({"error": "not_found"}, status=404)
-    answer = job.message.response or {}
-    if job.message.role == "user":
-        assistant = (
-            job.message.conversation.messages.filter(role="assistant")
-            .order_by("created_at")
-            .last()
-        )
-        answer = assistant.response if assistant else {}
+    answer = job.response_message.response if job.response_message else {}
     return JsonResponse(
         {
             "job_id": job.pk,
