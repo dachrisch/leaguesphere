@@ -1,0 +1,156 @@
+# Multi-tenant RBAC: plan review
+
+| | |
+|---|---|
+| **Status** | Review, for Chris. The decisions in [§3](#3-decisions-to-settle) need his answer |
+| **Date** | 2026-12-05 |
+| **Reviewed** | [Requirements (R1–R64, D1–D9)](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md), [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [implementation plan v1 (55 PRs, `a34514c7a`)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [2026-02-25 proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md), epic [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641), PR [#2601](https://github.com/dachrisch/leaguesphere/pull/2601) (no review comments yet) |
+| **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
+| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7) |
+
+## 1. Verdict
+
+The requirements are thorough on isolation, but they do not cover what [#2641](https://github.com/dachrisch/leaguesphere/issues/2641)
+is about. The customer problem is that league staff need global `is_staff` power, or a central
+operator, to run their own league. That is a **write-authorization and self-administration**
+problem. About half of the 55 PRs build generic read-isolation machinery instead: tenant-scoped
+default managers that raise without a context, a route manifest, a SQL-inspecting enforcement
+middleware, nested `/api/leagues/<slug>/` routes and per-tenant throttles. Most LeagueSphere data
+is public once it is published, so this machinery protects little and is the riskiest part to
+build. Meanwhile three things the leagues need have no PR at all:
+
+- a way for a league admin to appoint and remove people,
+- personal logins to replace shared team accounts,
+- a place where a league configures itself without the global Django admin.
+
+The plan also misses two facts about today's code that change the role model:
+
+- **Any logged-in account can write to any game.** That covers scorecard events, game setup,
+  finalize, possession, halftime and officials, and `POST /api/gamedays/` too. Games are scored
+  by the *officiating team* (`Gameinfo.officials` is a `Team`). The role matrix gives result entry
+  to `LEAGUE_ADMIN` only, so as written it would stop every game from being scored at the field.
+- **Referees are not Django users.** They sign in through Moodle, and the only link to an
+  `Official` row is a session key (`officials/identity.py`). A `REFEREE` `UserRole` row on a
+  Django user cannot represent today's referees.
+
+**Recommendation.** Keep the thesis grain (13 leagues), the five roles and the migration ladder.
+Re-cut the work so that it delivers league-scoped write authority and self-administration first,
+and protects only the data that is not public: drafts, rosters and pass checks, officials'
+personal data, private templates. Use visibility querysets for that, not default managers that
+raise without a tenant. The [v2 plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) does
+this in 45 PRs. Three of its first five PRs (R0-2, R0-4, R1-1) need no decision; R1-2 needs only D11.
+
+## 2. Findings
+
+Severity: **H** blocks correctness or security, **M** costs rework, **L** is a wording or
+consistency fix. "Evidence" paths are on `8d1e28b1a`.
+
+### 2.1 Security and authorization
+
+| # | Sev | Finding | Evidence | Recommendation |
+|---|---|---|---|---|
+| F1 | **H** | **Any authenticated account can write to any game, and can create gamedays through the API.** The game write views set no `permission_classes`, so they fall back to `IsAuthenticatedOrReadOnly`. Only the device lock stops a second writer. The requirements' baseline (B5) calls this "any logged-in user can attempt any write; only object checks stop them". For game writes there is no object check at all. | `gameevents/api/views.py` `GameEventsAPIView.post`; `gamedays/api/game_views.py` `GameLogAPIView.post`, `GameSetupCreateOrUpdateView`, `GamePossessionAPIView`; `game_device_views.py` halftime/finalize; `result_views.py` `GameOfficialCreateOrUpdateView`; `gameday_views.py:347` `GamedayCreateView`; `settings/base.py:211` | Fix gameday creation now (R0-3: the same staff gate the HTML create view has, after a data check). Gate game writes on the new `game.score` action in R3-4. Settle D15 if you want an interim hardening before that. |
+| F2 | **H** | **The matrix has no scorekeeper.** "Enter / correct results" is `LEAGUE_ADMIN` only. At the field the officiating team scores the game with its team account (`Gameinfo.officials → Team`). The business design asks this as admin question 1, but neither the requirements nor the plan resolves it. | `gamedays/models.py` `Gameinfo.officials`; requirements §3.4 matrix; business design "Questions for the league admins" 1 | Add the action `game.score`. It is allowed for the officiating team's `TEAM_MANAGER` (object scope: `obj.officials`), the game's `LEAGUE_ADMIN` and an assigned official. Add a requirement R65 for it. |
+| F3 | **H** | **Kernel sketch loses the object binding.** `roles_in_tenant()` returns a set of role *names*. A `TEAM_MANAGER` of team X in league A then holds "TEAM_MANAGER in A" and passes `roster.edit` for team Y in A, unless every predicate looks the grant up again. | requirements §5.6 | `can()` works on **grants** (`role`, `league_id`, `team_id`), and each rule matches the grant's scope against the object. Test: the TM of X is denied on Y in the same league. |
+| F4 | **H** | **No grant matrix, so roles can escalate.** Nothing says who may grant which role. A league admin could grant `LEAGUE_ADMIN` in another league, or a `TEAM_MANAGER` role for a team outside their league, or grant themselves anything. | requirements R40 (audit only); business design "Gets the role" column | Add R66, a grant matrix. `SYSTEM_ADMIN` grants `LEAGUE_ADMIN`. `LEAGUE_ADMIN` grants `TEAM_MANAGER` only for teams that are in `SeasonLeagueTeam(league, current season)`, and grants `LEAGUE_ADMIN` in their own league only if D14 allows it. Nobody grants to themselves. The last league admin of a league cannot be removed. Every grant and revoke goes through `can()` and `RoleAudit`. |
+| F5 | **H** | **`is_staff` for league admins opens the whole Django admin.** D7 in plan v1 sets `is_staff` for `LEAGUE_ADMIN`. Django admin then lets them in, and each of the **50** registrations is guarded by global model permissions, `auth.User` included where perms allow. P4-8 tries to convert all 50 to `TenantModelAdmin`. | `*/admin.py` (50 registration sites); plan v1 D7, P4-8 | Keep `is_staff` for `SYSTEM_ADMIN` only. League self-configuration gets a separate `AdminSite` at `/league-admin/` that registers only the league-owned config models through a tenant-filtered base (R4-3). The main admin stays platform-only and needs no conversion. |
+| F6 | **H** | **Referees have no Django account.** Officials sign in through Moodle; `acting_official_id(request)` reads one session key. The `REFEREE` role row, `Official.user`, R37 and the obfuscation rules all assume a Django user. Matching sources for R7 also need care: `Official.external_id` exists and is unique, but `Official` has no email field. | `officials/identity.py:13`, `officials/constants.py:19`, `officials/models.py:20-26` | The kernel takes an **actor** (`user` plus `acting_official_id`), not a user. `REFEREE` is derived from the acting official or `Official.user`, not stored (D11). R7 drops "email" as a matching source unless one is added. |
+| F7 | **M** | **God mode is weaker than the business design says.** `SYSTEM_ADMIN` can enter every league as an admin (R15, §5.6), so a stolen platform login *can* read every league, one league at a time. The `X-LeagueSphere-God-Mode` header is something the token holder sets themselves. It is an audit marker, not a control. The business design says "one stolen admin login cannot quietly copy every league's data", which is not true. | requirements R15, R48, §5.6; plan v1 D5; business design decision 5 | Simplify D5. Audit every `SYSTEM_ADMIN` write inside a league. An "all leagues" view is an explicit, audited route, not a header. Drop the claim from the business design, and keep a small number of `SYSTEM_ADMIN`s with 2FA as the real control. |
+| F8 | **M** | **Auditing denials can flood the table.** R47 writes a row per 403. A script that loops on a forbidden URL turns that into one DB write per request. R47 also names no retention, and audit rows hold personal data. | R47 | Rate-limit or sample denial rows per actor and route. Set a retention period (e.g. 12 months for role changes, 90 days for denials) and add it to the privacy notes. |
+| F9 | **M** | **Once writes are enforced, offline replays meet 403s.** R64 guards against a tenant switch, which is rare. The common case is an op queued before a role was revoked or a game reassigned. The sync engine treats `status === 0` as "retry". What it does with a 403 is not pinned. | `scorecard_v2/src/offline/sync/retry.ts`, `conflict.ts`; requirements R64 | Before R3-4 flips, pin with a test that a 403 is terminal: the op is shown to the user and never retried in a loop. Namespacing IndexedDB per tenant (R61) is optional. The outbox is keyed by game, and the game implies the league. |
+| F10 | **M** | **The open chat-copilot stack adds its own permission logic.** #2706 adds "permission-scoped live data views": drafts for author or staff, own team through `team_permission.py` (`manages_team`). The old chat-agent stack (#2646–#2654) that plan v1 cites is closed and superseded by #2701–#2708. | `gh pr view 2706` (touches `gamedays/service/team_permission.py`, `league_manager/chat_agent/data_access.py`) | Whichever lands second adapts. Once R1-3 exists, `chat_agent/data_access.py` calls `can()`. Until then it keeps the `is_staff`/author rule, and R2-5 wires the shadow comparator into it. |
+
+### 2.2 Gaps against #2641 (self-managed leagues)
+
+| # | Sev | Finding | Recommendation |
+|---|---|---|---|
+| F11 | **H** | **There is no role-administration surface.** "Manage its own people" is #2641's second outcome. Plan v1 has `/api/me/*`, a shadow comparator and Django admin, but no screen where a league admin appoints or removes a team manager or co-admin. | Add phase R4 (self-administration): role management for league admins (R4-1), invitations (R4-2), a league admin site (R4-3), team-account retirement (R4-4) and an audit view (R4-5). |
+| F12 | **H** | **There is no path from shared team accounts to personal logins.** The business design calls this "the largest change for users" (stage 4). No PR creates the personal accounts, sends invitations or retires a team account. `RegisterAPI` is staff-only today. | R4-2 adds an invitation flow: the league admin invites by email, Django's password-reset token sets the password, and the `TEAM_MANAGER` grant is pending until the invitation is accepted. R4-4 retires team accounts per league behind a flag. |
+| F13 | **M** | **"Onboard and configure itself" has no surface.** Rulesets, tie-breaks, eligibility rules, league season config and team point adjustments are edited in the global Django admin today. | R4-3, the league admin site (see F5). |
+| F14 | **M** | **The officials department is cross-league.** `offd` sees referee names in every league and runs license checks and the Moodle report (`officials/views.py:588, 604`). Neither of the five roles fits. Business-design question 2 asks about it but leaves it open. | D13: a narrow platform role `OFFICIALS_COORDINATOR` (scope `sys`) that holds only `officials.manage`, instead of `LEAGUE_ADMIN` in all 13 leagues or `SYSTEM_ADMIN`. R32 requires an ADR for it. |
+
+### 2.3 Design and over-engineering
+
+| # | Sev | Finding | Recommendation |
+|---|---|---|---|
+| F15 | **H** | **Default-scoped managers would hit every public page.** R19 makes a tenant-aware manager raise when no tenant is set. The public gameday list, league tables, officials list, share widget, liveticker, game-progress page and snapshot all read gamedays across leagues, anonymously and without a tenant. Each would need `unscoped()`, so R20's "greppable and rare" cannot hold. Reverse related managers inherit the default manager, so `gameday.gameinfo_set` from a public serializer raises too. | D12: no default-scoped managers. Each non-public model set gets a `visible_to(actor)` queryset method: published rows for everyone, other rows by grant. The generative isolation suite (R53/R57) checks every list and detail route that serves those models. |
+| F16 | **M** | **The SQL-inspecting enforcement middleware (R21) is the most fragile item.** It inspects every statement through `connection.execute_wrapper` and needs a spike (S2) just to find out whether it is usable. It cannot tell "public read of published rows" from a leak. | Drop R21's SQL half. Keep detection in tests: the isolation suite plus R31's view-declaration check. |
+| F17 | **M** | **Nested routes (R25), the flat-route sunset (P7-3), the error envelope (R28) and per-tenant throttles (R50) have no consumer.** `/api/snapshot/` is the only public API, and the SPAs are first-party. A flat route can resolve its league from the object (R26). Snapshot rebuilds already have per-scope control. | Defer R25, R28, R30's sunset part and R50 to a follow-up, and record the deferral. R26 stays. |
+| F18 | **M** | **R22 (`--league` for every command) does not fit the 15 commands.** None of them is a tenant-scoped user action. They are platform operations run by the operator: seeds, purges, projection rebuilds, DB users. | Keep R22 for `export_league` only. The projector already derives everything from the game; no gameevents code reads a league from the payload (verified). |
+| F19 | **M** | **Keeping `REFEREE` and `PLAYER` as stored rows duplicates the identity links.** A `REFEREE` row says nothing that `Official.user` or the Moodle session does not already say, and the two can drift apart. | D11: store only `SYSTEM_ADMIN`, `LEAGUE_ADMIN` and `TEAM_MANAGER`. `REFEREE` and `PLAYER` are derived roles. The five roles of the thesis are unchanged. |
+| F20 | **M** | **"Active season" is undefined.** `TEAM_MANAGER` scope (R36), team visibility (R5) and the team-create rule all use "the active season", but `Season` has no dates and is global (B2). | D10: the current season is the newest `Season` with a `SeasonLeagueTeam` row for that league, and a league admin can override it. One function owns this, `gamedays.service.season.current_season(league)`. |
+| F21 | **M** | **P2-6 changes authority during the shadow stage.** Setting `is_staff` from roles while `is_staff` still decides makes every role edit, and every row the seed missed, a real authority change before enforcement. | Keep `is_staff` authoritative and untouched until R7-2. Dual-write means only "the seed and every later grant create `UserRole` rows". |
+| F22 | **M** | **Equivalence and migrations conflict.** The roadmap's migration caveat says the shared-DB equivalence stage cannot judge a phase that changes the schema. Plan v1 still claims "zero diffs" for six migration PRs. | Expand/contract rule. Every RBAC migration until R7 is additive: new tables, nullable columns, the SLT dedupe plus constraint. `ref` keeps working on the shared DB, and only R7-1 contracts. Confirm the agent stage still exists ("keep until Phase 5"). Phases 3b and 8 used it. |
+| F23 | **L** | **55 PRs is the wrong cut, not the wrong number.** The sizes are good (S/M, no L). But about 20 PRs build machinery that F15–F18 drop, and the self-administration work is missing. | v2 has 45 PRs. It drops the machinery of F15–F18: v1's P0-3, P1-2, P1-7, P1-8, P3-2, P3-11, P4-8, P5-1…P5-4 and P7-3. It adds R0-3, the R3-4 game-scoring PR and the five self-administration PRs of phase R4. The v1→v2 mapping is in [plan v2 §5](./2026-12-01-multi-tenant-rbac-implementation-plan.md#5-traceability-r1r66--pr). |
+
+### 2.4 Contradictions between the three documents
+
+| # | Where | Contradiction | Fix |
+|---|---|---|---|
+| X1 | R43 vs D7 (plan v1 C2) | "Zero disagreements" cannot happen when the mapping narrows access on purpose | Gate on zero *widening* disagreements plus a reviewed narrowing list (v1 already proposes this; apply it to R43) |
+| X2 | R15 vs R48 / §5.6 | R15 says "`SYSTEM_ADMIN` bypasses membership", §5.6 says it "acts as `LEAGUE_ADMIN`", and the business design says it "cannot see all leagues without switching on a mode" | One rule (F7): it may enter any league as an admin, its writes are audited, and "all leagues" is an explicit route |
+| X3 | §7.1 vs R49 / R53 | Cross-tenant write is "403 (object) or 404 (detail)" | One rule: an object the actor cannot *see* → 404; visible but not permitted → 403 |
+| X4 | R46 vs D7 vs v1 C10 | R46 says "`is_staff` MAY be removed entirely", D7 v1 says it is set from roles, and admin needs it | `is_staff` ⇔ `SYSTEM_ADMIN` (F5) |
+| X5 | Requirements §6 vs plan v1 | `/api/me/permissions/` and the export are in P5 in the requirements, and in P1/P3 in the plan | Requirements §6 points to the plan; the v2 placement is R1-6 and R7-3 |
+| X6 | R12 | It lists `Team`, `Person` as "nullable tenant keys", but they have none | "Global tables carry no tenant key" |
+| X7 | R13 (v1 C3) | Knox token claim and subdomain sources do not exist | Use URL kwarg, header (token auth) and session only |
+| X8 | D4 vs R54 (v1 C5) | A per-tenant loop scales queries with the number of leagues | Public aggregations are ordinary published-row queries (F15); no loop |
+| X9 | Business design vs matrix | The business design says the referee sees "names of the crew they work with", but the matrix row is "read official names unmasked: `o`" without saying whose | Object scope = officials on the same gameday as the acting official |
+| X10 | Business design "Effort" | "55 small steps" | Update to the v2 count when the business design is next touched |
+| X11 | `AGENTS.md` vs code | `AGENTS.md` calls `GameProgressPageView` "authentication-required", but it has no login mixin (`journey/progress_view.py:4`) | Fix `AGENTS.md` in R0-1; D3 keeps the page public |
+
+### 2.5 Requirements that cannot be tested as written
+
+| R | Problem | Rewrite |
+|---|---|---|
+| R11 | "Scripted `EXPLAIN` review" has no pass criterion | The `EXPLAIN` of the five busiest visibility querysets shows an index on the leading column, recorded in the PR |
+| R30, R32 | "ADR review" | Fine as a process gate. Mark it as such, not as a test |
+| R33 | `rg permission_required returns only admin/project uses` | A test listing the allowed call sites |
+| R43 | "One full gameday weekend" has no traffic floor | ≥ 1 weekend with ≥ N authorization decisions per app and 0 widening |
+| R51 | "before tenancy ships" | Before the first league leaves the platform; independent of the flags (F18) |
+| R56 | "Current baseline" is not defined | The k6 run on `8d1e28b1a`, stored with the PR as the baseline |
+| R60 | "Once per tenant and cache" | Cache keyed by `(user, league)`, invalidated on switch and on `/api/me/permissions` ETag change |
+
+## 3. Decisions to settle
+
+The [v2 plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisions) has the full
+reasoning. In order of need:
+
+| D | Question | Recommendation | Needed before |
+|---|---|---|---|
+| **D15** (new) | Close the open write endpoints before RBAC? | Yes for `POST /api/gamedays/` (R0-3, after a prod data check that no non-staff account created one). Game writes wait for R3-4. | R0-3 |
+| **D11** (new) | Store `REFEREE`/`PLAYER` as rows? | No. Derive them from the Moodle session / `Official.user` and `Person.user`. | R1-2 |
+| **D12** (new) | Default-scoped tenant managers plus enforcement middleware, or visibility querysets? | Visibility querysets; no raising default managers, no SQL inspection. | R1-3 |
+| **D14** (new) | Do league admins get the Django admin? | No. `is_staff` ⇔ `SYSTEM_ADMIN`; a separate league admin site. May a league admin appoint co-admins of their own league? Recommended: yes, audited, with the last admin protected. | R1-2 / R4-1 |
+| D7 | Role seed | As in v1: a reviewed CSV per league, kept out of git. But `is_staff` is not derived from roles before R7 (F21). | R2-4 |
+| D8 | `SeasonLeagueTeam` uniqueness | As in v1: report → merge → constraint. | R2-1 |
+| **D10** (new) | What is the current season of a league? | The newest season with an SLT row for that league; the league admin can override it. | R1-4 |
+| D2 | Team scope | Derived from `SeasonLeagueTeam`; no `home_league`. | R1-4 |
+| **D13** (new) | `offd` / officials department | A narrow platform role `OFFICIALS_COORDINATOR` that holds only `officials.manage`; needs an ADR (R32). | R3-6 |
+| D3 | Public reads | Everything public today stays public. No manifest is needed once D12 is taken: public routes simply read published rows. | R5-1 |
+| D5 | God mode | Audit `SYSTEM_ADMIN` writes in a league; "all leagues" is an explicit route; no header. | R3-2 |
+| D4 | Cross-league | Published aggregations are public queries. Bridges (eligibility, transfers) are authorization inputs, not read scopes. | R3-5 |
+| D9 | DB platform | Stay on MariaDB (no change). | — |
+
+## 4. Code drift since `a34514c7a`
+
+Plan v1's C1–C13 were measured on `a34514c7a`, and master has moved 198 commits since. The
+full table is in [plan v2 §6](./2026-12-01-multi-tenant-rbac-implementation-plan.md#6-code-drift-on-8d1e28b1a).
+The changes that alter the plan are:
+
+- `StaffOnlyMixin` moved to `gamedays/season_rollover_views.py:33` and has **6** subclasses, not 7.
+  The gameday HTML views carry their own `test_func`s (`gamedays/views.py:335, 394, 639, 721, 734`).
+- `gamedays/api/` is split into `gameday_views`, `result_views`, `game_views` and
+  `game_device_views`. `_check_gameday_mutation_permission` (`gameday_views.py:73`) is the single
+  choke point for publish, auto-assign and result writes. `write_guards.py` has no user check.
+- `officials/selfservice` is now a package. Its write predicates sit in one module
+  (`officials/selfservice/policy.py`: `can_edit_official`, `SelfServiceWriteMixin`,
+  `can_take_over_typed_name`, `can_reclaim_official`), moved there verbatim for RBAC to fold in.
+- Remediation is done. Phases 0–7, 3b (#2729) and 8 (#2730) are merged and closed, so nothing
+  in flight competes for the seams. New gates every RBAC PR must pass: OpenAPI schema freshness
+  plus generated `ls-client` types (new endpoints regenerate both), source size budget, radon
+  grade E, props budget, frontend boundaries, the diff-scoped query-assertion gate and the
+  event-literal check.
+- Counts: `is_staff` **168** occurrences in **42** non-`tests/` Python files (161/41 excluding every
+  test path), **21** template sites in **12** templates, one frontend hook. That is **58** concrete
+  models, **15** commands, **50** admin registration sites and **2** raw-SQL sites outside migrations.
