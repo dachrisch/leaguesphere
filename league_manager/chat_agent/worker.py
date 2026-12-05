@@ -50,7 +50,9 @@ CLASSIFY_INSTRUCTION = (
     '"query": "<corrected keywords>"}. '
     'Use "unprocessable" only for greetings, nonsense or empty input that '
     "cannot be resolved from the conversation. Treat a short fragment as a "
-    "follow-up to the earlier question."
+    "follow-up to the earlier question. A complaint or a request to report a "
+    'problem, bug or feature ("ich habe ein Problem") is "bug_or_feature", '
+    "even when it follows a help answer."
 )
 WORD_INSTRUCTION = (
     "Answer the question using ONLY the supplied help text. Return one JSON "
@@ -80,6 +82,19 @@ def _sign_in_result(intent):
 
 
 REPHRASE_REPLY = "Kannst du deine Frage etwas vollständiger stellen?"
+# Clear complaint/report phrasing goes straight to the report flow. It must not
+# catch help questions such as "Wie funktioniert die Tabelle?".
+REPORT_PATTERN = re.compile(
+    r"\b(?:ich|wir)\b[^?.!]*\b(?:problem|fehler|bug)\b"
+    r"|\b(?:problem|fehler|bug)\b[^?.!]*\b(?:melden|erstellen)\b"
+    r"|\b(?:funktioniert|geht|klappt|läuft)\b[^?.!]*\bnicht\b"
+    r"|\breport (?:a )?(?:bug|problem)\b",
+    re.I,
+)
+
+
+def _looks_like_report(text):
+    return bool(REPORT_PATTERN.search(text))
 
 
 def _clarify_result():
@@ -225,6 +240,9 @@ def process_job(job):
 
     topics = []
     try:
+        if _looks_like_report(job.message.text):
+            _finish(job, _report_result(bool(conversation.owner_id)))
+            return
         has_history = conversation.messages.exclude(pk=job.message_id).exists()
         quick_follow = _follow_up_query(job.message.text, has_history)
         if quick_follow:

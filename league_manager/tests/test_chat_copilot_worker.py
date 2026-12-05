@@ -475,6 +475,114 @@ class ChatWorkerTests(TestCase):
         assert "Bitte melde dich an" not in assistant.response["reply"]
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_problem_after_a_help_answer_enters_the_report_flow(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        conversation = ChatConversation.objects.create(
+            anonymous_owner="owner-token",
+            context_key="help",
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+        ChatMessage.objects.create(
+            conversation=conversation, role="user", text="Wie funktioniert die Tabelle?"
+        )
+        ChatMessage.objects.create(
+            conversation=conversation,
+            role="assistant",
+            text="",
+            response={"query": "Tabelle", "topic_slug": "ligatabellen"},
+        )
+        user_message = ChatMessage.objects.create(
+            conversation=conversation, role="user", text="ich habe ein Problem"
+        )
+        job = ChatJob.objects.create(
+            message=user_message,
+            state=ChatJob.State.QUEUED,
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+
+        with (
+            patch("league_manager.chat_agent.worker.prompt") as decision,
+            patch("league_manager.chat_agent.worker.prompt_with_session") as wording,
+        ):
+            process_chat_jobs()
+
+        assert not decision.called
+        assert not wording.called
+        job.refresh_from_db()
+        answer = (
+            job.message.conversation.messages.filter(role="assistant").last().response
+        )
+        assert job.state == ChatJob.State.DONE
+        assert answer["action"] == "report"
+        assert answer["login_url"]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_problem_without_history_enters_the_report_flow(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = make_job("das funktioniert nicht")
+
+        with patch("league_manager.chat_agent.worker.prompt") as decision:
+            process_chat_jobs()
+
+        assert not decision.called
+        answer = job.message.conversation.messages.get(role="assistant").response
+        assert answer["action"] == "report"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_signed_in_problem_reports_without_a_login_prompt(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        user = get_user_model().objects.create_user(username="reporter", password="pw")
+        conversation = ChatConversation.objects.create(
+            owner=user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        user_message = ChatMessage.objects.create(
+            conversation=conversation, role="user", text="ich habe ein Problem"
+        )
+        job = ChatJob.objects.create(
+            message=user_message,
+            state=ChatJob.State.QUEUED,
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+
+        with patch("league_manager.chat_agent.worker.prompt") as decision:
+            process_chat_jobs()
+
+        assert not decision.called
+        answer = job.message.conversation.messages.get(role="assistant").response
+        assert answer["action"] == "report"
+        assert answer["login_url"] is None
+        assert "Problem melden" in answer["reply"]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_help_question_with_the_word_function_is_not_a_report(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        job = make_job("Wie funktioniert die Tabelle?")
+
+        with (
+            patch(
+                "league_manager.chat_agent.worker.help_tools.search_help_topics",
+                return_value=self.topics(),
+            ),
+            patch(
+                "league_manager.chat_agent.worker.prompt",
+                return_value='{"intent": "help", "query": "Tabelle"}',
+            ) as decision,
+            patch(
+                "league_manager.chat_agent.worker.prompt_with_session",
+                return_value=('{"reply": "Antwort"}', "ses_1"),
+            ),
+        ):
+            process_chat_jobs()
+
+        assert decision.called
+        answer = job.message.conversation.messages.get(role="assistant").response
+        assert answer["action"] == "model_reply"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_invalid_model_output_marks_the_job_failed(self):
         from league_manager.chat_agent.worker import process_chat_jobs
 
