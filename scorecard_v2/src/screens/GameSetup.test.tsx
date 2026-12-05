@@ -1237,8 +1237,6 @@ describe("GameSetup — configuration and readiness", () => {
     crew = completeCrew();
     const { onStarted } = await renderSetup();
 
-    // The QB groups appear once the roster has loaded; before that the
-    // picker is a manual field.
     const home = await screen.findByRole("group", { name: "Quarterback Ravens" });
     const away = await screen.findByRole("group", { name: "Quarterback Wolves" });
     await userEvent.click(
