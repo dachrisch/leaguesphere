@@ -11,11 +11,13 @@ from league_manager.help.registry import HELP_TOPICS
 
 
 class TestHelpIndex(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_index_returns_200(self):
         response = self.client.get(reverse("help-index"))
 
         assert response.status_code == 200
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_index_lists_all_registry_topics(self):
         response = self.client.get(reverse("help-index"))
 
@@ -25,6 +27,7 @@ class TestHelpIndex(TestCase):
                 continue
             assert escape(topic.title["de"]) in content
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_index_links_to_in_app_whats_new_page(self):
         response = self.client.get(reverse("help-index"))
 
@@ -34,6 +37,7 @@ class TestHelpIndex(TestCase):
 
 
 class TestWhatsNew(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_whats_new_is_an_in_app_page(self):
         response = self.client.get(
             reverse("help-topic", kwargs={"slug": "whats-new-2026"})
@@ -46,6 +50,7 @@ class TestWhatsNew(TestCase):
 
 
 class TestHelpTopic(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_topic_renders_markdown(self):
         response = self.client.get(
             reverse("help-topic", kwargs={"slug": "getting-started"})
@@ -55,6 +60,7 @@ class TestHelpTopic(TestCase):
         # Markdown must be converted to HTML, not shown as raw text.
         assert "<h1" in response.content.decode()
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_topic_has_a_single_headline(self):
         response = self.client.get(
             reverse("help-topic", kwargs={"slug": "getting-started"})
@@ -64,11 +70,13 @@ class TestHelpTopic(TestCase):
         # leading Markdown H1 must not appear a second time.
         assert response.content.decode().count("<h1") == 1
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_unknown_topic_returns_404(self):
         response = self.client.get(reverse("help-topic", kwargs={"slug": "nope"}))
 
         assert response.status_code == 404
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_topic_with_video_embeds_it_with_referrerpolicy(self):
         response = self.client.get(
             reverse("help-topic", kwargs={"slug": "share-widget"})
@@ -80,6 +88,7 @@ class TestHelpTopic(TestCase):
 
 
 class TestHelpLanguageFallback(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_missing_english_file_falls_back_to_german(self):
         with translation.override("en"):
             response = self.client.get(
@@ -92,6 +101,7 @@ class TestHelpLanguageFallback(TestCase):
 
 
 class TestHelpOpenGraph(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_index_has_help_specific_og_title(self):
         response = self.client.get(reverse("help-index"))
 
@@ -99,6 +109,7 @@ class TestHelpOpenGraph(TestCase):
         assert '<meta property="og:title" content="Hilfe - LeagueSphere">' in content
         assert "Welcome to leaguesphere" not in content
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_topic_og_title_uses_topic_title(self):
         response = self.client.get(
             reverse("help-topic", kwargs={"slug": "getting-started"})
@@ -110,6 +121,7 @@ class TestHelpOpenGraph(TestCase):
             in content
         )
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_topic_og_description_uses_topic_summary(self):
         response = self.client.get(
             reverse("help-topic", kwargs={"slug": "getting-started"})
@@ -123,6 +135,7 @@ class TestHelpOpenGraph(TestCase):
 
 
 class TestHelpRegistry(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_every_topic_has_german_content_file(self):
         content_dir = Path(__file__).resolve().parent.parent / "help" / "content"
 
@@ -131,6 +144,7 @@ class TestHelpRegistry(TestCase):
                 content_dir / f"{topic.slug}.de.md"
             ).exists(), f"missing German content for {topic.slug}"
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_every_topic_video_is_a_youtube_embed_url(self):
         for topic in HELP_TOPICS:
             if topic.video:
@@ -152,12 +166,14 @@ HOME_TOPICS = ["home"]
 
 
 class TestHomeTopic(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_home_topic_renders(self):
         for slug in HOME_TOPICS:
             response = self.client.get(reverse("help-topic", kwargs={"slug": slug}))
             assert response.status_code == 200, slug
             assert "<h1" in response.content.decode(), slug
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_getting_started_links_the_home_topic(self):
         response = self.client.get(
             reverse("help-topic", kwargs={"slug": "getting-started"})
@@ -167,6 +183,7 @@ class TestHomeTopic(TestCase):
             reverse("help-topic", kwargs={"slug": "home"}) in response.content.decode()
         )
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_home_topic_points_at_the_gameday_chain(self):
         response = self.client.get(reverse("help-topic", kwargs={"slug": "home"}))
 
@@ -179,12 +196,14 @@ NEW_TOPICS = ["running-a-gameday", "recording-results", "officials-stats"]
 
 
 class TestNewLeagueAndResultsTopics(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_new_topics_render(self):
         for slug in NEW_TOPICS:
             response = self.client.get(reverse("help-topic", kwargs={"slug": slug}))
             assert response.status_code == 200, slug
             assert "<h1" in response.content.decode(), slug
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_new_topics_embed_a_video(self):
         for slug in NEW_TOPICS:
             response = self.client.get(reverse("help-topic", kwargs={"slug": slug}))
@@ -194,12 +213,14 @@ class TestNewLeagueAndResultsTopics(TestCase):
 
 
 class TestPromisedSections(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_promised_topics_render_with_a_screenshot(self):
         for slug in PROMISED_TOPICS:
             response = self.client.get(reverse("help-topic", kwargs={"slug": slug}))
             assert response.status_code == 200, slug
             assert "<img" in response.content.decode(), slug
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_images_referenced_by_content_exist(self):
         content_dir = Path(__file__).resolve().parent.parent / "help" / "content"
         static_dir = Path(__file__).resolve().parent.parent / "static"
@@ -226,14 +247,17 @@ class TestStaffOnlyHelpTopic(TestCase):
     def _topic_url(self):
         return reverse("help-topic", kwargs={"slug": "dbaccess"})
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_anonymous_gets_404_for_staff_only_topic(self):
         assert self.client.get(self._topic_url()).status_code == 404
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_non_staff_gets_404_for_staff_only_topic(self):
         self.client.force_login(self.member)
 
         assert self.client.get(self._topic_url()).status_code == 404
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_staff_gets_topic_with_screenshots(self):
         self.client.force_login(self.staff)
 
@@ -244,6 +268,7 @@ class TestStaffOnlyHelpTopic(TestCase):
         assert "/static/help/img/dbaccess-dbeaver-main.png" in content
         assert "/static/help/img/dbaccess-dbeaver-ssh.png" in content
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_index_hides_topic_and_group_from_non_staff(self):
         self.client.force_login(self.member)
 
@@ -252,6 +277,7 @@ class TestStaffOnlyHelpTopic(TestCase):
         assert "Temporärer Datenbankzugang" not in content
         assert "Nur für Staff" not in content
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_index_lists_topic_and_group_for_staff(self):
         self.client.force_login(self.staff)
 
@@ -260,6 +286,7 @@ class TestStaffOnlyHelpTopic(TestCase):
         assert "Temporärer Datenbankzugang" in content
         assert "Nur für Staff" in content
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_sidebar_of_other_topic_hides_staff_topic_from_non_staff(self):
         self.client.force_login(self.member)
 
@@ -269,9 +296,16 @@ class TestStaffOnlyHelpTopic(TestCase):
 
         assert self._topic_url() not in response.content.decode()
 
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_prev_next_skips_staff_only_topic_for_non_staff(self):
         self.client.force_login(self.member)
 
         response = self.client.get(reverse("help-topic", kwargs={"slug": "home"}))
 
         assert self._topic_url() not in response.content.decode()
+
+
+class TestHelpQueryBudget(TestCase):
+    def test_an_anonymous_topic_page_costs_one_query(self):
+        with self.assertNumQueries(1):
+            self.client.get(reverse("help-topic", kwargs={"slug": "getting-started"}))

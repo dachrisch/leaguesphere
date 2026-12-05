@@ -222,6 +222,7 @@ class TestResponsiveLayout(UiCopyTestBase):
         self.assert_tables_are_wrapped(self.einsaetze())
         self.assert_tables_are_wrapped(self.profile())
 
+    # query-assertion-exempt: layout test; the self-service query budgets live in test_selfservice_views.
     def test_confirmation_tables_are_inside_table_responsive(self):
         _, row = self.make_row()
         entry = self.external_entry()
