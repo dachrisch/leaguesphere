@@ -68,4 +68,36 @@ describe('useFlowValidation - Progression Integrity', () => {
       targetStage: 'Stage 1'
     });
   });
+
+  // Characterization: progression reference resolution (checkProgressionReferences).
+  it('errors with self_progression when an edge-wired ref points back at its own game', () => {
+    const nodes: FlowNode[] = [
+      { id: 'f1', type: 'field', data: { name: 'F1', order: 0 } as FieldNodeData, position: { x: 0, y: 0 } },
+      { id: 's1', type: 'stage', parentId: 'f1', data: { name: 'S1', order: 0 } as StageNodeData, position: { x: 0, y: 0 } },
+      { id: 'g1', type: 'game', parentId: 's1', data: { standing: 'G1', homeTeamDynamic: { type: 'winner', matchName: 'G1' }, awayTeamId: 't2' } as GameNodeData, position: { x: 0, y: 0 } },
+    ];
+    const edges: FlowEdge[] = [
+      { id: 'e1', type: 'gameToGame', source: 'g1', sourceHandle: 'winner', target: 'g1', targetHandle: 'home', data: {} } as unknown as GameToGameEdge,
+    ];
+
+    const { result } = renderHook(() => useFlowValidation(nodes, edges, [], [], validMetadata));
+
+    const error = result.current.errors.find(e => e.type === 'self_reference' && e.messageKey === 'self_progression');
+    expect(error).toBeDefined();
+    expect(error?.id).toBe('g1_self_reference_home');
+  });
+
+  it('errors with broken_progression when a rank ref names a missing stage', () => {
+    const nodes: FlowNode[] = [
+      { id: 'f1', type: 'field', data: { name: 'F1', order: 0 } as FieldNodeData, position: { x: 0, y: 0 } },
+      { id: 's1', type: 'stage', parentId: 'f1', data: { name: 'S1', order: 0 } as StageNodeData, position: { x: 0, y: 0 } },
+      { id: 'g1', type: 'game', parentId: 's1', data: { standing: 'G1', homeTeamDynamic: { type: 'rank', stageName: 'Nope' }, awayTeamId: 't2' } as GameNodeData, position: { x: 0, y: 0 } },
+    ];
+
+    const { result } = renderHook(() => useFlowValidation(nodes, [], [], [], validMetadata));
+
+    const error = result.current.errors.find(e => e.type === 'broken_progression');
+    expect(error).toBeDefined();
+    expect(error?.messageParams?.target).toBe('Nope');
+  });
 });

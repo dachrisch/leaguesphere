@@ -135,4 +135,55 @@ describe('useFlowValidation - Swiss placeholders', () => {
 
     expect(result.errors.filter((e) => e.type === 'incomplete_game_inputs')).toHaveLength(1);
   });
+
+  // Characterization: isUngeneratedSwissPlaceholder returns false (does NOT skip)
+  // when the parent is missing or is not a stage — the game validates normally.
+  it('does not skip a placeholder whose parent is missing or not a stage', () => {
+    const nodes: FlowNode[] = [
+      fieldNode('field-1', 'Field 1'),
+      // Parent is a field (not a stage).
+      gameNode('g-nonstage', 'field-1', 'G-NS', null, null),
+      // Parent does not exist at all.
+      gameNode('g-missing', 'ghost', 'G-MS', null, null),
+    ];
+
+    const result = validateFlowchart(nodes, [], [], [], validMetadata, 1);
+
+    const teamErrors = result.errors.filter((e) => e.type === 'incomplete_game_inputs');
+    expect(teamErrors.map((e) => e.affectedNodes).flat()).toEqual(
+      expect.arrayContaining(['g-nonstage', 'g-missing'])
+    );
+  });
+
+  // Characterization: buildIncompleteInputsError falls back to node.id when the
+  // game has no standing.
+  it('uses node id as the game label when standing is missing', () => {
+    const nodes: FlowNode[] = [
+      {
+        id: 'g-nostand',
+        type: 'game',
+        data: {
+          type: 'game',
+          stage: 'Preliminary',
+          stageType: 'STANDARD',
+          breakAfter: 0,
+          homeTeamDynamic: null,
+          awayTeamDynamic: null,
+          homeTeamId: null,
+          awayTeamId: null,
+          fieldId: null,
+          official: null,
+          startTime: '10:00',
+          duration: 50,
+        },
+        position: { x: 0, y: 0 },
+      } as unknown as FlowNode,
+    ];
+
+    const result = validateFlowchart(nodes, [], [], [], validMetadata);
+
+    const error = result.errors.find((e) => e.type === 'incomplete_game_inputs');
+    expect(error).toBeDefined();
+    expect(error?.messageParams?.game).toBe('g-nostand');
+  });
 });

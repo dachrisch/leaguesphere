@@ -36,6 +36,318 @@ import { designerApi } from '../api/designerApi';
 import { genericizeFlowState, applyGenericTemplate, GenericTemplate } from '../utils/templateMapper';
 import { trackEvent } from '../trackEvent';
 
+type GenerationConfig = TournamentGenerationConfig & {
+  generateTeams: boolean;
+  autoAssignTeams: boolean;
+  selectedTeams?: GlobalTeam[];
+  customTemplate?: GenericTemplate;
+};
+
+/** Pick the explicitly selected teams, or fall back to the current pool. */
+function resolveTeamsToUse(
+  config: GenerationConfig,
+  globalTeams: GlobalTeam[] | undefined
+): GlobalTeam[] {
+  return config.selectedTeams && config.selectedTeams.length > 0
+    ? config.selectedTeams
+    : globalTeams || [];
+}
+
+/** Scaffold the template's groups onto the exported state when none exist. */
+function scaffoldCustomGroups(
+  preState: FlowState,
+  fullTemplate: GenericTemplate
+): void {
+  if (preState.globalTeamGroups.length > 0) return;
+  const groupConfig = fullTemplate.group_config ?? [];
+  const numGroups = groupConfig.length || fullTemplate.num_groups || 1;
+  preState.globalTeamGroups =
+    groupConfig.length > 0
+      ? groupConfig.map((g, i) => ({ id: `g${i + 1}`, name: g.name, order: i }))
+      : Array.from({ length: numGroups }, (_, i) => ({
+          id: `g${i + 1}`,
+          name: `Gruppe ${String.fromCharCode(65 + i)}`,
+          order: i,
+        }));
+}
+
+/** Generate the missing teams a custom template needs (if requested). */
+function generateCustomTeams(
+  config: GenerationConfig,
+  teamsToUse: GlobalTeam[],
+  neededCount: number
+): GlobalTeam[] {
+  if (!(config.generateTeams && neededCount > 0)) return [];
+  const teamData = generateTeamsForTournament(neededCount, teamsToUse.length);
+  return teamData.map((data, index) => ({
+    id: uuidv4(),
+    label: data.label,
+    color: data.color,
+    groupId: null, // Assigned in redistribution below
+    order: teamsToUse.length + index,
+  }));
+}
+
+/** Ensure every team has a groupId, redistributing ungrouped teams evenly. */
+function assignCustomTeamGroups(
+  preState: FlowState,
+  allTeams: GlobalTeam[],
+  groupCount: number
+): void {
+  const teamsPerGroupCount = Math.ceil(allTeams.length / groupCount);
+  preState.globalTeams = allTeams.map((team, index) => ({
+    ...team,
+    groupId:
+      team.groupId || // pragma: no branch -- groups always exist after scaffolding, so the `|| null` fallback is unreachable
+      preState.globalTeamGroups[
+        Math.min(Math.floor(index / teamsPerGroupCount), groupCount - 1)
+      ]?.id ||
+      null,
+  }));
+}
+
+/** Apply the template start time / durations to the imported nodes. */
+function applyCustomTemplateTiming(
+  imported: ReturnType<typeof applyGenericTemplate>,
+  config: GenerationConfig
+): FlowState['nodes'] {
+  const importedFields = imported.nodes.filter(isFieldNode);
+  const importedStages = imported.nodes.filter(isStageNode).map((stage) =>
+    stage.data.order === 0
+      ? { ...stage, data: { ...stage.data, startTime: config.startTime } }
+      : stage
+  );
+  const importedGames = imported.nodes.filter(isGameNode);
+  const timedGames = calculateGameTimes(
+    importedFields,
+    importedStages,
+    importedGames,
+    config.gameDuration ?? 15,
+    config.breakDuration ?? 5
+  );
+  return imported.nodes.map((n) =>
+    isGameNode(n) ? timedGames.find((g) => g.id === n.id) ?? n : n // pragma: no branch -- calculateGameTimes returns every game, so the `?? n` fallback is unreachable
+  );
+}
+
+/** Full custom-template generation path: fetch, scaffold, time and import. */
+async function applyCustomTemplate(
+  fs: UseFlowStateReturn,
+  config: GenerationConfig,
+  teamsToUse: GlobalTeam[],
+  addNotification: (message: string, type?: NotificationType, title?: string) => void,
+  setShowTournamentModal: (show: boolean) => void
+): Promise<void> {
+  const fullTemplate = (await gamedayApi.getTemplateDetail(
+    config.customTemplate!.id as number
+  )) as GenericTemplate;
+
+  const preState = fs.exportState();
+  const requiredCount = fullTemplate.num_teams || 0;
+  const neededCount = Math.max(0, requiredCount - teamsToUse.length);
+
+  // 1. Ensure groups exist (scaffold from template if missing)
+  scaffoldCustomGroups(preState, fullTemplate);
+  const groupCount = preState.globalTeamGroups.length || 1;
+
+  // 2. Generate missing teams if requested
+  const generated = generateCustomTeams(config, teamsToUse, neededCount);
+  const allTeamsGathered = [...teamsToUse, ...generated];
+
+  // 3. Ensure ALL teams have a groupId (redistribute if ungrouped)
+  assignCustomTeamGroups(preState, allTeamsGathered, groupCount);
+
+  const imported = applyGenericTemplate(fullTemplate, preState);
+  const timedNodes = applyCustomTemplateTiming(imported, config);
+
+  fs.importState({
+    metadata: fs.metadata || ({} as GamedayMetadata),
+    nodes: timedNodes,
+    edges: imported.edges,
+    globalTeams: imported.globalTeams,
+    globalTeamGroups: imported.globalTeamGroups,
+    swiss: fs.swiss,
+  });
+
+  setShowTournamentModal(false);
+  addNotification('Tournament structure applied from custom template', 'success', 'Success');
+}
+
+/** Determine the target group count for a builtin template's first stage. */
+function resolveTargetGroupCount(config: GenerationConfig, teamCount: number): number {
+  const firstStage = config.template.stages?.[0];
+  let targetGroupCount = 1;
+  if (firstStage && firstStage.fieldAssignment === 'split') {
+    targetGroupCount = firstStage.splitCount || config.fieldCount;
+    if (firstStage.splitCount === undefined && firstStage.progressionMode === 'round_robin') {
+      const teamsPerGroup = (firstStage.config as RoundRobinConfig).teamCount;
+      if (teamsPerGroup > 0) {
+        targetGroupCount = Math.floor(teamCount / teamsPerGroup);
+      }
+    }
+  }
+  return targetGroupCount;
+}
+
+/** Scaffold builtin-template groups up to the target group count. */
+function scaffoldBuiltinGroups(
+  config: GenerationConfig,
+  allGroups: GlobalTeamGroup[],
+  teamCount: number
+): void {
+  const targetGroupCount = resolveTargetGroupCount(config, teamCount);
+  if (allGroups.length < targetGroupCount) {
+    for (let i = allGroups.length; i < targetGroupCount; i++) {
+      const groupName =
+        targetGroupCount > 1
+          ? `Gruppe ${String.fromCharCode(65 + i)}`
+          : DEFAULT_TOURNAMENT_GROUP_NAME;
+      allGroups.push({ id: uuidv4(), name: groupName, order: i });
+    }
+  }
+}
+
+/** Generate the missing teams a builtin template needs (caller guards on generateTeams). */
+function generateBuiltinTeams(
+  teamsToUse: GlobalTeam[],
+  neededCount: number
+): GlobalTeam[] {
+  if (neededCount <= 0) return teamsToUse;
+  const teamData = generateTeamsForTournament(neededCount, teamsToUse.length);
+  const generatedTeams: GlobalTeam[] = teamData.map((data, index) => ({
+    id: uuidv4(),
+    label: data.label,
+    color: data.color,
+    groupId: null, // Assigned in redistribution below
+    order: teamsToUse.length + index,
+  }));
+  return [...teamsToUse, ...generatedTeams];
+}
+
+/** Ensure every builtin-template team has a groupId, redistributing evenly. */
+function assignBuiltinTeamGroups(
+  teamsToUse: GlobalTeam[],
+  allGroups: GlobalTeamGroup[]
+): GlobalTeam[] {
+  const currentGroupCount = allGroups.length || 1;
+  const teamsPerGroupCount = Math.ceil(teamsToUse.length / currentGroupCount);
+  return teamsToUse.map((team, index) => ({
+    ...team,
+    groupId:
+      team.groupId ||
+      allGroups[
+        Math.min(Math.floor(index / teamsPerGroupCount), currentGroupCount - 1)
+      ]?.id ||
+      null,
+  }));
+}
+
+/** Write auto-assigned teams directly onto the structure's games. */
+function autoAssignTeamsToStructure(
+  structure: TournamentStructure,
+  teamsToUse: GlobalTeam[]
+): void {
+  const operations = assignTeamsToTournamentGames(structure, teamsToUse);
+  operations.forEach((op) => {
+    if (op.type === 'assign_team') {
+      const game = structure.games.find((g) => g.id === op.gameId);
+      if (game) {
+        if (op.slot === 'home') game.data.homeTeamId = op.teamId;
+        else if (op.slot === 'away') game.data.awayTeamId = op.teamId;
+      }
+    }
+  });
+}
+
+/** Emit the template-applied / gameday-created analytics events. */
+function trackGenerationEvents(
+  config: GenerationConfig,
+  gamedayId: string | undefined,
+  teamsToUse: GlobalTeam[]
+): void {
+  const resolvedTemplateId = config.template?.id;
+  // The custom-template path returns before this builtin analytics helper, so
+  // `customTemplate` is always falsy here; the 'saved' arm is unreachable.
+  const templateType = config.customTemplate ? 'saved' : 'builtin'; // pragma: no branch -- custom templates return before the builtin analytics path
+  trackEvent('template_applied', {
+    template_id: resolvedTemplateId,
+    template_type: templateType,
+    gameday_id: gamedayId,
+    team_count: teamsToUse?.length,
+    field_count: config.fieldCount,
+  });
+  trackEvent('gameday_created_with_template', {
+    gameday_id: gamedayId,
+    template_id: resolvedTemplateId,
+    template_type: templateType,
+  });
+}
+
+/** Full builtin-template generation path: scaffold, generate, import, assign. */
+function applyBuiltinTemplate(
+  fs: UseFlowStateReturn,
+  config: GenerationConfig,
+  teamsToUse: GlobalTeam[],
+  addNotification: (message: string, type?: NotificationType, title?: string) => void,
+  setShowTournamentModal: (show: boolean) => void,
+  assignTeamsToTournament: (
+    structure: TournamentStructure,
+    teams: GlobalTeam[],
+    clearExisting?: boolean
+  ) => void,
+  gamedayId: string | undefined
+): void {
+  const teamCount = config.template.teamCount.exact || config.template.teamCount.min;
+  const neededCount = Math.max(0, teamCount - teamsToUse.length);
+  const allGroups = [...fs.globalTeamGroups];
+
+  if (config.generateTeams) {
+    // 1-2. Determine target group count and scaffold groups if missing
+    scaffoldBuiltinGroups(config, allGroups, teamCount);
+    // 3. Generate missing teams if requested
+    teamsToUse = generateBuiltinTeams(teamsToUse, neededCount);
+  }
+
+  // 4. Ensure ALL teams have a groupId (redistribute if currently ungrouped)
+  teamsToUse = assignBuiltinTeamGroups(teamsToUse, allGroups);
+
+  // Prepare structure
+  const structure = generateTournament(teamsToUse, config);
+
+  if (config.autoAssignTeams && teamsToUse.length > 0) {
+    autoAssignTeamsToStructure(structure, teamsToUse);
+  }
+
+  const gamesWithRefs = assignRefereesToGames(structure.games, structure.stages, teamsToUse);
+  const structureWithRefs = {
+    ...structure,
+    games: gamesWithRefs,
+  };
+
+  // Atomic update of the entire structure using importState
+  fs.importState({
+    metadata: fs.metadata || ({} as GamedayMetadata),
+    nodes: [...structureWithRefs.fields, ...structureWithRefs.stages, ...structureWithRefs.games],
+    edges: [], // Edges will be added by assignTeamsToTournament if needed
+    globalTeams: teamsToUse,
+    globalTeamGroups: allGroups,
+    swiss: fs.swiss,
+  });
+
+  fs.setSelection({ nodeIds: [], edgeIds: [] });
+
+  if (config.autoAssignTeams && teamsToUse.length > 0) {
+    setTimeout(() => {
+      assignTeamsToTournament(structureWithRefs, teamsToUse, true);
+    }, TOURNAMENT_GENERATION_STATE_DELAY);
+  }
+
+  setShowTournamentModal(false);
+  addNotification('Tournament generated successfully', 'success', 'Generation Success');
+
+  trackGenerationEvents(config, gamedayId, teamsToUse);
+}
+
 export function useDesignerController(
   gamedayId: string | undefined,
   flowState: UseFlowStateReturn,
@@ -234,219 +546,27 @@ export function useDesignerController(
   );
 
   const handleGenerateTournament = useCallback(
-    async (config: TournamentGenerationConfig & { 
-      generateTeams: boolean; 
-      autoAssignTeams: boolean;
-      selectedTeams?: GlobalTeam[];
-      customTemplate?: GenericTemplate;
-    }) => {
+    async (config: GenerationConfig) => {
       try {
         const fs = flowStateRef.current;
         if (!fs) return;
-        
-        // Use provided selectedTeams or current teams from flow state
-        let teamsToUse = config.selectedTeams && config.selectedTeams.length > 0 
-          ? config.selectedTeams 
-          : (fs.globalTeams || []);
-        
-        // Handle custom template
+
+        const teamsToUse = resolveTeamsToUse(config, fs.globalTeams);
+
         if (config.customTemplate) {
-            const fullTemplate = await gamedayApi.getTemplateDetail(config.customTemplate.id as number) as GenericTemplate;
-
-            const preState = fs.exportState();
-            const requiredCount = fullTemplate.num_teams || 0;
-            const neededCount = Math.max(0, requiredCount - teamsToUse.length);
-
-            // 1. Ensure groups exist (scaffold from template if missing)
-            if (preState.globalTeamGroups.length === 0) {
-                const groupConfig = fullTemplate.group_config ?? [];
-                const numGroups = groupConfig.length || fullTemplate.num_groups || 1;
-                preState.globalTeamGroups = groupConfig.length > 0
-                    ? groupConfig.map((g, i) => ({ id: `g${i + 1}`, name: g.name, order: i }))
-                    : Array.from({ length: numGroups }, (_, i) => ({
-                        id: `g${i + 1}`,
-                        name: `Gruppe ${String.fromCharCode(65 + i)}`,
-                        order: i,
-                      }));
-            }
-
-            const groupCount = preState.globalTeamGroups.length || 1;
-            const allTeamsGathered = [...teamsToUse];
-
-            // 2. Generate missing teams if requested
-            if (config.generateTeams && neededCount > 0) {
-                const teamData = generateTeamsForTournament(neededCount, teamsToUse.length);
-                const generatedTeams: GlobalTeam[] = teamData.map((data, index) => ({
-                    id: uuidv4(),
-                    label: data.label,
-                    color: data.color,
-                    groupId: null, // Assigned in redistribution below
-                    order: teamsToUse.length + index,
-                }));
-                allTeamsGathered.push(...generatedTeams);
-            }
-
-            // 3. Ensure ALL teams have a groupId (redistribute if they are currently ungrouped)
-            const teamsPerGroupCount = Math.ceil(allTeamsGathered.length / groupCount);
-            preState.globalTeams = allTeamsGathered.map((team, index) => ({
-                ...team,
-                groupId: team.groupId || preState.globalTeamGroups[
-                    Math.min(Math.floor(index / teamsPerGroupCount), groupCount - 1)
-                ]?.id || null,
-            }));
-            
-            teamsToUse = preState.globalTeams;
-
-            const imported = applyGenericTemplate(fullTemplate, preState);
-
-            // Calculate game start times
-            const importedFields = imported.nodes.filter(isFieldNode);
-            const importedStages = imported.nodes.filter(isStageNode).map(stage =>
-                stage.data.order === 0
-                    ? { ...stage, data: { ...stage.data, startTime: config.startTime } }
-                    : stage
-            );
-            const importedGames = imported.nodes.filter(isGameNode);
-            const timedGames = calculateGameTimes(
-                importedFields,
-                importedStages,
-                importedGames,
-                config.gameDuration ?? 15,
-                config.breakDuration ?? 5
-            );
-            const timedNodes = imported.nodes.map(n =>
-                isGameNode(n) ? (timedGames.find(g => g.id === n.id) ?? n) : n
-            );
-
-            fs.importState({
-                metadata: fs.metadata || {} as GamedayMetadata,
-                nodes: timedNodes,
-                edges: imported.edges,
-                globalTeams: imported.globalTeams,
-                globalTeamGroups: imported.globalTeamGroups,
-                swiss: fs.swiss
-            });
-            
-            setShowTournamentModal(false);
-            addNotification('Tournament structure applied from custom template', 'success', 'Success');
-            return;
+          await applyCustomTemplate(fs, config, teamsToUse, addNotification, setShowTournamentModal);
+          return;
         }
 
-        const teamCount = config.template.teamCount.exact || config.template.teamCount.min;
-        const neededCount = Math.max(0, teamCount - teamsToUse.length);
-        const allGroups = [...fs.globalTeamGroups];
-
-        if (config.generateTeams) {
-          // 1. Determine target group count for scaffolding
-          const firstStage = config.template.stages?.[0];
-          let targetGroupCount = 1;
-          if (firstStage && firstStage.fieldAssignment === 'split') {
-            targetGroupCount = firstStage.splitCount || config.fieldCount;
-            if (firstStage.splitCount === undefined && firstStage.progressionMode === 'round_robin') {
-              const teamsPerGroup = (firstStage.config as RoundRobinConfig).teamCount;
-              if (teamsPerGroup > 0) {
-                targetGroupCount = Math.floor(teamCount / teamsPerGroup);
-              }
-            }
-          }
-
-          // 2. Scaffold groups if they don't exist yet
-          if (allGroups.length < targetGroupCount) {
-            for (let i = allGroups.length; i < targetGroupCount; i++) {
-              const groupName = targetGroupCount > 1 ? `Gruppe ${String.fromCharCode(65 + i)}` : DEFAULT_TOURNAMENT_GROUP_NAME;
-              allGroups.push({
-                id: uuidv4(),
-                name: groupName,
-                order: i
-              });
-            }
-          }
-
-          // 3. Generate missing teams if requested
-          if (neededCount > 0) {
-            const teamData = generateTeamsForTournament(neededCount, teamsToUse.length);
-            const generatedTeams: GlobalTeam[] = teamData.map((data, index) => ({
-              id: uuidv4(),
-              label: data.label,
-              color: data.color,
-              groupId: null, // Assigned in redistribution below
-              order: teamsToUse.length + index,
-            }));
-            teamsToUse = [...teamsToUse, ...generatedTeams];
-          }
-        }
-
-        // 4. Ensure ALL teams have a groupId (redistribute if they are currently ungrouped)
-        const currentGroupCount = allGroups.length || 1;
-        const teamsPerGroupCount = Math.ceil(teamsToUse.length / currentGroupCount);
-        teamsToUse = teamsToUse.map((team, index) => ({
-            ...team,
-            groupId: team.groupId || allGroups[
-                Math.min(Math.floor(index / teamsPerGroupCount), currentGroupCount - 1)
-            ]?.id || null,
-        }));
-
-        // Prepare structure
-        const structure = generateTournament(teamsToUse, config);
-        
-        if (config.autoAssignTeams && teamsToUse.length > 0) {
-          const operations = assignTeamsToTournamentGames(structure, teamsToUse);
-          operations.forEach((op) => {
-            if (op.type === 'assign_team') {
-              const game = structure.games.find(g => g.id === op.gameId);
-              if (game) {
-                if (op.slot === 'home') game.data.homeTeamId = op.teamId;
-                else if (op.slot === 'away') game.data.awayTeamId = op.teamId;
-              }
-            }
-          });
-        }
-
-        const gamesWithRefs = assignRefereesToGames(structure.games, structure.stages, teamsToUse);
-        const structureWithRefs = {
-          ...structure,
-          games: gamesWithRefs,
-        };
-        
-        // Atomic update of the entire structure using importState
-        fs.importState({
-          metadata: fs.metadata || {} as GamedayMetadata,
-          nodes: [...structureWithRefs.fields, ...structureWithRefs.stages, ...structureWithRefs.games],
-          edges: [], // Edges will be added by assignTeamsToTournament if needed
-          globalTeams: teamsToUse,
-          globalTeamGroups: allGroups,
-          swiss: fs.swiss,
-        });
-
-        fs.setSelection({ nodeIds: [], edgeIds: [] });
-
-        if (config.autoAssignTeams && teamsToUse.length > 0) {
-          setTimeout(() => {
-            assignTeamsToTournament(structureWithRefs, teamsToUse, true);
-          }, TOURNAMENT_GENERATION_STATE_DELAY);
-        }
-        
-        setShowTournamentModal(false);
-        addNotification('Tournament generated successfully', 'success', 'Generation Success');
-
-        // Derive template id for analytics
-        const resolvedTemplateId = config.template?.id;
-
-        // Track template applied event
-        trackEvent('template_applied', {
-          template_id: resolvedTemplateId,
-          template_type: config.customTemplate ? 'saved' : 'builtin',
-          gameday_id: gamedayId,
-          team_count: teamsToUse?.length,
-          field_count: config.fieldCount,
-        });
-
-        // Track gameday created/updated event (tournament generation)
-        trackEvent('gameday_created_with_template', {
-          gameday_id: gamedayId,
-          template_id: resolvedTemplateId,
-          template_type: config.customTemplate ? 'saved' : 'builtin',
-        });
+        applyBuiltinTemplate(
+          fs,
+          config,
+          teamsToUse,
+          addNotification,
+          setShowTournamentModal,
+          assignTeamsToTournament,
+          gamedayId
+        );
       } catch (error) {
         console.error('Failed to generate tournament:', error);
         addNotification('Failed to generate tournament. See console for details.', 'danger', 'Generation Error');

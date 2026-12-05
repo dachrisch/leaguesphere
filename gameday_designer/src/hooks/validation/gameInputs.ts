@@ -16,6 +16,52 @@ import {
 } from '../../types/flowchart';
 
 /**
+ * Whether a game is a placeholder in an UNGENERATED Swiss round (no teams by
+ * design). Only relevant when the parent stage is a Swiss stage whose round is
+ * above the number of completed rounds.
+ */
+function isUngeneratedSwissPlaceholder(
+  node: FlowNode,
+  nodes: FlowNode[],
+  swissCompletedRounds?: number
+): boolean {
+  if (swissCompletedRounds === undefined || !node.parentId) return false;
+  const parent = nodes.find((n) => n.id === node.parentId);
+  if (!parent || !isStageNode(parent)) return false;
+  const swissRound = parent.data.swissRound;
+  return swissRound != null && swissRound > swissCompletedRounds;
+}
+
+/** A slot counts as filled via an edge, a direct team ID, or a synced dynamic ref. */
+function hasSlotTeam(
+  edge: FlowEdge | undefined,
+  teamId: string | null | undefined,
+  dynamic: unknown
+): boolean {
+  return Boolean(edge || teamId || dynamic);
+}
+
+function buildIncompleteInputsError(
+  node: FlowNode,
+  data: GameNodeData,
+  missingPorts: string[]
+): FlowValidationError {
+  const game = data.standing || node.id;
+  const missing = missingPorts.join(' and ');
+  return {
+    id: `${node.id}_incomplete_inputs`,
+    type: 'incomplete_game_inputs',
+    message: `Game "${game}" is missing ${missing} team connection`,
+    messageKey: 'incomplete_game_inputs',
+    messageParams: {
+      game,
+      missing,
+    },
+    affectedNodes: [node.id],
+  };
+}
+
+/**
  * Check if a game node has incomplete inputs.
  *
  * Swiss-aware: games in UNGENERATED Swiss rounds (parent stage's
@@ -34,15 +80,7 @@ export function checkIncompleteInputs(
 
   for (const node of gameNodes) {
     // Skip placeholders in ungenerated Swiss rounds — no teams by design.
-    if (swissCompletedRounds !== undefined && node.parentId) {
-      const parent = nodes.find((n) => n.id === node.parentId);
-      if (parent && isStageNode(parent)) {
-        const swissRound = parent.data.swissRound;
-        if (swissRound != null && swissRound > swissCompletedRounds) {
-          continue;
-        }
-      }
-    }
+    if (isUngeneratedSwissPlaceholder(node, nodes, swissCompletedRounds)) continue;
 
     const data = node.data as GameNodeData;
 
@@ -53,7 +91,7 @@ export function checkIncompleteInputs(
     const homeEdge = edges.find(
       (e) => e.target === node.id && e.targetHandle === 'home'
     );
-    const hasHomeTeam = Boolean(homeEdge || data.homeTeamId || data.homeTeamDynamic);
+    const hasHomeTeam = hasSlotTeam(homeEdge, data.homeTeamId, data.homeTeamDynamic);
 
     // Check if away slot is filled:
     // - Either via edge (dynamic reference from another game)
@@ -62,24 +100,14 @@ export function checkIncompleteInputs(
     const awayEdge = edges.find(
       (e) => e.target === node.id && e.targetHandle === 'away'
     );
-    const hasAwayTeam = Boolean(awayEdge || data.awayTeamId || data.awayTeamDynamic);
+    const hasAwayTeam = hasSlotTeam(awayEdge, data.awayTeamId, data.awayTeamDynamic);
 
     const missingPorts: string[] = [];
     if (!hasHomeTeam) missingPorts.push('home');
     if (!hasAwayTeam) missingPorts.push('away');
 
     if (missingPorts.length > 0) {
-      errors.push({
-        id: `${node.id}_incomplete_inputs`,
-        type: 'incomplete_game_inputs',
-        message: `Game "${data.standing || node.id}" is missing ${missingPorts.join(' and ')} team connection`,
-        messageKey: 'incomplete_game_inputs',
-        messageParams: {
-            game: data.standing || node.id,
-            missing: missingPorts.join(' and ')
-        },
-        affectedNodes: [node.id],
-      });
+      errors.push(buildIncompleteInputsError(node, data, missingPorts));
     }
   }
 

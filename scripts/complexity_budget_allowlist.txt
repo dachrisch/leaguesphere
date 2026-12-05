@@ -19,12 +19,6 @@ gameday_designer/src/components/list/GameTable.tsx#anonymous@20863
 gameday_designer/src/components/list/GameTable.tsx#anonymous@27319
 gameday_designer/src/components/list/StageSection.tsx#anonymous@1292
 gameday_designer/src/components/list/StageSection.tsx#anonymous@6152
-gameday_designer/src/hooks/useDesignerController.ts#anonymous@9244
-gameday_designer/src/hooks/validation/capacity.ts#checkTeamCapacity
-gameday_designer/src/hooks/validation/gameInputs.ts#checkIncompleteInputs
-gameday_designer/src/hooks/validation/officials.ts#checkOfficialPlaying
-gameday_designer/src/hooks/validation/progression.ts#anonymous@4753
-gameday_designer/src/hooks/validation/time.ts#checkTimeOverlaps
 gameday_designer/src/utils/flowchartExport.ts#validateForExport
 gameday_designer/src/utils/searchEngine.ts#matchGameday
 gameday_designer/src/utils/timeCalculation.ts#calculateGameTimes
