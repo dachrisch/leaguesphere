@@ -102,7 +102,7 @@ class AddAssignmentForm(forms.Form):
         if not staff:
             # Officials may only report duties that already happened; an
             # early claim would occupy a slot the scorecard will fill later.
-            gamedays = gamedays.filter(date__lte=date.today())
+            gamedays = Gameday.objects.filter(date__year=season, date__lte=date.today())
         self.fields["gameday"].queryset = gamedays.order_by("-date", "name")
         self.fields["gameday"].label_from_instance = _gameday_label
         self.fields["gameinfo"].widget.attrs["class"] = "form-select"
