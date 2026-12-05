@@ -3,6 +3,9 @@ import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
 import {FaCheck, FaStopwatch, FaTimes} from 'react-icons/fa';
 import Timer from '../layout/Timer';
+import {wireOf} from 'ls-client';
+
+const TIMEOUT = wireOf('timeout');
 
 /**
  * The timeout time as `mm:ss` — the format the backend and Scorecard v2 use.
@@ -37,7 +40,7 @@ const Timeout = (props) => {
     updateParent({
       team: teamName,
       event: [
-        {name: 'Auszeit', input: formatGameTime(gameTimeMinutes, gameTimeSeconds)},
+        {name: TIMEOUT, input: formatGameTime(gameTimeMinutes, gameTimeSeconds)},
       ],
     });
 

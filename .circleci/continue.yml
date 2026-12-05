@@ -1239,11 +1239,12 @@ jobs:
       - run:
           name: Check event-name literals
           command: |
-            # Also always-on (N5 gate G8, issue #2730): a line the diff adds may
-            # not spell an event wire name or label from the sport definition
-            # outside the vocabulary modules, the sport JSON, tests and
-            # migrations; code reads them from the vocabulary. Stdlib only.
-            python3 scripts/check_event_literals.py --base origin/master
+            # Also always-on (N5 gate G8, issue #2730), tree-wide since V3d:
+            # no app source file may spell an event wire name or label from
+            # the sport definition outside the vocabulary modules, the sport
+            # JSON, tests and migrations; code reads them from the
+            # vocabulary. Stdlib only.
+            python3 scripts/check_event_literals.py
       - run:
           name: Check complexity budget
           command: |

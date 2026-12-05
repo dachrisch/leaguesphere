@@ -45,10 +45,9 @@ def repo(tmp_path):
     sh(tmp_path, "config", "user.name", "gate")
     sh(tmp_path, "config", "core.autocrlf", "false")
     write(tmp_path, "gameevents/sport/flag.json", json.dumps(SPORT))
-    write(tmp_path, "app/src/old.ts", 'export const OLD = "Touchdown";\n')
+    write(tmp_path, "app/src/old.ts", "export const OLD = WIRE.touchdown;\n")
     sh(tmp_path, "add", "-A")
     sh(tmp_path, "commit", "-q", "-m", "base")
-    sh(tmp_path, "branch", "base")
     return tmp_path
 
 
@@ -84,7 +83,20 @@ def test_a_definition_without_events_adds_nothing(gate, tmp_path):
         ("gamedays/tests/test_gamelog.py", False),
         ("scorecard_v2/src/__tests__/vocabulary/fixtures.ts", False),
         ("gamedays/migrations/0001_initial.py", False),
-        ("scorecard_v2/static/scorecard_v2/js/app.js", False),
+        # Hand-written static scripts are judged; built bundles are git-ignored.
+        ("league_manager/static/league_manager/js/live_nav.js", True),
+        ("gamedays/static/gamedays/js/jquery.bracket.min.js", False),
+        ("passcheck/vite.config.mts", True),
+        ("app/src/config.cts", True),
+        ("gamedays/templates/gamedays/game_detail.html", True),
+        ("docs/index.html", False),
+        ("liveticker/tests.py", False),
+        ("scripts/stage/e2e-game-test.js", False),
+        ("load-test-k6.js", False),
+        ("scorecard/src/setupTests.js", False),
+        ("scorecard_v2/vitest.config.ts", False),
+        ("gamedays/service/contest.py", True),
+        ("officials/service/attestation.py", True),
         ("gamedays/service/test_helpers.py", False),
         ("gamedays/service/gamelog_test.py", False),
         ("gamedays/conftest.py", False),
@@ -94,35 +106,6 @@ def test_a_definition_without_events_adds_nothing(gate, tmp_path):
 )
 def test_is_checked(gate, path, checked):
     assert gate.is_checked(path) is checked
-
-
-def test_added_lines_follow_the_hunks(gate):
-    diff = "\n".join(
-        [
-            "diff --git a/a.ts b/a.ts",
-            "--- a/a.ts",
-            "+++ b/a.ts",
-            "@@ -1,0 +2,2 @@",
-            "+one",
-            "+two",
-            "@@ -9 +10 @@",
-            "-old",
-            "+new",
-            "diff --git a/gone.ts b/gone.ts",
-            "--- a/gone.ts",
-            "+++ /dev/null",
-            "@@ -1 +0,0 @@",
-            "-removed",
-        ]
-    )
-
-    assert gate.added_lines(diff) == {"a.ts": {2, 3, 10}}
-
-
-def test_added_lines_counts_context_lines(gate):
-    diff = "\n".join(["+++ b/a.ts", "@@ -1,3 +1,3 @@", " keep", "+new", " keep"])
-
-    assert gate.added_lines(diff) == {"a.ts": {2}}
 
 
 def test_python_literals_skip_comments_bytes_and_fstrings(gate):
@@ -196,6 +179,44 @@ def test_js_literals_read_plain_templates_only(gate):
     ]
 
 
+def test_js_literals_read_a_regex_after_a_keyword(gate):
+    text = "\n".join(
+        [
+            "function f(x) { return /'Strafe'/.test(x); }",
+            "const a = 'Touchdown';",
+            "const b = typeof /x'/;",
+            "const c = total / count / 'Strafe'.length;",
+        ]
+    )
+
+    assert gate.js_literals(text) == [(2, "Touchdown"), (4, "Strafe")]
+
+
+def test_template_literals_read_quoted_strings_outside_comments(gate):
+    text = "\n".join(
+        [
+            '{% if row.event == "Strafe" %}',
+            "<option value='Touchdown'>Touchdown</option>",
+            '<!-- "Strafe" in an HTML comment -->',
+            '{# "Strafe" in a template comment #}',
+            '{% comment %}"Strafe"',
+            '"Touchdown"{% endcomment %}',
+            "<p>geht's los</p>",
+            '<span title="PAT 1">',
+        ]
+    )
+
+    assert gate.template_literals(text) == [
+        (1, "Strafe"),
+        (2, "Touchdown"),
+        (8, "PAT 1"),
+    ]
+
+
+def test_unclosed_template_comments_end_the_scan(gate):
+    assert gate.template_literals("'Strafe' <!-- 'Touchdown'") == [(1, "Strafe")]
+
+
 def test_unterminated_templates_and_regexes_end_the_scan(gate):
     assert gate.js_literals("const r = /a\\/b/;\nconst t = `open") == [(2, "open")]
     assert gate.js_literals("const r = /open") == []
@@ -212,7 +233,7 @@ def test_an_unclosed_quote_ends_at_the_line(gate):
     assert gate.js_literals(text) == [(2, "Strafe")]
 
 
-def test_findings_only_on_added_lines_and_without_pragma(gate):
+def test_findings_on_every_line_without_pragma(gate):
     text = "\n".join(
         [
             "const a = 'Touchdown';",
@@ -220,6 +241,7 @@ def test_findings_only_on_added_lines_and_without_pragma(gate):
             "const c = 'Spiel beendet'; // event-literal: allow -- not an event",
             "const d = 'Strafe'; // event-literal: allow --",
             "const e = 'PAT 1';",
+            "const f = 'Serie';",
         ]
     )
     vocabulary = {
@@ -229,23 +251,26 @@ def test_findings_only_on_added_lines_and_without_pragma(gate):
         "PAT 1": "pat1",
     }
 
-    findings = gate.findings_for("x.ts", text, {2, 3, 4, 5}, vocabulary)
+    findings = gate.findings_for("x.ts", text, vocabulary)
 
     assert findings == [
+        ("x.ts", 1, "Touchdown", "touchdown"),
         ("x.ts", 2, "Strafe", "penalty"),
         ("x.ts", 4, "Strafe", "penalty"),
         ("x.ts", 5, "PAT 1", "pat1"),
     ]
 
 
-def test_check_passes_without_new_literals(gate, repo, capsys):
+def test_check_passes_without_literals(gate, repo, capsys):
     write(repo, "app/src/new.ts", "export const NAME = WIRE.touchdown;\n")
     write(repo, "app/src/new.test.ts", "expect(x).toBe('Touchdown');\n")
     write(repo, "README.md", "'Touchdown'\n")
     sh(repo, "add", "-A")
 
-    assert gate.check(repo, "base") == 0
-    assert "check_event_literals OK" in capsys.readouterr().out
+    assert gate.check(repo) == 0
+    assert "check_event_literals OK: no event-name literal in 5 files" in (
+        capsys.readouterr().out
+    )
 
 
 def test_check_fails_on_a_new_literal(gate, repo, capsys):
@@ -254,32 +279,61 @@ def test_check_fails_on_a_new_literal(gate, repo, capsys):
     sh(repo, "add", "-A")
     sh(repo, "commit", "-q", "-m", "literals")
 
-    assert gate.check(repo, "base") == 1
+    assert gate.check(repo) == 1
     err = capsys.readouterr().err
     assert "app/src/new.ts:2: 'Strafe' is the event 'penalty'" in err
     assert "app/views.py:1: '1-Extra-Punkt' is the event 'pat1'" in err
-    assert "2 new event-name literal(s)" in err
+    assert "2 event-name literal(s)" in err
 
 
-def test_check_ignores_untouched_literals(gate, repo):
-    write(
-        repo, "app/src/old.ts", 'export const OLD = "Touchdown";\nexport const X = 1;\n'
-    )
-    # Not in `git diff` until it is added.
+def test_check_judges_the_whole_tree_not_the_diff(gate, repo, capsys):
+    # A literal that was already on the base branch still fails.
+    write(repo, "app/src/old.ts", 'export const OLD = "Touchdown";\n')
+    sh(repo, "commit", "-q", "-am", "old literal")
+
+    assert gate.check(repo) == 1
+    assert "app/src/old.ts:1: 'Touchdown'" in capsys.readouterr().err
+
+
+def test_check_judges_django_templates(gate, repo, capsys):
+    write(repo, "app/templates/app/row.html", '{% if e == "Strafe" %}x{% endif %}\n')
+    write(repo, "app/tests.py", "assert row.event == 'Strafe'\n")
+
+    assert gate.check(repo) == 1
+    err = capsys.readouterr().err
+    assert "app/templates/app/row.html:1: 'Strafe' is the event 'penalty'" in err
+    assert "app/tests.py" not in err
+
+
+def test_check_reads_untracked_files_but_not_ignored_ones(gate, repo, capsys):
+    write(repo, ".gitignore", "generated/\n")
+    write(repo, "generated/out.ts", "export const X = 'Strafe';\n")
     write(repo, "app/src/untracked.ts", "export const NEW = 'Strafe';\n")
 
-    assert gate.check(repo, "base") == 0
+    assert gate.check(repo) == 1
+    err = capsys.readouterr().err
+    assert "app/src/untracked.ts:1:" in err
+    assert "generated/out.ts" not in err
+
+
+def test_check_skips_a_tracked_file_deleted_in_the_tree(gate, repo):
+    (repo / "app/src/old.ts").unlink()
+
+    assert gate.check(repo) == 0
 
 
 def test_check_fails_without_a_vocabulary(gate, tmp_path, capsys):
-    assert gate.check(tmp_path, "base") == 1
+    assert gate.check(tmp_path) == 1
     assert "no events" in capsys.readouterr().err
 
 
-def test_check_fails_when_git_diff_fails(gate, repo, capsys):
-    assert gate.check(repo, "no-such-ref") == 1
-    assert "git diff failed" in capsys.readouterr().err
+def test_check_fails_when_git_ls_files_fails(gate, tmp_path, capsys):
+    write(tmp_path, "gameevents/sport/flag.json", json.dumps(SPORT))
+    (tmp_path / ".git").write_text("not a repository", encoding="utf-8")
+
+    assert gate.check(tmp_path) == 1
+    assert "git ls-files failed" in capsys.readouterr().err
 
 
 def test_main_parses_arguments(gate, repo):
-    assert gate.main(["--root", str(repo), "--base", "base"]) == 0
+    assert gate.main(["--root", str(repo)]) == 0

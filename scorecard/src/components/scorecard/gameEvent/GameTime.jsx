@@ -1,5 +1,8 @@
 import React, {useState} from 'react';
 import PropTypes from 'prop-types';
+import {wireOf} from 'ls-client';
+
+const CLOCK = wireOf('clock');
 
 const GameTime = (props) => {
   const {update} = props;
@@ -7,7 +10,7 @@ const GameTime = (props) => {
   const [gameTimeSeconds, setGameTimeSeconds] = useState('');
   update({
     event: [
-      {name: 'Spielzeit', input: `${gameTimeMinutes}:${gameTimeSeconds}`},
+      {name: CLOCK, input: `${gameTimeMinutes}:${gameTimeSeconds}`},
     ],
   });
   return (

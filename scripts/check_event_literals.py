@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep event names in the vocabulary: no new event-name literal in app code.
+"""Keep event names in the vocabulary: no event-name literal in app code.
 
 N5 gate G8 (Phase 8, dachrisch/leaguesphere#2730). The sport definition
 (``gameevents/sport/*.json``, ``events``) owns every event's stable ``code``,
@@ -9,29 +9,40 @@ vocabulary modules instead of spelling them:
 * backend: ``gameevents/service/vocabulary.py`` (V1);
 * frontends: ``packages/ls-client/src/vocabulary.ts`` (V2, generated).
 
-The gate is diff-scoped: it fails when a line the diff adds or changes holds a
-string literal whose whole value is a vocabulary wire name or label, outside
+The gate is tree-wide: it fails when any app source file holds a string
+literal whose whole value is a vocabulary wire name or label, outside
 
 * the vocabulary modules (with ls-client's pinned ``vocabulary.contract.ts``)
   and the sport definition;
-* tests (``tests/``, ``__tests__/``, ``testdata/``, ``test_*.py``,
-  ``*_test.py``, ``conftest.py``, ``*.test.*``, ``*.spec.*``);
+* tests (``tests/``, ``__tests__/``, ``testdata/``, Django's ``tests.py``,
+  ``test_*.py``, ``*_test.py``, ``conftest.py``, ``*.test.*``, ``*.spec.*``,
+  ``*-test.*``, ``setupTests.*``, ``vitest.*``);
 * migrations, which replay historical data;
 * test tooling the plan leaves alone (``scripts/equivalence/``,
-  ``hardening/``) and build output (``static/``, ``dist/``, ``build/``).
+  ``hardening/``), build output (``dist/``, ``build/``) and vendored
+  minified scripts (``*.min.js``). Built bundles under an app's ``static/``
+  are git-ignored and never listed; hand-written ``static/`` scripts are
+  judged.
+
+It reads Python, JavaScript/TypeScript (``.js``, ``.jsx``, ``.ts``, ``.tsx``,
+``.mjs``, ``.cjs``, ``.mts``, ``.cts``) and the quoted strings of Django
+templates (``.html`` under a ``templates/`` directory). JSX text is not a
+string literal and is not judged.
 
 Comments are not literals. A literal that is not the event (a heading that
 happens to read like a label) is allowed by a reviewed pragma on its line::
 
     title = "Spiel beendet"  # event-literal: allow -- screen title, not the row
 
-The reason after ``--`` is required. The diff runs from the merge base to the
-working tree, so committed and uncommitted changes to tracked files count;
-an untracked file counts once it is added. Stdlib only.
+The reason after ``--`` is required. The files are those git tracks plus the
+untracked ones it does not ignore, read from the working tree. G8 started
+diff-scoped; V3d (#2730) cleared the pre-existing literals and made it
+tree-wide, which enforces the exit criterion "event-label literals only in
+the vocabulary module, sport JSON and tests". Stdlib only.
 
 Usage::
 
-    python3 scripts/check_event_literals.py --base origin/master [--root .]
+    python3 scripts/check_event_literals.py [--root .]
 """
 
 from __future__ import annotations
@@ -62,14 +73,17 @@ EXEMPT_PARTS = {
     "migrations",
     "hardening",
     "node_modules",
-    "static",
     "dist",
     "build",
 }
 PY_SUFFIXES = {".py"}
-JS_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
+JS_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
+TEMPLATE_SUFFIXES = {".html"}
+# Test files by name, beyond ``*.test.*``/``*.spec.*``: Django's ``tests.py``,
+# ``test_*.py``, ``*_test.py``, ``e2e-game-test.js``, ``load-test-k6.js``,
+# ``setupTests.ts``, ``vitest.config.ts``.
+TEST_NAME = re.compile(r"(^|[-_.])tests?([-_.]|$)|^setupTests\.|^vitest\.")
 PRAGMA = re.compile(r"event-literal:\s*allow\s*--\s*\S")
-HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
 def git(root, *args):
@@ -92,40 +106,31 @@ def load_vocabulary(root):
 def is_checked(path):
     """True for app source the gate judges; see the module docstring."""
     p = pathlib.PurePosixPath(path)
-    if p.suffix not in PY_SUFFIXES | JS_SUFFIXES:
+    if p.suffix in TEMPLATE_SUFFIXES:
+        if "templates" not in p.parts[:-1]:
+            return False
+    elif p.suffix not in PY_SUFFIXES | JS_SUFFIXES:
         return False
     if path in VOCABULARY_MODULES or path.startswith(EXEMPT_PREFIXES):
         return False
     if EXEMPT_PARTS.intersection(p.parts[:-1]):
         return False
     name = p.name
-    if name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py":
+    if TEST_NAME.search(name) or name == "conftest.py" or name.endswith(".min.js"):
         return False
-    return ".test." not in name and ".spec." not in name
+    return ".spec." not in name
 
 
-def added_lines(diff_text):
-    """``{path: {line, ...}}`` of the lines a ``git diff -U0`` adds."""
-    added = {}
-    path = None
-    line = 0
-    for raw in diff_text.splitlines():
-        if raw.startswith("+++ "):
-            target = raw[4:]
-            path = target[2:] if target.startswith("b/") else None
-            continue
-        match = HUNK.match(raw)
-        if match:
-            line = int(match.group(1))
-            continue
-        if path is None or raw.startswith("---"):
-            continue
-        if raw.startswith("+"):
-            added.setdefault(path, set()).add(line)
-            line += 1
-        elif raw.startswith(" "):
-            line += 1
-    return added
+def source_files(root):
+    """Tracked and untracked-but-not-ignored paths; ``None`` if git fails."""
+    listed = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if listed.returncode != 0:
+        print(
+            f"check_event_literals: git ls-files failed: {listed.stderr}",
+            file=sys.stderr,
+        )
+        return None
+    return sorted({path for path in listed.stdout.split("\0") if path})
 
 
 FSTRING_START = getattr(tokenize, "FSTRING_START", None)
@@ -173,6 +178,20 @@ def python_literals(text, path="<source>"):
 
 
 REGEX_PRECEDERS = set("(,=:[!&|?{};+-*%~^")
+# After one of these words a ``/`` starts a regex, not a division.
+REGEX_KEYWORDS = {
+    "return", "typeof", "case", "in", "of", "delete", "void", "throw",
+    "new", "instanceof", "yield", "await", "else", "do",
+}  # fmt: skip
+WORD_BEFORE = re.compile(r"([A-Za-z_$][\w$]*)$")
+
+
+def _starts_regex(text, i, last):
+    """True if the ``/`` at ``i`` opens a regular expression literal."""
+    if last == "" or last in REGEX_PRECEDERS:
+        return True
+    word = WORD_BEFORE.search(text[max(0, i - 16) : i].rstrip())
+    return bool(word) and word.group(1) in REGEX_KEYWORDS
 
 
 def _skip_comment(text, i):
@@ -258,25 +277,55 @@ def js_literals(text):
             if value is not None:
                 found.append((bisect.bisect_right(starts, i), value))
             i, last = end, ch
-        elif ch == "/" and (last == "" or last in REGEX_PRECEDERS):
+        elif ch == "/" and _starts_regex(text, i, last):
             i, last = _skip_regex(text, i), "/"
         else:
             i, last = i + 1, ch
     return found
 
 
+TEMPLATE_COMMENTS = (("<!--", "-->"), ("{#", "#}"), ("{% comment", "{% endcomment"))
+
+
+def template_literals(text):
+    """``(line, value)`` of every quoted string in a Django template.
+
+    Attribute values and template-tag arguments alike; HTML, ``{# #}`` and
+    ``{% comment %}`` comments are skipped. Plain text is not a literal.
+    """
+    starts = [0] + [match.end() for match in re.finditer("\n", text)]
+    found = []
+    i = 0
+    while i < len(text):
+        comment = next((c for c in TEMPLATE_COMMENTS if text.startswith(c[0], i)), None)
+        if comment:
+            end = text.find(comment[1], i + len(comment[0]))
+            i = len(text) if end == -1 else end + len(comment[1])
+        elif text[i] in "'\"":
+            end, value = _read_quoted(text, i)
+            if value is not None:
+                found.append((bisect.bisect_right(starts, i), value))
+            i = end
+        else:
+            i += 1
+    return found
+
+
 def literals_of(path, text):
-    if pathlib.PurePosixPath(path).suffix in PY_SUFFIXES:
+    suffix = pathlib.PurePosixPath(path).suffix
+    if suffix in PY_SUFFIXES:
         return python_literals(text, path)
+    if suffix in TEMPLATE_SUFFIXES:
+        return template_literals(text)
     return js_literals(text)
 
 
-def findings_for(path, text, lines, vocabulary):
-    """The forbidden literals of one file on the given (added) lines."""
+def findings_for(path, text, vocabulary):
+    """The forbidden literals of one file."""
     source = text.splitlines()
     findings = []
     for number, value in literals_of(path, text):
-        if number not in lines or value not in vocabulary:
+        if value not in vocabulary:
             continue
         if number <= len(source) and PRAGMA.search(source[number - 1]):
             continue
@@ -284,31 +333,22 @@ def findings_for(path, text, lines, vocabulary):
     return findings
 
 
-def resolve_base(root, base):
-    result = git(root, "merge-base", base, "HEAD")
-    if result.returncode == 0 and result.stdout.strip():
-        return result.stdout.strip()
-    return base
-
-
-def check(root, base):
+def check(root):
     root = pathlib.Path(root)
     vocabulary = load_vocabulary(root)
     if not vocabulary:
         print(f"check_event_literals: no events in {SPORT_DIR}/*.json", file=sys.stderr)
         return 1
-    diff = git(
-        root, "diff", "-U0", "--no-color", "--no-renames", resolve_base(root, base)
-    )
-    if diff.returncode != 0:
-        print(f"check_event_literals: git diff failed: {diff.stderr}", file=sys.stderr)
+    paths = source_files(root)
+    if paths is None:
         return 1
     findings = []
-    for path, lines in sorted(added_lines(diff.stdout).items()):
-        if not is_checked(path):
-            continue
-        text = (root / path).read_text(encoding="utf-8", errors="replace")
-        findings.extend(findings_for(path, text, lines, vocabulary))
+    for path in paths:
+        source = root / path
+        if not is_checked(path) or not source.is_file():
+            continue  # exempt, or tracked but deleted in the working tree
+        text = source.read_text(encoding="utf-8", errors="replace")
+        findings.extend(findings_for(path, text, vocabulary))
     for path, number, value, code in findings:
         print(
             f"{path}:{number}: {value!r} is the event {code!r}; read it from the"
@@ -317,14 +357,14 @@ def check(root, base):
         )
     if findings:
         print(
-            f"check_event_literals: {len(findings)} new event-name literal(s)."
+            f"check_event_literals: {len(findings)} event-name literal(s)."
             " A literal that is not the event takes"
             " `event-literal: allow -- <reason>` on its line.",
             file=sys.stderr,
         )
         return 1
     print(
-        f"check_event_literals OK: no new event-name literal"
+        f"check_event_literals OK: no event-name literal in {len(paths)} files"
         f" ({len(vocabulary)} wire names and labels)"
     )
     return 0
@@ -332,10 +372,9 @@ def check(root, base):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", default="origin/master")
     parser.add_argument("--root", default=".")
     args = parser.parse_args(argv)
-    return check(args.root, args.base)
+    return check(args.root)
 
 
 if __name__ == "__main__":

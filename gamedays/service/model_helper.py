@@ -8,6 +8,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 
+from gameevents.service.vocabulary import CLOCK, FIRST_DOWN, PENALTY, TIMEOUT
 from gamedays.models import Gameresult
 
 
@@ -53,4 +54,4 @@ class GameresultHelper:
 
 
 class TeamLogHelper:
-    EXCLUDED_EVENTS = ["Strafe", "Spielzeit", "Auszeit", "First Down"]
+    EXCLUDED_EVENTS = [PENALTY, CLOCK, TIMEOUT, FIRST_DOWN]

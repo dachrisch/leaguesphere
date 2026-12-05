@@ -12,6 +12,12 @@ import {FINALIZE_URL} from '../common/urls';
 import ModalDeleteEntry from './ModalDeleteEntry';
 import {FaTrash} from 'react-icons/fa';
 import { trackEvent } from '../../trackEvent';
+import {wireOf} from 'ls-client';
+
+// Rows that leave the ball with the team in possession.
+const PENALTY = wireOf('penalty');
+const CLOCK = wireOf('clock');
+const FIRST_DOWN = wireOf('first_down');
 
 const Details = (props) => {
   const gameLog = props.gameLog;
@@ -62,9 +68,9 @@ const Details = (props) => {
   const createLogEntry = (event, isAgainstOpponent=false) => {
     let nextTeamInPossession = null;
     switch (event.event[0].name) {
-      case 'Strafe':
-      case 'Spielzeit':
-      case 'First Down':
+      case PENALTY:
+      case CLOCK:
+      case FIRST_DOWN:
         nextTeamInPossession = teamInPossession;
         break;
       default:

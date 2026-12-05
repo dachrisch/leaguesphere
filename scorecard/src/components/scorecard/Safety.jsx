@@ -2,11 +2,15 @@
 import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import {digitsOnly} from '../../util/sanitize';
+import {wireOf} from 'ls-client';
+
+const SAFETY_1 = wireOf('safety1');
+const SAFETY_2 = wireOf('safety2');
 
 const Safety = (props) => {
   const {update} = props;
   const [pointsInput, setPointsInput] = useState('');
-  const [pointsRadio, setPointsRadio] = useState('Safety (+2)');
+  const [pointsRadio, setPointsRadio] = useState(SAFETY_2);
   const [twoPointsSelected, setTwoPointsSelected] = useState(true);
 
   update({
@@ -51,7 +55,7 @@ const Safety = (props) => {
                 setPointsRadio(ev.target.value);
                 setTwoPointsSelected(!twoPointsSelected);
               }}
-              defaultValue='Safety (+1)'
+              defaultValue={SAFETY_1}
               checked={!twoPointsSelected}
             />
             <label className='btn btn-outline-warning' htmlFor='point1'>
@@ -62,7 +66,7 @@ const Safety = (props) => {
               id='point2'
               name='Safety'
               className='btn-check'
-              defaultValue='Safety (+2)'
+              defaultValue={SAFETY_2}
               checked={twoPointsSelected}
               onChange={(ev) => {
                 setPointsRadio(ev.target.value);

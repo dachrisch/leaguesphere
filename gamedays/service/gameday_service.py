@@ -12,6 +12,7 @@ from core.url_service import UrlService
 
 logger = logging.getLogger(__name__)
 
+from gameevents.service.vocabulary import PAT1, PAT2
 from gamedays.forms import SCHEDULE_CUSTOM_CHOICE_C, GamedayGaminfoFieldsAndGroupsForm
 from gamedays.models import Gameinfo, Gameday, Gameresult, TeamLog, GameSetup
 from gamedays.service.gameday_settings import (
@@ -471,7 +472,7 @@ class GamedayGameService:
 
     @staticmethod
     def _format_event_with_player(row: pd.Series) -> str:
-        if row.event in ["1-Extra-Punkt", "2-Extra-Punkte"] and row.value == 0:
+        if row.event in [PAT1, PAT2] and row.value == 0:
             # A missed try keeps its strike-through and tells why it failed
             # (`nicht verwandelt · Tackle #2`), like the liveticker does.
             parts = [f"<s>{row.event}</s>"]

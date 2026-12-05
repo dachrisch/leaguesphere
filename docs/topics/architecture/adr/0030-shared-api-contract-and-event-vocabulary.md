@@ -59,11 +59,15 @@ together; the scorecard_v2 log alone switched on 18 event-name literals.
 
 ### Gates (G8)
 
-- `scripts/check_event_literals.py` (always-on, diff-scoped): a line the diff
-  adds may not hold a string literal equal to a vocabulary wire name or label
-  outside the vocabulary modules, the sport JSON, tests, migrations and test
-  tooling. A literal that is not the event takes a reasoned
-  `event-literal: allow -- <reason>` pragma.
+- `scripts/check_event_literals.py` (always-on, tree-wide): no app source
+  file (Python, JS/TS, the quoted strings of Django templates) may hold a
+  string literal equal to a vocabulary wire name or label outside the
+  vocabulary modules, the sport JSON, tests (by directory or by file name,
+  Django's `tests.py` included), migrations and test tooling. A literal that is not the event takes a reasoned
+  `event-literal: allow -- <reason>` pragma. G8 shipped it diff-scoped; V3d
+  replaced the pre-existing literals (gamedays services, the write guard, the
+  match report, scorecard v1) and switched it to the whole tree, so the exit
+  criterion is enforced rather than only kept from growing.
 - ESLint (`packages/ls-client/eslint/apiTypes.mjs`, in every TypeScript app):
   `no-restricted-syntax` rejects an `interface` or an object `type` under a
   generated API type name in `src/`. The names are read from `api-types.ts`.
@@ -76,13 +80,21 @@ together; the scorecard_v2 log alone switched on 18 event-name literals.
 
 - A payload change ships its schema and type update in the same PR, or CI is
   red; a new event is one sport-definition entry plus the regenerated module.
-- The event-literal gate is diff-scoped, so the literals that predate it stay
-  until their module is next touched: the backend `gamedays`/`matchreport`
+- The event-literal gate is tree-wide. While it was diff-scoped (G8), the
+  literals that predated it stayed: the backend `gamedays`/`matchreport`
   helpers outside V1's modules and the scorecard v1 components outside V3c's
-  two files. Removing them is stream V3d ("residual event literals") on #2730,
-  which keeps the exit criterion open until it lands; they are not
-  grandfathered by an allowlist.
+  two files. Stream V3d on #2730 pinned and replaced them, then made the gate
+  tree-wide. No allowlist grandfathers anything; the one remaining literal
+  (the match report's "Strafe" column heading) carries a reasoned pragma.
 - JSX text is not a string literal; the gate does not see it. scorecard_v2's
-  event tiles read `LABEL.*` by convention.
+  event tiles read `LABEL.*` by convention. Four JSX texts still spell a
+  label: the result screen's title `Spiel beendet`
+  (`scorecard_v2/src/screens/Result.tsx`, a screen title, not the row) and
+  the sheet headings `Touchdown {teamName}` (`TouchdownSheet.tsx`),
+  `Turnover {teamName}` (`SeriesSheet.tsx`) and scorecard v1's
+  `Auszeit {teamName}` (`Timeout.jsx`).
+- Adding an event to a sport definition can turn the gate red in files the
+  change does not touch, wherever a literal already equals the new wire name
+  or label: read it from the vocabulary there, or give it the pragma.
 - Equivalence for every stream was accepted as PENDING (merge on green CI) and
   runs on the shared agent stage.
