@@ -487,4 +487,110 @@ describe('timeCalculation - calculateGameTimes', () => {
       expect(result[1].data.breakAfter).toBe(BREAK_DURATION);
     });
   });
+
+  describe('Standing priority ordering', () => {
+    it('should schedule higher-priority standings first regardless of input order', () => {
+      const fieldId = 'field-1';
+      const stageId = 'stage-1';
+
+      const field = createFieldNode(fieldId, { name: 'Feld 1', order: 0 });
+      const stage = createStageNode(stageId, fieldId, {
+        name: 'Playoffs',
+        category: 'final',
+        order: 0,
+        startTime: DEFAULT_START_TIME,
+        defaultGameDuration: DEFAULT_GAME_DURATION,
+      });
+
+      // Input order deliberately not the priority order.
+      const games = [
+        createMockGameNode('g-3rd', stageId, '3rd Place', DEFAULT_GAME_DURATION),
+        createMockGameNode('g-sf', stageId, 'SF1', DEFAULT_GAME_DURATION),
+        createMockGameNode('g-final', stageId, 'Final', DEFAULT_GAME_DURATION),
+      ];
+
+      const result = calculateGameTimes([field], [stage], games, DEFAULT_GAME_DURATION, 10);
+      const byId = new Map(result.map((g) => [g.id, g.data.startTime]));
+
+      // Lower priority score is scheduled first (ascending): SF1 (50), then
+      // 3rd Place (90), then Final (100).
+      expect(byId.get('g-sf')).toBe(DEFAULT_START_TIME);
+      expect(byId.get('g-3rd')).toBe('11:20');
+      expect(byId.get('g-final')).toBe('12:40');
+    });
+  });
+
+  describe('Explicit stage start time', () => {
+    it('should honor an explicit stage startTime', () => {
+      const fieldId = 'field-1';
+      const stageId = 'stage-1';
+
+      const field = createFieldNode(fieldId, { name: 'Feld 1', order: 0 });
+      const stage = createStageNode(stageId, fieldId, {
+        name: 'Evening Stage',
+        category: 'final',
+        order: 0,
+        startTime: '14:00',
+        defaultGameDuration: DEFAULT_GAME_DURATION,
+      });
+
+      const games = [createMockGameNode('game-1', stageId, 'Final', DEFAULT_GAME_DURATION)];
+
+      const result = calculateGameTimes([field], [stage], games, DEFAULT_GAME_DURATION, 10);
+      expect(result[0].data.startTime).toBe('14:00');
+    });
+  });
+
+  describe('Global barrier with no earlier games', () => {
+    it('should fall back to the base start when an order>0 stage has no earlier games', () => {
+      const fieldId = 'field-1';
+      const stageId = 'stage-late';
+
+      const field = createFieldNode(fieldId, { name: 'Feld 1', order: 0 });
+      // Only an order-1 stage exists (no order-0 stage, so no earlier games).
+      const stage = createStageNode(stageId, fieldId, {
+        name: 'Late Stage',
+        category: 'final',
+        order: 1,
+        defaultGameDuration: DEFAULT_GAME_DURATION,
+      });
+
+      const games = [createMockGameNode('game-1', stageId, 'Final', DEFAULT_GAME_DURATION)];
+
+      const result = calculateGameTimes([field], [stage], games, DEFAULT_GAME_DURATION, 10);
+
+      // previousEndTimes is empty -> barrier falls back to base (10:00), +break = 10:10.
+      expect(result[0].data.startTime).toBe('10:10');
+    });
+  });
+
+  describe('Standing priority for 5th/7th place and quarterfinals', () => {
+    it('should assign priority scores to 5th place, 7th place and qf standings', () => {
+      const fieldId = 'field-1';
+      const stageId = 'stage-1';
+
+      const field = createFieldNode(fieldId, { name: 'Feld 1', order: 0 });
+      const stage = createStageNode(stageId, fieldId, {
+        name: 'Placement',
+        category: 'final',
+        order: 0,
+        startTime: DEFAULT_START_TIME,
+        defaultGameDuration: DEFAULT_GAME_DURATION,
+      });
+
+      const games = [
+        createMockGameNode('g-qf', stageId, 'QF1', DEFAULT_GAME_DURATION),
+        createMockGameNode('g-5th', stageId, '5th Place', DEFAULT_GAME_DURATION),
+        createMockGameNode('g-7th', stageId, '7th Place', DEFAULT_GAME_DURATION),
+      ];
+
+      const result = calculateGameTimes([field], [stage], games, DEFAULT_GAME_DURATION, 10);
+      const byId = new Map(result.map((g) => [g.id, g.data.startTime]));
+
+      // Ascending priority: QF1 (40), 7th Place (70), 5th Place (80).
+      expect(byId.get('g-qf')).toBe(DEFAULT_START_TIME);
+      expect(byId.get('g-7th')).toBe('11:20');
+      expect(byId.get('g-5th')).toBe('12:40');
+    });
+  });
 });

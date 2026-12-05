@@ -190,7 +190,7 @@ export function calculateGameTimes(
 
   // 2. Track field availability in absolute minutes since tournament start
   // Use a map: fieldId -> absolute minutes (can exceed 1440)
-  const fieldBusyUntilMinutes = new Map<string, number>(); 
+  const fieldBusyUntilMinutes = new Map<string, number>();
 
   // 3. Base tournament start time in absolute minutes
   const baseStartTimeMinutes = parseTime(stages.find(s => s.data.order === 0)?.data.startTime || DEFAULT_START_TIME);
@@ -208,115 +208,176 @@ export function calculateGameTimes(
     const order = stage.data.order;
 
     // Determine synchronization barrier (must start after ALL games in previous orders complete)
-    let globalBarrierAbsMinutes = baseStartTimeMinutes;
-    if (order > 0) {
-      const allPreviousGames = Array.from(gameMap.values()).filter(g => {
-        const s = stages.find(st => st.id === g.parentId);
-        return s && s.data.order < order;
-      });
-      
-      const previousEndTimes = allPreviousGames.map(g => gameEndAbsMinutes.get(g.id) || baseStartTimeMinutes);
-      if (previousEndTimes.length > 0) {
-        globalBarrierAbsMinutes = Math.max(...previousEndTimes);
-      }
-    }
+    const globalBarrierAbsMinutes = getGlobalBarrierAbsMinutes(
+      order, stages, gameMap, gameEndAbsMinutes, baseStartTimeMinutes
+    );
 
-    // Determine earliest this stage can start
-    let stageEarliestStartAbsMinutes = baseStartTimeMinutes;
-    
-    // Constraint A: Global barrier
-    if (order > 0) {
-      stageEarliestStartAbsMinutes = globalBarrierAbsMinutes + breakDuration;
-    }
-
-    // Constraint B: Field availability
-    if (fieldBusyUntilMinutes.has(fieldId)) {
-      const fieldReadyAt = fieldBusyUntilMinutes.get(fieldId)! + breakDuration;
-      if (fieldReadyAt > stageEarliestStartAbsMinutes) {
-        stageEarliestStartAbsMinutes = fieldReadyAt;
-      }
-    }
-
-    // Constraint C: Explicit stage start time (wrapped into absolute minutes)
-    if (stage.data.startTime) {
-      const explicitStartMinutes = parseTime(stage.data.startTime);
-      // NOTE: We assume explicit start time refers to the current logical 'day' of the stage
-      // or at least shouldn't jump backwards. 
-      if (explicitStartMinutes > stageEarliestStartAbsMinutes) {
-        stageEarliestStartAbsMinutes = explicitStartMinutes;
-      }
-    }
+    // Determine earliest this stage can start (barrier, field availability, explicit start)
+    const stageEarliestStartAbsMinutes = getStageEarliestStartAbsMinutes(
+      order, fieldId, stage, baseStartTimeMinutes, globalBarrierAbsMinutes,
+      fieldBusyUntilMinutes, breakDuration
+    );
 
     // 5. Calculate times for all games in THIS stage
     const stageGames = Array.from(gameMap.values())
       .filter(game => game.parentId === stage.id)
-      .sort((a, b) => {
-        // Advanced sort for tournament games
-        const standingA = a.data.standing.toLowerCase();
-        const standingB = b.data.standing.toLowerCase();
-        
-        // Priority for specific labels
-        const getPriority = (s: string) => {
-          if (s.includes('final')) return 100;
-          if (s.includes('3rd place') || s.includes('3. platz')) return 90;
-          if (s.includes('5th place') || s.includes('5. platz')) return 80;
-          if (s.includes('7th place') || s.includes('7. platz')) return 70;
-          if (s.includes('sf')) return 50;
-          if (s.includes('qf')) return 40;
-          return 0;
-        };
-
-        const pA = getPriority(standingA);
-        const pB = getPriority(standingB);
-
-        if (pA !== pB) return pA - pB;
-
-        // If same priority, use numeric suffix
-        const nA = parseInt(standingA.replace(/\D/g, '')) || 0;
-        const nB = parseInt(standingB.replace(/\D/g, '')) || 0;
-        if (nA !== nB) return nA - nB;
-
-        // Fallback to alphabetical
-        return standingA.localeCompare(standingB);
-      });
+      .sort(compareStageGames);
 
     let currentAbsMinutes = stageEarliestStartAbsMinutes;
     const defaultDuration = stage.data.defaultGameDuration || gameDuration;
 
-    for (let i = 0; i < stageGames.length; i++) {
-      const game = stageGames[i];
-      
-      let gameStartAbsMinutes = currentAbsMinutes;
-      if (game.data.manualTime && game.data.startTime) {
-        // If manual time, try to find the absolute minutes that match it
-        // This is tricky with wrap-around, but we'll assume it's same day for now
-        gameStartAbsMinutes = parseTime(game.data.startTime);
-      }
-
-      const duration = game.data.duration || defaultDuration;
-      const gameEndAbs = gameStartAbsMinutes + duration;
-
-      const updatedGame = {
-        ...game,
-        data: {
-          ...game.data,
-          startTime: formatTime(gameStartAbsMinutes),
-          duration: duration, breakAfter: breakDuration,
-        },
-      };
-      
-      gameMap.set(game.id, updatedGame);
-      gameEndAbsMinutes.set(game.id, gameEndAbs);
-
-      // Update field availability
-      if (gameEndAbs > (fieldBusyUntilMinutes.get(fieldId) || 0)) {
-        fieldBusyUntilMinutes.set(fieldId, gameEndAbs);
-      }
-
-      // Advance for next game in stage
-      currentAbsMinutes = gameEndAbs + breakDuration;
+    for (const game of stageGames) {
+      currentAbsMinutes = scheduleStageGame(
+        game, currentAbsMinutes, defaultDuration, breakDuration, fieldId,
+        gameMap, gameEndAbsMinutes, fieldBusyUntilMinutes
+      );
     }
   }
 
   return Array.from(gameMap.values());
+}
+
+/**
+ * Absolute minute at which every game in an earlier order has finished (the
+ * synchronization barrier). Falls back to the tournament base start when there
+ * is no earlier order or no earlier games have an end time yet.
+ */
+function getGlobalBarrierAbsMinutes(
+  order: number,
+  stages: StageNode[],
+  gameMap: Map<string, GameNode>,
+  gameEndAbsMinutes: Map<string, number>,
+  baseStartTimeMinutes: number
+): number {
+  if (order <= 0) return baseStartTimeMinutes;
+
+  const allPreviousGames = Array.from(gameMap.values()).filter(g => {
+    const s = stages.find(st => st.id === g.parentId);
+    return s && s.data.order < order;
+  });
+
+  const previousEndTimes = allPreviousGames.map(g => gameEndAbsMinutes.get(g.id) || baseStartTimeMinutes);
+  if (previousEndTimes.length === 0) return baseStartTimeMinutes;
+
+  return Math.max(...previousEndTimes);
+}
+
+/**
+ * Earliest absolute minute a stage may start, applying (in order) the global
+ * barrier, field availability and an explicit stage start time. Each constraint
+ * only ever pushes the start later.
+ */
+function getStageEarliestStartAbsMinutes(
+  order: number,
+  fieldId: string,
+  stage: StageNode,
+  baseStartTimeMinutes: number,
+  globalBarrierAbsMinutes: number,
+  fieldBusyUntilMinutes: Map<string, number>,
+  breakDuration: number
+): number {
+  let stageEarliestStartAbsMinutes = baseStartTimeMinutes;
+
+  // Constraint A: Global barrier
+  if (order > 0) {
+    stageEarliestStartAbsMinutes = globalBarrierAbsMinutes + breakDuration;
+  }
+
+  // Constraint B: Field availability
+  if (fieldBusyUntilMinutes.has(fieldId)) {
+    const fieldReadyAt = fieldBusyUntilMinutes.get(fieldId)! + breakDuration;
+    if (fieldReadyAt > stageEarliestStartAbsMinutes) {
+      stageEarliestStartAbsMinutes = fieldReadyAt;
+    }
+  }
+
+  // Constraint C: Explicit stage start time (wrapped into absolute minutes)
+  if (stage.data.startTime) {
+    const explicitStartMinutes = parseTime(stage.data.startTime);
+    // NOTE: We assume explicit start time refers to the current logical 'day' of the stage
+    // or at least shouldn't jump backwards.
+    if (explicitStartMinutes > stageEarliestStartAbsMinutes) {
+      stageEarliestStartAbsMinutes = explicitStartMinutes;
+    }
+  }
+
+  return stageEarliestStartAbsMinutes;
+}
+
+/**
+ * Schedule a single game: resolve its start (honoring a manual time), write the
+ * updated node back into the maps, and return the absolute minute the next game
+ * in the stage may start.
+ */
+function scheduleStageGame(
+  game: GameNode,
+  currentAbsMinutes: number,
+  defaultDuration: number,
+  breakDuration: number,
+  fieldId: string,
+  gameMap: Map<string, GameNode>,
+  gameEndAbsMinutes: Map<string, number>,
+  fieldBusyUntilMinutes: Map<string, number>
+): number {
+  let gameStartAbsMinutes = currentAbsMinutes;
+  if (game.data.manualTime && game.data.startTime) {
+    // If manual time, try to find the absolute minutes that match it
+    // This is tricky with wrap-around, but we'll assume it's same day for now
+    gameStartAbsMinutes = parseTime(game.data.startTime);
+  }
+
+  const duration = game.data.duration || defaultDuration;
+  const gameEndAbs = gameStartAbsMinutes + duration;
+
+  const updatedGame = {
+    ...game,
+    data: {
+      ...game.data,
+      startTime: formatTime(gameStartAbsMinutes),
+      duration: duration, breakAfter: breakDuration,
+    },
+  };
+
+  gameMap.set(game.id, updatedGame);
+  gameEndAbsMinutes.set(game.id, gameEndAbs);
+
+  // Update field availability
+  if (gameEndAbs > (fieldBusyUntilMinutes.get(fieldId) || 0)) {
+    fieldBusyUntilMinutes.set(fieldId, gameEndAbs);
+  }
+
+  // Advance for next game in stage
+  return gameEndAbs + breakDuration;
+}
+
+/** Priority score for a game's standing label (higher = later in the sort). */
+function getStandingPriority(standing: string): number {
+  if (standing.includes('final')) return 100;
+  if (standing.includes('3rd place') || standing.includes('3. platz')) return 90;
+  if (standing.includes('5th place') || standing.includes('5. platz')) return 80;
+  if (standing.includes('7th place') || standing.includes('7. platz')) return 70;
+  if (standing.includes('sf')) return 50;
+  if (standing.includes('qf')) return 40;
+  return 0;
+}
+
+/**
+ * Comparator ordering a stage's games: by standing priority, then numeric
+ * suffix, then alphabetically.
+ */
+function compareStageGames(a: GameNode, b: GameNode): number {
+  const standingA = a.data.standing.toLowerCase();
+  const standingB = b.data.standing.toLowerCase();
+
+  const pA = getStandingPriority(standingA);
+  const pB = getStandingPriority(standingB);
+  if (pA !== pB) return pA - pB;
+
+  // If same priority, use numeric suffix
+  const nA = parseInt(standingA.replace(/\D/g, '')) || 0;
+  const nB = parseInt(standingB.replace(/\D/g, '')) || 0;
+  if (nA !== nB) return nA - nB;
+
+  // Fallback to alphabetical
+  return standingA.localeCompare(standingB);
 }

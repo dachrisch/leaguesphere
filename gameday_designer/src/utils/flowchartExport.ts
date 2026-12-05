@@ -405,30 +405,47 @@ export function validateForExport(state: FlowState): string[] {
 
   // Check each game
   for (const node of gameNodes) {
-    const data = node.data as GameNodeData;
+    errors.push(...validateGameForExport(node, nodes));
+  }
 
-    // Check for standing
-    if (!data.standing || !data.standing.trim()) {
-      errors.push(`Game "${node.id}" has no standing/match ID`);
-    }
+  return errors;
+}
 
-    // Check for field assignment (container hierarchy or legacy fieldId)
-    const hasContainerField = getGameField(node, nodes) !== null;
-    const hasLegacyField = data.fieldId !== null;
-    if (!hasContainerField && !hasLegacyField) {
-      errors.push(`Game "${data.standing || node.id}" has no field assigned`);
-    }
+/** Human-readable label for a game, preferring its standing over its id. */
+function gameExportLabel(node: FlowNode, data: GameNodeData): string {
+  return data.standing || node.id;
+}
 
-    // Check for team assignments (dynamic OR static)
-    const hasHome = data.homeTeamDynamic || data.homeTeamId;
-    const hasAway = data.awayTeamDynamic || data.awayTeamId;
+/**
+ * Validate a single game node for export, returning the error messages for its
+ * standing, field assignment and team assignments (in that order).
+ */
+function validateGameForExport(node: FlowNode, nodes: FlowNode[]): string[] {
+  const data = node.data as GameNodeData;
+  const errors: string[] = [];
+  const label = gameExportLabel(node, data);
 
-    if (!hasHome) {
-      errors.push(`Game "${data.standing || node.id}" is missing home team`);
-    }
-    if (!hasAway) {
-      errors.push(`Game "${data.standing || node.id}" is missing away team`);
-    }
+  // Check for standing
+  if (!data.standing || !data.standing.trim()) {
+    errors.push(`Game "${node.id}" has no standing/match ID`);
+  }
+
+  // Check for field assignment (container hierarchy or legacy fieldId)
+  const hasContainerField = getGameField(node, nodes) !== null;
+  const hasLegacyField = data.fieldId !== null;
+  if (!hasContainerField && !hasLegacyField) {
+    errors.push(`Game "${label}" has no field assigned`);
+  }
+
+  // Check for team assignments (dynamic OR static)
+  const hasHome = data.homeTeamDynamic || data.homeTeamId;
+  const hasAway = data.awayTeamDynamic || data.awayTeamId;
+
+  if (!hasHome) {
+    errors.push(`Game "${label}" is missing home team`);
+  }
+  if (!hasAway) {
+    errors.push(`Game "${label}" is missing away team`);
   }
 
   return errors;
