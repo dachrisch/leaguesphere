@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getJson, postJson } from './api.js';
 import { fillTemplate } from './config.js';
+import { MarkdownText } from './markdown.jsx';
 
 export const THINKING_PHRASES = [
   'Ball in Bewegung …',
@@ -143,7 +144,9 @@ function Message({ message }) {
     >
       <div className="ls-chat-bubble">
         {!isUser && <span className="ls-chat-author">Copilot</span>}
-        <p className="ls-chat-text">{message.text}</p>
+        <p className="ls-chat-text">
+          <MarkdownText text={message.text} />
+        </p>
         {message.links && message.links.length > 0 && (
           <ul className="ls-chat-links">
             {message.links.map((link) => (
