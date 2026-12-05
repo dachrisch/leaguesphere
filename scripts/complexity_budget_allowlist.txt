@@ -29,9 +29,5 @@ gameday_designer/src/utils/bracketEdgeGenerator.ts#create4TeamSingleEliminationE
 gameday_designer/src/utils/bracketEdgeGenerator.ts#createPlacementEdges
 gameday_designer/src/utils/bracketResolution.ts#anonymous@701
 gameday_designer/src/utils/flowchartExport.ts#validateForExport
-gameday_designer/src/utils/flowchartImport.ts#importFromScheduleJson
 gameday_designer/src/utils/searchEngine.ts#matchGameday
-gameday_designer/src/utils/templateMapper.ts#anonymous@11092
-gameday_designer/src/utils/templateMapper.ts#anonymous@5640
-gameday_designer/src/utils/templateMapper.ts#applyGenericTemplate
 gameday_designer/src/utils/timeCalculation.ts#calculateGameTimes

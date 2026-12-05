@@ -337,6 +337,124 @@ describe('Flowchart Import Utility', () => {
         expect(typeof node.position.y).toBe('number');
       }
     });
+
+    it('skips a non-object field entry with a warning', () => {
+      const json = ['not an object', { field: 'Feld 2', games: [] }];
+
+      const result = importFromScheduleJson(json);
+
+      expect(result.success).toBe(true);
+      expect(result.warnings).toContain('Field 1: Invalid entry, skipped');
+      // The valid field still produces a field node
+      expect(result.state!.nodes.filter(isFieldNode)).toHaveLength(1);
+    });
+
+    it('warns when a field has no games array', () => {
+      const json = [{ field: 'Feld 1' } as unknown as Record<string, unknown>];
+
+      const result = importFromScheduleJson(json);
+
+      expect(result.success).toBe(true);
+      expect(result.warnings).toContain('Field "Feld 1": No games found');
+      // The field container node is still created before the warning
+      expect(result.state!.nodes.filter(isFieldNode)).toHaveLength(1);
+    });
+
+    it('skips a non-object game entry with a warning', () => {
+      const json = [
+        {
+          field: 'Feld 1',
+          games: [
+            'not an object' as unknown as Record<string, unknown>,
+            { stage: 'Preliminary', standing: 'Spiel 1', home: '0_0', away: '0_1', official: '' },
+          ],
+        },
+      ];
+
+      const result = importFromScheduleJson(json);
+
+      expect(result.success).toBe(true);
+      expect(result.warnings).toContain(
+        'Field "Feld 1", Game 1: Invalid entry, skipped'
+      );
+      // The valid game still produces a game node
+      expect(result.state!.nodes.filter(isGameNode)).toHaveLength(1);
+    });
+
+    it('defaults stage to Preliminary and standing to "Game N" when missing', () => {
+      const json = [
+        {
+          field: 'Feld 1',
+          games: [
+            { home: 'Team A', away: 'Team B', official: '' } as unknown as Record<string, unknown>,
+          ],
+        },
+      ];
+
+      const result = importFromScheduleJson(json);
+
+      expect(result.success).toBe(true);
+
+      const stageNodes = result.state!.nodes.filter(isStageNode);
+      expect(stageNodes).toHaveLength(1);
+      expect(stageNodes[0].data.name).toBe('Preliminary');
+
+      const gameNode = result.state!.nodes.find(isGameNode);
+      expect(gameNode?.data.standing).toBe('Game 1');
+    });
+
+    it('parses the official reference into the game node data', () => {
+      const json = [
+        {
+          field: 'Feld 1',
+          games: [
+            { stage: 'Preliminary', standing: 'Spiel 1', home: 'Team A', away: 'Team B', official: 'Referee Crew' },
+          ],
+        },
+      ];
+
+      const result = importFromScheduleJson(json);
+
+      const gameNode = result.state!.nodes.find(isGameNode);
+      expect(gameNode?.data.official).toEqual({ type: 'static', name: 'Referee Crew' });
+    });
+
+    it('defaults break_after to 0 when missing', () => {
+      const json = [
+        {
+          field: 'Feld 1',
+          games: [
+            { stage: 'Preliminary', standing: 'Spiel 1', home: '0_0', away: '0_1', official: '' },
+          ],
+        },
+      ];
+
+      const result = importFromScheduleJson(json);
+
+      const gameNode = result.state!.nodes.find(isGameNode);
+      expect(gameNode?.data.breakAfter).toBe(0);
+    });
+
+    it('skips empty home/away references without creating teams or edges', () => {
+      const json = [
+        {
+          field: 'Feld 1',
+          games: [
+            { stage: 'Preliminary', standing: 'Spiel 1', home: '', away: '', official: '' },
+          ],
+        },
+      ];
+
+      const result = importFromScheduleJson(json);
+
+      expect(result.success).toBe(true);
+      // Empty refs are ignored by both the team-collection and assignment passes
+      expect(result.state!.globalTeams).toHaveLength(0);
+      expect(result.state!.edges).toHaveLength(0);
+      const gameNode = result.state!.nodes.find(isGameNode);
+      expect(gameNode?.data.homeTeamId).toBeFalsy();
+      expect(gameNode?.data.awayTeamId).toBeFalsy();
+    });
   });
 
   describe('validateScheduleJson', () => {
