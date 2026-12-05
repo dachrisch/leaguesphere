@@ -1435,7 +1435,8 @@ class TicketIntakeTests(TestCase):
         from league_manager.chat_agent.worker import _vague_help
 
         assert _vague_help("Ich habe eine Frage zur Tabelle")
-        assert _vague_help("Tabelle")
+        assert _vague_help("Hilfe zur Tabelle")
+        assert not _vague_help("Tabelle")
         assert not _vague_help("Wie funktioniert die Tabelle?")
         assert not _vague_help("Ich verstehe die Punkte in der Tabelle nicht")
 
@@ -1460,11 +1461,12 @@ class TicketIntakeTests(TestCase):
             patch(
                 "league_manager.chat_agent.worker.prompt",
                 return_value='{"path": "help", "query": "Tabelle"}',
-            ),
+            ) as decision,
             patch("league_manager.chat_agent.worker.prompt_with_session") as wording,
         ):
             process_chat_jobs()
 
+        assert not decision.called
         assert not wording.called
         answer = self.answer(job)
         assert answer["action"] == "clarify_help"

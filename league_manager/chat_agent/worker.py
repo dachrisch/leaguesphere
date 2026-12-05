@@ -153,9 +153,7 @@ def _looks_like_feature(text):
 
 def _vague_help(text):
     """A question that only names a topic needs a clarifying question."""
-    if HELP_CLARIFY_PATTERN.search(text):
-        return True
-    return len(text.split()) <= 2
+    return bool(HELP_CLARIFY_PATTERN.search(text))
 
 
 def _active_intake(conversation):
@@ -622,6 +620,11 @@ def process_job(job):
         if quick_follow:
             route = "help"
             query = _sanitized_query(quick_follow, quick_follow)
+        elif _vague_help(job.message.text):
+            # A topic-only help request is not a bug/feature; the help path
+            # will ask what the user wants to know about that topic.
+            route = "help"
+            query = _sanitized_query(job.message.text, job.message.text)
         else:
             decision = extract_first_json_object(
                 prompt(
