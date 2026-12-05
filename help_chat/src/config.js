@@ -34,6 +34,10 @@ export function readWidgetConfig(doc = document) {
     closeUrlTemplate: data.closeUrlTemplate,
     jobUrlTemplate: data.jobUrlTemplate,
     authenticated: data.authenticated === '1',
+    ticketEnabled: data.ticketEnabled === '1',
+    ticketDraftUrl: data.ticketDraftUrl || '',
+    ticketConfirmTemplate: data.ticketConfirmTemplate || '',
+    ticketUndoTemplate: data.ticketUndoTemplate || '',
     pollMaxAttempts: positiveInteger(
       data.pollMaxAttempts,
       DEFAULT_POLL_MAX_ATTEMPTS,

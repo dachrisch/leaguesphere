@@ -61,6 +61,35 @@ describe('readWidgetConfig', () => {
     expect(config.pollMaxDelayMs).toBe(9);
   });
 
+  it('reads the optional ticket endpoints', () => {
+    mountConfig({
+      ticketEnabled: '1',
+      ticketDraftUrl: '/api/chat/ticket-drafts/',
+      ticketConfirmTemplate: '/api/chat/ticket-drafts/0/confirm/',
+      ticketUndoTemplate: '/api/chat/ticket-runs/0/undo/',
+    });
+
+    const config = readWidgetConfig(document);
+
+    expect(config.ticketEnabled).toBe(true);
+    expect(config.ticketDraftUrl).toBe('/api/chat/ticket-drafts/');
+    expect(config.ticketConfirmTemplate).toBe(
+      '/api/chat/ticket-drafts/0/confirm/',
+    );
+    expect(config.ticketUndoTemplate).toBe('/api/chat/ticket-runs/0/undo/');
+  });
+
+  it('defaults the ticket flow off when the mount omits it', () => {
+    mountConfig();
+
+    const config = readWidgetConfig(document);
+
+    expect(config.ticketEnabled).toBe(false);
+    expect(config.ticketDraftUrl).toBe('');
+    expect(config.ticketConfirmTemplate).toBe('');
+    expect(config.ticketUndoTemplate).toBe('');
+  });
+
   it('returns null when the mount or an endpoint is missing', () => {
     expect(readWidgetConfig(document)).toBeNull();
 
