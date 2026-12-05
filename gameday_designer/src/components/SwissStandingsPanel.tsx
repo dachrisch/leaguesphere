@@ -48,6 +48,160 @@ function apiErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+interface StandingsTableProps {
+  standings: SwissStandings;
+  complete: boolean;
+  t: import('i18next').TFunction;
+}
+
+/** The standings table + the all-rounds-complete banner. */
+const StandingsTable: React.FC<StandingsTableProps> = ({ standings, complete, t }) => (
+  <>
+    <Table striped bordered hover size="sm" data-testid="swiss-standings-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{t('modal:swissControl.teamColumn')}</th>
+              <th>{t('modal:swissControl.playedColumn')}</th>
+              <th>{t('modal:swissControl.winsColumn')}</th>
+              <th>{t('modal:swissControl.drawsColumn')}</th>
+              <th>{t('modal:swissControl.lossesColumn')}</th>
+              <th>{t('modal:swissControl.pointsColumn')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {standings.standings.map((row, index) => (
+              <tr key={row.team_id} data-testid={`swiss-standing-${row.team_id}`}>
+                <td>{index + 1}</td>
+                <td>
+                  {row.team_name}
+                  {row.byes > 0 && (
+                    <span className="badge bg-warning text-dark ms-2">
+                      {t('modal:swissControl.byeLabel')}
+                    </span>
+                  )}
+                </td>
+                <td>{row.played}</td>
+                <td>{row.wins}</td>
+                <td>{row.draws}</td>
+                <td>{row.losses}</td>
+                <td>
+                  <strong>{row.points}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+
+        {complete && (
+          <Alert variant="success" data-testid="swiss-all-complete">
+            {t('modal:swissControl.allRoundsComplete', { count: standings.rounds_total })}
+          </Alert>
+        )}
+  </>
+);
+
+interface GenerateRoundControlProps {
+  generating: boolean;
+  priorIncomplete: boolean;
+  nextRound: number;
+  onGenerateNext?: () => void;
+  t: import('i18next').TFunction;
+}
+
+/** The single "Generate Round N" control + its waiting-for-results hint. */
+const GenerateRoundControl: React.FC<GenerateRoundControlProps> = ({ generating, priorIncomplete, nextRound, onGenerateNext, t }) => (
+  <div className="d-flex align-items-center gap-2 mt-2">
+    {priorIncomplete && (
+      <span
+        id="swiss-generate-hint-text"
+        className="text-muted small"
+        data-testid="swiss-generate-hint"
+      >
+        {t('ui:swiss.waitingForResults')}
+      </span>
+    )}
+    <Button
+      variant="primary"
+      size="sm"
+      onClick={onGenerateNext}
+      disabled={generating || priorIncomplete}
+      title={
+        generating
+          ? t('modal:swissAdjust.generating')
+          : priorIncomplete
+            ? t('ui:swiss.waitingForResults')
+            : t('ui:swiss.generateRound', { n: nextRound })
+      }
+      aria-label={
+        generating
+          ? t('modal:swissAdjust.generating')
+          : t('ui:swiss.generateRound', { n: nextRound })
+      }
+      aria-describedby={priorIncomplete ? 'swiss-generate-hint-text' : undefined}
+      data-testid="swiss-generate-next"
+    >
+      {generating
+        ? t('modal:swissAdjust.generating')
+        : t('ui:swiss.generateRound', { n: nextRound })}
+    </Button>
+  </div>
+);
+
+interface StandingsPanelBodyProps {
+  loading: boolean;
+  error: string | null;
+  standings: SwissStandings | null;
+  complete: boolean;
+  showGenerate: boolean;
+  generating: boolean;
+  priorIncomplete: boolean;
+  nextRound: number;
+  onGenerateNext?: () => void;
+  t: import('i18next').TFunction;
+}
+
+/** Loading / error / table + generate control for the panel body. */
+const StandingsPanelBody: React.FC<StandingsPanelBodyProps> = ({
+  loading,
+  error,
+  standings,
+  complete,
+  showGenerate,
+  generating,
+  priorIncomplete,
+  nextRound,
+  onGenerateNext,
+  t,
+}) => (
+  <>
+    {loading && (
+      <div className="text-center py-4">
+        <Spinner animation="border" role="status" data-testid="swiss-standings-loading" />
+      </div>
+    )}
+    {error && (
+      <Alert variant="danger" data-testid="swiss-standings-error">
+        {error}
+      </Alert>
+    )}
+    {!loading && standings && (
+      <>
+        <StandingsTable standings={standings} complete={complete} t={t} />
+        {showGenerate && (
+          <GenerateRoundControl
+            generating={generating}
+            priorIncomplete={priorIncomplete}
+            nextRound={nextRound}
+            onGenerateNext={onGenerateNext}
+            t={t}
+          />
+        )}
+      </>
+    )}
+  </>
+);
+
 const SwissStandingsPanel: React.FC<SwissStandingsPanelProps> = ({
   gamedayId,
   refreshKey = 0,
@@ -123,102 +277,21 @@ const SwissStandingsPanel: React.FC<SwissStandingsPanelProps> = ({
       forceCollapsed={forceCollapsed}
     >
       <div id="swiss-standings-panel-body">
-        {loading && (
-          <div className="text-center py-4">
-            <Spinner animation="border" role="status" data-testid="swiss-standings-loading" />
-          </div>
-        )}
-        {error && (
-          <Alert variant="danger" data-testid="swiss-standings-error">
-            {error}
-          </Alert>
-        )}
-        {!loading && standings && (
-          <>
-            <Table striped bordered hover size="sm" data-testid="swiss-standings-table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>{t('modal:swissControl.teamColumn')}</th>
-                      <th>{t('modal:swissControl.playedColumn')}</th>
-                      <th>{t('modal:swissControl.winsColumn')}</th>
-                      <th>{t('modal:swissControl.drawsColumn')}</th>
-                      <th>{t('modal:swissControl.lossesColumn')}</th>
-                      <th>{t('modal:swissControl.pointsColumn')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {standings.standings.map((row, index) => (
-                      <tr key={row.team_id} data-testid={`swiss-standing-${row.team_id}`}>
-                        <td>{index + 1}</td>
-                        <td>
-                          {row.team_name}
-                          {row.byes > 0 && (
-                            <span className="badge bg-warning text-dark ms-2">
-                              {t('modal:swissControl.byeLabel')}
-                            </span>
-                          )}
-                        </td>
-                        <td>{row.played}</td>
-                        <td>{row.wins}</td>
-                        <td>{row.draws}</td>
-                        <td>{row.losses}</td>
-                        <td>
-                          <strong>{row.points}</strong>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-
-                {showGenerate && (
-                  <div className="d-flex align-items-center gap-2 mt-2">
-                    {priorIncomplete && (
-                      <span
-                        id="swiss-generate-hint-text"
-                        className="text-muted small"
-                        data-testid="swiss-generate-hint"
-                      >
-                        {t('ui:swiss.waitingForResults')}
-                      </span>
-                    )}
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={onGenerateNext}
-                      disabled={generating || priorIncomplete}
-                      title={
-                        generating
-                          ? t('modal:swissAdjust.generating')
-                          : priorIncomplete
-                            ? t('ui:swiss.waitingForResults')
-                            : t('ui:swiss.generateRound', { n: nextRound })
-                      }
-                      aria-label={
-                        generating
-                          ? t('modal:swissAdjust.generating')
-                          : t('ui:swiss.generateRound', { n: nextRound })
-                      }
-                      aria-describedby={priorIncomplete ? 'swiss-generate-hint-text' : undefined}
-                      data-testid="swiss-generate-next"
-                    >
-                      {generating
-                        ? t('modal:swissAdjust.generating')
-                        : t('ui:swiss.generateRound', { n: nextRound })}
-                    </Button>
-                  </div>
-                )}
-
-                {complete && (
-                  <Alert variant="success" data-testid="swiss-all-complete">
-                    {t('modal:swissControl.allRoundsComplete', { count: standings.rounds_total })}
-                  </Alert>
-                )}
-              </>
-            )}
-          </div>
-        </TopRowAccordionCard>
-      );
-    };
+        <StandingsPanelBody
+          loading={loading}
+          error={error}
+          standings={standings}
+          complete={complete}
+          showGenerate={showGenerate}
+          generating={generating}
+          priorIncomplete={priorIncomplete}
+          nextRound={nextRound}
+          onGenerateNext={onGenerateNext}
+          t={t}
+        />
+      </div>
+    </TopRowAccordionCard>
+  );
+};
 
 export default SwissStandingsPanel;

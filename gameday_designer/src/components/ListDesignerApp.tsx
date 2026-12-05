@@ -27,6 +27,15 @@ import { trackEvent } from '../trackEvent';
 import { buildMergedSwissPool } from '../utils/swissSeedPool';
 import { useTourSeen } from '../onboarding/useTourSeen';
 import DesignerTour from '../onboarding/DesignerTour';
+import {
+  computeIsLocked,
+  computeShouldRunTourA,
+  gameTeamName,
+  teamSelectionTitle,
+  teamSelectionMode,
+  teamSelectionPreselected,
+  type TeamSelectionContext,
+} from './listDesignerApp.helpers';
 import './ListDesignerApp.css';
 
 const getSessionId = (): string => {
@@ -40,6 +49,7 @@ const getSessionId = (): string => {
   }
   return sessionId;
 };
+
 
 const ListDesignerApp: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -80,10 +90,7 @@ const ListDesignerApp: React.FC = () => {
   const [showTeamSelectionModal, setShowTeamSelectionModal] = useState(false);
   const [isRowCollapsed, setIsRowCollapsed] = useState(false);
   const [isAutoAssigning, setIsAutoAssigning] = useState(false);
-  const [teamSelectionContext, setTeamSelectionModalContext] = useState<{
-    slotId: string;
-    side: 'home' | 'away' | 'official' | 'group' | 'replace';
-  } | null>(null);
+  const [teamSelectionContext, setTeamSelectionModalContext] = useState<TeamSelectionContext | null>(null);
 
   const flowState = useFlowState();
 
@@ -120,7 +127,7 @@ const ListDesignerApp: React.FC = () => {
     addNotification,
   } = handlers;
 
-  const isLocked = metadata?.status ? metadata.status !== 'DRAFT' : false;
+  const isLocked = computeIsLocked(metadata);
 
   const handleGenerateSwiss = useCallback(async (config: {
     seedTeamIds: number[];
@@ -244,7 +251,7 @@ const ListDesignerApp: React.FC = () => {
   const [tourAStarted, setTourAStarted] = useState(false); // tracks manual replay
   const autoStartRef = useRef(false);
 
-  const shouldRunTourA = !tourALoading && !tourASeen && id && !tourAStarted;
+  const shouldRunTourA = computeShouldRunTourA(tourALoading, tourASeen, id, tourAStarted);
 
   // Auto-start Tour A on first visit
   useEffect(() => {
@@ -792,12 +799,8 @@ const ListDesignerApp: React.FC = () => {
           handleSelectNode(null);
         }}
         game={selectedGameForResult}
-        homeTeamName={selectedGameForResult
-          ? (flowState.globalTeams.find(t => t.id === selectedGameForResult.data.homeTeamId)?.label ?? '')
-          : ''}
-        awayTeamName={selectedGameForResult
-          ? (flowState.globalTeams.find(t => t.id === selectedGameForResult.data.awayTeamId)?.label ?? '')
-          : ''}
+        homeTeamName={gameTeamName(selectedGameForResult, flowState.globalTeams, 'home')}
+        awayTeamName={gameTeamName(selectedGameForResult, flowState.globalTeams, 'away')}
         onSave={handleSaveResult}
       />
 
@@ -806,10 +809,10 @@ const ListDesignerApp: React.FC = () => {
         onHide={() => setShowTeamSelectionModal(false)}
         groupId={teamSelectionContext?.slotId ?? ''}
         onSelect={handleTeamSelected}
-        title={teamSelectionContext?.side === 'official' ? t('ui:title.selectOfficial') : t('ui:title.selectTeam')}
+        title={teamSelectionTitle(teamSelectionContext, t)}
         gamedayId={id ? parseInt(id) : 0}
-        mode={teamSelectionContext?.side === 'group' ? 'group' : 'single'}
-        preselectedTeams={teamSelectionContext?.side === 'group' ? flowState.globalTeams.filter(t => t.groupId === teamSelectionContext.slotId) : []}
+        mode={teamSelectionMode(teamSelectionContext)}
+        preselectedTeams={teamSelectionPreselected(teamSelectionContext, flowState.globalTeams)}
         allTeams={teamSelectionContext?.slotId === 'group-officials'}
       />
 

@@ -106,6 +106,17 @@ describe('GamedayMetadataAccordion', () => {
     expect(mockOnUpdate).toHaveBeenCalledWith({ name: 'Updated Name' });
   });
 
+  it('highlights the matching metadata field when highlightedElement targets it', async () => {
+    await renderAccordion({
+      highlightedElement: { id: 'metadata-gamedayName', type: 'metadata' } as never,
+    });
+
+    // fieldClass('name') resolves to the highlighted class for the matching field.
+    expect(screen.getByLabelText('Gameday Name')).toHaveClass('is-highlighted');
+    // A non-matching field keeps no highlight class.
+    expect(screen.getByLabelText('Gameday Date')).not.toHaveClass('is-highlighted');
+  });
+
   it('shows default game duration and break fields with fallback values', async () => {
     await renderAccordion();
 

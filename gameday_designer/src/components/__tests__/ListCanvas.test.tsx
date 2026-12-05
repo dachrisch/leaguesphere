@@ -67,6 +67,26 @@ describe('ListCanvas - Inline Add Field Button Pattern', () => {
     });
   });
 
+  describe('Auto-assign officials button', () => {
+    it('is not rendered when onAutoAssignOfficials is not provided', () => {
+      renderCanvas(createDefaultProps());
+      expect(screen.queryByTestId('auto-assign-officials-button')).not.toBeInTheDocument();
+    });
+
+    it('is disabled when there is no data to assign', () => {
+      renderCanvas(createDefaultProps({ onAutoAssignOfficials: vi.fn() }));
+      expect(screen.getByTestId('auto-assign-officials-button')).toBeDisabled();
+    });
+
+    it('is enabled for a draft gameday with data and not already assigning', () => {
+      renderCanvas(createDefaultProps({
+        onAutoAssignOfficials: vi.fn(),
+        nodes: [{ id: 'n1' }],
+      }));
+      expect(screen.getByTestId('auto-assign-officials-button')).toBeEnabled();
+    });
+  });
+
   describe('Empty state - no fields', () => {
     it('shows empty state when there are no fields', () => {
       renderCanvas(createDefaultProps());

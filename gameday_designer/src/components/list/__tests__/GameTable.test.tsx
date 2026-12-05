@@ -7,6 +7,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import GameTable from '../GameTable';
+import { resolveOfficialValue, resolveTeamCurrentValue, computeRowClassName } from '../game-table/helpers';
 import { GamedayProvider } from '../../../context/GamedayContext';
 import i18n from '../../../i18n/testConfig';
 import type { GameNode, StageNode, FieldNode, GlobalTeam, GlobalTeamGroup, FlowEdge, HighlightedElement } from '../../../types/flowchart';
@@ -117,6 +118,32 @@ describe('GameTable', () => {
   it('renders empty message when no games provided', () => {
     renderTable({ games: [] });
     expect(screen.getByText(i18n.t('ui:message.noGamesInStage'))).toBeInTheDocument();
+  });
+
+  describe('readOnly rendering', () => {
+    it('shows the final score and hides the swap control in readOnly mode', () => {
+      const gameWithScore = {
+        ...game2,
+        data: { ...game2.data, final_score: { home: 3, away: 1 } },
+      } as GameNode;
+      renderTable({ games: [gameWithScore], readOnly: true });
+
+      expect(screen.getByText('3:1')).toBeInTheDocument();
+      // The swap button only renders when not readOnly.
+      expect(screen.queryByTitle(i18n.t('ui:tooltip.swapTeams', 'Swap Home/Away'))).not.toBeInTheDocument();
+      // The result-entry button takes the actions cell in readOnly mode.
+      expect(screen.getByTestId('enter-result-game-2')).toBeInTheDocument();
+    });
+
+    it('shows the halftime score in parentheses when there is no final score', () => {
+      const gameWithHalftime = {
+        ...game2,
+        data: { ...game2.data, halftime_score: { home: 2, away: 2 } },
+      } as GameNode;
+      renderTable({ games: [gameWithHalftime], readOnly: true });
+
+      expect(screen.getByText('(2:2)')).toBeInTheDocument();
+    });
   });
 
   describe('Inline editing', () => {
@@ -382,6 +409,122 @@ describe('GameTable', () => {
 
       // Should render without error — games from same stage on different fields are now eligible
       expect(screen.getByText('M2')).toBeInTheDocument();
+    });
+  });
+});
+describe('GameTable pure helpers', () => {
+  describe('resolveOfficialValue', () => {
+    it('returns a string official as-is', () => {
+      expect(resolveOfficialValue('referee-1' as never, [])).toBe('referee-1');
+    });
+
+    it('returns empty string for a null official', () => {
+      expect(resolveOfficialValue(null, [])).toBe('');
+    });
+
+    it('returns the name for a static official', () => {
+      expect(resolveOfficialValue({ type: 'static', name: 'Ref A' }, [])).toBe('Ref A');
+    });
+
+    it('resolves a winner official to winner:<sourceGameId>', () => {
+      const source = createGameNodeInStage('game-src', 'stage-1', { standing: 'M1', stage: 'S' });
+      expect(resolveOfficialValue({ type: 'winner', matchName: 'M1' }, [source])).toBe('winner:game-src');
+    });
+
+    it('resolves a loser official to loser:<sourceGameId>', () => {
+      const source = createGameNodeInStage('game-src', 'stage-1', { standing: 'M1', stage: 'S' });
+      expect(resolveOfficialValue({ type: 'loser', matchName: 'M1' }, [source])).toBe('loser:game-src');
+    });
+
+    it('returns empty string for a winner official with no matching source', () => {
+      expect(resolveOfficialValue({ type: 'winner', matchName: 'Nope' }, [])).toBe('');
+    });
+
+    it('resolves a rank official to rank:<stageId>:<place>', () => {
+      expect(
+        resolveOfficialValue({ type: 'rank', stageId: 'stage-1', place: 2, stageName: 'S' }, [])
+      ).toBe('rank:stage-1:2');
+    });
+
+    it('resolves a groupRank official to rank:group:<stageId>:<group>:<place>', () => {
+      expect(
+        resolveOfficialValue(
+          { type: 'groupRank', stageId: 'stage-1', groupName: 'A', place: 1, stageName: 'S' },
+          []
+        )
+      ).toBe('rank:group:stage-1:A:1');
+    });
+
+    it('returns empty string for an official type it does not handle', () => {
+      expect(resolveOfficialValue({ type: 'standing', place: 1, groupName: 'A' }, [])).toBe('');
+    });
+  });
+
+  describe('resolveTeamCurrentValue', () => {
+    const game: GameNode = createGameNodeInStage('game-1', 'stage-1', { standing: 'M1', stage: 'S' });
+    const rankStage = createStageNode('stage-rank', 'field-1', { name: 'Rank', category: 'final', order: 0 });
+
+    it('resolves a rank reference with a matching stage->game edge', () => {
+      const edges: FlowEdge[] = [
+        { id: 'e1', type: 'stageToGame', source: 'stage-rank', target: 'game-1', targetHandle: 'home', sourceHandle: 'rank-1', data: { sourceRank: 2, targetPort: 'home' } },
+      ];
+      expect(
+        resolveTeamCurrentValue(game, 'home', { type: 'rank', stageId: 'stage-rank', place: 2, stageName: 'Rank' }, null, edges, [rankStage, game])
+      ).toBe('rank:stage-rank:2');
+    });
+
+    it('returns empty string for a rank reference with no matching edge', () => {
+      expect(
+        resolveTeamCurrentValue(game, 'home', { type: 'rank', stageId: 'stage-rank', place: 2, stageName: 'Rank' }, null, [], [rankStage, game])
+      ).toBe('');
+    });
+
+    it('resolves a winner reference with a matching game->game edge', () => {
+      const source = createGameNodeInStage('game-src', 'stage-1', { standing: 'M0', stage: 'S' });
+      const edges: FlowEdge[] = [
+        { id: 'e2', type: 'gameToGame', source: 'game-src', target: 'game-1', sourceHandle: 'winner', targetHandle: 'home', data: { sourcePort: 'winner', targetPort: 'home' } },
+      ];
+      expect(
+        resolveTeamCurrentValue(game, 'home', { type: 'winner', matchName: 'M0' }, null, edges, [source, game])
+      ).toBe('winner:game-src');
+    });
+
+    it('resolves a loser reference with a matching game->game edge', () => {
+      const source = createGameNodeInStage('game-src', 'stage-1', { standing: 'M0', stage: 'S' });
+      const edges: FlowEdge[] = [
+        { id: 'e3', type: 'gameToGame', source: 'game-src', target: 'game-1', sourceHandle: 'loser', targetHandle: 'away', data: { sourcePort: 'loser', targetPort: 'away' } },
+      ];
+      expect(
+        resolveTeamCurrentValue(game, 'away', { type: 'loser', matchName: 'M0' }, null, edges, [source, game])
+      ).toBe('loser:game-src');
+    });
+
+    it('returns empty string for a winner reference with no matching edge', () => {
+      expect(
+        resolveTeamCurrentValue(game, 'home', { type: 'winner', matchName: 'M0' }, null, [], [game])
+      ).toBe('');
+    });
+
+    it('falls back to the static team id when there is no dynamic reference', () => {
+      expect(resolveTeamCurrentValue(game, 'home', null, 'team-7', [], [game])).toBe('team-7');
+    });
+
+    it('returns empty string when there is neither a dynamic reference nor a team id', () => {
+      expect(resolveTeamCurrentValue(game, 'home', null, null, [], [game])).toBe('');
+    });
+  });
+
+  describe('computeRowClassName', () => {
+    it('applies every highlight class when all flags are set', () => {
+      expect(computeRowClassName(true, true, true)).toBe('element-highlighted source-highlighted element-highlighted');
+    });
+
+    it('applies no highlight classes when all flags are clear', () => {
+      expect(computeRowClassName(false, false, false)).toBe('  ');
+    });
+
+    it('applies only the source highlight when just that flag is set', () => {
+      expect(computeRowClassName(false, true, false)).toBe(' source-highlighted ');
     });
   });
 });

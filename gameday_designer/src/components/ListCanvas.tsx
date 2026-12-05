@@ -22,6 +22,7 @@ import ProgressionInspectorPanel from './ProgressionInspectorPanel';
 import SwissStandingsPanel from './SwissStandingsPanel';
 import type {
   StageNode,
+  FieldNode,
   GlobalTeam,
   GlobalTeamGroup,
   GamedayMetadata,
@@ -109,6 +110,153 @@ export interface ListCanvasProps {
   swiss: DesignerSwissValue;
 }
 
+/** Results-entry mode: the bulk game-results table. */
+const ResultsModeView: React.FC<{
+  gameResults: GameResultsDisplay[];
+  onSaveBulkResults?: (results: Record<string, ScoreEdit>) => Promise<void>;
+  t: import('i18next').TFunction;
+}> = ({ gameResults, onSaveBulkResults, t }) => (
+  <div className="list-canvas px-3">
+    <Card className="shadow-sm">
+      <Card.Header className="bg-white">
+        <i className="bi bi-table me-2" />
+        <strong>{t('ui:label.gameResults')}</strong>
+      </Card.Header>
+      <Card.Body>
+        <GameResultsTable
+          games={gameResults}
+          onSave={onSaveBulkResults || (async () => {})}
+        />
+      </Card.Body>
+    </Card>
+  </div>
+);
+
+/** The Fields card: header actions + the grid of field sections (or empty state). */
+const FieldsCard: React.FC<{
+  fields: FieldNode[];
+  fieldStagesMap: Map<string, StageNode[]>;
+  expandedFieldIds: Set<string>;
+  readOnly: boolean;
+  highlightedElement?: HighlightedElement | null;
+  hasData: boolean;
+  gamedayStatus?: string;
+  isAutoAssigning: boolean;
+  onAddField?: () => void;
+  onAutoAssignOfficials?: () => void;
+  onOpenTemplates?: () => void;
+  t: import('i18next').TFunction;
+}> = ({
+  fields,
+  fieldStagesMap,
+  expandedFieldIds,
+  readOnly,
+  highlightedElement,
+  hasData,
+  gamedayStatus,
+  isAutoAssigning,
+  onAddField,
+  onAutoAssignOfficials,
+  onOpenTemplates,
+  t,
+}) => (
+  <Card
+    id="field-fields-card"
+    className={`fields-card ${highlightedElement?.id === 'fields-card' ? 'is-highlighted' : ''}`}
+  >
+    <Card.Header className="d-flex align-items-center">
+      <i className={`bi ${ICONS.FIELD} me-2`} />
+      <strong>{t('ui:label.fields')}</strong>
+      {!readOnly && (
+        <div className="ms-auto d-flex gap-2">
+          <Button
+            size="sm"
+            variant="outline-primary"
+            onClick={onAddField}
+            className="btn-adaptive"
+            title={t('ui:tooltip.addField')}
+            data-testid="add-field-button"
+          >
+            <i className={`bi ${ICONS.ADD} me-2`} />
+            <span className="btn-label-adaptive">
+              {t('ui:button.addField')}
+            </span>
+          </Button>
+          {onAutoAssignOfficials && (
+            <Button
+              size="sm"
+              variant="outline-info"
+              onClick={onAutoAssignOfficials}
+              disabled={
+                !hasData ||
+                gamedayStatus !== 'DRAFT' ||
+                isAutoAssigning
+              }
+              data-testid="auto-assign-officials-button"
+            >
+              <i className="bi bi-people me-2" />
+              {isAutoAssigning
+                ? t('ui:message.loading')
+                : t('ui:button.autoAssignOfficials')}
+            </Button>
+          )}
+        </div>
+      )}
+    </Card.Header>
+    <Card.Body>
+      {fields.length === 0 ? (
+        <div className="text-center py-5">
+          <i
+            className={`bi ${ICONS.FIELD}`}
+            style={{ fontSize: '4rem', opacity: 0.3 }}
+          />
+          <h3 className="mt-3">{t('ui:message.noFieldsYet')}</h3>
+          <p className="text-muted mb-3">
+            {t('ui:message.createFirstField')}
+          </p>
+          {!readOnly && (
+            <div className="d-flex justify-content-center gap-3">
+              <Button
+                variant="outline-success"
+                onClick={() => onOpenTemplates?.()}
+                className="btn-adaptive px-4"
+                title={t('ui:tooltip.generateTournament')}
+              >
+                <i className={`bi bi-magic me-2`} />
+                <span className="btn-label-adaptive">
+                  {t('ui:button.generateTournament')}
+                </span>
+              </Button>
+              <Button
+                variant="outline-primary"
+                onClick={onAddField}
+                className="btn-adaptive px-4"
+                title={t('ui:tooltip.addField')}
+              >
+                <i className={`bi ${ICONS.ADD} me-2`} />
+                <span className="btn-label-adaptive">
+                  {t('ui:button.addField')}
+                </span>
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="fields-grid compact-actions">
+          {fields.map((field) => (
+            <FieldSection
+              key={field.id}
+              field={field}
+              stages={fieldStagesMap.get(field.id) || []}
+              isExpanded={expandedFieldIds?.has?.(field.id)}
+            />
+          ))}
+        </div>
+      )}
+    </Card.Body>
+  </Card>
+);
+
 const ListCanvas: React.FC<ListCanvasProps> = ({
   data,
   selection,
@@ -185,22 +333,39 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
     [data, selection, actions, view, swissCompletedRounds]
   );
 
+  const hasData = nodes.length > 0 || globalTeams.length > 0;
+
+  // Swiss standings panel for the metadata/team-pool top row. Returns undefined
+  // (so MetadataTeamPoolRow renders no wrapper) when there is no swiss state or
+  // gameday id. Swiss progression (results + next round) is allowed when
+  // published; structural edits stay behind readOnly. The backend draft-gates
+  // setup/reset/round-times while generate/standings stay open, so passing the
+  // handler here is safe for locked gamedays.
+  const renderSwissPanel = () => {
+    if (!swissState || gamedayId === undefined) return undefined;
+    const refreshKey = (swissState.completedRounds?.length ?? 0) + swissResultsVersion;
+    const onGenerateNext = !onProgressSwissRound
+      ? undefined
+      : () => onProgressSwissRound((swissState.completedRounds?.length ?? 0) + 1);
+    return (
+      <SwissStandingsPanel
+        gamedayId={gamedayId}
+        refreshKey={refreshKey}
+        swiss={swissState}
+        forceCollapsed={isRowCollapsed}
+        onGenerateNext={onGenerateNext}
+        generating={swissGenerating}
+      />
+    );
+  };
+
   if (resultsMode) {
     return (
-      <div className="list-canvas px-3">
-        <Card className="shadow-sm">
-          <Card.Header className="bg-white">
-            <i className="bi bi-table me-2" />
-            <strong>{t('ui:label.gameResults')}</strong>
-          </Card.Header>
-          <Card.Body>
-            <GameResultsTable
-              games={gameResults}
-              onSave={onSaveBulkResults || (async () => {})}
-            />
-          </Card.Body>
-        </Card>
-      </div>
+      <ResultsModeView
+        gameResults={gameResults}
+        onSaveBulkResults={onSaveBulkResults}
+        t={t}
+      />
     );
   }
 
@@ -219,7 +384,7 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
             onUnlockGameday={onUnlockGameday}
             validation={validation}
             readOnly={readOnly}
-            hasData={nodes.length > 0 || globalTeams.length > 0}
+            hasData={hasData}
             isCollapsed={isRowCollapsed}
             onAddGlobalTeam={teamPool.onAddGlobalTeam}
             onUpdateGlobalTeam={teamPool.onUpdateGlobalTeam}
@@ -231,32 +396,7 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
             onReorderGlobalTeamGroup={teamPool.onReorderGlobalTeamGroup}
             getTeamUsage={teamPool.getTeamUsage}
             onAddOfficials={teamPool.onAddOfficials}
-            swissPanel={
-              swissState && gamedayId !== undefined ? (
-                <SwissStandingsPanel
-                  gamedayId={gamedayId}
-                  refreshKey={
-                    (swissState.completedRounds?.length ?? 0) + swissResultsVersion
-                  }
-                  swiss={swissState}
-                  forceCollapsed={isRowCollapsed}
-                  onGenerateNext={
-                    // Swiss progression (results + next round) is allowed when
-                    // published; structural edits stay behind readOnly. The
-                    // backend draft-gates setup/reset/round-times while
-                    // generate/standings stay open, so passing the handler here
-                    // is safe for locked gamedays.
-                    !onProgressSwissRound
-                      ? undefined
-                      : () =>
-                          onProgressSwissRound(
-                            (swissState.completedRounds?.length ?? 0) + 1
-                          )
-                  }
-                  generating={swissGenerating}
-                />
-              ) : undefined
-            }
+            swissPanel={renderSwissPanel()}
           />
 
           {/* Expert Mode: Progression Inspector — off by default, doesn't even mount when off */}
@@ -269,101 +409,20 @@ const ListCanvas: React.FC<ListCanvasProps> = ({
           )}
 
           {/* Fields Card - Full width below team pool */}
-          <Card
-            id="field-fields-card"
-            className={`fields-card ${highlightedElement?.id === 'fields-card' ? 'is-highlighted' : ''}`}
-          >
-            <Card.Header className="d-flex align-items-center">
-              <i className={`bi ${ICONS.FIELD} me-2`} />
-              <strong>{t('ui:label.fields')}</strong>
-              {!readOnly && (
-                <div className="ms-auto d-flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline-primary"
-                    onClick={onAddField}
-                    className="btn-adaptive"
-                    title={t('ui:tooltip.addField')}
-                    data-testid="add-field-button"
-                  >
-                    <i className={`bi ${ICONS.ADD} me-2`} />
-                    <span className="btn-label-adaptive">
-                      {t('ui:button.addField')}
-                    </span>
-                  </Button>
-                  {onAutoAssignOfficials && (
-                    <Button
-                      size="sm"
-                      variant="outline-info"
-                      onClick={onAutoAssignOfficials}
-                      disabled={
-                        !(nodes.length > 0 || globalTeams.length > 0) ||
-                        gamedayMetadata.status !== 'DRAFT' ||
-                        isAutoAssigning
-                      }
-                      data-testid="auto-assign-officials-button"
-                    >
-                      <i className="bi bi-people me-2" />
-                      {isAutoAssigning
-                        ? t('ui:message.loading')
-                        : t('ui:button.autoAssignOfficials')}
-                    </Button>
-                  )}
-                </div>
-              )}
-            </Card.Header>
-            <Card.Body>
-              {fields.length === 0 ? (
-                <div className="text-center py-5">
-                  <i
-                    className={`bi ${ICONS.FIELD}`}
-                    style={{ fontSize: '4rem', opacity: 0.3 }}
-                  />
-                  <h3 className="mt-3">{t('ui:message.noFieldsYet')}</h3>
-                  <p className="text-muted mb-3">
-                    {t('ui:message.createFirstField')}
-                  </p>
-                  {!readOnly && (
-                    <div className="d-flex justify-content-center gap-3">
-                      <Button
-                        variant="outline-success"
-                        onClick={() => onOpenTemplates?.()}
-                        className="btn-adaptive px-4"
-                        title={t('ui:tooltip.generateTournament')}
-                      >
-                        <i className={`bi bi-magic me-2`} />
-                        <span className="btn-label-adaptive">
-                          {t('ui:button.generateTournament')}
-                        </span>
-                      </Button>
-                      <Button
-                        variant="outline-primary"
-                        onClick={onAddField}
-                        className="btn-adaptive px-4"
-                        title={t('ui:tooltip.addField')}
-                      >
-                        <i className={`bi ${ICONS.ADD} me-2`} />
-                        <span className="btn-label-adaptive">
-                          {t('ui:button.addField')}
-                        </span>
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="fields-grid compact-actions">
-                  {fields.map((field) => (
-                    <FieldSection
-                      key={field.id}
-                      field={field}
-                      stages={getFieldStagesMap.get(field.id) || []}
-                      isExpanded={expandedFieldIds?.has?.(field.id)}
-                    />
-                  ))}
-                </div>
-              )}
-            </Card.Body>
-          </Card>
+          <FieldsCard
+            fields={fields}
+            fieldStagesMap={getFieldStagesMap}
+            expandedFieldIds={expandedFieldIds}
+            readOnly={readOnly}
+            highlightedElement={highlightedElement}
+            hasData={hasData}
+            gamedayStatus={gamedayMetadata.status}
+            isAutoAssigning={isAutoAssigning}
+            onAddField={onAddField}
+            onAutoAssignOfficials={onAutoAssignOfficials}
+            onOpenTemplates={onOpenTemplates}
+            t={t}
+          />
         </div>
       </div>
     </DesignerListProvider>

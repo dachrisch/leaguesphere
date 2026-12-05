@@ -8,14 +8,3 @@
 #
 # Regenerate one module's entries (bootstrap, or to drop entries):
 #   node scripts/check_complexity_budget.mjs --app <module> --generate
-gameday_designer/src/components/GamedayMetadataAccordion.tsx#anonymous@1625
-gameday_designer/src/components/GamedayMetadataAccordion.tsx#anonymous@8183
-gameday_designer/src/components/ListCanvas.tsx#anonymous@3912
-gameday_designer/src/components/ListDesignerApp.tsx#anonymous@2412
-gameday_designer/src/components/SwissStandingsPanel.tsx#anonymous@2283
-gameday_designer/src/components/list/FieldSection.tsx#anonymous@976
-gameday_designer/src/components/list/GameTable.tsx#anonymous@15204
-gameday_designer/src/components/list/GameTable.tsx#anonymous@20863
-gameday_designer/src/components/list/GameTable.tsx#anonymous@27319
-gameday_designer/src/components/list/StageSection.tsx#anonymous@1292
-gameday_designer/src/components/list/StageSection.tsx#anonymous@6152

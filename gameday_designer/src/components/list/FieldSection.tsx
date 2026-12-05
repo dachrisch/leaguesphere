@@ -23,6 +23,71 @@ export interface FieldSectionProps {
   isExpanded: boolean;
 }
 
+interface FieldNameEditorProps {
+  name: string;
+  isEditing: boolean;
+  editedName: string;
+  readOnly: boolean;
+  onEditedNameChange: (value: string) => void;
+  onSave: () => void;
+  onStartEdit: (e: React.MouseEvent) => void;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+  t: import('i18next').TFunction;
+}
+
+/**
+ * The name / inline-edit region of the field header. Extracted so the parent
+ * callback stays small; behavior is identical to the previous inline JSX.
+ */
+const FieldNameEditor: React.FC<FieldNameEditorProps> = ({
+  name,
+  isEditing,
+  editedName,
+  readOnly,
+  onEditedNameChange,
+  onSave,
+  onStartEdit,
+  onKeyDown,
+  t,
+}) => {
+  if (isEditing) {
+    return (
+      <input
+        type="text"
+        className="form-control form-control-sm me-2 me-auto"
+        value={editedName}
+        onChange={(e) => onEditedNameChange(e.target.value)}
+        onBlur={onSave}
+        onKeyDown={onKeyDown}
+        onClick={(e) => e.stopPropagation()}
+        autoFocus
+        style={{ maxWidth: '200px' }}
+      />
+    );
+  }
+
+  return (
+    <>
+      <strong className="me-2">{name}</strong>
+      {!readOnly && (
+        <Button
+          size="sm"
+          variant="link"
+          onClick={onStartEdit}
+          aria-label={t('ui:tooltip.editFieldName')}
+          className="p-0 me-auto btn-adaptive"
+          style={{ fontSize: '0.875rem' }}
+          title={t('ui:tooltip.editFieldName')}
+        >
+          <i className={`bi ${ICONS.PENCIL_SMALL}`}></i>
+          <span className="btn-label-adaptive">{t('ui:button.edit')}</span>
+        </Button>
+      )}
+      {readOnly && <span className="me-auto" />}
+    </>
+  );
+};
+
 /**
  * The shared canvas values (nodes, selection, editing callbacks, view flags)
  * come from ``DesignerListProvider``; only the field shown and its stages and
@@ -124,38 +189,17 @@ const FieldSection: React.FC<FieldSectionProps> = memo(({
       >
         <i className={`bi ${isExpanded ? ICONS.EXPANDED : ICONS.COLLAPSED} me-2`}></i>
 
-        {isEditingName ? (
-          <input
-            type="text"
-            className="form-control form-control-sm me-2 me-auto"
-            value={editedName}
-            onChange={(e) => setEditedName(e.target.value)}
-            onBlur={handleSaveName}
-            onKeyDown={handleNameKeyPress}
-            onClick={(e) => e.stopPropagation()}
-            autoFocus
-            style={{ maxWidth: '200px' }}
-          />
-        ) : (
-          <>
-            <strong className="me-2">{field.data.name}</strong>
-            {!readOnly && (
-              <Button
-                size="sm"
-                variant="link"
-                onClick={handleStartEdit}
-                aria-label={t('ui:tooltip.editFieldName')}
-                className="p-0 me-auto btn-adaptive"
-                style={{ fontSize: '0.875rem' }}
-                title={t('ui:tooltip.editFieldName')}
-              >
-                <i className={`bi ${ICONS.PENCIL_SMALL}`}></i>
-                <span className="btn-label-adaptive">{t('ui:button.edit')}</span>
-              </Button>
-            )}
-            {readOnly && <span className="me-auto" />}
-          </>
-        )}
+        <FieldNameEditor
+          name={field.data.name}
+          isEditing={isEditingName}
+          editedName={editedName}
+          readOnly={readOnly}
+          onEditedNameChange={setEditedName}
+          onSave={handleSaveName}
+          onStartEdit={handleStartEdit}
+          onKeyDown={handleNameKeyPress}
+          t={t}
+        />
 
         {!readOnly && (
           <button

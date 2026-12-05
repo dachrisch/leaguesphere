@@ -393,6 +393,24 @@ describe('ListDesignerApp Coverage', () => {
     expect(mockHandlers.handleSelectNode).toHaveBeenCalledWith(null);
   });
 
+  it('published gameday is locked: structural add-field control is hidden', async () => {
+    (useDesignerController as Mock).mockReturnValue({
+      ...defaultMockReturn,
+      metadata: { ...defaultMockReturn.metadata, status: 'PUBLISHED' },
+    });
+    (gamedayApi.getGameday as Mock).mockResolvedValue({
+      ...defaultMockReturn.metadata,
+      status: 'PUBLISHED',
+    });
+
+    await renderApp();
+
+    // readOnly (derived from the published status) hides the add-field button.
+    await waitFor(() => {
+      expect(screen.queryByTestId('add-field-button')).not.toBeInTheDocument();
+    });
+  });
+
   it('handles auto-save failure', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-21T10:00:00Z'));

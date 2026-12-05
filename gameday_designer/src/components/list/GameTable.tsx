@@ -23,13 +23,21 @@ import type {
 import { isGameNode, isStageNode, getFieldNodes } from '../../types/flowchart';
 import { setDraggedGameSourceStageId } from '../../utils/dragState';
 import { isWinnerReference, isLoserReference, isRankReference } from '../../types/designer';
-import type { WinnerReference, LoserReference } from '../../types/designer';
-import { findSourceGameForReference, findSourceStageForReference, getGamePath, getEligibleSourceGames as computeEligibleSourceGames } from '../../utils/edgeAnalysis';
+import { findSourceGameForReference, findSourceStageForReference, getEligibleSourceGames as computeEligibleSourceGames } from '../../utils/edgeAnalysis';
 import { getStageParticipants, getStageGroups, getGroupParticipants } from '../../utils/rankingEngine';
 import { isValidTimeFormat } from '../../utils/timeCalculation';
 import { ICONS } from '../../utils/iconConstants';
 import type { GameProgressionCellResult } from '../../types/progression';
 import { getProgressionFindingMessage } from '../../utils/progressionMessages';
+import {
+  groupGamesByStage,
+  resolveOfficialValue,
+  resolveTeamCurrentValue,
+  computeIsWinner,
+  formatGameScore,
+  computeRowClassName,
+} from './game-table/helpers';
+import ReadOnlyTeamCell from './game-table/ReadOnlyTeamCell';
 import './GameTable.css';
 
 // Type for select options
@@ -80,6 +88,7 @@ export interface GameTableProps {
    */
   lockTimeEdits?: boolean;
 }
+
 
 const GameTable: React.FC<GameTableProps> = memo(({
   games,
@@ -404,47 +413,19 @@ const GameTable: React.FC<GameTableProps> = memo(({
   const renderOfficialCell = (game: GameNode) => {
     const official = game.data.official;
     const eligibleGames = getEligibleSourceGames(game);
-    
+
     // Highlight if this specific slot in the HIGHLIGHTED game is dynamic
     const isReferencingUpstream = highlightedElement?.id === game.id && highlightedElement?.type === 'game' && !!official && typeof official !== 'string' && (official.type === 'winner' || official.type === 'loser');
 
-    let currentValue = '';
-    if (typeof official === 'string') {
-      currentValue = official;
-    } else if (official) {
-      if (official.type === 'static') {
-        currentValue = official.name;
-      } else if (official.type === 'winner' || official.type === 'loser') {
-        // Officials aren't wired into game-to-game edges like home/away teams,
-        // so resolve the source game by matching `standing`, same as bracketResolution.ts
-        // and templateMapper.ts do for winner/loser references.
-        const sourceGame = allNodes.find((n) => isGameNode(n) && n.data.standing === official.matchName) as GameNode | undefined;
-        if (sourceGame) {
-          currentValue = `${official.type}:${sourceGame.id}`;
-        }
-      } else if (official.type === 'rank') {
-        currentValue = `rank:${official.stageId}:${official.place}`;
-      } else if (official.type === 'groupRank') {
-        currentValue = `rank:group:${official.stageId}:${official.groupName}:${official.place}`;
-      }
-    }
+    const currentValue = resolveOfficialValue(official, allNodes);
 
     // Include all global teams (grouped) and dynamic references
     const options = [
       ...teamOptions,
       ...rankingStageOptions
     ];
-    const gamesByStage = new Map<string, { name: string; games: GameNode[] }>();
-    eligibleGames.forEach((sourceGame) => {
-      const sourcePath = getGamePath(sourceGame.id, allNodes);
-      const stageId = sourcePath?.stage.id || '';
-      if (!gamesByStage.has(stageId)) {
-        gamesByStage.set(stageId, { name: sourcePath?.stage.data.name || '', games: [] });
-      }
-      gamesByStage.get(stageId)!.games.push(sourceGame);
-    });
 
-    Array.from(gamesByStage.entries()).forEach(([stageId, stageData]) => {
+    Array.from(groupGamesByStage(eligibleGames, allNodes).entries()).forEach(([stageId, stageData]) => {
       const stageNode = allNodes.find(n => n.id === stageId);
       options.push({ value: `stage-header-${stageId}`, label: stageData.name, color: (stageNode?.data as import('../../types/flowchart').StageNodeData)?.color || '#0d6efd', isStageHeader: true, isDisabled: true });
       stageData.games.forEach((sourceGame) => {
@@ -531,42 +512,21 @@ const GameTable: React.FC<GameTableProps> = memo(({
     const dynamicRef = slot === 'home' ? data.homeTeamDynamic : data.awayTeamDynamic;
     const teamId = slot === 'home' ? data.homeTeamId : data.awayTeamId;
     const resolvedName = slot === 'home' ? data.resolvedHomeTeam : data.resolvedAwayTeam;
-    
-    const isWinner = !!(data.final_score && (
-      (slot === 'home' && data.final_score.home > data.final_score.away) ||
-      (slot === 'away' && data.final_score.away > data.final_score.home)
-    ));
+
+    const isWinner = computeIsWinner(data, slot);
 
     const isReferencingUpstream = highlightedElement?.id === game.id && highlightedElement?.type === 'game' && !!dynamicRef;
 
-    let currentValue = '';
-    if (dynamicRef) {
-      if (isRankReference(dynamicRef)) {
-        const source = findSourceStageForReference(game.id, slot, edges, allNodes);
-        if (source) currentValue = `rank:${source.stage.id}:${source.rank}`;
-      } else {
-        const sourceGame = findSourceGameForReference(game.id, slot, edges, allNodes);
-        if (sourceGame) currentValue = `${dynamicRef.type === 'loser' ? 'loser' : 'winner'}:${sourceGame.id}`;
-      }
-    } else if (teamId) currentValue = teamId;
+    const currentValue = resolveTeamCurrentValue(game, slot, dynamicRef, teamId, edges, allNodes);
 
     const options = [
-      { value: '', label: t('ui:label.selectTeam') }, 
+      { value: '', label: t('ui:label.selectTeam') },
       ...teamOptions,
       ...rankingStageOptions
     ];
     const eligibleGames = getEligibleSourceGames(game);
-    const gamesByStage = new Map<string, { name: string; games: GameNode[] }>();
-    eligibleGames.forEach((sourceGame) => {
-      const sourcePath = getGamePath(sourceGame.id, allNodes);
-      const stageId = sourcePath?.stage.id || '';
-      if (!gamesByStage.has(stageId)) {
-        gamesByStage.set(stageId, { name: sourcePath?.stage.data.name || '', games: [] });
-      }
-      gamesByStage.get(stageId)!.games.push(sourceGame);
-    });
 
-    Array.from(gamesByStage.entries()).forEach(([stageId, stageData]) => {
+    Array.from(groupGamesByStage(eligibleGames, allNodes).entries()).forEach(([stageId, stageData]) => {
       const stageNode = allNodes.find(n => n.id === stageId);
       options.push({ value: `stage-header-${stageId}`, label: stageData.name, color: (stageNode?.data as import('../../types/flowchart').StageNodeData)?.color || '#0d6efd', isStageHeader: true, isDisabled: true });
       stageData.games.forEach((sourceGame) => {
@@ -577,41 +537,25 @@ const GameTable: React.FC<GameTableProps> = memo(({
 
     if (readOnly && dynamicRef) {
       return (
-        <div 
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelectNode(game.id);
-            onHighlightElement(game.id, 'game');
-            if (onDynamicReferenceClick) {
-              if (isRankReference(dynamicRef)) {
-                const source = findSourceStageForReference(game.id, slot, edges, allNodes);
-                if (source) onDynamicReferenceClick(source.stage.id);
-              } else {
-                const sourceGame = findSourceGameForReference(game.id, slot, edges, allNodes);
-                if (sourceGame) onDynamicReferenceClick(sourceGame.id);
-              }
-            }
-          }}
-          style={{ cursor: 'pointer' }}
-          className={`d-flex flex-column ${isReferencingUpstream ? 'referencing-highlight' : ''}`}
-        >
-          <span className="small text-muted mb-1">
-            {dynamicRef.type === 'winner' ? t('ui:label.winner') : t('ui:label.loser')} {(dynamicRef as WinnerReference | LoserReference).matchName}
-          </span>
-          {resolvedName ? (
-            <div className={isWinner ? 'text-success d-flex align-items-center' : 'text-primary'}>
-              <strong className={isWinner ? 'fw-bold' : ''}>{resolvedName}</strong>
-              {isWinner && <i className="bi bi-trophy-fill text-warning ms-2" title={t('ui:label.winner')} />}
-            </div>
-          ) : (
-            <span className="text-muted italic">{t('ui:label.tbd')}</span>
-          )}
-        </div>
+        <ReadOnlyTeamCell
+          game={game}
+          slot={slot}
+          dynamicRef={dynamicRef}
+          resolvedName={resolvedName}
+          isWinner={isWinner}
+          isReferencingUpstream={isReferencingUpstream}
+          edges={edges}
+          allNodes={allNodes}
+          onSelectNode={onSelectNode}
+          onHighlightElement={onHighlightElement}
+          onDynamicReferenceClick={onDynamicReferenceClick}
+          t={t}
+        />
       );
     }
 
     return (
-      <div 
+      <div
         className={isReferencingUpstream ? 'referencing-highlight' : ''}
         onClick={(e) => {
           e.stopPropagation();
@@ -650,6 +594,140 @@ const GameTable: React.FC<GameTableProps> = memo(({
     );
   };
 
+  const renderStandingCell = (game: GameNode) => (
+    <td onClick={(e) => { e.stopPropagation(); onSelectNode(game.id); onHighlightElement(game.id, 'game'); }}>
+      {editingGameId === game.id && editingField === 'standing' ? (
+        <Form.Control type="text" size="sm" value={editedValue} onChange={(e) => setEditedValue(e.target.value)} onBlur={() => handleSaveEdit(game.id, 'standing')} onKeyDown={(e) => handleKeyPress(e, game.id, 'standing')} autoFocus style={{ fontSize: '0.875rem' }} />
+      ) : (
+        <span
+          onClick={(e) => !readOnly && handleStartEdit(e, game, 'standing')}
+          style={{ cursor: readOnly ? 'default' : 'text' }}
+          title={readOnly ? undefined : t('ui:tooltip.clickToEdit')}
+        >
+          {game.data.standing}
+        </span>
+      )}
+    </td>
+  );
+
+  const renderSwapCell = (game: GameNode) => (
+    <td className="text-center align-middle px-0">
+      <Button
+        variant="link"
+        size="sm"
+        className="p-0 text-muted"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSwapTeams(game.id);
+        }}
+        title={t('ui:tooltip.swapTeams', 'Swap Home/Away')}
+      >
+        <i className="bi bi-arrow-left-right" />
+      </Button>
+    </td>
+  );
+
+  const renderScoreCell = (game: GameNode, score: string) => (
+    <td className="text-center fw-bold">
+      <span className={game.data.final_score ? 'text-dark' : 'text-muted italic small'}>
+        {score}
+      </span>
+    </td>
+  );
+
+  const renderBreakAfterCell = (game: GameNode) => (
+    <td>
+      {editingGameId === game.id && editingField === 'breakAfter' ? (
+        <Form.Control type="number" size="sm" value={editedValue} onChange={(e) => setEditedValue(e.target.value)} onBlur={() => handleSaveEdit(game.id, 'breakAfter')} onKeyDown={(e) => handleKeyPress(e, game.id, 'breakAfter')} autoFocus min="0" style={{ fontSize: '0.875rem', width: '80px' }} />
+      ) : (
+        <span
+          onClick={(e) => !readOnly && handleStartEdit(e, game, 'breakAfter')}
+          style={{ cursor: readOnly ? 'default' : 'text' }}
+          title={readOnly ? undefined : t('ui:tooltip.clickToEdit')}
+        >
+          {game.data.breakAfter || 0}
+        </span>
+      )}
+    </td>
+  );
+
+  const renderActionsCell = (game: GameNode) => (
+    <td>
+      {readOnly ? (
+        <button
+          className="btn btn-sm btn-outline-success"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectNode(game.id);
+            onOpenResultModal(game.id);
+          }}
+          title={t('ui:tooltip.enterResult')}
+          data-testid={`enter-result-${game.id}`}
+        >
+          <i className="bi bi-pencil-square me-2" />
+          <span>{t('ui:button.result')}</span>
+        </button>
+      ) : (
+        <div className="d-flex align-items-center gap-1">
+          {onMoveGame && (
+            <Dropdown
+              align="end"
+              onClick={(e) => e.stopPropagation()}
+              data-testid={`move-dropdown-${game.id}`}
+            >
+              <Dropdown.Toggle
+                variant="link"
+                size="sm"
+                className="p-0 text-muted"
+                disabled={getMoveTargetsForGame(game).length === 0}
+                title={
+                  getMoveTargetsForGame(game).length === 0
+                    ? t('ui:message.noMoveTargets')
+                    : t('ui:tooltip.moveGame')
+                }
+                data-testid={`move-game-${game.id}`}
+              >
+                <i className="bi bi-box-arrow-in-right" />
+              </Dropdown.Toggle>
+              {/* Portal the menu to <body> so it overlays instead of
+                  being cropped by scroll containers (e.g. the field
+                  card body), same approach as the react-selects. */}
+              {createPortal(
+                <Dropdown.Menu>
+                  {getMoveTargetsForGame(game).map((entry) => (
+                    <React.Fragment key={entry.field.id}>
+                      <Dropdown.Header>{entry.field.data.name}</Dropdown.Header>
+                      {entry.stages.map((targetStage) => (
+                        <Dropdown.Item
+                          key={targetStage.id}
+                          data-testid={`move-target-${targetStage.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onMoveGame(game.id, targetStage.id);
+                          }}
+                        >
+                          {targetStage.data.name}
+                        </Dropdown.Item>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </Dropdown.Menu>,
+                document.body
+              )}
+            </Dropdown>
+          )}
+          <button
+            className="btn btn-sm btn-outline-danger btn-adaptive"
+            onClick={(e) => handleDelete(e, game.id)}
+            title={t('ui:tooltip.deleteGame')}
+          >
+            <i className={`bi ${ICONS.DELETE}`} />
+          </button>
+        </div>
+      )}
+    </td>
+  );
+
   if (games.length === 0) {
     return <div className="text-muted text-center py-2"><i className={`bi ${ICONS.TOURNAMENT} me-2`} />{t('ui:message.noGamesInStage')}</div>;
   }
@@ -673,7 +751,7 @@ const GameTable: React.FC<GameTableProps> = memo(({
         {games.map((game) => {
           const isHighlighted = highlightedElement?.id === game.id && highlightedElement?.type === 'game';
           const isSourceHighlighted = highlightedSourceGameId === game.id;
-          const score = game.data.final_score ? `${game.data.final_score.home}:${game.data.final_score.away}` : (game.data.halftime_score ? `(${game.data.halftime_score.home}:${game.data.halftime_score.away})` : '--:--');
+          const score = formatGameScore(game);
 
           return (
             <tr
@@ -683,145 +761,27 @@ const GameTable: React.FC<GameTableProps> = memo(({
               draggable={!readOnly}
               onDragStart={(e) => handleGameDragStart(e, game)}
               onDragEnd={handleGameDragEnd}
-              className={`${isHighlighted ? 'element-highlighted' : ''} ${isSourceHighlighted ? 'source-highlighted' : ''} ${upstreamSourceMatchNames.has(game.data.standing) ? 'element-highlighted' : ''}`}
+              className={computeRowClassName(isHighlighted, isSourceHighlighted, upstreamSourceMatchNames.has(game.data.standing))}
               style={{
                 cursor: 'pointer',
                 backgroundColor: selectedNodeId === game.id ? '#fff3cd' : undefined
               }}
             >
-              <td onClick={(e) => { e.stopPropagation(); onSelectNode(game.id); onHighlightElement(game.id, 'game'); }}>
-                {editingGameId === game.id && editingField === 'standing' ? (
-                  <Form.Control type="text" size="sm" value={editedValue} onChange={(e) => setEditedValue(e.target.value)} onBlur={() => handleSaveEdit(game.id, 'standing')} onKeyDown={(e) => handleKeyPress(e, game.id, 'standing')} autoFocus style={{ fontSize: '0.875rem' }} />
-                ) : (
-                  <span 
-                    onClick={(e) => !readOnly && handleStartEdit(e, game, 'standing')} 
-                    style={{ cursor: readOnly ? 'default' : 'text' }}
-                    title={readOnly ? undefined : t('ui:tooltip.clickToEdit')}
-                  >
-                    {game.data.standing}
-                  </span>
-                )}
-              </td>
+              {renderStandingCell(game)}
               {renderTimeCell(game)}
               <td>
                 {renderTeamCell(game, 'home')}
                 {expertMode && renderExpertModeIndicator(game, 'home')}
               </td>
-              {!readOnly && (
-                <td className="text-center align-middle px-0">
-                  <Button 
-                    variant="link" 
-                    size="sm" 
-                    className="p-0 text-muted"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSwapTeams(game.id);
-                    }}
-                    title={t('ui:tooltip.swapTeams', 'Swap Home/Away')}
-                  >
-                    <i className="bi bi-arrow-left-right" />
-                  </Button>
-                </td>
-              )}
+              {!readOnly && renderSwapCell(game)}
               <td>
                 {renderTeamCell(game, 'away')}
                 {expertMode && renderExpertModeIndicator(game, 'away')}
               </td>
-              {readOnly && (
-                <td className="text-center fw-bold">
-                  <span className={game.data.final_score ? 'text-dark' : 'text-muted italic small'}>
-                    {score}
-                  </span>
-                </td>
-              )}
+              {readOnly && renderScoreCell(game, score)}
               <td>{renderOfficialCell(game)}</td>
-              <td>
-                {editingGameId === game.id && editingField === 'breakAfter' ? (
-                  <Form.Control type="number" size="sm" value={editedValue} onChange={(e) => setEditedValue(e.target.value)} onBlur={() => handleSaveEdit(game.id, 'breakAfter')} onKeyDown={(e) => handleKeyPress(e, game.id, 'breakAfter')} autoFocus min="0" style={{ fontSize: '0.875rem', width: '80px' }} />
-                ) : (
-                  <span 
-                    onClick={(e) => !readOnly && handleStartEdit(e, game, 'breakAfter')} 
-                    style={{ cursor: readOnly ? 'default' : 'text' }}
-                    title={readOnly ? undefined : t('ui:tooltip.clickToEdit')}
-                  >
-                    {game.data.breakAfter || 0}
-                  </span>
-                )}
-              </td>
-              <td>
-                {readOnly ? (
-                  <button
-                    className="btn btn-sm btn-outline-success"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectNode(game.id);
-                      onOpenResultModal(game.id);
-                    }}
-                    title={t('ui:tooltip.enterResult')}
-                    data-testid={`enter-result-${game.id}`}
-                  >
-                    <i className="bi bi-pencil-square me-2" />
-                    <span>{t('ui:button.result')}</span>
-                  </button>
-                ) : (
-                  <div className="d-flex align-items-center gap-1">
-                    {onMoveGame && (
-                      <Dropdown
-                        align="end"
-                        onClick={(e) => e.stopPropagation()}
-                        data-testid={`move-dropdown-${game.id}`}
-                      >
-                        <Dropdown.Toggle
-                          variant="link"
-                          size="sm"
-                          className="p-0 text-muted"
-                          disabled={getMoveTargetsForGame(game).length === 0}
-                          title={
-                            getMoveTargetsForGame(game).length === 0
-                              ? t('ui:message.noMoveTargets')
-                              : t('ui:tooltip.moveGame')
-                          }
-                          data-testid={`move-game-${game.id}`}
-                        >
-                          <i className="bi bi-box-arrow-in-right" />
-                        </Dropdown.Toggle>
-                        {/* Portal the menu to <body> so it overlays instead of
-                            being cropped by scroll containers (e.g. the field
-                            card body), same approach as the react-selects. */}
-                        {createPortal(
-                          <Dropdown.Menu>
-                            {getMoveTargetsForGame(game).map((entry) => (
-                              <React.Fragment key={entry.field.id}>
-                                <Dropdown.Header>{entry.field.data.name}</Dropdown.Header>
-                                {entry.stages.map((targetStage) => (
-                                  <Dropdown.Item
-                                    key={targetStage.id}
-                                    data-testid={`move-target-${targetStage.id}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onMoveGame(game.id, targetStage.id);
-                                    }}
-                                  >
-                                    {targetStage.data.name}
-                                  </Dropdown.Item>
-                                ))}
-                              </React.Fragment>
-                            ))}
-                          </Dropdown.Menu>,
-                          document.body
-                        )}
-                      </Dropdown>
-                    )}
-                    <button
-                      className="btn btn-sm btn-outline-danger btn-adaptive"
-                      onClick={(e) => handleDelete(e, game.id)}
-                      title={t('ui:tooltip.deleteGame')}
-                    >
-                      <i className={`bi ${ICONS.DELETE}`} />
-                    </button>
-                  </div>
-                )}
-              </td>
+              {renderBreakAfterCell(game)}
+              {renderActionsCell(game)}
             </tr>
           );
         })}

@@ -1,6 +1,7 @@
 import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import ListDesignerApp from '../ListDesignerApp';
+import { teamSelectionTitle } from '../listDesignerApp.helpers';
 import AppHeader from '../layout/AppHeader';
 import { useDesignerController } from '../../hooks/useDesignerController';
 import { useFlowState } from '../../hooks/useFlowState';
@@ -702,5 +703,23 @@ describe('ListDesignerApp', () => {
         })
       );
     });
+  });
+});
+
+describe('teamSelectionTitle', () => {
+  it('uses the official title for an official side', () => {
+    expect(teamSelectionTitle({ slotId: 'group-officials', side: 'official' }, i18n.t)).toBe(
+      i18n.t('ui:title.selectOfficial')
+    );
+  });
+
+  it('uses the team title for a non-official side', () => {
+    expect(teamSelectionTitle({ slotId: 'game-1', side: 'home' }, i18n.t)).toBe(
+      i18n.t('ui:title.selectTeam')
+    );
+  });
+
+  it('uses the team title when there is no context', () => {
+    expect(teamSelectionTitle(null, i18n.t)).toBe(i18n.t('ui:title.selectTeam'));
   });
 });

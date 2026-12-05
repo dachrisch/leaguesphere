@@ -12,6 +12,125 @@ import './GamedayMetadataAccordion.css';
  * Custom Accordion Header to prevent invalid HTML nesting (button inside button).
  * Uses useAccordionButton to trigger the toggle manually.
  */
+
+interface ValidationBadgesProps {
+  validation: FlowValidationResult;
+  validationBadgeRef: React.RefObject<HTMLDivElement | null>;
+  handleMouseEnter: () => void;
+  handleMouseLeave: () => void;
+}
+
+/** The always-visible error / warning / valid badges in the header. */
+const ValidationBadges: React.FC<ValidationBadgesProps> = ({
+  validation,
+  validationBadgeRef,
+  handleMouseEnter,
+  handleMouseLeave,
+}) => (
+  <div
+    ref={validationBadgeRef}
+    className="d-flex gap-1 ms-2 validation-badges-container"
+    data-testid="validation-badges"
+    onMouseEnter={handleMouseEnter}
+    onMouseLeave={handleMouseLeave}
+    onClick={(e) => e.stopPropagation()}
+  >
+    {validation.errors && validation.errors.length > 0 && (
+      <span className="badge bg-danger">
+        <i className="bi bi-x-circle-fill me-1"></i>
+        {validation.errors.length}
+      </span>
+    )}
+    {validation.warnings && validation.warnings.length > 0 && (
+      <span className="badge bg-warning text-dark">
+        <i className="bi bi-exclamation-triangle-fill me-1"></i>
+        {validation.warnings.length}
+      </span>
+    )}
+    {validation.isValid && (!validation.warnings || validation.warnings.length === 0) && (
+      <span className="badge bg-success">
+        <i className="bi bi-check-circle-fill"></i>
+      </span>
+    )}
+  </div>
+);
+
+interface ValidationPopoverProps {
+  validation: FlowValidationResult;
+  showValidationPopover: boolean;
+  validationBadgeRef: React.RefObject<HTMLDivElement | null>;
+  handleMouseEnter: () => void;
+  handleMouseLeave: () => void;
+  getHighlightType: (item: FlowValidationError | FlowValidationWarning) => HighlightedElement['type'];
+  getMessage: (item: FlowValidationError | FlowValidationWarning) => string;
+  onHighlight: (id: string, type: HighlightedElement['type']) => void;
+  t: import('i18next').TFunction;
+}
+
+/** The hover popover listing the validation errors and warnings. */
+const ValidationPopover: React.FC<ValidationPopoverProps> = ({
+  validation,
+  showValidationPopover,
+  validationBadgeRef,
+  handleMouseEnter,
+  handleMouseLeave,
+  getHighlightType,
+  getMessage,
+  onHighlight,
+  t,
+}) => (
+  <Overlay
+    show={showValidationPopover && ((validation.errors?.length || 0) > 0 || (validation.warnings?.length || 0) > 0)}
+    target={validationBadgeRef}
+    placement="bottom"
+    offset={[0, 10]}
+  >
+    {(props) => (
+      <Popover
+        id="validation-popover"
+        {...props}
+        className="shadow border-danger validation-popover"
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
+        <Popover.Header as="h3" className="bg-danger text-white py-2 small">
+          {t('ui:label.validation', 'Validation')}
+        </Popover.Header>
+        <Popover.Body className="p-0">
+          <div className="list-group list-group-flush small overflow-auto validation-list">
+            {validation.errors?.map((error, idx) => (
+              <div
+                key={`error-${idx}`}
+                className="list-group-item list-group-item-action list-group-item-danger border-0 d-flex align-items-start py-2 validation-item"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onHighlight(error.affectedNodes[0], getHighlightType(error));
+                }}
+              >
+                <i className={`bi ${ICONS.ERROR} me-2 mt-1`}></i>
+                <div>{getMessage(error)}</div>
+              </div>
+            ))}
+            {validation.warnings?.map((warning, idx) => (
+              <div
+                key={`warning-${idx}`}
+                className="list-group-item list-group-item-action list-group-item-warning border-0 d-flex align-items-start py-2 validation-item"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onHighlight(warning.affectedNodes[0], getHighlightType(warning));
+                }}
+              >
+                <i className={`bi ${ICONS.WARNING} me-2 mt-1`}></i>
+                <div>{getMessage(warning)}</div>
+              </div>
+            ))}
+          </div>
+        </Popover.Body>
+      </Popover>
+    )}
+  </Overlay>
+);
+
   const CustomAccordionHeader: React.FC<{
   eventKey: string;
   metadata: GamedayMetadata;
@@ -54,35 +173,15 @@ import './GamedayMetadataAccordion.css';
         <div className="d-flex align-items-center gap-2">
           <span className="fw-bold me-2">{metadata.name || t('ui:placeholder.gamedayName')}</span>
           {getStatusBadge(metadata.status)}
-          
+           
           {/* Validation Badges - Always Visible */}
           {validation && (
-            <div 
-              ref={validationBadgeRef}
-              className="d-flex gap-1 ms-2 validation-badges-container" 
-              data-testid="validation-badges"
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {validation.errors && validation.errors.length > 0 && (
-                <span className="badge bg-danger">
-                  <i className="bi bi-x-circle-fill me-1"></i>
-                  {validation.errors.length}
-                </span>
-              )}
-              {validation.warnings && validation.warnings.length > 0 && (
-                <span className="badge bg-warning text-dark">
-                  <i className="bi bi-exclamation-triangle-fill me-1"></i>
-                  {validation.warnings.length}
-                </span>
-              )}
-              {validation.isValid && (!validation.warnings || validation.warnings.length === 0) && (
-                <span className="badge bg-success">
-                  <i className="bi bi-check-circle-fill"></i>
-                </span>
-              )}
-            </div>
+            <ValidationBadges
+              validation={validation}
+              validationBadgeRef={validationBadgeRef}
+              handleMouseEnter={handleMouseEnter}
+              handleMouseLeave={handleMouseLeave}
+            />
           )}
         </div>
 
@@ -117,56 +216,17 @@ import './GamedayMetadataAccordion.css';
 
       {/* Validation Popover */}
       {validation && (
-        <Overlay
-          show={showValidationPopover && ((validation.errors?.length || 0) > 0 || (validation.warnings?.length || 0) > 0)}
-          target={validationBadgeRef}
-          placement="bottom"
-          offset={[0, 10]}
-        >
-          {(props) => (
-            <Popover 
-              id="validation-popover" 
-              {...props} 
-              className="shadow border-danger validation-popover" 
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
-            >
-              <Popover.Header as="h3" className="bg-danger text-white py-2 small">
-                {t('ui:label.validation', 'Validation')}
-              </Popover.Header>
-              <Popover.Body className="p-0">
-                <div className="list-group list-group-flush small overflow-auto validation-list">
-                  {validation.errors?.map((error, idx) => (
-                    <div 
-                      key={`error-${idx}`} 
-                      className="list-group-item list-group-item-action list-group-item-danger border-0 d-flex align-items-start py-2 validation-item"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onHighlight(error.affectedNodes[0], getHighlightType(error));
-                      }}
-                    >
-                      <i className={`bi ${ICONS.ERROR} me-2 mt-1`}></i>
-                      <div>{getMessage(error)}</div>
-                    </div>
-                  ))}
-                  {validation.warnings?.map((warning, idx) => (
-                    <div 
-                      key={`warning-${idx}`} 
-                      className="list-group-item list-group-item-action list-group-item-warning border-0 d-flex align-items-start py-2 validation-item"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onHighlight(warning.affectedNodes[0], getHighlightType(warning));
-                      }}
-                    >
-                      <i className={`bi ${ICONS.WARNING} me-2 mt-1`}></i>
-                      <div>{getMessage(warning)}</div>
-                    </div>
-                  ))}
-                </div>
-              </Popover.Body>
-            </Popover>
-          )}
-        </Overlay>
+        <ValidationPopover
+          validation={validation}
+          showValidationPopover={showValidationPopover}
+          validationBadgeRef={validationBadgeRef}
+          handleMouseEnter={handleMouseEnter}
+          handleMouseLeave={handleMouseLeave}
+          getHighlightType={getHighlightType}
+          getMessage={getMessage}
+          onHighlight={onHighlight}
+          t={t}
+        />
       )}
     </h2>
   );
@@ -192,6 +252,71 @@ interface GamedayMetadataAccordionProps {
   saveTrigger?: number;
   forceCollapsed?: boolean;
 }
+
+interface MetadataFooterActionsProps {
+  metadata: GamedayMetadata;
+  hasData: boolean;
+  onUnlock: () => void;
+  onClearAll: () => void;
+  onDelete: () => void;
+  t: import('i18next').TFunction;
+}
+
+/** The footer action row: unlock (when published), clear and delete. */
+const MetadataFooterActions: React.FC<MetadataFooterActionsProps> = ({
+  metadata,
+  hasData,
+  onUnlock,
+  onClearAll,
+  onDelete,
+  t,
+}) => (
+  <div className="d-flex justify-content-between align-items-center mt-3">
+    <div className="d-flex gap-2">
+      {metadata.status !== 'DRAFT' && (
+        <span
+          className="d-inline-block"
+          title={metadata.has_results ? t('ui:hint.unlockBlockedResults') : undefined}
+        >
+          <Button
+            variant="outline-warning"
+            size="sm"
+            onClick={onUnlock}
+            disabled={!!metadata.has_results}
+            className="px-3"
+          >
+             <i className="bi bi-unlock me-2"></i>
+            {t('ui:button.unlockSchedule')}
+          </Button>
+        </span>
+      )}
+
+      <Button
+        variant="outline-secondary"
+        size="sm"
+        onClick={onClearAll}
+        disabled={!hasData || metadata.status !== 'DRAFT'}
+        className="px-3"
+        data-testid="clear-all-button"
+      >
+        <i className={`bi ${ICONS.CLEAR} me-2`}></i>
+        {t('ui:button.clearSchedule')}
+      </Button>
+    </div>
+
+    <Button
+      variant="outline-danger"
+      size="sm"
+      onClick={onDelete}
+      disabled={metadata.status !== 'DRAFT'}
+      className="px-3"
+      data-testid="delete-gameday-button"
+    >
+      <i className={`bi ${ICONS.TRASH} me-2`}></i>
+      {t('ui:button.deleteGameday')}
+    </Button>
+  </div>
+);
 
 const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
   metadata,
@@ -403,6 +528,8 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
     return highlightedElement?.id === `metadata-${controlId}`;
   };
 
+  const fieldClass = (fieldName: string) => (isFieldHighlighted(fieldName) ? 'is-highlighted' : '');
+
   if (!metadata) return null;
 
   return (
@@ -442,7 +569,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
                     value={metadata.name}
                     onChange={(e) => handleChange('name', e.target.value)}
                     disabled={readOnly}
-                    className={isFieldHighlighted('name') ? 'is-highlighted' : ''}
+                    className={fieldClass('name')}
                   />
                 </Form.Group>
               </Col>
@@ -454,7 +581,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
                     value={metadata.date || ''}
                     onChange={(e) => handleChange('date', e.target.value)}
                     disabled={readOnly}
-                    className={isFieldHighlighted('date') ? 'is-highlighted' : ''}
+                    className={fieldClass('date')}
                   />
                 </Form.Group>
               </Col>
@@ -466,7 +593,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
                     value={metadata.start}
                     onChange={(e) => handleChange('start', e.target.value)}
                     disabled={readOnly}
-                    className={isFieldHighlighted('start') ? 'is-highlighted' : ''}
+                    className={fieldClass('start')}
                   />
                 </Form.Group>
               </Col>
@@ -481,7 +608,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
                     onChange={(e) => handleChange('address', e.target.value)}
                     disabled={readOnly}
                     placeholder={t('ui:label.venue')}
-                    className={isFieldHighlighted('venue') ? 'is-highlighted' : ''}
+                    className={fieldClass('venue')}
                   />
                 </Form.Group>
               </Col>
@@ -522,7 +649,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
                     value={metadata.season}
                     onChange={(e) => handleChange('season', parseInt(e.target.value, 10))}
                     disabled={readOnly}
-                    className={isFieldHighlighted('season') ? 'is-highlighted' : ''}
+                    className={fieldClass('season')}
                   >
                     <option value="0">--- {t('ui:placeholder.selectSeason')} ---</option>
                     {seasons.map((s) => (
@@ -538,7 +665,7 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
                     value={metadata.league}
                     onChange={(e) => handleChange('league', parseInt(e.target.value, 10))}
                     disabled={readOnly}
-                    className={isFieldHighlighted('league') ? 'is-highlighted' : ''}
+                    className={fieldClass('league')}
                   >
                     <option value="0">--- {t('ui:placeholder.selectLeague')} ---</option>
                     {leagues.map((l) => (
@@ -616,51 +743,14 @@ const GamedayMetadataAccordion: React.FC<GamedayMetadataAccordionProps> = ({
 
             <hr />
 
-            <div className="d-flex justify-content-between align-items-center mt-3">
-              <div className="d-flex gap-2">
-                {metadata.status !== 'DRAFT' && (
-                  <span
-                    className="d-inline-block"
-                    title={metadata.has_results ? t('ui:hint.unlockBlockedResults') : undefined}
-                  >
-                    <Button
-                      variant="outline-warning"
-                      size="sm"
-                      onClick={onUnlock}
-                      disabled={!!metadata.has_results}
-                      className="px-3"
-                    >
-                       <i className="bi bi-unlock me-2"></i>
-                      {t('ui:button.unlockSchedule')}
-                    </Button>
-                  </span>
-                )}
-                
-                <Button 
-                  variant="outline-secondary" 
-                  size="sm"
-                  onClick={onClearAll}
-                  disabled={!hasData || metadata.status !== 'DRAFT'}
-                  className="px-3"
-                  data-testid="clear-all-button"
-                >
-                  <i className={`bi ${ICONS.CLEAR} me-2`}></i>
-                  {t('ui:button.clearSchedule')}
-                </Button>
-              </div>
-
-              <Button 
-                variant="outline-danger" 
-                size="sm"
-                onClick={onDelete}
-                disabled={metadata.status !== 'DRAFT'}
-                className="px-3"
-                data-testid="delete-gameday-button"
-              >
-                <i className={`bi ${ICONS.TRASH} me-2`}></i>
-                {t('ui:button.deleteGameday')}
-              </Button>
-            </div>
+            <MetadataFooterActions
+              metadata={metadata}
+              hasData={hasData}
+              onUnlock={onUnlock}
+              onClearAll={onClearAll}
+              onDelete={onDelete}
+              t={t}
+            />
           </Form>
         </Accordion.Body>
       </Accordion.Item>
