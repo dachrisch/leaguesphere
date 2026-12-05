@@ -182,6 +182,137 @@ describe('bracketEdgeGenerator', () => {
         targetSlot: 'home'
       }));
     });
+
+    it('should create only internal edges when too few source games map to the semifinals', () => {
+      // All four target games present, but a single source game is below
+      // MIN_TEAMS_FOR_BRACKET: createSourceToSemifinalEdges yields no source
+      // edges, so only the internal SF -> Final/3rd edges remain.
+      const sourceGames = [createMockGame('g1', 'Game 1')];
+
+      const config = {
+        mode: 'placement' as const,
+        positions: 4,
+        format: 'single_elimination' as const,
+      };
+
+      const edges = createPlacementEdges(targetGames, sourceGames, config);
+
+      expect(edges).toHaveLength(4);
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'sf1',
+        outputType: 'winner',
+        targetGameId: 'final',
+        targetSlot: 'home',
+      }));
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'sf2',
+        outputType: 'loser',
+        targetGameId: 'third',
+        targetSlot: 'away',
+      }));
+      // No source-to-semifinal edge was produced.
+      expect(edges.some((e) => e.sourceGameId === 'g1')).toBe(false);
+    });
+  });
+
+  describe('createPlacementEdges - 4-Team Single Elimination (split across stages)', () => {
+    it('connects source-stage semifinal winners to a final in the target stage', () => {
+      // Only the final lives in the target stage; the SFs come from the source.
+      const targetGames = [createMockGame('final', GAME_STANDING_FINAL)];
+      const sourceGames = [
+        createMockGame('sf1', GAME_STANDING_SF1),
+        createMockGame('sf2', GAME_STANDING_SF2),
+      ];
+
+      const config = {
+        mode: 'placement' as const,
+        positions: 4,
+        format: 'single_elimination' as const,
+      };
+
+      const edges = createPlacementEdges(targetGames, sourceGames, config);
+
+      expect(edges).toHaveLength(2);
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'sf1',
+        outputType: 'winner',
+        targetGameId: 'final',
+        targetSlot: 'home',
+      }));
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'sf2',
+        outputType: 'winner',
+        targetGameId: 'final',
+        targetSlot: 'away',
+      }));
+    });
+
+    it('connects source-stage semifinal losers to a 3rd place game in the target stage', () => {
+      const targetGames = [createMockGame('third', GAME_STANDING_THIRD_PLACE)];
+      const sourceGames = [
+        createMockGame('sf1', GAME_STANDING_SF1),
+        createMockGame('sf2', GAME_STANDING_SF2),
+      ];
+
+      const config = {
+        mode: 'placement' as const,
+        positions: 4,
+        format: 'single_elimination' as const,
+      };
+
+      const edges = createPlacementEdges(targetGames, sourceGames, config);
+
+      expect(edges).toHaveLength(2);
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'sf1',
+        outputType: 'loser',
+        targetGameId: 'third',
+        targetSlot: 'home',
+      }));
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'sf2',
+        outputType: 'loser',
+        targetGameId: 'third',
+        targetSlot: 'away',
+      }));
+    });
+
+    it('creates source-to-SF edges (two-game pattern) when not all four games share the target stage', () => {
+      // SF1/SF2/Final in target, 3rd place missing -> not all four in target,
+      // so the split-stage branch runs: only source->SF edges are produced.
+      const targetGames = [
+        createMockGame('sf1', GAME_STANDING_SF1),
+        createMockGame('sf2', GAME_STANDING_SF2),
+        createMockGame('final', GAME_STANDING_FINAL),
+      ];
+      const sourceGames = [
+        createMockGame('g1', 'Game 1'),
+        createMockGame('g2', 'Game 2'),
+      ];
+
+      const config = {
+        mode: 'placement' as const,
+        positions: 4,
+        format: 'single_elimination' as const,
+      };
+
+      const edges = createPlacementEdges(targetGames, sourceGames, config);
+
+      // Two-game pattern: G1/G2 winners -> SF1, G1/G2 losers -> SF2.
+      expect(edges).toHaveLength(4);
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'g1',
+        outputType: 'winner',
+        targetGameId: 'sf1',
+        targetSlot: 'home',
+      }));
+      expect(edges).toContainEqual(expect.objectContaining({
+        sourceGameId: 'g2',
+        outputType: 'loser',
+        targetGameId: 'sf2',
+        targetSlot: 'away',
+      }));
+    });
   });
 
   describe('createPlacementEdges - 2-Team Final Only', () => {

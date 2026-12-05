@@ -269,94 +269,133 @@ function createInternalBracketEdges(
 }
 
 /**
+ * Build the source-stage → semifinal edges, dispatching on how many source
+ * games there are (split groups, single group, or two games). Returns an empty
+ * array when there are too few source games for any pattern.
+ */
+function createSourceToSemifinalEdges(
+  sourceGames: GameNode[],
+  sf1: GameNode,
+  sf2: GameNode
+): EdgeSpec[] {
+  if (sourceGames.length >= MIN_TEAMS_FOR_SPLIT_GROUPS) {
+    return createEdgesForSplitGroups(sourceGames, sf1, sf2);
+  }
+  if (sourceGames.length >= MIN_TEAMS_FOR_SEMIFINALS) {
+    return createEdgesForSingleGroup(sourceGames, sf1, sf2);
+  }
+  if (sourceGames.length >= MIN_TEAMS_FOR_BRACKET) {
+    return createEdgesForTwoGames(sourceGames, sf1, sf2);
+  }
+  return [];
+}
+
+/**
+ * Build the source-stage semifinal → final / 3rd-place edges, each only when the
+ * corresponding target game exists.
+ */
+function createFinalAndThirdFromSourceEdges(
+  sourceSF1: GameNode,
+  sourceSF2: GameNode,
+  final: GameNode | undefined,
+  thirdPlace: GameNode | undefined
+): EdgeSpec[] {
+  const edges: EdgeSpec[] = [];
+  if (final) {
+    edges.push(
+      {
+        sourceGameId: sourceSF1.id,
+        outputType: 'winner',
+        targetGameId: final.id,
+        targetSlot: 'home',
+      },
+      {
+        sourceGameId: sourceSF2.id,
+        outputType: 'winner',
+        targetGameId: final.id,
+        targetSlot: 'away',
+      }
+    );
+  }
+  if (thirdPlace) {
+    edges.push(
+      {
+        sourceGameId: sourceSF1.id,
+        outputType: 'loser',
+        targetGameId: thirdPlace.id,
+        targetSlot: 'home',
+      },
+      {
+        sourceGameId: sourceSF2.id,
+        outputType: 'loser',
+        targetGameId: thirdPlace.id,
+        targetSlot: 'away',
+      }
+    );
+  }
+  return edges;
+}
+
+/**
+ * All four target games present: wire up the source entries plus the internal
+ * semifinal → final / 3rd-place connections.
+ */
+function createFull4TeamEdges(
+  sourceGames: GameNode[],
+  sf1: GameNode,
+  sf2: GameNode,
+  final: GameNode,
+  thirdPlace: GameNode
+): EdgeSpec[] {
+  const edges: EdgeSpec[] = [];
+  if (sourceGames.length > 0) {
+    edges.push(...createSourceToSemifinalEdges(sourceGames, sf1, sf2));
+  }
+  edges.push(...createInternalBracketEdges(sf1, sf2, final, thirdPlace));
+  return edges;
+}
+
+/**
+ * Games split across stages: only wire source entries and, when the source
+ * stage itself holds the semifinals, connect them to a final / 3rd place that
+ * live in this target stage.
+ */
+function createSplit4TeamEdges(
+  sourceGames: GameNode[],
+  sf1: GameNode | undefined,
+  sf2: GameNode | undefined,
+  final: GameNode | undefined,
+  thirdPlace: GameNode | undefined
+): EdgeSpec[] {
+  const edges: EdgeSpec[] = [];
+  if (sf1 && sf2 && sourceGames.length > 0) {
+    edges.push(...createSourceToSemifinalEdges(sourceGames, sf1, sf2));
+  }
+
+  const sourceSF1 = findGameByStanding(sourceGames, GAME_STANDING_SF1);
+  const sourceSF2 = findGameByStanding(sourceGames, GAME_STANDING_SF2);
+  if (sourceSF1 && sourceSF2) {
+    edges.push(...createFinalAndThirdFromSourceEdges(sourceSF1, sourceSF2, final, thirdPlace));
+  }
+  return edges;
+}
+
+/**
  * Create edges for 4-team single elimination bracket (SF1, SF2, Final, 3rd Place)
  */
 function create4TeamSingleEliminationEdges(
   targetGames: GameNode[],
   sourceGames: GameNode[]
 ): EdgeSpec[] {
-  const edges: EdgeSpec[] = [];
-
   const sf1 = findGameByStanding(targetGames, GAME_STANDING_SF1);
   const sf2 = findGameByStanding(targetGames, GAME_STANDING_SF2);
   const final = findGameByStanding(targetGames, GAME_STANDING_FINAL);
   const thirdPlace = findGameByStanding(targetGames, GAME_STANDING_THIRD_PLACE);
 
-  // Check if all 4 games are in targetGames (single stage with all games)
-  const allGamesInTarget = !!(sf1 && sf2 && final && thirdPlace);
-
-  if (allGamesInTarget) {
-    // All games in one stage - create both source edges and internal edges
-    if (sourceGames.length > 0 && sf1 && sf2) {
-      if (sourceGames.length >= MIN_TEAMS_FOR_SPLIT_GROUPS) {
-        // Split groups (e.g., 2 groups × 3 games each)
-        edges.push(...createEdgesForSplitGroups(sourceGames, sf1, sf2));
-      } else if (sourceGames.length >= MIN_TEAMS_FOR_SEMIFINALS) {
-        // Single group (3-4 games for all teams)
-        edges.push(...createEdgesForSingleGroup(sourceGames, sf1, sf2));
-      } else if (sourceGames.length >= MIN_TEAMS_FOR_BRACKET) {
-        // 2 games
-        edges.push(...createEdgesForTwoGames(sourceGames, sf1, sf2));
-      }
-    }
-
-    // Create internal stage connections: SF1/SF2 → Final/3rd Place
-    if (sf1 && sf2 && final && thirdPlace) {
-      edges.push(...createInternalBracketEdges(sf1, sf2, final, thirdPlace));
-    }
-  } else {
-    // Games split across stages - only create edges from sourceGames
-    if (sf1 && sf2 && sourceGames.length > 0) {
-      if (sourceGames.length >= MIN_TEAMS_FOR_SPLIT_GROUPS) {
-        edges.push(...createEdgesForSplitGroups(sourceGames, sf1, sf2));
-      } else if (sourceGames.length >= MIN_TEAMS_FOR_SEMIFINALS) {
-        edges.push(...createEdgesForSingleGroup(sourceGames, sf1, sf2));
-      } else if (sourceGames.length >= MIN_TEAMS_FOR_BRACKET) {
-        edges.push(...createEdgesForTwoGames(sourceGames, sf1, sf2));
-      }
-    }
-
-    // If final/3rd place exist in this stage, connect from previous stage SFs
-    const sourceSF1 = findGameByStanding(sourceGames, GAME_STANDING_SF1);
-    const sourceSF2 = findGameByStanding(sourceGames, GAME_STANDING_SF2);
-
-    if (sourceSF1 && sourceSF2) {
-      if (final) {
-        edges.push(
-          {
-            sourceGameId: sourceSF1.id,
-            outputType: 'winner',
-            targetGameId: final.id,
-            targetSlot: 'home',
-          },
-          {
-            sourceGameId: sourceSF2.id,
-            outputType: 'winner',
-            targetGameId: final.id,
-            targetSlot: 'away',
-          }
-        );
-      }
-      if (thirdPlace) {
-        edges.push(
-          {
-            sourceGameId: sourceSF1.id,
-            outputType: 'loser',
-            targetGameId: thirdPlace.id,
-            targetSlot: 'home',
-          },
-          {
-            sourceGameId: sourceSF2.id,
-            outputType: 'loser',
-            targetGameId: thirdPlace.id,
-            targetSlot: 'away',
-          }
-        );
-      }
-    }
+  if (sf1 && sf2 && final && thirdPlace) {
+    return createFull4TeamEdges(sourceGames, sf1, sf2, final, thirdPlace);
   }
-
-  return edges;
+  return createSplit4TeamEdges(sourceGames, sf1, sf2, final, thirdPlace);
 }
 
 /**
@@ -531,6 +570,52 @@ function create4TeamCrossoverEdges(targetGames: GameNode[]): EdgeSpec[] {
 }
 
 /**
+ * Build the internal-only 4-team edges (SF1/SF2 → Final/3rd Place) used when
+ * entry edges were already supplied via a custom mapping.
+ */
+function createInternalOnly4TeamEdges(targetGames: GameNode[]): EdgeSpec[] {
+  const sf1 = findGameByStanding(targetGames, GAME_STANDING_SF1);
+  const sf2 = findGameByStanding(targetGames, GAME_STANDING_SF2);
+  const final = findGameByStanding(targetGames, GAME_STANDING_FINAL);
+  const thirdPlace = findGameByStanding(targetGames, GAME_STANDING_THIRD_PLACE);
+  if (sf1 && sf2 && final && thirdPlace) {
+    return createInternalBracketEdges(sf1, sf2, final, thirdPlace);
+  }
+  return [];
+}
+
+/**
+ * Dispatch to the standard bracket-edge builder for the given bracket size and
+ * format. `entryEdgesAdded` indicates that custom mapping edges were already
+ * produced, so source→target edges are skipped in favour of internal ones.
+ * Returns an empty array for unrecognised size/format combinations.
+ */
+function createStandardBracketEdges(
+  targetGames: GameNode[],
+  sourceGames: GameNode[],
+  positions: number,
+  format: string,
+  entryEdgesAdded: boolean
+): EdgeSpec[] {
+  if (positions === BRACKET_SIZE_WITH_SEMIFINALS && format === 'single_elimination') {
+    if (entryEdgesAdded) {
+      return createInternalOnly4TeamEdges(targetGames);
+    }
+    return create4TeamSingleEliminationEdges(targetGames, sourceGames);
+  }
+  if (positions === BRACKET_SIZE_FINAL_ONLY && format === 'single_elimination') {
+    return entryEdgesAdded ? [] : create2TeamFinalEdges(targetGames, sourceGames);
+  }
+  if (positions === BRACKET_SIZE_WITH_QUARTERFINALS && format === 'single_elimination') {
+    return create8TeamSingleEliminationEdges(targetGames);
+  }
+  if (positions === BRACKET_SIZE_WITH_SEMIFINALS && format === 'crossover') {
+    return create4TeamCrossoverEdges(targetGames);
+  }
+  return [];
+}
+
+/**
  * Create placement edges for tournament bracket progression
  *
  * This is the main entry point for generating game-to-game edges based on
@@ -567,34 +652,15 @@ export function createPlacementEdges(
 
   try {
     // 1. Add custom entry edges if mapping is provided
-    if (mapping && sourceGames.length > 0) {
+    const entryEdgesAdded = !!(mapping && sourceGames.length > 0);
+    if (entryEdgesAdded && mapping) {
       edges.push(...createEdgesFromMapping(targetGames, sourceGames, mapping));
     }
 
     // 2. Add standard bracket edges (source-to-target or internal)
-    if (positions === BRACKET_SIZE_WITH_SEMIFINALS && format === 'single_elimination') {
-      // If we already added entry edges via mapping, we only need internal edges
-      const entryEdgesAdded = mapping && sourceGames.length > 0;
-      if (entryEdgesAdded) {
-        const sf1 = findGameByStanding(targetGames, GAME_STANDING_SF1);
-        const sf2 = findGameByStanding(targetGames, GAME_STANDING_SF2);
-        const final = findGameByStanding(targetGames, GAME_STANDING_FINAL);
-        const thirdPlace = findGameByStanding(targetGames, GAME_STANDING_THIRD_PLACE);
-        if (sf1 && sf2 && final && thirdPlace) {
-          edges.push(...createInternalBracketEdges(sf1, sf2, final, thirdPlace));
-        }
-      } else {
-        edges.push(...create4TeamSingleEliminationEdges(targetGames, sourceGames));
-      }
-    } else if (positions === BRACKET_SIZE_FINAL_ONLY && format === 'single_elimination') {
-      if (!(mapping && sourceGames.length > 0)) {
-        edges.push(...create2TeamFinalEdges(targetGames, sourceGames));
-      }
-    } else if (positions === BRACKET_SIZE_WITH_QUARTERFINALS && format === 'single_elimination') {
-      edges.push(...create8TeamSingleEliminationEdges(targetGames));
-    } else if (positions === BRACKET_SIZE_WITH_SEMIFINALS && format === 'crossover') {
-      edges.push(...create4TeamCrossoverEdges(targetGames));
-    }
+    edges.push(
+      ...createStandardBracketEdges(targetGames, sourceGames, positions, format, entryEdgesAdded)
+    );
   } catch (error) {
     console.error('Error creating placement edges:', error);
   }
