@@ -136,6 +136,76 @@ export function checkProgressionReferences(
     });
   };
 
+  const checkWinnerLoser = (
+    ref: { type: string; matchName?: string },
+    node: FlowNode,
+    slot: 'home' | 'away' | 'official',
+    gameLabel: string
+  ): void => {
+    // Home/away refs are wired by edge; officials have no edge port.
+    if (slot !== 'official') {
+      const edge = edges.find(
+        (e) => isGameToGameEdge(e) && e.target === node.id && e.targetHandle === slot
+      );
+      if (edge) {
+        const source = gameById.get(edge.source);
+        if (!source) {
+          addError(node, slot, 'broken_progression', 'broken_progression', {
+            game: gameLabel,
+            target: ref.matchName || '',
+            slot,
+          });
+        } else if (source.id === node.id) {
+          addError(node, slot, 'self_reference', 'self_progression', {
+            game: gameLabel,
+            slot,
+          });
+        }
+        return;
+      }
+    }
+    const candidates = ref.matchName
+      ? standingToGames.get(ref.matchName) ?? []
+      : [];
+    if (candidates.length === 0) {
+      addError(node, slot, 'broken_progression', 'broken_progression', {
+        game: gameLabel,
+        target: ref.matchName || '',
+        slot,
+      });
+    } else if (candidates.length > 1) {
+      addError(node, slot, 'broken_progression', 'ambiguous_progression', {
+        game: gameLabel,
+        target: ref.matchName || '',
+        count: candidates.length,
+        slot,
+      });
+    } else if (candidates[0].id === node.id) {
+      addError(node, slot, 'self_reference', 'self_progression', {
+        game: gameLabel,
+        slot,
+      });
+    }
+  };
+
+  const checkRank = (
+    ref: { type: string; stageId?: string; stageName?: string },
+    node: FlowNode,
+    slot: 'home' | 'away' | 'official',
+    gameLabel: string
+  ): void => {
+    const stage =
+      (ref.stageId ? stageById.get(ref.stageId) : undefined) ??
+      (ref.stageName ? stageByName.get(ref.stageName) : undefined);
+    if (!stage) {
+      addError(node, slot, 'broken_progression', 'broken_progression', {
+        game: gameLabel,
+        target: ref.stageName || '',
+        slot,
+      });
+    }
+  };
+
   for (const node of gameNodes) {
     const data = node.data as GameNodeData;
     const gameLabel = data.standing || node.id;
@@ -146,63 +216,11 @@ export function checkProgressionReferences(
     ) => {
       if (!ref) return;
       if (ref.type === 'winner' || ref.type === 'loser') {
-        // Home/away refs are wired by edge; officials have no edge port.
-        if (slot !== 'official') {
-          const edge = edges.find(
-            (e) => isGameToGameEdge(e) && e.target === node.id && e.targetHandle === slot
-          );
-          if (edge) {
-            const source = gameById.get(edge.source);
-            if (!source) {
-              addError(node, slot, 'broken_progression', 'broken_progression', {
-                game: gameLabel,
-                target: ref.matchName || '',
-                slot,
-              });
-            } else if (source.id === node.id) {
-              addError(node, slot, 'self_reference', 'self_progression', {
-                game: gameLabel,
-                slot,
-              });
-            }
-            return;
-          }
-        }
-        const candidates = ref.matchName
-          ? standingToGames.get(ref.matchName) ?? []
-          : [];
-        if (candidates.length === 0) {
-          addError(node, slot, 'broken_progression', 'broken_progression', {
-            game: gameLabel,
-            target: ref.matchName || '',
-            slot,
-          });
-        } else if (candidates.length > 1) {
-          addError(node, slot, 'broken_progression', 'ambiguous_progression', {
-            game: gameLabel,
-            target: ref.matchName || '',
-            count: candidates.length,
-            slot,
-          });
-        } else if (candidates[0].id === node.id) {
-          addError(node, slot, 'self_reference', 'self_progression', {
-            game: gameLabel,
-            slot,
-          });
-        }
+        checkWinnerLoser(ref, node, slot, gameLabel);
         return;
       }
       if (ref.type === 'rank' || ref.type === 'groupRank') {
-        const stage =
-          (ref.stageId ? stageById.get(ref.stageId) : undefined) ??
-          (ref.stageName ? stageByName.get(ref.stageName) : undefined);
-        if (!stage) {
-          addError(node, slot, 'broken_progression', 'broken_progression', {
-            game: gameLabel,
-            target: ref.stageName || '',
-            slot,
-          });
-        }
+        checkRank(ref, node, slot, gameLabel);
       }
     };
 

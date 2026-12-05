@@ -18,6 +18,85 @@ import {
 } from '../../types/flowchart';
 import { formatTeamReference } from '../../utils/teamReference';
 
+interface OfficialRef {
+  officialId: string | null;
+  officialStr: string;
+}
+
+/**
+ * Resolve an official reference into an ID (when it is a string team ID) and a
+ * display string (team label for an ID, formatted reference for an object).
+ */
+function resolveOfficial(
+  official: GameNodeData['official'],
+  globalTeams: GlobalTeam[]
+): OfficialRef {
+  if (typeof official === 'string') {
+    // Resolve team label for display if it's an ID
+    const team = globalTeams.find((t) => t.id === official);
+    return { officialId: official, officialStr: team?.label || official };
+  }
+  if (official && typeof official === 'object') {
+    return { officialId: null, officialStr: formatTeamReference(official) };
+  }
+  return { officialId: null, officialStr: '' };
+}
+
+function officialPlayingError(
+  node: FlowNode,
+  data: GameNodeData,
+  officialStr: string,
+  suffix: string,
+  affectedNodes: string[]
+): FlowValidationError {
+  return {
+    id: `${node.id}_official_playing_${suffix}`,
+    type: 'official_playing',
+    message: `Game "${data.standing}": Team "${officialStr}" cannot officiate a game they are playing in`,
+    messageKey: 'official_playing',
+    messageParams: {
+      game: data.standing,
+      team: officialStr,
+    },
+    affectedNodes,
+  };
+}
+
+/** Check the v2 direct-ID home/away assignments against the official. */
+function checkOfficialVsTeamIds(
+  node: FlowNode,
+  data: GameNodeData,
+  officialId: string | null,
+  officialStr: string,
+  errors: FlowValidationError[]
+): void {
+  if (data.homeTeamId && (data.homeTeamId === officialId || data.homeTeamId === officialStr)) {
+    errors.push(officialPlayingError(node, data, officialStr, 'home_v2', [node.id]));
+  }
+  if (data.awayTeamId && (data.awayTeamId === officialId || data.awayTeamId === officialStr)) {
+    errors.push(officialPlayingError(node, data, officialStr, 'away_v2', [node.id]));
+  }
+}
+
+/** Check a v1 teamToGame edge for the given slot against the official. */
+function checkOfficialVsEdge(
+  node: FlowNode,
+  data: GameNodeData,
+  edge: FlowEdge | undefined,
+  nodes: FlowNode[],
+  officialStr: string,
+  slot: 'home' | 'away',
+  errors: FlowValidationError[]
+): void {
+  if (!edge || !isTeamToGameEdge(edge)) return;
+  const teamNode = nodes.find((n) => n.id === edge.source);
+  if (!teamNode || !isTeamNode(teamNode)) return;
+  const teamStr = formatTeamReference(teamNode.data.reference);
+  if (teamStr === officialStr) {
+    errors.push(officialPlayingError(node, data, officialStr, slot, [node.id, teamNode.id]));
+  }
+}
+
 /**
  * Check if official is one of the playing teams.
  */
@@ -43,92 +122,14 @@ export function checkOfficialPlaying(
       (e) => e.target === node.id && e.targetHandle === 'away'
     );
 
-    const official = data.official;
-    let officialId: string | null = null;
-    let officialStr = '';
+    const { officialId, officialStr } = resolveOfficial(data.official, globalTeams);
 
-    if (typeof official === 'string') {
-      officialId = official;
-      // Resolve team label for display if it's an ID
-      const team = globalTeams.find(t => t.id === official);
-      officialStr = team?.label || official;
-    } else if (official && typeof official === 'object') {
-      officialStr = formatTeamReference(official);
-    }
+    // Check if official matches home/away team (v2 direct ID)
+    checkOfficialVsTeamIds(node, data, officialId, officialStr, errors);
 
-    // Check if official matches home team (v2 direct ID)
-    if (data.homeTeamId && (data.homeTeamId === officialId || data.homeTeamId === officialStr)) {
-      errors.push({
-        id: `${node.id}_official_playing_home_v2`,
-        type: 'official_playing',
-        message: `Game "${data.standing}": Team "${officialStr}" cannot officiate a game they are playing in`,
-        messageKey: 'official_playing',
-        messageParams: {
-            game: data.standing,
-            team: officialStr
-        },
-        affectedNodes: [node.id],
-      });
-    }
-
-    // Check if official matches away team (v2 direct ID)
-    if (data.awayTeamId && (data.awayTeamId === officialId || data.awayTeamId === officialStr)) {
-      errors.push({
-        id: `${node.id}_official_playing_away_v2`,
-        type: 'official_playing',
-        message: `Game "${data.standing}": Team "${officialStr}" cannot officiate a game they are playing in`,
-        messageKey: 'official_playing',
-        messageParams: {
-            game: data.standing,
-            team: officialStr
-        },
-        affectedNodes: [node.id],
-      });
-    }
-
-    // Check if official matches home team (v1 edges)
-    if (homeEdge && isTeamToGameEdge(homeEdge)) {
-      const homeNode = nodes.find((n) => n.id === homeEdge.source);
-      if (homeNode && isTeamNode(homeNode)) {
-        const homeData = homeNode.data;
-        const homeStr = formatTeamReference(homeData.reference);
-        if (homeStr === officialStr) {
-          errors.push({
-            id: `${node.id}_official_playing_home`,
-            type: 'official_playing',
-            message: `Game "${data.standing}": Team "${officialStr}" cannot officiate a game they are playing in`,
-            messageKey: 'official_playing',
-            messageParams: {
-                game: data.standing,
-                team: officialStr
-            },
-            affectedNodes: [node.id, homeNode.id],
-          });
-        }
-      }
-    }
-
-    // Check if official matches away team
-    if (awayEdge && isTeamToGameEdge(awayEdge)) {
-      const awayNode = nodes.find((n) => n.id === awayEdge.source);
-      if (awayNode && isTeamNode(awayNode)) {
-        const awayData = awayNode.data;
-        const awayStr = formatTeamReference(awayData.reference);
-        if (awayStr === officialStr) {
-          errors.push({
-            id: `${node.id}_official_playing_away`,
-            type: 'official_playing',
-            message: `Game "${data.standing}": Team "${officialStr}" cannot officiate a game they are playing in`,
-            messageKey: 'official_playing',
-            messageParams: {
-                game: data.standing,
-                team: officialStr
-            },
-            affectedNodes: [node.id, awayNode.id],
-          });
-        }
-      }
-    }
+    // Check if official matches home/away team (v1 edges)
+    checkOfficialVsEdge(node, data, homeEdge, nodes, officialStr, 'home', errors);
+    checkOfficialVsEdge(node, data, awayEdge, nodes, officialStr, 'away', errors);
   }
 
   return errors;

@@ -16,65 +16,79 @@ import {
 import { DEFAULT_GAME_DURATION } from '../../utils/tournamentConstants';
 import { parseTime } from '../../utils/timeCalculation';
 
-/**
- * Check for team capacity conflicts (Phase 3).
- * Detects if a team is scheduled to play multiple games at the same time.
- */
-export function checkTeamCapacity(
-  nodes: FlowNode[],
-  globalTeams: GlobalTeam[]
-): FlowValidationError[] {
-  const errors: FlowValidationError[] = [];
-  const gameNodes = nodes.filter(isGameNode);
-  const teamMap = new Map(globalTeams.map(t => [t.id, t]));
+interface TimedGame {
+  id: string;
+  start: number;
+  end: number;
+  standing: string;
+}
 
-  // Group games by team ID
-  const gamesByTeam = new Map<string, { id: string; start: number; end: number; standing: string }[]>();
+/**
+ * Collect the set of team IDs a game involves: the two playing teams plus the
+ * official when it is a known global team ID.
+ */
+function collectParticipatingTeams(
+  data: GameNodeData,
+  teamMap: Map<string, GlobalTeam>
+): Set<string> {
+  const participatingTeams = new Set<string>();
+  if (data.homeTeamId) participatingTeams.add(data.homeTeamId);
+  if (data.awayTeamId) participatingTeams.add(data.awayTeamId);
+
+  // Check official (if it's a team ID)
+  if (data.official && typeof data.official === 'string' && teamMap.has(data.official)) {
+    participatingTeams.add(data.official);
+  }
+
+  return participatingTeams;
+}
+
+/** Group every timed game under each team that participates in it. */
+function groupGamesByTeam(
+  gameNodes: FlowNode[],
+  teamMap: Map<string, GlobalTeam>
+): Map<string, TimedGame[]> {
+  const gamesByTeam = new Map<string, TimedGame[]>();
 
   for (const node of gameNodes) {
     const data = node.data as GameNodeData;
     const startTimeStr = data.startTime;
-    
+
     // Skip games without start time
     if (!startTimeStr) continue;
 
     try {
       const startMinutes = parseTime(startTimeStr);
       const duration = data.duration || DEFAULT_GAME_DURATION;
-      const endMinutes = startMinutes + duration;
 
-      const gameInfo = {
+      const gameInfo: TimedGame = {
         id: node.id,
         start: startMinutes,
-        end: endMinutes,
-        standing: data.standing || node.id
+        end: startMinutes + duration,
+        standing: data.standing || node.id,
       };
 
-      const participatingTeams = new Set<string>();
-      if (data.homeTeamId) participatingTeams.add(data.homeTeamId);
-      if (data.awayTeamId) participatingTeams.add(data.awayTeamId);
-      
-      // Check official (if it's a team ID)
-      if (data.official && typeof data.official === 'string') {
-        // Simple check: is it in our global teams list?
-        if (teamMap.has(data.official)) {
-          participatingTeams.add(data.official);
-        }
-      }
-
-      participatingTeams.forEach(teamId => {
+      collectParticipatingTeams(data, teamMap).forEach((teamId) => {
         if (!gamesByTeam.has(teamId)) {
           gamesByTeam.set(teamId, []);
         }
         gamesByTeam.get(teamId)!.push(gameInfo);
       });
-
     } catch {
       continue;
     }
   }
 
-  // Check for overlaps for each team
+  return gamesByTeam;
+}
+
+/** Emit a team_overlap error for every pair of overlapping games per team. */
+function findTeamOverlaps(
+  gamesByTeam: Map<string, TimedGame[]>,
+  teamMap: Map<string, GlobalTeam>
+): FlowValidationError[] {
+  const errors: FlowValidationError[] = [];
+
   for (const [teamId, games] of gamesByTeam) {
     // Need at least 2 games to have an overlap
     if (games.length < 2) continue;
@@ -89,7 +103,7 @@ export function checkTeamCapacity(
       // Check overlap: if next game starts before current game ends
       if (next.start < current.end) {
         const teamName = teamMap.get(teamId)?.label || 'Unknown Team';
-        
+
         errors.push({
           id: `capacity_${teamId}_${current.id}_${next.id}`,
           type: 'team_overlap',
@@ -98,7 +112,7 @@ export function checkTeamCapacity(
           messageParams: {
             team: teamName,
             game1: current.standing,
-            game2: next.standing
+            game2: next.standing,
           },
           affectedNodes: [current.id, next.id],
         });
@@ -107,4 +121,18 @@ export function checkTeamCapacity(
   }
 
   return errors;
+}
+
+/**
+ * Check for team capacity conflicts (Phase 3).
+ * Detects if a team is scheduled to play multiple games at the same time.
+ */
+export function checkTeamCapacity(
+  nodes: FlowNode[],
+  globalTeams: GlobalTeam[]
+): FlowValidationError[] {
+  const gameNodes = nodes.filter(isGameNode);
+  const teamMap = new Map(globalTeams.map((t) => [t.id, t]));
+  const gamesByTeam = groupGamesByTeam(gameNodes, teamMap);
+  return findTeamOverlaps(gamesByTeam, teamMap);
 }
