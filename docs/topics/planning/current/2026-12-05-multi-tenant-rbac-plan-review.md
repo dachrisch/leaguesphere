@@ -154,3 +154,30 @@ The changes that alter the plan are:
 - Counts: `is_staff` **168** occurrences in **42** non-`tests/` Python files (161/41 excluding every
   test path), **21** template sites in **12** templates, one frontend hook. That is **58** concrete
   models, **15** commands, **50** admin registration sites and **2** raw-SQL sites outside migrations.
+
+## 5. Open questions
+
+The running list of what is still open, updated after every decision taken with Chris in the
+decision session on 2026-12-05. A decided item moves to [§6](#6-decided-in-the-decision-session)
+and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#4-decisions--settled-defaults-and-open-questions).
+
+| Q | Topic | Source | Blocks | Status |
+|---|---|---|---|---|
+| Q1 | D11: store `REFEREE`/`PLAYER` as rows, or derive them | F6, F19 | R1-2 | open |
+| Q2 | Actor model: how the kernel identifies a Moodle-only referee | F6 | R1-1, R1-3 | open |
+| Q3 | D12: visibility querysets instead of raising tenant managers; drop R16, R21 (SQL half), R24 | F15, F16 | R1-3, R5 | open |
+| Q4 | D14: Django admin for league admins, and co-admins | F5, X4 | R1-2, R4-1, R4-3 | open |
+| Q5 | Scorekeeper: who may score a game (R65, `game.score`) | F2 | R1-3, R3-4 | open |
+| Q6 | Grant matrix (R66): who may grant which role | F4 | R1-3, R4-1 | open |
+| Q7 | Object binding in the kernel: `can()` over grants, not role names | F3 | R1-3 | open |
+| Q8 | D15: gate `POST /api/gamedays/` now; interim hardening of the game writes | F1 | R0-3 | open |
+| Q9 | D10: the current season of a league | F20 | R1-4 | open |
+| Q10 | D13: `offd` as `OFFICIALS_COORDINATOR` | F14 | R3-6 | open |
+| Q11 | D7: role seed; `is_staff` untouched until R7-2 | F21 | R2-4 | open |
+| Q12 | D8: `SeasonLeagueTeam` uniqueness | — | R2-1 | open |
+| Q13 | D2, D3, D4, D5, D9: team scope, public reads, cross-league, god mode, DB platform | F7, X2 | R1-4, R3-2, R3-5, R5-1 | open |
+| Q14 | #2641 self-administration: invitations, team-account retirement, league admin site | F11, F12, F13 | R4-1 … R4-5 | open |
+| Q15 | Deferrals: R25, R28, R30 (sunset), R50; R22 limited to export | F17, F18 | R0-1 | open |
+| Q16 | Audit: denial sampling and retention | F8 | R1-2, R4-5 | open |
+| Q17 | Questions for the league admins (business design): player logins, cross-league transfers, youth leagues | business design | R3-5, R5-2 | open |
+| Q18 | Agent equivalence stage on `servyy-test`: does it still exist? | F22 | R2 | open |
