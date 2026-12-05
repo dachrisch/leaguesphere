@@ -8,7 +8,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from league_manager.chat_agent import limits
+from league_manager.chat_agent import limits, opencode_client, worker
 from league_manager.chat_agent.context import resolve_context
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.router import MAX_MESSAGE_LENGTH, route_message
@@ -132,18 +132,36 @@ def create_message(request, conversation_id):
     if limits.message_limited(*_limit_identity(request)):
         return JsonResponse({"error": "rate_limited"}, status=429)
 
-    answer = route_message(message, user=request.user)
     user_message = ChatMessage.objects.create(
         conversation=conversation, role="user", text=message
     )
-    ChatMessage.objects.create(
-        conversation=conversation, role="assistant", text="", response=answer
-    )
-    job = ChatJob.objects.create(
-        message=user_message,
-        state=ChatJob.State.DONE,
-        expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
-    )
+    # Only signed-in users reach the model; anonymous questions are
+    # answered by the deterministic router, inline.
+    if opencode_client.configured() and request.user.is_authenticated:
+        job = ChatJob.objects.create(
+            message=user_message,
+            state=ChatJob.State.QUEUED,
+            expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
+        )
+        answer = {
+            "intent": "help",
+            "action": "queued",
+            "reply": "Frage wird bearbeitet …",
+            "login_url": None,
+            "topic_slug": None,
+            "suggestions": [],
+        }
+    else:
+        answer = route_message(message, user=request.user)
+        assistant = ChatMessage.objects.create(
+            conversation=conversation, role="assistant", text="", response=answer
+        )
+        job = ChatJob.objects.create(
+            message=user_message,
+            response_message=assistant,
+            state=ChatJob.State.DONE,
+            expires_at=timezone.now() + timedelta(seconds=CONVERSATION_TTL),
+        )
     # The lifetime counts from the last message, not from the first one, so a
     # conversation in use does not expire mid-chat.
     conversation.last_activity = timezone.now()
@@ -188,14 +206,9 @@ def job_detail(request, job_id):
     job = jobs.first()
     if job is None:
         return JsonResponse({"error": "not_found"}, status=404)
-    answer = job.message.response or {}
-    if job.message.role == "user":
-        assistant = (
-            job.message.conversation.messages.filter(role="assistant")
-            .order_by("created_at")
-            .last()
-        )
-        answer = assistant.response if assistant else {}
+    if worker.answer_stale_job(job):
+        job.refresh_from_db()
+    answer = job.response_message.response if job.response_message else {}
     return JsonResponse(
         {
             "job_id": job.pk,
@@ -214,6 +227,8 @@ def close_conversation(request, conversation_id):
     if conversation is None:
         return JsonResponse({"error": "not_found"}, status=404)
     if conversation.state != ChatConversation.State.CLOSED:
+        # The worker loop deletes the opencode session (release_closed_sessions):
+        # a slow opencode server must not hold this request for a minute.
         conversation.state = ChatConversation.State.CLOSED
         conversation.closed_at = timezone.now()
         conversation.save(update_fields=["state", "closed_at", "updated_at"])
