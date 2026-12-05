@@ -17,6 +17,7 @@ from gamedays.models import (
     GameOfficial,
     TeamLog,
 )
+from gameevents.service.vocabulary import PENALTY
 from officials.models import OfficialLicenseHistory
 from officials.service.license_validity import validity_lower_bound
 from passcheck.models import PasscheckVerification, PlayerlistGameday
@@ -192,12 +193,12 @@ class MachtreportModelWrapper:
             "team__description": "Team",
             "player": "Trikotnr.",
             "created_time": "Zeipunkt",
-            "input": "Strafe",
+            "input": "Strafe",  # event-literal: allow -- column heading, not the event
         }
 
         teamlogs = pd.DataFrame(
             TeamLog.objects.filter(
-                gameinfo=gameinfo, isDeleted=False, event="Strafe"
+                gameinfo=gameinfo, isDeleted=False, event=PENALTY
             ).values(*column_mapping.keys())
         )
 

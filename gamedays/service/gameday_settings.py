@@ -1,3 +1,5 @@
+from gameevents.service import vocabulary
+
 TEAM_DESCRIPTION = "team__description"
 TEAM_ID = "team_id"
 HOME = "home"
@@ -37,12 +39,14 @@ ID_Y = "id_y"
 ID_HOME = "id_home"
 ID_AWAY = "id_away"
 
-CLOCK = "Spielzeit"
-TIMEOUT = "Auszeit"
-GAME_START = "Spiel gestartet"
-SECOND_HALF_START = "2. Halbzeit gestartet"
-GAME_END = "Spiel beendet"
-OVERTIME = "Overtime"
+# Event wire names (stored ``TeamLog.event`` values) come from the vocabulary.
+CLOCK = vocabulary.CLOCK
+TIMEOUT = vocabulary.TIMEOUT
+GAME_START = vocabulary.GAME_START
+SECOND_HALF_START = vocabulary.HALF_TIME
+GAME_END = vocabulary.GAME_END
+# The scoring tiebreak try, not the "Overtime startet" period marker.
+OVERTIME = vocabulary.OVERTIME
 
 WINS = "wins"
 DRAWS = "draws"

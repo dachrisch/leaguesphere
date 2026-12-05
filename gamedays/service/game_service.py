@@ -4,6 +4,7 @@ import time
 
 from django.db import IntegrityError, OperationalError, transaction
 
+from gameevents.service.vocabulary import GAME_END, GAME_START, HALF_TIME
 from gamedays.models import Team, TeamLog, GameLogSubmission
 from gamedays.service.gamelog import GameLog, GameLogCreator
 from gamedays.service.wrapper.gameinfo_wrapper import GameinfoWrapper
@@ -45,15 +46,15 @@ class GameService(object):
 
     def update_halftime(self, user):
         self.gameinfo.set_halftime_to_now()
-        self._create_log_entry("2. Halbzeit gestartet", user)
+        self._create_log_entry(HALF_TIME, user)
 
     def update_gamestart(self, user):
         self.gameinfo.set_gamestarted_to_now()
-        self._create_log_entry("Spiel gestartet", user)
+        self._create_log_entry(GAME_START, user)
 
     def update_game_finished(self, user):
         self.gameinfo.set_game_finished_to_now()
-        self._create_log_entry("Spiel beendet", user)
+        self._create_log_entry(GAME_END, user)
 
     def get_gamelog(self):
         return GameLog(self.gameinfo.gameinfo)
@@ -228,7 +229,7 @@ class GameService(object):
                     error,
                 )
                 time.sleep(0.05 * (2**attempt) + random.uniform(0, 0.05))
-        raise last_error  # pragma: no cover - loop always returns or raises
+        raise last_error  # pragma: no cover -- loop always returns or raises
 
     @staticmethod
     def _half_scores(gamelog: GameLog) -> dict:
