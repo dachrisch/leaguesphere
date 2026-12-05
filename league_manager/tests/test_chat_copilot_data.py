@@ -632,7 +632,9 @@ class WorkerDataIntentTests(DataAccessBase):
 
         job.refresh_from_db()
         answer = job.message.conversation.messages.get(role="assistant").response
-        assert answer["action"] == "sign_in"
+        assert answer["action"] == "clarify"
+        assert "vollständig" in answer["reply"]
+        assert answer["login_url"] is None
 
     def test_unconfigured_worker_still_answers_authenticated_app_data(self):
         self.make_player(self.team, 7)

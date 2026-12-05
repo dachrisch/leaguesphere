@@ -395,3 +395,12 @@ OPENCODE_ALLOW_INSECURE_TLS = (
     os.environ.get("OPENCODE_ALLOW_INSECURE_TLS", "false") == "true"
 )
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+CHAT_TICKET_DRAFT_DAILY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_DRAFT_DAILY_LIMIT", "5")
+)
+CHAT_TICKET_CONFIRM_DAILY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_CONFIRM_DAILY_LIMIT", "3")
+)
+CHAT_TICKET_UNDO_WINDOW_SECONDS = int(
+    os.environ.get("CHAT_TICKET_UNDO_WINDOW_SECONDS", "600")
+)

@@ -25,7 +25,7 @@ class ChatLauncherTemplateTests(TestCase):
             response,
             'data-message-url-template="/api/chat/conversations/0/messages/"',
         )
-        self.assertContains(response, "league_manager/js/chat_agent.js?v=6")
+        self.assertContains(response, "league_manager/js/chat_agent.js?v=8")
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_launcher_is_absent_for_external_embeds(self):
