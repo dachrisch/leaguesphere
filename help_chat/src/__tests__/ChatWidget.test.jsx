@@ -558,6 +558,34 @@ describe('ChatWidget', () => {
       screen.getByRole('link', { name: /Anmelden und fortfahren/ }),
     ).toHaveAttribute('href', '/accounts/login/?next=/help/');
   });
+
+  it('renders markdown formatting from a model reply', async () => {
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url === BASE_CONFIG.conversationsUrl && init.method === 'POST') {
+        return jsonResponse({ conversation_id: 9 }, 201);
+      }
+      if (url === messageUrl(9) && init.method === 'POST') {
+        return jsonResponse(
+          {
+            job_id: 13,
+            stage: 'done',
+            reply: 'Öffne **Team → Scorecard** und wähle *Scorecard*.',
+          },
+          202,
+        );
+      }
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={BASE_CONFIG} />);
+    openChat();
+    ask('Frage');
+
+    const bold = await screen.findByText('Team → Scorecard');
+    expect(bold.tagName).toBe('STRONG');
+    expect(screen.getByText('Scorecard').tagName).toBe('EM');
+    expect(bold.closest('.ls-chat-text').textContent).not.toContain('**');
+  });
 });
 
 describe('approvedLinks', () => {
