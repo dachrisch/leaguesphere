@@ -211,10 +211,13 @@ describe("the whole flow", () => {
       ["Spielrichtung", "Nord"],
     ] as const;
     for (const [group, option] of picks) {
+      // The heading shows before the preparation has loaded; wait for the
+      // groups themselves.
       await user.click(
-        within(screen.getByRole("group", { name: group })).getByRole("button", {
-          name: option,
-        }),
+        within(await screen.findByRole("group", { name: group })).getByRole(
+          "button",
+          { name: option },
+        ),
       );
     }
     await user.click(
