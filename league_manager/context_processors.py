@@ -30,3 +30,13 @@ def chat_enabled(request):
     """Expose the server-side copilot switch so the global launcher is not
     rendered while the API would answer 503."""
     return {"chat_enabled": getattr(settings, "CHAT_AGENT_ENABLED", False)}
+
+
+def chat_ticket_enabled(request):
+    """The report/ticket UI needs both the copilot switch and a GitHub token."""
+    return {
+        "chat_ticket_enabled": bool(
+            getattr(settings, "CHAT_AGENT_ENABLED", False)
+            and getattr(settings, "GITHUB_TOKEN", "")
+        )
+    }

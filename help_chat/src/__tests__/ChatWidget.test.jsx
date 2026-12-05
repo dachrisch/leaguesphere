@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ChatWidget, {
   STORAGE_KEY,
@@ -17,6 +24,26 @@ const BASE_CONFIG = {
   pollBaseDelayMs: 1,
   pollMaxDelayMs: 2,
 };
+
+const TICKET_CONFIG = {
+  ...BASE_CONFIG,
+  ticketEnabled: true,
+  ticketDraftUrl: '/api/chat/ticket-drafts/',
+  ticketConfirmTemplate: '/api/chat/ticket-drafts/0/confirm/',
+  ticketUndoTemplate: '/api/chat/ticket-runs/0/undo/',
+};
+
+function ticketDraft(overrides = {}) {
+  return {
+    draft_id: 41,
+    title: 'Die Tabelle zeigt falsche Werte',
+    body: 'Die Tabelle zeigt falsche Werte',
+    payload_hash: 'payload-hash',
+    warnings: [],
+    state: 'draft',
+    ...overrides,
+  };
+}
 
 function jsonResponse(data, status = 200) {
   return {
@@ -585,6 +612,193 @@ describe('ChatWidget', () => {
     expect(bold.tagName).toBe('STRONG');
     expect(screen.getByText('Scorecard').tagName).toBe('EM');
     expect(bold.closest('.ls-chat-text').textContent).not.toContain('**');
+  });
+
+  it('shows the report button only when tickets are enabled for a signed-in user', () => {
+    const { rerender } = render(
+      <ChatWidget config={{ ...TICKET_CONFIG, ticketEnabled: false }} />,
+    );
+    openChat();
+    expect(screen.queryByRole('button', { name: 'Problem melden' })).toBeNull();
+
+    rerender(<ChatWidget config={{ ...TICKET_CONFIG, authenticated: false }} />);
+    expect(screen.queryByRole('button', { name: 'Problem melden' })).toBeNull();
+
+    rerender(<ChatWidget config={{ ...TICKET_CONFIG, ticketDraftUrl: '' }} />);
+    expect(screen.queryByRole('button', { name: 'Problem melden' })).toBeNull();
+
+    rerender(<ChatWidget config={TICKET_CONFIG} />);
+    expect(
+      screen.getByRole('button', { name: 'Problem melden' }),
+    ).toBeInTheDocument();
+  });
+
+  it('asks for a description when there is nothing to report', () => {
+    render(<ChatWidget config={TICKET_CONFIG} />);
+    openChat();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+
+    expect(
+      screen.getByText('Beschreibe zuerst dein Problem.'),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('creates a draft from the typed question without sending it', async () => {
+    let draftBody;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url === TICKET_CONFIG.ticketDraftUrl && init.method === 'POST') {
+        draftBody = JSON.parse(init.body);
+        return jsonResponse(
+          ticketDraft({
+            title: draftBody.title,
+            body: 'Die Suche findet nichts.',
+          }),
+          201,
+        );
+      }
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={TICKET_CONFIG} />);
+    openChat();
+    fireEvent.change(screen.getByLabelText('Deine Frage'), {
+      target: { value: 'Suche kaputt' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+
+    const card = await screen.findByLabelText('Ticket-Entwurf');
+    expect(within(card).getByText('Suche kaputt')).toBeInTheDocument();
+    expect(within(card).getByText('Die Suche findet nichts.')).toBeInTheDocument();
+    expect(draftBody).toEqual({
+      category: 'bug',
+      title: 'Suche kaputt',
+      body: 'Suche kaputt',
+    });
+  });
+
+  it('uses the last problem message for the draft', async () => {
+    let draftBody;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url === BASE_CONFIG.conversationsUrl && init.method === 'POST') {
+        return jsonResponse({ conversation_id: 7 }, 201);
+      }
+      if (url === messageUrl(7) && init.method === 'POST') {
+        return jsonResponse({ job_id: 11, stage: 'done', reply: 'Antwort' }, 202);
+      }
+      if (url === TICKET_CONFIG.ticketDraftUrl && init.method === 'POST') {
+        draftBody = JSON.parse(init.body);
+        return jsonResponse(ticketDraft({ warnings: ['Bitte prüfen'] }), 201);
+      }
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={TICKET_CONFIG} />);
+    openChat();
+    ask('Die Tabelle zeigt falsche Werte');
+    await screen.findByText('Antwort');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+
+    const card = await screen.findByLabelText('Ticket-Entwurf');
+    expect(within(card).getByText('Bitte prüfen')).toBeInTheDocument();
+    expect(draftBody).toEqual(
+      expect.objectContaining({
+        body: 'Die Tabelle zeigt falsche Werte',
+        conversation_id: 7,
+      }),
+    );
+  });
+
+  it('confirms a draft and undoes the created ticket', async () => {
+    let confirmBody;
+    let undoCalled = false;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url === TICKET_CONFIG.ticketDraftUrl && init.method === 'POST') {
+        return jsonResponse(ticketDraft(), 201);
+      }
+      if (
+        url === '/api/chat/ticket-drafts/41/confirm/' &&
+        init.method === 'POST'
+      ) {
+        confirmBody = JSON.parse(init.body);
+        return jsonResponse(
+          ticketDraft({
+            state: 'committed',
+            issue_number: '123',
+            issue_url: 'https://github.com/dachrisch/leaguesphere/issues/123',
+          }),
+          201,
+        );
+      }
+      if (url === '/api/chat/ticket-runs/41/undo/' && init.method === 'POST') {
+        undoCalled = true;
+        return jsonResponse(
+          {
+            run_id: 41,
+            state: 'undone',
+            issue_number: '123',
+            issue_url: 'https://github.com/dachrisch/leaguesphere/issues/123',
+          },
+          200,
+        );
+      }
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={TICKET_CONFIG} />);
+    openChat();
+    fireEvent.change(screen.getByLabelText('Deine Frage'), {
+      target: { value: 'Problem' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+    await screen.findByLabelText('Ticket-Entwurf');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ticket erstellen' }));
+
+    const card = screen.getByLabelText('Ticket-Entwurf');
+    await waitFor(() =>
+      expect(
+        within(card).getByText('Ticket #123 wurde erstellt.'),
+      ).toBeInTheDocument(),
+    );
+    expect(confirmBody).toEqual({ payload_hash: 'payload-hash', confirm: true });
+    expect(screen.getByRole('link', { name: 'Ticket öffnen' })).toHaveAttribute(
+      'href',
+      'https://github.com/dachrisch/leaguesphere/issues/123',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
+
+    await waitFor(() =>
+      expect(
+        within(card).getByText('Ticket wurde wieder geschlossen.'),
+      ).toBeInTheDocument(),
+    );
+    expect(undoCalled).toBe(true);
+  });
+
+  it('shows an error when the draft cannot be created', async () => {
+    fetchMock.mockImplementation(async (url) => {
+      if (url === TICKET_CONFIG.ticketDraftUrl) {
+        return jsonResponse({ error: 'ticket_unavailable' }, 503);
+      }
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={TICKET_CONFIG} />);
+    openChat();
+    fireEvent.change(screen.getByLabelText('Deine Frage'), {
+      target: { value: 'Problem' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+
+    expect(
+      await screen.findByText(
+        'Das Ticket konnte nicht erstellt werden. Bitte versuche es später erneut.',
+      ),
+    ).toBeInTheDocument();
   });
 });
 

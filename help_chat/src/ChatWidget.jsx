@@ -202,6 +202,13 @@ export default function ChatWidget({ config }) {
   const [pending, setPending] = useState(false);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [status, setStatus] = useState('');
+  const [draft, setDraft] = useState(null);
+  const [ticketBusy, setTicketBusy] = useState(false);
+
+  const canReport =
+    Boolean(config.ticketEnabled) &&
+    Boolean(config.authenticated) &&
+    Boolean(config.ticketDraftUrl);
 
   const launcherRef = useRef(null);
   const inputRef = useRef(null);
@@ -331,6 +338,85 @@ export default function ChatWidget({ config }) {
 
   function addError(text) {
     addMessage({ role: 'assistant', text, error: true, links: [] });
+  }
+
+  function lastUserText() {
+    for (let index = messagesStateRef.current.length - 1; index >= 0; index -= 1) {
+      const message = messagesStateRef.current[index];
+      if (message.role === 'user') return message.text;
+    }
+    return '';
+  }
+
+  async function reportProblem() {
+    const text = question.trim() || lastUserText();
+    if (!text) {
+      addError('Beschreibe zuerst dein Problem.');
+      inputRef.current?.focus();
+      return;
+    }
+    setTicketBusy(true);
+    setStatus('Ticket-Entwurf wird erstellt.');
+    try {
+      const data = await postJson(config.ticketDraftUrl, {
+        category: 'bug',
+        title: text.slice(0, 200),
+        body: text,
+        ...(conversationId ? { conversation_id: conversationId } : {}),
+      });
+      setDraft(data);
+      setStatus('Ticket-Entwurf erstellt.');
+    } catch {
+      addError(
+        'Das Ticket konnte nicht erstellt werden. Bitte versuche es später erneut.',
+      );
+      setStatus('Ticket fehlgeschlagen.');
+    } finally {
+      setTicketBusy(false);
+    }
+  }
+
+  async function confirmTicket() {
+    setTicketBusy(true);
+    setStatus('Ticket wird erstellt.');
+    try {
+      const data = await postJson(
+        fillTemplate(config.ticketConfirmTemplate, draft.draft_id),
+        { payload_hash: draft.payload_hash, confirm: true },
+      );
+      setDraft(data);
+      addAssistant({ reply: `Ticket #${data.issue_number} wurde erstellt.` });
+      setStatus('Ticket erstellt.');
+    } catch {
+      addError('Das Ticket konnte nicht erstellt werden.');
+      setStatus('Ticket fehlgeschlagen.');
+    } finally {
+      setTicketBusy(false);
+    }
+  }
+
+  async function undoTicket() {
+    setTicketBusy(true);
+    setStatus('Ticket wird geschlossen.');
+    try {
+      const data = await postJson(
+        fillTemplate(config.ticketUndoTemplate, draft.draft_id),
+        {},
+      );
+      setDraft({ ...draft, state: data.state });
+      addAssistant({ reply: 'Ticket wurde wieder geschlossen.' });
+      setStatus('Ticket geschlossen.');
+    } catch {
+      addError('Das Ticket konnte nicht geschlossen werden.');
+      setStatus('Ticket schließen fehlgeschlagen.');
+    } finally {
+      setTicketBusy(false);
+    }
+  }
+
+  function dismissDraft() {
+    setDraft(null);
+    setStatus('Ticket-Entwurf verworfen.');
   }
 
   function failChat(text, generation) {
@@ -500,6 +586,8 @@ export default function ChatWidget({ config }) {
     stopPolling();
     submittingRef.current = false;
     setPending(false);
+    setDraft(null);
+    setTicketBusy(false);
     setPhraseIndex(0);
     setConversationId(null);
     forgetConversationId();
@@ -644,6 +732,83 @@ export default function ChatWidget({ config }) {
               </button>
             </div>
           </form>
+
+          {canReport && !draft && (
+            <button
+              className="btn btn-outline-secondary ls-chat-report"
+              disabled={ticketBusy}
+              onClick={reportProblem}
+              type="button"
+            >
+              <i aria-hidden="true" className="bi bi-flag me-1" />
+              Problem melden
+            </button>
+          )}
+
+          {draft && (
+            <section aria-label="Ticket-Entwurf" className="ls-chat-draft">
+              <p className="ls-chat-draft-label">Ticket-Entwurf</p>
+              <p className="ls-chat-draft-title">{draft.title}</p>
+              <p className="ls-chat-draft-body">{draft.body}</p>
+              {draft.warnings.length > 0 && (
+                <ul className="ls-chat-draft-warnings">
+                  {draft.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              )}
+              {draft.issue_number ? (
+                <div className="ls-chat-draft-actions">
+                  <p className="ls-chat-draft-issue">
+                    {draft.state === 'undone'
+                      ? 'Ticket wurde wieder geschlossen.'
+                      : `Ticket #${draft.issue_number} wurde erstellt.`}
+                  </p>
+                  <a
+                    className="ls-chat-link"
+                    href={draft.issue_url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    <i
+                      aria-hidden="true"
+                      className="bi bi-box-arrow-up-right me-1"
+                    />
+                    Ticket öffnen
+                  </a>
+                  {draft.state === 'committed' && (
+                    <button
+                      className="btn btn-outline-danger btn-sm"
+                      disabled={ticketBusy}
+                      onClick={undoTicket}
+                      type="button"
+                    >
+                      Rückgängig
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="ls-chat-draft-actions">
+                  <button
+                    className="btn btn-primary btn-sm"
+                    disabled={ticketBusy}
+                    onClick={confirmTicket}
+                    type="button"
+                  >
+                    Ticket erstellen
+                  </button>
+                  <button
+                    className="btn btn-outline-secondary btn-sm"
+                    disabled={ticketBusy}
+                    onClick={dismissDraft}
+                    type="button"
+                  >
+                    Verwerfen
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
         </section>
       )}
     </>

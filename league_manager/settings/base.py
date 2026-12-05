@@ -130,6 +130,7 @@ TEMPLATES = [
                 "league_manager.context_processors.pages_links",
                 "league_manager.context_processors.demo_mode",
                 "league_manager.context_processors.chat_enabled",
+                "league_manager.context_processors.chat_ticket_enabled",
                 "liveticker.context_processors.live_nav",
             ],
         },
