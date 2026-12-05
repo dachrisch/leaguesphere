@@ -164,6 +164,38 @@ describe('GamedayMetadataAccordion Coverage', () => {
     expect(badges.querySelector('.bi-check-circle-fill')).toBeInTheDocument();
   });
 
+  it('footer: unlock shown only when published, clear disabled without data', () => {
+    const validation: FlowValidationResult = { isValid: true, errors: [], warnings: [] };
+
+    // Draft + no data: no unlock button, clear disabled.
+    const { rerender } = render(
+      <GamedayMetadataAccordion
+        metadata={mockMetadata}
+        onUpdate={mockOnUpdate}
+        onHighlight={mockOnHighlight}
+        validation={validation}
+        {...mockAccordionProps}
+        hasData={false}
+      />
+    );
+    expect(screen.queryByText(i18n.t('ui:button.unlockSchedule'))).not.toBeInTheDocument();
+    expect(screen.getByTestId('clear-all-button')).toBeDisabled();
+
+    // Published: unlock visible, clear still disabled (status not DRAFT).
+    rerender(
+      <GamedayMetadataAccordion
+        metadata={{ ...mockMetadata, status: 'PUBLISHED' }}
+        onUpdate={mockOnUpdate}
+        onHighlight={mockOnHighlight}
+        validation={validation}
+        {...mockAccordionProps}
+      />
+    );
+    expect(screen.getByText(i18n.t('ui:button.unlockSchedule'))).toBeInTheDocument();
+    expect(screen.getByTestId('clear-all-button')).toBeDisabled();
+    expect(screen.getByTestId('delete-gameday-button')).toBeDisabled();
+  });
+
   it('handles clicking on varied error/warning types in popover', () => {
     const validation: FlowValidationResult = {
       isValid: false,

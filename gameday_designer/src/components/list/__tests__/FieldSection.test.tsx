@@ -366,4 +366,38 @@ describe('FieldSection', () => {
     fireEvent.click(bigAddButton!);
     expect(mockOnAddStage).toHaveBeenCalledWith('field-1');
   });
+
+  it('hides edit, add-stage and delete controls in readOnly mode', () => {
+    render(
+      <FieldSection {...createDefaultFieldSectionProps({
+        field: sampleField,
+        stages: [],
+        allNodes: [sampleField],
+        readOnly: true,
+      })} />
+    );
+
+    expect(screen.queryByTitle(/Click to edit the name of this playing field/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add stage/i })).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/Permanently remove this field/i)).not.toBeInTheDocument();
+    // The field name itself still renders.
+    expect(screen.getByText('Feld 1')).toBeInTheDocument();
+  });
+
+  it('falls back to the default accent color when the field has none', () => {
+    const fieldWithoutColor: FieldNode = {
+      ...sampleField,
+      data: { ...sampleField.data, color: undefined },
+    };
+    render(
+      <FieldSection {...createDefaultFieldSectionProps({
+        field: fieldWithoutColor,
+        stages: [],
+        allNodes: [fieldWithoutColor],
+      })} />
+    );
+
+    const colorInput = screen.getByTitle(/Change the accent color for this field/i) as HTMLInputElement;
+    expect(colorInput.value).toBe('#d1ecf1');
+  });
 });

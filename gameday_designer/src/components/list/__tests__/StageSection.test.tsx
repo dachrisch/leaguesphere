@@ -99,6 +99,22 @@ describe('StageSection', () => {
     expect(screen.getByText('Preliminary')).toBeInTheDocument();
   });
 
+  it('hides add-game, edit and delete controls in readOnly mode', () => {
+    renderStage(
+      createDefaultProps({
+        stage: sampleStage,
+        allNodes: [sampleStage, sampleGame],
+        readOnly: true,
+      })
+    );
+
+    expect(screen.queryByTestId('add-game-button')).not.toBeInTheDocument();
+    expect(screen.queryByTitle(i18n.t('ui:tooltip.editStageName'))).not.toBeInTheDocument();
+    expect(screen.queryByTitle(i18n.t('ui:tooltip.deleteStage'))).not.toBeInTheDocument();
+    // The stage name itself still renders.
+    expect(screen.getByText('Preliminary')).toBeInTheDocument();
+  });
+
   it('shows games when expanded', () => {
     renderStage(
       createDefaultProps({
