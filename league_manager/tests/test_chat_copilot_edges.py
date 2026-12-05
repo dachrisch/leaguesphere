@@ -227,7 +227,7 @@ class WorkerEdgeTests(TestCase):
         job = self.job()
         with patch(
             "league_manager.chat_agent.worker.prompt",
-            return_value='{"intent": "app_data"}',
+            return_value='{"path": "app_data"}',
         ):
             process_chat_jobs()
         job.refresh_from_db()

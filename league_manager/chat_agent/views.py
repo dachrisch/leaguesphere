@@ -14,6 +14,7 @@ from league_manager.chat_agent import github_client, opencode_client
 from league_manager.chat_agent.context import resolve_context
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.router import MAX_MESSAGE_LENGTH, route_message
+from league_manager.chat_agent.tickets import _parse_attachments
 from league_manager.chat_agent.tokens import OWNER_COOKIE, cookie_settings, signed_owner
 
 CONVERSATION_TTL = 15 * 60
@@ -103,7 +104,12 @@ def conversation_detail(request, conversation_id):
     turns = []
     for message in conversation.messages.order_by("created_at"):
         if message.text:
-            turns.append({"role": message.role, "text": message.text})
+            turn = {"role": message.role, "text": message.text}
+            if message.role == "user":
+                attachments = (message.client_meta or {}).get("attachments") or []
+                if attachments:
+                    turn["attachments"] = attachments
+            turns.append(turn)
         answer = message.response or {}
         if answer.get("reply"):
             turns.append(
@@ -112,6 +118,11 @@ def conversation_detail(request, conversation_id):
                     "text": answer["reply"],
                     "suggestions": answer.get("suggestions") or [],
                     "login_url": answer.get("login_url"),
+                    "action": answer.get("action"),
+                    "ticket": answer.get("ticket"),
+                    "issue_number": answer.get("issue_number"),
+                    "issue_url": answer.get("issue_url"),
+                    "run_id": answer.get("run_id"),
                 }
             )
     pending_job = (
@@ -160,8 +171,22 @@ def create_message(request, conversation_id):
     if _rate_limited(request):
         return JsonResponse({"error": "rate_limited"}, status=429)
 
+    client_meta = {}
+    page_url = payload.get("page_url")
+    if isinstance(page_url, str) and page_url.strip():
+        client_meta["page_url"] = page_url.strip()[:500]
+    intent = payload.get("intent")
+    if intent in ("ticket_confirm", "ticket_cancel"):
+        client_meta["intent"] = intent
+    try:
+        attachments = _parse_attachments(payload.get("attachments"))
+    except ValueError:
+        return JsonResponse({"error": "invalid_attachment"}, status=400)
+    if attachments:
+        client_meta["attachments"] = attachments
+
     user_message = ChatMessage.objects.create(
-        conversation=conversation, role="user", text=message
+        conversation=conversation, role="user", text=message, client_meta=client_meta
     )
     if opencode_client.configured():
         job = ChatJob.objects.create(

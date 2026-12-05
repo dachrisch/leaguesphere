@@ -10,6 +10,10 @@ Global in-app chat copilot. Mounted from base.html on every page except
     data-conversations-url="{% url 'chat-conversation-list' %}"
     data-job-url-template="{% url 'chat-job-detail' 0 %}"
     data-message-url-template="{% url 'chat-message-list' 0 %}"
+    data-ticket-enabled="{% if chat_ticket_enabled %}1{% else %}0{% endif %}"
+    data-ticket-confirm-template="{% url 'chat-ticket-draft-confirm' 0 %}"
+    data-ticket-draft-url="{% url 'chat-ticket-draft-list' %}"
+    data-ticket-undo-template="{% url 'chat-ticket-run-undo' 0 %}"
     id="help-chat"
 >
     <form hidden id="help-chat-csrf">{% csrf_token %}</form>
@@ -18,4 +22,4 @@ Global in-app chat copilot. Mounted from base.html on every page except
         <div class="alert alert-info m-3">Bitte aktiviere JavaScript für den Hilfe-Chat.</div>
     </noscript>
 </div>
-<script defer src="{% static 'league_manager/js/chat_agent.js' %}?v=8"></script>
+<script defer src="{% static 'league_manager/js/chat_agent.js' %}?v=11"></script>

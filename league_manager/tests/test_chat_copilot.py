@@ -387,8 +387,53 @@ class ChatFoundationTests(TestCase):
             "text": "Antwort",
             "suggestions": [],
             "login_url": None,
+            "action": None,
+            "ticket": None,
+            "issue_number": None,
+            "issue_url": None,
+            "run_id": None,
         }
         assert len(turns) == 2
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_detail_includes_user_attachments(self):
+        conversation = ChatConversation.objects.create(
+            owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        attachment = {
+            "name": "a.png",
+            "content_type": "image/png",
+            "data": "data:image/png;base64,eA==",
+        }
+        ChatMessage.objects.create(
+            conversation=conversation,
+            role="user",
+            text="Mit Bild",
+            client_meta={"attachments": [attachment]},
+        )
+
+        response = self.client.get(
+            reverse("chat-conversation-detail", args=[conversation.pk])
+        )
+
+        assert response.json()["turns"] == [
+            {"role": "user", "text": "Mit Bild", "attachments": [attachment]}
+        ]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_conversation_detail_keeps_assistant_text(self):
+        conversation = ChatConversation.objects.create(
+            owner=self.user, expires_at=timezone.now() + timedelta(minutes=15)
+        )
+        ChatMessage.objects.create(
+            conversation=conversation, role="assistant", text="Direkt", response={}
+        )
+
+        response = self.client.get(
+            reverse("chat-conversation-detail", args=[conversation.pk])
+        )
+
+        assert response.json()["turns"] == [{"role": "assistant", "text": "Direkt"}]
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_conversation_detail_preserves_assistant_links(self):

@@ -547,7 +547,7 @@ class WorkerDataIntentTests(DataAccessBase):
         with (
             patch(
                 "league_manager.chat_agent.worker.prompt",
-                return_value='{"intent": "app_data", "query": "mein team kader"}',
+                return_value='{"path": "app_data", "query": "mein team kader"}',
             ) as classifier,
             patch("league_manager.chat_agent.worker.prompt_with_session") as wording,
         ):
@@ -570,7 +570,7 @@ class WorkerDataIntentTests(DataAccessBase):
 
         with patch(
             "league_manager.chat_agent.worker.prompt",
-            return_value='{"intent": "app_data", "query": "himmelsfarbe"}',
+            return_value='{"path": "app_data", "query": "himmelsfarbe"}',
         ):
             from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -594,7 +594,7 @@ class WorkerDataIntentTests(DataAccessBase):
 
         with patch(
             "league_manager.chat_agent.worker.prompt",
-            return_value='{"intent": "app_data", "query": "mein team"}',
+            return_value='{"path": "app_data", "query": "mein team"}',
         ):
             from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -609,7 +609,7 @@ class WorkerDataIntentTests(DataAccessBase):
 
         with patch(
             "league_manager.chat_agent.worker.prompt",
-            return_value='{"intent": "bug_or_feature", "query": "problem"}',
+            return_value='{"path": "bug", "query": "problem"}',
         ):
             from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -617,14 +617,15 @@ class WorkerDataIntentTests(DataAccessBase):
 
         job.refresh_from_db()
         answer = job.message.conversation.messages.get(role="assistant").response
-        assert answer["action"] == "report"
+        assert answer["action"] == "ticket_question"
+        assert "Worum geht es?" in answer["reply"]
 
     def test_worker_handles_other_allowed_intents_deterministically(self):
         job = self.make_conversation_job("hallo", self.user)
 
         with patch(
             "league_manager.chat_agent.worker.prompt",
-            return_value='{"intent": "unprocessable", "query": "hallo"}',
+            return_value='{"path": "clarify", "query": "hallo"}',
         ):
             from league_manager.chat_agent.worker import process_chat_jobs
 
@@ -632,8 +633,9 @@ class WorkerDataIntentTests(DataAccessBase):
 
         job.refresh_from_db()
         answer = job.message.conversation.messages.get(role="assistant").response
-        assert answer["action"] == "clarify"
-        assert "vollständig" in answer["reply"]
+        assert answer["action"] == "ticket_question"
+        assert "Fehler" in answer["reply"]
+        assert "Wunsch" in answer["reply"]
         assert answer["login_url"] is None
 
     def test_unconfigured_worker_still_answers_authenticated_app_data(self):

@@ -1,3 +1,4 @@
+import base64
 import json
 from datetime import timedelta
 from unittest.mock import Mock, patch
@@ -830,6 +831,26 @@ class TicketConfirmTests(TicketFlowTestCase):
 
 
 class TicketUndoTests(TicketFlowTestCase):
+    def setUp(self):
+        super().setUp()
+        self.comment = patch(POST, return_value=github_response({"id": 9001}))
+        self.comment_mock = self.comment.start()
+        self.addCleanup(self.comment.stop)
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_undo_comments_without_overwriting_the_issue_body(self):
+        run = self.committed()
+
+        with patch(PATCH, return_value=github_response({"state": "closed"})) as patch_:
+            response = self.post_json(reverse(UNDO_URL, args=[run.pk]))
+
+        assert response.status_code == 200
+        assert patch_.call_args.kwargs["json"] == {"state": "closed"}
+        assert self.comment_mock.call_args.kwargs["json"] == {
+            "body": tickets.UNDO_COMMENT
+        }
+        assert self.comment_mock.call_args.args[0].endswith("/issues/42/comments")
+
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_closes_the_issue_and_records_the_audit_trail(self):
         run = self.committed()
@@ -986,3 +1007,205 @@ class TicketUndoTests(TicketFlowTestCase):
         assert self.post_json(url, {"reason": 42}).status_code == 400
         assert self.post_json(url, {"reason": "x" * 501}).status_code == 400
         assert ChatRun.objects.get(pk=run.pk).state == ChatRun.State.COMMITTED
+
+
+class TicketAttachmentTests(TicketFlowTestCase):
+    def setUp(self):
+        super().setUp()
+        from league_manager.chat_agent import github_client
+
+        github_client._repository_id_cache.clear()
+
+    def attachment(self, data=b"png-bytes", name="shot.png", content_type="image/png"):
+        encoded = base64.b64encode(data).decode()
+        return {
+            "name": name,
+            "content_type": content_type,
+            "data": "data:{};base64,{}".format(content_type, encoded),
+        }
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_parse_attachments_normalizes_data_urls(self):
+        from league_manager.chat_agent.tickets import _parse_attachments
+
+        parsed = _parse_attachments([self.attachment()])
+
+        assert parsed == [
+            {
+                "name": "shot.png",
+                "content_type": "image/png",
+                "data": base64.b64encode(b"png-bytes").decode(),
+            }
+        ]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_parse_attachments_rejects_invalid_input(self):
+        from league_manager.chat_agent.tickets import _parse_attachments
+
+        assert _parse_attachments(None) == []
+        assert _parse_attachments([]) == []
+        invalid = [
+            "x",
+            [1],
+            [{"name": 1, "content_type": "image/png", "data": "eA=="}],
+            [{"name": "a", "content_type": "text/plain", "data": "eA=="}],
+            [{"name": "a", "content_type": "image/png", "data": "not base64!"}],
+            [
+                {
+                    "name": "a",
+                    "content_type": "image/png",
+                    "data": "data:image/png;utf8,eA==",
+                }
+            ],
+            [{"name": "a", "content_type": "image/png", "data": ""}],
+            [self.attachment()] * 4,
+        ]
+        for bad in invalid:
+            with pytest.raises(ValueError):
+                _parse_attachments(bad)
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_confirm_uploads_attachments_and_embeds_them_in_the_body(self):
+        attachment = self.attachment()
+
+        def post_side_effect(url, **kwargs):
+            if "user-attachments" in url:
+                return github_response(
+                    {"url": "github.com/user-attachments/assets/abc"}
+                )
+            return github_response(issue_payload(42))
+
+        with (
+            patch(GET, return_value=github_response({"id": 123})) as get_,
+            patch(POST) as post_,
+        ):
+            post_.side_effect = post_side_effect
+            draft = self.draft_data(attachments=[attachment])
+            response = self.confirm(draft)
+
+        assert response.status_code == 201
+        assert get_.call_count == 1
+        upload_calls = [
+            call for call in post_.call_args_list if "user-attachments" in call.args[0]
+        ]
+        issue_calls = [
+            call for call in post_.call_args_list if "/issues" in call.args[0]
+        ]
+        assert len(upload_calls) == 1
+        assert len(issue_calls) == 1
+        body = issue_calls[0].kwargs["json"]["body"]
+        assert "### Screenshots" in body
+        assert "![shot.png](https://github.com/user-attachments/assets/abc)" in body
+        assert response.json()["attachments"] == [
+            {"name": "shot.png", "content_type": "image/png"}
+        ]
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_upload_failure_creates_no_issue(self):
+        def post_side_effect(url, **kwargs):
+            if "user-attachments" in url:
+                return github_response({"error": "nope"}, status=500)
+            return github_response(issue_payload(42))
+
+        with (
+            patch(GET, return_value=github_response({"id": 123})),
+            patch(POST) as post_,
+        ):
+            post_.side_effect = post_side_effect
+            draft = self.draft_data(attachments=[self.attachment()])
+            response = self.confirm(draft)
+
+        assert response.status_code == 502
+        assert response.json()["error"] == "github_uncertain"
+        assert not any("/issues" in call.args[0] for call in post_.call_args_list)
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_upload_image_prefixes_https_and_caches_the_repository_id(self):
+        from league_manager.chat_agent import github_client
+
+        with (
+            patch(GET, return_value=github_response({"id": 123})) as get_,
+            patch(
+                POST,
+                return_value=github_response(
+                    {"url": "github.com/user-attachments/assets/xyz"}
+                ),
+            ) as post_,
+        ):
+            first = github_client.upload_image("a.png", "image/png", b"x")
+            second = github_client.upload_image("b.png", "image/png", b"y")
+
+        assert first == "https://github.com/user-attachments/assets/xyz"
+        assert second == "https://github.com/user-attachments/assets/xyz"
+        assert get_.call_count == 1
+        assert post_.call_args.kwargs["params"]["repository_id"] == 123
+        assert post_.call_args.kwargs["headers"]["Content-Type"] == "image/png"
+        assert post_.call_args.kwargs["data"] == b"y"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_upload_image_rejects_malformed_responses(self):
+        from league_manager.chat_agent import github_client
+
+        for response in (
+            github_response({"url": "https://evil.example/assets/x"}),
+            github_response("nope"),
+        ):
+            with (
+                patch(GET, return_value=github_response({"id": 123})),
+                patch(POST, return_value=response),
+            ):
+                with pytest.raises(github_client.GitHubError):
+                    github_client.upload_image("a.png", "image/png", b"x")
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_repository_id_rejects_a_malformed_response(self):
+        from league_manager.chat_agent import github_client
+
+        with patch(GET, return_value=github_response({"nope": 1})):
+            with pytest.raises(github_client.GitHubError):
+                github_client._repository_id()
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_draft_rejects_invalid_attachments(self):
+        response = self.draft(
+            attachments=[
+                {
+                    "name": "a.png",
+                    "content_type": "image/png",
+                    "data": "not base64!",
+                }
+            ]
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error"] == "invalid_attachment"
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_upload_image_handles_network_and_http_failures(self):
+        from league_manager.chat_agent import github_client
+
+        cases = [
+            (
+                patch(POST, side_effect=requests.RequestException("offline")),
+                True,
+            ),
+            (patch(POST, return_value=github_response({}, status=422)), False),
+        ]
+        for patcher, uncertain in cases:
+            with (
+                patch(GET, return_value=github_response({"id": 123})),
+                patcher,
+            ):
+                with pytest.raises(github_client.GitHubError) as error:
+                    github_client.upload_image("a.png", "image/png", b"x")
+            assert error.value.uncertain is uncertain
+
+        bad_json = Mock(status_code=200)
+        bad_json.json.side_effect = ValueError("no json")
+        with (
+            patch(GET, return_value=github_response({"id": 123})),
+            patch(POST, return_value=bad_json),
+        ):
+            with pytest.raises(github_client.GitHubError) as error:
+                github_client.upload_image("a.png", "image/png", b"x")
+        assert error.value.uncertain is True

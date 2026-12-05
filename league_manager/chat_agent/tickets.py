@@ -5,6 +5,8 @@ after an explicit confirmation of the exact payload hash, and every state
 transition is persisted before and after the network call.
 """
 
+import base64
+import binascii
 import hashlib
 import json
 import re
@@ -30,6 +32,10 @@ CONTEXT_LABELS = (
 TITLE_MAX = 200
 BODY_MAX = 4000
 CONTEXT_MAX = 100
+MAX_ATTACHMENTS = 3
+MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+ALLOWED_ATTACHMENT_TYPES = ("image/png", "image/jpeg", "image/webp", "image/gif")
+HASH_FIELDS = ("category", "title", "body", "labels")
 UNDO_REASON_MAX = 500
 DRAFT_DAILY_LIMIT = 5
 CONFIRM_DAILY_LIMIT = 3
@@ -155,6 +161,58 @@ def _bounded_context(raw):
     return context
 
 
+def _parse_attachments(raw):
+    if not raw:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_ATTACHMENTS:
+        raise ValueError("invalid attachments")
+    parsed = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("invalid attachment")
+        name = item.get("name")
+        content_type = item.get("content_type")
+        data = item.get("data")
+        if not isinstance(name, str) or not isinstance(content_type, str):
+            raise ValueError("invalid attachment")
+        if not isinstance(data, str) or content_type not in ALLOWED_ATTACHMENT_TYPES:
+            raise ValueError("invalid attachment")
+        name = _normalize(name)[:100] or "screenshot"
+        if data.startswith("data:"):
+            header, _, payload = data.partition(",")
+            if "base64" not in header:
+                raise ValueError("invalid attachment encoding")
+            data = payload
+        try:
+            decoded = base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("invalid attachment encoding") from exc
+        if not decoded or len(decoded) > MAX_ATTACHMENT_BYTES:
+            raise ValueError("invalid attachment size")
+        parsed.append(
+            {
+                "name": name,
+                "content_type": content_type,
+                "data": base64.b64encode(decoded).decode("ascii"),
+            }
+        )
+    return parsed
+
+
+def _attachment_body(body, attachments):
+    if not attachments:
+        return body
+    lines = ["", "### Screenshots"]
+    for attachment in attachments:
+        url = github_client.upload_image(
+            attachment["name"],
+            attachment["content_type"],
+            base64.b64decode(attachment["data"]),
+        )
+        lines.append("![{}]({})".format(attachment["name"], url))
+    return "{}\n{}".format(body, "\n".join(lines))
+
+
 def _build_payload(category, title, body, context):
     parts = [
         "{}: {}".format(label, context[key])
@@ -173,7 +231,10 @@ def _build_payload(category, title, body, context):
 
 def _payload_hash(payload):
     canonical = json.dumps(
-        payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        {key: payload.get(key) for key in HASH_FIELDS},
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -210,6 +271,10 @@ def _serialize_draft(run, warnings):
         "title": run.payload.get("title"),
         "body": run.payload.get("body"),
         "labels": run.payload.get("labels", []),
+        "attachments": [
+            {"name": item.get("name", ""), "content_type": item.get("content_type", "")}
+            for item in run.payload.get("attachments", [])
+        ],
         "payload_hash": run.payload_hash,
         "warnings": warnings,
         "pii_warning": PII_WARNING,
@@ -361,6 +426,10 @@ def ticket_draft(request):
         context = _bounded_context(data.get("context"))
     except ValueError:
         return _error("invalid_context", 400)
+    try:
+        attachments = _parse_attachments(data.get("attachments"))
+    except ValueError:
+        return _error("invalid_attachment", 400)
 
     if run is None and _draft_quota_reached(request.user):
         return _error("rate_limited", 429)
@@ -368,6 +437,7 @@ def ticket_draft(request):
     title, title_redacted = _redact(title)
     body, body_redacted = _redact(body)
     payload = _build_payload(category, title, body, context)
+    payload["attachments"] = attachments
     if len(payload["body"]) > BODY_MAX:
         return _error("invalid_body", 400)
     digest = _payload_hash(payload)
@@ -522,6 +592,7 @@ def ticket_confirm(request, draft_id):
             return JsonResponse(_serialize_draft(run, []), status=200)
 
     try:
+        body = _attachment_body(body, run.payload.get("attachments") or [])
         result = github_client.create_issue(title, body, labels)
     except github_client.GitHubError as exc:
         code = "github_uncertain" if exc.uncertain else "github_error"
@@ -590,3 +661,76 @@ def ticket_undo(request, run_id):
     run.result = {**run.result, "undo": result}
     run.save(update_fields=["state", "undone_at", "result", "updated_at"])
     return JsonResponse(_serialize_run(run))
+
+
+class TicketError(Exception):
+    """A conversational ticket could not be created."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+def build_body(payload):
+    """Render the structured intake fields into the public issue body."""
+    is_bug = payload.get("category") == "bug"
+    parts = [
+        "### Bug" if is_bug else "### Feature request",
+        "",
+        "**{}**".format(payload.get("title", "")),
+        "",
+        "**Wo ist es passiert?**",
+        payload.get("page_url", ""),
+    ]
+    if payload.get("where"):
+        parts.append(payload["where"])
+    parts.extend(
+        [
+            "",
+            "**Was hast du gemacht?**" if is_bug else "**Was möchtest du tun?**",
+            payload.get("steps", ""),
+            "",
+            "**Was hast du erwartet?**" if is_bug else "**Wie stellst du es dir vor?**",
+            payload.get("expected", ""),
+        ]
+    )
+    return "\n".join(parts)
+
+
+def submit_ticket(user, conversation, payload):
+    """Create and confirm a ticket collected in the chat."""
+    category = payload.get("category")
+    title = _normalize(payload.get("title") or "")
+    steps = _normalize(payload.get("steps") or "")
+    expected = _normalize(payload.get("expected") or "")
+    if category not in CATEGORY_LABELS or not title or not steps or not expected:
+        raise TicketError("incomplete")
+    if len(title) > TITLE_MAX or len(steps) > 1500 or len(expected) > 1500:
+        raise TicketError("invalid_body")
+    if _confirm_quota_reached(user):
+        raise TicketError("rate_limited")
+    body = build_body(payload)
+    attachments = payload.get("attachments") or []
+    draft_payload = _build_payload(category, title, body, {})
+    draft_payload["attachments"] = attachments
+    digest = _payload_hash(draft_payload)
+    run = ChatRun.objects.create(
+        owner=user,
+        conversation=conversation,
+        action=ACTION_DRAFT,
+        state=ChatRun.State.CONFIRMING,
+        payload=draft_payload,
+        payload_hash=digest,
+        confirmed_at=timezone.now(),
+        confirmed_by=user,
+        result={"uncertain": True, "attempted_at": timezone.now().isoformat()},
+    )
+    try:
+        final_body = _attachment_body(body, attachments)
+        result = github_client.create_issue(title, final_body, draft_payload["labels"])
+    except github_client.GitHubError as exc:
+        code = "github_uncertain" if exc.uncertain else "github_error"
+        _record_failure(run, code, exc)
+        raise TicketError(code) from exc
+    _record_issue(run, result)
+    return run
