@@ -19,6 +19,3 @@ gameday_designer/src/components/list/GameTable.tsx#anonymous@20863
 gameday_designer/src/components/list/GameTable.tsx#anonymous@27319
 gameday_designer/src/components/list/StageSection.tsx#anonymous@1292
 gameday_designer/src/components/list/StageSection.tsx#anonymous@6152
-gameday_designer/src/utils/flowchartExport.ts#validateForExport
-gameday_designer/src/utils/searchEngine.ts#matchGameday
-gameday_designer/src/utils/timeCalculation.ts#calculateGameTimes

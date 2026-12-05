@@ -62,45 +62,41 @@ export function matchGameday(gameday: GamedayListEntry, query: string): boolean 
   const { text, filters } = parseSearchQuery(query);
 
   // Check text match (wildcard on name, league, address)
-  if (text) {
-    const lowerText = text.toLowerCase();
-    const matchesText = 
-      gameday.name.toLowerCase().includes(lowerText) ||
-      (gameday.league_display?.toLowerCase() || '').includes(lowerText) ||
-      (gameday.address?.toLowerCase() || '').includes(lowerText);
-    
-    if (!matchesText) return false;
-  }
+  if (text && !matchesText(gameday, text)) return false;
 
   // Check specific filters
   for (const [key, value] of Object.entries(filters)) {
-    const lowerValue = value.toLowerCase();
-    let matchesFilter;
-
-    switch (key) {
-      case 'season':
-        matchesFilter = (gameday.season_display?.toLowerCase() || '').includes(lowerValue);
-        break;
-      case 'league':
-        matchesFilter = (gameday.league_display?.toLowerCase() || '').includes(lowerValue);
-        break;
-      case 'status':
-        matchesFilter = gameday.status.toLowerCase() === lowerValue;
-        break;
-      case 'author':
-        matchesFilter = (gameday.author_display?.toLowerCase() || '').includes(lowerValue);
-        break;
-      case 'id':
-        matchesFilter = gameday.id.toString() === lowerValue;
-        break;
-      default:
-        // Unknown filter key - ignore or treat as false? 
-        // Let's treat as false to be strict
-        matchesFilter = false;
-    }
-
+    const matcher = FILTER_MATCHERS[key];
+    const matchesFilter = matcher ? matcher(gameday, value.toLowerCase()) : false;
     if (!matchesFilter) return false;
   }
 
   return true;
 }
+
+/** Text (non-dork) match against name, league and address. */
+function matchesText(gameday: GamedayListEntry, text: string): boolean {
+  const lowerText = text.toLowerCase();
+  return (
+    gameday.name.toLowerCase().includes(lowerText) ||
+    (gameday.league_display?.toLowerCase() || '').includes(lowerText) ||
+    (gameday.address?.toLowerCase() || '').includes(lowerText)
+  );
+}
+
+type FilterMatcher = (gameday: GamedayListEntry, lowerValue: string) => boolean;
+
+/**
+ * Table-driven per-filter matchers. An unknown key has no matcher and is
+ * treated as a non-match (strict), matching the original switch's default.
+ */
+const FILTER_MATCHERS: Record<string, FilterMatcher> = {
+  season: (gameday, lowerValue) =>
+    (gameday.season_display?.toLowerCase() || '').includes(lowerValue),
+  league: (gameday, lowerValue) =>
+    (gameday.league_display?.toLowerCase() || '').includes(lowerValue),
+  status: (gameday, lowerValue) => gameday.status.toLowerCase() === lowerValue,
+  author: (gameday, lowerValue) =>
+    (gameday.author_display?.toLowerCase() || '').includes(lowerValue),
+  id: (gameday, lowerValue) => gameday.id.toString() === lowerValue,
+};

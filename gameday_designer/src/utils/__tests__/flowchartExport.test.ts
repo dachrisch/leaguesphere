@@ -10,6 +10,7 @@ import {
 import {
   createFieldNode,
   createStageNode,
+  createGameNode,
   createGameNodeInStage,
   createGameToGameEdge,
   type FlowState,
@@ -422,6 +423,69 @@ describe('Flowchart Export Utility', () => {
 
       const errors = validateForExport(state);
       expect(errors.some((e) => e.includes('missing home'))).toBe(true);
+    });
+
+    it('returns error for game missing away team', () => {
+      const group: GlobalTeamGroup = { id: 'group-1', name: 'Gruppe A', order: 0 };
+      const teams: GlobalTeam[] = [
+        { id: 'team-1', groupId: 'group-1', label: '0_0', order: 0 },
+      ];
+
+      const field = createFieldNode('field-1', { name: 'Feld 1' });
+      const stage = createStageNode('stage-1', 'field-1');
+      const game = createGameNodeInStage('game-1', 'stage-1', {
+        standing: 'Spiel 1', homeTeamId: 'team-1', awayTeamId: null,
+      });
+
+      const state: FlowState = {
+        nodes: [field, stage, game],
+        edges: [],
+        globalTeams: teams,
+        globalTeamGroups: [group],
+      };
+
+      const errors = validateForExport(state);
+      expect(errors.some((e) => e.includes('missing away'))).toBe(true);
+    });
+
+    it('accepts a legacy fieldId with no container field node', () => {
+      const game = createGameNode('game-1', { x: 0, y: 0 }, {
+        standing: 'Spiel 1',
+        fieldId: 'field-legacy',
+        homeTeamId: 'team-1',
+        awayTeamId: 'team-2',
+      });
+
+      const state: FlowState = {
+        nodes: [game],
+        edges: [],
+        globalTeams: [],
+        globalTeamGroups: [],
+      };
+
+      expect(validateForExport(state)).toEqual([]);
+    });
+
+    it('collects every per-game error in game order', () => {
+      const field = createFieldNode('field-1', { name: 'Feld 1' });
+      const stage = createStageNode('stage-1', 'field-1');
+      const game = createGameNodeInStage('game-1', 'stage-1', {
+        standing: '',
+        homeTeamId: null,
+        awayTeamId: null,
+      });
+
+      const state: FlowState = {
+        nodes: [field, stage, game],
+        edges: [],
+        globalTeams: [],
+        globalTeamGroups: [],
+      };
+
+      const errors = validateForExport(state);
+      expect(errors.some((e) => e.includes('no standing'))).toBe(true);
+      expect(errors.some((e) => e.includes('missing home'))).toBe(true);
+      expect(errors.some((e) => e.includes('missing away'))).toBe(true);
     });
   });
 });
