@@ -234,7 +234,7 @@ describe('ChatWidget', () => {
               role: 'assistant',
               text: 'Alte Antwort',
               suggestions: [
-                { title: 'Spieltage', url: '/help/spieltage/' },
+                { title: 'Spieltage', url: '/help/gamedays/' },
               ],
               login_url: '/accounts/login/?next=/help/',
             },
@@ -252,7 +252,7 @@ describe('ChatWidget', () => {
     expect(screen.getByText('Alte Antwort')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Spieltage' })).toHaveAttribute(
       'href',
-      '/help/spieltage/',
+      '/help/gamedays/',
     );
     expect(
       screen.getByRole('link', { name: /Anmelden und fortfahren/ }),
@@ -311,7 +311,7 @@ describe('ChatWidget', () => {
         return jsonResponse({
           stage: 'done',
           reply: 'Antwort nach Reload',
-          suggestions: [{ title: 'Spieltage', url: '/help/spieltage/' }],
+          suggestions: [{ title: 'Spieltage', url: '/help/gamedays/' }],
         });
       }
       return jsonResponse({ error: 'not_found' }, 404);
@@ -326,7 +326,7 @@ describe('ChatWidget', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Spieltage' })).toHaveAttribute(
       'href',
-      '/help/spieltage/',
+      '/help/gamedays/',
     );
     expect(jobCalls).toBe(2);
   });
@@ -364,9 +364,9 @@ describe('ChatWidget', () => {
           reply: 'Hier ist die Anleitung.',
           suggestions: [
             {
-              slug: 'ergebnisse-erfassen',
+              slug: 'recording-results',
               title: 'Ergebnisse erfassen',
-              url: '/help/ergebnisse-erfassen/',
+              url: '/help/recording-results/',
             },
           ],
         });
@@ -382,7 +382,7 @@ describe('ChatWidget', () => {
     expect(pollCount).toBe(2);
     expect(
       screen.getByRole('link', { name: /Ergebnisse erfassen/ }),
-    ).toHaveAttribute('href', '/help/ergebnisse-erfassen/');
+    ).toHaveAttribute('href', '/help/recording-results/');
   });
 
   it('shows an error when the job fails', async () => {

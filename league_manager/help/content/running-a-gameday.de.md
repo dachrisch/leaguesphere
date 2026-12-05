@@ -23,7 +23,7 @@ fest:
 4. Danach geht es weiter mit **Aus Vorlage anwenden** (Designer) oder dem
    manuellen Formular.
 
-Denselben Weg zeigt die [Startseite](/help/startseite/), wenn noch kein
+Denselben Weg zeigt die [Startseite](/help/home/), wenn noch kein
 Spieltag geplant ist.
 
 ## Einen Spieltag anlegen (empfohlen: Gameday Designer)
@@ -49,9 +49,9 @@ Schritt für Schritt im klassischen Assistenten an:
 ## Danach
 
 - Die Offiziellen erfassen die Ergebnisse direkt am Feld über die
-  [Scorecard](/help/ergebnisse-erfassen/).
+  [Scorecard](/help/recording-results/).
 - Wer welche Spiele geleitet hat, siehst du unter
-  [Offizielle: Übersicht & Statistik](/help/offizielle-statistik/).
+  [Offizielle: Übersicht & Statistik](/help/officials-stats/).
 
 ## Häufige Fragen
 

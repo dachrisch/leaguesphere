@@ -28,15 +28,15 @@ STOPWORDS = {
 
 # Curated aliases: common words and frequent misspellings for a help topic slug.
 TOPIC_ALIASES = {
-    "scorecard": "spieltag-v2",
-    "ergebnisse": "ergebnisse-erfassen",
-    "ergebnis": "ergebnisse-erfassen",
-    "ergebnisser": "ergebnisse-erfassen",
-    "liveticker": "liveticker",
-    "spieltage": "spieltage",
-    "gameday": "spieltage",
-    "tabelle": "ligatabellen",
-    "tabellen": "ligatabellen",
+    "scorecard": "scorecard-v2",
+    "ergebnisse": "recording-results",
+    "ergebnis": "recording-results",
+    "ergebnisser": "recording-results",
+    "liveticker": "live-ticker",
+    "spieltage": "gamedays",
+    "gameday": "gamedays",
+    "tabelle": "league-tables",
+    "tabellen": "league-tables",
     "widget": "share-widget",
 }
 ALIAS_CUTOFF = 0.82

@@ -5,12 +5,12 @@ damit Spieltage, erfasst Ergebnisse, führst Tabellen und verfolgst Spiele live.
 
 ## Was du hier findest
 
-- **[Startseite](/help/startseite/)** – deine Seite nach der Anmeldung:
+- **[Startseite](/help/home/)** – deine Seite nach der Anmeldung:
   nächster Spieltag, offene Aufgaben und Wege in den Rest der Plattform.
-- **[Spieltage](/help/spieltage/)** – Spielpläne, Ergebnisse und der Tagesstatus.
-- **[Ligatabellen](/help/ligatabellen/)** – Platzierungen je Liga und Saison,
+- **[Spieltage](/help/gamedays/)** – Spielpläne, Ergebnisse und der Tagesstatus.
+- **[Ligatabellen](/help/league-tables/)** – Platzierungen je Liga und Saison,
   automatisch berechnet.
-- **[Teams & Offizielle](/help/teams-offizielle/)** – Kader, Pässe und
+- **[Teams & Offizielle](/help/teams-officials/)** – Kader, Pässe und
   Schiedsrichter-Einsätze.
 - **[Website](/help/share-widget/)** – Spielplan, Ergebnisse und Tabellen auf der
   eigenen Vereinsseite einbinden.

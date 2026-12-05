@@ -58,7 +58,7 @@ def route_message(message, user=None):
             "resultat",
         )
     ):
-        topic = get_topic("ergebnisse-erfassen")
+        topic = get_topic("recording-results")
         title = localized(topic.title, "de")
         suggestion = {
             "slug": topic.slug,

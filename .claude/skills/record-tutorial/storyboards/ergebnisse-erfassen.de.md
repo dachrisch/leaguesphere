@@ -2,7 +2,7 @@
 
 Rundgang durch die Scorecard: Spieltag/Spiel wählen, Offizielle und Münzwurf,
 Spielzüge erfassen, Halbzeit und Abschluss mit Kapitänsbestätigung. Orientierung
-an `league_manager/help/content/ergebnisse-erfassen.de.md`.
+an `league_manager/help/content/recording-results.de.md`.
 
 Pre-flight (off camera, per SKILL.md):
 - Als `admin@demo.local` einloggen.

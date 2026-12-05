@@ -23,7 +23,7 @@ des Spiels.
 6. Auf dem Abschlussbildschirm bestätigen die Kapitäne, danach schickst du das
    Ergebnis mit **Ergebnis abschicken** ab.
 
-Die [Ligatabellen](/help/ligatabellen/) aktualisieren sich nach jedem
+Die [Ligatabellen](/help/league-tables/) aktualisieren sich nach jedem
 erfassten Ergebnis automatisch.
 
 ## Häufige Fragen

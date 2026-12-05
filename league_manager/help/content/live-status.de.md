@@ -13,7 +13,7 @@ In der Fortschrittsansicht trägt jeder Spieltag ein Abzeichen:
 
 ## Live verfolgen
 
-Läuft ein Spiel, kannst du den Verlauf im [Liveticker](/help/liveticker/)
+Läuft ein Spiel, kannst du den Verlauf im [Liveticker](/help/live-ticker/)
 mitlesen. Ergebnisse aktualisieren sich dort automatisch, ohne dass du die
 Seite neu laden musst.
 

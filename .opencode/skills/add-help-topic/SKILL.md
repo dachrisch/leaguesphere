@@ -51,7 +51,7 @@ league_manager/
    ```
    Use absolute `/static/help/img/...` paths (Markdown can't call `{% static %}`).
 4. **Link it** from a related topic (e.g. `getting-started.de.md`) with a normal
-   Markdown link: `[Spieltage](/help/spieltage/)`.
+   Markdown link: `[Spieltage](/help/gamedays/)`.
 5. **Add the topic to `templates/llms-full.txt`** (the "Help" list). A test
    asserts that file links the help index and *every* registry topic, so a new
    topic without this line fails `test_ai_readiness.py`. Staff-only topics are
@@ -101,7 +101,7 @@ feature". Target one screen, and hard limits:
   belongs in its own topic (link it instead).
 - **At most 3 "Häufige Fragen"**, and only questions people actually ask (the
   ones you had to explain in the PR or on stage).
-- **Link, don't repeat**: [Spieltage](/help/spieltage/) etc. instead of
+- **Link, don't repeat**: [Spieltage](/help/gamedays/) etc. instead of
   re-explaining another topic's content.
 - **No feature history**, no "since version X", no marketing adjectives.
 - **Never invent UI text**: quote the button and menu labels as they are.

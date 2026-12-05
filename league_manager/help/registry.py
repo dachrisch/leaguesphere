@@ -67,7 +67,7 @@ HELP_TOPICS = [
         featured=True,
     ),
     HelpTopic(
-        slug="startseite",
+        slug="home",
         group="getting-started",
         title={"de": "Startseite", "en": "Home"},
         summary={
@@ -89,7 +89,7 @@ HELP_TOPICS = [
         order=10,
     ),
     HelpTopic(
-        slug="spieltage",
+        slug="gamedays",
         group="spielbetrieb",
         title={"de": "Spieltage", "en": "Gamedays"},
         summary={
@@ -100,7 +100,7 @@ HELP_TOPICS = [
         order=10,
     ),
     HelpTopic(
-        slug="ligatabellen",
+        slug="league-tables",
         group="spielbetrieb",
         title={"de": "Ligatabellen", "en": "League tables"},
         summary={
@@ -111,7 +111,7 @@ HELP_TOPICS = [
         order=20,
     ),
     HelpTopic(
-        slug="teams-offizielle",
+        slug="teams-officials",
         group="spielbetrieb",
         title={"de": "Teams & Offizielle", "en": "Teams & Officials"},
         summary={
@@ -122,7 +122,7 @@ HELP_TOPICS = [
         order=30,
     ),
     HelpTopic(
-        slug="liveticker",
+        slug="live-ticker",
         group="funktionen",
         title={"de": "Liveticker", "en": "Live ticker"},
         summary={
@@ -186,7 +186,7 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/NO2BNJ38jc8",
     ),
     HelpTopic(
-        slug="liga-verwalten",
+        slug="running-a-gameday",
         group="spielbetrieb",
         title={"de": "Liga & Spieltag verwalten", "en": "Running a gameday"},
         summary={
@@ -198,7 +198,7 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/Ek3yec2hqK0",
     ),
     HelpTopic(
-        slug="ergebnisse-erfassen",
+        slug="recording-results",
         group="spielbetrieb",
         title={"de": "Ergebnisse erfassen", "en": "Recording results"},
         summary={
@@ -210,7 +210,7 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/lW-sky-op6M",
     ),
     HelpTopic(
-        slug="spieltag-v2",
+        slug="scorecard-v2",
         group="spielbetrieb",
         title={"de": "Scorecard v2", "en": "Scorecard v2"},
         summary={
@@ -221,7 +221,7 @@ HELP_TOPICS = [
         order=36,
     ),
     HelpTopic(
-        slug="offizielle-statistik",
+        slug="officials-stats",
         group="spielbetrieb",
         title={
             "de": "Offizielle: Übersicht & Statistik",
@@ -236,7 +236,7 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/g9QuDwGZhK8",
     ),
     HelpTopic(
-        slug="offizielle-einsaetze",
+        slug="manage-duties",
         group="spielbetrieb",
         title={"de": "Einsätze selbst verwalten", "en": "Manage your own duties"},
         summary={
