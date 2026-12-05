@@ -8,10 +8,15 @@ jobs are deleted after a short grace period instead of being kept forever.
 from datetime import timedelta
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from league_manager.chat_agent import opencode_client
-from league_manager.chat_agent.models import ChatConversation
+from league_manager.chat_agent.models import (
+    ChatConversation,
+    ChatRun,
+    ChatTicketSearch,
+)
 
 RETENTION_GRACE = timedelta(hours=24)
 
@@ -55,4 +60,16 @@ def purge_expired(now=None):
         ):
             opencode_client.delete_session(session_id)
     deleted, _per_model = expired.delete()
+    searches, _per_model = ChatTicketSearch.objects.filter(
+        created_at__lt=(now or timezone.now()) - RETENTION_GRACE
+    ).delete()
+    deleted += searches
+    # Unpublished drafts hold the user's free text: delete them like chats.
+    # A failure that may have reached GitHub stays, it is needed to reconcile.
+    drafts, _per_model = ChatRun.objects.filter(
+        Q(state=ChatRun.State.DRAFT)
+        | Q(state=ChatRun.State.FAILED, result__uncertain=False),
+        updated_at__lt=(now or timezone.now()) - RETENTION_GRACE,
+    ).delete()
+    deleted += drafts
     return deleted

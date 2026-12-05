@@ -389,3 +389,65 @@
     animation: none;
   }
 }
+
+.ls-chat-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.ls-chat-ticket-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ls-chat-ticket-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ls-chat-ticket-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ls-chat-ticket-form input,
+.ls-chat-ticket-form select,
+.ls-chat-ticket-form textarea {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #ced4da;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.ls-chat-ticket-preview {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #0d6efd;
+  background: #f8f9fa;
+  white-space: pre-wrap;
+}
+
+.ls-chat-ticket-preview p {
+  margin: 0.25rem 0 0;
+}
+
+.ls-chat-ticket-note {
+  margin: 0;
+  color: #6c757d;
+  font-size: 0.8rem;
+}
+
+.ls-chat-ticket-warning {
+  margin: 0;
+  color: #842029;
+  font-size: 0.8rem;
+}
+
+.ls-chat-ticket-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

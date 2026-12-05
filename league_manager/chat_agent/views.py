@@ -8,7 +8,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from league_manager.chat_agent import limits, opencode_client, worker
+from league_manager.chat_agent import github_client, limits, opencode_client, worker
 from league_manager.chat_agent.context import resolve_context
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.router import MAX_MESSAGE_LENGTH, route_message
@@ -56,7 +56,15 @@ def _limit_identity(request):
 
 @require_GET
 def config(request):
-    return JsonResponse({"enabled": _enabled()})
+    return JsonResponse(
+        {
+            "enabled": _enabled(),
+            "ticket": {
+                "enabled": _enabled() and github_client.configured(),
+                "requires_sign_in": True,
+            },
+        }
+    )
 
 
 @require_POST

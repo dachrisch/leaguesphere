@@ -400,3 +400,24 @@ OPENCODE_MODEL_ALLOWLIST = [
     for entry in os.environ.get("OPENCODE_MODEL_ALLOWLIST", "").split(",")
     if entry.strip()
 ]
+# Guided feedback (see .env_template for the token's required scope).
+CHAT_GITHUB_ISSUES_TOKEN = os.environ.get("CHAT_GITHUB_ISSUES_TOKEN", "")
+# owner/name the issues are filed on; point stage/demo at a test repository.
+CHAT_GITHUB_ISSUES_REPOSITORY = os.environ.get(
+    "CHAT_GITHUB_ISSUES_REPOSITORY", "dachrisch/leaguesphere"
+)
+CHAT_TICKET_DRAFT_DAILY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_DRAFT_DAILY_LIMIT", "5")
+)
+CHAT_TICKET_CONFIRM_DAILY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_CONFIRM_DAILY_LIMIT", "3")
+)
+CHAT_TICKET_GLOBAL_DAILY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_GLOBAL_DAILY_LIMIT", "20")
+)
+CHAT_TICKET_SEARCH_HOURLY_LIMIT = int(
+    os.environ.get("CHAT_TICKET_SEARCH_HOURLY_LIMIT", "20")
+)
+CHAT_TICKET_UNDO_WINDOW_SECONDS = int(
+    os.environ.get("CHAT_TICKET_UNDO_WINDOW_SECONDS", "600")
+)

@@ -34,6 +34,8 @@ export function readWidgetConfig(doc = document) {
     closeUrlTemplate: data.closeUrlTemplate,
     jobUrlTemplate: data.jobUrlTemplate,
     authenticated: data.authenticated === '1',
+    // Present only for signed-in users while GitHub reporting is set up.
+    ticketDraftUrl: data.ticketDraftUrl || '',
     pollMaxAttempts: positiveInteger(
       data.pollMaxAttempts,
       DEFAULT_POLL_MAX_ATTEMPTS,

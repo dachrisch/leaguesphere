@@ -29,4 +29,11 @@ def demo_mode(request):
 def chat_enabled(request):
     """Expose the server-side copilot switch so the global launcher is not
     rendered while the API would answer 503."""
-    return {"chat_enabled": getattr(settings, "CHAT_AGENT_ENABLED", False)}
+    enabled = getattr(settings, "CHAT_AGENT_ENABLED", False)
+    return {
+        "chat_enabled": enabled,
+        # "Problem melden" needs the issues token; without it the widget hides
+        # the button instead of offering a flow that answers 503.
+        "chat_tickets_enabled": enabled
+        and bool(getattr(settings, "CHAT_GITHUB_ISSUES_TOKEN", "")),
+    }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getJson, postJson } from './api.js';
 import { fillTemplate } from './config.js';
+import TicketReport from './TicketReport.jsx';
 
 export const THINKING_PHRASES = [
   'Ball in Bewegung …',
@@ -210,6 +211,7 @@ export default function ChatWidget({ config }) {
   const [pending, setPending] = useState(false);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [status, setStatus] = useState('');
+  const [reporting, setReporting] = useState(false);
 
   const launcherRef = useRef(null);
   const inputRef = useRef(null);
@@ -581,6 +583,15 @@ export default function ChatWidget({ config }) {
               </div>
             </div>
             <div className="ls-chat-header-actions">
+              {config.ticketDraftUrl && !reporting && (
+                <button
+                  className="ls-chat-new"
+                  onClick={() => setReporting(true)}
+                  type="button"
+                >
+                  Problem melden
+                </button>
+              )}
               <button
                 className="ls-chat-new"
                 onClick={startNewConversation}
@@ -599,9 +610,20 @@ export default function ChatWidget({ config }) {
             </div>
           </header>
 
+          {reporting && (
+            <div className="ls-chat-body">
+              <TicketReport
+                conversationId={conversationId}
+                draftUrl={config.ticketDraftUrl}
+                onClose={() => setReporting(false)}
+              />
+            </div>
+          )}
+
           <div
             aria-label="Unterhaltung"
             aria-live="polite"
+            hidden={reporting}
             aria-relevant="additions"
             className="ls-chat-body"
             ref={messagesRef}
@@ -625,7 +647,7 @@ export default function ChatWidget({ config }) {
             {status}
           </p>
 
-          <form className="ls-chat-composer" onSubmit={send}>
+          <form className="ls-chat-composer" hidden={reporting} onSubmit={send}>
             <label className="visually-hidden" htmlFor="ls-chat-input">
               Deine Frage
             </label>

@@ -79,8 +79,9 @@ def _sign_in_result(intent):
 def _report_result(authenticated):
     if authenticated:
         reply = (
-            "Danke für deinen Hinweis. Beschreibe bitte genau, was du getan hast "
-            "und was passiert ist; passende Hilfethemen findest du unter /help/."
+            "Danke für deinen Hinweis. Über „Problem melden“ oben im Chat kannst "
+            "du ihn als Meldung anlegen; beschreibe dort genau, was du getan hast "
+            "und was passiert ist. Passende Hilfethemen findest du unter /help/."
         )
         login_url = None
     else:

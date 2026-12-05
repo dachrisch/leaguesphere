@@ -10,6 +10,7 @@ Global in-app chat copilot. Mounted from base.html on every page except
     data-conversations-url="{% url 'chat-conversation-list' %}"
     data-job-url-template="{% url 'chat-job-detail' 0 %}"
     data-message-url-template="{% url 'chat-message-list' 0 %}"
+    {% if chat_tickets_enabled and request.user.is_authenticated %}data-ticket-draft-url="{% url 'chat-ticket-draft-list' %}"{% endif %}
     id="help-chat"
 >
     <form hidden id="help-chat-csrf">{% csrf_token %}</form>

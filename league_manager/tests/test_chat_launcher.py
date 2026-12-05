@@ -33,6 +33,14 @@ class ChatLauncherTemplateTests(TestCase):
         )
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_report_url_only_for_signed_in_users_with_a_token(self):
+        attribute = 'data-ticket-draft-url="/api/chat/ticket-drafts/"'
+        with self.settings(CHAT_GITHUB_ISSUES_TOKEN="t"):
+            self.assertContains(self.client.get(self.url), attribute)
+        with self.settings(CHAT_GITHUB_ISSUES_TOKEN=""):
+            self.assertNotContains(self.client.get(self.url), attribute)
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_launcher_is_absent_for_external_embeds(self):
         response = self.client.get(self.url, {"isExtern": "1"})
 
@@ -55,7 +63,15 @@ class ChatEnabledContextProcessorTests(TestCase):
     def test_chat_enabled_reflects_the_setting(self):
         from league_manager.context_processors import chat_enabled
 
-        with override_settings(CHAT_AGENT_ENABLED=True):
-            assert chat_enabled(None) == {"chat_enabled": True}
-        with override_settings(CHAT_AGENT_ENABLED=False):
-            assert chat_enabled(None) == {"chat_enabled": False}
+        with override_settings(CHAT_AGENT_ENABLED=True, CHAT_GITHUB_ISSUES_TOKEN=""):
+            assert chat_enabled(None) == {
+                "chat_enabled": True,
+                "chat_tickets_enabled": False,
+            }
+        with override_settings(CHAT_AGENT_ENABLED=True, CHAT_GITHUB_ISSUES_TOKEN="t"):
+            assert chat_enabled(None)["chat_tickets_enabled"] is True
+        with override_settings(CHAT_AGENT_ENABLED=False, CHAT_GITHUB_ISSUES_TOKEN="t"):
+            assert chat_enabled(None) == {
+                "chat_enabled": False,
+                "chat_tickets_enabled": False,
+            }

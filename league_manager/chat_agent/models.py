@@ -80,3 +80,68 @@ class ChatJob(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(default=default_expires_at)
+
+
+class ChatRun(models.Model):
+    """Audit record for a ticket draft, confirmation or undo."""
+
+    class State(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        CONFIRMING = "confirming", "Confirming"
+        COMMITTED = "committed", "Committed"
+        UNDOING = "undoing", "Undoing"
+        UNDONE = "undone", "Undone"
+        FAILED = "failed", "Failed"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chat_runs",
+    )
+    conversation = models.ForeignKey(
+        ChatConversation,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="runs",
+    )
+    action = models.CharField(max_length=32)
+    state = models.CharField(max_length=12, choices=State.choices, default=State.DRAFT)
+    payload = models.JSONField(default=dict)
+    payload_hash = models.CharField(max_length=64, blank=True)
+    result = models.JSONField(default=dict)
+    error_code = models.CharField(max_length=64, blank=True)
+    issue_number = models.CharField(max_length=32, blank=True)
+    issue_url = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chat_run_confirmations",
+    )
+    undone_at = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chat_run_undos",
+    )
+    undo_reason = models.TextField(blank=True)
+
+
+class ChatTicketSearch(models.Model):
+    """One GitHub duplicate search, counted for the per-user hourly limit."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="chat_ticket_searches",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
