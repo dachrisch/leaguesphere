@@ -35,10 +35,10 @@ class ChatWorkerTests(TestCase):
     def topics(self):
         return [
             {
-                "slug": "spieltag-v2",
+                "slug": "scorecard-v2",
                 "title": "Scorecard v2",
                 "summary": "Erfassung am Feld",
-                "url": "/help/spieltag-v2/",
+                "url": "/help/scorecard-v2/",
             }
         ]
 
@@ -60,7 +60,7 @@ class ChatWorkerTests(TestCase):
             patch(
                 "league_manager.chat_agent.worker.prompt_with_session",
                 return_value=(
-                    '{"reply": "Antwort", "topic_slug": "spieltag-v2"}',
+                    '{"reply": "Antwort", "topic_slug": "scorecard-v2"}',
                     "ses_1",
                 ),
             ) as word_call,
@@ -71,7 +71,7 @@ class ChatWorkerTests(TestCase):
         assert job.state == ChatJob.State.DONE
         assert job.message.conversation.session_id == "ses_1"
         assistant = job.message.conversation.messages.get(role="assistant")
-        assert assistant.response["topic_slug"] == "spieltag-v2"
+        assert assistant.response["topic_slug"] == "scorecard-v2"
         assert word_call.call_args.kwargs["session_id"] is None
         assert "Scorecard" in word_call.call_args.args[0]
         assert "Earlier in this conversation" not in decision.call_args.args[0]
@@ -94,7 +94,7 @@ class ChatWorkerTests(TestCase):
             patch(
                 "league_manager.chat_agent.worker.prompt_with_session",
                 return_value=(
-                    '{"reply": "Antwort", "topic_slug": "spieltag-v2"}',
+                    '{"reply": "Antwort", "topic_slug": "scorecard-v2"}',
                     "ses_existing",
                 ),
             ) as word_call,
@@ -143,7 +143,7 @@ class ChatWorkerTests(TestCase):
             patch(
                 "league_manager.chat_agent.worker.prompt_with_session",
                 return_value=(
-                    '{"reply": "Antwort", "topic_slug": "spieltag-v2"}',
+                    '{"reply": "Antwort", "topic_slug": "scorecard-v2"}',
                     "ses_1",
                 ),
             ),
@@ -191,7 +191,7 @@ class ChatWorkerTests(TestCase):
             patch(
                 "league_manager.chat_agent.worker.prompt_with_session",
                 return_value=(
-                    '{"reply": "Antwort", "topic_slug": "spieltag-v2"}',
+                    '{"reply": "Antwort", "topic_slug": "scorecard-v2"}',
                     "ses_1",
                 ),
             ),
@@ -260,10 +260,10 @@ class ChatWorkerTests(TestCase):
         )
         topics = [
             {
-                "slug": "ergebnisse-erfassen",
+                "slug": "recording-results",
                 "title": "Ergebnisse erfassen",
                 "summary": "Touchdown und Spielzüge",
-                "url": "/help/ergebnisse-erfassen/",
+                "url": "/help/recording-results/",
             },
             self.topics()[0],
         ]
@@ -275,7 +275,7 @@ class ChatWorkerTests(TestCase):
             ),
             patch(
                 "league_manager.chat_agent.worker.prompt",
-                return_value='{"reply": "Antwort", "topic_slug": "ligatabellen"}',
+                return_value='{"reply": "Antwort", "topic_slug": "league-tables"}',
             ),
         ):
             process_chat_jobs()
@@ -285,10 +285,10 @@ class ChatWorkerTests(TestCase):
             job.message.conversation.messages.filter(role="assistant").last().response
         )
         assert job.state == ChatJob.State.DONE
-        assert answer["topic_slug"] == "ergebnisse-erfassen"
-        assert answer["suggestions"][0]["slug"] == "ergebnisse-erfassen"
+        assert answer["topic_slug"] == "recording-results"
+        assert answer["suggestions"][0]["slug"] == "recording-results"
         assert any(
-            item.get("url") == "/help/spieltag-v2/" for item in answer["suggestions"]
+            item.get("url") == "/help/scorecard-v2/" for item in answer["suggestions"]
         )
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
@@ -346,7 +346,7 @@ class ChatWorkerTests(TestCase):
             patch(
                 "league_manager.chat_agent.worker.prompt_with_session",
                 return_value=(
-                    '{"reply": "Antwort", "topic_slug": "spieltag-v2"}',
+                    '{"reply": "Antwort", "topic_slug": "scorecard-v2"}',
                     "ses_existing",
                 ),
             ),
@@ -388,16 +388,16 @@ class ChatWorkerTests(TestCase):
 
         job = make_job("Wie erfasse ich Ergebnisse?")
         chosen = {
-            "slug": "ergebnisse-erfassen",
+            "slug": "recording-results",
             "title": "Ergebnisse erfassen",
             "summary": "Ergebnisse eintragen",
-            "url": "/help/ergebnisse-erfassen/",
+            "url": "/help/recording-results/",
         }
         scorecard = {
-            "slug": "spieltag-v2",
+            "slug": "scorecard-v2",
             "title": "Scorecard v2",
             "summary": "Erfassung am Feld",
-            "url": "/help/spieltag-v2/",
+            "url": "/help/scorecard-v2/",
         }
 
         with (
@@ -419,8 +419,8 @@ class ChatWorkerTests(TestCase):
         assert search.call_args_list[-1].args[0] == "Antwort über die Scorecard"
         answer = job.message.conversation.messages.get(role="assistant").response
         urls = [item["url"] for item in answer["suggestions"]]
-        assert "/help/ergebnisse-erfassen/" in urls
-        assert "/help/spieltag-v2/" in urls
+        assert "/help/recording-results/" in urls
+        assert "/help/scorecard-v2/" in urls
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_help_answer_links_no_extra_topic_when_none_is_named(self):
@@ -428,10 +428,10 @@ class ChatWorkerTests(TestCase):
 
         job = make_job("Wie erfasse ich Ergebnisse?")
         chosen = {
-            "slug": "ergebnisse-erfassen",
+            "slug": "recording-results",
             "title": "Ergebnisse erfassen",
             "summary": "Ergebnisse eintragen",
-            "url": "/help/ergebnisse-erfassen/",
+            "url": "/help/recording-results/",
         }
 
         with (
@@ -451,9 +451,7 @@ class ChatWorkerTests(TestCase):
             process_chat_jobs()
 
         answer = job.message.conversation.messages.get(role="assistant").response
-        assert [item["slug"] for item in answer["suggestions"]] == [
-            "ergebnisse-erfassen"
-        ]
+        assert [item["slug"] for item in answer["suggestions"]] == ["recording-results"]
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_unprocessable_fragment_asks_for_a_fuller_question(self):
@@ -600,7 +598,7 @@ class ChatWorkerTests(TestCase):
             patch(
                 "league_manager.chat_agent.worker.prompt_with_session",
                 return_value=(
-                    '{"reply": "", "topic_slug": "spieltag-v2"}',
+                    '{"reply": "", "topic_slug": "scorecard-v2"}',
                     "ses_1",
                 ),
             ),

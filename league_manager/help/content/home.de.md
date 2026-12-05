@@ -27,7 +27,7 @@ endlich wirkt: **Offen** und **Achtung** heißen, hier fehlt noch etwas;
 ## Wenn nichts geplant ist (Staff)
 
 1. **Saison** – vorhanden oder anlegen, siehe
-   [Liga & Spieltag verwalten](/help/liga-verwalten/).
+   [Liga & Spieltag verwalten](/help/running-a-gameday/).
 2. **Spieltag** – aus einer Vorlage im
    [Gameday Designer](/help/gameday-designer/) anlegen. Das klassische Formular
    bleibt als „…oder" daneben.
@@ -40,7 +40,7 @@ Bereiche, die für dich zutreffen.
 
 **Wo finde ich Spielpläne und Tabellen?**
 Über die Links unten auf der Seite oder direkt unter
-[Spieltage](/help/spieltage/) und [Ligatabellen](/help/ligatabellen/).
+[Spieltage](/help/gamedays/) und [Ligatabellen](/help/league-tables/).
 
 **Bekomme ich hier Benachrichtigungen?**
 Nein. Die Seite rechnet bei jedem Aufruf aus den vorhandenen Daten – es gibt
