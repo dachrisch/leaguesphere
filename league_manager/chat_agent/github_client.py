@@ -132,7 +132,12 @@ def close_issue(number, comment):
     data = _call(
         requests.patch,
         "{}/{}".format(ISSUES_URL, number),
-        json={"state": "closed", "body": comment},
+        json={"state": "closed"},
+    )
+    _call(
+        requests.post,
+        "{}/{}/comments".format(ISSUES_URL, number),
+        json={"body": comment},
     )
     if not isinstance(data, dict):
         raise GitHubError("github close response malformed", uncertain=True)
