@@ -270,7 +270,7 @@ class WorkerEdgeTests(TestCase):
         assert job.state == ChatJob.State.DONE
         assert (
             job.message.conversation.messages.get(role="assistant").response["action"]
-            == "sign_in"
+            == "not_available"
         )
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.

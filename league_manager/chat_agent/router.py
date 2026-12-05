@@ -2,6 +2,7 @@ import re
 
 from django.urls import reverse
 
+from league_manager.chat_agent import data_access
 from league_manager.chat_agent.help_tools import search_help_topics
 from league_manager.help.registry import get_topic, localized
 
@@ -43,6 +44,10 @@ def route_message(message, user=None):
     """Route without exposing private app data or staff-only help content."""
     normalized = " ".join(message.lower().split())
     if any(pattern.search(normalized) for pattern in APP_DATA_PATTERNS):
+        if _authenticated(user):
+            return data_access.answer_for_query(
+                user, normalized
+            ) or data_access.unavailable_answer(user, normalized)
         return _sign_in_result("app_data")
     if BUG_PATTERN.search(normalized):
         if not _authenticated(user):

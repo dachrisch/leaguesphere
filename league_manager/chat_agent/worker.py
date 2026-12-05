@@ -9,7 +9,7 @@ from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
 
-from league_manager.chat_agent import help_tools
+from league_manager.chat_agent import data_access, help_tools
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 from league_manager.chat_agent.opencode_client import (
     ModelUnavailable,
@@ -193,16 +193,20 @@ def process_job(job):
         intent = decision.get("intent")
         if intent not in ALLOWED_INTENTS:
             raise ValueError("intent outside allowlist")
-        if intent != "help":
-            answer = (
-                _report_result(bool(conversation.owner_id))
-                if intent == "bug_or_feature"
-                else _sign_in_result(intent)
-            )
+        query = _sanitized_query(decision.get("query"), job.message.text)
+        if intent == "app_data":
+            answer = data_access.answer_for_query(
+                conversation.owner, query
+            ) or data_access.unavailable_answer(conversation.owner, query)
             _finish(job, answer)
             return
+        if intent == "bug_or_feature":
+            _finish(job, _report_result(bool(conversation.owner_id)))
+            return
+        if intent != "help":
+            _finish(job, _sign_in_result(intent))
+            return
 
-        query = _sanitized_query(decision.get("query"), job.message.text)
         topics = _select_topics(query)
         if not topics:
             _fallback(job, error_code="no_help_topic")

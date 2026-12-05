@@ -12,6 +12,16 @@ class UserRequestPermission:
 
 class PermissionHelper:
     @staticmethod
+    def manages_team(user, team):
+        """The one place of the legacy rule: staff, or the team account itself.
+
+        Team accounts are users whose username equals ``Team.name``. The
+        multi-tenant RBAC plan (#2601, P2-7/P7-1) replaces this rule with
+        roles; every caller goes through here so the cut-over finds them all.
+        """
+        return bool(user.is_staff or team.name == user.username)
+
+    @staticmethod
     def has_staff_or_user_permission(request, team_id=None):
         if request.user.is_staff:
             return True
@@ -19,7 +29,7 @@ class PermissionHelper:
             team = Team.objects.get(pk=team_id)
         except Team.DoesNotExist:
             return False
-        return team.name == request.user.username
+        return PermissionHelper.manages_team(request.user, team)
 
     @staticmethod
     def get_user_request_permission(request, team_id):
