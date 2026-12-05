@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.8.0](https://github.com/dachrisch/leaguesphere/compare/v6.7.3...v6.8.0) (2026-12-05)
+
+
+### Features
+
+* **ci:** N5 G8 - event-literal check, no hand-written API types, ADR 0030 ([5404bc7](https://github.com/dachrisch/leaguesphere/commit/5404bc7b2ad1ebb61383378f868a1b728cbc4084))
+
 ## [6.7.3](https://github.com/dachrisch/leaguesphere/compare/v6.7.2...v6.7.3) (2026-12-05)
 
 
