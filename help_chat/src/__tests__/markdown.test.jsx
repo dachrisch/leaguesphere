@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MarkdownText } from '../markdown.jsx';
+import { MarkdownBlock, MarkdownText } from '../markdown.jsx';
 
 describe('MarkdownText', () => {
   it('renders bold and italic markers without the raw asterisks', () => {
@@ -42,6 +42,24 @@ describe('MarkdownText', () => {
 
   it('renders nothing when the reply text is missing', () => {
     const { container } = render(<MarkdownText text={null} />);
+
+    expect(container.textContent).toBe('');
+  });
+
+  it('renders headings and bold without raw markers', () => {
+    const { container } = render(
+      <MarkdownBlock text={'### Bug\n\n**Wo?**\nHier'} />,
+    );
+
+    expect(container.textContent).not.toContain('###');
+    expect(container.textContent).not.toContain('**');
+    expect(container.textContent).toContain('Bug');
+    expect(container.textContent).toContain('Wo?');
+    expect(container.textContent).toContain('\n');
+  });
+
+  it('renders a missing body as nothing', () => {
+    const { container } = render(<MarkdownBlock text={null} />);
 
     expect(container.textContent).toBe('');
   });
