@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep event names in the vocabulary: no new event-name literal in app code.
+"""Keep event names in the vocabulary: no event-name literal in app code.
 
 N5 gate G8 (Phase 8, dachrisch/leaguesphere#2730). The sport definition
 (``gameevents/sport/*.json``, ``events``) owns every event's stable ``code``,
@@ -9,8 +9,8 @@ vocabulary modules instead of spelling them:
 * backend: ``gameevents/service/vocabulary.py`` (V1);
 * frontends: ``packages/ls-client/src/vocabulary.ts`` (V2, generated).
 
-The gate is diff-scoped: it fails when a line the diff adds or changes holds a
-string literal whose whole value is a vocabulary wire name or label, outside
+The gate is tree-wide: it fails when any app source file holds a string
+literal whose whole value is a vocabulary wire name or label, outside
 
 * the vocabulary modules (with ls-client's pinned ``vocabulary.contract.ts``)
   and the sport definition;
@@ -25,13 +25,15 @@ happens to read like a label) is allowed by a reviewed pragma on its line::
 
     title = "Spiel beendet"  # event-literal: allow -- screen title, not the row
 
-The reason after ``--`` is required. The diff runs from the merge base to the
-working tree, so committed and uncommitted changes to tracked files count;
-an untracked file counts once it is added. Stdlib only.
+The reason after ``--`` is required. The files are those git tracks plus the
+untracked ones it does not ignore, read from the working tree. G8 started
+diff-scoped; V3d (#2730) cleared the pre-existing literals and made it
+tree-wide, which enforces the exit criterion "event-label literals only in
+the vocabulary module, sport JSON and tests". Stdlib only.
 
 Usage::
 
-    python3 scripts/check_event_literals.py --base origin/master [--root .]
+    python3 scripts/check_event_literals.py [--root .]
 """
 
 from __future__ import annotations
@@ -69,7 +71,6 @@ EXEMPT_PARTS = {
 PY_SUFFIXES = {".py"}
 JS_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
 PRAGMA = re.compile(r"event-literal:\s*allow\s*--\s*\S")
-HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
 def git(root, *args):
@@ -104,28 +105,16 @@ def is_checked(path):
     return ".test." not in name and ".spec." not in name
 
 
-def added_lines(diff_text):
-    """``{path: {line, ...}}`` of the lines a ``git diff -U0`` adds."""
-    added = {}
-    path = None
-    line = 0
-    for raw in diff_text.splitlines():
-        if raw.startswith("+++ "):
-            target = raw[4:]
-            path = target[2:] if target.startswith("b/") else None
-            continue
-        match = HUNK.match(raw)
-        if match:
-            line = int(match.group(1))
-            continue
-        if path is None or raw.startswith("---"):
-            continue
-        if raw.startswith("+"):
-            added.setdefault(path, set()).add(line)
-            line += 1
-        elif raw.startswith(" "):
-            line += 1
-    return added
+def source_files(root):
+    """Tracked and untracked-but-not-ignored paths; ``None`` if git fails."""
+    listed = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if listed.returncode != 0:
+        print(
+            f"check_event_literals: git ls-files failed: {listed.stderr}",
+            file=sys.stderr,
+        )
+        return None
+    return sorted({path for path in listed.stdout.split("\0") if path})
 
 
 FSTRING_START = getattr(tokenize, "FSTRING_START", None)
@@ -271,12 +260,12 @@ def literals_of(path, text):
     return js_literals(text)
 
 
-def findings_for(path, text, lines, vocabulary):
-    """The forbidden literals of one file on the given (added) lines."""
+def findings_for(path, text, vocabulary):
+    """The forbidden literals of one file."""
     source = text.splitlines()
     findings = []
     for number, value in literals_of(path, text):
-        if number not in lines or value not in vocabulary:
+        if value not in vocabulary:
             continue
         if number <= len(source) and PRAGMA.search(source[number - 1]):
             continue
@@ -284,31 +273,22 @@ def findings_for(path, text, lines, vocabulary):
     return findings
 
 
-def resolve_base(root, base):
-    result = git(root, "merge-base", base, "HEAD")
-    if result.returncode == 0 and result.stdout.strip():
-        return result.stdout.strip()
-    return base
-
-
-def check(root, base):
+def check(root):
     root = pathlib.Path(root)
     vocabulary = load_vocabulary(root)
     if not vocabulary:
         print(f"check_event_literals: no events in {SPORT_DIR}/*.json", file=sys.stderr)
         return 1
-    diff = git(
-        root, "diff", "-U0", "--no-color", "--no-renames", resolve_base(root, base)
-    )
-    if diff.returncode != 0:
-        print(f"check_event_literals: git diff failed: {diff.stderr}", file=sys.stderr)
+    paths = source_files(root)
+    if paths is None:
         return 1
     findings = []
-    for path, lines in sorted(added_lines(diff.stdout).items()):
-        if not is_checked(path):
-            continue
-        text = (root / path).read_text(encoding="utf-8", errors="replace")
-        findings.extend(findings_for(path, text, lines, vocabulary))
+    for path in paths:
+        source = root / path
+        if not is_checked(path) or not source.is_file():
+            continue  # exempt, or tracked but deleted in the working tree
+        text = source.read_text(encoding="utf-8", errors="replace")
+        findings.extend(findings_for(path, text, vocabulary))
     for path, number, value, code in findings:
         print(
             f"{path}:{number}: {value!r} is the event {code!r}; read it from the"
@@ -317,14 +297,14 @@ def check(root, base):
         )
     if findings:
         print(
-            f"check_event_literals: {len(findings)} new event-name literal(s)."
+            f"check_event_literals: {len(findings)} event-name literal(s)."
             " A literal that is not the event takes"
             " `event-literal: allow -- <reason>` on its line.",
             file=sys.stderr,
         )
         return 1
     print(
-        f"check_event_literals OK: no new event-name literal"
+        f"check_event_literals OK: no event-name literal in {len(paths)} files"
         f" ({len(vocabulary)} wire names and labels)"
     )
     return 0
@@ -332,10 +312,9 @@ def check(root, base):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", default="origin/master")
     parser.add_argument("--root", default=".")
     args = parser.parse_args(argv)
-    return check(args.root, args.base)
+    return check(args.root)
 
 
 if __name__ == "__main__":
