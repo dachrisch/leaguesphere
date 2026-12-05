@@ -904,4 +904,151 @@ describe('progressionSimulator', () => {
       expect(result.findings).toHaveLength(0);
     });
   });
+
+  // Characterization pins: these assert the FULL result (every cell + the
+  // exact findings array, including id sequence and message text) for a
+  // scenario that exercises several code paths at once. They exist to make the
+  // complexity refactor of `simulateProgression` safe — any behavior drift
+  // (ordering of findings, id numbering, basis, sourceGameId/sourceStageId)
+  // fails here rather than silently changing output.
+  describe('characterization (full-output pins)', () => {
+    it('pins the full result for a ranking stage feeding a final with a dangling ref and a tied place', () => {
+      const f = field('f1');
+      const s1 = stage('s1', 'f1', 'Gruppe 1', 0, 'RANKING');
+      const s2 = stage('s2', 'f1', 'Final', 1);
+      const teams: GlobalTeam[] = [team('t1', 'Team A'), team('t2', 'Team B'), team('t3', 'Team C'), team('t4', 'Team D')];
+      // Two games that never play each other but both go 1-0 with an identical
+      // +10 diff / 10 points-for — a genuine tie for 1st place.
+      const g1 = game(
+        'g1',
+        's1',
+        'Gruppe 1',
+        'G1',
+        { homeTeamId: 't1', awayTeamId: 't2', status: 'Beendet', final_score: { home: 10, away: 0 } },
+        'RANKING'
+      );
+      const g2 = game(
+        'g2',
+        's1',
+        'Gruppe 1',
+        'G2',
+        { homeTeamId: 't3', awayTeamId: 't4', status: 'Beendet', final_score: { home: 10, away: 0 } },
+        'RANKING'
+      );
+      // Home = 1st place of the (tied) ranking stage; away = a dangling winner ref.
+      const gf = game('gf', 's2', 'Final', 'Finale', {
+        homeTeamDynamic: rankRef('s1', 'Gruppe 1', 1),
+        awayTeamDynamic: winnerRef('DoesNotExist'),
+      });
+      const nodes: FlowNode[] = [f, s1, s2, g1, g2, gf];
+
+      const result = simulateProgression(nodes, [], teams);
+
+      expect(result.cellsByGameId.get('g1')).toEqual({
+        gameId: 'g1',
+        home: { teamLabel: 'Team A', basis: 'actual' },
+        away: { teamLabel: 'Team B', basis: 'actual' },
+        official: { teamLabel: null, basis: null },
+        findings: [],
+      });
+      expect(result.cellsByGameId.get('g2')).toEqual({
+        gameId: 'g2',
+        home: { teamLabel: 'Team C', basis: 'actual' },
+        away: { teamLabel: 'Team D', basis: 'actual' },
+        official: { teamLabel: null, basis: null },
+        findings: [],
+      });
+      expect(result.cellsByGameId.get('gf')).toEqual({
+        gameId: 'gf',
+        home: { teamLabel: 'Team A', basis: 'actual', sourceStageId: 's1' },
+        away: { teamLabel: null, basis: null },
+        official: { teamLabel: null, basis: null },
+        findings: [
+          {
+            id: 'progression_dangling_0',
+            type: 'dangling_reference',
+            message: '"Finale" references "Winner DoesNotExist" for away, but nothing in the schedule produces it.',
+            messageKey: 'dangling_reference',
+            messageParams: { game: 'Finale', target: 'Winner DoesNotExist', slot: 'away' },
+            affectedNodes: ['gf'],
+          },
+          {
+            id: 'progression_ambiguous_standing_1',
+            type: 'ambiguous_standing',
+            message:
+              '"Finale" references place 1 in stage standings, but 2 teams are fully tied there (same win points, point difference, and points-for) — the team shown is an arbitrary pick.',
+            messageKey: 'ambiguous_standing',
+            messageParams: { game: 'Finale', place: 1, count: 2 },
+            affectedNodes: ['gf'],
+          },
+        ],
+      });
+      expect(result.findings).toEqual([
+        {
+          id: 'progression_dangling_0',
+          type: 'dangling_reference',
+          message: '"Finale" references "Winner DoesNotExist" for away, but nothing in the schedule produces it.',
+          messageKey: 'dangling_reference',
+          messageParams: { game: 'Finale', target: 'Winner DoesNotExist', slot: 'away' },
+          affectedNodes: ['gf'],
+        },
+        {
+          id: 'progression_ambiguous_standing_1',
+          type: 'ambiguous_standing',
+          message:
+            '"Finale" references place 1 in stage standings, but 2 teams are fully tied there (same win points, point difference, and points-for) — the team shown is an arbitrary pick.',
+          messageKey: 'ambiguous_standing',
+          messageParams: { game: 'Finale', place: 1, count: 2 },
+          affectedNodes: ['gf'],
+        },
+      ]);
+    });
+  });
+
+  // Branch-coverage pins for the cycle-label helper (`unitLabel` inside
+  // `detectCycles`). A cycle's finding message labels each unit by its
+  // standing (games) or name (stages), falling back to the raw unit key when
+  // that label is empty. These tests drive a cycle that threads through a
+  // stage (so the `startsWith('game:')` false arm and the stage-name arms
+  // run) and through a game with no standing (so the game-label `|| key`
+  // fallback runs).
+  describe('cycle label coverage', () => {
+    it('falls back to the raw unit key for a standing-less game and an unnamed stage in a cycle', () => {
+      const f = field('f1');
+      const s1 = stage('s1', 'f1', '', 0, 'RANKING');
+      const teams: GlobalTeam[] = [team('t1', 'Team A')];
+      // gA (no standing) -> gB (winner ref) -> s1 (rank ref) -> gA: a cycle
+      // that includes both a game and a stage.
+      const gA = game('gA', 's1', '', '', { homeTeamDynamic: winnerRef('B'), awayTeamId: 't1' });
+      const gB = game('gB', 's1', '', 'B', { homeTeamDynamic: rankRef('s1', '', 1), awayTeamId: 't1' });
+      const nodes: FlowNode[] = [f, s1, gA, gB];
+
+      const result = simulateProgression(nodes, [], teams);
+
+      const cycle = result.findings.find((fd) => fd.type === 'unresolved_cycle');
+      expect(cycle).toBeDefined();
+      expect(cycle!.affectedNodes).toContain('gA');
+      expect(cycle!.affectedNodes).toContain('s1');
+      // Empty standing / empty stage name fall back to the raw unit keys.
+      expect(cycle!.message).toContain('game:gA');
+      expect(cycle!.message).toContain('stage:s1');
+    });
+
+    it('labels a cyclic stage by its name when it has one', () => {
+      const f = field('f1');
+      const s1 = stage('s1', 'f1', 'S1', 0, 'RANKING');
+      const teams: GlobalTeam[] = [team('t1', 'Team A')];
+      // gA -> s1 (rank ref) -> gA: a two-node cycle through a named stage.
+      const gA = game('gA', 's1', 'S1', 'A', { homeTeamDynamic: rankRef('s1', 'S1', 1), awayTeamId: 't1' });
+      const gB = game('gB', 's1', 'S1', 'B', { homeTeamId: 't1', awayTeamId: 't1' });
+      const nodes: FlowNode[] = [f, s1, gA, gB];
+
+      const result = simulateProgression(nodes, [], teams);
+
+      const cycle = result.findings.find((fd) => fd.type === 'unresolved_cycle');
+      expect(cycle).toBeDefined();
+      expect(cycle!.message).toContain('S1');
+      expect(cycle!.message).not.toContain('stage:s1');
+    });
+  });
 });

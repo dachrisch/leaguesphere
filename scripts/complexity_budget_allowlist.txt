@@ -30,10 +30,6 @@ gameday_designer/src/utils/bracketEdgeGenerator.ts#createPlacementEdges
 gameday_designer/src/utils/bracketResolution.ts#anonymous@701
 gameday_designer/src/utils/flowchartExport.ts#validateForExport
 gameday_designer/src/utils/flowchartImport.ts#importFromScheduleJson
-gameday_designer/src/utils/progressionSimulator.ts#anonymous@11744
-gameday_designer/src/utils/progressionSimulator.ts#anonymous@18637
-gameday_designer/src/utils/progressionSimulator.ts#anonymous@5724
-gameday_designer/src/utils/progressionSimulator.ts#simulateProgression
 gameday_designer/src/utils/searchEngine.ts#matchGameday
 gameday_designer/src/utils/templateMapper.ts#anonymous@11092
 gameday_designer/src/utils/templateMapper.ts#anonymous@5640
