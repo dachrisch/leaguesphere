@@ -3,6 +3,20 @@ import { isGameNode } from '../types/flowchart';
 import type { TeamReference } from '../types/designer';
 
 /**
+ * Picks the best available label for a team slot.
+ *
+ * Preference order: an explicit resolved label, then a label looked up from the
+ * global team map by id, then the raw id, then the literal 'TBD'.
+ */
+function pickResolvedLabel(
+  teamId: string | null,
+  resolved: string | undefined,
+  teamMap: Map<string, string>,
+): string {
+  return resolved || teamMap.get(teamId || '') || teamId || 'TBD';
+}
+
+/**
  * Resolves winner/loser references in game nodes based on current scores.
  * 
  * @param nodes - All nodes in the flowchart
@@ -24,8 +38,8 @@ export function resolveBracketReferences(nodes: FlowNode[], teams: GlobalTeam[])
 
     if (!sourceNode) return null;
 
-    const { final_score, status, homeTeamId, awayTeamId, resolvedHomeTeam, resolvedAwayTeam } = sourceNode.data;
-    
+    const { final_score, status } = sourceNode.data;
+
     // Game must be completed to resolve winner/loser
     const isCompleted = status === 'COMPLETED' || status === 'Beendet';
     if (!isCompleted || !final_score) {
@@ -43,17 +57,12 @@ export function resolveBracketReferences(nodes: FlowNode[], teams: GlobalTeam[])
 
     const isHomeWinner = hTotal > aTotal;
     const wantWinner = ref.type === 'winner';
-    let result: string | null;
-
-    if (wantWinner) {
-      result = isHomeWinner ? 
-        (resolvedHomeTeam || teamMap.get(homeTeamId || '') || homeTeamId || 'TBD') : 
-        (resolvedAwayTeam || teamMap.get(awayTeamId || '') || awayTeamId || 'TBD');
-    } else {
-      result = isHomeWinner ? 
-        (resolvedAwayTeam || teamMap.get(awayTeamId || '') || awayTeamId || 'TBD') : 
-        (resolvedHomeTeam || teamMap.get(homeTeamId || '') || homeTeamId || 'TBD');
-    }
+    // The home side is chosen when the wanted outcome (winner/loser) matches
+    // whether the home team actually won.
+    const homeIsChosen = wantWinner === isHomeWinner;
+    const result = homeIsChosen
+      ? pickResolvedLabel(sourceNode.data.homeTeamId, sourceNode.data.resolvedHomeTeam, teamMap)
+      : pickResolvedLabel(sourceNode.data.awayTeamId, sourceNode.data.resolvedAwayTeam, teamMap);
     console.log(`[Bracket] Resolved ${ref.type} of ${ref.matchName} to ${result}`);
     return result;
   };
