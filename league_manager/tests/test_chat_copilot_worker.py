@@ -816,10 +816,12 @@ class TicketIntakeTests(TestCase):
             job = self.send("Ich möchte ein Problem melden.")
             process_chat_jobs()
             assert "Worum geht es?" in self.answer(job)["reply"]
+            assert "Screenshot anhängen" in self.answer(job)["reply"]
 
             job = self.send("Punkte falsch")
             process_chat_jobs()
             assert "Was hast du gemacht" in self.answer(job)["reply"]
+            assert "Screenshot anhängen" not in self.answer(job)["reply"]
 
             job = self.send("Tabelle geöffnet")
             process_chat_jobs()
@@ -969,7 +971,7 @@ class TicketIntakeTests(TestCase):
 
             job = self.send("Filter")
             process_chat_jobs()
-            assert "Was möchtest du tun?" in self.answer(job)["reply"]
+            assert "Was soll die Funktion können?" in self.answer(job)["reply"]
 
             job = self.send("Nach Liga filtern")
             process_chat_jobs()
@@ -1196,3 +1198,43 @@ class TicketIntakeTests(TestCase):
             ChatRun.objects.filter(state=ChatRun.State.DRAFT).update(
                 state=ChatRun.State.FAILED
             )
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_intake_capitalizes_a_title_and_skips_the_hint_with_attachments(self):
+        from league_manager.chat_agent.worker import process_chat_jobs
+
+        attachment = {
+            "name": "a.png",
+            "content_type": "image/png",
+            "data": "eA==",
+        }
+        intake = ChatRun.objects.create(
+            owner=self.user,
+            conversation=self.conversation,
+            action="ticket.intake",
+            state=ChatRun.State.DRAFT,
+            payload={
+                "category": "bug",
+                "title": "",
+                "where": "",
+                "steps": "",
+                "expected": "",
+                "attachments": [],
+                "page_url": "",
+            },
+            payload_hash="",
+        )
+        job = self.send(
+            "die performance ist nicht gut genug",
+            {"attachments": [attachment]},
+        )
+        process_chat_jobs()
+
+        intake.refresh_from_db()
+        assert intake.payload["title"] == "Die performance ist nicht gut genug"
+        assert intake.payload["attachments"] == [attachment]
+        assert "Screenshot anhängen" not in self.answer(job)["reply"]
+
+        job = self.send("Mehr Geschwindigkeit")
+        process_chat_jobs()
+        assert "Screenshot anhängen" not in self.answer(job)["reply"]

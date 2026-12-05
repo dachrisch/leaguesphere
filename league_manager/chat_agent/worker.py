@@ -120,7 +120,7 @@ TICKET_QUESTIONS = {
     ),
     "title": "Worum geht es? Beschreibe es kurz in einem Satz.",
     "steps_bug": "Was hast du gemacht, bevor das Problem aufgetreten ist?",
-    "steps_feature": "Was möchtest du tun?",
+    "steps_feature": "Was soll die Funktion können?",
     "expected_bug": "Was hast du erwartet?",
     "expected_feature": "Wie stellst du es dir vor?",
 }
@@ -211,6 +211,8 @@ def _merge_intake(intake, fields):
         if isinstance(value, str):
             value = value.strip()
             if value:
+                if key == "title" and value[:1].islower():
+                    value = value[:1].upper() + value[1:]
                 payload[key] = value[:limit]
     if fields.get("category") in ("bug", "feature"):
         payload["category"] = fields["category"]
@@ -245,8 +247,12 @@ def _reply_for_intake(job, intake):
     missing = _next_missing(payload)
     if missing:
         text = _question_for(payload, missing)
-        if not payload.get("attachments"):
-            text += "\n\nDu kannst jederzeit einen Screenshot anhängen."
+        if not payload.get("hinted"):
+            if not payload.get("attachments"):
+                text += "\n\nDu kannst jederzeit einen Screenshot anhängen."
+            payload["hinted"] = True
+            intake.payload = payload
+            intake.save(update_fields=["payload", "updated_at"])
         _finish(
             job,
             {
