@@ -3,7 +3,7 @@
 Rundgang durch den Bereich „Offizielle": Übersicht (Teamkarten mit Suche),
 Statistik/Bestenliste (inkl. Einblenden externer Spiele), alle Einsätze und der
 Lizenz-Check. Orientierung an
-`league_manager/help/content/offizielle-statistik.de.md`.
+`league_manager/help/content/officials-stats.de.md`.
 
 Pre-flight (off camera, per SKILL.md):
 - Als `admin@demo.local` einloggen.

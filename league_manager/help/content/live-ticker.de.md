@@ -12,7 +12,7 @@ Spielverlauf. Ein Konto brauchst du dafür nicht.
 3. Ein Spiel unter **Ergebnisse** antippen, um seinen Verlauf zu sehen.
    **Alle Ereignisse** klappt die vollständige Liste auf.
 
-Der zweite Weg führt über die [Spieltage](/help/spieltage/): Die Zeile des
+Der zweite Weg führt über die [Spieltage](/help/gamedays/): Die Zeile des
 heutigen Spieltags trägt einen Chip wie **LIVE** oder **heute 13:30**, der
 selbst zum Ticker führt.
 

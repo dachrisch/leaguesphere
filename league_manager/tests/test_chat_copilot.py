@@ -405,9 +405,9 @@ class ChatFoundationTests(TestCase):
                 "login_url": "/accounts/login/?next=/help/",
                 "suggestions": [
                     {
-                        "slug": "spieltage",
+                        "slug": "gamedays",
                         "title": "Spieltage",
-                        "url": "/help/spieltage/",
+                        "url": "/help/gamedays/",
                     }
                 ],
             },
@@ -421,9 +421,9 @@ class ChatFoundationTests(TestCase):
         assert turn["login_url"] == "/accounts/login/?next=/help/"
         assert turn["suggestions"] == [
             {
-                "slug": "spieltage",
+                "slug": "gamedays",
                 "title": "Spieltage",
-                "url": "/help/spieltage/",
+                "url": "/help/gamedays/",
             }
         ]
 
@@ -553,7 +553,7 @@ class ChatRetrievalTests(TestCase):
     def test_aliases_rank_the_dedicated_topic(self):
         from league_manager.chat_agent.help_tools import search_help_topics
 
-        assert search_help_topics("scrorecard", user=None)[0]["slug"] == "spieltag-v2"
+        assert search_help_topics("scrorecard", user=None)[0]["slug"] == "scorecard-v2"
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_no_match_returns_an_empty_list(self):

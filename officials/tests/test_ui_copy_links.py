@@ -32,7 +32,7 @@ PROFILE_URL_NAME = "view-officials-profile-gamelist"
 DFFL_DELETE_URL_NAME = "view-officials-selfservice-dffl-delete"
 EXTERNAL_DELETE_URL_NAME = "view-officials-selfservice-external-delete"
 MULTI_ADD_URL_NAME = "view-officials-selfservice-external-multi-add"
-HELP_URL = "/help/offizielle-einsaetze/"
+HELP_URL = "/help/manage-duties/"
 HELP_ICON = "bi bi-question-circle"
 HELP_TEXT = "Einsätze müssen selbst gepflegt werden. Wie das funktioniert?"
 

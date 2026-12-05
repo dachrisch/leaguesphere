@@ -125,7 +125,7 @@ ranking, so it is not shown.
 
 ## In-app help
 
-The user-facing explanation lives in the in-app help: `/help/startseite/`
+The user-facing explanation lives in the in-app help: `/help/home/`
 (`league_manager/help/content/startseite.de.md`), linked from *Erste Schritte*,
 and the season step is described in *Liga & Spieltag verwalten*. Keep both in
 sync when the page changes - see `.opencode/skills/add-help-topic/SKILL.md`.

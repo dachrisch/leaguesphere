@@ -3,7 +3,7 @@
 Die Scorecard v2 ist die neue Erfassung am Feld (Beta). Sie führt dich von der
 Spieltagsauswahl bis zum abgeschickten Ergebnis und schreibt dieselben Einträge
 wie die bisherige Scorecard
-([Ergebnisse erfassen](/help/ergebnisse-erfassen/)).
+([Ergebnisse erfassen](/help/recording-results/)).
 
 <figure class="help-figure">
   <img src="/static/help/img/spieltag-v2.png" alt="Scorecard v2 im Spiel: Spielstand, Ballbesitz, Aktionen und Spielverlauf mit Rückgängig">

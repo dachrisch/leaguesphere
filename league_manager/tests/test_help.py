@@ -140,15 +140,15 @@ class TestHelpRegistry(TestCase):
 
 
 PROMISED_TOPICS = [
-    "spieltage",
-    "ligatabellen",
-    "teams-offizielle",
+    "gamedays",
+    "league-tables",
+    "teams-officials",
     "share-widget",
-    "spieltag-v2",
+    "scorecard-v2",
 ]
 
 # Topics added with the personal home (#2078) and the season rollover (#2079).
-HOME_TOPICS = ["startseite"]
+HOME_TOPICS = ["home"]
 
 
 class TestHomeTopic(TestCase):
@@ -164,19 +164,18 @@ class TestHomeTopic(TestCase):
         )
 
         assert (
-            reverse("help-topic", kwargs={"slug": "startseite"})
-            in response.content.decode()
+            reverse("help-topic", kwargs={"slug": "home"}) in response.content.decode()
         )
 
     def test_home_topic_points_at_the_gameday_chain(self):
-        response = self.client.get(reverse("help-topic", kwargs={"slug": "startseite"}))
+        response = self.client.get(reverse("help-topic", kwargs={"slug": "home"}))
 
         content = response.content.decode()
-        assert reverse("help-topic", kwargs={"slug": "liga-verwalten"}) in content
+        assert reverse("help-topic", kwargs={"slug": "running-a-gameday"}) in content
         assert reverse("help-topic", kwargs={"slug": "gameday-designer"}) in content
 
 
-NEW_TOPICS = ["liga-verwalten", "ergebnisse-erfassen", "offizielle-statistik"]
+NEW_TOPICS = ["running-a-gameday", "recording-results", "officials-stats"]
 
 
 class TestNewLeagueAndResultsTopics(TestCase):
@@ -273,6 +272,6 @@ class TestStaffOnlyHelpTopic(TestCase):
     def test_prev_next_skips_staff_only_topic_for_non_staff(self):
         self.client.force_login(self.member)
 
-        response = self.client.get(reverse("help-topic", kwargs={"slug": "startseite"}))
+        response = self.client.get(reverse("help-topic", kwargs={"slug": "home"}))
 
         assert self._topic_url() not in response.content.decode()

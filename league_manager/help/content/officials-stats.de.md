@@ -21,7 +21,7 @@ Alles findest du im Menü **Offizielle**.
 - **Lizenz check** (für Staff) – prüft die Lizenzen für einen Kurs.
 
 Aus Datenschutzgründen sind Namen nur für angemeldete Nutzer vollständig
-sichtbar. Mehr zu Kadern und Pässen: [Teams & Offizielle](/help/teams-offizielle/).
+sichtbar. Mehr zu Kadern und Pässen: [Teams & Offizielle](/help/teams-officials/).
 
 ## Häufige Fragen
 

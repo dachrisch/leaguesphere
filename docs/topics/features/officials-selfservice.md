@@ -130,4 +130,4 @@ All self-service routes live under `officials/urls.py` with the
 - Deleting a DFFL entry clears only its `official`: name, position and game stay
   1:1, so a later scorecard save refills that same row instead of creating a
   duplicate empty slot. Scorecard stays authoritative, last write wins.
-- The help topic is `/help/offizielle-einsaetze/`.
+- The help topic is `/help/manage-duties/`.

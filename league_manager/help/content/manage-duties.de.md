@@ -24,7 +24,7 @@ meldest du dich mit deinem offd.de-Konto an – Staff kann dasselbe für alle tu
 
 Nur die eigenen Einträge sind bearbeitbar; **Nur meine Einträge** filtert die
 Liste auf deine Zeilen. Wer welche Spiele geleitet hat, steht unter
-[Offizielle: Übersicht & Statistik](/help/offizielle-statistik/).
+[Offizielle: Übersicht & Statistik](/help/officials-stats/).
 
 ## Häufige Fragen
 
