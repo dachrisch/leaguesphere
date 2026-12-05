@@ -5,6 +5,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import { LABEL } from "../../app/vocabulary";
 
 import type { PlayResult, PlayType } from "./PlaySheet";
 import {
@@ -51,23 +52,23 @@ interface Tile {
  * picker, so neither replaces the other.
  */
 const PLAYS: Tile[] = [
-  { key: "1", label: "Pass", Icon: Play, play: { type: "pass" } },
-  { key: "2", label: "Run", Icon: ArrowRight, play: { type: "run" } },
+  { key: "1", label: LABEL.pass, Icon: Play, play: { type: "pass" } },
+  { key: "2", label: LABEL.run, Icon: ArrowRight, play: { type: "run" } },
 ];
 
 const OTHERS: Tile[] = [
-  { key: "3", label: "Turnover", Icon: SwapArrows, pick: "turnover" },
+  { key: "3", label: LABEL.turnover, Icon: SwapArrows, pick: "turnover" },
   { key: "4", label: "1st Down", Icon: ArrowRight, pick: "first" },
   { key: "5", label: "Safety", Icon: Shield, pick: "safety" },
-  { key: "6", label: "Challenge", Icon: Whistle, pick: "challenge" },
+  { key: "6", label: LABEL.challenge, Icon: Whistle, pick: "challenge" },
   // No number key: 7 was freed when the Mehr menu went, and the tile is a
   // setup correction, not a per-snap entry.
   { key: "", label: "QB", Icon: User, pick: "quarterback" },
 ];
 
 const PHASE: Tile[] = [
-  { key: "0", label: "Overtime", Icon: PlusCircle, pick: "overtime" },
-  { key: "", label: "Feldposition", Icon: Football, pick: "fieldpos" },
+  { key: "0", label: LABEL.overtime, Icon: PlusCircle, pick: "overtime" },
+  { key: "", label: LABEL.field_position, Icon: Football, pick: "fieldpos" },
 ];
 
 const TILES = [...PLAYS, ...OTHERS, ...PHASE];

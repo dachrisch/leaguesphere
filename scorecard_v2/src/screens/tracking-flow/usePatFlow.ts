@@ -5,6 +5,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
+import { START_OVERTIME, WIRE } from "../../app/vocabulary";
 
 import type {
   Game,
@@ -160,7 +161,7 @@ export function usePatFlow({
   })();
   /** A marker in the log, so the tile flips to +1 XP after every reload. */
   const overtime = rows.some(
-    (row) => !row.isDeleted && row.event === "Overtime startet",
+    (row) => !row.isDeleted && row.event === WIRE.period_overtime,
   );
 
   /**
@@ -179,7 +180,7 @@ export function usePatFlow({
    */
   const startOvertime = async (): Promise<void> => {
     try {
-      await submit([{ name: "Overtime starten" }]);
+      await submit([{ name: START_OVERTIME }]);
     } catch (failure) {
       setQuickError(
         errorMessage(
@@ -410,7 +411,7 @@ export function usePatFlow({
     const touchdown = fresh.find(
       (entry) =>
         !entry.isDeleted &&
-        entry.event === "Touchdown" &&
+        entry.event === WIRE.touchdown &&
         entry.team === team &&
         entry.groupSequence !== 0,
     );
@@ -480,7 +481,7 @@ export function usePatFlow({
       fresh.find(
         (entry) =>
           !entry.isDeleted &&
-          entry.event === "Touchdown" &&
+          entry.event === WIRE.touchdown &&
           entry.team === team,
       ) ?? null;
     if (touchdown === null) {
@@ -506,7 +507,7 @@ export function usePatFlow({
     setPatError(null);
     try {
       const event: GameLogEventInput = {
-        name: patTry.points === 1 ? "1-Extra-Punkt" : "2-Extra-Punkte",
+        name: patTry.points === 1 ? WIRE.pat1 : WIRE.pat2,
       };
       if (jersey !== null) {
         event.player = jersey;
@@ -601,7 +602,7 @@ export function usePatFlow({
     try {
       rememberPatOrigin();
       const event: GameLogEventInput = {
-        name: "2-Extra-Punkte",
+        name: WIRE.pat2,
         input: "Gegner",
         payload: { try_defense: true },
       };

@@ -236,7 +236,11 @@ describe("App", () => {
 
     const { unmount } = render(<App />);
     await screen.findByRole("heading", { name: "Spiel vorbereiten" });
-    expect(globalThis.location.pathname).toContain("/game/");
+    // The setup screen can show before the gameday is known; until then the
+    // address is the app root, so wait for the game's own path.
+    await waitFor(() =>
+      expect(globalThis.location.pathname).toContain("/game/"),
+    );
 
     unmount();
     expect(globalThis.location.pathname).toContain("/game/");

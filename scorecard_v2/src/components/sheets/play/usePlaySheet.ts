@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { LABEL } from "../../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../../api/types";
 import {
@@ -181,7 +182,7 @@ export function usePlaySheet({
     drive !== null && isTurnoverOnDowns(drive, playYards, geometry);
   const preview =
     result === "touchdown"
-      ? "Touchdown"
+      ? LABEL.touchdown
       : result === "safety"
         ? "Safety"
         : turnoverOnDowns

@@ -3,6 +3,7 @@ import { IgnoredWrite } from "../../components/sheets/errors";
 import type { MoreMode } from "../../components/sheets/MoreSheet";
 import type { SeriesMode } from "../../components/sheets/SeriesSheet";
 import type { PlayResult, PlayType } from "../../components/sheets/PlaySheet";
+import { START_OVERTIME, WIRE, wiresOf } from "../../app/vocabulary";
 
 export type Side = RosterPlayer["side"];
 
@@ -20,9 +21,9 @@ export type SheetState =
 
 /** The log's event name for each one-tap entry, to find the row it wrote. */
 export const ONE_TAP_EVENT: Partial<Record<SeriesMode, string>> = {
-  first: "First Down",
-  turnover: "Turnover",
-  interception: "Interception",
+  first: WIRE.first_down,
+  turnover: WIRE.turnover,
+  interception: WIRE.interception,
 };
 
 /**
@@ -57,25 +58,25 @@ export function trackingSubtitle(
 }
 
 const CONFIRMATION: Record<string, string> = {
-  Touchdown: "Touchdown gespeichert",
-  "1-Extra-Punkt": "Extrapunkt gespeichert",
-  "2-Extra-Punkte": "2 Extrapunkte gespeichert",
-  "First Down": "1st Down gespeichert",
-  Turnover: "Turnover gespeichert",
-  Interception: "Interception gespeichert",
-  Spielzeit: "Spielzeit gespeichert",
-  Auszeit: "Auszeit gespeichert",
-  Strafe: "Strafe gespeichert",
-  "Safety (+1)": "Safety gespeichert",
-  "Safety (+2)": "Safety gespeichert",
-  Overtime: "Overtime gespeichert",
-  Pass: "Pass gespeichert",
-  "Pass unvollständig": "Pass gespeichert",
-  Run: "Run gespeichert",
-  Sack: "Sack gespeichert",
-  Challenge: "Challenge gespeichert",
-  Feldposition: "Feldposition gespeichert",
-  "Overtime starten": "Overtime gestartet",
+  [WIRE.touchdown]: "Touchdown gespeichert",
+  [WIRE.pat1]: "Extrapunkt gespeichert",
+  [WIRE.pat2]: "2 Extrapunkte gespeichert",
+  [WIRE.first_down]: "1st Down gespeichert",
+  [WIRE.turnover]: "Turnover gespeichert",
+  [WIRE.interception]: "Interception gespeichert",
+  [WIRE.clock]: "Spielzeit gespeichert",
+  [WIRE.timeout]: "Auszeit gespeichert",
+  [WIRE.penalty]: "Strafe gespeichert",
+  [WIRE.safety1]: "Safety gespeichert",
+  [WIRE.safety2]: "Safety gespeichert",
+  [WIRE.overtime]: "Overtime gespeichert",
+  [WIRE.pass]: "Pass gespeichert",
+  [WIRE.pass_incomplete]: "Pass gespeichert",
+  [WIRE.run]: "Run gespeichert",
+  [WIRE.sack]: "Sack gespeichert",
+  [WIRE.challenge]: "Challenge gespeichert",
+  [WIRE.field_position]: "Feldposition gespeichert",
+  [START_OVERTIME]: "Overtime gestartet",
 };
 
 /**
@@ -90,21 +91,13 @@ const CONFIRMATION: Record<string, string> = {
  * its rows does.
  */
 const KEEP_POSSESSION = new Set([
-  "Strafe",
-  "Spielzeit",
-  "Auszeit",
-  "First Down",
+  ...wiresOf("penalty", "clock", "timeout", "first_down"),
   // A scrimmage play is the snap itself: the ball stays where it is.
-  "Pass",
-  "Pass unvollständig",
-  "Run",
-  "Sack",
-  "Challenge",
-  "Feldposition",
-  "Overtime starten",
+  ...wiresOf("pass", "pass_incomplete", "run", "sack", "challenge", "field_position"),
+  START_OVERTIME,
   // A touchdown keeps the ball: the try belongs to the scoring team, and the
   // flip is written when the try ends (+1/+2, a miss, a defensive score).
-  "Touchdown",
+  WIRE.touchdown,
 ]);
 
 /** Whether a successful write hands the ball to the other team. */
@@ -180,7 +173,7 @@ export function writeTeam(
   possession: string | null,
   opponent: string | null,
 ): string {
-  const intercepts = events.some((event) => event.name === "Interception");
+  const intercepts = events.some((event) => event.name === WIRE.interception);
   const team = intercepts ? opponent : possession;
   if (possession === null || team === null) {
     throw new IgnoredWrite("Kein Ballbesitz – bitte Team wählen.");

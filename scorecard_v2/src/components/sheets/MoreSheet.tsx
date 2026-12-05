@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { LABEL, WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import JerseyPicker from "../JerseyPicker";
@@ -13,7 +14,7 @@ export type SafetyPoints = 1 | 2;
 
 const TITLES: Record<MoreMode, string> = {
   safety: "Safety",
-  overtime: "Overtime",
+  overtime: LABEL.overtime,
 };
 
 /**
@@ -46,8 +47,8 @@ export function moreEvent(
 ): GameLogEventInput {
   const event: GameLogEventInput =
     mode === "overtime"
-      ? { name: "Overtime" }
-      : { name: points === 1 ? "Safety (+1)" : "Safety (+2)" };
+      ? { name: WIRE.overtime }
+      : { name: points === 1 ? WIRE.safety1 : WIRE.safety2 };
   if (jersey !== null) {
     event.player = jersey;
   }

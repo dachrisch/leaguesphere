@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { LABEL, WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import {
@@ -31,11 +32,15 @@ interface ModeInfo {
 }
 
 const MODES: Record<SeriesMode, ModeInfo> = {
-  first: { title: "First Down", event: "First Down", jersey: true },
-  turnover: { title: "Turnover", event: "Turnover", jersey: false },
-  interception: { title: "Interception", event: "Interception", jersey: true },
-  time: { title: "Spielzeit", event: "Spielzeit", jersey: false },
-  timeout: { title: "Auszeit", event: "Auszeit", jersey: false },
+  first: { title: LABEL.first_down, event: WIRE.first_down, jersey: true },
+  turnover: { title: LABEL.turnover, event: WIRE.turnover, jersey: false },
+  interception: {
+    title: LABEL.interception,
+    event: WIRE.interception,
+    jersey: true,
+  },
+  time: { title: LABEL.clock, event: WIRE.clock, jersey: false },
+  timeout: { title: LABEL.timeout, event: WIRE.timeout, jersey: false },
 };
 
 export function isTimeMode(mode: SeriesMode): boolean {
@@ -136,7 +141,7 @@ export function interceptionEvent(
   deadBall: number | null,
   returnYards: number | null,
 ): GameLogEventInput {
-  const event: GameLogEventInput = { name: "Interception" };
+  const event: GameLogEventInput = { name: WIRE.interception };
   if (jersey !== null) {
     event.player = jersey;
   }
@@ -694,7 +699,7 @@ export function TimeoutHistory({
                     )
                     .join(" · ") +
                   ` (${taken.length} ${
-                    taken.length === 1 ? "Auszeit" : "Auszeiten"
+                    taken.length === 1 ? LABEL.timeout : "Auszeiten"
                   })`}
             </p>
             <p className={exhausted ? "sheetwarn" : "sheetnote"} role="status">

@@ -1,6 +1,7 @@
 import type { GameLogEventInput, Penalty } from "../../../api/types";
 import type { PenaltyNextDown } from "../../../app/drive";
 import type { LogRow } from "../../EventLog";
+import { LABEL, WIRE } from "../../../app/vocabulary";
 
 /**
  * The penalty catalogue's pure parts: ordering and search, the defaults a
@@ -199,7 +200,7 @@ function isUnsportsmanlikeName(name: string | null): boolean {
  * previous build usable after the update.
  */
 export function unsportsmanlikeRecord(row: LogRow): UnsportsmanlikeRecord | null {
-  if (row.isDeleted || row.event !== "Strafe" || !isUnsportsmanlikeName(row.input)) {
+  if (row.isDeleted || row.event !== WIRE.penalty || !isUnsportsmanlikeName(row.input)) {
     return null;
   }
   const raw = row.payload?.unsportsmanlike;
@@ -233,7 +234,7 @@ export function penaltyEvent(
   unsportsmanlike = "",
 ): GameLogEventInput {
   const event: GameLogEventInput = {
-    name: "Strafe",
+    name: WIRE.penalty,
     input: name,
     payload: { yardage, nextDown },
   };
@@ -249,6 +250,6 @@ export function penaltyEvent(
 
 export const NEXT_DOWN_LABELS: Record<PenaltyNextDown, string> = {
   repeat: "Wiederholung",
-  first_down: "First Down",
+  first_down: LABEL.first_down,
   loss_of_down: "Loss of Down",
 };

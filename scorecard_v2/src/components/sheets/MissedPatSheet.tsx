@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import JerseyPicker from "../JerseyPicker";
@@ -48,7 +49,7 @@ export function missedPatEvent({
     payload.defense = { player: defender, deflection };
   }
   const event: GameLogEventInput = {
-    name: points === 2 ? "2-Extra-Punkte" : "1-Extra-Punkt",
+    name: points === 2 ? WIRE.pat2 : WIRE.pat1,
     input: parts.join(" · "),
     payload,
   };

@@ -2,6 +2,7 @@ import eslint from "@eslint/js";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import { noHandWrittenApiTypes } from "../packages/ls-client/eslint/apiTypes.mjs";
 
 const tsFiles = ["src/v2/**/*.{ts,tsx}"];
 
@@ -58,4 +59,7 @@ export default [
             }],
         },
     },
+  // N5 gate G8 (#2730): no hand-written shape under a generated API type
+  // name (ls-client api-types.ts); alias or narrow the generated type.
+  noHandWrittenApiTypes(),
 ];

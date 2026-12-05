@@ -1237,8 +1237,8 @@ describe("GameSetup — configuration and readiness", () => {
     crew = completeCrew();
     const { onStarted } = await renderSetup();
 
-    const home = screen.getByRole("group", { name: "Quarterback Ravens" });
-    const away = screen.getByRole("group", { name: "Quarterback Wolves" });
+    const home = await screen.findByRole("group", { name: "Quarterback Ravens" });
+    const away = await screen.findByRole("group", { name: "Quarterback Wolves" });
     await userEvent.click(
       await within(home).findByRole("button", { name: "QB 7, Meier" }),
     );
@@ -1267,7 +1267,7 @@ describe("GameSetup — configuration and readiness", () => {
     setup = { ctResult: "home", direction: "Nord", fhPossession: "home", qbHome: 23 };
     await renderSetup();
 
-    const home = screen.getByRole("group", { name: "Quarterback Ravens" });
+    const home = await screen.findByRole("group", { name: "Quarterback Ravens" });
     expect(
       await within(home).findByRole("button", { name: "QB 23, Schulz" }),
     ).toHaveAttribute("aria-pressed", "true");

@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { WIRE, wiresOf } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import { FIELD_LENGTH, MIDFIELD, SERIES_START, formatYards } from "../../app/drive";
@@ -22,15 +23,15 @@ import { yardsValue } from "./yards";
 export type EditField = "jersey" | "clock" | "text" | "play" | "fieldpos";
 
 /** Rows whose detail is the game time of the entry. */
-const CLOCK_EVENTS = new Set(["Spielzeit", "Auszeit"]);
+const CLOCK_EVENTS = wiresOf("clock", "timeout");
 
 /** Rows whose detail is free text. */
-const TEXT_EVENTS = new Set(["Challenge", "Turnover"]);
+const TEXT_EVENTS = wiresOf("challenge", "turnover");
 
 /** Rows that carry a scrimmage play. */
-const PLAY_EVENTS = new Set(["Pass", "Pass unvollständig", "Run", "Sack"]);
+const PLAY_EVENTS = wiresOf("pass", "pass_incomplete", "run", "sack");
 
-const FIELD_EVENT = "Feldposition";
+const FIELD_EVENT = WIRE.field_position;
 
 export function editField(event: string): EditField {
   if (CLOCK_EVENTS.has(event)) {
@@ -62,10 +63,10 @@ export function jerseyRequired(): boolean {
 
 /** The play type a row's event name stands for. */
 export function playTypeOf(event: string): PlayType {
-  if (event === "Run") {
+  if (event === WIRE.run) {
     return "run";
   }
-  if (event === "Sack") {
+  if (event === WIRE.sack) {
     return "sack";
   }
   return "pass";
@@ -169,7 +170,7 @@ export function editEvent(
     }
     case "play": {
       const value = yards ?? 0;
-      const signed = event === "Sack" ? -Math.abs(value) : value;
+      const signed = event === WIRE.sack ? -Math.abs(value) : value;
       const previous = playPayload(payload);
       const complete = previous.complete;
       // A per-play correction of the thrower: `undefined` means the sheet did
@@ -181,7 +182,7 @@ export function editEvent(
       // An incomplete pass with a defender is a deflection, a complete one a
       // tackle — the same rule the play sheet writes.
       const deflection =
-        nextDefender !== null && event === "Pass unvollständig";
+        nextDefender !== null && event === WIRE.pass_incomplete;
       const text = playInput({
         type: playTypeOf(event),
         complete,
@@ -460,7 +461,7 @@ export default function EditSheet({
             disabled={posting}
             id={textId}
             maxLength={
-              event === "Challenge" ? MAX_CHALLENGE_TEXT : undefined
+              event === WIRE.challenge ? MAX_CHALLENGE_TEXT : undefined
             }
             onChange={(changeEvent) => setText(changeEvent.target.value)}
             type="text"
@@ -540,7 +541,7 @@ export default function EditSheet({
                 stellt der Eintrag „QB“ im Spielzug-Menü.
               </p>
               <h3 className="sheetsection">
-                {event === "Pass unvollständig"
+                {event === WIRE.pass_incomplete
                   ? `Deflection ${opponentName} (optional)`
                   : `Tackle ${opponentName} (optional)`}
               </h3>

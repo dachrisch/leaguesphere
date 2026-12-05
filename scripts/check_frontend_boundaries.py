@@ -14,6 +14,10 @@ in ``<app>/eslint.api-imports.allowlist.txt``, which the config reads. The list
 may only shrink: an entry whose file is gone or no longer imports ``api/*`` at
 runtime fails, and so does an entry the base revision does not list.
 
+N5 gate G8 (#2730): every TypeScript app must add ``noHandWrittenApiTypes()``
+from ``packages/ls-client/eslint/apiTypes.mjs``, which rejects a hand-written
+shape under a generated API type name.
+
 Usage::
 
     python3 scripts/check_frontend_boundaries.py [--root .] [--base origin/master]
@@ -45,6 +49,17 @@ APPS = {
 }
 CONFIG = "eslint.config.mjs"
 BASE_TOKENS = ("no-restricted-imports", "__tests__/**", "testdata/**", "src/**")
+
+# N5 gate G8: TypeScript apps that must reject hand-written API types.
+API_TYPE_APPS = {
+    "scorecard_v2",
+    "liveticker",
+    "passcheck",
+    "gameday_designer",
+    "journey_dashboard",
+    "share",
+}
+API_TYPE_TOKENS = ("packages/ls-client/eslint/apiTypes.mjs", "noHandWrittenApiTypes()")
 
 # N4 gate G: apps whose components may not import src/api/* at runtime.
 API_SEAM_APPS = ("gameday_designer", "scorecard_v2")
@@ -171,6 +186,13 @@ def resolve_base(root, base):
     return base
 
 
+def uncommented(text):
+    """``text`` without its ``//`` comment lines (a commented-out call is gone)."""
+    return "\n".join(
+        line for line in text.splitlines() if not line.lstrip().startswith("//")
+    )
+
+
 def check(root, base=None):
     root = pathlib.Path(root)
     problems = []
@@ -183,6 +205,9 @@ def check(root, base=None):
         missing = [token for token in BASE_TOKENS if token not in text]
         if needs_axios and "axios" not in text:
             missing.append("axios")
+        if app in API_TYPE_APPS:
+            code = uncommented(text)
+            missing += [token for token in API_TYPE_TOKENS if token not in code]
         if missing:
             problems.append(f"{app}: missing {', '.join(missing)}")
     merge_base = resolve_base(root, base) if base else None

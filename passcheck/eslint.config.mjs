@@ -3,6 +3,7 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks'
+import { noHandWrittenApiTypes } from '../packages/ls-client/eslint/apiTypes.mjs';
 
 export default [
     ...tseslint.config(
@@ -28,5 +29,8 @@ export default [
         "@typescript-eslint/no-use-before-define": "off",
       },
    },
+  // N5 gate G8 (#2730): no hand-written shape under a generated API type
+  // name (ls-client api-types.ts); alias or narrow the generated type.
+  noHandWrittenApiTypes(),
 ];
 

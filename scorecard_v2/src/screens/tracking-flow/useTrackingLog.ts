@@ -9,6 +9,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
+import { WIRE } from "../../app/vocabulary";
 
 import { apiGet } from "../../api/client";
 import { RULES_PATH, type GameRules } from "../../api/rules";
@@ -141,7 +142,7 @@ export function useTrackingLog({
   const timeouts = useMemo(
     () =>
       rows
-        .filter((row) => row.event === "Auszeit" && !row.isDeleted)
+        .filter((row) => row.event === WIRE.timeout && !row.isDeleted)
         .map((row) => ({
           team: row.team ?? "–",
           half: row.half,

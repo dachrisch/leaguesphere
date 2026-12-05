@@ -2,6 +2,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
+import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput } from "../../api/types";
 import {
@@ -250,7 +251,7 @@ export function useSeriesTiles({
     ];
     if (turnover && !changesHands) {
       written.push({
-        name: "Turnover",
+        name: WIRE.turnover,
         input: "4th down",
         payload: { reason: "downs" },
       });
@@ -270,7 +271,7 @@ export function useSeriesTiles({
         // The touchdown row carries the gain of the play that scored: from the
         // spot the ball had to reach the goal line (field feedback: the log
         // shows the Raumgewinn after the entry, not only in the wizard).
-        event.name === "Touchdown" &&
+        event.name === WIRE.touchdown &&
         gain !== null &&
         event.payload?.yards === undefined
           ? {
@@ -284,7 +285,7 @@ export function useSeriesTiles({
     // A play that scored carries its own touchdown row, so the try is asked
     // right away - the same prompt a touchdown tile produces. A team score
     // without a number still asks: the six points stand (IFAF R 8-1-1).
-    const scored = offense.find((event) => event.name === "Touchdown");
+    const scored = offense.find((event) => event.name === WIRE.touchdown);
     if (scored !== undefined && scoringTeam !== null) {
       const jersey =
         typeof scored.player === "number" ? scored.player : play.player;
@@ -299,7 +300,7 @@ export function useSeriesTiles({
       await submit(defense, opponentName);
       // A pick six belongs to the defence, and its try follows for them.
       const defensiveScore = defense.find(
-        (event) => event.name === "Touchdown",
+        (event) => event.name === WIRE.touchdown,
       );
       if (defensiveScore !== undefined) {
         const jersey =
@@ -326,7 +327,7 @@ export function useSeriesTiles({
     team: string,
     gameTime: string | null = null,
   ): Promise<void> => {
-    const event: GameLogEventInput = { name: "Auszeit" };
+    const event: GameLogEventInput = { name: WIRE.timeout };
     if (gameTime !== null) {
       event.input = gameTime;
     }

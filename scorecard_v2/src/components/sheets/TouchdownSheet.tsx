@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import JerseyPicker, { jerseyAllowed, jerseyOptions } from "../JerseyPicker";
@@ -18,7 +19,7 @@ export function touchdownEvents(
 ): GameLogEventInput[] {
   // A touchdown without a number is a team score (IFAF R 8-1-1): the row
   // names nobody rather than losing the six points.
-  const event: GameLogEventInput = { name: "Touchdown" };
+  const event: GameLogEventInput = { name: WIRE.touchdown };
   if (jersey !== null) {
     event.player = jersey;
   }

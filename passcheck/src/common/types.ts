@@ -18,6 +18,7 @@ export type TeamData = {
   note: string | null;
 };
 
+// eslint-disable-next-line no-restricted-syntax -- C3c contract finding (#2747): the roster response, not `TeamSerializer`.
 export type Team = {
   name: string;
   roster: Roster;
