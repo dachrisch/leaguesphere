@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Review, for Chris. The decisions in [§3](#3-decisions-to-settle) need his answer |
+| **Status** | Review, for Chris. Decisions are being taken: [§6](#6-decided-in-the-decision-session) lists what is decided, [§5](#5-open-questions) what is still open |
 | **Date** | 2026-12-05 |
 | **Reviewed** | [Requirements (R1–R64, D1–D9)](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md), [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [implementation plan v1 (55 PRs, `a34514c7a`)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [2026-02-25 proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md), epic [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641), PR [#2601](https://github.com/dachrisch/leaguesphere/pull/2601) (no review comments yet) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
@@ -163,10 +163,6 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 
 | Q | Topic | Source | Blocks | Status |
 |---|---|---|---|---|
-| Q1 | D11: store `REFEREE`/`PLAYER` as rows, or derive them | F6, F19 | R1-2 | open |
-| Q2 | Actor model: how the kernel identifies a Moodle-only referee | F6 | R1-1, R1-3 | open |
-| Q3 | D12: visibility querysets instead of raising tenant managers; drop R16, R21 (SQL half), R24 | F15, F16 | R1-3, R5 | open |
-| Q4 | D14: Django admin for league admins, and co-admins | F5, X4 | R1-2, R4-1, R4-3 | open |
 | Q5 | Scorekeeper: who may score a game (R65, `game.score`) | F2 | R1-3, R3-4 | open |
 | Q6 | Grant matrix (R66): who may grant which role | F4 | R1-3, R4-1 | open |
 | Q7 | Object binding in the kernel: `can()` over grants, not role names | F3 | R1-3 | open |
@@ -181,3 +177,16 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 | Q16 | Audit: denial sampling and retention | F8 | R1-2, R4-5 | open |
 | Q17 | Questions for the league admins (business design): player logins, cross-league transfers, youth leagues | business design | R3-5, R5-2 | open |
 | Q18 | Agent equivalence stage on `servyy-test`: does it still exist? | F22 | R2 | open |
+
+## 6. Decided in the decision session
+
+Each decision is recorded with its rationale in the requirements'
+[decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) and applied to
+the requirements, the business design and plan v2.
+
+| Q | Decision | Date |
+|---|---|---|
+| Q1 | **D11:** store only `SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `TEAM_MANAGER`; `REFEREE` and `PLAYER` are derived | 2026-12-06 |
+| Q2 | **D16:** the kernel takes `Actor(user, official_id)`; referees keep the Moodle sign-in | 2026-12-06 |
+| Q3 | **D12:** `visible_to(actor)` querysets on non-public sets; R16, R24 and R21's SQL half dropped; 404 invisible / 403 visible | 2026-12-06 |
+| Q4 | **D14:** no Django admin for league admins; `is_staff` ⇔ `SYSTEM_ADMIN`; a separate `/league-admin/` site | 2026-12-06 |
