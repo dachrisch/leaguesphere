@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.9.0](https://github.com/dachrisch/leaguesphere/compare/v6.8.0...v6.9.0) (2026-12-06)
+
+
+### Features
+
+* **chat:** add copilot foundation and conversations ([#2701](https://github.com/dachrisch/leaguesphere/issues/2701)) ([8a53158](https://github.com/dachrisch/leaguesphere/commit/8a53158daf0e31443e650cb1c1b6d9279b8a63a9))
+* **chat:** add guided feedback and GitHub issue flow ([#2708](https://github.com/dachrisch/leaguesphere/issues/2708)) ([4a650fb](https://github.com/dachrisch/leaguesphere/commit/4a650fb9df5b91abc5786c765cd3d8cb732c6cc3))
+* **chat:** add opencode worker for queued answers ([#2702](https://github.com/dachrisch/leaguesphere/issues/2702)) ([02c7bc6](https://github.com/dachrisch/leaguesphere/commit/02c7bc6dab26a7bc951faf93b35c9d093597d278))
+* **chat:** add permission-scoped live data views ([#2706](https://github.com/dachrisch/leaguesphere/issues/2706)) ([773ea7b](https://github.com/dachrisch/leaguesphere/commit/773ea7b958e432716b8ec95e313a73d5dc2e5694))
+* **chat:** add the conversational copilot UI and per-path ticket agents ([#2810](https://github.com/dachrisch/leaguesphere/issues/2810)) ([a0d1c43](https://github.com/dachrisch/leaguesphere/commit/a0d1c43745a6eb114516249c58185e084ae417e5))
+* **chat:** add the global responsive copilot UI ([#2707](https://github.com/dachrisch/leaguesphere/issues/2707)) ([13987f1](https://github.com/dachrisch/leaguesphere/commit/13987f1d1d6a03c4d63da792c5377b6cff58079a))
+
+
+### Bug Fixes
+
+* **deps:** update dependency black to v26.12.0 ([#2817](https://github.com/dachrisch/leaguesphere/issues/2817)) ([efacd3e](https://github.com/dachrisch/leaguesphere/commit/efacd3e33cce87c7d45c9e42228eb62eefafed45))
+* **deps:** update js deps to v5.3.1 ([#2818](https://github.com/dachrisch/leaguesphere/issues/2818)) ([74a2f80](https://github.com/dachrisch/leaguesphere/commit/74a2f80863ecd1b4a23cc5a52ebe0f249b9e7498))
+* **deps:** update js dev deps ([#2815](https://github.com/dachrisch/leaguesphere/issues/2815)) ([ba1849d](https://github.com/dachrisch/leaguesphere/commit/ba1849dea87180eef1fdec498316073b03e93325))
+
 ## [6.8.0](https://github.com/dachrisch/leaguesphere/compare/v6.7.3...v6.8.0) (2026-12-05)
 
 
