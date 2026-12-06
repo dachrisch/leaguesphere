@@ -35,10 +35,10 @@ someone can manage two teams and referee games in other leagues.
 | Role | Can | Cannot | Gets the role |
 |---|---|---|---|
 | **Fans & public** (no role, no login) | See everything published: schedules, results, standings, live ticker, widgets | See drafts, rosters, pass checks or referee names | — |
-| **Spieler** (player) | See their own team's roster and their own data | Change rosters or see other teams' internal data | When their account is linked to their player record |
+| **Spieler** (player) | See their own team's roster and their own data | Change rosters or see other teams' internal data | Nobody hands it out: a person is a player when their account is linked to their player record |
 | **Teammanager** (team manager) | Edit their team's roster and jersey numbers, approve transfers for their team, see their team's pass checks | Edit gamedays, results or other teams | From the league admin, per team. The role follows the team when it changes league. |
-| **Schiedsrichter** (referee) | Sign up for gamedays, see own assignments, run pass checks at their games, see names of the crew they work with | See a league's unpublished gamedays or assign referees | Once, for the whole platform. Rights for a game come from being *assigned* to it. |
-| **Liga-Admin** (league admin) | Run one league: gamedays, results, teams, referee assignments, league rules and eligibility, team manager roles | Touch another league, or create leagues | From the System-Admin, per league |
+| **Schiedsrichter** (referee) | Sign up for gamedays, see own assignments, run pass checks at their games, see names of the crew they work with | See a league's unpublished gamedays or assign referees | Nobody hands it out: a person is a referee when they sign in through Moodle as before, or when their account is linked to their referee record. Rights for a game come from being *assigned* to it. |
+| **Liga-Admin** (league admin) | Run one league: gamedays, results, teams, referee assignments, league rules and eligibility, team manager roles | Touch another league, or create leagues | From the System-Admin, per league. Works in the app and in a separate league settings area; does not get the technical Django admin. |
 | **System-Admin** (platform admin) | Create leagues, appoint league admins, manage platform settings and database access. Inside a league, acts like its league admin. | See all leagues at once without switching on a visible, logged "all leagues" mode | Only a few named people |
 
 ## Who may do what
@@ -92,6 +92,22 @@ someone can manage two teams and referee games in other leagues.
   can be exported without manual database work.
 - **Youth leagues are just leagues.** Nothing is specific to one sport or age group; the load test
   includes a youth league.
+
+## Decided so far
+
+Taken with Chris on 2026-12-06; the technical record is the requirements'
+[decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log).
+
+- **Referee and player are not handed out.** They follow from the Moodle sign-in or a linked
+  referee or player record. Only league admins, team managers and platform admins are
+  appointed. (D11)
+- **Referees keep signing in through Moodle.** Nothing changes for them; LeagueSphere
+  recognises them as the referee the Moodle sign-in names. (D16)
+- **Only internal data is fenced off per league.** Drafts, rosters, pass checks, referees'
+  personal data and private templates are visible by role. Everything already public stays
+  public as it is. (D12)
+- **League admins do not get the technical admin.** They configure their league in a separate
+  league settings area that shows only their league. (D14)
 
 ## Decisions for Chris
 

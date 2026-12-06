@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposal v2. R0-2, R0-4 and R1-1 can start now; R1-2 needs D11 only; the rest needs the decisions in [§1](#1-decisions) |
+| **Status** | Proposal v2, decisions being taken with Chris (see the [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) and the review's [open questions](./2026-12-05-multi-tenant-rbac-plan-review.md#5-open-questions)). R0-2, R0-4, R1-1 and R1-2 can start now |
 | **Date** | 2026-12-01 (v1), rewritten 2026-12-05 (v2) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). v1 was on `a34514c7a`; it is in this file's git history |
 | **Why v2** | [Plan review (2026-12-05)](./2026-12-05-multi-tenant-rbac-plan-review.md): v1 did not cover self-administration (#2641), missed the open game-write surface and the Moodle-only referee identity, and over-built read isolation |
@@ -20,22 +20,24 @@ The numbers: **45 PRs in eight phases (R0–R7)**, all S or M. Every behaviour c
 per-app flag that is off by default. Every migration is additive until R7.
 
 **Start now, without a decision:** R0-2 (the live `check_teammanager` bug), R0-4 (the
-tenancy coverage check) and R1-1 (`core/authz` context and port). R1-2 (the `access` app with
-`UserRole`) needs only D11, which decides how many roles are stored. [§4](#4-the-first-five-prs) specifies them so that a session can pick them up.
+tenancy coverage check), R1-1 (`core/authz` context and port) and R1-2 (the `access` app with
+`UserRole`; D11 decided: three stored roles). [§4](#4-the-first-five-prs) specifies them so that a session can pick them up.
 
 ---
 
 ## 1. Decisions
 
 D1, D6 and the library half of D9 are settled by the thesis and not repeated. **New** marks a
-decision the review added.
+decision the review added. **Decided** marks a decision Chris has taken; the date and rationale
+are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log).
 
 | D | Pick | Why | Needed before | Blocks |
 |---|---|---|---|---|
 | **D15** new: open write endpoints | Gate `POST /api/gamedays/` (`GamedayCreateView`) like the HTML create view: staff only. Do this after a read-only prod check that no non-staff account ever created a gameday through it. Game writes stay open until R3-4. An interim username-based gate would bring back the identity R7 forbids. | `GamedayCreateView` has no `permission_classes`; any logged-in account can create a gameday | R0-3 | R0-3 |
-| **D11** new: derived roles | Store only `SYSTEM_ADMIN`, `LEAGUE_ADMIN` and `TEAM_MANAGER` (plus `OFFICIALS_COORDINATOR` if D13 is taken). `REFEREE` = the actor has an acting official (Moodle session) or an `Official.user` link. `PLAYER` = `Person.user` is set. | Referees are not Django users (`officials/identity.py`); a stored row would duplicate the identity link and drift from it | R1-2 | R1-2, R1-3 |
-| **D12** new: read isolation | `visible_to(actor)` queryset methods on the non-public model sets. No default managers that raise without a tenant, no `execute_wrapper` SQL inspection, no route manifest. Detection is the generative isolation suite plus the view-declaration check. | Public pages read gamedays across leagues anonymously, so `unscoped()` would be everywhere (R20 breaks). The SQL heuristic needed a spike just to see whether it is usable | R1-3 | R5 |
-| **D14** new: admin | `is_staff` ⇔ `SYSTEM_ADMIN`. League admins get `/league-admin/`, a separate `AdminSite` with explicit, tenant-filtered registrations. A league admin may appoint co-admins of their own league, audited; the last admin of a league cannot be removed. | Otherwise 50 admin registrations become an escalation surface | R1-2, R4-1 | R4-1, R4-3, R7-2 |
+| **D11** new: derived roles · **Decided 2026-12-06** | Store only `SYSTEM_ADMIN`, `LEAGUE_ADMIN` and `TEAM_MANAGER` (plus `OFFICIALS_COORDINATOR` if D13 is taken). `REFEREE` = the actor has an acting official (Moodle session) or an `Official.user` link. `PLAYER` = `Person.user` is set. | Referees are not Django users (`officials/identity.py`); a stored row would duplicate the identity link and drift from it | R1-2 | R1-2, R1-3 |
+| **D12** new: read isolation · **Decided 2026-12-06** | `visible_to(actor)` queryset methods on the non-public model sets. No default managers that raise without a tenant, no `execute_wrapper` SQL inspection, no route manifest. Detection is the generative isolation suite plus the view-declaration check. | Public pages read gamedays across leagues anonymously, so `unscoped()` would be everywhere (R20 breaks). The SQL heuristic needed a spike just to see whether it is usable | R1-3 | R5 |
+| **D14** new: admin · **Decided 2026-12-06** (co-admins: see R66 / open question Q6) | `is_staff` ⇔ `SYSTEM_ADMIN`. League admins get `/league-admin/`, a separate `AdminSite` with explicit, tenant-filtered registrations. A league admin may appoint co-admins of their own league, audited; the last admin of a league cannot be removed. | Otherwise 50 admin registrations become an escalation surface | R1-2, R4-1 | R4-1, R4-3, R7-2 |
+| **D16** new: actor · **Decided 2026-12-06** | The kernel takes `Actor(user, official_id)`. The official comes from the Moodle session (`acting_official_id`) or from `Official.user` once R2-2 links it. Referees keep the Moodle sign-in; no Django accounts are provisioned for them | A Moodle-only referee has no `request.user`; changing the referee login is out of scope | R1-1 | R1-1, R1-3, R3-6 |
 | D7 role seed | A reviewed CSV per league (out of git), built from `Gameday.author` per league, team accounts (`username == Team.name`), `UserPermissions` "Teammanager" rows and `offd`. **`is_staff` stays authoritative and untouched until R7-2**; no signal derives it from roles before then. | A mechanical `is_staff → SYSTEM_ADMIN` grants too much; deriving `is_staff` early turns role edits into authority changes during the shadow stage | R2-4 | R2-4, R3 |
 | D8 SLT uniqueness | Run `report_duplicate_season_league_teams` on a prod clone. Merge duplicates (union into the lowest pk), then add `UniqueConstraint(season, league)` | Team-manager scope and team visibility read this table | R2-1 | R2-1, R1-4 consumers |
 | **D10** new: current season | `current_season(league)` = the newest `Season` (by `slug`) that has a `SeasonLeagueTeam` row for that league. A league admin can override it in `LeagueSeasonConfig` (R4-3). | `Season` has no dates; R5, R36 and team creation all need "the active season" | R1-4 | R1-4 |
@@ -86,7 +88,7 @@ schema change. Before R2, confirm the agent stage on `servyy-test` still exists;
 | Phase | Entry | Exit |
 |---|---|---|
 | **R0** decisions & live fixes | #2601 merged (or this review accepted) | D10–D15 answered; requirements corrected (§9); R0-2/R0-3 merged; coverage check green over 58 models |
-| **R1** foundation (inert) | R1-1: none. R1-2: D11. R1-3: D11, D12, D14 | Kernel matrix suite green for every role × action in §3.4 + R65/R66; `lint-imports` green with `access` placed; zero equivalence diffs; `/api/me/*` contract tests |
+| **R1** foundation (inert) | R1-1, R1-2: none (D11, D16 decided). R1-3: R65/R66 (Q5, Q6) | Kernel matrix suite green for every role × action in §3.4 + R65/R66; `lint-imports` green with `access` placed; zero equivalence diffs; `/api/me/*` contract tests |
 | **R2** data & shadow | R1 exit; D7, D8, D10 | On a prod clone: SLT duplicates 0; identity audit 0 ambiguous, unmatched list accepted; every authority holder has a grant; **one gameday weekend in prod with 0 widening disagreements** and every narrowing one on the reviewed list |
 | **R3** enforce writes | R2 exit; D5, D13 for their PRs | Per app: flag on in prod for one weekend; matrix tests green; cross-league write → 403 (visible) / 404 (invisible), DB unchanged; offline 403 handled |
 | **R4** self-administration | R3-1 … R3-3 on | A league admin of league A can appoint/remove TMs and co-admins of A only; invitations accepted end-to-end on stage; `/league-admin/` shows only A's rows |
@@ -245,7 +247,7 @@ Each one can be started by a fresh session from this section, master and `AGENTS
 ### R1-2 `feat(access): UserRole, RoleAudit and the access app`
 
 - **Models (`access/models.py`):**
-  - `UserRole(user FK, role ∈ {SYSTEM_ADMIN, LEAGUE_ADMIN, TEAM_MANAGER} (+ OFFICIALS_COORDINATOR once D13 is answered; same `sys` shape), league FK null, team FK null, scope_key, created_at, created_by FK null)`.
+  - `UserRole(user FK, role ∈ {SYSTEM_ADMIN, LEAGUE_ADMIN, TEAM_MANAGER} (D11) (+ OFFICIALS_COORDINATOR once D13 is answered; same `sys` shape), league FK null, team FK null, scope_key, created_at, created_by FK null)`.
   - Constraints:
     - `CheckConstraint`s for exactly the three shapes: `sys` = both null; `league:<id>` = league set, team null; `team:<id>` = team set, league null.
     - `UniqueConstraint(user, role, scope_key)`.
