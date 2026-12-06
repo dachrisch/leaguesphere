@@ -377,6 +377,10 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
 | **D17** | **Grants are presets or single actions.** A grant row holds either a named **preset** (a bundle of actions defined in code: `SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `TEAM_MANAGER`, `SCOREKEEPER`) or **one single action**, always with a scope (`sys`, `league:<id>`, `team:<id>`). Changing a preset in code changes it for everyone who holds it. The UI offers presets first and single actions for exceptions. **Delegation rule** (replaces a hand-written grant matrix): a grantor may grant a preset or action in a scope only if they hold every action in it in a scope that covers it, plus `people.manage` there; nobody grants to themselves; `LEAGUE_ADMIN` itself is granted by `SYSTEM_ADMIN` or a league admin of the same league; the last holder of `people.manage` in a league cannot be removed; every grant and revoke is audited. | 2026-12-06 | Fixed roles alone get rigid (every exception, e.g. a volunteer scorer, becomes a new role); single actions alone make every person 15+ rows that do not follow new features and make the audit unreadable. Presets keep the user's view simple and one rule replaces the grant table | R2, R3, R32 (ADR), R40, new R66, new R67 |
 | **D18** | **Scorekeeping.** `game.score` is allowed for the officiating team's `TEAM_MANAGER`s and `SCOREKEEPER`s, the officials assigned to the game, and the game's `LEAGUE_ADMIN`. `SCOREKEEPER` is a team-scoped preset holding only `game.score` on games its team officiates; the team manager hands it out (D17). | 2026-12-06 | Games are scored at the field by the officiating team (`Gameinfo.officials`); once shared team accounts retire, volunteer scorers need scoring rights without roster rights | new R65, §3.4 matrix |
 | **D19** | **The kernel is object-bound.** `grants_for(actor)` loads the grants (preset or action, `league_id`, `team_id`) in one cached query; each rule matches the grant's scope against the object (`team_of`, `league_of`, `officiating_team`, assignment). A team manager of team X is denied on team Y in the same league. | 2026-12-06 | A kernel that returns role names per league loses the object (review F3) | R34, R35, §5.6 |
+| **D10** | `current_season(league)` = the newest `Season` (by `slug`) that has a `SeasonLeagueTeam` row for that league; a league admin can override it in `LeagueSeasonConfig` through `/league-admin/`. One function owns it: `gamedays.service.season.current_season`. | 2026-12-06 | `Season` has no dates and is global; this works on today's data, and the override covers leagues whose seasons run differently | R5, R36, R66 |
+| **D13** | The officials department gets a platform preset **`OFFICIALS_COORDINATOR`** (scope `sys`) holding `officials.manage`: license check, Moodle report, unmasked official names across leagues, officials import, and future officials-department actions. Only `SYSTEM_ADMIN` grants it. The `username == "offd"` checks go away. | 2026-12-06 | The department works across leagues; a named preset stays readable if more officials rights follow, without giving gameday, result or roster rights (`LEAGUE_ADMIN` everywhere) or league creation (`SYSTEM_ADMIN`) | R32 (in D17's ADR), R38 |
+| **D7** | Day-one grants come from a **reviewed CSV per league** (kept out of git), proposed from history: `Gameday.author` per league, team accounts (`username == Team.name`), `UserPermissions` "Teammanager" rows and `offd`. Chris and each league confirm. Staff users do not become `SYSTEM_ADMIN` automatically. **`is_staff` stays authoritative and unchanged until R7-2**; nothing derives it from grants earlier. | 2026-12-06 | A mechanical `is_staff → SYSTEM_ADMIN` over-grants; deriving `is_staff` early would make every grant edit an authority change during the shadow stage | R41, R42, R43 |
+| **D8** | Run `report_duplicate_season_league_teams` on a prod clone; a migration merges duplicates (union of teams into the lowest pk), then adds `UniqueConstraint(season, league)`. Until then the kernel takes the union. | 2026-12-06 | Team-manager scope and team visibility read this table; duplicates make a team's league ambiguous | R4, R36 |
 
 ### D1. Tenant grain — League, Association, or two-level?
 
@@ -511,7 +515,7 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
   (b) big-bang replacement behind one flag — untestable in practice.
 - **Impact if deferred**: Blocks R35, R41–R46 and the frontend guard work. This is the
   longest-running decision to execute even after it is made.
-- **Status**: **Awaiting decision.**
+- **Status**: **Decided 2026-12-06** — reviewed CSV per league, `is_staff` untouched until the end; see the [decision log](#decision-log).
 
 ### D8. Team ↔ league membership integrity
 
@@ -525,7 +529,7 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
 - **Alternatives**: tolerate duplicates and pick `MIN(pk)` — hides a data bug inside an
   authorization decision.
 - **Impact if deferred**: Blocks R4 (index/constraint review) and R36.
-- **Status**: **Awaiting decision.**
+- **Status**: **Decided 2026-12-06** — report, merge, constraint; see the [decision log](#decision-log).
 
 ### D9. Tenancy library and database platform
 

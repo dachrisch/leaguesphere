@@ -163,10 +163,6 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 
 | Q | Topic | Source | Blocks | Status |
 |---|---|---|---|---|
-| Q9 | D10: the current season of a league | F20 | R1-4 | open |
-| Q10 | D13: `offd` as `OFFICIALS_COORDINATOR` | F14 | R3-6 | open |
-| Q11 | D7: role seed; `is_staff` untouched until R7-2 | F21 | R2-4 | open |
-| Q12 | D8: `SeasonLeagueTeam` uniqueness | — | R2-1 | open |
 | Q13 | D2, D3, D4, D5, D9: team scope, public reads, cross-league, god mode, DB platform | F7, X2 | R1-4, R3-2, R3-5, R5-1 | open |
 | Q14 | #2641 self-administration: invitations, team-account retirement, league admin site | F11, F12, F13 | R4-1 … R4-5 | open |
 | Q15 | Deferrals: R25, R28, R30 (sunset), R50; R22 limited to export | F17, F18 | R0-1 | open |
@@ -190,3 +186,7 @@ the requirements, the business design and plan v2.
 | Q6 | **D17:** grants are presets or single actions with a scope; one delegation rule (grant only what you hold, in your scope, never to yourself; last `people.manage` holder protected) replaces a grant table (R66, R67) | 2026-12-06 |
 | Q7 | **D19:** `can()` matches each grant's scope against the object; grants loaded once per request | 2026-12-06 |
 | Q8 | **D15:** close `POST /api/gamedays/` now (R0-3, after the prod data check); game writes wait for R3-4 | 2026-12-06 |
+| Q9 | **D10:** current season = newest season with an SLT row for the league; LA override in `LeagueSeasonConfig` | 2026-12-06 |
+| Q10 | **D13:** `OFFICIALS_COORDINATOR` platform preset holding `officials.manage`; granted by `SYSTEM_ADMIN` only | 2026-12-06 |
+| Q11 | **D7:** reviewed CSV per league; no automatic `SYSTEM_ADMIN`; `is_staff` untouched until R7-2 | 2026-12-06 |
+| Q12 | **D8:** report → merge → `UniqueConstraint(season, league)` | 2026-12-06 |

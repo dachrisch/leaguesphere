@@ -118,6 +118,13 @@ Taken with Chris on 2026-12-06; the technical record is the requirements'
 - **The officiating team scores at the field.** Its team managers and the scorekeepers they
   appoint, the assigned referees and the league admin may score a game. (D18)
 - **Gameday creation through the API is closed now**, before the rest of the project. (D15)
+- **Day-one roles come from a list reviewed per league** (decision 1 below, as recommended);
+  the old "staff" switch keeps deciding until the very end. (D7)
+- **Duplicate league entries are cleaned up first** (decision 6, as recommended). (D8)
+- **A league's current season** is its newest season with teams; the league admin can change
+  it. (D10)
+- **The officials department** gets a platform-wide "officials coordinator" role instead of the
+  special *offd* account. (D13)
 - **League admins do not get the technical admin.** They configure their league in a separate
   league settings area that shows only their league. (D14)
 
@@ -128,12 +135,12 @@ against it.
 
 | Question | When | Recommendation | What it means |
 |---|---|---|---|
-| **1. Who gets which role on day one?** | Before roles are handed out (stage 2) | Propose each person's role from what they did so far (which leagues' gamedays they created, which team account they used). Chris and each league confirm the list. Today's "staff" users do not automatically become System-Admins. | About one review per league. Some people will have fewer rights than today because they only keep their own league. That is intended and listed so nobody is surprised. |
+| **1. Who gets which role on day one?** *Decided (D7)* | Before roles are handed out (stage 2) | Propose each person's role from what they did so far (which leagues' gamedays they created, which team account they used). Chris and each league confirm the list. Today's "staff" users do not automatically become System-Admins. | About one review per league. Some people will have fewer rights than today because they only keep their own league. That is intended and listed so nobody is surprised. |
 | **2. Which league does a team belong to?** | Before leagues are separated (stage 3) | The league it plays in that season. No fixed "home league" for now. | A new team must be put into a league for the current season when it is created. Teams listed twice for the same league and season are cleaned up first. |
 | **3. What stays public?** | Before the groundwork is finished (stage 1) | Everything fans see today stays public without login: schedules, results, standings, live ticker, game progress, widgets, the public data feed. | Embeds and search results keep working. Every public page is written down in one list; a page not on the list is not public. |
 | 4. Do features that span leagues stay? | Before standings and pass check are separated | Yes, each listed explicitly. | National and combined standings keep showing published data to everyone. |
 | 5. May the platform admin see all leagues at once? | Before editing follows roles (stage 4) | Only through the visible, logged "all leagues" mode. Log changes and refused attempts, never normal reading. | One stolen admin login cannot quietly copy every league's data. |
-| 6. Clean up duplicate league entries first? | Before roles are handed out | Yes; the check already exists. | No visible change; prevents a team from having two responsible leagues. |
+| 6. Clean up duplicate league entries first? *Decided (D8)* | Before roles are handed out | Yes; the check already exists. | No visible change; prevents a team from having two responsible leagues. |
 | 7. Change hosting or database? | Confirm only | No. | No migration project, no extra hosting cost. |
 
 ## What users notice, when
@@ -160,7 +167,9 @@ soon.
 1. **Who enters scores at the field?** *Decided 2026-12-06: the officiating team's team managers
    and scorekeepers, the assigned referees and the league admin.* In the plan only league admins enter and correct results. If
    scorekeepers at the field do this today, they need a role or a per-game assignment, like referees.
-2. **What is the *offd* account for?** It may see referee names in every league. Should it become a
+2. **What is the *offd* account for?** *Decided 2026-12-06: the officials department gets its own
+   platform-wide role, "officials coordinator", for referee names, license checks and the Moodle
+   report only.* It may see referee names in every league. Should it become a
    league admin in all leagues, or a referee with extra visibility?
 3. **Should players log in at all?** The Spieler role lets players see their own roster. If nobody
    needs this soon, the role can come later.
