@@ -44,7 +44,7 @@ test = [
     "django-debug-toolbar==8.0.0",
     "WebTest==3.0.7",
     "pytest-playwright>=0.7.2",
-    "black==26.10.1",
+    "black==26.12.0",
     "types-factory_boy==0.4.1",
     # N4 gate G (#2729): scripts/check_complexity_budget.py; CI pins the same.
     "radon==6.0.1",
