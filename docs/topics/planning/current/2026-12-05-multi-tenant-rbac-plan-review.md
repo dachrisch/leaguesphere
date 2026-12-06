@@ -163,10 +163,6 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 
 | Q | Topic | Source | Blocks | Status |
 |---|---|---|---|---|
-| Q5 | Scorekeeper: who may score a game (R65, `game.score`) | F2 | R1-3, R3-4 | open |
-| Q6 | Grant matrix (R66): who may grant which role | F4 | R1-3, R4-1 | open |
-| Q7 | Object binding in the kernel: `can()` over grants, not role names | F3 | R1-3 | open |
-| Q8 | D15: gate `POST /api/gamedays/` now; interim hardening of the game writes | F1 | R0-3 | open |
 | Q9 | D10: the current season of a league | F20 | R1-4 | open |
 | Q10 | D13: `offd` as `OFFICIALS_COORDINATOR` | F14 | R3-6 | open |
 | Q11 | D7: role seed; `is_staff` untouched until R7-2 | F21 | R2-4 | open |
@@ -190,3 +186,7 @@ the requirements, the business design and plan v2.
 | Q2 | **D16:** the kernel takes `Actor(user, official_id)`; referees keep the Moodle sign-in | 2026-12-06 |
 | Q3 | **D12:** `visible_to(actor)` querysets on non-public sets; R16, R24 and R21's SQL half dropped; 404 invisible / 403 visible | 2026-12-06 |
 | Q4 | **D14:** no Django admin for league admins; `is_staff` ⇔ `SYSTEM_ADMIN`; a separate `/league-admin/` site | 2026-12-06 |
+| Q5 | **D18:** `game.score` for the officiating team's TMs and `SCOREKEEPER`s, assigned officials and the game's LA; `SCOREKEEPER` is a team-scoped preset (R65) | 2026-12-06 |
+| Q6 | **D17:** grants are presets or single actions with a scope; one delegation rule (grant only what you hold, in your scope, never to yourself; last `people.manage` holder protected) replaces a grant table (R66, R67) | 2026-12-06 |
+| Q7 | **D19:** `can()` matches each grant's scope against the object; grants loaded once per request | 2026-12-06 |
+| Q8 | **D15:** close `POST /api/gamedays/` now (R0-3, after the prod data check); game writes wait for R3-4 | 2026-12-06 |

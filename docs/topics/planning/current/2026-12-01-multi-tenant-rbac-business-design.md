@@ -27,10 +27,15 @@ have a role. Fans see exactly what they see today.
 public data feed. Logins, the Moodle sign-in for referees and the look of the app don't change
 either. Hosting and the database stay as they are.
 
-## The five roles
+## The roles
 
-The roles come from the bachelor thesis the project is based on. One person can hold several roles:
-someone can manage two teams and referee games in other leagues.
+The five roles come from the bachelor thesis the project is based on; the decision session added a
+sixth, the scorekeeper. One person can hold several roles: someone can manage two teams and
+referee games in other leagues.
+
+A role is a **bundle of rights**. When a case does not fit a bundle, a single right can be given
+on its own, for example "may assign referees in DFFL2" without the rest of the league admin bundle.
+Nobody can pass on a right they do not have, outside their own league or team, or to themselves.
 
 | Role | Can | Cannot | Gets the role |
 |---|---|---|---|
@@ -38,6 +43,7 @@ someone can manage two teams and referee games in other leagues.
 | **Spieler** (player) | See their own team's roster and their own data | Change rosters or see other teams' internal data | Nobody hands it out: a person is a player when their account is linked to their player record |
 | **Teammanager** (team manager) | Edit their team's roster and jersey numbers, approve transfers for their team, see their team's pass checks | Edit gamedays, results or other teams | From the league admin, per team. The role follows the team when it changes league. |
 | **Schiedsrichter** (referee) | Sign up for gamedays, see own assignments, run pass checks at their games, see names of the crew they work with | See a league's unpublished gamedays or assign referees | Nobody hands it out: a person is a referee when they sign in through Moodle as before, or when their account is linked to their referee record. Rights for a game come from being *assigned* to it. |
+| **Scorekeeper** | Score the games their team officiates, at the field | Edit the roster, results of other games, anything else | From their team's team manager, per team |
 | **Liga-Admin** (league admin) | Run one league: gamedays, results, teams, referee assignments, league rules and eligibility, team manager roles | Touch another league, or create leagues | From the System-Admin, per league. Works in the app and in a separate league settings area; does not get the technical Django admin. |
 | **System-Admin** (platform admin) | Create leagues, appoint league admins, manage platform settings and database access. Inside a league, acts like its league admin. | See all leagues at once without switching on a visible, logged "all leagues" mode | Only a few named people |
 
@@ -54,6 +60,7 @@ someone can manage two teams and referee games in other leagues.
 | **Gamedays and results** | | | | | | |
 | Create, edit and publish gamedays | – | – | – | – | ✓ | ✓ |
 | Enter or correct results | – | – | – | – | ✓ | ✓ |
+| Score a game at the field (also: Scorekeeper of the officiating team) | – | – | own (officiating team) | own (assigned) | ✓ | ✓ |
 | Unlock a game held by a lost phone | – | – | – | – | ✓ | ✓ |
 | **Teams and players** | | | | | | |
 | See a team's roster | – | own | own | – | ✓ | ✓ |
@@ -67,7 +74,7 @@ someone can manage two teams and referee games in other leagues.
 | See referee names in full | – | – | – | own | ✓ | ✓ |
 | **League and platform** | | | | | | |
 | League settings, rules, eligibility | – | – | – | – | ✓ | ✓ |
-| Give team manager roles | – | – | – | – | ✓ | ✓ |
+| Give team manager and scorekeeper roles, co-admins of own league | – | – | own team (co-managers, scorekeepers) | – | ✓ | ✓ |
 | Create a league, appoint league admins | – | – | – | – | – | ✓ |
 | Platform settings and database access | – | – | – | – | – | ✓ |
 
@@ -106,6 +113,11 @@ Taken with Chris on 2026-12-06; the technical record is the requirements'
 - **Only internal data is fenced off per league.** Drafts, rosters, pass checks, referees'
   personal data and private templates are visible by role. Everything already public stays
   public as it is. (D12)
+- **Rights come in bundles, with single rights for exceptions.** Only rights you hold yourself,
+  in your own league or team, can be passed on, never to yourself. (D17)
+- **The officiating team scores at the field.** Its team managers and the scorekeepers they
+  appoint, the assigned referees and the league admin may score a game. (D18)
+- **Gameday creation through the API is closed now**, before the rest of the project. (D15)
 - **League admins do not get the technical admin.** They configure their league in a separate
   league settings area that shows only their league. (D14)
 
@@ -145,7 +157,8 @@ soon.
 
 ## Questions for the league admins
 
-1. **Who enters scores at the field?** In the plan only league admins enter and correct results. If
+1. **Who enters scores at the field?** *Decided 2026-12-06: the officiating team's team managers
+   and scorekeepers, the assigned referees and the league admin.* In the plan only league admins enter and correct results. If
    scorekeepers at the field do this today, they need a role or a per-game assignment, like referees.
 2. **What is the *offd* account for?** It may see referee names in every league. Should it become a
    league admin in all leagues, or a referee with extra visibility?
