@@ -87,8 +87,8 @@ Every PR carries the repo gates from `AGENTS.md`, which the tables do not repeat
 ships `scripts/equivalence/intended-rbac-<app>.json`, following the `intended-phase2-cutover.json`
 pattern. Migrations are **additive until R7** (expand/contract), so `ref` keeps running on the
 shared DB. This matters because the roadmap's caveat says the shared-DB stage cannot judge a
-schema change. Before R2, confirm the agent stage on `servyy-test` still exists; it was kept
-"until Phase 5", and Phases 3b and 8 used it.
+schema change. The agent stage still exists (confirmed by Chris, 2026-12-07). It runs on a different machine
+than the agent sessions, so Chris runs the equivalence checks there.
 
 | Phase | Entry | Exit |
 |---|---|---|
@@ -447,7 +447,7 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
 | Escalation through role management | M · H | R66 grant matrix in the kernel; tests for every escalation path; audit |
 | Visibility queryset forgotten on a new view | M · M | R3-1 view check, R5-4 generative suite over the coverage matrix |
 | Offline ops refused after enforcement | M · M | 403 terminal and visible (R3-4, R6-5) |
-| Agent stage gone when flags flip | M · M | Confirm before R2; additive migrations keep the shared DB valid |
+| Equivalence runs need Chris's machine | M · L | The stage exists (2026-12-07) but not on the agent machine; each flag-on PR lists its intended diff so Chris can run the check there; additive migrations keep the shared DB valid |
 | Decisions stall | H · M | R0 and R1-1/R1-2 need none; each decision has a default |
 
 ## 9. Changes to the requirements document

@@ -10,6 +10,8 @@
 
 ## Suggested decisions — read and veto
 
+A one-page visual overview of the plan for approval: [RBAC plan overview](https://claude.ai/artifact/MPX5m8SA8WxzfWmFckf3hG) (private to Chris until he shares it).
+
 **Decided with Chris (2026-12-06):** D11 three stored roles, referee/player derived · D16 the actor
 is user + Moodle official · D12 visibility querysets, not raising managers · D14 no Django admin for
 league admins · D17 grants are presets or single actions with one delegation rule · D18 a
@@ -204,7 +206,6 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 
 | Q | Topic | Source | Blocks | Status |
 |---|---|---|---|---|
-| Q18 | Agent equivalence stage on `servyy-test`: does it still exist? | F22 | R2 | open: a fact about the test infrastructure that the docs cannot settle; check it before R2 starts |
 | Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues) | business design | R3-5 | suggested; ask the league admins before R3-5 |
 | Q20 | Chris's veto on the suggested decisions D2–D5, D9, D20–D24, D28–D31 and the D10/D15 corrections | decision session | R0 exit | suggested; open until Chris confirms or overrules |
 
@@ -216,6 +217,7 @@ the requirements, the business design and plan v2.
 
 | Q | Decision | Date |
 |---|---|---|
+| Q18 | **Equivalence stage exists** (Chris, 2026-12-07); it runs on a different machine than the agent sessions, so Chris runs the equivalence checks there | 2026-12-07 |
 | Q1 | **D11:** store only `SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `TEAM_MANAGER`; `REFEREE` and `PLAYER` are derived | 2026-12-06 |
 | Q2 | **D16:** the kernel takes `Actor(user, official_id)`; referees keep the Moodle sign-in | 2026-12-06 |
 | Q3 | **D12:** `visible_to(actor)` querysets on non-public sets; R16, R24 and R21's SQL half dropped; 404 invisible / 403 visible | 2026-12-06 |
