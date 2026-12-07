@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.9.12](https://github.com/dachrisch/leaguesphere/compare/v6.9.11...v6.9.12) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** update dependency uvicorn to v0.56.0 ([50883d5](https://github.com/dachrisch/leaguesphere/commit/50883d5080a8c3f8663f54734651c9b12ef75015))
+
 ## [6.9.11](https://github.com/dachrisch/leaguesphere/compare/v6.9.10...v6.9.11) (2026-12-07)
 
 
