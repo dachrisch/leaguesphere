@@ -6,7 +6,7 @@
 | **Date** | 2026-12-05 |
 | **Reviewed** | [Requirements (R1–R64, D1–D9)](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md), [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [implementation plan v1 (55 PRs, `a34514c7a`)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [2026-02-25 proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md), epic [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641), PR [#2601](https://github.com/dachrisch/leaguesphere/pull/2601) (no review comments yet) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
-| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session, two review passes, D33 and D34 it has 53 PRs |
+| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session, two review passes, D33, D34 and Chris's confirmation round (2026-12-07) it has 52 PRs |
 
 ## Suggested decisions — read and veto
 
@@ -15,23 +15,35 @@ A one-page visual overview of the plan for approval: [RBAC plan overview](https:
 **Decided with Chris (2026-12-06):** D11 three stored roles, referee/player derived · D16 the actor
 is user + Moodle official · D12 visibility querysets, not raising managers · D14 no Django admin for
 league admins · D17 grants are presets or single actions with one delegation rule · D18 a
-`SCOREKEEPER` preset for the officiating team · D19 the kernel matches grants to objects · D15 close
+`SCOREKEEPER` preset for the officiating team · D19 the kernel matches grants to objects · D15 gate
 API gameday creation now · D10 current season = newest season with an SLT row · D13
 `OFFICIALS_COORDINATOR` preset · D7 reviewed seed CSV, `is_staff` untouched · D8 SLT dedupe +
 constraint.
 
-**Decided 2026-12-07 (D33): build everything dark, then roll out per league**, area by area, pilot
-league first (plan v2 §2.1). This adds the rollout switch (R1-8) and the admin grant gate (R4-6).
+**Decided 2026-12-07 (D33): build everything dark, then switch on in one step.** No pilot (there
+is no test league): after one silent test weekend with every league in *shadow*, every league and
+area goes *on* together; the switch stays stored per league and area so a rollback stays small
+(plan v2 §2.1). This adds the rollout switch (R1-8) and the admin grant gate (R4-6).
 
 **Decided 2026-12-07 (D34): access requests.** A refused user requests the right in one click;
-approvers are everyone who could grant it under the delegation rule (R4-7, R6-6): **53 PRs**.
+approvers are everyone who could grant it under the delegation rule (R4-7, R6-6); requests expire
+after 14 days, one open request per right.
 
-**Corrected after the second review (2026-12-07), please confirm:** **D15** keeps its intent but
-targets the real route, `GamedayViewSet.create` (the API `GamedayCreateView` is not routed). **D10**'s
-league-admin override may only move *forward*, so an admin cannot roll back to an old season and
-regain rights over a team that has left the league.
+**Confirmed by Chris on 2026-12-07: every decision that changes user behaviour.** He went through
+them one by one and confirmed D10 (forward-only override), D20, D21, D22, D25–D29, D31, D32, D34's
+details and the admin gate as suggested, and changed three:
 
-**Suggested without Chris (2026-12-07), at his request; each one can be vetoed.** Details and
+- **D15:** API gameday creation stays open for **staff and anyone who has authored a gameday
+  before**, until the `gamedays` area is *on* (suggested: staff only).
+- **D30:** referee rights come from the **gameday signup**: a signed-up official may score and
+  run the pass check on every game of that gameday (suggested: per-game assignment with
+  provenance). Plan R2-7 (`GameOfficial.assigned_by`) is dropped: **52 PRs**. The risk that a
+  signed-up official can score every game of the day is accepted and in plan §8.
+- **D33:** **no pilot, everything in one switch** (suggested: a pilot league, area by area).
+
+D25–D27 still go to the league admins (Q19).
+
+**Still suggested, awaiting Chris's veto** (technical; none changes what users see). Details and
 alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions).
 
 | D | Suggestion |
@@ -41,19 +53,8 @@ alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac
 | D4 | Cross-league aggregations are ordinary public queries; bridges are authorization inputs only |
 | D5 | `SYSTEM_ADMIN` enters any league as admin, every write there audited; no god-mode header; few admins (2FA is a separate project) |
 | D9 | Stay on MariaDB |
-| D20 | Invitations are one-time links (14 days, single use); mailed too once production has a mail backend (it has none today) |
-| D21 | Team accounts deactivated per league, between seasons, once every team has a personal TM; reversible |
-| D22 | `/league-admin/` registers the league-owned config models; role management is an app screen |
 | D23 | Defer nested routes, error envelope, route sunset, per-tenant throttles; `--league` only for `export_league` |
 | D24 | Denials sampled once per actor/route per 10 min; retention 12 months (grants) / 90 days (denials) |
-| D25 | No player logins in this plan *(confirm with league admins)* |
-| D26 | Transfers approved per side by that team's TM or its league's admin *(confirm with league admins)* |
-| D27 | Youth leagues are separate leagues *(confirm with league admins)* |
-| D28 | Interim gate on the open roster PUT now (R0-5), replaced in R3-5 |
-| D29 | Hide draft gamedays in the gameday API now (R0-3); today it serves them to anyone |
-| D30 | Setting a game's officials is `game.assign_officials` (LA, officiating TM); server-set `assigned_by`; an assignment carries only the assigner's rights; signups and claims give none |
-| D31 | Cross-league guards: pulling another league's team into SLT, deleting past SLT rows, shared rulesets, `eligible_in` naming another league |
-| D32 | A team's current league = its SLT league(s) in the newest season it appears in; rights over the team only there |
 
 ## 1. Verdict
 
@@ -212,8 +213,8 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 
 | Q | Topic | Source | Blocks | Status |
 |---|---|---|---|---|
-| Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues) | business design | R3-5 | suggested; ask the league admins before R3-5 |
-| Q20 | Chris's veto on the suggested decisions D2–D5, D9, D20–D24, D28–D31 and the D10/D15 corrections | decision session | R0 exit | suggested; open until Chris confirms or overrules |
+| Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues); Chris agrees with all three | business design | R3-5 | agreed by Chris; ask the league admins before R3-5 |
+| Q20 | Chris's veto on the technical suggestions D2–D5, D9, D23, D24 (none changes user behaviour) | decision session | R0 exit | suggested; open until Chris confirms or overrules |
 
 ## 6. Decided in the decision session
 
@@ -228,24 +229,34 @@ the requirements, the business design and plan v2.
 | Q2 | **D16:** the kernel takes `Actor(user, official_id)`; referees keep the Moodle sign-in | 2026-12-06 |
 | Q3 | **D12:** `visible_to(actor)` querysets on non-public sets; R16, R24 and R21's SQL half dropped; 404 invisible / 403 visible | 2026-12-06 |
 | Q4 | **D14:** no Django admin for league admins; `is_staff` ⇔ `SYSTEM_ADMIN`; a separate `/league-admin/` site | 2026-12-06 |
-| Q5 | **D18:** `game.score` for the officiating team's TMs and `SCOREKEEPER`s, assigned officials and the game's LA; `SCOREKEEPER` is a team-scoped preset (R65) | 2026-12-06 |
+| Q5 | **D18:** `game.score` for the officiating team's TMs and `SCOREKEEPER`s, officials signed up for the gameday (D30) and the game's LA; `SCOREKEEPER` is a team-scoped preset (R65) | 2026-12-06 |
 | Q6 | **D17:** grants are presets or single actions with a scope; one delegation rule (grant only what you hold, in your scope, never to yourself; last `people.manage` holder protected) replaces a grant table (R66, R67) | 2026-12-06 |
 | Q7 | **D19:** `can()` matches each grant's scope against the object; grants loaded once per request | 2026-12-06 |
-| Q8 | **D15:** close `POST /api/gamedays/` now (R0-3, after the prod data check); game writes wait for R3-4 | 2026-12-06 |
-| Q9 | **D10:** current season = newest season with an SLT row for the league; LA override in `LeagueSeasonConfig` | 2026-12-06 |
+| Q8 | **D15:** gate `POST /api/gamedays/` now (R0-3); game writes wait for R3-4. **Changed 2026-12-07:** staff and existing gameday authors may still create until the `gamedays` area is *on*; no prod data check needed | 2026-12-06, 2026-12-07 |
+| Q9 | **D10:** current season = newest season with an SLT row for the league; LA override in `LeagueSeasonConfig`, forward only (confirmed 2026-12-07) | 2026-12-06 |
 | Q10 | **D13:** `OFFICIALS_COORDINATOR` platform preset holding `officials.manage`; granted by `SYSTEM_ADMIN` only | 2026-12-06 |
 | Q11 | **D7:** reviewed CSV per league; no automatic `SYSTEM_ADMIN`; `is_staff` untouched until R7-2 | 2026-12-06 |
 | Q12 | **D8:** report → merge → `UniqueConstraint(season, league)` | 2026-12-06 |
 
-**Suggested on 2026-12-07** (not confirmed; see the summary at the top):
+**Confirmed by Chris on 2026-12-07** (the round on everything that changes user behaviour):
+
+| Q | Decision | Date |
+|---|---|---|
+| Q14 | **D20–D22:** invitation links; team accounts deactivated per league, between seasons; the `/league-admin/` registrations | 2026-12-07 |
+| Q17 | **D25–D27:** no player logins yet; transfers per side; youth leagues separate. Chris agrees; the league admins still confirm (Q19) | 2026-12-07 |
+| Q21 | **D28, D29:** interim roster-PUT gate; drafts hidden on every gameday read route now | 2026-12-07 |
+| Q22 | **D30 (changed):** referee rights from the gameday signup, on every game of that gameday; `game.assign_officials` gives no rights; R2-7 dropped | 2026-12-07 |
+| Q23 | **D31, D32:** cross-league guards; a team's current league is its newest-season SLT league | 2026-12-07 |
+| Q24 | **D33 (changed):** no pilot; one silent test weekend for all leagues, then everything *on* in one switch; team accounts per league between seasons | 2026-12-07 |
+| Q25 | **D34 details:** 14-day expiry, one open request per right; Django admin only for `SYSTEM_ADMIN` grant holders (R4-6) | 2026-12-07 |
+
+**Still suggested** (technical, not confirmed; see the summary at the top):
 
 | Q | Suggestion | Date |
 |---|---|---|
 | Q13 | **D2, D3, D4, D5, D9** as in the summary | 2026-12-07 |
-| Q14 | **D20–D22:** invitation links, team-account deactivation per league, the `/league-admin/` registrations | 2026-12-07 |
 | Q15 | **D23:** deferrals; R22 limited to `export_league` | 2026-12-07 |
 | Q16 | **D24:** denial sampling and retention | 2026-12-07 |
-| Q17 | **D25–D27:** no player logins yet; transfers per side; youth leagues separate (to confirm with the league admins, Q19) | 2026-12-07 |
 
 ## 7. Second review (2026-12-07)
 

@@ -49,7 +49,7 @@ expire after 14 days. (D34)
 | **Fans & public** (no role, no login) | See everything published: schedules, results, standings, live ticker, widgets | See drafts, rosters, pass checks or referee names | — |
 | **Spieler** (player) | See their own team's roster and their own data | Change rosters or see other teams' internal data | Nobody hands it out: a person is a player when their account is linked to their player record |
 | **Teammanager** (team manager) | Edit their team's roster and jersey numbers, approve transfers for their team, see their team's pass checks | Edit gamedays, results or other teams | From the league admin, per team. The role follows the team when it changes league. |
-| **Schiedsrichter** (referee) | Sign up for gamedays, see own assignments, run pass checks at their games, see names of the crew they work with | See a league's unpublished gamedays or assign referees | Nobody hands it out: a person is a referee when they sign in through Moodle as before, or when their account is linked to their referee record. Rights for a game come from being *assigned* to it. |
+| **Schiedsrichter** (referee) | Sign up for gamedays, see own assignments, run pass checks at their games, see names of the crew they work with | See a league's unpublished gamedays or assign referees | Nobody hands it out: a person is a referee when they sign in through Moodle as before, or when their account is linked to their referee record. Rights for a gameday's games come from *signing up* for that gameday. |
 | **Scorekeeper** | Score the games their team officiates, at the field | Edit the roster, results of other games, anything else | From their team's team manager, per team |
 | **Liga-Admin** (league admin) | Run one league: gamedays, results, teams, referee assignments, league rules and eligibility, team manager roles | Touch another league, or create leagues | From the System-Admin, per league. Works in the app and in a separate league settings area; does not get the technical Django admin. |
 | **System-Admin** (platform admin) | Create leagues, appoint league admins, manage platform settings and database access. Inside a league, acts like its league admin. | Act unseen: everything they change inside a league is recorded. Their cross-league view is the technical admin, which only they can open. | Only a few named people |
@@ -67,18 +67,18 @@ expire after 14 days. (D34)
 | **Gamedays and results** | | | | | | | | |
 | Create, edit and publish gamedays | – | – | – | – | ✓ | ✓ | – | – |
 | Enter or correct results | – | – | – | – | ✓ | ✓ | – | – |
-| Score a game at the field (also: Scorekeeper of the officiating team) | – | – | own (officiating team) | own (assigned) | ✓ | ✓ | own (officiating team) | – |
+| Score a game at the field (also: Scorekeeper of the officiating team) | – | – | own (officiating team) | own (signed-up gameday) | ✓ | ✓ | own (officiating team) | – |
 | Unlock a game held by a lost phone | – | – | – | – | ✓ | ✓ | – | – |
 | **Teams and players** | | | | | | | | |
 | See a team's roster | – | own | own | – | ✓ | ✓ | – | – |
 | Edit roster and jersey numbers | – | – | own | – | ✓ | ✓ | – | – |
 | Approve a player transfer | – | – | own side | – | ✓ | ✓ | – | – |
-| See pass check results | – | – | own | own (games assigned to them) | ✓ | ✓ | – | – |
-| Run the pass check at a game | – | – | – | own (games assigned to them) | ✓ | ✓ | – | – |
+| See pass check results | – | – | own | own (gamedays they signed up for) | ✓ | ✓ | – | – |
+| Run the pass check at a game | – | – | – | own (gamedays they signed up for) | ✓ | ✓ | – | – |
 | **Referees** | | | | | | | | |
 | Sign up for gamedays, see own assignments | – | – | – | own | ✓ | ✓ | – | – |
 | Assign referees to gamedays | – | – | – | – | ✓ | ✓ | – | – |
-| Set who officiates a single game (gives that referee scoring rights for the game) | – | – | own (officiating team) | – | ✓ | ✓ | – | – |
+| Set who officiates a single game | – | – | own (officiating team) | – | ✓ | ✓ | – | – |
 | See referee names in full | – | – | – | own | ✓ | ✓ | – | ✓ |
 | **League and platform** | | | | | | | | |
 | League settings, rules, eligibility | – | – | – | – | ✓ | ✓ | – | – |
@@ -93,7 +93,7 @@ expire after 14 days. (D34)
   season to the next; the season's league decides which league admin is responsible.
   *Example:* a team moves up from DFFL2 to DFFL. In the new season the DFFL admin manages it. The
   DFFL2 admin still sees last season's games but can no longer change the team.
-- **Referees work across leagues.** A referee sees the gamedays they are assigned to, in any league,
+- **Referees work across leagues.** A referee sees the gamedays they signed up for, in any league,
   and nothing else that is unpublished.
 - **Cross-league features keep working.** League points that count across leagues, players who may
   play in another league, and team relationships stay. Each one is listed on purpose and gives
@@ -130,8 +130,10 @@ Taken with Chris on 2026-12-06; the technical record is the requirements'
 - **Rights come in bundles, with single rights for exceptions.** Only rights you hold yourself,
   in your own league or team, can be passed on, never to yourself. (D17)
 - **The officiating team scores at the field.** Its team managers and the scorekeepers they
-  appoint, the assigned referees and the league admin may score a game. (D18)
-- **Gameday creation through the API is closed now**, before the rest of the project. (D15)
+  appoint, the referees signed up for the gameday and the league admin may score a game. (D18)
+- **Gameday creation through the app's data interface is limited now**, before the rest of the
+  project: staff and everyone who has created a gameday before may still do it, nobody else.
+  (D15, changed by Chris on 2026-12-07)
 - **Day-one roles come from a list reviewed per league** (decision 1 below, as recommended);
   the old "staff" switch keeps deciding until the very end. (D7)
 - **Duplicate league entries are cleaned up first** (decision 6, as recommended). (D8)
@@ -142,10 +144,10 @@ Taken with Chris on 2026-12-06; the technical record is the requirements'
 - **League admins do not get the technical admin.** They configure their league in a separate
   league settings area that shows only their league. (D14)
 
-## Suggested, awaiting Chris's veto
+### Confirmed on 2026-12-07: everything users notice
 
-Settled without Chris on 2026-12-07 at his request; each can be overruled. The full list with
-alternatives is in the requirements' [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions).
+Chris went through every suggestion that changes what users see or do and confirmed it, three of
+them changed:
 
 - **Personal logins by invitation link.** A league admin or team manager invites someone; the
   person gets a one-time link, sets their own password and has the role. (D20)
@@ -156,13 +158,30 @@ alternatives is in the requirements' [suggested decisions](./2026-11-27-multi-te
 - **Two holes are closed right away:** unpublished gamedays are no longer visible to everyone
   through the app's data interface, and only people involved in a gameday can change its team
   lists for the pass check. (D29, D28)
-- **A referee's rights come from being assigned to a game**, not from signing up for the
-  gameday. Assigned by the officiating team, the referee may score that game; assigned by the
-  league admin, also run its pass check. Nobody passes on rights they do not have. (D30)
+- **A referee's rights come from signing up for the gameday** *(changed by Chris)*. A referee
+  who signed up may score and run the pass check at every game of that gameday. The league admin
+  can remove a wrong signup, and every score entry records who made it. (D30)
+- **Everything is switched on at once** *(changed by Chris)*: there is no test league, so after
+  one silent test weekend every league moves over on the same day. (D33)
+- **Gameday creation** stays open for staff and everyone who has created gamedays before
+  *(changed by Chris)*. (D15)
 - **A team belongs to the league of its newest season**, and only that league's admin manages it.
   Old seasons' team lists cannot be deleted by league admins. (D31, D32)
 - **Leagues cannot reach into each other's teams or rules.** Moving a team that plays in another
   league, or changing shared rules, needs the other league or the platform admin. (D31)
+- **Access requests** expire after 14 days; one open request per right. (D34)
+- **No player logins, transfers approved by each side, youth leagues separate** — Chris agrees;
+  the league admins are asked to confirm (questions 3–5 below). (D25, D26, D27)
+
+## Suggested, awaiting Chris's veto
+
+Technical only; none of these changes what users see. Each can be overruled. The full list with
+alternatives is in the requirements' [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions).
+
+- **Team scope, public pages, cross-league features, the platform admin's reach, the database**
+  stay as described in decisions 2–5 and 7 below. (D2–D5, D9)
+- **Some technical extras wait for later** (nested addresses, a new error format, per-league
+  rate limits). (D23)
 - **Refused attempts are logged sparingly** and logs are deleted after 90 days (refusals) or 12
   months (role changes). (D24)
 
@@ -183,21 +202,22 @@ against it.
 
 ## What users notice, when
 
-**First everything is built, switched off; then each league is switched on by itself.** While the
-new rules are being built, every league keeps working exactly as today. Then one league at a time
-moves over, a pilot league first, one area at a time. If something goes wrong, only that league's
-area is switched back. (Decided with Chris, D33.)
+**First everything is built, switched off; then everything is switched on in one step.** While the
+new rules are being built, every league keeps working exactly as today. There is no test league, so
+there is no pilot: after one silent test weekend, every league moves over on the same day. If
+something goes wrong in one league or one area, only that part is switched back. (Decided with
+Chris, D33.)
 
 | Step | What happens | Who notices | Communication |
 |---|---|---|---|
-| Build | All building blocks go in, switched off for every league. Only three security holes are closed at once (unpublished gamedays visible to anyone, open team-list edits, open gameday creation). | Nobody, except that drafts are no longer public | — |
-| Per league: prepare | The league's role list is confirmed and loaded; its admin invites team managers and scorekeepers. | The league's admins and team managers | Invitation links |
-| Per league: test run | For one gameday weekend the new rules run silently beside the old ones and every difference is logged. | Nobody | — |
-| Per league: switch on | Area by area: gamedays and results, people and league settings, scoring at the field, rosters and pass checks, referees, templates, internal data. About one area a week for the pilot league, faster for later leagues. | League admins, team managers, scorekeepers | Short note to the league's admins before each area |
-| Per league: team accounts off | Shared team accounts stop working, between seasons, once every team has a personal team manager. | Team managers | Notice before the date |
-| After the last league | The old "staff" rules are removed; security review; load test with three leagues including a youth league. | Nobody | — |
+| Build | All building blocks go in, switched off for every league. Only three security holes are closed at once (unpublished gamedays visible to anyone, open team-list edits, gameday creation by anyone with a login). | Nobody, except that drafts are no longer public | — |
+| Prepare, every league | Each league's role list is confirmed and loaded; its admin invites team managers and scorekeepers. | League admins and team managers | Invitation links |
+| Test weekend | For one gameday weekend the new rules run silently beside the old ones in every league and every difference is logged. Repeated until nothing would wrongly open up. | Nobody | — |
+| Go-live | Every league and every area at once, on a weekday without gamedays: gamedays and results, people and league settings, scoring at the field, rosters and pass checks, referees, templates, internal data. | League admins, team managers, scorekeepers, referees | Note to all league admins a week before |
+| Team accounts off, per league | Shared team accounts stop working, between seasons, once every team of that league has a personal team manager. | Team managers | Notice before the date |
+| Afterwards | The old "staff" rules are removed; security review; load test with three leagues including a youth league. | Nobody | — |
 
-**Effort.** The technical plan (v2) has 53 small, separately reviewed steps plus the league-by-league switch-over; the v1 estimate was 23
+**Effort.** The technical plan (v2) has 52 small, separately reviewed steps plus the go-live switch; the v1 estimate was 23
 to 34 engineer-weeks for 55 steps, so v2 should land at or below that: roughly six to nine months for one developer, plus review time. Stages 1 and 2 can
 start now. To land the visible stages before the 2027 season, the first three decisions are needed
 soon.
@@ -205,16 +225,16 @@ soon.
 ## Questions for the league admins
 
 1. **Who enters scores at the field?** *Decided 2026-12-06: the officiating team's team managers
-   and scorekeepers, the assigned referees and the league admin.* In the plan only league admins enter and correct results. If
+   and scorekeepers, the referees signed up for the gameday and the league admin.* In the plan only league admins enter and correct results. If
    scorekeepers at the field do this today, they need a role or a per-game assignment, like referees.
 2. **What is the *offd* account for?** *Decided 2026-12-06: the officials department gets its own
    platform-wide role, "officials coordinator", for referee names, license checks and the Moodle
    report only.* It may see referee names in every league. Should it become a
    league admin in all leagues, or a referee with extra visibility?
-3. **Should players log in at all?** *Suggested (D25): not in this project; the role exists, but
+3. **Should players log in at all?** *Chris agrees (D25), please confirm: not in this project; the role exists, but
    there are no player invitations or screens yet.* The Spieler role lets players see their own
    roster. If nobody needs this soon, the role can come later.
-4. **Who approves transfers between leagues?** *Suggested (D26): each side by its team manager or
+4. **Who approves transfers between leagues?** *Chris agrees (D26), please confirm: each side by its team manager or
    its league's admin.* Some leagues may want their admin to approve every transfer.
-5. **Are youth leagues separate leagues?** *Suggested (D27): yes.* If yes, they get their own admins. If they are run by the
+5. **Are youth leagues separate leagues?** *Chris agrees (D27), please confirm: yes.* If yes, they get their own admins. If they are run by the
    adult league's admins, those admins get a role in both.

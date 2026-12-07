@@ -10,18 +10,18 @@
 | **Companion** | [Business design](./2026-12-01-multi-tenant-rbac-business-design.md) |
 | **Tracking** | [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641) |
 
-**Build dark, then roll out league by league (D33).** Phases R0–R6 build everything, but every
-permission check is routed through one switch per league and area that starts at *off*, so the old
-rules keep deciding and nothing changes for users. Only the R0 security fixes act at once. Then each
-league goes *off → shadow → on*, area by area, with a pilot league first
-([§2.1](#21-rollout-per-league)); R7 removes the old rules once every league is *on*. Inside the
+**Build dark, then switch on in one step (D33).** Phases R0–R6 build everything, but every
+permission check is routed through a switch (stored per league and area) that starts at *off*, so the old
+rules keep deciding and nothing changes for users. Only the R0 security fixes act at once. Then all
+leagues and areas go to *shadow* for one silent test weekend and to *on* together, in one step;
+there is no pilot league ([§2.1](#21-rollout-one-switch)). R7 removes the old rules. Inside the
 build, the order still follows what the leagues asked for: league-scoped write authority (R3),
-self-administration (R4), then the data that is not public (R5). Read isolation is narrowed to the rows that are not public: drafts, rosters and pass
+self-administration (R4)self-administration (R4), then the data that is not public (R5). Read isolation is narrowed to the rows that are not public: drafts, rosters and pass
 checks, officials' personal data, private templates. It uses `visible_to(actor)` querysets instead
 of default managers that raise without a tenant.
 
-The numbers: **53 PRs in eight phases (R0–R7)** plus the per-league rollout, all S or M. Every
-behaviour change sits behind the rollout switch (R1-8), which is *off* for every league by default. Every migration is additive until R7.
+The numbers: **52 PRs in eight phases (R0–R7)** plus the go-live switch, all S or M. Every
+behaviour change sits behind the rollout switch (R1-8), which is *off* for every league and area by default. Every migration is additive until R7.
 
 **Start now, without a decision:** R0-2 (the live `check_teammanager` bug), R0-4 (the
 tenancy coverage check), R1-1 (`core/authz` context and port) and R1-2 (the `access` app with
@@ -37,27 +37,28 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 
 | D | Pick | Why | Needed before | Blocks |
 |---|---|---|---|---|
-| **D15** new: open write endpoints · **Decided 2026-12-06**, corrected 2026-12-07 | Gate `POST /api/gamedays/`, which is `GamedayViewSet.create` (router `gamedays/api/urls.py:51`; only a login needed), like the HTML create view: staff only. Do this after a read-only prod check that no non-staff account created a gameday through it. The unrouted API class `GamedayCreateView` is deleted. Game writes stay open until R3-4. An interim username-based gate would bring back the identity R7 forbids. | `GamedayViewSet` is `AllowAny` with a login-only create | R0-3 | R0-3 |
-| **D33** new: rollout · **Decided 2026-12-07** (direction by Chris; details suggested) | Build everything dark, then switch on per league and area: `LeagueRollout(league or platform, area, mode ∈ off/shadow/on)`, changed only by `SYSTEM_ADMIN`, audited, effective on the next request. Every choke point calls `decide(actor, action, obj, legacy)`: *off* → the legacy check decides; *shadow* → legacy decides, `can()` is compared and logged; *on* → `can()` decides. An object follows its own league's switch; an action spanning two leagues (transfer) needs each side's rule of that side's league. A pilot league goes first, area by area | An easier, reversible transition: nothing changes until a league is ready, and a problem stays inside one league | R1-8 | R2-5, R3, R4, R5, R6, R7 |
-| **D34** new: access requests · **Decided 2026-12-07** (direction by Chris; details suggested) | Refused on a visible object → "Request access" for exactly that right and scope. Approvers = everyone who could grant it under R66, one level up if none; first decides; approval is an audited `grant()` with R66 re-checked; no self-approval; one open request per right and scope; 14-day expiry; no requests on 404s or for the `SYSTEM_ADMIN` preset; in-app inbox | Users get a missing right without knowing whom to ask; no extra approval configuration | R4-7 | R4-7, R6-6 |
+| **D15** new: open write endpoints · **Decided 2026-12-06**, amended 2026-12-07 by Chris | `POST /api/gamedays/` is `GamedayViewSet.create` (router `gamedays/api/urls.py:51`; only a login needed). Until the `gamedays` area is *on*, it is allowed for **staff and for users who have authored a gameday before** (`Gameday.author`); everyone else gets 403. Once the area is *on*, `gameday.create` decides. No prod data check needed: existing authors keep working. The unrouted API class `GamedayCreateView` is deleted. Game writes stay open until R3-4; an interim username-based gate would bring back the identity R7 forbids. | `GamedayViewSet` is `AllowAny` with a login-only create; Chris: do not lock out people who create gamedays today | R0-3 | R0-3 |
+| **D33** new: rollout · **Decided 2026-12-07** (by Chris, details confirmed) | Build everything dark: `LeagueRollout(league or platform, area, mode ∈ off/shadow/on)`, changed only by `SYSTEM_ADMIN`, audited, effective on the next request. Every choke point calls `decide(actor, action, obj, legacy)`: *off* → the legacy check decides; *shadow* → legacy decides, `can()` is compared and logged; *on* → `can()` decides. **No pilot, one switch:** all leagues and areas go to *shadow* for one silent test weekend, then to *on* together; team accounts retire per league between seasons (D21). The per-league, per-area rows stay as the rollback: a problem is set back to *shadow* for that league and area alone. An object follows its own league's switch | Chris: there is no test league, so all at once; the switch rows keep a rollback small | R1-8 | R2-5, R3, R4, R5, R6, R7 |
+| **D34** new: access requests · **Decided 2026-12-07** (by Chris, details confirmed) | Refused on a visible object → "Request access" for exactly that right and scope. Approvers = everyone who could grant it under R66, one level up if none; first decides; approval is an audited `grant()` with R66 re-checked; no self-approval; one open request per right and scope; 14-day expiry; no requests on 404s or for the `SYSTEM_ADMIN` preset; in-app inbox | Users get a missing right without knowing whom to ask; no extra approval configuration | R4-7 | R4-7, R6-6 |
 | **D11** new: derived roles · **Decided 2026-12-06** | Store only `SYSTEM_ADMIN`, `LEAGUE_ADMIN` and `TEAM_MANAGER` (plus `OFFICIALS_COORDINATOR` if D13 is taken). `REFEREE` = the actor has an acting official (Moodle session) or an `Official.user` link. `PLAYER` = `Person.user` is set. | Referees are not Django users (`officials/identity.py`); a stored row would duplicate the identity link and drift from it | R1-2 | R1-2, R1-3 |
 | **D12** new: read isolation · **Decided 2026-12-06** | `visible_to(actor)` queryset methods on the non-public model sets. No default managers that raise without a tenant, no `execute_wrapper` SQL inspection, no route manifest. Detection is the generative isolation suite plus the view-declaration check. | Public pages read gamedays across leagues anonymously, so `unscoped()` would be everywhere (R20 breaks). The SQL heuristic needed a spike just to see whether it is usable | R1-3 | R5 |
 | **D14** new: admin · **Decided 2026-12-06** | `is_staff` ⇔ `SYSTEM_ADMIN`. League admins get `/league-admin/`, a separate `AdminSite` with explicit, tenant-filtered registrations. Co-admins follow the D17 delegation rule: a league admin may appoint co-admins of their own league, audited; the last holder of `people.manage` in a league cannot be removed. | Otherwise 50 admin registrations become an escalation surface | R1-2, R4-1 | R4-1, R4-3, R7-2 |
 | **D16** new: actor · **Decided 2026-12-06** | The kernel takes `Actor(user, official_id)`. The official comes from the Moodle session (`acting_official_id`) or from `Official.user` once R2-2 links it. Referees keep the Moodle sign-in; no Django accounts are provisioned for them | A Moodle-only referee has no `request.user`; changing the referee login is out of scope | R1-1 | R1-1, R1-3, R3-6 |
 | **D17** new: grant model · **Decided 2026-12-06** | A grant row holds a **preset** (code-defined bundle: `SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `TEAM_MANAGER`, `SCOREKEEPER`) or **one single action**, with a scope (`sys`, `league:<id>`, `team:<id>`). Delegation rule instead of a grant table: grant only what you hold, in a scope you hold it in, with `people.manage` there; never to yourself; last `people.manage` holder of a league protected | Simple for users (presets), one rule for the architecture, exceptions without new roles | R1-2 | R1-2, R1-3, R4-1 |
-| **D18** new: scorekeeping · **Decided 2026-12-06** | `game.score` for the officiating team's TMs and `SCOREKEEPER`s, officials with a valid assignment for that game (D30) and the game's LA (R65). Setting the officials is the separate action `game.assign_officials`. `SCOREKEEPER` = team-scoped preset with only `game.score`, granted by the team manager | Field scoring by volunteers without roster rights once team accounts retire | R1-3 | R1-3, R3-4 |
+| **D18** new: scorekeeping · **Decided 2026-12-06** | `game.score` for the officiating team's TMs and `SCOREKEEPER`s, officials signed up for the game's gameday (D30) and the game's LA (R65). Setting the officials is the separate action `game.assign_officials`. `SCOREKEEPER` = team-scoped preset with only `game.score`, granted by the team manager | Field scoring by volunteers without roster rights once team accounts retire | R1-3 | R1-3, R3-4 |
 | **D19** new: object-bound kernel · **Decided 2026-12-06** | `can()` matches each grant's scope against the object (review F3); grants loaded once per request | A TM of X must not pass for Y in the same league | R1-3 | R1-3 |
 | D7 role seed · **Decided 2026-12-06** | A reviewed CSV per league (out of git), built from `Gameday.author` per league, team accounts (`username == Team.name`), `UserPermissions` "Teammanager" rows and `offd`. **`is_staff` stays authoritative and untouched until R7-2**; no signal derives it from roles before then. | A mechanical `is_staff → SYSTEM_ADMIN` grants too much; deriving `is_staff` early turns role edits into authority changes during the shadow stage | R2-4 | R2-4, R3 |
 | D8 SLT uniqueness · **Decided 2026-12-06** | Run `report_duplicate_season_league_teams` on a prod clone. Merge duplicates (union into the lowest pk), then add `UniqueConstraint(season, league)` | Team-manager scope and team visibility read this table | R2-1 | R2-1, R1-4 consumers |
-| **D10** new: current season · **Decided 2026-12-06** | `current_season(league)` = the newest `Season` (by `slug`) that has a `SeasonLeagueTeam` row for that league. A league admin can override it in `LeagueSeasonConfig` (R4-3), forward only; SLT rows of current and past seasons can only be deleted by `SYSTEM_ADMIN` (D31). | `Season` has no dates; R5, R36 and team creation all need "the active season" | R1-4 | R1-4 |
+| **D10** new: current season · **Decided 2026-12-06**, forward-only override confirmed 2026-12-07 | `current_season(league)` = the newest `Season` (by `slug`) that has a `SeasonLeagueTeam` row for that league. A league admin can override it in `LeagueSeasonConfig` (R4-3), forward only; SLT rows of current and past seasons can only be deleted by `SYSTEM_ADMIN` (D31). | `Season` has no dates; R5, R36 and team creation all need "the active season" | R1-4 | R1-4 |
 | D2 team scope · *Suggested 2026-12-07* | Derived from `SeasonLeagueTeam`; no `home_league`; R6 stays an unused option | `Team` has no league FK and moves between seasons | R1-4 | R3-5, R5-2 |
 | **D13** new: officials department · **Decided 2026-12-06** (as a preset under D17) | Add a platform preset, `OFFICIALS_COORDINATOR` (scope `sys`), recorded in D17's ADR. It holds only `officials.manage`: the license check, the Moodle report, unmasked official names across leagues and officials import. `offd` gets this role. Rejected: `LEAGUE_ADMIN` in all 13 leagues, which would let it edit gamedays, and `SYSTEM_ADMIN`, which would add league creation and `dbaccess`. | The officials department works across leagues; none of the five roles fits without granting far too much | R3-6 | R3-6, R3-7 |
 | D3 public reads · *Suggested 2026-12-07* | Everything public today stays public and anonymous: snapshot, sitemaps, share widget, liveticker, game-progress page and feed, public gameday list and detail, league tables, officials list. Under D12 no manifest is needed: public routes read published rows | Embeds and SEO | R5-1 | R5 |
 | D5 god mode · *Suggested 2026-12-07* | `SYSTEM_ADMIN` may enter any league as its admin; every write it makes there carries an `AuditEvent`. Its cross-league view is the main Django admin (`SYSTEM_ADMIN`-only, D14); no extra route. No header. Few `SYSTEM_ADMIN`s; 2FA is a separate project. | A self-set header is an audit marker, not a control | R3-2 | R3, R4-5 |
 | D4 cross-league · *Suggested 2026-12-07* | Published aggregations (league points, national tables) are ordinary public queries. `EligibilityRule.eligible_in`, `TeamRelationship` and transfers are authorization inputs (R3-5), never read scopes | No tenant loop, constant queries (R54) | R3-5 | R3-5 |
 | D9 DB platform · *Suggested 2026-12-07* | Stay on MariaDB | — | — | — |
-| **D20–D27** · *Suggested 2026-12-07* | Invitations as one-time links (D20); team accounts deactivated per league after every team has a personal TM (D21); the `/league-admin/` registrations (D22); deferrals and R22 limited to export (D23); denial sampling and retention (D24); no player logins in this plan (D25); transfers approved per side (D26); youth leagues are separate leagues (D27) | See the requirements' [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions) | — | R4-1…R4-5, R3-5 |
-| **D28–D32** · *Suggested 2026-12-07* (from the second review) | Interim roster-PUT gate (D28); hide drafts on every gameday read route now (D29); officials assignment as `game.assign_officials` with server-set provenance, rights only as the assigner held them (D30); cross-league guards on SLT, rulesets and eligibility (D31); a team's current league is its newest-season SLT league (D32) | See the requirements' [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions) | R0-3 | R0-3, R0-5, R1-3, R2-7, R3-3, R3-4, R4-3 |
+| **D20–D22, D25–D27** · **Decided 2026-12-07** (D25–D27 still to be checked with the league admins, Q19) | Invitations as one-time links (D20); team accounts deactivated per league, between seasons, after every team has a personal TM (D21); the `/league-admin/` registrations (D22); no player logins in this plan (D25); transfers approved per side (D26); youth leagues are separate leagues (D27) | See the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) | — | R4-1…R4-5, R3-5 |
+| D23–D24 · *Suggested 2026-12-07* | Deferrals and R22 limited to export (D23); denial sampling and retention (D24) | See the requirements' [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions) | — | R4-5, R7-3 |
+| **D28–D32** · **Decided 2026-12-07** (D30 changed by Chris) | Interim roster-PUT gate (D28); hide drafts on every gameday read route now (D29); **referee rights come from the gameday signup**: an official signed up for a gameday may score and run the pass check on all its games; setting a game's officials is `game.assign_officials`, which gives no rights (D30); cross-league guards on SLT, rulesets and eligibility (D31); a team's current league is its newest-season SLT league (D32) | See the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) | R0-3 | R0-3, R0-5, R1-3, R3-3, R3-4, R3-6, R4-3 |
 
 ---
 
@@ -68,13 +69,13 @@ flowchart LR
   R0["R0 · 6 PRs<br/>live fixes, coverage check,<br/>k6 baseline"] --> R1
   R1["R1 · 8 PRs<br/>core/authz, access, kernel,<br/>/api/me, context, rollout switch"] --> R2
   D["D7 D8 D10 D11 D14"] -.-> R2
-  R2["R2 · 7 PRs<br/>SLT unique, identity links,<br/>role seed tool, shadow"] --> R3
+  R2["R2 · 6 PRs<br/>SLT unique, identity links,<br/>role seed tool, shadow"] --> R3
   R3["R3 · 9 PRs<br/>writes routed through<br/>decide(), all off"] --> R4
   R3 --> R5
   R4["R4 · 7 PRs<br/>self-administration,<br/>access requests"] --> R6
   R5["R5 · 5 PRs<br/>non-public visibility"] --> R6
   R6["R6 · 6 PRs<br/>frontend, switcher,<br/>offline, request button"] --> ROLL
-  ROLL{{"rollout per league:<br/>pilot first, area by area,<br/>off → shadow → on"}} --> R7
+  ROLL{{"go-live, one switch:<br/>all leagues shadow one weekend,<br/>then all on"}} --> R7
   R7["R7 · 5 PRs<br/>remove old rules,<br/>audit, export, load test"]
 ```
 
@@ -89,8 +90,8 @@ Every PR carries the repo gates from `AGENTS.md`, which the tables do not repeat
 - `check_openapi_schema.py` plus `check_generated_types.py` (new endpoints regenerate the schema and the `ls-client` types),
 - DCO.
 
-**Equivalence.** With every league *off*, every PR must produce zero diffs on the agent stage. Each
-rollout step that switches a league's area *on* ships `scripts/equivalence/intended-rbac-<league>-<area>.json`, following the `intended-phase2-cutover.json`
+**Equivalence.** With every league *off*, every PR must produce zero diffs on the agent stage. The
+go-live switch ships `scripts/equivalence/intended-rbac-go-live.json`, following the `intended-phase2-cutover.json`
 pattern. Migrations are **additive until R7** (expand/contract), so `ref` keeps running on the
 shared DB. This matters because the roadmap's caveat says the shared-DB stage cannot judge a
 schema change. The agent stage still exists (confirmed by Chris, 2026-12-07). It runs on a different machine
@@ -102,20 +103,23 @@ than the agent sessions, so Chris runs the equivalence checks there.
 | **R1** foundation (inert) | none (D11, D12, D14, D16–D19 decided) | Kernel matrix suite green for every preset × action in §3.4 + R65–R67; `lint-imports` green with `access` placed; zero equivalence diffs; `/api/me/*` contract tests |
 | **R2** data & shadow | R1 exit; D7, D8, D10 | On a prod clone: SLT duplicates 0; identity audit 0 ambiguous, unmatched list accepted; the seed command works per league (`--league`); the shadow comparator logs for any league in *shadow* |
 | **R3** route writes | R2 exit; D5, D13 for their PRs | Every write choke point goes through `decide()`; zero equivalence diffs with every league *off*; matrix tests green with a test league *on*: cross-league write → 403 (visible) / 404 (invisible), DB unchanged; offline 403 handled |
-| **R4** self-administration | R3-2, R3-3 | With a test league *on*: its league admin **without `is_staff`** can appoint/remove TMs and co-admins of that league only; invitations accepted end-to-end on stage; `/league-admin/` shows only leagues that are *on*, and only the admin's own; `/admin/` needs a `SYSTEM_ADMIN` grant once R4-6 is switched |
+| **R4** self-administration | R3-2, R3-3 | With a test league *on*: its league admin **without `is_staff`** can appoint/remove TMs and co-admins of that league only; invitations accepted end-to-end on stage; `/league-admin/` shows only leagues that are *on*, and only the admin's own; `/admin/` needs a `SYSTEM_ADMIN` grant once the platform area `admin` is *on* |
 | **R5** non-public visibility | R3 for the app | Generative suite green for a league *on* and unchanged legacy behaviour for a league *off*; public routes byte-identical (snapshot ETag parity) |
 | **R6** frontend & offline | R1-6; R5 for menus that depend on visibility | No `is_staff`/`useIsStaff` read in frontend code; switcher E2E; per-role menu tests |
 | **R7** contract & audit | R4, R5, R6 exit; **every league *on* in every area for one full season weekend** | `is_staff` only as `SYSTEM_ADMIN`'s admin gate (inventory test); legacy checks, `decide()`'s legacy branch and legacy tables removed; security audit signed; k6 3-league run within budget vs the baseline stored by R0-6 |
 
-### 2.1 Rollout per league
+### 2.1 Rollout: one switch
 
-Nothing below is a PR: it is the operation that switches leagues over once R0–R6 are merged. The
-switch is `LeagueRollout` (R1-8), set by a `SYSTEM_ADMIN` in the admin; every change is audited and
-can be undone on the next request.
+Nothing below is a PR: it is the operation that switches the new rules on once R0–R6 are merged.
+Chris decided (2026-12-07) that there is **no pilot**: there is no test league, so every league and
+every area switches together. The switch is still stored per league and area (`LeagueRollout`,
+R1-8), because that keeps a rollback small: a problem in one league or one area is set back to
+*shadow* alone while the rest stays *on*. A `SYSTEM_ADMIN` sets it in the admin (one bulk action
+for all rows); every change is audited and takes effect on the next request.
 
-**Areas**, in the order the pilot league switches them:
+**Areas** (one `LeagueRollout` row per league and area; the shadow report and a rollback use them):
 
-| # | Area | What changes when it is *on* for a league | Built in |
+| # | Area | What changes when it is *on* | Built in |
 |---|---|---|---|
 | 1 | `gamedays` | Creating, editing, publishing gamedays and results; seasons and league membership | R3-2, R3-3 |
 | 2 | `people` | Role management, invitations, access requests, `/league-admin/`, the audit view | R4-1…R4-5, R4-7, R6-6 |
@@ -124,31 +128,35 @@ can be undone on the next request.
 | 5 | `officials` | Self-service, import, name masking | R3-6, R3-7 |
 | 6 | `templates` | Gameday designer templates of the league | R3-8 |
 | 7 | `visibility` | Drafts, rosters, pass checks, officials' data and private templates by grant | R5-1…R5-3 |
-| 8 | `team-accounts` | Shared team accounts deactivated (between seasons only) | R4-4 |
+| 8 | `team-accounts` | Shared team accounts deactivated (per league, between seasons only) | R4-4 |
 
-Platform-wide areas (`league` = NULL): `admin` (the Django admin needs a `SYSTEM_ADMIN` grant, R4-6;
-switched before the first league goes *on*), `officials-dept` (`OFFICIALS_COORDINATOR` replaces the
-`offd` username check, R3-6), `misc` (matchreport, journey, help, home, dbaccess, chat agent, R3-9).
+Platform-wide areas (`league` = NULL): `admin` (the Django admin needs a `SYSTEM_ADMIN` grant, R4-6),
+`officials-dept` (`OFFICIALS_COORDINATOR` replaces the `offd` username check, R3-6), `misc`
+(matchreport, journey, help, home, dbaccess, chat agent, R3-9). They switch with everything else.
 
-**Per league:**
+**Steps:**
 
-1. **Prepare.** Run `seed_roles --league <slug>` from the league's reviewed CSV (D7); the league
-   admin invites team managers and scorekeepers (works while `people` is *shadow*).
-2. **Shadow.** All areas to *shadow* for one gameday weekend. Gate: **0 widening disagreements**
-   for that league, every narrowing one on its reviewed list (R43).
-3. **On, area by area.** Areas 1–7 to *on*, one per week for the pilot league; later leagues may
-   switch 1–7 together once the pilot is through. Each step: equivalence intended-diff file, a
-   short notice to the league's admins, rollback = set the area back to *shadow*.
-4. **Team accounts.** Area 8 only between seasons, and only when every team of the league has a
-   personal TM who has accepted (D21).
+1. **Prepare.** For every league, run `seed_roles --league <slug>` from its reviewed CSV (D7); the
+   league admins invite team managers and scorekeepers (invitations work while `people` is *shadow*).
+2. **Silent test weekend.** Every league and every area except `team-accounts` to *shadow* for one
+   gameday weekend: the old rules decide, the new ones are compared and logged. Gate: **0 widening
+   disagreements** across all leagues, every narrowing one on its reviewed list (R43). If the gate
+   fails, fix and repeat the weekend.
+3. **Go live in one step.** Every league, areas 1–7 and the platform areas to *on* together, on a
+   weekday without gamedays and after a notice to all league admins a week ahead. Equivalence:
+   `intended-rbac-go-live.json`. Rollback: the affected league and area back to *shadow*; everything
+   back to *shadow* if the problem is general.
+4. **Team accounts.** Area 8 per league, only between seasons, and only when every team of that
+   league has a personal TM who has accepted (D21).
 
-**Pilot:** a league with few teams and an engaged admin (Chris picks it). **Season timing:**
-`scoring` and `team-accounts` change only between seasons or on a weekend without gamedays.
+**Season timing:** the go-live happens between seasons or on a weekday before a weekend without
+gamedays, because `scoring` changes with it.
 
-**Mixed leagues.** An object follows its own league's switch: a referee's rights on a game follow
-the game's league; a team's rights follow its current league (D32). A transfer between a league
-that is *on* and one that is *off* needs the new rule on the *on* side and the old rule on the other.
-Public pages do not depend on the switch.
+**After a partial rollback.** Mixed states exist only while one league or area is set back. An
+object follows its own league's switch: a referee's rights on a game follow the game's league; a
+team's rights follow its current league (D32). A transfer between a league that is *on* and one that
+is *off* needs the new rule on the *on* side and the old rule on the other. Public pages do not
+depend on the switch.
 
 ---
 
@@ -162,7 +170,7 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 |---|---|---|---|---|---|---|
 | R0-1 | `docs(rbac): AGENTS.md and the ADR stub for the grant model` | — | `AGENTS.md` (`GameProgressPageView` is public, X11), ADR stub for D11/D17/D18/D13 (presets, single actions, `SCOREKEEPER`, `OFFICIALS_COORDINATOR`; R32). The requirements and business design were already corrected in the decision session | docs | none · revert | S |
 | R0-2 | `fix(teammanager): call check_teammanager()` | R9 | `teammanager/views.py:59` (it only sets `allow_button_view` for the template; the writes at 92–176 already call `check_teammanager()`) | red test first: a user with `user.team == team` but no "Teammanager" row gets `allow_button_view = False`; a team manager gets `True` | none · revert | S |
-| R0-3 | `fix(gamedays): gameday API: staff-only create, no drafts for others` | R45, R49 | `gamedays/api/gameday_views.py` `GamedayViewSet` (router `gamedays/api/urls.py:51`; `AllowAny` over `Gameday.objects.all()` at 136-140): `create` gets the staff gate of the HTML create view (`gamedays/views.py:275`); every gameday read route hides `DRAFT` gamedays and their games from everyone but staff and the author (D29): the viewset's list/detail, `GamedayRetrieveUpdate` (`GET /api/gameday/<pk>/`), `GamedayScheduleView` (`/api/gameday(s)/<pk>/details`), `/api/gamedays/<pk>/games/`, `/api/gameday/list/`. The unrouted API class `GamedayCreateView` (:347) is deleted | through the URL, not the class: anonymous 401/403, non-staff 403, staff 201 on create; anonymous and other users never see a draft or its games on any of these routes, the author and staff do; query count | none · revert. Precondition: the D15 data check (counts only: gamedays created through the API by non-staff, designer included). Declared equivalence diff: drafts disappear for non-authors | S |
+| R0-3 | `fix(gamedays): gameday API: create for staff and existing authors, no drafts for others` | R45, R49 | `gamedays/api/gameday_views.py` `GamedayViewSet` (router `gamedays/api/urls.py:51`; `AllowAny` over `Gameday.objects.all()` at 136-140): `create` is allowed for staff and for users who have authored a gameday before (`Gameday.author`, D15); every gameday read route hides `DRAFT` gamedays and their games from everyone but staff and the author (D29): the viewset's list/detail, `GamedayRetrieveUpdate` (`GET /api/gameday/<pk>/`), `GamedayScheduleView` (`/api/gameday(s)/<pk>/details`), `/api/gamedays/<pk>/games/`, `/api/gameday/list/`. The unrouted API class `GamedayCreateView` (:347) is deleted | through the URL, not the class: anonymous 401/403, a logged-in user who never authored a gameday 403, an existing author 201, staff 201 on create; anonymous and other users never see a draft or its games on any of these routes, the author and staff do; query count | none · revert. Declared equivalence diffs: drafts disappear for non-authors; create refused for users without a gameday | S |
 | R0-4 | `ci(rbac): tenancy coverage matrix over all models` | R4, R12, R23 | `scripts/check_tenancy_coverage.py` (walks `**/models.py`, nested apps such as `league_manager/chat_agent/` included), `scripts/tenancy_matrix.txt` (model → tenant path → public/non-public), `scripts/tests/test_check_tenancy_coverage.py`, `.circleci/scope-mapping.txt` | fixture trees: unlisted model fails, stale row fails, nested `models.py` found; raw-SQL sites outside migrations limited to `db_guard.py:79`, `reset_demo_database.py:59` | none · drop the step | S |
 | R0-5 | `fix(passcheck): interim gate on the roster PUT` | R10, R45 | `passcheck/api/views.py:112` `PasscheckRosterAPIView.put` (today `IsAuthenticated`: any account rewrites any team's gameday roster and creates a verification, `passcheck_service.py:381-393`) | the team must play or officiate on that gameday; the caller is staff, the gameday's author or passes the team check this file's read path already uses (`passcheck/api/views.py:32,73`); everyone else 403, DB unchanged. The gate is replaced by `can()` in R3-5 (D28) | none · revert | S |
 | R0-6 | `test(perf): capture the k6 baseline` | R56 | `load-test-k6.js` run against the current master on stage; results and commit stored under `docs/` | baseline stored and referenced by R7-4 | none | S |
@@ -173,14 +181,14 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 |---|---|---|---|---|---|---|
 | R1-1 | `feat(core): authz port and request context` | R17, R18, R35 | `core/authz/__init__.py`, `core/authz/context.py` (contextvar: actor + active league), `core/authz/actor.py` (`Actor(user, official_id)`, no model imports), `core/authz/port.py` (`can()`, `scopes_for(actor, action)` returning the league and team ids the actor holds an action in, for `visible_to` querysets in lower layers; `register_policy()`, `PolicyNotRegistered`), `core/tests/test_authz_*.py` | set/reset, nesting restores the previous value, exception path, `sync_to_async` copy, unregistered policy raises | none · revert | S |
 | R1-2 | `feat(access): Grant, RoleAudit, the action catalogue and the access app` | R1, R2, R3, R32, R40, R47, R67 | `access/{apps,models,managers,admin}.py`, `access/actions.py` (catalogue: keys, labels, scope types, presets; R67), `access/migrations/0001_initial.py`, `settings/base.py` `INSTALLED_APPS`, `.importlinter` (`access` in the second layer next to `home`) | DB rejects duplicate rows and every invalid (preset/action, league, team) combination; an action whose scope type does not match is refused; `bulk_create`/`update` derive the keys; `RoleAudit` per change; `GrantAdmin` read-only; `queryset.delete()` on grants refused outside `revoke()` | additive · `migrate access zero` | M |
-| R1-3 | `feat(access): kernel can() over grants, actions and predicates` | R8, R33–R37, R65, R66 | `access/policy.py` (`can`, `scopes_for`, the R66 delegation rule), `access/predicates.py`, `access/apps.py` `ready()` registers with `core.authz`. Needs R1-2, R1-4 and R2-7's field for its provenance tests (or a test model until R2-7) | parametrised presets × actions from §3.4 plus R65–R67; single-action grant equals the same action from a preset; TM of team X denied on team Y in the same league; officiating-team TM and SCOREKEEPER allowed `game.score` on that game only; predicates take a **game**, not a gameday (`is_assigned_official(actor, game)`); a referee is allowed `game.score` only with a valid assignment for that game and pass-check rights only with one made by the LA (D30), never through a signup or claim; `game.assign_officials` for the LA and the officiating TM only; rights over a team only in its current league (D32); every R66 escalation path denied; grants loaded in 1 query, cached per request. `REFEREE` is derived from `actor.official_id` here; the `Official.user`/`Person.user` paths arrive with R2-2 | none · revert | M |
+| R1-3 | `feat(access): kernel can() over grants, actions and predicates` | R8, R33–R37, R65, R66 | `access/policy.py` (`can`, `scopes_for`, the R66 delegation rule), `access/predicates.py`, `access/apps.py` `ready()` registers with `core.authz`. Needs R1-2 and R1-4 | parametrised presets × actions from §3.4 plus R65–R67; single-action grant equals the same action from a preset; TM of team X denied on team Y in the same league; officiating-team TM and SCOREKEEPER allowed `game.score` on that game only; predicates take a **game** and look up its gameday (`is_signed_up_official(actor, game)`); a referee signed up for the game's gameday is allowed `game.score` and pass-check read and submit on every game of that gameday, and nothing on other gamedays; a `GameOfficial` row or a name claim gives no rights (D30); `game.assign_officials` for the LA and the officiating TM only; rights over a team only in its current league (D32); every R66 escalation path denied; grants loaded in 1 query, cached per request. `REFEREE` is derived from `actor.official_id` here; the `Official.user`/`Person.user` paths arrive with R2-2 | none · revert | M |
 | R1-4 | `feat(gamedays): current season and derived team membership` | R5, R36 | `gamedays/service/season.py` (`current_season(league)`), `SeasonLeagueTeam.teams_for(league, season)` | team that changed leagues: no rights in the old league for the new season; duplicate SLT rows tolerated (union) until R2-1 | none · revert | S |
 | R1-5 | `feat(access): DRF, view and template adapters` | R34, R35, R31 | `core/authz/drf.py` (`CanPermission(action)`), `core/authz/views.py` (`CanRequiredMixin`), `access/templatetags/access.py` (`{% can %}`), `access/context_processors.py` | adapters call `can()` once per object; anonymous published read short-circuits | none · revert | S |
 | R1-6 | `feat(access): /api/me/leagues and /api/me/permissions` | R27, R54 | `access/api/{views,serializers,urls}.py`, `league_manager/urls.py`, `schema/` regen, `packages/ls-client` generated types | contract tests; ≤ 2 queries independent of grant count; ETag | none · revert | S |
 | R1-7 | `feat(access): request actor and active league` | R13, R14, R17 | `access/middleware.py` (builds `Actor` from `request.user` and the session's acting official; it does **not** call `restore_moodle_session`, which rotates the remember-me cookie and stays in the self-service entry views that already write the new cookie back; resolves the league from the URL kwarg `league_slug`, the token header or the session `active_league`; sets the `core.authz` context and resets it in `finally`), `settings/base.py` `MIDDLEWARE` | each source; conflicting sources → 403 plus audit; context reset after an exception; anonymous → empty actor; parallel scorecard requests never rotate the cookie; no source → no league (views resolve it from the object, R26) | none · flag `AUTHZ_CONTEXT` | S |
-| R1-8 | `feat(access): per-league rollout switch and decide()` | R41, R44, R45, R68 | `access/models.py` `LeagueRollout(league FK null, area, mode ∈ off/shadow/on)`, `core/authz/port.py` `decide(actor, action, obj, legacy)` and `rollout_mode(league, area)` (one cached query per request), admin for `SYSTEM_ADMIN` with `RoleAudit`-style audit rows | default *off* for every league and area; *off* returns the legacy result; *shadow* returns legacy and logs a disagreement; *on* returns `can()`; mixed-league objects follow their own league; ≤ 1 query per request | additive · `migrate` back; all *off* = today's behaviour | S |
+| R1-8 | `feat(access): per-league rollout switch and decide()` | R41, R44, R45, R68 | `access/models.py` `LeagueRollout(league FK null, area, mode ∈ off/shadow/on)`, `core/authz/port.py` `decide(actor, action, obj, legacy)` and `rollout_mode(league, area)` (one cached query per request), admin for `SYSTEM_ADMIN` with `RoleAudit`-style audit rows and a bulk action that sets every league and area at once (the go-live, §2.1) | default *off* for every league and area; *off* returns the legacy result; *shadow* returns legacy and logs a disagreement; *on* returns `can()`; mixed-league objects follow their own league; ≤ 1 query per request | additive · `migrate` back; all *off* = today's behaviour | S |
 
-### R2 · Data, identity and shadow (7 PRs)
+### R2 · Data, identity and shadow (6 PRs)
 
 | PR | Title | R-ids | Files | Tests | Migration · rollback | Size |
 |---|---|---|---|---|---|---|
@@ -190,7 +198,6 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | R2-4 | `feat(access): seed_roles from the reviewed mapping` | R41, R42, R36 | `access/management/commands/seed_roles.py` (`--csv`, `--dry-run`) | team accounts → `TEAM_MANAGER(team)`; `UserPermissions` Teammanager → `TEAM_MANAGER`; `offd` per D13; unknown user fails; idempotent | data only · delete `Grant` rows | M |
 | R2-5 | `feat(access): shadow comparator at the choke points` | R41, R43 | `access/shadow.py`; one call each in `gamedays/permissions.py` (2 classes), `gamedays/season_rollover_views.py:33` `StaffOnlyMixin`, `gamedays/views.py` test_funcs (335, 394, 639, 721, 734), `gamedays/api/gameday_views.py:73`, a new shared helper on the game write path (events, gamelog, setup, score, possession, halftime, finalize, officials; next to `device_lock_response`), `passcheck/api/views.py` roster PUT, `officials/selfservice/policy.py`, `gameday_designer/permissions.py`, `gamedays/service/team_permission.py`, `league_manager/chat_agent/data_access.py`; `report_authz_disagreements` command | outcome unchanged; disagreement logged as widening/narrowing; game writes compared against `game.score`; ≤ 1 cached query | none · `AUTHZ_SHADOW=off` | M |
 | R2-6 | `feat(access): apply Person links from the reviewed audit` | R7 | `audit_identity_links --apply` (`Person.user` only) | idempotent; refuses while ambiguous > 0 | data only · set FKs back to NULL | S |
-| R2-7 | `feat(gamedays,officials): GameOfficial.assigned_by provenance` | R37, R65, D30 | `gamedays/models.py` `GameOfficial.assigned_by` (nullable FK to user), migration; writers: `result_views.py:35` (`GameOfficialSerializer` gets the field read-only, set from `request.user`), `officials/selfservice/views/assignment.py:120` (self-add: `NULL`; staff add: set), the claim path ("Mir zuordnen": clears it), the officials import (`officials/service/game_official_entries.py:74,111`: the importer) | a client cannot write `assigned_by`; every `official` change by a writer without `game.assign_officials` clears it; import sets it; lands before R2-5 so the shadow weekend sees real provenance | additive · reverse migration | S |
 
 ### R3 · Write authorization per app (9 PRs, routed through `decide()`, *off* until a league switches)
 
@@ -199,9 +206,9 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | R3-1 | `ci(rbac): views declare their action` | R31 | `scripts/check_view_actions.py` (AST: every DRF view and `View` with unsafe methods names a `CanPermission`/`CanRequiredMixin` action or `public_read = True` with a docstring), allowlist that may only shrink | undeclared view fails; allowlist entry removed when its app flips | none · drop the step | S |
 | R3-2 | `feat(gamedays): gameday and result writes through can()` | R8, R34, R35, R45 | `gamedays/permissions.py`, `gamedays/views.py` (test_funcs above, `StaffDeleteView`), `gamedays/api/gameday_views.py:73` + create/publish/auto-assign, `result_views.py:35,100,137` | matrix per action; LA of A on B's gameday → 404/403, DB unchanged; `SYSTEM_ADMIN` write writes an `AuditEvent` (D5) | additive (`AuditEvent`) · area *off* | M |
 | R3-3 | `feat(gamedays): seasons and league membership setup` | R4, R36, R45 | `gamedays/season_rollover_views.py` (6 `StaffOnlyMixin` subclasses, `GamedayCreateChooserView`) | season create = `SYSTEM_ADMIN` (global table); SLT setup/copy/assign = LA of that league, **except** adding a team whose current league (D32) is another league, which needs `SYSTEM_ADMIN` or that league's LA, and deleting or emptying SLT rows of the current or a past season, which is `SYSTEM_ADMIN` only (D31); team create adds the SLT row in one transaction; escalation test: LA of A cannot pull B's team into A | none · area *off* | S |
-| R3-4 | `feat(gamedays,gameevents): game.score for the officiating team` | R39, R58, R64, R65 | `gameevents/api/views.py` `GameEventsAPIView`, `gamedays/api/game_views.py` (gamelog post and delete at 249, setup, possession, score `GameScoreAPIView.put` at 615, `can_release_lock` at 371), `game_device_views.py` (halftime, finalize, lock release at 115), `result_views.py:35` (game officials → `game.assign_officials`, D30; the field comes from R2-7); `scorecard_v2/src/offline/sync/` | officiating TM/SCOREKEEPER 2xx, other team 403, LA 2xx, anonymous 401; referee only with a valid assignment; SCOREKEEPER and referees get 403 on the officials write; device-lock release LA of the game's league only; a forged league in an event payload is ignored (R58); the kernel's 403 detail never matches the scorecard's session-expiry pattern (`conflict.ts:156-170`), so a refused op stays terminal and is not treated as a re-login | none · area *off* | M |
-| R3-5 | `feat(passcheck,teammanager): roster, transfer, verification and team manager views through can()` | R9, R10, R36, R45 | `passcheck/views.py` (108-116, PermissionHelper sites), `passcheck/forms.py:36,44,130`, `passcheck/api/views.py` (replaces R0-5's gate), `passcheck/service/passcheck_service.py`, `PlayerlistTransfer` approval, `teammanager/views.py` (`edituser`, `deleteuser` now POST-only) | TM own team only; each transfer side approved by its team's TM or its league's LA (D26); referee reads/submits pass checks only for games they are assigned to (D30); gameday-date rule kept; eligibility bridge does not widen | additive (`granted_by`, `created_at` on transfer if missing) · area *off* | M |
-| R3-6 | `feat(officials): self-service, import and offd through can()` | R37, R45, D13 | `officials/selfservice/policy.py` (`can_edit_official`, `SelfServiceWriteMixin`, `can_take_over_typed_name`, `can_reclaim_official`), `navigation.py`, `officials/import_views.py`, `officials/views.py:588,604` | self-add and claim clear `assigned_by` (D30, from R2-7); self-service per actor (Moodle session and `Official.user`); import = LA of the target league; `offd` via `officials.manage`; no username comparison left | none · area *off* | M |
+| R3-4 | `feat(gamedays,gameevents): game.score for the officiating team` | R39, R58, R64, R65 | `gameevents/api/views.py` `GameEventsAPIView`, `gamedays/api/game_views.py` (gamelog post and delete at 249, setup, possession, score `GameScoreAPIView.put` at 615, `can_release_lock` at 371), `game_device_views.py` (halftime, finalize, lock release at 115), `result_views.py:35` (game officials → `game.assign_officials`, D30); `scorecard_v2/src/offline/sync/` | officiating TM/SCOREKEEPER 2xx, other team 403, LA 2xx, anonymous 401; referee only when signed up for the game's gameday (a signup removed by the LA ends it at the next request); every scoring write audited with the actor; SCOREKEEPER and referees get 403 on the officials write; device-lock release LA of the game's league only; a forged league in an event payload is ignored (R58); the kernel's 403 detail never matches the scorecard's session-expiry pattern (`conflict.ts:156-170`), so a refused op stays terminal and is not treated as a re-login | none · area *off* | M |
+| R3-5 | `feat(passcheck,teammanager): roster, transfer, verification and team manager views through can()` | R9, R10, R36, R45 | `passcheck/views.py` (108-116, PermissionHelper sites), `passcheck/forms.py:36,44,130`, `passcheck/api/views.py` (replaces R0-5's gate), `passcheck/service/passcheck_service.py`, `PlayerlistTransfer` approval, `teammanager/views.py` (`edituser`, `deleteuser` now POST-only) | TM own team only; each transfer side approved by its team's TM or its league's LA (D26); referee reads/submits pass checks only for games of gamedays they are signed up for (D30); gameday-date rule kept; eligibility bridge does not widen | additive (`granted_by`, `created_at` on transfer if missing) · area *off* | M |
+| R3-6 | `feat(officials): self-service, import and offd through can()` | R37, R45, D13 | `officials/selfservice/policy.py` (`can_edit_official`, `SelfServiceWriteMixin`, `can_take_over_typed_name`, `can_reclaim_official`), `navigation.py`, `officials/import_views.py`, `officials/views.py:588,604` | the LA of the gameday's league can remove a signup, which ends the referee's rights (D30); self-service per actor (Moodle session and `Official.user`); import = LA of the target league; `offd` via `officials.manage`; no username comparison left | none · area *off* | M |
 | R3-7 | `feat(core,officials): role-driven name obfuscation` | R38 | `core/serializer_utils.py:16-37`, `officials/api/serializers.py` (139, 167, 288, 307, 414, 64, 108), `passcheck/views.py:249` | output per actor: public masked, same-gameday official unmasked (X9), LA unmasked in own league | none · area *off* | M |
 | R3-8 | `feat(gameday_designer): template writes through can()` | R8, R45 | `gameday_designer/permissions.py`, `views_templates.py` (incl. `ConfigView` 485-503), `views_swiss.py`, `service/template_actions.py`, `serializers.py` | owner/LA/`SYSTEM_ADMIN` per sharing level; `ConfigView` returns permissions, keeps `is_staff` key until R6-4 | none · area *off* | M |
 | R3-9 | `feat: remaining staff gates (matchreport, journey, help, home, dbaccess, chat_agent)` | R45, R52 | `matchreport/views.py:111,186,202,224`, `journey/views.py:177`, `league_manager/help/registry.py:287`, `home/service/home_service.py:130-155` (username fallback removed), `home/service/cards/providers.py:618`, `dbaccess/views.py:64` (`SYSTEM_ADMIN`), `league_manager/chat_agent/data_access.py:133-142` (merged on master: team by username, staff sees drafts) | per view and role; `team_for_user` from the `TEAM_MANAGER` grant; split if > 700 lines | none · area *off* | M |
@@ -359,7 +366,7 @@ Each one can be started by a fresh session from this section, master and `AGENTS
   - It registers itself with `core.authz` in `AccessConfig.ready()`.
 - **`access/predicates.py`:**
   - `league_of(obj)`: gameday → league; game → gameday.league; team → SLT(current season);
-  - `team_of(obj)`, `officiating_team(game)`, `is_assigned_official(actor, gameday)`,
+  - `team_of(obj)`, `officiating_team(game)`, `is_signed_up_official(actor, game)` (D30: via the game's gameday),
     `is_author(actor, obj)`.
 - **Tests:** the full matrix parametrised from the §3.4 table, plus:
   - TM of X is denied on Y in the same league (F3),
@@ -401,11 +408,11 @@ review F4).
 | R27 | R1-6 | |
 | R29 | R5-1, R5-4 | snapshot ETag parity |
 | R31 | R3-1 | |
-| R32–R37 | R1-2, R1-3, R2-7, R3-x | R36 per D32, R37 per D30 |
+| R32–R37 | R1-2, R1-3, R3-x | R36 per D32, R37 per D30 |
 | R38 | R3-7 | |
 | R39 | R3-4 | |
 | R40 | R1-2, R4-1 | |
-| R41–R45 | R1-8, R2-4, R2-5, R3-x, R5-x, §2.1 | per league and area (D33); R43 gate = 0 widening per league (X1) |
+| R41–R45 | R1-8, R2-4, R2-5, R3-x, R5-x, §2.1 | one switch for all leagues, stored per league and area (D33); R43 gate = 0 widening across all leagues (X1) |
 | R46 | R7-1, R7-2 | `is_staff` ⇔ `SYSTEM_ADMIN` (D14) |
 | R47, R48 | R1-2, R3-2, R4-5 | D5: `SYSTEM_ADMIN` writes in a league carry an `AuditEvent` (R3-2); its cross-league view is the main Django admin, `SYSTEM_ADMIN`-only (D14); D24 sampling and retention (R4-5) |
 | R49 | R5-1…R5-4 | 404 invisible / 403 visible (X3) |
@@ -418,8 +425,8 @@ review F4).
 | R56 | R0-6, R7-4 | baseline captured in R0-6 |
 | R59–R63 | R6-1…R6-4 | |
 | R64 | R3-4, R6-5 | generalised to "refused after a role change" (F9) |
-| R65, R66 | R1-3, R2-7, R3-4, R4-1, R4-2 | new (D18, D17); R65 narrowed by D30 |
-| R68 | R1-8, §2.1 | new (D33): rollout switch per league and area |
+| R65, R66 | R1-3, R3-4, R4-1, R4-2 | new (D18, D17); R65's referee part per D30 (gameday signup) |
+| R68 | R1-8, §2.1 | new (D33): rollout switch, stored per league and area, flipped in one step |
 | R70 | R4-7, R6-6 | new (D34): access requests with approvers derived from R66 |
 | R69 | R4-6 | new (D33): Django admin needs a `SYSTEM_ADMIN` grant |
 | R67 | R1-2, R1-3 | new (D17): action catalogue and presets |
@@ -438,7 +445,7 @@ review F4).
 - Dropped: P0-3 (folded into R0-4), P1-2, P1-6 (partly into R6-2), P1-7, P1-8, P2-6, P2-7 (into
   R3-9), P3-2, P3-4…P3-11 (replaced by R5-1…R5-3), P4-7, P4-8 (→ R4-3), P4-9 (into R5-4),
   P5-1…P5-3, P7-3.
-- New: R0-2, R0-3, R0-5, R0-6, R1-5, R1-7, R1-8, R2-7, R3-3, R3-4 (game scoring), R4-1…R4-7, R6-6.
+- New: R0-2, R0-3, R0-5, R0-6, R1-5, R1-7, R1-8, R3-3, R3-4 (game scoring), R4-1…R4-7, R6-6.
 
 ---
 
@@ -478,7 +485,7 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
   - R1-4 needs only R1-1 and lands **before** R1-3, which uses `current_season`; R1-3 also needs
     R1-2's catalogue.
   - R1-5 and R1-7 follow R1-3; R1-6 follows R1-7 (`/api/me/permissions` needs the active league).
-  - R2-1, R2-2, R2-3 and R2-7 run in parallel once R1 is in; R2-7 lands before R2-5.
+  - R2-1, R2-2 and R2-3 run in parallel once R1 is in.
   - R3 runs one stack per app after the shadow weekend: R3-2/R3-3 first, R3-4 before the next
     season starts, R3-5…R3-9 in any order.
   - R4 runs in parallel with R3-5…R3-9 once R3-2 and R3-3 are on, and R5 per app after that
@@ -486,9 +493,9 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
   - R6-1 can start right after R1-6.
   - R7-3 can land at any time.
 - **The critical path** is R1-1 → R1-2 → R1-4 → R1-3 → R1-8 → R2-4 → R2-5 → R3-2 → R4-1 →
-  R4-2 → pilot league *shadow* → pilot *on* area by area → R4-4's switch between seasons. R1-8 lands
+  R4-2 → silent test weekend (all leagues *shadow*) → go-live (all *on*) → R4-4's switch between seasons. R1-8 lands
   before any R3 PR, because every R3 PR routes through `decide()`. Its result is that league admins run their league with personal accounts.
-- **Season timing:** switch `scoring` and `team-accounts` only between seasons or on a weekend
+- **Season timing:** the go-live and `team-accounts` only between seasons or before a weekend
   without gamedays (§2.1).
 - **Open PRs:** whichever of the chat-copilot stack (#2701–#2708) and R3-9 merges second adapts.
   Passcheck v2 (#2114, draft since October) gets R3-5's rules if it revives.
@@ -497,10 +504,12 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
 
 | Risk | L · I | Mitigation |
 |---|---|---|
-| Field scoring breaks when `scoring` goes *on* | M · H | `game.score` for the officiating team; R2-5 shadows the game write path, so the weekend covers it; switch between seasons; per league and area (§2.1) |
+| Field scoring breaks when `scoring` goes *on* | M · H | `game.score` for the officiating team; R2-5 shadows the game write path, so the weekend covers it; go-live between seasons; rollback per league and area (§2.1) |
 | Staff over- or under-granted | H · H | Reviewed CSV per league; widening vs narrowing; `is_staff` untouched until R7-2 |
-| Staff keep global power in leagues that are *off* | H · M | By D7 and D33, `is_staff` keeps deciding in every league that is *off*. A league that is *on* ignores it (except `SYSTEM_ADMIN`). The global `/admin/` is closed to non-`SYSTEM_ADMIN`s by R4-6, switched before the first league goes *on*; list the remaining `is_staff` holders at each league's switch |
-| Two rule sets live at once | M · M | One `decide()` helper at every choke point; the R3-1 view check; the generative suite runs with one league *on* and one *off*; R7 removes the legacy branch once every league is *on* |
+| Staff keep global power in leagues that are *off* | H · M | By D7 and D33, `is_staff` keeps deciding in every league that is *off*. A league that is *on* ignores it (except `SYSTEM_ADMIN`). The global `/admin/` is closed to non-`SYSTEM_ADMIN`s by R4-6 at the go-live; list the remaining `is_staff` holders before it |
+| Two rule sets live at once | M · M | One `decide()` helper at every choke point; the R3-1 view check; the generative suite runs with one league *on* and one *off* (the rollback state); R7 removes the legacy branch |
+| One switch hits every league at once | M · H | No pilot (Chris, 2026-12-07: there is no test league). The silent test weekend covers every league; 0 widening disagreements before the go-live; go-live on a weekday without gamedays; rollback per league and area within one request; a notice to all league admins a week ahead |
+| A signed-up referee can score every game of the gameday | M · M | Accepted by Chris (D30): signups are the referee's identity today. Every scoring write is audited with the actor; the league admin removes a wrong signup, which ends the rights at the next request; the shadow weekend reports scoring writes by signed-up officials of other leagues |
 | Team managers locked out at R4-4 | M · H | Retirement per league only after every TM of that league accepted an invite; reversible command |
 | Escalation through role management | M · H | R66 delegation rule in the kernel; access requests approved only through the same rule (R70); tests for every escalation path; audit |
 | Request spam or social engineering | M · L | One open request per right and scope; reason required; approver sees the requester's current grants; 14-day expiry; audit |
