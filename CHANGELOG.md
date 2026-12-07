@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.9.5](https://github.com/dachrisch/leaguesphere/compare/v6.9.4...v6.9.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#2827](https://github.com/dachrisch/leaguesphere/issues/2827)) ([bb880e5](https://github.com/dachrisch/leaguesphere/commit/bb880e5f5c5d9766e689011fe6fce32365324ab9))
+
 ## [6.9.4](https://github.com/dachrisch/leaguesphere/compare/v6.9.3...v6.9.4) (2026-12-07)
 
 
