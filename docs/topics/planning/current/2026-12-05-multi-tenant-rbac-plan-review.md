@@ -399,3 +399,12 @@ Four read-only audits compared every function that works on `2e67a21d2` with the
 been lost without a decision. The biggest is the match-day pass check, which the officiating team's
 account runs today. Chris decided all of them to keep today's behaviour (D35–D42, new R71–R73).
 About 30 further gaps were closed in the PR rows without a decision. Still 52 PRs.
+
+## 11. Go-live log
+
+One row per pre-check run ([plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks)).
+Counts only; the named lists stay with the league reviews.
+
+| Date | Check | Result | Run by | Note |
+|---|---|---|---|---|
+| — | — | not run yet | — | — |

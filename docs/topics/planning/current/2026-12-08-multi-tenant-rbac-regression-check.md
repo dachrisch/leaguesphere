@@ -128,6 +128,8 @@ people do the work today and are not covered:
 
 ## 5. Data checks before go-live (prod, read-only)
 
+These are now pre-checks B4–B6 and D2 in [plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks), with the queries.
+
 1. Is `offd` a staff account? Which staff users ran the import, license check, Moodle report or
    matchreport in the last season?
 2. Which active teams have no `SeasonLeagueTeam` row (they cannot be seeded, D32)?
