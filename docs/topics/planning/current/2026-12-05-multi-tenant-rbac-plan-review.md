@@ -313,7 +313,7 @@ round's; they were checked by re-reading the affected rows, not by a third revie
 
 ## 8. PR review (2026-12-07)
 
-Chris reviewed PR #2799 against `origin/master` `256b1dffe`. The claims were re-checked on `2e67a21d2`.
+The PR #2799 review (2026-12-07) checked the docs against `origin/master` `256b1dffe`. The claims were re-checked on `2e67a21d2`.
 Every finding is applied to plan v2 and the requirements:
 
 | # | Sev | Finding | Fix applied |
@@ -329,7 +329,7 @@ Every finding is applied to plan v2 and the requirements:
 | M | M | k6 baseline captured after R0 changes behaviour | R0-6 lands first on the pre-R0 commit, hash recorded |
 | M | M | "Every PR zero diffs" contradicts R0; zero diffs not measured | R0 exception stated; R0-6 records golden public responses, diffed after every R1–R6 PR |
 | M | M | Three switch mechanisms | `AUTHZ_SHADOW` dropped (shadow is a rollout mode); `AUTHZ_CONTEXT` and `AUTHZ_OFFICIAL_LINK` name their removal PR (R7-2) |
-| M | M | Audit writes on the scoring path not budgeted | The actor is stored on the written row (`recorded_by`), no extra insert; covered by query counts and the k6 comparison |
+| M | M | Audit writes on the scoring path not budgeted | The actor is already stored on the written row (`GameEvent.author`, `TeamLog.author`, set by every writer), so no extra column and no extra insert; covered by query counts and the k6 comparison |
 | M | M | Stale ranges, a duplicated phrase, dangling R2-7 references, stale `is_staff` counts | Fixed; C6 re-measured on `2e67a21d2`; R0 entry re-measures C1–C22 after the rebase |
 | L | L | R7-1's rollback needs a restore | R7-1 removes code only; tables dropped one release later in R7-5 |
 | L | L | `Gameday.author` defaults to pk 1 | R0-3 test; default moves to a system user or user 1 is excluded |
@@ -338,3 +338,17 @@ Every finding is applied to plan v2 and the requirements:
 | S | — | Turn `people` on early for one volunteer league | Added to §2.1 as optional, awaiting Chris (Q26) |
 
 Still 52 PRs: the golden test joins R0-6, and the table drop joins R7-5.
+
+**Follow-up pass (same review).** Re-checking the applied fixes found five residuals, all now
+applied:
+
+| # | Finding | Fix applied |
+|---|---|---|
+| 1 | R3-4 added a `recorded_by` column the code already has | R3-4 drops the migration: `GameEvent.author` and `TeamLog.author` are the actor and every writer sets them; a test asserts it, and `TeamLog.author`'s `default=1` gets R0-3's treatment |
+| 2 | R1-8's "copy the platform state" cannot work for the eight league areas (platform rows exist only for `admin`, `officials-dept`, `misc`) | R1-8: a new league is seeded *off* for its eight league areas |
+| 3 | C6's number did not reproduce (three counts circulated) | C6 states the exact `git grep` command and its result on `2e67a21d2`: 146 lines / 44 files, templates 21 / 12 |
+| 4 | R7 spans two releases but read as one phase | §2's R7 exit says the phase closes after R7-5, in the release after R7-1 |
+| 5 | R0-6's golden test carved out one endpoint permanently | R0-6 re-records at the end of R0; R1–R6 diff against the post-R0 recording, so later drift there is visible |
+
+The business design also gained the open Q26 (early `people` slice) and no longer implies it is
+decided.

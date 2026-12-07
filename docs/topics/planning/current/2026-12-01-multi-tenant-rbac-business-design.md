@@ -162,7 +162,9 @@ them changed:
   who signed up may score and run the pass check at every game of that gameday. The league admin
   can remove a wrong signup, and every score entry records who made it. (D30)
 - **Everything is switched on at once** *(changed by Chris)*: there is no test league, so after
-  one silent test weekend every league moves over on the same day. (D33)
+  one silent test weekend every league moves over on the same day. (D33) One exception is still
+  open, not decided: a single volunteer league might get the role and invitation screens
+  (`people`) a little earlier, because those change nothing on the field. (Q26)
 - **Gameday creation** stays open for staff and everyone who has created gamedays before
   *(changed by Chris)*. (D15)
 - **A team belongs to the league of its newest season**, and only that league's admin manages it.
@@ -206,7 +208,9 @@ against it.
 new rules are being built, every league keeps working exactly as today. There is no test league, so
 there is no pilot: after one silent test weekend, every league moves over on the same day. If
 something goes wrong in one league or one area, only that part is switched back. (Decided with
-Chris, D33.)
+Chris, D33.) The one open question is whether one volunteer league gets the role and invitation
+screens (`people`) slightly earlier — those screens change nothing on the field, so it would not
+reopen the "all at once" decision. (Q26, awaiting Chris.)
 
 | Step | What happens | Who notices | Communication |
 |---|---|---|---|
