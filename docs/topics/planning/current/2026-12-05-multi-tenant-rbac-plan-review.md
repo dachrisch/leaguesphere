@@ -319,7 +319,7 @@ Every finding is applied to plan v2 and the requirements:
 | # | Sev | Finding | Fix applied |
 |---|---|---|---|
 | H1 | H | The gameday list ETag hashes no actor; with actor-dependent drafts one URL has two bodies under one ETag | R0-3 and R5-1: actor scope in the ETag input, `Cache-Control: private` + `Vary`; tests for author ≠ anonymous ETag |
-| H2 | H | `LeagueRollout(league NULL, area)` repeats the MariaDB NULL-uniqueness hole; missing rows undefined | R1-8: derived `scope_key`, `UniqueConstraint(scope_key, area)`, data migration seeds all rows, new leagues get rows, missing row = *off*; R68 updated |
+| H2 | H | `LeagueRollout(league NULL, area)` repeats the MariaDB NULL-uniqueness hole; missing rows undefined | R1-8: derived `scope_key`, `UniqueConstraint(scope_key, area)`, data migration seeds all rows, a new league is seeded *off*, missing row = *off*; R68 updated |
 | H3 | H | `decide()` takes the legacy result, so the old check runs in *on* | `legacy` is a thunk, called zero times in *on* (D33 row, R1-8, R68) |
 | H4 | H | The shadow gate passes with zero decisions | R43 and §2.1: minimum decisions per area; below it the area is *not exercised*, never green |
 | H5 | H | Invitations have no delivery or recovery, and D21 depends on them | R4-2: pending list with copy and regenerate; mail backend a named prerequisite before team accounts retire (risk row) |
