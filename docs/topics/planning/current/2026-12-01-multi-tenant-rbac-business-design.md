@@ -66,7 +66,7 @@ expire after 14 days. (D34)
 | See combined / national standings (published) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | See gamedays that are not published yet | – | – | – | – | ✓ | ✓ | – | – |
 | **Gamedays and results** | | | | | | | | |
-| Create, edit and publish gamedays | – | – | – | – | ✓ | ✓ | – | – |
+| Create, edit and publish gamedays (whoever created a gameday keeps editing it) | – | – | – | – | ✓ | ✓ | – | – |
 | Enter or correct results | – | – | – | – | ✓ | ✓ | – | – |
 | Score a game at the field (also: Scorekeeper of the officiating team) | – | – | own (officiating team) | own (signed-up gameday) | ✓ | ✓ | own (officiating team) | – |
 | Unlock a game held by a lost phone | – | – | – | – | ✓ | ✓ | – | – |
@@ -74,15 +74,16 @@ expire after 14 days. (D34)
 | See a team's roster | – | own | own | – | ✓ | ✓ | – | – |
 | Edit roster and jersey numbers | – | – | own | – | ✓ | ✓ | – | – |
 | Approve a player transfer | – | – | own side | – | ✓ | ✓ | – | – |
-| See pass check results | – | – | own | own (gamedays they signed up for) | ✓ | ✓ | – | – |
-| Run the pass check at a game | – | – | – | own (gamedays they signed up for) | ✓ | ✓ | – | – |
+| See pass check results | – | – | own team; games their team officiates | own (gamedays they signed up for) | ✓ | ✓ | games their team officiates | – |
+| Run the pass check at a game | – | – | games their team officiates | own (gamedays they signed up for) | ✓ | ✓ | games their team officiates | – |
 | **Referees** | | | | | | | | |
 | Sign up for gamedays, see own assignments | – | – | – | own | ✓ | ✓ | – | – |
 | Assign referees to gamedays | – | – | – | – | ✓ | ✓ | – | – |
 | Set who officiates a single game (done when starting the game at the field) | – | – | own (officiating team) | own (signed-up gameday) | ✓ | ✓ | own (officiating team) | – |
-| See referee names in full | – | – | – | own | ✓ | ✓ | – | ✓ |
+| See referee names in full | – | – | own team's games | own | ✓ | ✓ | – | ✓ |
 | **League and platform** | | | | | | | | |
-| League settings, rules, eligibility | – | – | – | – | ✓ | ✓ | – | – |
+| League settings, rules, eligibility, league groups, team relationships | – | – | – | – | ✓ | ✓ | – | – |
+| Create and rename teams, set logos | – | – | – | – | ✓ | ✓ | – | – |
 | Give team manager and scorekeeper roles, co-admins of own league | – | – | own team (co-managers, scorekeepers) | – | ✓ | ✓ | – | – |
 | Create a league, appoint league admins | – | – | – | – | – | ✓ | – | – |
 | Platform settings and database access | – | – | – | – | – | ✓ | – | – |
@@ -175,6 +176,25 @@ them changed:
 - **Access requests** expire after 14 days; one open request per right. (D34)
 - **No player logins, transfers approved by each side, youth leagues separate** — Chris agrees;
   the league admins are asked to confirm (questions 3–5 below). (D25, D26, D27)
+
+### Confirmed on 2026-12-08: nothing that works today is lost by accident
+
+A [regression check](./2026-12-08-multi-tenant-rbac-regression-check.md) compared every function
+that works today with the plan. Chris decided the cases where the plan would have taken something
+away without a decision:
+
+- **The officiating team keeps running the pass check** at its games, with its team managers and
+  scorekeepers, as today. Signed-up referees and the league admin may as well. (D35)
+- **Whoever created a gameday keeps editing it.** (D36)
+- **Team managers see the referees of their own team's games by full name**, as team accounts do
+  today. (D37)
+- **Association accounts** become officials coordinators. (D38)
+- **Templates** are shared globally by platform admins and with an association by its league
+  admins. (D39)
+- **League admins create and rename teams** in their league settings. (D40)
+- **People linked to a team in their profile** keep their team home page until they get a proper
+  role. (D41)
+- **Shared team accounts cannot hand out roles.** (D42)
 
 ## Suggested, awaiting Chris's veto
 

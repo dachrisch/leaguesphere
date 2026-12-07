@@ -129,7 +129,7 @@ consistency fix. "Evidence" paths are on `8d1e28b1a`.
 | F20 | **M** | **"Active season" is undefined.** `TEAM_MANAGER` scope (R36), team visibility (R5) and the team-create rule all use "the active season", but `Season` has no dates and is global (B2). | D10: the current season is the newest `Season` with a `SeasonLeagueTeam` row for that league, and a league admin can override it. One function owns this, `gamedays.service.season.current_season(league)`. |
 | F21 | **M** | **P2-6 changes authority during the shadow stage.** Setting `is_staff` from roles while `is_staff` still decides makes every role edit, and every row the seed missed, a real authority change before enforcement. | Keep `is_staff` authoritative and untouched until R7-2. Dual-write means only "the seed and every later grant create `UserRole` rows". |
 | F22 | **M** | **Equivalence and migrations conflict.** The roadmap's migration caveat says the shared-DB equivalence stage cannot judge a phase that changes the schema. Plan v1 still claims "zero diffs" for six migration PRs. | Expand/contract rule. Every RBAC migration until R7 is additive: new tables, nullable columns, the SLT dedupe plus constraint. `ref` keeps working on the shared DB, and only R7-1 contracts. Confirm the agent stage still exists ("keep until Phase 5"). Phases 3b and 8 used it. |
-| F23 | **L** | **55 PRs is the wrong cut, not the wrong number.** The sizes are good (S/M, no L). But about 20 PRs build machinery that F15–F18 drop, and the self-administration work is missing. | v2 has 45 PRs. It drops the machinery of F15–F18: v1's P0-3, P1-2, P1-7, P1-8, P3-2, P3-11, P4-8, P5-1…P5-4 and P7-3. It adds R0-3, the R3-4 game-scoring PR and the five self-administration PRs of phase R4. The v1→v2 mapping is in [plan v2 §5](./2026-12-01-multi-tenant-rbac-implementation-plan.md#5-traceability-r1r70--pr). |
+| F23 | **L** | **55 PRs is the wrong cut, not the wrong number.** The sizes are good (S/M, no L). But about 20 PRs build machinery that F15–F18 drop, and the self-administration work is missing. | v2 has 45 PRs. It drops the machinery of F15–F18: v1's P0-3, P1-2, P1-7, P1-8, P3-2, P3-11, P4-8, P5-1…P5-4 and P7-3. It adds R0-3, the R3-4 game-scoring PR and the five self-administration PRs of phase R4. The v1→v2 mapping is in [plan v2 §5](./2026-12-01-multi-tenant-rbac-implementation-plan.md#5-traceability-r1r73--pr). |
 
 ### 2.4 Contradictions between the three documents
 
@@ -391,3 +391,11 @@ D31/D32 guards and R1-8's uniqueness rules. C6's number was **not** sound: the r
 146 / 44, which its filter produced by missing the root-level `tests/` directory; the correct
 count is 144 matching lines / 43 files (173 occurrences / 45 files, templates 21 / 12), and C6 now carries it.
 Still 52 PRs.
+
+## 10. Regression check (2026-12-08)
+
+Four read-only audits compared every function that works on `2e67a21d2` with the plan: the
+[regression check](./2026-12-08-multi-tenant-rbac-regression-check.md). Seven functions would have
+been lost without a decision. The biggest is the match-day pass check, which the officiating team's
+account runs today. Chris decided all of them to keep today's behaviour (D35–D42, new R71–R73).
+About 30 further gaps were closed in the PR rows without a decision. Still 52 PRs.

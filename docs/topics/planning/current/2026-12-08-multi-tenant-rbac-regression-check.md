@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Findings, for Chris. Nothing here is applied to the plan yet. Section 1 needs decisions. Sections 2 and 3 are fixes that keep today's behaviour, to be applied once the re-review round is merged |
+| **Status** | **Applied 2026-12-08.** Chris decided every §1 row as proposed (D35–D42 in the requirements' decision log); §2 and §3 are in the plan's PR rows (R0-3, R0-5, R1-3, R2-4, R2-5, R3-2…R3-9, R4-3, R6-3), new requirements R71–R73. §5 still needs prod data |
 | **Date** | 2026-12-08 |
 | **Checks** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) at `a25956185`, with the [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) §3.4 matrix and decision log, and the [business design](./2026-12-01-multi-tenant-rbac-business-design.md) |
 | **Against** | `origin/master` `2e67a21d2`. Every break listed below was checked in that code |
@@ -50,7 +50,7 @@ change at go-live.
 
 ## 1. Breaks that need a decision
 
-Each row has a proposal that keeps today's behaviour, and an alternative.
+Each row has a proposal that keeps today's behaviour, and an alternative. **All decided as proposed on 2026-12-08:** 1.1 → D35, 1.2 → D36, 1.3 → D37, 1.4 → D38, 1.5 → D39, 1.6 → D40, 1.7 → D41, and the side risk on team accounts' `people.manage` → D42.
 
 | # | What works today | What the plan does | Proposal | Alternative |
 |---|---|---|---|---|
