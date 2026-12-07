@@ -174,19 +174,21 @@ against it.
 
 ## What users notice, when
 
-Six stages, each of which can be switched off again, league by league where it matters. Users only
-notice stages 3 to 5; those are best done between seasons.
+**First everything is built, switched off; then each league is switched on by itself.** While the
+new rules are being built, every league keeps working exactly as today. Then one league at a time
+moves over, a pilot league first, one area at a time. If something goes wrong, only that league's
+area is switched back. (Decided with Chris, D33.)
 
-| Stage | What happens | Who notices | Communication |
+| Step | What happens | Who notices | Communication |
 |---|---|---|---|
-| 1 · Groundwork | Building blocks for leagues and roles go in, switched off | Nobody | — |
-| 2 · Roles handed out | Everyone gets the roles from the confirmed list. The old "staff" rules still decide. For one gameday weekend the system checks in the background where the new roles would decide differently. | Nobody | Each league admin confirms the list for their league |
-| 3 · Leagues separated for viewing | League by league, internal pages show only the league's own drafts and internal data. Public pages unchanged. | League admins | Short notice to the admins of the league being switched |
-| 4 · Editing follows roles | Changing gamedays, results, rosters and referee data needs the right role in that league. Shared team accounts are replaced by personal team manager accounts. | Team managers, league admins | Team managers receive personal logins before their team account stops working. **The largest change for users.** |
-| 5 · League switcher and clean menus | People with roles in several leagues pick the league at the top of the page; menus show only what the person may do; the offline scorecard keeps each league's games separate. | Everyone with a login | Help page and a short in-app note |
-| 6 · Old switch removed | The old "staff" rules are deleted, a security review checks every page, a load test runs with three leagues including a youth league. | Nobody | — |
+| Build | All building blocks go in, switched off for every league. Only three security holes are closed at once (unpublished gamedays visible to anyone, open team-list edits, open gameday creation). | Nobody, except that drafts are no longer public | — |
+| Per league: prepare | The league's role list is confirmed and loaded; its admin invites team managers and scorekeepers. | The league's admins and team managers | Invitation links |
+| Per league: test run | For one gameday weekend the new rules run silently beside the old ones and every difference is logged. | Nobody | — |
+| Per league: switch on | Area by area: gamedays and results, people and league settings, scoring at the field, rosters and pass checks, referees, templates, internal data. About one area a week for the pilot league, faster for later leagues. | League admins, team managers, scorekeepers | Short note to the league's admins before each area |
+| Per league: team accounts off | Shared team accounts stop working, between seasons, once every team has a personal team manager. | Team managers | Notice before the date |
+| After the last league | The old "staff" rules are removed; security review; load test with three leagues including a youth league. | Nobody | — |
 
-**Effort.** The technical plan (v2) has 49 small, separately reviewed steps; the v1 estimate was 23
+**Effort.** The technical plan (v2) has 51 small, separately reviewed steps plus the league-by-league switch-over; the v1 estimate was 23
 to 34 engineer-weeks for 55 steps, so v2 should land at or below that: roughly six to nine months for one developer, plus review time. Stages 1 and 2 can
 start now. To land the visible stages before the 2027 season, the first three decisions are needed
 soon.

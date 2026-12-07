@@ -6,7 +6,7 @@
 | **Date** | 2026-12-05 |
 | **Reviewed** | [Requirements (R1–R64, D1–D9)](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md), [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [implementation plan v1 (55 PRs, `a34514c7a`)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [2026-02-25 proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md), epic [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641), PR [#2601](https://github.com/dachrisch/leaguesphere/pull/2601) (no review comments yet) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
-| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session and two review passes it has 49 PRs |
+| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session, two review passes and D33 it has 51 PRs |
 
 ## Suggested decisions — read and veto
 
@@ -19,6 +19,10 @@ league admins · D17 grants are presets or single actions with one delegation ru
 API gameday creation now · D10 current season = newest season with an SLT row · D13
 `OFFICIALS_COORDINATOR` preset · D7 reviewed seed CSV, `is_staff` untouched · D8 SLT dedupe +
 constraint.
+
+**Decided 2026-12-07 (D33): build everything dark, then roll out per league**, area by area, pilot
+league first (plan v2 §2.1). This adds the rollout switch (R1-8) and the admin grant gate (R4-6):
+**51 PRs**.
 
 **Corrected after the second review (2026-12-07), please confirm:** **D15** keeps its intent but
 targets the real route, `GamedayViewSet.create` (the API `GamedayCreateView` is not routed). **D10**'s
@@ -122,7 +126,7 @@ consistency fix. "Evidence" paths are on `8d1e28b1a`.
 | F20 | **M** | **"Active season" is undefined.** `TEAM_MANAGER` scope (R36), team visibility (R5) and the team-create rule all use "the active season", but `Season` has no dates and is global (B2). | D10: the current season is the newest `Season` with a `SeasonLeagueTeam` row for that league, and a league admin can override it. One function owns this, `gamedays.service.season.current_season(league)`. |
 | F21 | **M** | **P2-6 changes authority during the shadow stage.** Setting `is_staff` from roles while `is_staff` still decides makes every role edit, and every row the seed missed, a real authority change before enforcement. | Keep `is_staff` authoritative and untouched until R7-2. Dual-write means only "the seed and every later grant create `UserRole` rows". |
 | F22 | **M** | **Equivalence and migrations conflict.** The roadmap's migration caveat says the shared-DB equivalence stage cannot judge a phase that changes the schema. Plan v1 still claims "zero diffs" for six migration PRs. | Expand/contract rule. Every RBAC migration until R7 is additive: new tables, nullable columns, the SLT dedupe plus constraint. `ref` keeps working on the shared DB, and only R7-1 contracts. Confirm the agent stage still exists ("keep until Phase 5"). Phases 3b and 8 used it. |
-| F23 | **L** | **55 PRs is the wrong cut, not the wrong number.** The sizes are good (S/M, no L). But about 20 PRs build machinery that F15–F18 drop, and the self-administration work is missing. | v2 has 45 PRs. It drops the machinery of F15–F18: v1's P0-3, P1-2, P1-7, P1-8, P3-2, P3-11, P4-8, P5-1…P5-4 and P7-3. It adds R0-3, the R3-4 game-scoring PR and the five self-administration PRs of phase R4. The v1→v2 mapping is in [plan v2 §5](./2026-12-01-multi-tenant-rbac-implementation-plan.md#5-traceability-r1r67--pr). |
+| F23 | **L** | **55 PRs is the wrong cut, not the wrong number.** The sizes are good (S/M, no L). But about 20 PRs build machinery that F15–F18 drop, and the self-administration work is missing. | v2 has 45 PRs. It drops the machinery of F15–F18: v1's P0-3, P1-2, P1-7, P1-8, P3-2, P3-11, P4-8, P5-1…P5-4 and P7-3. It adds R0-3, the R3-4 game-scoring PR and the five self-administration PRs of phase R4. The v1→v2 mapping is in [plan v2 §5](./2026-12-01-multi-tenant-rbac-implementation-plan.md#5-traceability-r1r69--pr). |
 
 ### 2.4 Contradictions between the three documents
 
