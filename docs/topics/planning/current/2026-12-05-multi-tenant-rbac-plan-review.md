@@ -400,6 +400,16 @@ been lost without a decision. The biggest is the match-day pass check, which the
 account runs today. Chris decided all of them to keep today's behaviour (D35–D42, new R71–R73).
 About 30 further gaps were closed in the PR rows without a decision. Still 52 PRs.
 
+**§5 of that doc was reviewed against the code and folded into plan §2.2.** Three of its five
+data checks could not be answered as written: nothing records who ran the officials import, license
+check, Moodle report or matchreport (no actor on any row, no username in access logs); "active
+teams" was undefined because `Team` has no `is_active`; and "association accounts" was undefined
+although the code has a precise test (`username == Association.abbr`, `officials/views.py:719`).
+Four checks the new decisions need were missing: team accounts (D42), template owners and sharing
+(D39), dbaccess approvers (D20), and who creates teams today (D40 — **not collectable**, `Team` has
+no `created_by`). §2.2 now carries B1–B8 and D1–D4 with the queries; the regression check's §5
+points there.
+
 ## 11. Go-live log
 
 One row per pre-check run ([plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks)).

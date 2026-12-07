@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Applied 2026-12-08.** Chris decided every §1 row as proposed (D35–D42 in the requirements' decision log); §2 and §3 are in the plan's PR rows (R0-3, R0-5, R1-3, R2-4, R2-5, R3-2…R3-9, R4-3, R6-3), new requirements R71–R73. §5 still needs prod data |
+| **Status** | **Applied 2026-12-08.** Chris decided every §1 row as proposed (D35–D42 in the requirements' decision log); §2 and §3 are in the plan's PR rows (R0-3, R0-5, R1-3, R2-4, R2-5, R3-2…R3-9, R4-3, R6-3), new requirements R71–R73. §5 lists ten pre-go-live data checks, each with its query or source; it still needs the prod answers |
 | **Date** | 2026-12-08 |
 | **Checks** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) at `a25956185`, with the [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) §3.4 matrix and decision log, and the [business design](./2026-12-01-multi-tenant-rbac-business-design.md) |
 | **Against** | `origin/master` `2e67a21d2`. Every break listed below was checked in that code |
@@ -105,7 +105,8 @@ people do the work today and are not covered:
 - staff who maintain rosters or approve transfers: add `PlayerlistTransfer.approved_by` and
   `PasscheckVerification.user`;
 - staff who run the license check, the Moodle report or the import besides `offd`: they become
-  `OFFICIALS_COORDINATOR` (access logs);
+  `OFFICIALS_COORDINATOR`; name them from the reviewed CSV, because no row or log records the actor
+  (§5.1);
 - referees with a personal Django login who score today without a Moodle session: no
   `Official.user` link exists; propose links from the R2-3 identity audit, or require linking
   before go-live;
@@ -128,15 +129,17 @@ people do the work today and are not covered:
 
 ## 5. Data checks before go-live (prod, read-only)
 
-These are now pre-checks B4–B6 and D2 in [plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks), with the queries.
+These are pre-checks B1–B8 and D1–D4 in [plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks), with the queries (`q1`–`q7`). Three corrections came out of the review of this section:
 
-1. Is `offd` a staff account? Which staff users ran the import, license check, Moodle report or
-   matchreport in the last season?
-2. Which active teams have no `SeasonLeagueTeam` row (they cannot be seeded, D32)?
-3. How many `UserProfile.team` users have no "Teammanager" row (1.7)?
-4. Which association accounts exist (1.4)?
-5. Which staff users wrote `TeamLog`/`GameEvent` rows or approved transfers outside the leagues
-   they authored in (§3)?
+- who ran the officials import, license check, Moodle report or matchreport is **not recorded**: no
+  row stores the actor and access logs carry no username. §2.2's B4 and B6 place every `is_staff`
+  user by verdict instead, which answers the same question without a log.
+- "active teams" and "association accounts" now use the definitions the code already has: a
+  `Gameresult` in the latest season (`q1`) and `username == Association.abbr`
+  (`officials/views.py:719`, `q4`).
+- four checks the new decisions need were missing and are now in §2.2: team accounts (B6, D42),
+  template owners (B8, D39), dbaccess approvers (D4, D20), and who creates teams today (D40) —
+  which is **not collectable**, because `Team` has no `created_by`.
 
 **Side risks found:**
 

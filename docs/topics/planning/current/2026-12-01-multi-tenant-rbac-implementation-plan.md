@@ -102,7 +102,7 @@ codey/opencode server requests a stage run from a laptop agent instead of attemp
 |---|---|---|
 | **R0** decisions & live fixes | #2601 merged (or this review accepted); pre-checks A1, A2 ([§2.2](#22-pre-checks)) | Chris has confirmed or overruled every suggested decision; requirements corrected (done in the decision session, §9); R0-2/R0-3 merged; coverage check green over every model (62 on `c52db7b42`); k6 baseline stored (R0-6) |
 | **R1** foundation (inert) | none (D11, D12, D14, D16–D19 decided) | Kernel matrix suite green for every preset × action in §3.4 + R65–R67; `lint-imports` green with `access` placed; zero equivalence diffs; `/api/me/*` contract tests |
-| **R2** data & shadow | R1 exit; D7, D8, D10 | Pre-checks B1–B7 green ([§2.2](#22-pre-checks)). On a prod clone: SLT duplicates 0; identity audit 0 ambiguous, unmatched list accepted; the seed command works per league (`--league`); the shadow comparator logs for any league in *shadow* |
+| **R2** data & shadow | R1 exit; D7, D8, D10 | Pre-checks B1–B8 green ([§2.2](#22-pre-checks)). On a prod clone: SLT duplicates 0; identity audit 0 ambiguous, unmatched list accepted; the seed command works per league (`--league`); the shadow comparator logs for any league in *shadow* |
 | **R3** route writes | R2 exit; D5, D13 for their PRs | Every write choke point goes through `decide()`; zero equivalence diffs with every league *off*; matrix tests green with a test league *on*: cross-league write → 403 (visible) / 404 (invisible), DB unchanged; offline 403 handled |
 | **R4** self-administration | R3-2, R3-3 | With a test league *on*: its league admin **without `is_staff`** can appoint/remove TMs and co-admins of that league only; invitations accepted end-to-end on stage; `/league-admin/` shows only leagues that are *on*, and only the admin's own; `/admin/` needs a `SYSTEM_ADMIN` grant once the platform area `admin` is *on* |
 | **R5** non-public visibility | R3 for the app | Generative suite green for a league *on* and unchanged legacy behaviour for a league *off*; public routes byte-identical (snapshot ETag parity) |
@@ -153,7 +153,7 @@ Platform-wide areas (`league` = NULL): `admin` (the Django admin needs a `SYSTEM
    are refused today and allowed by D30: they are declared, intended widenings on the reviewed list,
    not a failed gate. An area below its floor goes live only with a named, accepted risk or after another weekend. If the
    gate fails, fix and repeat the weekend.
-3. **Go live in one step** (pre-checks D1–D3). Every league, areas 1–7 and the platform areas to *on* together, on a
+3. **Go live in one step** (pre-checks D1–D4). Every league, areas 1–7 and the platform areas to *on* together, on a
    weekday without gamedays and after a notice to all league admins a week ahead. Equivalence:
    `intended-rbac-go-live.json`. Rollback: the affected league and area back to *shadow*; everything
    back to *shadow* if the problem is general.
@@ -198,8 +198,9 @@ writes); their results go into the per-league review, never into git, because th
 | **B3** | R2 exit | Identities resolve (R2-3) | `audit_identity_links --league <slug>` (R2-3) for every league | 0 ambiguous; unmatched list accepted | Resolve by hand |
 | **B4** | R2 exit | Staff are known | Query `q2`: every `is_staff` and `is_superuser` user, with their activity per league | Every one has a verdict per league in the CSV (role or nothing); at least **two** `SYSTEM_ADMIN`s named; user 1 not proposed | Seed waits |
 | **B5** | R2 exit | Nobody who does league work today is left out (regression check §3) | Query `q3`: authors of gamedays, game logs and events, transfer approvers and pass-check submitters per league | Each person is on the league's CSV or has a verdict | Seed waits |
-| **B6** | R2 exit | Special accounts are placed | Query `q4`: association accounts (D38), `offd` and its `is_staff` flag, profile-linked users without a "Teammanager" row (D41) | Association accounts and `offd` → `OFFICIALS_COORDINATOR`; profile users listed | Seed waits |
+| **B6** | R2 exit | Special accounts are placed | Query `q4`: association accounts (D38), `offd` and its `is_staff` flag, team accounts (username = a `Team.name`, D42), profile-linked users without a "Teammanager" row (D41) | Association accounts and `offd` → `OFFICIALS_COORDINATOR`; team accounts seeded without `people.manage` (D42); profile users listed | Seed waits |
 | **B7** | R2 exit | Each league confirms its list (D7) | The league's admin reviews the CSV | Signed off by every league | That league's rows are not seeded |
+| **B8** | R2 exit | Template owners are known (D39) | Query `q6`: `ScheduleTemplate.created_by`, `updated_by`, `sharing`, `association` | Every GLOBAL template has a `SYSTEM_ADMIN` owner; every ASSOCIATION template has an owner who is an LA of a league in that association | Re-own those templates by hand before R3-8 |
 | **C1** | Test weekend | Rollout rows complete | `check_rollout_rows` | 0 gaps (13 × 8 + 3 rows) | Re-run the seed migration |
 | **C2** | Test weekend | Nothing changed with every area *off* | Golden test (R0-6) and Chris's equivalence run on the agent stage | 0 diffs beyond R0's declared ones | Fix the PR that diffs |
 | **C3** | Test weekend | Rollback works without the web admin | `set_rollout` on stage: one league and area to *shadow* and back | Mode changes and is audited | Fix R1-8 first |
@@ -207,6 +208,7 @@ writes); their results go into the per-league review, never into git, because th
 | **D1** | Go-live | The silent weekend is clean (R43) | `report_authz_disagreements` | 0 widening outside the intended list (R2-5); every area above its floor, or *not exercised* with a named risk | Fix and repeat the weekend |
 | **D2** | Go-live | Match day works on the first weekend | Query `q5`: teams that officiate a game in the first weekend after go-live | Every one holds a TM grant (team account or person) | Seed it, or go-live waits |
 | **D3** | Go-live | People know | Notice to every league admin | Sent a week ahead; go-live on a weekday without gamedays, between seasons or before a weekend without gamedays | Move the date |
+| **D4** | Go-live | The dbaccess audit trail starts populated (D20) | Query `q7`: `AccessRequest.approver` | Every approver holds a `SYSTEM_ADMIN` grant | Add them to the CSV before go-live |
 | **E1** | A league's team accounts retire (R4-4) | Personal accounts are ready | `retire_team_accounts --league <slug> --dry-run` | Every team of the league has an accepted personal TM; every team that officiates has an accepted person with `game.score` | Wait; the command refuses anyway |
 | **E2** | The first R4-4 | Invitations can reach people | A production mail backend, or Chris accepts the risk in writing | Either one recorded | No team account retires |
 | **E3** | A league's R4-4 | The new rules carry the load | That league's `scoring`, `rosters` and platform `misc` are *on* | All three *on* | R4-4 refuses |
@@ -250,9 +252,23 @@ q4_profile = UserProfile.objects.exclude(team=None).exclude(
 
 # q5: teams officiating in the first weekend after go-live (set the dates)
 q5 = Gameinfo.objects.filter(gameday__date__range=("YYYY-MM-DD", "YYYY-MM-DD")).values("officials__name").distinct()
+
+# q6: template owners and sharing (D39)
+from gameday_designer.models import ScheduleTemplate
+
+q6 = ScheduleTemplate.objects.values("pk", "sharing", "association__abbr", "created_by__username", "updated_by__username")
+
+# q7: dbaccess approvers (D20)
+from dbaccess.models import AccessRequest
+
+q7 = AccessRequest.objects.exclude(approver=None).values("approver__username").distinct()
 ```
 
-Results of A1, B1–B7 and D1 are recorded in the review doc's [go-live log](./2026-12-05-multi-tenant-rbac-plan-review.md#11-go-live-log) (counts only, no names);
+**Not collectable:** who creates teams today (D40) — `Team` has no `created_by`
+(`gamedays/models.py:67-77`). That is a decision input, not a query: D40 seeds every league admin
+with `team.manage`, so the first team created after go-live has no author either.
+
+Results of A1, B1–B8 and D1–D4 are recorded in the review doc's [go-live log](./2026-12-05-multi-tenant-rbac-plan-review.md#11-go-live-log) (counts only, no names);
 the named lists stay with the league reviews.
 
 ---
