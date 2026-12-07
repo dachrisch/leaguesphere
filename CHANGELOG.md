@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.9.10](https://github.com/dachrisch/leaguesphere/compare/v6.9.9...v6.9.10) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#2837](https://github.com/dachrisch/leaguesphere/issues/2837)) ([b46c0fe](https://github.com/dachrisch/leaguesphere/commit/b46c0fe9fee9fd0f4b35775ba3197e2b1e8a641b))
+* **tests:** make score query-count assertions immune to db-guard probe ([09ea754](https://github.com/dachrisch/leaguesphere/commit/09ea754375606e81ee42d0aef1713c7123a480f5))
+* **tests:** make score query-count assertions immune to db-guard probe ([5b52636](https://github.com/dachrisch/leaguesphere/commit/5b526367fed83808b6f86177dc6f05fa26de3b61))
+
 ## [6.9.9](https://github.com/dachrisch/leaguesphere/compare/v6.9.8...v6.9.9) (2026-12-07)
 
 
