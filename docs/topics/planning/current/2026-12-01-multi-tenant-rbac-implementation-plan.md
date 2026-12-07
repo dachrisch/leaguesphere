@@ -94,8 +94,9 @@ Every PR carries the repo gates from `AGENTS.md`, which the tables do not repeat
 go-live switch ships `scripts/equivalence/intended-rbac-go-live.json`, following the `intended-phase2-cutover.json`
 pattern. Migrations are **additive until R7** (expand/contract), so `ref` keeps running on the
 shared DB. This matters because the roadmap's caveat says the shared-DB stage cannot judge a
-schema change. The agent stage still exists (confirmed by Chris, 2026-12-07). It runs on a different machine
-than the agent sessions, so Chris runs the equivalence checks there.
+schema change. The agent stage still exists (confirmed by Chris, 2026-12-07): `servyy-test.lxd`, the
+`ls_agent_stage` ref/cand pair. It is reachable only from the laptop, so an agent session on the
+codey/opencode server requests a stage run from a laptop agent instead of attempting it itself.
 
 | Phase | Entry | Exit |
 |---|---|---|
@@ -484,7 +485,7 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
 | C8 | `team_for_user` username fallback at `home/service/home_service.py:143`, **duplicated** in `build_context` at 155; chat-agent stack superseded by #2701–#2708 (#2706 edits `team_permission.py`) | R3-9, F10 |
 | C9 | Still: `UserProfile.firstname/lastname` 20, `Person` 50, `UserProfile.user` is a FK (several profiles possible). New: `Official.external_id` unique, **no email** | R2-3 |
 | C10 | Still | D14 |
-| C11 | Still; agent stage status to confirm | §2 equivalence |
+| C11 | Still; the stage exists on `servyy-test.lxd` and is reachable on request from the laptop, so an agent session asks a laptop agent to run it | §2 equivalence |
 | C12 | 15 commands (list in the review), **50** admin registration sites, **58** concrete models (not 59), **2** raw-SQL sites outside migrations. On `c52db7b42`: **16** commands (`chat_copilot_worker`), **62** models (`league_manager/chat_agent/models.py`), `is_staff` 173 occurrences in 45 non-test files | R0-4 |
 | C13 | Still live: `teammanager/views.py:59` | R0-2 |
 | C14 new | Game writes are gated by authentication only — most carry no permission class (DRF's `IsAuthenticatedOrReadOnly` default), `GameScoreAPIView.put`, the device lock and the summary/roster reads carry a bare `IsAuthenticated` — so any authenticated account writes events, gamelog (post and delete), setup, score (`GameScoreAPIView.put`), possession, halftime, finalize, officials. `POST /api/gamedays/` is `GamedayViewSet.create`, which only needs a login; the viewset is `AllowAny` over all gamedays, drafts included. The API class `GamedayCreateView` (`gameday_views.py:347`) is not routed. `PasscheckRosterAPIView.put` lets any account rewrite any roster | R0-3, R0-5, R3-4 |

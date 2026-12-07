@@ -358,6 +358,10 @@ A third read found one imprecision: C14 said the game writes have *no* permissio
 `IsAuthenticated` (the rest fall back to DRF's `IsAuthenticatedOrReadOnly`). Authentication alone
 is still the whole gate, which is C14's point; the sentence now says that instead.
 
+C11's open item ("agent stage status to confirm") is closed: the stage exists on `servyy-test.lxd`
+as the `ls_agent_stage` ref/cand pair and is reachable on request from the laptop, so an agent
+session asks a laptop agent to run the equivalence checks (Chris, 2026-12-07).
+
 The business design also gained the open Q26 (early `people` slice) and no longer implies it is
 decided.
 
