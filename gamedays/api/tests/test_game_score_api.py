@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 import pytest
+from django.core.cache import cache
 from rest_framework.reverse import reverse
 
 from gameevents.service.projector import InvalidEnvelope
@@ -19,6 +20,19 @@ def put_score(client, game, **body):
 
 
 # `v2_game` comes from gamedays/conftest.py; do not redefine it here.
+
+
+# `DatabaseGuardMiddleware` probes the DB with `SELECT 1` whenever its
+# `db_connection_status` cache entry has expired (10 s TTL). That probe is the
+# first query of a request and is not part of the write's steady-state cost, so
+# pin the entry for the duration of every test here -- otherwise the exact
+# `django_assert_num_queries` budgets below flip between 28/9 and 29/10
+# depending on when the previous probe aged out (a time-based flake).
+@pytest.fixture(autouse=True)
+def _pin_db_guard_cache(db):
+    cache.set("db_connection_status", True, timeout=3600)
+    yield
+    cache.delete("db_connection_status")
 
 
 @pytest.mark.django_db
