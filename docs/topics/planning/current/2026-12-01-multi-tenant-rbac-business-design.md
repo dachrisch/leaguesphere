@@ -100,7 +100,7 @@ expire after 14 days. (D34)
   access to exactly that feature.
 - **A transfer needs both sides.** Each side is approved by its team manager or by the admin of
   the league that team plays in. If the teams are in different leagues, both leagues are involved.
-  *(Suggested, D26; to confirm with the league admins.)*
+  *(D26: Chris agrees; to confirm with the league admins.)*
 - **Platform admins are few and leave a trail.** A platform admin can step into any league as its
   admin, and everything they change there is recorded. Their cross-league view is the technical
   admin, which only platform admins can open. Being a platform admin is still powerful, so only a few named people get it. *(Suggested, D5.)*
@@ -110,11 +110,11 @@ expire after 14 days. (D34)
   can be exported without manual database work.
 - **Youth leagues are just leagues.** Each youth league is its own league with its own admins;
   someone who runs both holds a role in both. Nothing is specific to one sport or age group; the
-  load test includes a youth league. *(Suggested, D27; to confirm with the league admins.)*
+  load test includes a youth league. *(D27: Chris agrees; to confirm with the league admins.)*
 
 ## Decided so far
 
-Taken with Chris on 2026-12-06; the technical record is the requirements'
+Taken with Chris on 2026-12-06 and 2026-12-07; the technical record is the requirements'
 [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log).
 
 - **Referee and player are not handed out.** They follow from the Moodle sign-in or a linked
