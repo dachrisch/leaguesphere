@@ -353,6 +353,11 @@ applied:
 | 4 | R7 spans two releases but read as one phase | §2's R7 exit says the phase closes after R7-5, in the release after R7-1 |
 | 5 | R0-6's golden test carved out one endpoint permanently | R0-6 re-records at the end of R0; R1–R6 diff against the post-R0 recording, so later drift there is visible |
 
+A third read found one imprecision: C14 said the game writes have *no* permission class, but
+`GameScoreAPIView.put`, the device lock and the summary/roster reads carry a bare
+`IsAuthenticated` (the rest fall back to DRF's `IsAuthenticatedOrReadOnly`). Authentication alone
+is still the whole gate, which is C14's point; the sentence now says that instead.
+
 The business design also gained the open Q26 (early `people` slice) and no longer implies it is
 decided.
 
