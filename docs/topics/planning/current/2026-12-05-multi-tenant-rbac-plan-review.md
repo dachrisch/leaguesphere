@@ -201,8 +201,10 @@ The changes that alter the plan are:
   plus generated `ls-client` types (new endpoints regenerate both), source size budget, radon
   grade E, props budget, frontend boundaries, the diff-scoped query-assertion gate and the
   event-literal check.
-- Counts: `is_staff` **168** occurrences in **42** non-`tests/` Python files (161/41 excluding every
-  test path), **21** template sites in **12** templates, one frontend hook. That is **58** concrete
+- Counts (re-measured 2026-12-07 on `2e67a21d2`): `is_staff` **173** occurrences in **45** files,
+  **144** matching lines in **43** files, **21** template sites in **12** templates, **7**
+  frontend `useIsStaff` uses. The first pass quoted 168/42; that number reproduces on no ref and
+  is dropped. Also **58** concrete
   models, **15** commands, **50** admin registration sites and **2** raw-SQL sites outside migrations.
 
 ## 5. Open questions
@@ -345,9 +347,9 @@ applied:
 
 | # | Finding | Fix applied |
 |---|---|---|
-| 1 | R3-4 added a `recorded_by` column the code already has | R3-4 drops the migration: `GameEvent.author` and `TeamLog.author` are the actor and every writer sets them; a test asserts it, and `TeamLog.author`'s `default=1` gets R0-3's treatment |
+| 1 | R3-4 added a `recorded_by` column the code already has | R3-4 drops that migration: `GameEvent.author` and `TeamLog.author` are the actor and every writer sets them, so a test asserts the column instead. *Second pass:* the `default=1` note was the wrong mechanism — `TeamLog.author` is `SET_DEFAULT`, so deleting a user rewrites their rows to user 1; R3-4 makes it nullable with `SET_NULL`, like `GameEvent.author` |
 | 2 | R1-8's "copy the platform state" cannot work for the eight league areas (platform rows exist only for `admin`, `officials-dept`, `misc`) | R1-8: a new league is seeded *off* for its eight league areas |
-| 3 | C6's number did not reproduce (three counts circulated) | C6 states the exact `git grep` command and its result on `2e67a21d2`: 146 lines / 44 files, templates 21 / 12 |
+| 3 | C6's number did not reproduce (three counts circulated) | C6 states the exact `git grep` command and its result on `2e67a21d2`: 144 matching lines / 43 files (173 occurrences / 45 files under the requirements' `rg -o` metric); the requirements' §2 protocol now carries the same re-measure. *Corrected after the second pass: the first fix said 146/44 because its filter missed the root-level `tests/` directory* |
 | 4 | R7 spans two releases but read as one phase | §2's R7 exit says the phase closes after R7-5, in the release after R7-1 |
 | 5 | R0-6's golden test carved out one endpoint permanently | R0-6 re-records at the end of R0; R1–R6 diff against the post-R0 recording, so later drift there is visible |
 
@@ -375,6 +377,8 @@ earlier reasoning. The key code claims were re-checked by hand before applying:
 | 12 | M | Shadow undefined for queryset filters and new actions; R43 per app vs §2.1 per area; step 1 invited while all *off* | §2.1 defines shadow per area; R43 per area; step 1 seeds only, invitations from go-live (or Q26) |
 | L | L | R7 entry demanded `team-accounts` *on*; `deleteuser` POST-only undeclared; author-default migration; SLT under two areas; stale §4/§5 text; P2-4 mapped twice; business design rows misaligned and question 1 stale | All fixed |
 
-Checked and sound by the re-review: every code citation on `2e67a21d2`, C6 (146 / 44, templates
-21 / 12), PR counts (52), §5 coverage of R1–R70, `Gameday.author` read-only in the serializer, the
-D31/D32 guards and R1-8's uniqueness rules. Still 52 PRs.
+Checked and sound by the re-review: every code citation on `2e67a21d2`, PR counts (52), §5 coverage of R1–R70, `Gameday.author` read-only in the serializer, the
+D31/D32 guards and R1-8's uniqueness rules. C6's number was **not** sound: the re-review read
+146 / 44, which its filter produced by missing the root-level `tests/` directory; the correct
+count is 144 matching lines / 43 files (173 occurrences / 45 files, templates 21 / 12), and C6 now carries it.
+Still 52 PRs.

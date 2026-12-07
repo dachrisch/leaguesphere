@@ -104,12 +104,17 @@ rg -n "\.raw\(|cursor\(|connection\.cursor|RawSQL" -g '*.py' -g '!**/tests/**' .
 ```
 
 The 30 files include `journey/tests.py` (a test module whose path has no `tests/` segment);
-excluding every path containing `test` gives **137 occurrences in 29 files**. The plan quotes
-**144/30** because that is what the single command produces.
+excluding every path containing `test` gives **137 occurrences in 29 files**. These are the
+2026-11-27 measurement and are kept as the record.
+
+**Re-measured on `2e67a21d2` (2026-12-07):** the same `rg` shape gives **173 occurrences in 45
+files**; matching lines with test modules and migrations excluded give **144 in 43**. The plan's C6
+quotes the re-measured numbers and names its metric. Occurrences and matching lines are not
+interchangeable — a count without its metric is not a fact.
 
 | # | Fact | Where | Why it matters |
 |---|---|---|---|
-| B1 | `is_staff` appears **144 times in 30 Python files** outside `tests/` directories (137/29 if test modules are also excluded; plus 11 template sites and a frontend `useIsStaff` hook) | Counting protocol above | The role migration is the largest mechanical part of the work |
+| B1 | `is_staff` appears **144 times in 30 Python files** outside `tests/` directories (137/29 if test modules are also excluded; plus 11 template sites and a frontend `useIsStaff` hook). **Re-measured 2026-12-07:** 173 occurrences / 45 files, 144 matching lines / 43 files, 21 template sites / 12 files, 7 `useIsStaff` uses | Counting protocol above | The role migration is the largest mechanical part of the work |
 | B2 | `Gameday` has `league` **and** `season` FKs; `League` and `Season` are global tables (`slug` unique, no dates) | `gamedays/models.py:31-55,94-109` | Gameday is already tenant-keyed; Season is not, and "before" is string ordering |
 | B3 | `Team` has **no league FK**; `name`/`description` are globally unique; league membership is `SeasonLeagueTeam(season, league, teams M2M)` | `gamedays/models.py:67-92` | A team can move leagues between seasons; a `Team.league` column would be factually wrong |
 | B4 | There is **no uniqueness constraint on `SeasonLeagueTeam(season, league)`** — duplicates are prevented in forms/services only | `gamedays/service/season_rollover_service.py:8-12` | Tenant scoping must tolerate/prevent historic duplicate membership rows |
@@ -536,11 +541,11 @@ decisions are in the [decision log](#decision-log) above.
 - **Status**: **Settled: `contextvars`** — no alternative survives async or streaming (R17/R18).
   Recorded, not open.
 
-### D7. Role migration from 144 `is_staff` occurrences
+### D7. Role migration from the `is_staff` sites
 
-- **Question**: How do 144 `is_staff` occurrences across 30 Python files (137/29 if test
-  modules are also excluded; plus 11 template sites and a frontend hook) become roles without a
-  big-bang change?
+- **Question**: How do the `is_staff` sites (144 matching lines in 43 files on `2e67a21d2`;
+  173 occurrences in 45 files; plus 21 template sites and 7 frontend `useIsStaff` uses) become
+  roles without a big-bang change?
 - **Recommended default**: **Classify, then migrate per app**, in this order: (1) *kernel*
   sites that become the policy check; (2) *authorization* sites that become
   `can(user, action, tenant, obj)`; (3) *presentation* sites that become permission flags in
