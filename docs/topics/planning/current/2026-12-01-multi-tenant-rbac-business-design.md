@@ -65,9 +65,9 @@ Nobody can pass on a right they do not have, outside their own league or team, o
 | **Teams and players** | | | | | | |
 | See a team's roster | – | own | own | – | ✓ | ✓ |
 | Edit roster and jersey numbers | – | – | own | – | ✓ | ✓ |
-| Approve a player transfer | – | – | own | – | ✓ | ✓ |
-| See pass check results | – | – | own | ✓ | ✓ | ✓ |
-| Run the pass check at a game | – | – | – | ✓ | ✓ | ✓ |
+| Approve a player transfer | – | – | own side | – | ✓ | ✓ |
+| See pass check results | – | – | own | own (games assigned to them) | ✓ | ✓ |
+| Run the pass check at a game | – | – | – | own (games assigned to them) | ✓ | ✓ |
 | **Referees** | | | | | | |
 | Sign up for gamedays, see own assignments | – | – | – | own | ✓ | ✓ |
 | Assign referees to gamedays | – | – | – | – | ✓ | ✓ |
@@ -142,6 +142,13 @@ alternatives is in the requirements' [suggested decisions](./2026-11-27-multi-te
   the league has a personal team manager. They can be switched back on. (D21)
 - **A league settings area** holds the league's rules, season settings, point adjustments,
   eligibility and team list. (D22)
+- **Two holes are closed right away:** unpublished gamedays are no longer visible to everyone
+  through the app's data interface, and only people involved in a gameday can change its team
+  lists for the pass check. (D29, D28)
+- **A referee's rights come from being assigned to a game** by the league admin or the
+  officiating team, not from signing up for the gameday. (D30)
+- **Leagues cannot reach into each other's teams or rules.** Moving a team that plays in another
+  league, or changing shared rules, needs the other league or the platform admin. (D31)
 - **Refused attempts are logged sparingly** and logs are deleted after 90 days (refusals) or 12
   months (role changes). (D24)
 
@@ -174,7 +181,7 @@ notice stages 3 to 5; those are best done between seasons.
 | 5 · League switcher and clean menus | People with roles in several leagues pick the league at the top of the page; menus show only what the person may do; the offline scorecard keeps each league's games separate. | Everyone with a login | Help page and a short in-app note |
 | 6 · Old switch removed | The old "staff" rules are deleted, a security review checks every page, a load test runs with three leagues including a youth league. | Nobody | — |
 
-**Effort.** The technical plan (v2) has 45 small, separately reviewed steps; the v1 estimate was 23
+**Effort.** The technical plan (v2) has 48 small, separately reviewed steps; the v1 estimate was 23
 to 34 engineer-weeks for 55 steps, so v2 should land at or below that: roughly six to nine months for one developer, plus review time. Stages 1 and 2 can
 start now. To land the visible stages before the 2027 season, the first three decisions are needed
 soon.

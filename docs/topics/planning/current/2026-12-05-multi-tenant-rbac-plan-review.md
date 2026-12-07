@@ -18,6 +18,11 @@ API gameday creation now · D10 current season = newest season with an SLT row �
 `OFFICIALS_COORDINATOR` preset · D7 reviewed seed CSV, `is_staff` untouched · D8 SLT dedupe +
 constraint.
 
+**Corrected after the second review (2026-12-07), please confirm:** **D15** keeps its intent but
+targets the real route, `GamedayViewSet.create` (the API `GamedayCreateView` is not routed). **D10**'s
+league-admin override may only move *forward*, so an admin cannot roll back to an old season and
+regain rights over a team that has left the league.
+
 **Suggested without Chris (2026-12-07), at his request; each one can be vetoed.** Details and
 alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions).
 
@@ -36,6 +41,10 @@ alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac
 | D25 | No player logins in this plan *(confirm with league admins)* |
 | D26 | Transfers approved per side by that team's TM or its league's admin *(confirm with league admins)* |
 | D27 | Youth leagues are separate leagues *(confirm with league admins)* |
+| D28 | Interim gate on the open roster PUT now (R0-5), replaced in R3-5 |
+| D29 | Hide draft gamedays in the gameday API now (R0-3); today it serves them to anyone |
+| D30 | "Assigned" = a `GameOfficial` row for that game set by the LA or the officiating team; signups and name claims give no rights |
+| D31 | Cross-league guards: pulling another league's team into SLT, shared rulesets, `eligible_in` naming another league |
 
 ## 1. Verdict
 
@@ -196,7 +205,7 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 |---|---|---|---|---|
 | Q18 | Agent equivalence stage on `servyy-test`: does it still exist? | F22 | R2 | open: a fact about the test infrastructure that the docs cannot settle; check it before R2 starts |
 | Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues) | business design | R3-5 | suggested; ask the league admins before R3-5 |
-| Q20 | Chris's veto on the suggested decisions D2–D5, D9, D20–D24 | decision session | R0 exit | suggested; open until Chris confirms or overrules |
+| Q20 | Chris's veto on the suggested decisions D2–D5, D9, D20–D24, D28–D31 and the D10/D15 corrections | decision session | R0 exit | suggested; open until Chris confirms or overrules |
 
 ## 6. Decided in the decision session
 
@@ -228,3 +237,34 @@ the requirements, the business design and plan v2.
 | Q15 | **D23:** deferrals; R22 limited to `export_league` | 2026-12-07 |
 | Q16 | **D24:** denial sampling and retention | 2026-12-07 |
 | Q17 | **D25–D27:** no player logins yet; transfers per side; youth leagues separate (to confirm with the league admins, Q19) | 2026-12-07 |
+
+## 7. Second review (2026-12-07)
+
+An independent read-only review checked the four documents against master `c52db7b42` (61 commits
+past `8d1e28b1a`). Its findings and what was changed:
+
+| # | Sev | Finding | Fix applied |
+|---|---|---|---|
+| 1 | H | R0-3/D15 gated an unrouted class; `POST /api/gamedays/` is `GamedayViewSet.create` (login only) | R0-3 retargeted; dead class deleted; tests through the URL; D15 corrected |
+| 2 | H | Open writes missing: `PasscheckRosterAPIView.put` (any account rewrites any roster), `GameScoreAPIView.put`, gamelog delete | R0-5 (D28); R65, R3-4 and C14 extended |
+| 3 | H | A league admin could pull another league's team into SLT, or roll the current season back, and so gain rights over it | D31 guards in R3-3/R4-3; D10 override forward-only |
+| 4 | H | Referee rights unscoped; one self-signup would give `game.score` on every game of a gameday | D30: per-game `GameOfficial` set by LA/officiating team; matrix cells `o (assigned)`; `assigned_by` in R3-4 |
+| 5 | H | Invitations could set the password of an existing (even staff) account | D20/R4-2: existing accounts link only after logging in as them; R66 re-checked on accept |
+| 6 | H | R4-4 retired team accounts while username-as-identity code and field scoring still needed them | R4-4 waits for R3-4, R3-5, R3-9 in that league; critical path updated |
+| 7 | M | Hidden R1 dependencies; no context middleware; no way for lower layers to filter by grants | Catalogue into R1-2; R1-4 before R1-3; Official.user paths in R2-2; new R1-7 middleware (R13, R14); `scopes_for` on the port |
+| 8 | M | Shadow stage blind to game writes; R43 floor unreachable for small apps | Shadow hook on the game write path in R2-5; per-app floor in R43 |
+| 9 | M | Drafts are public through the gameday API today | D29, in R0-3; R5-1 narrows it later |
+| 10 | M | League staff keep global power until R7-2; `is_superuser` bypasses not inventoried; teammanager writes have no R3 PR | Risk recorded in §8 of the plan and the R4 exit; `is_superuser` in R7-2's inventory; teammanager views in R3-5 |
+| 11 | M | Master drift: chat-agent models (62 models), 16 commands, `data_access.py` repeats the username and draft rules | R0-4 walks nested `models.py`; `data_access.py` in R2-5, R3-9, R5-1; counts in C12 |
+| 12 | M | `GrantAdmin` would bypass `grant()`/`revoke()` | Read-only admin; deletes refused outside `revoke()` |
+| 13 | M | No field for the season override; `LeagueRuleset` shared across leagues; `eligible_in` reaches other leagues | `is_current` and `LeagueRuleset.league` migrations in R4-3; copy-on-edit; D31 |
+| 14 | M | Transfers: matrix said both teams, D26 says per side | Matrix, business design and R3-5 aligned to D26 |
+| 15 | M | `Official.user` could not be matched from `external_id`; identity fallback unflagged; remember-me path ignored | Link on Moodle sign-in while logged in (R2-2); fallback behind a flag; R1-7 uses `restore_moodle_session` |
+| 16 | L | R0-2: line 59 only sets a template flag | Test asserts the flag; `deleteuser` GET-delete fixed in R3-5 |
+| 17 | L | Offline 403 is already terminal (`conflict.ts:156-170`) | R3-4 pins the kernel's 403 detail so it never looks like a session expiry |
+| 18 | L | Matrices lacked the new presets and some actions | `SCOREKEEPER` and `OFFICIALS_COORDINATOR` columns; rows for lock release, `people.manage`, `officials.manage` |
+| 19 | L | Stale text (requirements status, §5.1, R42, §3.1.2), R58/R48 without PR, CI runs MySQL, `actor.py` location | Banners and rewrites; R58 → R3-4; R48 → R3-2 plus the main admin (D5); MySQL noted in R1-2; `actor.py` in `core/authz` |
+| 20 | L | No PR captures the k6 baseline | R0-6 |
+
+The plan grew from 45 to 48 PRs (R0-5, R0-6, R1-7). The fixes were substantial, so a second
+review pass checked them; its result is recorded below.
