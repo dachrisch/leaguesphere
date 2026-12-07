@@ -8,6 +8,35 @@
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
 | **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7) |
 
+## Suggested decisions — read and veto
+
+**Decided with Chris (2026-12-06):** D11 three stored roles, referee/player derived · D16 the actor
+is user + Moodle official · D12 visibility querysets, not raising managers · D14 no Django admin for
+league admins · D17 grants are presets or single actions with one delegation rule · D18 a
+`SCOREKEEPER` preset for the officiating team · D19 the kernel matches grants to objects · D15 close
+API gameday creation now · D10 current season = newest season with an SLT row · D13
+`OFFICIALS_COORDINATOR` preset · D7 reviewed seed CSV, `is_staff` untouched · D8 SLT dedupe +
+constraint.
+
+**Suggested without Chris (2026-12-07), at his request; each one can be vetoed.** Details and
+alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions).
+
+| D | Suggestion |
+|---|---|
+| D2 | Team scope derived from `SeasonLeagueTeam`; no `home_league` |
+| D3 | Everything public today stays public and anonymous; public routes read published rows |
+| D4 | Cross-league aggregations are ordinary public queries; bridges are authorization inputs only |
+| D5 | `SYSTEM_ADMIN` enters any league as admin, every write there audited; no god-mode header; few admins (2FA is a separate project) |
+| D9 | Stay on MariaDB |
+| D20 | Invitations are one-time links (14 days, single use); mailed too once production has a mail backend (it has none today) |
+| D21 | Team accounts deactivated per league, between seasons, once every team has a personal TM; reversible |
+| D22 | `/league-admin/` registers the league-owned config models; role management is an app screen |
+| D23 | Defer nested routes, error envelope, route sunset, per-tenant throttles; `--league` only for `export_league` |
+| D24 | Denials sampled once per actor/route per 10 min; retention 12 months (grants) / 90 days (denials) |
+| D25 | No player logins in this plan *(confirm with league admins)* |
+| D26 | Transfers approved per side by that team's TM or its league's admin *(confirm with league admins)* |
+| D27 | Youth leagues are separate leagues *(confirm with league admins)* |
+
 ## 1. Verdict
 
 The requirements are thorough on isolation, but they do not cover what [#2641](https://github.com/dachrisch/leaguesphere/issues/2641)
@@ -113,6 +142,8 @@ consistency fix. "Evidence" paths are on `8d1e28b1a`.
 
 ## 3. Decisions to settle
 
+> **Settled (2026-12-06/07):** see the summary at the top and [§6](#6-decided-in-the-decision-session). The table below is the review's original recommendation.
+
 The [v2 plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisions) has the full
 reasoning. In order of need:
 
@@ -163,12 +194,9 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 
 | Q | Topic | Source | Blocks | Status |
 |---|---|---|---|---|
-| Q13 | D2, D3, D4, D5, D9: team scope, public reads, cross-league, god mode, DB platform | F7, X2 | R1-4, R3-2, R3-5, R5-1 | open |
-| Q14 | #2641 self-administration: invitations, team-account retirement, league admin site | F11, F12, F13 | R4-1 … R4-5 | open |
-| Q15 | Deferrals: R25, R28, R30 (sunset), R50; R22 limited to export | F17, F18 | R0-1 | open |
-| Q16 | Audit: denial sampling and retention | F8 | R1-2, R4-5 | open |
-| Q17 | Questions for the league admins (business design): player logins, cross-league transfers, youth leagues | business design | R3-5, R5-2 | open |
-| Q18 | Agent equivalence stage on `servyy-test`: does it still exist? | F22 | R2 | open |
+| Q18 | Agent equivalence stage on `servyy-test`: does it still exist? | F22 | R2 | open: a fact about the test infrastructure that the docs cannot settle; check it before R2 starts |
+| Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues) | business design | R3-5 | suggested; ask the league admins before R3-5 |
+| Q20 | Chris's veto on the suggested decisions D2–D5, D9, D20–D24 | decision session | R0 exit | suggested; open until Chris confirms or overrules |
 
 ## 6. Decided in the decision session
 
@@ -190,3 +218,13 @@ the requirements, the business design and plan v2.
 | Q10 | **D13:** `OFFICIALS_COORDINATOR` platform preset holding `officials.manage`; granted by `SYSTEM_ADMIN` only | 2026-12-06 |
 | Q11 | **D7:** reviewed CSV per league; no automatic `SYSTEM_ADMIN`; `is_staff` untouched until R7-2 | 2026-12-06 |
 | Q12 | **D8:** report → merge → `UniqueConstraint(season, league)` | 2026-12-06 |
+
+**Suggested on 2026-12-07** (not confirmed; see the summary at the top):
+
+| Q | Suggestion | Date |
+|---|---|---|
+| Q13 | **D2, D3, D4, D5, D9** as in the summary | 2026-12-07 |
+| Q14 | **D20–D22:** invitation links, team-account deactivation per league, the `/league-admin/` registrations | 2026-12-07 |
+| Q15 | **D23:** deferrals; R22 limited to `export_league` | 2026-12-07 |
+| Q16 | **D24:** denial sampling and retention | 2026-12-07 |
+| Q17 | **D25–D27:** no player logins yet; transfers per side; youth leagues separate (to confirm with the league admins, Q19) | 2026-12-07 |

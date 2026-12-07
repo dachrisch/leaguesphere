@@ -10,7 +10,7 @@
 | **Supersedes** | nothing. The 2026-02-25 response document stays as the historical requirement source; this document turns it into buildable, testable requirements. |
 | **Related** | [Snapshot as the only public API](./2026-10-04-snapshot-only-public-api.md), [Architecture Remediation Roadmap](./2026-11-25-architecture-remediation-roadmap.md), [Phase 0 plan](./2026-11-25-phase0-plan.md), [Implementation plan (v2, 2026-12-05)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [Plan review (2026-12-05)](./2026-12-05-multi-tenant-rbac-plan-review.md), [Business design (2026-12-01)](./2026-12-01-multi-tenant-rbac-business-design.md) |
 | **Tracking** | [#2594](https://github.com/dachrisch/leaguesphere/issues/2594) — epic and status checklist |
-| **Review** | The [2026-12-05 plan review](./2026-12-05-multi-tenant-rbac-plan-review.md) proposes corrections (R65, R66, D10–D15, dropped/deferred R16, R21, R24, R25, R28, R50) that are listed in [plan v2 §9](./2026-12-01-multi-tenant-rbac-implementation-plan.md#9-changes-to-the-requirements-document) and applied by R0-1 once decided |
+| **Review** | The [2026-12-05 plan review](./2026-12-05-multi-tenant-rbac-plan-review.md)'s corrections are applied in place (2026-12-06/07): requirements marked **Changed**, **Dropped**, **Deferred** or **New** (R65–R67), decisions in [§4](#decision-log) (confirmed) and [suggested decisions](#suggested-decisions) (awaiting Chris's veto) |
 
 ---
 
@@ -151,13 +151,13 @@ document.
 | **R3** | **Changed (D11):** three shapes (`sys`, `league:<id>`, `team:<id>`); the two `global` rows of §3.1.2 are derived, not stored. Role scope SHALL be exactly the combinations in [§3.1.2](#312-userrole-scope-combinations), enforced by `CheckConstraint`s on `(league, team)` nullness and by the `scope_key` family; `scope_key` SHALL be the canonical value for the row's role and id. `Association` is NOT a role scope — see D1. | Constraint tests for every invalid combination in §3.1.2, including a mismatched `scope_key` |
 | **R4** | Every tenant-owned root table SHALL carry exactly one tenant key or a deterministic, indexed path to one. The audit table in [§3.1.1](#311-tenant-key-matrix) is the definition of "tenant-owned" and SHALL be updated whenever a model is added. | `scripts/check_tenancy_coverage.py` (new) failing on an unlisted model |
 | **R5** | `Team` SHALL NOT gain a `league` FK. Team read scope SHALL be derived from `SeasonLeagueTeam` membership for the resolved tenant (and the requested season, where supplied). | Isolation test: a team that only ever played in league B is invisible under tenant A; scope test proves the join |
-| **R6** | Team *administration* (create/rename/logo) MAY use a denormalised `Team.home_league` FK if the team-admin UX needs a stable owner; if added, it SHALL be documented as an ownership hint, never used for read isolation. | Decision [D2](#d2-how-team-is-scoped--no-league-fk-seasonal-league-movement); test that hiding a team does not depend on `home_league` |
-| **R7** | `Person.user` and `Official.user` SHALL be nullable FKs with `on_delete=SET_NULL` and a uniqueness rule. Backfill SHALL begin with a mandatory audit (`audit_identity_links --league <slug>`) reporting matched / ambiguous / unmatched counts per tenant. The **only** permitted mapping sources are (a) `UserProfile.user → Person` matched on first name + last name + year of birth within the same team roster, and (b) an explicitly confirmed official↔user mapping from Moodle `external_id`/email. Username comparisons (B8) SHALL NOT be used as an identity source. Unmatched officials keep `user=NULL`, are administered by `LEAGUE_ADMIN`, and are listed and accepted at the phase exit. | Migration + backfill test on seeded demo data; audit report with zero **ambiguous** rows and a reviewed unmatched list |
+| **R6** | **Unused (D2, suggested).** Team *administration* (create/rename/logo) MAY use a denormalised `Team.home_league` FK if the team-admin UX needs a stable owner; if added, it SHALL be documented as an ownership hint, never used for read isolation. | Decision [D2](#d2-how-team-is-scoped--no-league-fk-seasonal-league-movement); test that hiding a team does not depend on `home_league` |
+| **R7** | **Changed (review F6, D20, D25):** the official source is `Official.external_id` only; `Official` has no email field (Moodle's address is fetched at runtime, not stored). Accounts for team managers come from invitations (D20); player links only from the audit. `Person.user` and `Official.user` SHALL be nullable FKs with `on_delete=SET_NULL` and a uniqueness rule. Backfill SHALL begin with a mandatory audit (`audit_identity_links --league <slug>`) reporting matched / ambiguous / unmatched counts per tenant. The **only** permitted mapping sources are (a) `UserProfile.user → Person` matched on first name + last name + year of birth within the same team roster, and (b) an explicitly confirmed official↔user mapping from Moodle `external_id`/email. Username comparisons (B8) SHALL NOT be used as an identity source. Unmatched officials keep `user=NULL`, are administered by `LEAGUE_ADMIN`, and are listed and accepted at the phase exit. | Migration + backfill test on seeded demo data; audit report with zero **ambiguous** rows and a reviewed unmatched list |
 | **R8** | `Gameday.author`, `TeamLog.author`, `GameEvent.author` and `ScheduleTemplate.created_by` SHALL be understood as **object ownership**, not authority; the permission layer SHALL treat ownership as one input alongside role. | Permission matrix tests |
 | **R9** | The legacy `gamedays.Permissions`, `gamedays.UserPermissions` and `UserProfile.check_teammanager()` SHALL be retired in favour of `UserRole`. `UserProfile` SHALL remain only as a player profile (avatar, name, jersey). | Migration removing the two tables; `rg check_teammanager` returns only a compatibility shim |
 | **R10** | Cross-tenant relations SHALL be explicit bridge tables with their own audit columns: existing `EligibilityRule.eligible_in`, `TeamRelationship.additional_teams`, `LeagueSeasonConfig.leagues_for_league_points` are the pattern. A bridge row SHALL require a `granted_by`/`created_at` pair. | Schema review; test that a bridge does not widen default read scope |
-| **R11** | Every tenant key SHALL have an index whose leading column matches the dominant query shape: `(league, date)`, `(league, season)`, `(league, status)`, `(team, ...)`. Blanket single-column indexes on `league_id` are insufficient. | Scripted `EXPLAIN` review of the top 10 list views recorded in the phase exit (§7.2); no brittle plan assertion |
-| **R12** | A tenant-scoped row SHALL be `NOT NULL` on its tenant key once backfilled; nullable tenant keys SHALL be limited to genuinely global rows (`League`, `Season`, `Team`, `Person`, `Association`, `SiteConfiguration`). | `check_tenancy_coverage.py` allowlist review |
+| **R11** | **Changed (review §2.5):** pass criterion: the `EXPLAIN` of the five busiest visibility querysets shows an index on the leading column, recorded in the PR. Every tenant key SHALL have an index whose leading column matches the dominant query shape: `(league, date)`, `(league, season)`, `(league, status)`, `(team, ...)`. Blanket single-column indexes on `league_id` are insufficient. | Scripted `EXPLAIN` review of the top 10 list views recorded in the phase exit (§7.2); no brittle plan assertion |
+| **R12** | **Changed (X6):** global tables carry no tenant key at all; `Team` and `Person` have none. A tenant-scoped row SHALL be `NOT NULL` on its tenant key once backfilled; nullable tenant keys SHALL be limited to genuinely global rows (`League`, `Season`, `Team`, `Person`, `Association`, `SiteConfiguration`). | `check_tenancy_coverage.py` allowlist review |
 
 #### 3.1.1 Tenant key matrix
 
@@ -218,16 +218,16 @@ deliberate deviation and the single most important architectural correction in t
 
 | ID | Requirement | Verified by |
 |---|---|---|
-| **R13** | `TenantResolutionMiddleware` SHALL resolve the tenant before the view runs, from a fixed precedence: (1) URL kwarg `league_slug`; (2) explicit `X-LeagueSphere-League` header on token-authenticated requests; (3) session key `active_league` set by the league switcher; (4) Knox token claim; (5) subdomain. It SHALL NOT resolve from POST/PUT bodies or from an arbitrary query parameter. | Unit tests for each source and for precedence |
+| **R13** | **Changed (X7):** sources are (1) URL kwarg, (2) header on token-authenticated requests, (3) session `active_league`; Knox claims and subdomains do not exist. Without a source, a non-public action resolves its league from the object (R26). `TenantResolutionMiddleware` SHALL resolve the tenant before the view runs, from a fixed precedence: (1) URL kwarg `league_slug`; (2) explicit `X-LeagueSphere-League` header on token-authenticated requests; (3) session key `active_league` set by the league switcher; (4) Knox token claim; (5) subdomain. It SHALL NOT resolve from POST/PUT bodies or from an arbitrary query parameter. | Unit tests for each source and for precedence |
 | **R14** | Conflicting sources (e.g. URL says `dffl`, token claim says `dffl2`) SHALL be a **403** with audit event `tenant_source_conflict`, never a silent preference. | Test with forged header + mismatched token |
-| **R15** | An **unknown** tenant slug SHALL be a **404**. A known tenant without membership SHALL be a **403** for every action that is not declared **public-read**; public-read actions (published schedule, standings, snapshot) SHALL be allowed without membership and return published data only. `SYSTEM_ADMIN` bypasses membership only for non-public actions. | Test matrix over {unknown, known-no-role, known-role, system-admin} × {public-read, member action} |
+| **R15** | **Changed (D5, suggested; X2):** `SYSTEM_ADMIN` may enter any league as its admin, and its writes there are audited. An **unknown** tenant slug SHALL be a **404**. A known tenant without membership SHALL be a **403** for every action that is not declared **public-read**; public-read actions (published schedule, standings, snapshot) SHALL be allowed without membership and return published data only. `SYSTEM_ADMIN` bypasses membership only for non-public actions. | Test matrix over {unknown, known-no-role, known-role, system-admin} × {public-read, member action} |
 | **R16** | **Dropped (D12):** no route manifest; public routes read published rows. Global routes SHALL be exempt through a **code-level route manifest**, not a `/api/` prefix rule: `/api/snapshot/`, sitemaps, `/health/*`, `/login/`, `/logout/`, static/agent files, `/share/widget/`, `/liveticker/` public read routes. Adding a route to the manifest requires a comment naming its public contract. | Test that an unlisted `/api/` route under no tenant is rejected loudly |
 | **R17** | `TenantContextMiddleware` SHALL store the resolved tenant in a `contextvars.ContextVar` (never `threading.local`), expose `current_tenant()`, `require_tenant()` and `tenant_scope()`, and reset the var with the saved `Token` in a `finally` block. Nested scopes SHALL restore the **previous** value, not `None`. | Unit tests for set/reset, nesting, exception paths |
 | **R18** | Context SHALL survive Django's sync/async boundary: `sync_to_async`/`async_to_sync` copy the context (asgiref), so `contextvars` is the only correct choice. Streaming responses (SSE liveticker) SHALL re-establish the tenant inside the generator, because middleware `finally` runs before the iterator is consumed. | Streaming test asserting the generator sees the tenant |
 | **R19** | **Changed (D12):** each non-public model set gets a `visible_to(actor)` queryset method (published rows for everyone, other rows by grant); no default manager raises. The original text follows for history: Tenant-aware managers/querysets SHALL be **opt-in per model** (`TenantScopedManager`), not global monkey-patching. When the context is unset, a tenant-aware query SHALL raise `TenantContextMissing` — a loud programming error, not an empty result. | Test asserting the exception (not `[]`, not `DoesNotExist`) |
 | **R20** | **Changed (D12):** no `unscoped()` is needed; unfiltered reads of non-public models are caught by the isolation suite. `unscoped()` SHALL be the only escape: `Model.objects.unscoped()` (optionally with `reason="..."`), audited at `DEBUG`-and-above in one place. It SHALL be greppable and rare; a new `unscoped()` call site requires a code-review note. | `rg "unscoped\("` inventory reviewed per phase; test that `unscoped()` logs |
 | **R21** | **SQL half dropped (D12):** no `execute_wrapper` inspection, no enforcement middleware; detection stays in tests (R53/R57, R31). `TenantEnforcementMiddleware` (the corrected layer 3) SHALL detect bypasses via **manager hooks** (`TenantScopedManager` / `unscoped()` register into a request-local registry) and **`connection.execute_wrapper`** for every executed statement, then assert the unscoped set against `access/routing.py::ROUTE_TENANT_POLICY`; violations raise `IsolationViolation` under `DEBUG`/`TENANCY_STRICT` and log `isolation_bypass` + a metric in production. Mechanism, timing and cost: [§5.4.1](#541-how-enforcement-detects-a-bypass). | Test that `Team.objects.unscoped()` on a non-allowlisted route raises `IsolationViolation` in DEBUG and logs in strict-off mode; `assertNumQueries` delta is 0 |
-| **R22** | Management commands and projectors SHALL have no implicit tenant. They SHALL accept `--league <slug>` (or iterate explicitly) and use `unscoped()` where they are intentionally global, logging the reason. | Command tests without `--league` fail loudly |
+| **R22** | **Limited (D23, suggested):** only `export_league` takes `--league`; the other commands are platform operations. Management commands and projectors SHALL have no implicit tenant. They SHALL accept `--league <slug>` (or iterate explicitly) and use `unscoped()` where they are intentionally global, logging the reason. | Command tests without `--league` fail loudly |
 | **R23** | Raw SQL (`cursor()`, `.raw()`, `RawSQL`) SHALL remain forbidden except in migrations and health probes; the four existing sites (B15) SHALL be reviewed and annotated. | `rg` audit in CI (new check) |
 | **R24** | **Dropped (D12)** with R16. A request that resolves no tenant and is not on the global manifest SHALL fail with **400 `tenant_required`** for API routes and a redirect to tenant selection for HTML routes — never a fallback to "all data". | Test matrix; no code path returns unfiltered rows |
 
@@ -248,13 +248,13 @@ deliberate deviation and the single most important architectural correction in t
 
 | ID | Requirement | Verified by |
 |---|---|---|
-| **R25** | New tenant-scoped routes SHALL be nested: `/api/leagues/<slug>/gamedays/`, `/api/leagues/<slug>/teams/`, `/api/leagues/<slug>/standings/`. The slug — not the numeric id — SHALL be the tenant segment, so URLs survive environment clones. | URL tests; route map review |
+| **R25** | **Deferred (D23, suggested).** New tenant-scoped routes SHALL be nested: `/api/leagues/<slug>/gamedays/`, `/api/leagues/<slug>/teams/`, `/api/leagues/<slug>/standings/`. The slug — not the numeric id — SHALL be the tenant segment, so URLs survive environment clones. | URL tests; route map review |
 | **R26** | Existing flat routes SHALL remain during migration (R44) and SHALL resolve the tenant from the object they load, never from an unfiltered queryset. | Test: `/api/gamedays/<id>/` where the gameday is in another tenant → 404 |
 | **R27** | A membership endpoint SHALL exist: `GET /api/me/leagues/` returning `[{slug, name, roles: [...], teams: [...]}]`, plus `GET /api/me/permissions/?league=<slug>` returning the effective action list. It SHALL be the single source for frontend guards. | Contract test; frontend consumes it |
-| **R28** | Error envelopes SHALL be machine-readable: `{"error": {"code": "tenant_forbidden", "message": "...", "request_id": "..."}}`. `request_id` SHALL appear in the server log line for the same request. | API tests; log-correlation test |
+| **R28** | **Deferred (D23, suggested).** Error envelopes SHALL be machine-readable: `{"error": {"code": "tenant_forbidden", "message": "...", "request_id": "..."}}`. `request_id` SHALL appear in the server log line for the same request. | API tests; log-correlation test |
 | **R29** | `/api/snapshot/` SHALL remain byte-identical in shape and semantics for v1 and SHALL NOT require a tenant. It SHALL be the reference implementation of `unscoped()`. | Existing snapshot tests unchanged; ETag parity check |
-| **R30** | The API surface SHALL NOT be split into `/api/v2/` for tenancy alone. Tenancy is a routing/authorization change, not a payload change; only a genuinely breaking payload change justifies a new version. | ADR review |
-| **R31** | Every DRF `ViewSet`/`APIView` SHALL declare its tenant behaviour explicitly: `tenant_scoped = True` (default) or `is_global = True` with a docstring naming the public contract. | New check that scans view classes for the attribute |
+| **R30** | **Sunset part deferred (D23, suggested).** The API surface SHALL NOT be split into `/api/v2/` for tenancy alone. Tenancy is a routing/authorization change, not a payload change; only a genuinely breaking payload change justifies a new version. | ADR review |
+| **R31** | **Changed (D12):** every view with unsafe methods declares its action (`CanPermission`/`CanRequiredMixin`), and a public read declares `public_read = True` with a docstring (plan R3-1). Every DRF `ViewSet`/`APIView` SHALL declare its tenant behaviour explicitly: `tenant_scoped = True` (default) or `is_global = True` with a docstring naming the public contract. | New check that scans view classes for the attribute |
 
 ### 3.4 Roles and the permission matrix
 
@@ -267,12 +267,12 @@ organisation tier above federations. `PUBLIC` is the absence of a role, not a ro
 | ID | Requirement | Verified by |
 |---|---|---|
 | **R32** | **Changed (D11, D17):** `REFEREE` and `PLAYER` are derived roles, not rows. The stored roles become **presets** (`SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `TEAM_MANAGER`, plus the new `SCOREKEEPER`), and single actions can be granted too (R66, R67); this deviation from the thesis is recorded in an ADR. Roles SHALL be exactly `SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `TEAM_MANAGER`, `REFEREE`, `PLAYER`. Adding a new role SHALL require an update to this matrix and an ADR, not a one-off group name. | `UserRole.Role` review; role-set diff against thesis §4.1 |
-| **R33** | Django's per-model permissions (`gamedays.change_gameday`) SHALL **not** be used for tenant authorization. They are global and cannot express "admin of league A"; they MAY be mirrored for the Django admin only. | `rg permission_required` returns only admin/project uses; authorization tests use `UserRole` |
+| **R33** | **Changed (review §2.5):** verified by a test that lists the allowed `permission_required` call sites. Django's per-model permissions (`gamedays.change_gameday`) SHALL **not** be used for tenant authorization. They are global and cannot express "admin of league A"; they MAY be mirrored for the Django admin only. | `rg permission_required` returns only admin/project uses; authorization tests use `UserRole` |
 | **R34** | Authorization SHALL short-circuit **public-read** actions first (published data only, R15) and then be a two-step check for everything else: **tenant membership with role** (row scope), then **object ownership/relationship** (object scope). A role check that ignores the object SHALL fail review. | Permission matrix tests per role × resource × action, including anonymous published/unpublished cases |
 | **R35** | **Changed (D16):** the kernel takes an actor (`user` + `official_id`), not a user: `can(actor, action, obj=None, league=None)`. Effective permissions SHALL be computed by one kernel (`access.policy.can(user, action, tenant, obj=None)`), so API, HTML views, admin and frontend guards cannot drift. | One test suite; `rg "is_staff"` count only in the kernel and deprecated paths |
 | **R36** | `TEAM_MANAGER` SHALL be scoped to a team and derive its league from `SeasonLeagueTeam` for the active season. It SHALL NOT grant rights in another league that the same team plays in during a different season. | Test with a team that changed leagues |
 | **R37** | **Changed (D16):** the referee is the actor's official (Moodle session or `Official.user`). `REFEREE` SHALL be scoped by assignment (`OfficialGamedaySignup`, `GameOfficial`), not by a league-wide role. | Test: referee sees assigned gamedays, not the league's drafts |
-| **R38** | Field-level protection SHALL be preserved and made role-driven: official name obfuscation currently keyed on `is_staff` SHALL key on `REFEREE`/`LEAGUE_ADMIN` scope. | Serializer tests for obfuscation per role |
+| **R38** | **Changed (X9, D13):** a referee sees unmasked names of the officials on the same gameday; `OFFICIALS_COORDINATOR` and the league's `LEAGUE_ADMIN` see them unmasked. Field-level protection SHALL be preserved and made role-driven: official name obfuscation currently keyed on `is_staff` SHALL key on `REFEREE`/`LEAGUE_ADMIN` scope. | Serializer tests for obfuscation per role |
 | **R39** | Device-lock release (`DELETE /api/game/<pk>/device`) SHALL require `LEAGUE_ADMIN` in that game's tenant or `SYSTEM_ADMIN`, not `is_staff`. | API test with staff-of-another-league |
 | **R65** | **New (D18).** The action `game.score` (game setup, events, gamelog, possession, halftime, finalize, game officials) SHALL be allowed for the officiating team's `TEAM_MANAGER` and `SCOREKEEPER` grants, the officials assigned to the game, and the `LEAGUE_ADMIN` of the game's league, and denied to everyone else, including managers of the two playing teams. | Kernel matrix test; API tests per write endpoint: officiating TM/scorekeeper 2xx, other team 403, LA 2xx, anonymous 401 |
 | **R66** | **New (D17).** Delegation: a grant of a preset or action in a scope SHALL succeed only if the grantor holds every action in it in a covering scope plus `people.manage` there; self-grants SHALL be refused; `LEAGUE_ADMIN` SHALL be granted only by `SYSTEM_ADMIN` or a league admin of the same league; removing the last holder of `people.manage` in a league SHALL be refused; `TEAM_MANAGER`/`SCOREKEEPER` SHALL be grantable only for teams in `SeasonLeagueTeam(league, current season)`. | Kernel tests for every escalation path (other league, other team, self, superset of own actions, last admin) |
@@ -312,7 +312,7 @@ action can also be granted on its own (R66, R67).
 |---|---|---|
 | **R41** | Migration SHALL follow **write → shadow-read → enforce-read → enforce-write → deprecate** for `is_staff`; each stage SHALL be independently deployable and reversible. | Stage table in [§6.1](#61-is_staff-write--view--deprecate); one PR per stage |
 | **R42** | Write stage: every place that sets `is_staff` SHALL also create the corresponding `UserRole` (management command + signal + seeders). Reading code is unchanged. | Dual-write test: after seeding, authority and `is_staff` agree for every user |
-| **R43** | Shadow-read stage: the new kernel SHALL be evaluated on every authorization decision, the result compared with `is_staff`, and **disagreements logged** without changing the outcome. Exit criterion: zero disagreements for one full gameday weekend in production. | Log dashboard/report; a disagreement count of 0 |
+| **R43** | **Changed (X1, D7):** exit = at least one gameday weekend with ≥ 100 authorization decisions per app, **0 widening** disagreements, and every narrowing one on a reviewed list. Shadow-read stage: the new kernel SHALL be evaluated on every authorization decision, the result compared with `is_staff`, and **disagreements logged** without changing the outcome. Exit criterion: zero disagreements for one full gameday weekend in production. | Log dashboard/report; a disagreement count of 0 |
 | **R44** | Enforce-read stage: tenant filtering SHALL be switched on per app (feature flag), starting with read-only list endpoints; exit criterion per app: isolation suite green and query counts within the R54 budget. | Per-app flag matrix; query-count assertions |
 | **R45** | Enforce-write stage: the permission kernel SHALL replace `is_staff` checks app by app; old checks remain behind a flag for one release, then are deleted. | `rg is_staff` count monotonically decreasing; per-app tests |
 | **R46** | **Changed (D14):** `is_staff` remains only as the Django-admin gate and is set exactly for `SYSTEM_ADMIN`. Deprecate stage: legacy `Permissions`/`UserPermissions` tables, `check_teammanager`, and the `is_staff`-based helpers SHALL be removed; `is_staff` MAY remain only as Django-admin gate (documented) or be removed entirely (see [D7](#d7-role-migration-from-144-is_staff-occurrences)). | Migration dropping tables; `rg` inventory in §10 |
@@ -321,21 +321,21 @@ action can also be granted on its own (R66, R67).
 
 | ID | Requirement | Verified by |
 |---|---|---|
-| **R47** | Audit SHALL cover **writes and denials**, not reads: role changes, tenant membership changes, cross-tenant bridge changes, 403s, god-mode use, `unscoped()` on a non-global route. Reads are covered by access logs, not a DB table. | Audit model review; events emitted in tests |
-| **R48** | Cross-tenant "god mode" SHALL be explicit: a per-request opt-in available to `SYSTEM_ADMIN` (header or UI toggle), audited, time-bounded to the request and visible in the UI. It SHALL NOT be the silent default for superusers, and `SYSTEM_ADMIN` without the opt-in stays tenant-filtered ([§5.6](#56-authorization-kernel)). | Test: superuser without opt-in gets normal tenant scoping; with opt-in gets an unscoped read plus an audit row |
+| **R47** | **Changed (D24, suggested):** denials sampled once per (actor, route) per 10 minutes; retention 12 months for grant changes, 90 days for denials. Audit SHALL cover **writes and denials**, not reads: role changes, tenant membership changes, cross-tenant bridge changes, 403s, god-mode use, `unscoped()` on a non-global route. Reads are covered by access logs, not a DB table. | Audit model review; events emitted in tests |
+| **R48** | **Changed (D5, suggested):** no header and no per-request opt-in. `SYSTEM_ADMIN` enters a league as its admin, and its writes there carry an `AuditEvent`. Cross-league lists are an explicit, audited route. Cross-tenant "god mode" SHALL be explicit: a per-request opt-in available to `SYSTEM_ADMIN` (header or UI toggle), audited, time-bounded to the request and visible in the UI. It SHALL NOT be the silent default for superusers, and `SYSTEM_ADMIN` without the opt-in stays tenant-filtered ([§5.6](#56-authorization-kernel)). | Test: superuser without opt-in gets normal tenant scoping; with opt-in gets an unscoped read plus an audit row |
 | **R49** | **Changed (D12):** one rule: an object the actor cannot see → 404, visible but not permitted → 403. Cross-tenant data SHALL NOT be enumerable **for non-public data**: object lookups outside the tenant return **404**, list endpoints return empty, and error bodies SHALL NOT reveal existence. Public-read routes (R15) are the explicit exception: they may return **published** rows of the tenant named in the URL to anonymous visitors, never drafts, private rosters or another tenant's rows. | Isolation matrix (§7.1), including published/draft public-read cases |
-| **R50** | Tenant-scoped rate limits SHALL exist for expensive aggregations (standings rebuild, snapshot rebuild) so one tenant cannot exhaust another's capacity. | Throttle tests with two tenants |
-| **R51** | A per-tenant export/delete path SHALL exist before tenancy ships, so a league leaving the platform can be extracted without hand-written SQL. | Command test producing a manifest + row counts |
+| **R50** | **Deferred (D23, suggested).** Tenant-scoped rate limits SHALL exist for expensive aggregations (standings rebuild, snapshot rebuild) so one tenant cannot exhaust another's capacity. | Throttle tests with two tenants |
+| **R51** | **Changed (review §2.5):** before the first league leaves the platform, independent of the flags. A per-tenant export/delete path SHALL exist before tenancy ships, so a league leaving the platform can be extracted without hand-written SQL. | Command test producing a manifest + row counts |
 | **R52** | Secrets and credentials SHALL NOT be tenant-keyed (DB credentials, Knox keys stay global); `dbaccess` grants SHALL be attributed to a tenant where the request concerns one tenant's data. | Config review; `dbaccess` audit test |
 
 ### 3.7 Testing and load
 
 | ID | Requirement | Verified by |
 |---|---|---|
-| **R53** | Every tenant-aware model SHALL have isolation tests: cross-tenant read → 404/empty, cross-tenant write → 403, unset tenant → loud failure, public endpoint → allowed. | Generated matrix test, one row per model |
+| **R53** | **Changed (D12):** the "unset tenant → loud failure" case is dropped; an invisible row → 404/empty, a visible but forbidden write → 403. Every tenant-aware model SHALL have isolation tests: cross-tenant read → 404/empty, cross-tenant write → 403, unset tenant → loud failure, public endpoint → allowed. | Generated matrix test, one row per model |
 | **R54** | Every modified endpoint SHALL keep its query count constant in result-set size and add **at most two** cached queries — one tenant resolution, one request role set — neither scaling with the result. | `assertNumQueries` in every touched test; the delta is asserted explicitly |
 | **R55** | A bypass audit SHALL cover raw SQL, management commands, projectors, admin actions, signals and offline replay, each with a named test or an allowlist entry. | Audit checklist in [§7.3](#73-bypass-audit) signed off per phase |
-| **R56** | A load test SHALL simulate ≥3 tenants with skewed traffic and assert p95 latency and error rate do not regress versus the current baseline. The scenario SHALL include a youth-league tenant — the thesis's proposed first scalability exercise (§3.4). | k6 scenario + Grafana comparison |
+| **R56** | **Changed (review §2.5):** the baseline is the k6 run on `8d1e28b1a`, stored with the PR. A load test SHALL simulate ≥3 tenants with skewed traffic and assert p95 latency and error rate do not regress versus the current baseline. The scenario SHALL include a youth-league tenant — the thesis's proposed first scalability exercise (§3.4). | k6 scenario + Grafana comparison |
 | **R57** | The isolation suite SHALL be generative: for each tenant-aware model, create two tenants, one row each, and assert every list/detail route never returns the other's row. | Parametrised test over the R4 matrix |
 | **R58** | A "tenant stamping" property test SHALL assert that every object created through any write path (view, serializer, projector, command) carries the resolved tenant, or fails. | Property/invariant test |
 
@@ -344,11 +344,11 @@ action can also be granted on its own (R66, R67).
 | ID | Requirement | Verified by |
 |---|---|---|
 | **R59** | The tenant SHALL be part of the route (`/leagues/<slug>/...`) or, for existing SPAs, of the boot payload; SPAs SHALL NOT infer a tenant from the first row they receive. | Frontend tests with two tenants |
-| **R60** | UI guards SHALL consume `GET /api/me/permissions/?league=<slug>` once per tenant and cache it; guards SHALL be **cosmetic** (hide/disable), with the server as the only authority. | Test that a forged client permission still gets 403 |
-| **R61** | Client caches (React Query/SWR, `localStorage`, service worker, IndexedDB) SHALL be keyed by tenant. `scorecard_v2`'s IndexedDB SHALL namespace databases/outboxes by tenant and drop entries for a tenant the device no longer holds a lock in. | Storage-key test; offline replay test |
+| **R60** | **Changed (review §2.5):** cache keyed by (user, league), invalidated on switch and on an ETag change of `/api/me/permissions/`. UI guards SHALL consume `GET /api/me/permissions/?league=<slug>` once per tenant and cache it; guards SHALL be **cosmetic** (hide/disable), with the server as the only authority. | Test that a forged client permission still gets 403 |
+| **R61** | **Changed (review F9):** per-tenant IndexedDB namespacing is optional; the outbox is keyed by game, which implies the league. Client caches (React Query/SWR, `localStorage`, service worker, IndexedDB) SHALL be keyed by tenant. `scorecard_v2`'s IndexedDB SHALL namespace databases/outboxes by tenant and drop entries for a tenant the device no longer holds a lock in. | Storage-key test; offline replay test |
 | **R62** | The league switcher SHALL be the only way to change the active tenant, SHALL persist to the session (not only `localStorage`), and SHALL clear tenant-scoped caches on switch. | E2E test of switching |
 | **R63** | Staff-only navigation today (`is_staff` in templates and menus, 11 template sites) SHALL become permission-driven; a user with no role in the active tenant SHALL see no admin entries, not disabled ones. | Menu tests per role |
-| **R64** | Offline writes queued under tenant A SHALL be rejected, not silently applied, if the device's lock is now held under tenant B. | `scorecard_v2` outbox conflict test |
+| **R64** | **Changed (review F9):** generalised: an offline op refused with 403 (role change, game reassigned, tenant switch) is terminal, shown to the user, kept for export and never retried. Offline writes queued under tenant A SHALL be rejected, not silently applied, if the device's lock is now held under tenant B. | `scorecard_v2` outbox conflict test |
 
 ---
 
@@ -362,7 +362,7 @@ written against, and changing it changes the named requirements.
 
 ### Decision log
 
-Decisions taken with Chris after the [plan review](./2026-12-05-multi-tenant-rbac-plan-review.md).
+Decisions confirmed by Chris after the [plan review](./2026-12-05-multi-tenant-rbac-plan-review.md).
 A decision here overrides the prose of the same D below and the requirements it names; those
 requirements are marked **Changed (D…)** in place. Decision numbers D10–D16 come from the review
 and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisions).
@@ -381,6 +381,29 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
 | **D13** | The officials department gets a platform preset **`OFFICIALS_COORDINATOR`** (scope `sys`) holding `officials.manage`: license check, Moodle report, unmasked official names across leagues, officials import, and future officials-department actions. Only `SYSTEM_ADMIN` grants it. The `username == "offd"` checks go away. | 2026-12-06 | The department works across leagues; a named preset stays readable if more officials rights follow, without giving gameday, result or roster rights (`LEAGUE_ADMIN` everywhere) or league creation (`SYSTEM_ADMIN`) | R32 (in D17's ADR), R38 |
 | **D7** | Day-one grants come from a **reviewed CSV per league** (kept out of git), proposed from history: `Gameday.author` per league, team accounts (`username == Team.name`), `UserPermissions` "Teammanager" rows and `offd`. Chris and each league confirm. Staff users do not become `SYSTEM_ADMIN` automatically. **`is_staff` stays authoritative and unchanged until R7-2**; nothing derives it from grants earlier. | 2026-12-06 | A mechanical `is_staff → SYSTEM_ADMIN` over-grants; deriving `is_staff` early would make every grant edit an authority change during the shadow stage | R41, R42, R43 |
 | **D8** | Run `report_duplicate_season_league_teams` on a prod clone; a migration merges duplicates (union of teams into the lowest pk), then adds `UniqueConstraint(season, league)`. Until then the kernel takes the union. | 2026-12-06 | Team-manager scope and team visibility read this table; duplicates make a team's league ambiguous | R4, R36 |
+
+### Suggested decisions
+
+Not yet confirmed by Chris. On 2026-12-07 Chris asked for the remaining questions to be settled
+without him, as suggestions he can veto in one place. Each row is the default the plan is written
+against; overruling one changes only the requirements and PRs in its last column. Confirmed
+decisions are in the [decision log](#decision-log) above.
+
+| D | Suggestion | Alternatives considered | Rationale | Changes |
+|---|---|---|---|---|
+| **D2** | Team scope is **derived from `SeasonLeagueTeam`**; no `Team.home_league`. R6 stays an unused option. | `Team.home_league` FK (would be mistaken for an isolation key); a `TeamTenant` table with dates (duplicates SLT) | `Team` has no league FK and moves between leagues by season (B3) | R5, R6, R36 |
+| **D3** | **Everything public today stays public and anonymous**: snapshot, sitemaps, share widget, liveticker, game-progress page and feed, public gameday list and detail, league tables, officials list (names masked). Under D12 there is no manifest: public routes read published rows (`Gameday.status ≠ DRAFT`). | Require `?league=` on public reads (breaks embeds and the sitemap); a route manifest (dropped with D12) | Embeds and SEO; the snapshot-only policy already decided what is public | R15, R29, §3.2 |
+| **D4** | Published cross-league aggregations (league points, national tables) are **ordinary public queries**. `EligibilityRule.eligible_in`, `TeamRelationship` and transfers are **authorization inputs**, never read scopes. | A per-tenant loop under `tenant_scope()` (queries scale with the number of leagues); a multi-tenant context (multiplies every test) | Constant query counts (R54); bridges stay auditable (R10) | R10, R54 |
+| **D5** | `SYSTEM_ADMIN` may enter any league as its admin; **every write it makes inside a league writes an `AuditEvent`**. Cross-league lists for it are an explicit, audited route. **No god-mode header.** Keep `SYSTEM_ADMIN` to a few named people. 2FA for them is recommended, but it is a separate project: master has no 2FA today. | A self-set `X-LeagueSphere-God-Mode` header (an audit marker, not a control); a silent superuser bypass | A header the token holder sets protects nothing; the honest control is few admins plus an audit of their writes (review F7) | R15, R47, R48 |
+| **D9** | Stay on **MariaDB**; no RLS. | PostgreSQL with RLS (a platform migration of its own) | Nothing in the plan needs it | — |
+| **D20** | **Invitations are one-time links** (plan R4-2). The inviting admin copies the link and sends it; the app mails it as well once production has a mail backend. Today only `settings/demo.py` sets one, a console backend. The token is stored hashed, used once and expires after 14 days. Accepting it creates or links the account, sets the password and activates the pending grant. | Email-only invitations (needs SMTP set up first); admins create accounts with passwords (shared passwords) | Works without new infrastructure; no password ever passes through an admin | R7, R40, R66 |
+| **D21** | **Shared team accounts retire per league** with a command (plan R4-4), only once every team of that league has at least one accepted personal `TEAM_MANAGER`, between seasons. Retiring means deactivating (`is_active = False`), never deleting, and it can be reversed. | Convert the team account into one TM's personal account (whose identity?); keep it as a scorer account (rejected by D18) | #2641 asks for personal logins; deactivation keeps history and is reversible | R7, R9 |
+| **D22** | **The league configuration surface** is `/league-admin/` (D14). It registers `LeagueSeasonConfig`, `TeamPointAdjustments`, `EligibilityRule`, `OverrideOfficialGamedaySetting`, `SeasonLeagueTeam` and league-owned `LeagueRuleset`s (global defaults read-only). Role management is an app screen (plan R4-1), not an admin page. | Purpose-built screens for every config model (several more PRs); config stays with `SYSTEM_ADMIN` (fails #2641) | Smallest surface that lets a league configure itself | R52, §5.7 |
+| **D23** | **Deferred to a follow-up:** nested routes (R25), the error envelope (R28), R30's sunset part and per-tenant throttles (R50). **R22 is limited to `export_league`.** | Build them now | No consumer: the snapshot is the only public API and the SPAs are first-party; the 15 commands are platform operations (review F17, F18) | R22, R25, R28, R30, R50 |
+| **D24** | **Audit depth:** denials are written at most once per (actor, route) per 10 minutes. Retention is 12 months for grant changes and `SYSTEM_ADMIN` audit events and 90 days for denials, enforced by a retention command and recorded in the privacy notes. | One row per 403 (a loop floods the table); no retention (personal data kept forever) | Review F8 | R47 |
+| **D25** | **No player logins in this plan.** `PLAYER` exists as a derived role in the kernel, and `Person.user` links come only from the identity audit (plan R2-3/R2-6). There is no player invitation or player screen. *Confirm with the league admins* (business design question 3). | Player invitations and screens now | Nobody has asked for it yet; it adds an onboarding flow for thousands of people | R7, §3.4 matrix (PLAYER column kept for later) |
+| **D26** | **A transfer needs both sides.** Each side is approved by its team's `TEAM_MANAGER` or by a `LEAGUE_ADMIN` of the league that team plays in this season. Across leagues, both leagues are therefore involved. *Confirm with the league admins* (question 4). | League admin approval for every transfer | Keeps today's team-driven flow and gives each league a veto over its own side | R10, §3.1.1 `PlayerlistTransfer`, plan R3-5 |
+| **D27** | **Youth leagues are separate `League` rows** with their own grants; an admin who runs both holds a grant in both. *Confirm with the league admins* (question 5). | Youth teams inside the adult league | The thesis grain: a league is the tenant (D1) | R56 |
 
 ### D1. Tenant grain — League, Association, or two-level?
 
@@ -422,7 +445,7 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
   to non-security use. (b) A `TeamTenant` join table with validity dates — correct but
   duplicates `SeasonLeagueTeam`.
 - **Impact if deferred**: Blocks R5, R6, R36 and all passcheck/teammanager isolation tests.
-- **Status**: **Awaiting decision.**
+- **Status**: **Suggested 2026-12-07** — see [suggested decisions](#suggested-decisions).
 
 ### D3. Which reads stay public — and therefore which routes get `unscoped()`
 
@@ -442,7 +465,7 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
   sitemap; (b) public reads stay on the global manager with no audit — loses the bypass
   inventory that R21 provides.
 - **Impact if deferred**: Blocks R16, R21, R29 and the public-surface regression tests.
-- **Status**: **Awaiting decision.**
+- **Status**: **Suggested 2026-12-07**, without the manifest (D12) — see [suggested decisions](#suggested-decisions).
 
 ### D4. Cross-league and global reads
 
@@ -461,7 +484,7 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
   every test; (b) forbid cross-league features until tenancy ships — a product regression.
 - **Impact if deferred**: Blocks the league-table aggregation work, journey dashboard and
   national-ranking features; does **not** block core CRUD isolation.
-- **Status**: **Awaiting decision.**
+- **Status**: **Suggested 2026-12-07**, without the per-tenant loop — see [suggested decisions](#suggested-decisions).
 
 ### D5. Superuser god mode and audit depth
 
@@ -476,7 +499,7 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
   (b) audit every read for superusers — noisy but defensible for a small admin set.
 - **Impact if deferred**: Blocks R47, R48 and the security audit; also blocks the admin
   isolation design ([§5.7](#57-admin-isolation)).
-- **Status**: **Awaiting decision.**
+- **Status**: **Suggested 2026-12-07**, without the header — see [suggested decisions](#suggested-decisions).
 
 ### D6. Sync vs async tenant context
 
@@ -550,8 +573,8 @@ and [plan v2 §1](./2026-12-01-multi-tenant-rbac-implementation-plan.md#1-decisi
   thesis on maintenance and fit grounds.
 - **Impact**: the library decision unblocks R2/R32 and Phase 1; the database platform affects
   nothing structural in this plan.
-- **Status**: **Library: settled by the thesis §3.3 (B21).** **Database platform: Awaiting
-  decision** — recommendation is to stay on MariaDB.
+- **Status**: **Library: settled by the thesis §3.3 (B21).** **Database platform: suggested
+  2026-12-07** — stay on MariaDB.
 
 ---
 
@@ -812,6 +835,8 @@ def roles_in_tenant(user, tenant) -> set:
 
 ## 6. Phased delivery plan
 
+> **Superseded (2026-12-07):** the phases are those of [plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#2-phases-and-gates) (R0–R7). This section is kept for history.
+
 **Eight phases (P0–P7).** Each is independently shippable and testable; each has an exit gate
 that must be green before the next starts. Phase numbering is separate from the six phases in
 the 2026-02-25 response document (which underestimated testing and frontend and assumed the old
@@ -1047,6 +1072,8 @@ another shard does not cover a changed function.
 ---
 
 ## 9. Status tracker
+
+> **Superseded (2026-12-07):** decisions are in the [decision log](#decision-log) and [suggested decisions](#suggested-decisions); phases and gates in [plan v2 §2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#2-phases-and-gates). The table below is the v1 state.
 
 | Phase | State | Blocking decisions | Notes |
 |---|---|---|---|

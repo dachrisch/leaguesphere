@@ -44,12 +44,13 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 | D7 role seed · **Decided 2026-12-06** | A reviewed CSV per league (out of git), built from `Gameday.author` per league, team accounts (`username == Team.name`), `UserPermissions` "Teammanager" rows and `offd`. **`is_staff` stays authoritative and untouched until R7-2**; no signal derives it from roles before then. | A mechanical `is_staff → SYSTEM_ADMIN` grants too much; deriving `is_staff` early turns role edits into authority changes during the shadow stage | R2-4 | R2-4, R3 |
 | D8 SLT uniqueness · **Decided 2026-12-06** | Run `report_duplicate_season_league_teams` on a prod clone. Merge duplicates (union into the lowest pk), then add `UniqueConstraint(season, league)` | Team-manager scope and team visibility read this table | R2-1 | R2-1, R1-4 consumers |
 | **D10** new: current season · **Decided 2026-12-06** | `current_season(league)` = the newest `Season` (by `slug`) that has a `SeasonLeagueTeam` row for that league. A league admin can override it in `LeagueSeasonConfig` (R4-3). | `Season` has no dates; R5, R36 and team creation all need "the active season" | R1-4 | R1-4 |
-| D2 team scope | Derived from `SeasonLeagueTeam`; no `home_league`; R6 stays an unused option | `Team` has no league FK and moves between seasons | R1-4 | R3-5, R5-2 |
+| D2 team scope · *Suggested 2026-12-07* | Derived from `SeasonLeagueTeam`; no `home_league`; R6 stays an unused option | `Team` has no league FK and moves between seasons | R1-4 | R3-5, R5-2 |
 | **D13** new: officials department · **Decided 2026-12-06** (as a preset under D17) | Add a platform preset, `OFFICIALS_COORDINATOR` (scope `sys`), recorded in D17's ADR. It holds only `officials.manage`: the license check, the Moodle report, unmasked official names across leagues and officials import. `offd` gets this role. Rejected: `LEAGUE_ADMIN` in all 13 leagues, which would let it edit gamedays, and `SYSTEM_ADMIN`, which would add league creation and `dbaccess`. | The officials department works across leagues; none of the five roles fits without granting far too much | R3-6 | R3-6, R3-7 |
-| D3 public reads | Everything public today stays public and anonymous: snapshot, sitemaps, share widget, liveticker, game-progress page and feed, public gameday list and detail, league tables, officials list. Under D12 no manifest is needed: public routes read published rows | Embeds and SEO | R5-1 | R5 |
-| D5 god mode | `SYSTEM_ADMIN` may enter any league as its admin; every write it makes there carries an `AuditEvent`. "All leagues" is an explicit, audited route. No header. Few `SYSTEM_ADMIN`s, with 2FA. | A self-set header is an audit marker, not a control | R3-2 | R3, R4-5 |
-| D4 cross-league | Published aggregations (league points, national tables) are ordinary public queries. `EligibilityRule.eligible_in`, `TeamRelationship` and transfers are authorization inputs (R3-5), never read scopes | No tenant loop, constant queries (R54) | R3-5 | R3-5 |
-| D9 DB platform | Stay on MariaDB | — | — | — |
+| D3 public reads · *Suggested 2026-12-07* | Everything public today stays public and anonymous: snapshot, sitemaps, share widget, liveticker, game-progress page and feed, public gameday list and detail, league tables, officials list. Under D12 no manifest is needed: public routes read published rows | Embeds and SEO | R5-1 | R5 |
+| D5 god mode · *Suggested 2026-12-07* | `SYSTEM_ADMIN` may enter any league as its admin; every write it makes there carries an `AuditEvent`. "All leagues" is an explicit, audited route. No header. Few `SYSTEM_ADMIN`s, with 2FA. | A self-set header is an audit marker, not a control | R3-2 | R3, R4-5 |
+| D4 cross-league · *Suggested 2026-12-07* | Published aggregations (league points, national tables) are ordinary public queries. `EligibilityRule.eligible_in`, `TeamRelationship` and transfers are authorization inputs (R3-5), never read scopes | No tenant loop, constant queries (R54) | R3-5 | R3-5 |
+| D9 DB platform · *Suggested 2026-12-07* | Stay on MariaDB | — | — | — |
+| **D20–D27** · *Suggested 2026-12-07* | Invitations as one-time links (D20); team accounts deactivated per league after every team has a personal TM (D21); the `/league-admin/` registrations (D22); deferrals and R22 limited to export (D23); denial sampling and retention (D24); no player logins in this plan (D25); transfers approved per side (D26); youth leagues are separate leagues (D27) | See the requirements' [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions) | — | R4-1…R4-5, R3-5 |
 
 ---
 
@@ -90,7 +91,7 @@ schema change. Before R2, confirm the agent stage on `servyy-test` still exists;
 
 | Phase | Entry | Exit |
 |---|---|---|
-| **R0** decisions & live fixes | #2601 merged (or this review accepted) | D10–D15 answered; requirements corrected (§9); R0-2/R0-3 merged; coverage check green over 58 models |
+| **R0** decisions & live fixes | #2601 merged (or this review accepted) | Chris has confirmed or overruled every suggested decision; requirements corrected (done in the decision session, §9); R0-2/R0-3 merged; coverage check green over 58 models |
 | **R1** foundation (inert) | none (D11, D12, D14, D16–D19 decided) | Kernel matrix suite green for every preset × action in §3.4 + R65–R67; `lint-imports` green with `access` placed; zero equivalence diffs; `/api/me/*` contract tests |
 | **R2** data & shadow | R1 exit; D7, D8, D10 | On a prod clone: SLT duplicates 0; identity audit 0 ambiguous, unmatched list accepted; every authority holder has a grant; **one gameday weekend in prod with 0 widening disagreements** and every narrowing one on the reviewed list |
 | **R3** enforce writes | R2 exit; D5, D13 for their PRs | Per app: flag on in prod for one weekend; matrix tests green; cross-league write → 403 (visible) / 404 (invisible), DB unchanged; offline 403 handled |
@@ -109,7 +110,7 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 
 | PR | Title | R-ids | Files | Tests | Migration · rollback | Size |
 |---|---|---|---|---|---|---|
-| R0-1 | `docs(rbac): record decisions and correct the requirements` | — | requirements §2–§6 (§9 below), business design (F7 claim, scorekeeper, effort), `AGENTS.md` (`GameProgressPageView` is public) | docs | none · revert | S |
+| R0-1 | `docs(rbac): AGENTS.md and the ADR stub for the grant model` | — | `AGENTS.md` (`GameProgressPageView` is public, X11), ADR stub for D11/D17/D18/D13 (presets, single actions, `SCOREKEEPER`, `OFFICIALS_COORDINATOR`; R32). The requirements and business design were already corrected in the decision session | docs | none · revert | S |
 | R0-2 | `fix(teammanager): call check_teammanager()` | R9 | `teammanager/views.py:59` | red test first: a non-manager with `user.team == team` is refused | none · revert | S |
 | R0-3 | `fix(gamedays): staff-only gameday creation through the API` | R45 | `gamedays/api/gameday_views.py:347` (`GamedayCreateView` gets the staff gate of `GamedayCreateChooserView`) | anonymous 401/403, non-staff 403, staff 201; query count | none · revert. Precondition: D15 data check attached as counts only | S |
 | R0-4 | `ci(rbac): tenancy coverage matrix over all models` | R4, R12, R23 | `scripts/check_tenancy_coverage.py`, `scripts/tenancy_matrix.txt` (model → tenant path → public/non-public), `scripts/tests/test_check_tenancy_coverage.py`, `.circleci/scope-mapping.txt` | fixture trees: unlisted model fails, stale row fails; raw-SQL sites outside migrations limited to `db_guard.py:79`, `reset_demo_database.py:59` | none · drop the step | S |
@@ -155,10 +156,10 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | PR | Title | R-ids | Files | Tests | Migration · rollback | Size |
 |---|---|---|---|---|---|---|
 | R4-1 | `feat(access): league role management` | R40, R66 | `access/views/roles.py`, templates under `access/templates/access/`, `access/urls.py`, menu entry | delegation rule (R66): presets first, single actions as "advanced"; LA grants TM/SCOREKEEPER only for teams in SLT(league, current season) and co-admins only in own league; TM grants co-TM/SCOREKEEPER for own team; never to self, never more than the grantor holds; last `people.manage` holder protected; every change audited and effective on the next request | none · flag `AUTHZ_ROLE_ADMIN` | M |
-| R4-2 | `feat(access): invite personal accounts` | R7, R40 | `access/models.py` `Invitation` (email, role, scope, token hash, expiry), `access/views/invite.py`, mail template | invite → accept → grant active; expired/reused token refused; pending invite grants nothing | additive · flag off | M |
+| R4-2 | `feat(access): invite personal accounts` | R7, R40, R66 | `access/models.py` `Invitation` (email, preset or action, scope, token hash, expiry 14 days, single use), `access/views/invite.py` (one-time link shown to the inviting admin; mailed too once a mail backend exists, D20) | invite → accept → account created or linked, password set, grant active; expired/reused token refused; pending invite grants nothing; the invite itself passes the delegation rule (R66) | additive · flag off | M |
 | R4-3 | `feat(access): /league-admin/ site for league configuration` | R35, R52, D14 | `access/league_admin.py` (`LeagueAdminSite`, `TenantModelAdmin`), registrations for `LeagueRuleset`, `LeagueSeasonConfig`, `TeamPointAdjustments`, `EligibilityRule`, `OverrideOfficialGamedaySetting`, `SeasonLeagueTeam` | LA of A sees and edits only A's rows; LA cannot open `/admin/`; global defaults (`league IS NULL`) read-only | additive (nullable `league` on `LeagueRuleset` and `ScheduleTemplate` only if R4-3 needs it) · flag off | M |
-| R4-4 | `feat(access): retire shared team accounts per league` | R7, R9 | `access/management/commands/retire_team_accounts.py --league`, login notice | a retired team account cannot log in; its TMs have personal accounts first; per-league, reversible | data only · reactivate accounts | S |
-| R4-5 | `feat(access): audit view for league admins` | R47 | `access/views/audit.py` | LA sees own league's role changes and denials; denial rows sampled per actor/route (F8); retention command | additive · revert | S |
+| R4-4 | `feat(access): retire shared team accounts per league` | R7, R9 | `access/management/commands/retire_team_accounts.py --league` (`is_active = False`, D21), login notice | a retired team account cannot log in; refuses while a team of the league has no accepted personal TM; per league; `--reactivate` reverses it | data only · reactivate accounts | S |
+| R4-5 | `feat(access): audit view for league admins` | R47 | `access/views/audit.py`, `access/management/commands/purge_audit.py` | LA sees own league's grant changes and denials; denial rows sampled once per actor/route per 10 min; retention 12 months / 90 days (D24) | additive · revert | S |
 
 ### R5 · Non-public visibility (5 PRs, flag `VISIBILITY_<APP>`)
 
@@ -435,7 +436,9 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
 
 ## 9. Changes to the requirements document
 
-R0-1 applies these. The review lists the reasons.
+**Applied in the decision session (2026-12-06/07)**, directly in the requirements document; each
+changed requirement is marked there. The list below is the record of what changed. The review
+lists the reasons.
 
 - **§3.1:**
   - R2/R3/§3.1.2: three stored roles (four with D13); `REFEREE` and `PLAYER` are derived (D11).
