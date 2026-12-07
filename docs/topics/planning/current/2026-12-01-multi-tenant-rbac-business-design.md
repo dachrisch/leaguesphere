@@ -37,6 +37,13 @@ A role is a **bundle of rights**. When a case does not fit a bundle, a single ri
 on its own, for example "may assign referees in DFFL2" without the rest of the league admin bundle.
 Nobody can pass on a right they do not have, outside their own league or team, or to themselves.
 
+**Missing a right? Ask for it.** When something is refused, the page offers "Request access" for
+exactly that right. The request goes to everyone who could give it: for a team, its team managers
+and the league's admins; for a league, its admins; for the platform, the platform admins. If
+nobody holds it at that level, it goes one level up. The first one to answer decides, and a yes
+becomes a normal, recorded role. Nobody approves their own request, and unanswered requests
+expire after 14 days. (D34)
+
 | Role | Can | Cannot | Gets the role |
 |---|---|---|---|
 | **Fans & public** (no role, no login) | See everything published: schedules, results, standings, live ticker, widgets | See drafts, rosters, pass checks or referee names | — |
@@ -118,6 +125,8 @@ Taken with Chris on 2026-12-06; the technical record is the requirements'
 - **Only internal data is fenced off per league.** Drafts, rosters, pass checks, referees'
   personal data and private templates are visible by role. Everything already public stays
   public as it is. (D12)
+- **Missing rights can be requested** from the page that refused them; whoever could give the
+  right may approve it. (D34)
 - **Rights come in bundles, with single rights for exceptions.** Only rights you hold yourself,
   in your own league or team, can be passed on, never to yourself. (D17)
 - **The officiating team scores at the field.** Its team managers and the scorekeepers they
@@ -188,7 +197,7 @@ area is switched back. (Decided with Chris, D33.)
 | Per league: team accounts off | Shared team accounts stop working, between seasons, once every team has a personal team manager. | Team managers | Notice before the date |
 | After the last league | The old "staff" rules are removed; security review; load test with three leagues including a youth league. | Nobody | — |
 
-**Effort.** The technical plan (v2) has 51 small, separately reviewed steps plus the league-by-league switch-over; the v1 estimate was 23
+**Effort.** The technical plan (v2) has 53 small, separately reviewed steps plus the league-by-league switch-over; the v1 estimate was 23
 to 34 engineer-weeks for 55 steps, so v2 should land at or below that: roughly six to nine months for one developer, plus review time. Stages 1 and 2 can
 start now. To land the visible stages before the 2027 season, the first three decisions are needed
 soon.

@@ -6,7 +6,7 @@
 | **Date** | 2026-12-05 |
 | **Reviewed** | [Requirements (R1–R64, D1–D9)](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md), [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [implementation plan v1 (55 PRs, `a34514c7a`)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [2026-02-25 proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md), epic [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641), PR [#2601](https://github.com/dachrisch/leaguesphere/pull/2601) (no review comments yet) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
-| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session, two review passes and D33 it has 51 PRs |
+| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session, two review passes, D33 and D34 it has 53 PRs |
 
 ## Suggested decisions — read and veto
 
@@ -21,8 +21,10 @@ API gameday creation now · D10 current season = newest season with an SLT row �
 constraint.
 
 **Decided 2026-12-07 (D33): build everything dark, then roll out per league**, area by area, pilot
-league first (plan v2 §2.1). This adds the rollout switch (R1-8) and the admin grant gate (R4-6):
-**51 PRs**.
+league first (plan v2 §2.1). This adds the rollout switch (R1-8) and the admin grant gate (R4-6).
+
+**Decided 2026-12-07 (D34): access requests.** A refused user requests the right in one click;
+approvers are everyone who could grant it under the delegation rule (R4-7, R6-6): **53 PRs**.
 
 **Corrected after the second review (2026-12-07), please confirm:** **D15** keeps its intent but
 targets the real route, `GamedayViewSet.create` (the API `GamedayCreateView` is not routed). **D10**'s
