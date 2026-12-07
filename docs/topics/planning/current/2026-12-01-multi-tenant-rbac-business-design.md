@@ -20,8 +20,9 @@ have a role. Fans see exactly what they see today.
 |---|---|
 | One switch, "staff", gives a person full rights in **every** league. | Every person has a **personal account** with one or more roles, each for a specific league or team. |
 | Teams log in with a **shared team account** whose username is the team's name. | Team managers manage their own team with their own login. A team can have several managers. |
-| Referees sign in through Moodle; their LeagueSphere access is not tied to a person's account. | A league admin of league A cannot see league B's drafts or change league B's data. |
-| Special cases are handled by name: the account *offd* may see referee names, for example. | Every change of a role is recorded: who granted what to whom, and when. |
+| Referees sign in through Moodle; their LeagueSphere access is not tied to a person's account. | Referees still sign in through Moodle; signing up for a gameday lets them score and run the pass check at its games. |
+| Special cases are handled by name: the account *offd* may see referee names, for example. | Special cases get a named role, such as the officials coordinator. |
+| Any league's staff can see and change every league's data. | A league admin of league A cannot see league B's drafts or change league B's data. Every change of a role is recorded: who granted what to whom, and when. |
 
 **Stays the same:** public schedules, results, standings, the live ticker, embedded widgets and the
 public data feed. Logins, the Moodle sign-in for referees and the look of the app don't change
@@ -78,7 +79,7 @@ expire after 14 days. (D34)
 | **Referees** | | | | | | | | |
 | Sign up for gamedays, see own assignments | – | – | – | own | ✓ | ✓ | – | – |
 | Assign referees to gamedays | – | – | – | – | ✓ | ✓ | – | – |
-| Set who officiates a single game | – | – | own (officiating team) | – | ✓ | ✓ | – | – |
+| Set who officiates a single game (done when starting the game at the field) | – | – | own (officiating team) | own (signed-up gameday) | ✓ | ✓ | own (officiating team) | – |
 | See referee names in full | – | – | – | own | ✓ | ✓ | – | ✓ |
 | **League and platform** | | | | | | | | |
 | League settings, rules, eligibility | – | – | – | – | ✓ | ✓ | – | – |
@@ -229,8 +230,8 @@ soon.
 ## Questions for the league admins
 
 1. **Who enters scores at the field?** *Decided 2026-12-06: the officiating team's team managers
-   and scorekeepers, the referees signed up for the gameday and the league admin.* In the plan only league admins enter and correct results. If
-   scorekeepers at the field do this today, they need a role or a per-game assignment, like referees.
+   and scorekeepers, the referees signed up for the gameday and the league admin.* Correcting a
+   result afterwards stays with the league admin.
 2. **What is the *offd* account for?** *Decided 2026-12-06: the officials department gets its own
    platform-wide role, "officials coordinator", for referee names, license checks and the Moodle
    report only.* It may see referee names in every league. Should it become a

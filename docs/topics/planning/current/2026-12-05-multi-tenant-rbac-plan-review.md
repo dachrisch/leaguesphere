@@ -216,6 +216,7 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 | Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues); Chris agrees with all three | business design | R3-5 | agreed by Chris; ask the league admins before R3-5 |
 | Q20 | Chris's veto on the technical suggestions D2–D5, D9, D23, D24 (none changes user behaviour) | decision session | R0 exit | suggested; open until Chris confirms or overrules |
 | Q26 | Turn the `people` area on early for one volunteer league (PR review, plan §2.1); does not reopen D33 | PR #2799 review | R4 | suggested; awaiting Chris |
+| Q27 | Close the roster **read** now too? `PasscheckRosterAPIView.get` returns any team's unmasked roster to any login on the gameday's date (`passcheck/api/views.py:87`); R0-5 closes only the PUT | independent re-review | R0-5 | recorded as a known gap until R3-5/R5-2; awaiting Chris (closing it now may affect who reads rosters at the field today) |
 
 ## 6. Decided in the decision session
 
@@ -352,3 +353,28 @@ applied:
 
 The business design also gained the open Q26 (early `people` slice) and no longer implies it is
 decided.
+
+## 9. Independent re-review (2026-12-08)
+
+A separate agent re-read the four documents at `32400bf79` against master `2e67a21d2`, without the
+earlier reasoning. The key code claims were re-checked by hand before applying:
+
+| # | Sev | Finding | Fix applied |
+|---|---|---|---|
+| 1 | H | DRF authenticates Knox tokens inside the view, so a middleware-built actor is anonymous for every SPA call | R1-7: the actor is rebuilt in `APIView.initial()` after authentication; token-auth test |
+| 2 | H | A Moodle-only referee is anonymous to Django: game writes refuse them before `decide()`, `author` cannot hold an official, and session-only writes would lose CSRF | R1-7 `OfficialSessionAuthentication` with CSRF; R3-4 `CanPermission` admits official actors; `GameEvent`/`TeamLog` get an `official` FK; their writes are declared, intended widenings in the shadow gate |
+| 3 | H | The scorecard writes the crew on "Spiel starten" (`useGameStart.ts`, `result_views.py:36-41`); a 403 there aborts every game start for scorekeepers and referees | The crew write is allowed for `game.assign_officials` **or** `game.score` on that game (today's behaviour; a crew row gives no rights under D30); matrix and business design updated |
+| 4 | H | The rollback lever lives in the admin that needs a `SYSTEM_ADMIN` grant nobody seeds | R2-4 seeds named `SYSTEM_ADMIN`s; R4-6 refuses to go *on* with fewer than two; R1-8 adds `set_rollout` as a server-side break-glass |
+| 5 | M | Drafts' games still leak through per-game routes and the HTML list/detail | R0-3 covers them through one `hide_drafts` helper (now size M); D29 updated |
+| 6 | M | The `/games/` ETag has no actor either | R0-3 and R5-1 treat `generate_gameday_games_etag` too |
+| 7 | M | Roster GET returns any team's unmasked roster to any login | Recorded as a known gap; open question Q27 |
+| 8 | M | Rolling back `rosters`/`scoring`/`misc` after team accounts retire locks TMs out | R1-8 refuses it while `team-accounts` is *on*; §2.1 rollback rule |
+| 9 | M | A shared team account could be linked to an official | R2-2 refuses team accounts |
+| 10 | M | R0-4 would miss the `access/models/` package | R0-4 walks `models/` packages too |
+| 11 | M | §7 put R3 after the shadow weekend and skipped R5/R6 on the critical path | §7 corrected |
+| 12 | M | Shadow undefined for queryset filters and new actions; R43 per app vs §2.1 per area; step 1 invited while all *off* | §2.1 defines shadow per area; R43 per area; step 1 seeds only, invitations from go-live (or Q26) |
+| L | L | R7 entry demanded `team-accounts` *on*; `deleteuser` POST-only undeclared; author-default migration; SLT under two areas; stale §4/§5 text; P2-4 mapped twice; business design rows misaligned and question 1 stale | All fixed |
+
+Checked and sound by the re-review: every code citation on `2e67a21d2`, C6 (146 / 44, templates
+21 / 12), PR counts (52), §5 coverage of R1–R70, `Gameday.author` read-only in the serializer, the
+D31/D32 guards and R1-8's uniqueness rules. Still 52 PRs.
