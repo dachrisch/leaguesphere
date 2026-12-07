@@ -215,6 +215,7 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 |---|---|---|---|---|
 | Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues); Chris agrees with all three | business design | R3-5 | agreed by Chris; ask the league admins before R3-5 |
 | Q20 | Chris's veto on the technical suggestions D2–D5, D9, D23, D24 (none changes user behaviour) | decision session | R0 exit | suggested; open until Chris confirms or overrules |
+| Q26 | Turn the `people` area on early for one volunteer league (PR review, plan §2.1); does not reopen D33 | PR #2799 review | R4 | suggested; awaiting Chris |
 
 ## 6. Decided in the decision session
 
@@ -295,12 +296,12 @@ R-id mapped, dropped or deferred). It found:
 
 | # | Sev | Finding | Fix applied |
 |---|---|---|---|
-| H1 | H | `GameOfficial.assigned_by` could be written by the client or inherited through self-adds, claims and the import | D30 amended: server-set, read-only, cleared on changes by writers without `game.assign_officials`; writers listed in the new R2-7 |
+| H1 | H | `GameOfficial.assigned_by` could be written by the client or inherited through self-adds, claims and the import | D30 amended: server-set, read-only, cleared on changes by writers without `game.assign_officials`; writers listed in the new R2-7. *Superseded by D30 as changed by Chris (2026-12-07): rights come from the gameday signup, `GameOfficial` gives none, so `assigned_by` and R2-7 are dropped; the officials write is gated as `game.assign_officials` in R3-4* |
 | H2 | H | Assigning officials was inside `game.score`, so a scorekeeper or TM could hand out pass-check rights they do not hold | New action `game.assign_officials` (LA, officiating TM); an assignment carries only the assigner's rights; both matrices |
 | H3 | H | Deleting SLT rows still rolled the season back; a team could be pulled in between seasons | D32: a team's current league is its newest-season SLT league; deleting current/past SLT rows is `SYSTEM_ADMIN` only (D31) |
 | M1 | M | Plan §1 D15 still named the unrouted class | Rewritten |
 | M2 | M | Drafts also leak through `GamedayRetrieveUpdate`, `GamedayScheduleView`, games and list routes | D29 and R0-3 cover every gameday read route |
-| M3 | M | Provenance arrived after the shadow and R1-3 tests needed it | Moved into R2-7, before R2-5 |
+| M3 | M | Provenance arrived after the shadow and R1-3 tests needed it | Moved into R2-7, before R2-5. *Superseded: R2-7 dropped with the D30 change; R1-3 tests signups instead* |
 | M4 | M | A conditional unique constraint is ignored on MySQL/MariaDB | `current_for_league` nullable column with a plain unique constraint |
 | M5 | M | Middleware restoring the remember-me cookie would rotate it and log referees out | R1-7 reads the session only; restoration stays in the existing views |
 | M6 | M | D5 vs R48 vs business design disagreed on the "all leagues" route | All aligned: the main Django admin, no extra route |
@@ -309,3 +310,31 @@ R-id mapped, dropped or deferred). It found:
 
 The plan now has **49 PRs** (R2-7 added). The second-pass fixes are narrower than the first
 round's; they were checked by re-reading the affected rows, not by a third review.
+
+## 8. PR review (2026-12-07)
+
+Chris reviewed PR #2799 against `origin/master` `256b1dffe`. The claims were re-checked on `2e67a21d2`.
+Every finding is applied to plan v2 and the requirements:
+
+| # | Sev | Finding | Fix applied |
+|---|---|---|---|
+| H1 | H | The gameday list ETag hashes no actor; with actor-dependent drafts one URL has two bodies under one ETag | R0-3 and R5-1: actor scope in the ETag input, `Cache-Control: private` + `Vary`; tests for author ≠ anonymous ETag |
+| H2 | H | `LeagueRollout(league NULL, area)` repeats the MariaDB NULL-uniqueness hole; missing rows undefined | R1-8: derived `scope_key`, `UniqueConstraint(scope_key, area)`, data migration seeds all rows, new leagues get rows, missing row = *off*; R68 updated |
+| H3 | H | `decide()` takes the legacy result, so the old check runs in *on* | `legacy` is a thunk, called zero times in *on* (D33 row, R1-8, R68) |
+| H4 | H | The shadow gate passes with zero decisions | R43 and §2.1: minimum decisions per area; below it the area is *not exercised*, never green |
+| H5 | H | Invitations have no delivery or recovery, and D21 depends on them | R4-2: pending list with copy and regenerate; mail backend a named prerequisite before team accounts retire (risk row) |
+| H6 | H | `SCOREKEEPER` assumes the volunteer has an account | R4-4 gate: every officiating team has an accepted scorer; match-day fallback named (LA scores, or reactivate one team account) |
+| M | M | D15/R0-3 described the viewset as `AllowAny` | Restated: reads `AllowAny` including drafts, `create` effectively login-only (this was already so on `c52db7b42`; the description was imprecise, not drifted) |
+| M | M | Draft detail must 404, not just be filtered | R5-1: `visible_to` on the object lookup; draft pk → 404 on every detail route |
+| M | M | k6 baseline captured after R0 changes behaviour | R0-6 lands first on the pre-R0 commit, hash recorded |
+| M | M | "Every PR zero diffs" contradicts R0; zero diffs not measured | R0 exception stated; R0-6 records golden public responses, diffed after every R1–R6 PR |
+| M | M | Three switch mechanisms | `AUTHZ_SHADOW` dropped (shadow is a rollout mode); `AUTHZ_CONTEXT` and `AUTHZ_OFFICIAL_LINK` name their removal PR (R7-2) |
+| M | M | Audit writes on the scoring path not budgeted | The actor is stored on the written row (`recorded_by`), no extra insert; covered by query counts and the k6 comparison |
+| M | M | Stale ranges, a duplicated phrase, dangling R2-7 references, stale `is_staff` counts | Fixed; C6 re-measured on `2e67a21d2`; R0 entry re-measures C1–C22 after the rebase |
+| L | L | R7-1's rollback needs a restore | R7-1 removes code only; tables dropped one release later in R7-5 |
+| L | L | `Gameday.author` defaults to pk 1 | R0-3 test; default moves to a system user or user 1 is excluded |
+| L | L | `access/` will grow past the size budget | R1-2 fixes the module layout |
+| L | L | Two copies of the scorecard 403 pattern | One shared detail in `core/authz/errors.py` (R1-1) with one test |
+| S | — | Turn `people` on early for one volunteer league | Added to §2.1 as optional, awaiting Chris (Q26) |
+
+Still 52 PRs: the golden test joins R0-6, and the table drop joins R7-5.
