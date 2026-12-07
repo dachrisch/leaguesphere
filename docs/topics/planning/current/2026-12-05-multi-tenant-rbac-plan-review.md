@@ -6,7 +6,7 @@
 | **Date** | 2026-12-05 |
 | **Reviewed** | [Requirements (R1–R64, D1–D9)](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md), [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [implementation plan v1 (55 PRs, `a34514c7a`)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [2026-02-25 proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md), epic [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641), PR [#2601](https://github.com/dachrisch/leaguesphere/pull/2601) (no review comments yet) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
-| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7) |
+| **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session and two review passes it has 49 PRs |
 
 ## Suggested decisions — read and veto
 
@@ -43,8 +43,9 @@ alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac
 | D27 | Youth leagues are separate leagues *(confirm with league admins)* |
 | D28 | Interim gate on the open roster PUT now (R0-5), replaced in R3-5 |
 | D29 | Hide draft gamedays in the gameday API now (R0-3); today it serves them to anyone |
-| D30 | "Assigned" = a `GameOfficial` row for that game set by the LA or the officiating team; signups and name claims give no rights |
-| D31 | Cross-league guards: pulling another league's team into SLT, shared rulesets, `eligible_in` naming another league |
+| D30 | Setting a game's officials is `game.assign_officials` (LA, officiating TM); server-set `assigned_by`; an assignment carries only the assigner's rights; signups and claims give none |
+| D31 | Cross-league guards: pulling another league's team into SLT, deleting past SLT rows, shared rulesets, `eligible_in` naming another league |
+| D32 | A team's current league = its SLT league(s) in the newest season it appears in; rights over the team only there |
 
 ## 1. Verdict
 
@@ -119,7 +120,7 @@ consistency fix. "Evidence" paths are on `8d1e28b1a`.
 | F20 | **M** | **"Active season" is undefined.** `TEAM_MANAGER` scope (R36), team visibility (R5) and the team-create rule all use "the active season", but `Season` has no dates and is global (B2). | D10: the current season is the newest `Season` with a `SeasonLeagueTeam` row for that league, and a league admin can override it. One function owns this, `gamedays.service.season.current_season(league)`. |
 | F21 | **M** | **P2-6 changes authority during the shadow stage.** Setting `is_staff` from roles while `is_staff` still decides makes every role edit, and every row the seed missed, a real authority change before enforcement. | Keep `is_staff` authoritative and untouched until R7-2. Dual-write means only "the seed and every later grant create `UserRole` rows". |
 | F22 | **M** | **Equivalence and migrations conflict.** The roadmap's migration caveat says the shared-DB equivalence stage cannot judge a phase that changes the schema. Plan v1 still claims "zero diffs" for six migration PRs. | Expand/contract rule. Every RBAC migration until R7 is additive: new tables, nullable columns, the SLT dedupe plus constraint. `ref` keeps working on the shared DB, and only R7-1 contracts. Confirm the agent stage still exists ("keep until Phase 5"). Phases 3b and 8 used it. |
-| F23 | **L** | **55 PRs is the wrong cut, not the wrong number.** The sizes are good (S/M, no L). But about 20 PRs build machinery that F15–F18 drop, and the self-administration work is missing. | v2 has 45 PRs. It drops the machinery of F15–F18: v1's P0-3, P1-2, P1-7, P1-8, P3-2, P3-11, P4-8, P5-1…P5-4 and P7-3. It adds R0-3, the R3-4 game-scoring PR and the five self-administration PRs of phase R4. The v1→v2 mapping is in [plan v2 §5](./2026-12-01-multi-tenant-rbac-implementation-plan.md#5-traceability-r1r66--pr). |
+| F23 | **L** | **55 PRs is the wrong cut, not the wrong number.** The sizes are good (S/M, no L). But about 20 PRs build machinery that F15–F18 drop, and the self-administration work is missing. | v2 has 45 PRs. It drops the machinery of F15–F18: v1's P0-3, P1-2, P1-7, P1-8, P3-2, P3-11, P4-8, P5-1…P5-4 and P7-3. It adds R0-3, the R3-4 game-scoring PR and the five self-administration PRs of phase R4. The v1→v2 mapping is in [plan v2 §5](./2026-12-01-multi-tenant-rbac-implementation-plan.md#5-traceability-r1r67--pr). |
 
 ### 2.4 Contradictions between the three documents
 
@@ -267,4 +268,25 @@ past `8d1e28b1a`). Its findings and what was changed:
 | 20 | L | No PR captures the k6 baseline | R0-6 |
 
 The plan grew from 45 to 48 PRs (R0-5, R0-6, R1-7). The fixes were substantial, so a second
-review pass checked them; its result is recorded below.
+review pass checked them.
+
+**Second pass.** It confirmed the code references, the PR counts, R4-4's gating, R0-5, R1-2's
+locked admin, R1-7, the invitation password rule, the transfer row and the traceability (every
+R-id mapped, dropped or deferred). It found:
+
+| # | Sev | Finding | Fix applied |
+|---|---|---|---|
+| H1 | H | `GameOfficial.assigned_by` could be written by the client or inherited through self-adds, claims and the import | D30 amended: server-set, read-only, cleared on changes by writers without `game.assign_officials`; writers listed in the new R2-7 |
+| H2 | H | Assigning officials was inside `game.score`, so a scorekeeper or TM could hand out pass-check rights they do not hold | New action `game.assign_officials` (LA, officiating TM); an assignment carries only the assigner's rights; both matrices |
+| H3 | H | Deleting SLT rows still rolled the season back; a team could be pulled in between seasons | D32: a team's current league is its newest-season SLT league; deleting current/past SLT rows is `SYSTEM_ADMIN` only (D31) |
+| M1 | M | Plan §1 D15 still named the unrouted class | Rewritten |
+| M2 | M | Drafts also leak through `GamedayRetrieveUpdate`, `GamedayScheduleView`, games and list routes | D29 and R0-3 cover every gameday read route |
+| M3 | M | Provenance arrived after the shadow and R1-3 tests needed it | Moved into R2-7, before R2-5 |
+| M4 | M | A conditional unique constraint is ignored on MySQL/MariaDB | `current_for_league` nullable column with a plain unique constraint |
+| M5 | M | Middleware restoring the remember-me cookie would rotate it and log referees out | R1-7 reads the session only; restoration stays in the existing views |
+| M6 | M | D5 vs R48 vs business design disagreed on the "all leagues" route | All aligned: the main Django admin, no extra route |
+| M7, M8 | M | R37 still named signups; predicates per gameday | R37 changed (D30); predicates take a game |
+| L1–L8 | L | §1 lacked D28–D31; stale counts and baselines; missing columns; invitation acceptor; ordering of R1-6/R1-7; D28's limits; superseded clauses kept | All applied; D28's limits recorded as accepted; R42/R43 old clauses struck |
+
+The plan now has **49 PRs** (R2-7 added). The second-pass fixes are narrower than the first
+round's; they were checked by re-reading the affected rows, not by a third review.

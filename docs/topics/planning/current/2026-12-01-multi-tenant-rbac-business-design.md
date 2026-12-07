@@ -45,38 +45,40 @@ Nobody can pass on a right they do not have, outside their own league or team, o
 | **Schiedsrichter** (referee) | Sign up for gamedays, see own assignments, run pass checks at their games, see names of the crew they work with | See a league's unpublished gamedays or assign referees | Nobody hands it out: a person is a referee when they sign in through Moodle as before, or when their account is linked to their referee record. Rights for a game come from being *assigned* to it. |
 | **Scorekeeper** | Score the games their team officiates, at the field | Edit the roster, results of other games, anything else | From their team's team manager, per team |
 | **Liga-Admin** (league admin) | Run one league: gamedays, results, teams, referee assignments, league rules and eligibility, team manager roles | Touch another league, or create leagues | From the System-Admin, per league. Works in the app and in a separate league settings area; does not get the technical Django admin. |
-| **System-Admin** (platform admin) | Create leagues, appoint league admins, manage platform settings and database access. Inside a league, acts like its league admin. | See all leagues at once without switching on a visible, logged "all leagues" mode | Only a few named people |
+| **System-Admin** (platform admin) | Create leagues, appoint league admins, manage platform settings and database access. Inside a league, acts like its league admin. | Act unseen: everything they change inside a league is recorded. Their cross-league view is the technical admin, which only they can open. | Only a few named people |
 
 ## Who may do what
 
 ✓ allowed · **own** = own team, game or record only · – not allowed
 
-| Task | Public | Spieler | Teammanager | Schiedsrichter | Liga-Admin | System-Admin |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| **Following the league** | | | | | | |
-| See schedules, results, standings, live ticker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| See combined / national standings (published) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| See gamedays that are not published yet | – | – | – | – | ✓ | ✓ |
-| **Gamedays and results** | | | | | | |
-| Create, edit and publish gamedays | – | – | – | – | ✓ | ✓ |
-| Enter or correct results | – | – | – | – | ✓ | ✓ |
-| Score a game at the field (also: Scorekeeper of the officiating team) | – | – | own (officiating team) | own (assigned) | ✓ | ✓ |
-| Unlock a game held by a lost phone | – | – | – | – | ✓ | ✓ |
-| **Teams and players** | | | | | | |
-| See a team's roster | – | own | own | – | ✓ | ✓ |
-| Edit roster and jersey numbers | – | – | own | – | ✓ | ✓ |
-| Approve a player transfer | – | – | own side | – | ✓ | ✓ |
-| See pass check results | – | – | own | own (games assigned to them) | ✓ | ✓ |
-| Run the pass check at a game | – | – | – | own (games assigned to them) | ✓ | ✓ |
-| **Referees** | | | | | | |
-| Sign up for gamedays, see own assignments | – | – | – | own | ✓ | ✓ |
-| Assign referees to gamedays | – | – | – | – | ✓ | ✓ |
-| See referee names in full | – | – | – | own | ✓ | ✓ |
-| **League and platform** | | | | | | |
-| League settings, rules, eligibility | – | – | – | – | ✓ | ✓ |
-| Give team manager and scorekeeper roles, co-admins of own league | – | – | own team (co-managers, scorekeepers) | – | ✓ | ✓ |
-| Create a league, appoint league admins | – | – | – | – | – | ✓ |
-| Platform settings and database access | – | – | – | – | – | ✓ |
+| Task | Public | Spieler | Teammanager | Schiedsrichter | Liga-Admin | System-Admin | Scorekeeper | Officials coordinator |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **Following the league** | | | | | | | | |
+| See schedules, results, standings, live ticker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| See combined / national standings (published) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| See gamedays that are not published yet | – | – | – | – | ✓ | ✓ | – | – |
+| **Gamedays and results** | | | | | | | | |
+| Create, edit and publish gamedays | – | – | – | – | ✓ | ✓ | – | – |
+| Enter or correct results | – | – | – | – | ✓ | ✓ | – | – |
+| Score a game at the field (also: Scorekeeper of the officiating team) | – | – | own (officiating team) | own (assigned) | ✓ | ✓ | own (officiating team) | – |
+| Unlock a game held by a lost phone | – | – | – | – | ✓ | ✓ | – | – |
+| **Teams and players** | | | | | | | | |
+| See a team's roster | – | own | own | – | ✓ | ✓ | – | – |
+| Edit roster and jersey numbers | – | – | own | – | ✓ | ✓ | – | – |
+| Approve a player transfer | – | – | own side | – | ✓ | ✓ | – | – |
+| See pass check results | – | – | own | own (games assigned to them) | ✓ | ✓ | – | – |
+| Run the pass check at a game | – | – | – | own (games assigned to them) | ✓ | ✓ | – | – |
+| **Referees** | | | | | | | | |
+| Sign up for gamedays, see own assignments | – | – | – | own | ✓ | ✓ | – | – |
+| Assign referees to gamedays | – | – | – | – | ✓ | ✓ | – | – |
+| Set who officiates a single game (gives that referee scoring rights for the game) | – | – | own (officiating team) | – | ✓ | ✓ | – | – |
+| See referee names in full | – | – | – | own | ✓ | ✓ | – | ✓ |
+| **League and platform** | | | | | | | | |
+| League settings, rules, eligibility | – | – | – | – | ✓ | ✓ | – | – |
+| Give team manager and scorekeeper roles, co-admins of own league | – | – | own team (co-managers, scorekeepers) | – | ✓ | ✓ | – | – |
+| Create a league, appoint league admins | – | – | – | – | – | ✓ | – | – |
+| Platform settings and database access | – | – | – | – | – | ✓ | – | – |
+| Licence checks, Moodle report (officials department) | – | – | – | – | – | ✓ | – | ✓ |
 
 ## Rules for special cases
 
@@ -93,8 +95,8 @@ Nobody can pass on a right they do not have, outside their own league or team, o
   the league that team plays in. If the teams are in different leagues, both leagues are involved.
   *(Suggested, D26; to confirm with the league admins.)*
 - **Platform admins are few and leave a trail.** A platform admin can step into any league as its
-  admin, and everything they change there is recorded. Cross-league lists are a separate, logged
-  page. Being a platform admin is still powerful, so only a few named people get it. *(Suggested, D5.)*
+  admin, and everything they change there is recorded. Their cross-league view is the technical
+  admin, which only platform admins can open. Being a platform admin is still powerful, so only a few named people get it. *(Suggested, D5.)*
 - **Rights change immediately.** A granted or removed role applies on the person's next click, and
   every change is recorded.
 - **A league can leave and take its data.** Before leagues are separated, one league's complete data
@@ -124,8 +126,8 @@ Taken with Chris on 2026-12-06; the technical record is the requirements'
 - **Day-one roles come from a list reviewed per league** (decision 1 below, as recommended);
   the old "staff" switch keeps deciding until the very end. (D7)
 - **Duplicate league entries are cleaned up first** (decision 6, as recommended). (D8)
-- **A league's current season** is its newest season with teams; the league admin can change
-  it. (D10)
+- **A league's current season** is its newest season with teams; the league admin can move it
+  forward, never back. (D10, amended after the review)
 - **The officials department** gets a platform-wide "officials coordinator" role instead of the
   special *offd* account. (D13)
 - **League admins do not get the technical admin.** They configure their league in a separate
@@ -145,8 +147,11 @@ alternatives is in the requirements' [suggested decisions](./2026-11-27-multi-te
 - **Two holes are closed right away:** unpublished gamedays are no longer visible to everyone
   through the app's data interface, and only people involved in a gameday can change its team
   lists for the pass check. (D29, D28)
-- **A referee's rights come from being assigned to a game** by the league admin or the
-  officiating team, not from signing up for the gameday. (D30)
+- **A referee's rights come from being assigned to a game**, not from signing up for the
+  gameday. Assigned by the officiating team, the referee may score that game; assigned by the
+  league admin, also run its pass check. Nobody passes on rights they do not have. (D30)
+- **A team belongs to the league of its newest season**, and only that league's admin manages it.
+  Old seasons' team lists cannot be deleted by league admins. (D31, D32)
 - **Leagues cannot reach into each other's teams or rules.** Moving a team that plays in another
   league, or changing shared rules, needs the other league or the platform admin. (D31)
 - **Refused attempts are logged sparingly** and logs are deleted after 90 days (refusals) or 12
@@ -163,7 +168,7 @@ against it.
 | **2. Which league does a team belong to?** *Suggested (D2)* | Before leagues are separated (stage 3) | The league it plays in that season. No fixed "home league" for now. | A new team must be put into a league for the current season when it is created. Teams listed twice for the same league and season are cleaned up first. |
 | **3. What stays public?** *Suggested (D3)* | Before the groundwork is finished (stage 1) | Everything fans see today stays public without login: schedules, results, standings, live ticker, game progress, widgets, the public data feed. | Embeds and search results keep working. Only internal data (drafts, rosters, pass checks, referees' personal data, private templates) is fenced off. |
 | 4. Do features that span leagues stay? *Suggested (D4)* | Before standings and pass check are separated | Yes, each listed explicitly. | National and combined standings keep showing published data to everyone. |
-| 5. May the platform admin see all leagues at once? *Suggested (D5)* | Before editing follows roles (stage 4) | They may step into any league; everything they change is logged, and cross-league lists are a separate logged page. Keep platform admins few. | A stolen platform-admin login is still serious; the protection is few such accounts and a full trail of their changes. |
+| 5. May the platform admin see all leagues at once? *Suggested (D5)* | Before editing follows roles (stage 4) | They may step into any league; everything they change is logged; their cross-league view is the technical admin. Keep platform admins few. | A stolen platform-admin login is still serious; the protection is few such accounts and a full trail of their changes. |
 | 6. Clean up duplicate league entries first? *Decided (D8)* | Before roles are handed out | Yes; the check already exists. | No visible change; prevents a team from having two responsible leagues. |
 | 7. Change hosting or database? *Suggested (D9)* | Confirm only | No. | No migration project, no extra hosting cost. |
 
@@ -199,7 +204,6 @@ soon.
    there are no player invitations or screens yet.* The Spieler role lets players see their own
    roster. If nobody needs this soon, the role can come later.
 4. **Who approves transfers between leagues?** *Suggested (D26): each side by its team manager or
-   its league's admin.* The plan asks both team managers or a league admin.
-   Some leagues may want their admin to approve every transfer.
+   its league's admin.* Some leagues may want their admin to approve every transfer.
 5. **Are youth leagues separate leagues?** *Suggested (D27): yes.* If yes, they get their own admins. If they are run by the
    adult league's admins, those admins get a role in both.
