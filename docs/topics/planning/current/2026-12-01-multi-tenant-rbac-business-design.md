@@ -186,7 +186,7 @@ notice stages 3 to 5; those are best done between seasons.
 | 5 · League switcher and clean menus | People with roles in several leagues pick the league at the top of the page; menus show only what the person may do; the offline scorecard keeps each league's games separate. | Everyone with a login | Help page and a short in-app note |
 | 6 · Old switch removed | The old "staff" rules are deleted, a security review checks every page, a load test runs with three leagues including a youth league. | Nobody | — |
 
-**Effort.** The technical plan (v2) has 48 small, separately reviewed steps; the v1 estimate was 23
+**Effort.** The technical plan (v2) has 49 small, separately reviewed steps; the v1 estimate was 23
 to 34 engineer-weeks for 55 steps, so v2 should land at or below that: roughly six to nine months for one developer, plus review time. Stages 1 and 2 can
 start now. To land the visible stages before the 2027 season, the first three decisions are needed
 soon.
