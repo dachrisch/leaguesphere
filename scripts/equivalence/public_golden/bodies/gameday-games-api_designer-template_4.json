@@ -1,0 +1,572 @@
+[
+  {
+    "field": 2,
+    "final_score": {
+      "away": 12,
+      "home": 6
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 6,
+      "home": 6
+    },
+    "id": 45,
+    "officials": 25,
+    "results": [
+      {
+        "fh": 6,
+        "id": 89,
+        "isHome": true,
+        "pa": 12,
+        "sh": 0,
+        "team_id": 22,
+        "team_name": "Lions"
+      },
+      {
+        "fh": 6,
+        "id": 90,
+        "isHome": false,
+        "pa": 6,
+        "sh": 6,
+        "team_id": 23,
+        "team_name": "Centurions"
+      }
+    ],
+    "scheduled": "10:00:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 2",
+    "status": "Geplant"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 48,
+      "home": 12
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 28,
+      "home": 0
+    },
+    "id": 46,
+    "officials": 23,
+    "results": [
+      {
+        "fh": 0,
+        "id": 91,
+        "isHome": true,
+        "pa": 48,
+        "sh": 12,
+        "team_id": 26,
+        "team_name": "Starn"
+      },
+      {
+        "fh": 28,
+        "id": 92,
+        "isHome": false,
+        "pa": 12,
+        "sh": 20,
+        "team_id": 20,
+        "team_name": "Spatz"
+      }
+    ],
+    "scheduled": "11:10:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 19,
+      "home": 26
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 7,
+      "home": 20
+    },
+    "id": 47,
+    "officials": 21,
+    "results": [
+      {
+        "fh": 20,
+        "id": 93,
+        "isHome": true,
+        "pa": 19,
+        "sh": 6,
+        "team_id": 24,
+        "team_name": "Greifs"
+      },
+      {
+        "fh": 7,
+        "id": 94,
+        "isHome": false,
+        "pa": 26,
+        "sh": 12,
+        "team_id": 22,
+        "team_name": "Lions"
+      }
+    ],
+    "scheduled": "12:20:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 2",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 12,
+      "home": 13
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 0,
+      "home": 13
+    },
+    "id": 48,
+    "officials": 20,
+    "results": [
+      {
+        "fh": 13,
+        "id": 95,
+        "isHome": true,
+        "pa": 12,
+        "sh": 0,
+        "team_id": 23,
+        "team_name": "Centurions"
+      },
+      {
+        "fh": 0,
+        "id": 96,
+        "isHome": false,
+        "pa": 13,
+        "sh": 12,
+        "team_id": 24,
+        "team_name": "Greifs"
+      }
+    ],
+    "scheduled": "13:30:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 2",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 6,
+      "home": 7
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 0,
+      "home": 7
+    },
+    "id": 49,
+    "officials": 24,
+    "results": [
+      {
+        "fh": 7,
+        "id": 97,
+        "isHome": true,
+        "pa": 6,
+        "sh": 0,
+        "team_id": 25,
+        "team_name": "Spatz2"
+      },
+      {
+        "fh": 0,
+        "id": 98,
+        "isHome": false,
+        "pa": 7,
+        "sh": 6,
+        "team_id": 20,
+        "team_name": "Spatz"
+      }
+    ],
+    "scheduled": "14:40:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 6,
+      "home": 47
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 6,
+      "home": 27
+    },
+    "id": 50,
+    "officials": 24,
+    "results": [
+      {
+        "fh": 27,
+        "id": 99,
+        "isHome": true,
+        "pa": 6,
+        "sh": 20,
+        "team_id": 20,
+        "team_name": "Spatz"
+      },
+      {
+        "fh": 6,
+        "id": 100,
+        "isHome": false,
+        "pa": 47,
+        "sh": 0,
+        "team_id": 21,
+        "team_name": "Odelz"
+      }
+    ],
+    "scheduled": "10:00:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 44,
+      "home": 6
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 31,
+      "home": 0
+    },
+    "id": 51,
+    "officials": 22,
+    "results": [
+      {
+        "fh": 0,
+        "id": 101,
+        "isHome": true,
+        "pa": 44,
+        "sh": 6,
+        "team_id": 21,
+        "team_name": "Odelz"
+      },
+      {
+        "fh": 31,
+        "id": 102,
+        "isHome": false,
+        "pa": 6,
+        "sh": 13,
+        "team_id": 25,
+        "team_name": "Spatz2"
+      }
+    ],
+    "scheduled": "11:10:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 53,
+      "home": 19
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 26,
+      "home": 19
+    },
+    "id": 52,
+    "officials": 22,
+    "results": [
+      {
+        "fh": 19,
+        "id": 103,
+        "isHome": true,
+        "pa": 53,
+        "sh": 0,
+        "team_id": 26,
+        "team_name": "Starn"
+      },
+      {
+        "fh": 26,
+        "id": 104,
+        "isHome": false,
+        "pa": 19,
+        "sh": 27,
+        "team_id": 25,
+        "team_name": "Spatz2"
+      }
+    ],
+    "scheduled": "13:30:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 31,
+      "home": 12
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 19,
+      "home": 12
+    },
+    "id": 53,
+    "officials": 23,
+    "results": [
+      {
+        "fh": 12,
+        "id": 105,
+        "isHome": true,
+        "pa": 31,
+        "sh": 0,
+        "team_id": 21,
+        "team_name": "Odelz"
+      },
+      {
+        "fh": 19,
+        "id": 106,
+        "isHome": false,
+        "pa": 12,
+        "sh": 12,
+        "team_id": 26,
+        "team_name": "Starn"
+      }
+    ],
+    "scheduled": "14:40:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 33,
+      "home": 28
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 20,
+      "home": 21
+    },
+    "id": 54,
+    "officials": 26,
+    "results": [
+      {
+        "fh": 21,
+        "id": 107,
+        "isHome": true,
+        "pa": 33,
+        "sh": 7,
+        "team_id": 24,
+        "team_name": "Greifs"
+      },
+      {
+        "fh": 20,
+        "id": 108,
+        "isHome": false,
+        "pa": 28,
+        "sh": 13,
+        "team_id": 25,
+        "team_name": "Spatz2"
+      }
+    ],
+    "scheduled": "15:50:00",
+    "stage": "Finalrunde",
+    "standing": "HF",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 14,
+      "home": 39
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 7,
+      "home": 27
+    },
+    "id": 55,
+    "officials": 21,
+    "results": [
+      {
+        "fh": 27,
+        "id": 109,
+        "isHome": true,
+        "pa": 14,
+        "sh": 12,
+        "team_id": 20,
+        "team_name": "Spatz"
+      },
+      {
+        "fh": 7,
+        "id": 110,
+        "isHome": false,
+        "pa": 39,
+        "sh": 7,
+        "team_id": 23,
+        "team_name": "Centurions"
+      }
+    ],
+    "scheduled": "15:50:00",
+    "stage": "Finalrunde",
+    "standing": "HF",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 20,
+      "home": 19
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 7,
+      "home": 12
+    },
+    "id": 56,
+    "officials": 25,
+    "results": [
+      {
+        "fh": 12,
+        "id": 111,
+        "isHome": true,
+        "pa": 20,
+        "sh": 7,
+        "team_id": 24,
+        "team_name": "Greifs"
+      },
+      {
+        "fh": 7,
+        "id": 112,
+        "isHome": false,
+        "pa": 19,
+        "sh": 13,
+        "team_id": 23,
+        "team_name": "Centurions"
+      }
+    ],
+    "scheduled": "17:00:00",
+    "stage": "Finalrunde",
+    "standing": "P3",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 6,
+      "home": 12
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 0,
+      "home": 6
+    },
+    "id": 57,
+    "officials": 20,
+    "results": [
+      {
+        "fh": 6,
+        "id": 113,
+        "isHome": true,
+        "pa": 6,
+        "sh": 6,
+        "team_id": 22,
+        "team_name": "Lions"
+      },
+      {
+        "fh": 0,
+        "id": 114,
+        "isHome": false,
+        "pa": 12,
+        "sh": 6,
+        "team_id": 26,
+        "team_name": "Starn"
+      }
+    ],
+    "scheduled": "17:00:00",
+    "stage": "Finalrunde",
+    "standing": "P5-1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 43,
+      "home": 6
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 25,
+      "home": 6
+    },
+    "id": 58,
+    "officials": 24,
+    "results": [
+      {
+        "fh": 6,
+        "id": 115,
+        "isHome": true,
+        "pa": 43,
+        "sh": 0,
+        "team_id": 21,
+        "team_name": "Odelz"
+      },
+      {
+        "fh": 25,
+        "id": 116,
+        "isHome": false,
+        "pa": 6,
+        "sh": 18,
+        "team_id": 22,
+        "team_name": "Lions"
+      }
+    ],
+    "scheduled": "18:10:00",
+    "stage": "Finalrunde",
+    "standing": "P5-2",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 26,
+      "home": 27
+    },
+    "gameday": 4,
+    "halftime_score": {
+      "away": 7,
+      "home": 20
+    },
+    "id": 59,
+    "officials": 23,
+    "results": [
+      {
+        "fh": 20,
+        "id": 117,
+        "isHome": true,
+        "pa": 26,
+        "sh": 7,
+        "team_id": 25,
+        "team_name": "Spatz2"
+      },
+      {
+        "fh": 7,
+        "id": 118,
+        "isHome": false,
+        "pa": 27,
+        "sh": 19,
+        "team_id": 20,
+        "team_name": "Spatz"
+      }
+    ],
+    "scheduled": "18:10:00",
+    "stage": "Finalrunde",
+    "standing": "P1",
+    "status": "beendet"
+  }
+]

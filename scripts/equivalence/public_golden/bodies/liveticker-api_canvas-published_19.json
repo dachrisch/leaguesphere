@@ -1,0 +1,134 @@
+[
+  {
+    "away": {
+      "fh": 13,
+      "full_name": "SG Kelkheim Lizzards",
+      "isInPossession": true,
+      "logo": "/media/teammanager/logos/Kelkheim_Lizzards.png",
+      "name": "Kelk",
+      "score": 20,
+      "sh": 7
+    },
+    "field": 1,
+    "gameId": 367,
+    "gameday": {
+      "address": "",
+      "id": 19,
+      "name": "Taunus Bowl"
+    },
+    "home": {
+      "fh": 26,
+      "full_name": "Walldorf Wanderers",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Walldorf_Wanderers.png",
+      "name": "Wall",
+      "score": 52,
+      "sh": 26
+    },
+    "league": "West",
+    "scheduled_at": "<timestamp>",
+    "stage": "Finalrunde",
+    "standing": "P1",
+    "status": "beendet",
+    "tick_count": 38,
+    "ticks": [
+      {
+        "team": null,
+        "text": "Spiel beendet",
+        "time": "<timestamp>",
+        "type": "period_end"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #86",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "home",
+        "text": "Touchdown: #86",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "home",
+        "text": "First Down: #6",
+        "time": "<timestamp>",
+        "type": "first_down"
+      },
+      {
+        "team": "home",
+        "text": "Interception: #23",
+        "time": "<timestamp>",
+        "type": "interception"
+      }
+    ],
+    "time": "<timestamp>"
+  },
+  {
+    "away": {
+      "fh": 6,
+      "full_name": "Cologne Pandas",
+      "isInPossession": true,
+      "logo": null,
+      "name": "Köln",
+      "score": 19,
+      "sh": 13
+    },
+    "field": 2,
+    "gameId": 375,
+    "gameday": {
+      "address": "",
+      "id": 19,
+      "name": "Taunus Bowl"
+    },
+    "home": {
+      "fh": 14,
+      "full_name": "Dortmund Giants",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Dortmund_Giants.png",
+      "name": "Dort",
+      "score": 40,
+      "sh": 26
+    },
+    "league": "West",
+    "scheduled_at": "<timestamp>",
+    "stage": "Finalrunde",
+    "standing": "P5-2",
+    "status": "beendet",
+    "tick_count": 31,
+    "ticks": [
+      {
+        "team": null,
+        "text": "Spiel beendet",
+        "time": "<timestamp>",
+        "type": "period_end"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #49",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "home",
+        "text": "Touchdown: #31",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "away",
+        "text": "First Down",
+        "time": "<timestamp>",
+        "type": "first_down"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #31",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      }
+    ],
+    "time": "<timestamp>"
+  }
+]

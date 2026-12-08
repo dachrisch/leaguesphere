@@ -1,0 +1,572 @@
+[
+  {
+    "field": 1,
+    "final_score": {
+      "away": 13,
+      "home": 61
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 13,
+      "home": 34
+    },
+    "id": 361,
+    "officials": 41,
+    "results": [
+      {
+        "fh": 34,
+        "id": 717,
+        "isHome": true,
+        "pa": 13,
+        "sh": 27,
+        "team_id": 30,
+        "team_name": "Wall"
+      },
+      {
+        "fh": 13,
+        "id": 718,
+        "isHome": false,
+        "pa": 61,
+        "sh": 0,
+        "team_id": 40,
+        "team_name": "Köln"
+      }
+    ],
+    "scheduled": "10:00:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 50,
+      "home": 22
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 32,
+      "home": 7
+    },
+    "id": 362,
+    "officials": 48,
+    "results": [
+      {
+        "fh": 7,
+        "id": 719,
+        "isHome": true,
+        "pa": 50,
+        "sh": 15,
+        "team_id": 40,
+        "team_name": "Köln"
+      },
+      {
+        "fh": 32,
+        "id": 720,
+        "isHome": false,
+        "pa": 22,
+        "sh": 18,
+        "team_id": 24,
+        "team_name": "Greifs"
+      }
+    ],
+    "scheduled": "11:10:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 61,
+      "home": 6
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 34,
+      "home": 0
+    },
+    "id": 363,
+    "officials": 48,
+    "results": [
+      {
+        "fh": 0,
+        "id": 721,
+        "isHome": true,
+        "pa": 61,
+        "sh": 6,
+        "team_id": 31,
+        "team_name": "Wallw"
+      },
+      {
+        "fh": 34,
+        "id": 722,
+        "isHome": false,
+        "pa": 6,
+        "sh": 27,
+        "team_id": 24,
+        "team_name": "Greifs"
+      }
+    ],
+    "scheduled": "13:30:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 14,
+      "home": 64
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 14,
+      "home": 46
+    },
+    "id": 364,
+    "officials": 44,
+    "results": [
+      {
+        "fh": 46,
+        "id": 723,
+        "isHome": true,
+        "pa": 14,
+        "sh": 18,
+        "team_id": 40,
+        "team_name": "Köln"
+      },
+      {
+        "fh": 14,
+        "id": 724,
+        "isHome": false,
+        "pa": 64,
+        "sh": 0,
+        "team_id": 31,
+        "team_name": "Wallw"
+      }
+    ],
+    "scheduled": "14:40:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 42,
+      "home": 39
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 22,
+      "home": 26
+    },
+    "id": 365,
+    "officials": 40,
+    "results": [
+      {
+        "fh": 26,
+        "id": 725,
+        "isHome": true,
+        "pa": 42,
+        "sh": 13,
+        "team_id": 41,
+        "team_name": "Mainz"
+      },
+      {
+        "fh": 22,
+        "id": 726,
+        "isHome": false,
+        "pa": 39,
+        "sh": 20,
+        "team_id": 30,
+        "team_name": "Wall"
+      }
+    ],
+    "scheduled": "15:50:00",
+    "stage": "Finalrunde",
+    "standing": "HF",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 7,
+      "home": 45
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 7,
+      "home": 26
+    },
+    "id": 366,
+    "officials": 30,
+    "results": [
+      {
+        "fh": 26,
+        "id": 727,
+        "isHome": true,
+        "pa": 7,
+        "sh": 19,
+        "team_id": 41,
+        "team_name": "Mainz"
+      },
+      {
+        "fh": 7,
+        "id": 728,
+        "isHome": false,
+        "pa": 45,
+        "sh": 0,
+        "team_id": 24,
+        "team_name": "Greifs"
+      }
+    ],
+    "scheduled": "17:00:00",
+    "stage": "Finalrunde",
+    "standing": "P3",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 20,
+      "home": 52
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 13,
+      "home": 26
+    },
+    "id": 367,
+    "officials": 41,
+    "results": [
+      {
+        "fh": 26,
+        "id": 729,
+        "isHome": true,
+        "pa": 20,
+        "sh": 26,
+        "team_id": 30,
+        "team_name": "Wall"
+      },
+      {
+        "fh": 13,
+        "id": 730,
+        "isHome": false,
+        "pa": 52,
+        "sh": 7,
+        "team_id": 48,
+        "team_name": "Kelk"
+      }
+    ],
+    "scheduled": "18:10:00",
+    "stage": "Finalrunde",
+    "standing": "P1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 19,
+      "home": 42
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 0,
+      "home": 20
+    },
+    "id": 368,
+    "officials": 24,
+    "results": [
+      {
+        "fh": 20,
+        "id": 731,
+        "isHome": true,
+        "pa": 19,
+        "sh": 22,
+        "team_id": 48,
+        "team_name": "Kelk"
+      },
+      {
+        "fh": 0,
+        "id": 732,
+        "isHome": false,
+        "pa": 42,
+        "sh": 19,
+        "team_id": 44,
+        "team_name": "Dort"
+      }
+    ],
+    "scheduled": "10:00:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 2",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 53,
+      "home": 0
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 26,
+      "home": 0
+    },
+    "id": 369,
+    "officials": 44,
+    "results": [
+      {
+        "fh": 0,
+        "id": 733,
+        "isHome": true,
+        "pa": 53,
+        "sh": 0,
+        "team_id": 31,
+        "team_name": "Wallw"
+      },
+      {
+        "fh": 26,
+        "id": 734,
+        "isHome": false,
+        "pa": 0,
+        "sh": 27,
+        "team_id": 30,
+        "team_name": "Wall"
+      }
+    ],
+    "scheduled": "11:10:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 54,
+      "home": 41
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 28,
+      "home": 27
+    },
+    "id": 370,
+    "officials": 40,
+    "results": [
+      {
+        "fh": 27,
+        "id": 735,
+        "isHome": true,
+        "pa": 54,
+        "sh": 14,
+        "team_id": 41,
+        "team_name": "Mainz"
+      },
+      {
+        "fh": 28,
+        "id": 736,
+        "isHome": false,
+        "pa": 41,
+        "sh": 26,
+        "team_id": 48,
+        "team_name": "Kelk"
+      }
+    ],
+    "scheduled": "12:20:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 2",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 52,
+      "home": 27
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 27,
+      "home": 14
+    },
+    "id": 371,
+    "officials": 30,
+    "results": [
+      {
+        "fh": 14,
+        "id": 737,
+        "isHome": true,
+        "pa": 52,
+        "sh": 13,
+        "team_id": 44,
+        "team_name": "Dort"
+      },
+      {
+        "fh": 27,
+        "id": 738,
+        "isHome": false,
+        "pa": 27,
+        "sh": 25,
+        "team_id": 41,
+        "team_name": "Mainz"
+      }
+    ],
+    "scheduled": "13:30:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 2",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 60,
+      "home": 27
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 33,
+      "home": 13
+    },
+    "id": 372,
+    "officials": 41,
+    "results": [
+      {
+        "fh": 13,
+        "id": 739,
+        "isHome": true,
+        "pa": 60,
+        "sh": 14,
+        "team_id": 24,
+        "team_name": "Greifs"
+      },
+      {
+        "fh": 33,
+        "id": 740,
+        "isHome": false,
+        "pa": 27,
+        "sh": 27,
+        "team_id": 30,
+        "team_name": "Wall"
+      }
+    ],
+    "scheduled": "14:40:00",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 52,
+      "home": 33
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 26,
+      "home": 13
+    },
+    "id": 373,
+    "officials": 31,
+    "results": [
+      {
+        "fh": 13,
+        "id": 741,
+        "isHome": true,
+        "pa": 52,
+        "sh": 20,
+        "team_id": 24,
+        "team_name": "Greifs"
+      },
+      {
+        "fh": 26,
+        "id": 742,
+        "isHome": false,
+        "pa": 33,
+        "sh": 26,
+        "team_id": 48,
+        "team_name": "Kelk"
+      }
+    ],
+    "scheduled": "15:50:00",
+    "stage": "Finalrunde",
+    "standing": "HF",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 39,
+      "home": 7
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 21,
+      "home": 0
+    },
+    "id": 374,
+    "officials": 48,
+    "results": [
+      {
+        "fh": 0,
+        "id": 743,
+        "isHome": true,
+        "pa": 39,
+        "sh": 7,
+        "team_id": 31,
+        "team_name": "Wallw"
+      },
+      {
+        "fh": 21,
+        "id": 744,
+        "isHome": false,
+        "pa": 7,
+        "sh": 18,
+        "team_id": 44,
+        "team_name": "Dort"
+      }
+    ],
+    "scheduled": "17:00:00",
+    "stage": "Finalrunde",
+    "standing": "P5-1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 19,
+      "home": 40
+    },
+    "gameday": 19,
+    "halftime_score": {
+      "away": 6,
+      "home": 14
+    },
+    "id": 375,
+    "officials": 24,
+    "results": [
+      {
+        "fh": 14,
+        "id": 745,
+        "isHome": true,
+        "pa": 19,
+        "sh": 26,
+        "team_id": 44,
+        "team_name": "Dort"
+      },
+      {
+        "fh": 6,
+        "id": 746,
+        "isHome": false,
+        "pa": 40,
+        "sh": 13,
+        "team_id": 40,
+        "team_name": "Köln"
+      }
+    ],
+    "scheduled": "18:10:00",
+    "stage": "Finalrunde",
+    "standing": "P5-2",
+    "status": "beendet"
+  }
+]

@@ -1,0 +1,272 @@
+[
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "illegaler Kontakt Defense",
+    "subtext": "BS/1st 10"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Flag Guarding",
+    "subtext": "SF/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Fehlstart",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Abschirmen (Blocken) Offense",
+    "subtext": "BS/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Kontakt Offense",
+    "subtext": "BS/LoD 10"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Abschirmen (Blocken) Defense",
+    "subtext": "BS/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Defense Passbehinderung",
+    "subtext": "BS/1st 10"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Behinderung Spieldurchführung Defense",
+    "subtext": "BS/1st 10"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Passverzögerung",
+    "subtext": "SL/LoD"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegale Ballübergabe",
+    "subtext": "SF/LoD"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Rückwärtspass",
+    "subtext": "SF/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegales Touching/Ballberührung",
+    "subtext": "SL/LoD"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Vorwärtsschlagen eines Rückwärtspasses durch das passende Team",
+    "subtext": "SF/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Vorwärtspass",
+    "subtext": "SF/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Offense Passbehinderung",
+    "subtext": "BS/LoD 10"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Behinderung Spieldurchführung Offense",
+    "subtext": "BS/LoD 10"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Springen",
+    "subtext": "SF/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Hechten",
+    "subtext": "SF/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Kick durch Runner",
+    "subtext": "SF/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Snap",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Spielverzögerung Offense",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Spielverzögerung Defense",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Encroachment",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Shift",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegale Motion",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Lauf",
+    "subtext": "SL/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegaler Laufspielzug",
+    "subtext": "SL/LoD 5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Defense Offside",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Störende Signale",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "illegales Blitzersignal",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "illegaler Blitz",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "illegales Flaggenziehen",
+    "subtext": "BS/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "illegales Treten eines Pass Defense",
+    "subtext": "BS/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegales Treten eines Pass Offense",
+    "subtext": "BS/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Behinderung an der Seitenlinie Offense",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Behinderung an der Seitenlinie Defense",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegale Spielteilnahme Offense",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "illegale Spielteilnahme Defense",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "illegale Auswechslung Offense",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "illegale Auswechslung Defense",
+    "subtext": "SL/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Unsportliches Verhalten Offense",
+    "subtext": "DB/10 Notiz"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Unsportliches Verhalten Defense",
+    "subtext": "DB/10 Notiz"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Grob unsportliches Verhalten Offense",
+    "subtext": "Disqualifkation"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Grob unsportliches Verhalten Defense",
+    "subtext": "Disqualifkation"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Person mit illegaler Ausrüstung verlässt nicht das Feld Offense",
+    "subtext": "DB/TO"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Person mit illegaler Ausrüstung verlässt nicht das Feld Defense",
+    "subtext": "DB/TO"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Person mit fehlender vorgeschriebener Ausrüstung verlässt nicht das Feld Offense",
+    "subtext": "DB/TO"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Person mit fehlender vorgeschriebener Ausrüstung verlässt nicht das Feld Defense",
+    "subtext": "DB/TO"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Person mit blutender Wunde verlässt nicht das Feld Offense",
+    "subtext": "DB/TO"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Person mit blutender Wunde verlässt nicht das Feld Defense",
+    "subtext": "DB/TO"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Auszeit ohne verbleibende Auszeit Offense",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Auszeit ohne verbleibende Auszeit Defense",
+    "subtext": "DB/5"
+  },
+  {
+    "isPenaltyAgainstOpponent": false,
+    "name": "Fehlgeschlagene Challenge Offense",
+    "subtext": "DB/TO"
+  },
+  {
+    "isPenaltyAgainstOpponent": true,
+    "name": "Fehlgeschlagene Challenge Defense",
+    "subtext": "DB/TO"
+  }
+]

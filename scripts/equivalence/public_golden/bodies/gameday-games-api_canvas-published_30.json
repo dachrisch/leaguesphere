@@ -1,0 +1,382 @@
+[
+  {
+    "field": 1,
+    "final_score": {
+      "away": 26,
+      "home": 44
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 14,
+      "home": 25
+    },
+    "id": 351,
+    "officials": 62,
+    "results": [
+      {
+        "fh": 25,
+        "id": 697,
+        "isHome": true,
+        "pa": 26,
+        "sh": 19,
+        "team_id": 83,
+        "team_name": "Ranger"
+      },
+      {
+        "fh": 14,
+        "id": 698,
+        "isHome": false,
+        "pa": 44,
+        "sh": 12,
+        "team_id": 64,
+        "team_name": "Spand"
+      }
+    ],
+    "scheduled": "10:00:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 37,
+      "home": 13
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 19,
+      "home": 6
+    },
+    "id": 352,
+    "officials": 50,
+    "results": [
+      {
+        "fh": 6,
+        "id": 699,
+        "isHome": true,
+        "pa": 37,
+        "sh": 7,
+        "team_id": 67,
+        "team_name": "Grizzl"
+      },
+      {
+        "fh": 19,
+        "id": 700,
+        "isHome": false,
+        "pa": 13,
+        "sh": 18,
+        "team_id": 83,
+        "team_name": "Ranger"
+      }
+    ],
+    "scheduled": "11:10:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 32,
+      "home": 40
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 19,
+      "home": 21
+    },
+    "id": 353,
+    "officials": 64,
+    "results": [
+      {
+        "fh": 21,
+        "id": 701,
+        "isHome": true,
+        "pa": 32,
+        "sh": 19,
+        "team_id": 62,
+        "team_name": "Royals"
+      },
+      {
+        "fh": 19,
+        "id": 702,
+        "isHome": false,
+        "pa": 40,
+        "sh": 13,
+        "team_id": 67,
+        "team_name": "Grizzl"
+      }
+    ],
+    "scheduled": "12:20:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 14,
+      "home": 34
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 14,
+      "home": 34
+    },
+    "id": 354,
+    "officials": 67,
+    "results": [
+      {
+        "fh": 34,
+        "id": 703,
+        "isHome": true,
+        "pa": 14,
+        "sh": 0,
+        "team_id": 50,
+        "team_name": "Adler"
+      },
+      {
+        "fh": 14,
+        "id": 704,
+        "isHome": false,
+        "pa": 34,
+        "sh": 0,
+        "team_id": 64,
+        "team_name": "Spand"
+      }
+    ],
+    "scheduled": "13:30:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 1,
+    "final_score": {
+      "away": 28,
+      "home": 35
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 13,
+      "home": 28
+    },
+    "id": 355,
+    "officials": 83,
+    "results": [
+      {
+        "fh": 28,
+        "id": 705,
+        "isHome": true,
+        "pa": 28,
+        "sh": 7,
+        "team_id": 50,
+        "team_name": "Adler"
+      },
+      {
+        "fh": 13,
+        "id": 706,
+        "isHome": false,
+        "pa": 35,
+        "sh": 15,
+        "team_id": 62,
+        "team_name": "Royals"
+      }
+    ],
+    "scheduled": "14:40:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 7,
+      "home": 6
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 7,
+      "home": 6
+    },
+    "id": 356,
+    "officials": 62,
+    "results": [
+      {
+        "fh": 6,
+        "id": 707,
+        "isHome": true,
+        "pa": 7,
+        "sh": 0,
+        "team_id": 67,
+        "team_name": "Grizzl"
+      },
+      {
+        "fh": 7,
+        "id": 708,
+        "isHome": false,
+        "pa": 6,
+        "sh": 0,
+        "team_id": 50,
+        "team_name": "Adler"
+      }
+    ],
+    "scheduled": "10:00:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 14,
+      "home": 47
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 7,
+      "home": 27
+    },
+    "id": 357,
+    "officials": 50,
+    "results": [
+      {
+        "fh": 27,
+        "id": 709,
+        "isHome": true,
+        "pa": 14,
+        "sh": 20,
+        "team_id": 64,
+        "team_name": "Spand"
+      },
+      {
+        "fh": 7,
+        "id": 710,
+        "isHome": false,
+        "pa": 47,
+        "sh": 7,
+        "team_id": 62,
+        "team_name": "Royals"
+      }
+    ],
+    "scheduled": "11:10:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 26,
+      "home": 51
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 20,
+      "home": 25
+    },
+    "id": 358,
+    "officials": 64,
+    "results": [
+      {
+        "fh": 25,
+        "id": 711,
+        "isHome": true,
+        "pa": 26,
+        "sh": 26,
+        "team_id": 83,
+        "team_name": "Ranger"
+      },
+      {
+        "fh": 20,
+        "id": 712,
+        "isHome": false,
+        "pa": 51,
+        "sh": 6,
+        "team_id": 50,
+        "team_name": "Adler"
+      }
+    ],
+    "scheduled": "12:20:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 58,
+      "home": 26
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 33,
+      "home": 20
+    },
+    "id": 359,
+    "officials": 67,
+    "results": [
+      {
+        "fh": 20,
+        "id": 713,
+        "isHome": true,
+        "pa": 58,
+        "sh": 6,
+        "team_id": 62,
+        "team_name": "Royals"
+      },
+      {
+        "fh": 33,
+        "id": 714,
+        "isHome": false,
+        "pa": 26,
+        "sh": 25,
+        "team_id": 83,
+        "team_name": "Ranger"
+      }
+    ],
+    "scheduled": "13:30:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  },
+  {
+    "field": 2,
+    "final_score": {
+      "away": 25,
+      "home": 26
+    },
+    "gameday": 30,
+    "halftime_score": {
+      "away": 7,
+      "home": 19
+    },
+    "id": 360,
+    "officials": 83,
+    "results": [
+      {
+        "fh": 19,
+        "id": 715,
+        "isHome": true,
+        "pa": 25,
+        "sh": 7,
+        "team_id": 64,
+        "team_name": "Spand"
+      },
+      {
+        "fh": 7,
+        "id": 716,
+        "isHome": false,
+        "pa": 26,
+        "sh": 18,
+        "team_id": 67,
+        "team_name": "Grizzl"
+      }
+    ],
+    "scheduled": "14:40:00",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet"
+  }
+]

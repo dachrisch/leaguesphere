@@ -1,0 +1,134 @@
+[
+  {
+    "away": {
+      "fh": 13,
+      "full_name": "Potsdam Royals",
+      "isInPossession": false,
+      "logo": null,
+      "name": "Royals",
+      "score": 28,
+      "sh": 15
+    },
+    "field": 1,
+    "gameId": 355,
+    "gameday": {
+      "address": "",
+      "id": 30,
+      "name": "Grizzlie Bowl"
+    },
+    "home": {
+      "fh": 28,
+      "full_name": "Berlin Adler",
+      "isInPossession": true,
+      "logo": null,
+      "name": "Adler",
+      "score": 35,
+      "sh": 7
+    },
+    "league": "Nord-Ost",
+    "scheduled_at": "<timestamp>",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet",
+    "tick_count": 20,
+    "ticks": [
+      {
+        "team": "away",
+        "text": "2-Extra-Punkte: #29",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "away",
+        "text": "Touchdown: #87",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #69",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "home",
+        "text": "Touchdown: #15",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "away",
+        "text": "1-Extra-Punkt: #87",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      }
+    ],
+    "time": "<timestamp>"
+  },
+  {
+    "away": {
+      "fh": 7,
+      "full_name": "Wild Grizzlies",
+      "isInPossession": false,
+      "logo": null,
+      "name": "Grizzl",
+      "score": 25,
+      "sh": 18
+    },
+    "field": 2,
+    "gameId": 360,
+    "gameday": {
+      "address": "",
+      "id": 30,
+      "name": "Grizzlie Bowl"
+    },
+    "home": {
+      "fh": 19,
+      "full_name": "Spandau Bulldogs",
+      "isInPossession": true,
+      "logo": null,
+      "name": "Spand",
+      "score": 26,
+      "sh": 7
+    },
+    "league": "Nord-Ost",
+    "scheduled_at": "<timestamp>",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet",
+    "tick_count": 28,
+    "ticks": [
+      {
+        "team": "away",
+        "text": "2-Extra-Punkte - nicht verwandelt",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "away",
+        "text": "Touchdown: #86",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "away",
+        "text": "Interception",
+        "time": "<timestamp>",
+        "type": "interception"
+      },
+      {
+        "team": "away",
+        "text": "1-Extra-Punkt - nicht verwandelt",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "away",
+        "text": "Touchdown: #81",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      }
+    ],
+    "time": "<timestamp>"
+  }
+]

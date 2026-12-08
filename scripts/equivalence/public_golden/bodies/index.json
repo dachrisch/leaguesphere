@@ -1,0 +1,244 @@
+{
+  "baked_sha": "1701d57c0c6dd4c7528bc864c3a01368258d7d32",
+  "probes": {
+    "config-penalties-api": {
+      "file": "config-penalties-api.json",
+      "kind": "json",
+      "path": "/api/config/scorecard/penalties",
+      "sha256": "22d9cfda6b5fce851cca6d90940cbded520ee742bbd23b49a8788056535de35a",
+      "status": 200
+    },
+    "config-rules-api": {
+      "file": "config-rules-api.json",
+      "kind": "json",
+      "path": "/api/config/scorecard/rules",
+      "sha256": "d979354c8c9e8205323a615c9baff162a17daa89278a9a2c6f315da69a03bf6a",
+      "status": 200
+    },
+    "game-feed#canvas-published:19": {
+      "file": "game-feed_canvas-published_19.json",
+      "kind": "json",
+      "path": "/api/game/361/feed",
+      "sha256": "b2990f91df4dc7131806745e92fbeddb3d13151b258cfda764937b2fc8351d29",
+      "status": 200
+    },
+    "game-feed#canvas-published:30": {
+      "file": "game-feed_canvas-published_30.json",
+      "kind": "json",
+      "path": "/api/game/351/feed",
+      "sha256": "243302851af32142d773f0fa5df81bbf0b1b8bc21ec9475672b41f7dc8fdfdee",
+      "status": 200
+    },
+    "game-feed#designer-template:4": {
+      "file": "game-feed_designer-template_4.json",
+      "kind": "json",
+      "path": "/api/game/45/feed",
+      "sha256": "22416e314d2c641d61ec1e0cb76c215b93e852caf0987353768a7e174f25b214",
+      "status": 200
+    },
+    "game-feed#designer-template:6": {
+      "file": "game-feed_designer-template_6.json",
+      "kind": "json",
+      "path": "/api/game/77/feed",
+      "sha256": "47f572a13935b96734287e64f09f3b269093334c8d0e7471f0b9300771f17d81",
+      "status": 200
+    },
+    "gameday-api#canvas-published:19": {
+      "file": "gameday-api_canvas-published_19.json",
+      "kind": "json",
+      "path": "/api/gameday/19/",
+      "sha256": "b1270ffba20ecc9f9727ea377e4d25849ec3c0ae49112e13cd71d8a5394dcfb9",
+      "status": 200
+    },
+    "gameday-api#canvas-published:30": {
+      "file": "gameday-api_canvas-published_30.json",
+      "kind": "json",
+      "path": "/api/gameday/30/",
+      "sha256": "fb01b5e8393cd8c94c5b41188a59c84cc788b32a589b5a31f0e776478dcb1273",
+      "status": 200
+    },
+    "gameday-api#designer-template:4": {
+      "file": "gameday-api_designer-template_4.json",
+      "kind": "json",
+      "path": "/api/gameday/4/",
+      "sha256": "39bb35f1db495e04e82aa3e5aabaf27c8aebd34990eb29ffd8eeb0c2ce302e73",
+      "status": 200
+    },
+    "gameday-api#designer-template:6": {
+      "file": "gameday-api_designer-template_6.json",
+      "kind": "json",
+      "path": "/api/gameday/6/",
+      "sha256": "54683b0d4f33016cd051fac771597ef92c32a60677ee5def1d25ab1621334e94",
+      "status": 200
+    },
+    "gameday-games-api#canvas-published:19": {
+      "file": "gameday-games-api_canvas-published_19.json",
+      "kind": "json",
+      "path": "/api/gamedays/19/games/",
+      "sha256": "e0a668f707d8341d0dd1d24dbec0db930ac9a6b7dcac9aedc2d0bbcd43a790c3",
+      "status": 200
+    },
+    "gameday-games-api#canvas-published:30": {
+      "file": "gameday-games-api_canvas-published_30.json",
+      "kind": "json",
+      "path": "/api/gamedays/30/games/",
+      "sha256": "f8c7a68586f5ce2bc13567df3e359809ecbee4543312daec218fce7b64cf9167",
+      "status": 200
+    },
+    "gameday-games-api#designer-template:4": {
+      "file": "gameday-games-api_designer-template_4.json",
+      "kind": "json",
+      "path": "/api/gamedays/4/games/",
+      "sha256": "d76bb7e43dda6676c8e780b53ef3f9c6399498067f36f54a236d5b0fb5c6e485",
+      "status": 200
+    },
+    "gameday-games-api#designer-template:6": {
+      "file": "gameday-games-api_designer-template_6.json",
+      "kind": "json",
+      "path": "/api/gamedays/6/games/",
+      "sha256": "f9238c11c763474493e4163b247481fe93dc98f75576bd7258783ade434e2422",
+      "status": 200
+    },
+    "gameday-list-api": {
+      "file": "gameday-list-api.json",
+      "kind": "json",
+      "path": "/api/gamedays/",
+      "sha256": "c6877b8bd4b5ba4b076911b24860f112c5dd3415d66951da36273285b575ffc3",
+      "status": 200
+    },
+    "gameday-list-api-v1": {
+      "file": "gameday-list-api-v1.json",
+      "kind": "json",
+      "path": "/api/gameday/list/",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "status": 200
+    },
+    "gameday-list-page": {
+      "file": "gameday-list-page.html",
+      "kind": "html",
+      "path": "/gamedays/",
+      "sha256": "b990a6c05643934512387d05859f80b64b2b4d4c74f0878893faba21ce0e0684",
+      "status": 200
+    },
+    "gameday-page#canvas-published:19": {
+      "file": "gameday-page_canvas-published_19.html",
+      "kind": "html",
+      "path": "/gamedays/gameday/19/",
+      "sha256": "422b4c2a7d03934bfa386b7e39f234c4c560b20e37555b00406eb8e24b533943",
+      "status": 200
+    },
+    "gameday-page#canvas-published:30": {
+      "file": "gameday-page_canvas-published_30.html",
+      "kind": "html",
+      "path": "/gamedays/gameday/30/",
+      "sha256": "f6cef36dcb6091997b769ebf0fd761a99faee8e0bc7ffb95c5ac5a593855436c",
+      "status": 200
+    },
+    "gameday-page#designer-template:4": {
+      "file": "gameday-page_designer-template_4.html",
+      "kind": "html",
+      "path": "/gamedays/gameday/4/",
+      "sha256": "4e9901af1da179174e96af787593486990611504c3a1b85a42b33dd5eb99b95a",
+      "status": 200
+    },
+    "gameday-page#designer-template:6": {
+      "file": "gameday-page_designer-template_6.html",
+      "kind": "html",
+      "path": "/gamedays/gameday/6/",
+      "sha256": "9e681fcaefaf1443fdcfc0177e38a82c3e37da1996937555563a72cc59b7b4bb",
+      "status": 200
+    },
+    "gameday-standings-api#designer-template:4": {
+      "file": "gameday-standings-api_designer-template_4.json",
+      "kind": "json",
+      "path": "/api/snapshot/?league=1&season=1&include=games,standings",
+      "sha256": "3a65d8461135da9b47a464bc1f6caa87b4a8efedac04c50a5050750259e4691b",
+      "status": 200
+    },
+    "league-table-page": {
+      "file": "league-table-page.html",
+      "kind": "html",
+      "path": "/leaguetable/dffl/",
+      "sha256": "427fd5b15d0445dd98d666364cb7f04d9c15d4852581299c72e06b1ec0514573",
+      "status": 200
+    },
+    "liveticker-api#canvas-published:19": {
+      "file": "liveticker-api_canvas-published_19.json",
+      "kind": "json",
+      "path": "/api/liveticker/?gameday=19",
+      "sha256": "9bd2bbb4fbbe29ed1d09fd9e51389aecf31090b321184a1d4a25138e051367e4",
+      "status": 200
+    },
+    "liveticker-api#canvas-published:30": {
+      "file": "liveticker-api_canvas-published_30.json",
+      "kind": "json",
+      "path": "/api/liveticker/?gameday=30",
+      "sha256": "e3f4e64c1b55e5ae95db4c48a38d520a3e0a8b43cbb9df21315fad1ddd1f95c8",
+      "status": 200
+    },
+    "liveticker-api#designer-template:4": {
+      "file": "liveticker-api_designer-template_4.json",
+      "kind": "json",
+      "path": "/api/liveticker/?gameday=4",
+      "sha256": "1ff699e3a6c904ef8e940c5c7220d39e916cfda7ebafda685658b067cbf42f71",
+      "status": 200
+    },
+    "liveticker-api#designer-template:6": {
+      "file": "liveticker-api_designer-template_6.json",
+      "kind": "json",
+      "path": "/api/liveticker/?gameday=6",
+      "sha256": "67b69d9e20254ecf697bf322efa0f9e0f1ba9f8d8026159ed63ef173caaba216",
+      "status": 200
+    },
+    "liveticker-page#canvas-published:19": {
+      "file": "liveticker-page_canvas-published_19.html",
+      "kind": "html",
+      "path": "/liveticker/?gameday=19",
+      "sha256": "6019fde0430b33850ce63d8aa8da0de169a340c3dc508ec53be3d2d2cc688781",
+      "status": 200
+    },
+    "liveticker-page#canvas-published:30": {
+      "file": "liveticker-page_canvas-published_30.html",
+      "kind": "html",
+      "path": "/liveticker/?gameday=30",
+      "sha256": "6019fde0430b33850ce63d8aa8da0de169a340c3dc508ec53be3d2d2cc688781",
+      "status": 200
+    },
+    "liveticker-page#designer-template:4": {
+      "file": "liveticker-page_designer-template_4.html",
+      "kind": "html",
+      "path": "/liveticker/?gameday=4",
+      "sha256": "6019fde0430b33850ce63d8aa8da0de169a340c3dc508ec53be3d2d2cc688781",
+      "status": 200
+    },
+    "liveticker-page#designer-template:6": {
+      "file": "liveticker-page_designer-template_6.html",
+      "kind": "html",
+      "path": "/liveticker/?gameday=6",
+      "sha256": "6019fde0430b33850ce63d8aa8da0de169a340c3dc508ec53be3d2d2cc688781",
+      "status": 200
+    },
+    "snapshot-api": {
+      "file": "snapshot-api.json",
+      "kind": "json",
+      "path": "/api/snapshot/",
+      "sha256": "a98acfaa159819f18d099aba62bad81fba0fa07cc284bf0250a23e6e0ed1ac49",
+      "status": 200
+    },
+    "snapshot-live": {
+      "file": "snapshot-live.json",
+      "kind": "json",
+      "path": "/api/snapshot/?include=live",
+      "sha256": "3ade5f5cfdc93ddf909be9dac2f31c8b8d4c023bd14194c625a8d411eab487cd",
+      "status": 200
+    },
+    "snapshot-standings": {
+      "file": "snapshot-standings.json",
+      "kind": "json",
+      "path": "/api/snapshot/?include=standings",
+      "sha256": "28d847bc46f1a155a12072fc6930c2923a39cb6fd84a7b90789f5015bf7b5f36",
+      "status": 200
+    }
+  },
+  "schema_version": 1
+}
