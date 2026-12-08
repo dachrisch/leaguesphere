@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 import pytest
+from django.utils import timezone
 from django.test import TestCase
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
@@ -8,6 +11,7 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 from officials.models import Official, OfficialGamedaySignup
 from officials.service.signup_service import (
     MaxSignupError,
+    SignupClosedError,
     OfficialSignupService,
     DuplicateSignupError,
 )
@@ -53,3 +57,40 @@ class TestOfficialSignupService(TestCase):
         signup = OfficialGamedaySignup.objects.first()
         assert signup.gameday == gameday
         assert signup.official == official
+
+    def test_past_gameday_is_refused_and_no_row_written(self):
+        gameday = DBSetup().create_empty_gameday()
+        gameday.date = timezone.localdate() - timedelta(days=1)
+        gameday.save()
+        LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
+        DbSetupOfficials().create_officials_and_team()
+        official = Official.objects.first()
+        with pytest.raises(SignupClosedError):
+            OfficialSignupService.create_signup(
+                gameday_id=gameday.pk, official_id=official.pk
+            )
+        assert OfficialGamedaySignup.objects.count() == 0
+
+    def test_todays_gameday_is_allowed(self):
+        gameday = DBSetup().create_empty_gameday()
+        gameday.date = timezone.localdate()
+        gameday.save()
+        LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
+        DbSetupOfficials().create_officials_and_team()
+        official = Official.objects.first()
+        OfficialSignupService.create_signup(
+            gameday_id=gameday.pk, official_id=official.pk
+        )
+        assert OfficialGamedaySignup.objects.count() == 1
+
+    def test_future_gameday_is_allowed(self):
+        gameday = DBSetup().create_empty_gameday()
+        gameday.date = timezone.localdate() + timedelta(days=7)
+        gameday.save()
+        LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
+        DbSetupOfficials().create_officials_and_team()
+        official = Official.objects.first()
+        OfficialSignupService.create_signup(
+            gameday_id=gameday.pk, official_id=official.pk
+        )
+        assert OfficialGamedaySignup.objects.count() == 1

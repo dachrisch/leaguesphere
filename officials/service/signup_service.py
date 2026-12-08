@@ -16,6 +16,7 @@ from django.db.models import (
     Q,
 )
 from django.db.models.functions import Concat, Coalesce
+from django.utils import timezone
 
 from gamedays.models import Gameday
 from league_table.models import LeagueSeasonConfig, OverrideOfficialGamedaySetting
@@ -31,6 +32,10 @@ class DuplicateSignupError(Exception):
 
 
 class MaxSignupError(Exception):
+    pass
+
+
+class SignupClosedError(Exception):
     pass
 
 
@@ -85,6 +90,13 @@ class OfficialSignupService:
         if gameday_with_limit is None:
             # This case should not be reached with a valid gameday_id
             raise Gameday.DoesNotExist
+
+        # D43: signups close on the gameday's date.
+        if gameday_with_limit.date < timezone.localdate():
+            raise SignupClosedError(
+                f"{gameday_with_limit.name} - Die Anmeldung ist geschlossen, "
+                "der Spieltag liegt in der Vergangenheit."
+            )
 
         limit = gameday_with_limit.limit_signup
         if (

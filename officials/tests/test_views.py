@@ -1,5 +1,5 @@
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from http import HTTPStatus
 from unittest.mock import patch, MagicMock
 
@@ -58,6 +58,7 @@ from officials.urls import (
     OFFICIALS_MOODLE_LOGIN,
     OFFICIALS_SIGN_UP_LIST,
     OFFICIALS_SIGN_UP_FOR_GAMEDAY,
+    OFFICIALS_SIGN_UP_CANCEL_FOR_GAMEDAY,
     OFFICIALS_SIGN_OUT,
 )
 from officials.constants import MOODLE_LOGGED_IN_USER
@@ -939,7 +940,7 @@ class TestOfficialSignOutView(TestCase):
 
 class TestOfficialSignUpView(TestCase):
     def test_official_id_not_found_in_session(self):
-        response = self.client.get(reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[5]))
+        response = self.client.post(reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[5]))
         messages = list(get_messages(response.wsgi_request))
         assert response.url == reverse(OFFICIALS_MOODLE_LOGIN)
         assert (
@@ -958,7 +959,7 @@ class TestOfficialSignUpView(TestCase):
         session[MOODLE_LOGGED_IN_USER] = official.pk
         session.save()
 
-        response = self.client.get(
+        response = self.client.post(
             reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[gameday.pk])
         )
         messages = list(get_messages(response.wsgi_request))
@@ -967,6 +968,77 @@ class TestOfficialSignUpView(TestCase):
             messages[0].message
             == "Du bist bereits für den Spieltag gemeldet: Test Spieltag"
         )
+
+
+class TestOfficialSignUpPostOnly(TestCase):
+    def setUp(self):
+        DbSetupOfficials().create_officials_and_team()
+        self.gameday = DBSetup().create_empty_gameday()
+        LeagueSeasonConfigFactory(
+            league=self.gameday.league, season=self.gameday.season
+        )
+        self.official = Official.objects.first()
+        self.client = Client(enforce_csrf_checks=True)
+        session = self.client.session
+        session[MOODLE_LOGGED_IN_USER] = self.official.pk
+        session.save()
+        self.add_url = reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[self.gameday.pk])
+        self.cancel_url = reverse(
+            OFFICIALS_SIGN_UP_CANCEL_FOR_GAMEDAY, args=[self.gameday.pk]
+        )
+
+    def _csrf(self):
+        # the list page issues the token cookie and renders it in the forms
+        response = self.client.get(reverse(OFFICIALS_SIGN_UP_LIST))
+        assert response.status_code == HTTPStatus.OK
+        return self.client.cookies["csrftoken"].value
+
+    def test_get_on_add_is_405_and_writes_nothing(self):
+        response = self.client.get(self.add_url)
+        assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
+        assert OfficialGamedaySignup.objects.count() == 0
+
+    def test_get_on_cancel_is_405_and_keeps_signup(self):
+        OfficialGamedaySignup.objects.create(
+            official=self.official, gameday=self.gameday
+        )
+        response = self.client.get(self.cancel_url)
+        assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
+        assert OfficialGamedaySignup.objects.count() == 1
+
+    def test_post_without_csrf_is_403(self):
+        assert self.client.post(self.add_url).status_code == HTTPStatus.FORBIDDEN
+        assert OfficialGamedaySignup.objects.count() == 0
+
+    def test_post_with_csrf_adds_and_removes(self):
+        token = self._csrf()
+        with CaptureQueriesContext(connection) as add_queries:
+            response = self.client.post(self.add_url, {"csrfmiddlewaretoken": token})
+        assert response.status_code == HTTPStatus.FOUND
+        assert OfficialGamedaySignup.objects.count() == 1
+        with CaptureQueriesContext(connection) as cancel_queries:
+            response = self.client.post(self.cancel_url, {"csrfmiddlewaretoken": token})
+        assert response.status_code == HTTPStatus.FOUND
+        # session lookup + gameday/limit query + count + insert; session + delete
+        assert len(add_queries) <= 4
+        assert len(cancel_queries) <= 2
+        assert OfficialGamedaySignup.objects.count() == 0
+
+    def test_post_for_past_gameday_shows_message_and_writes_nothing(self):
+        self.gameday.date = date.today() - timedelta(days=1)
+        self.gameday.save()
+        self.client.handler.enforce_csrf_checks = False
+        response = self.client.post(self.add_url)
+        assert response.url == reverse(OFFICIALS_SIGN_UP_LIST)
+        messages = [m.message for m in get_messages(response.wsgi_request)]
+        assert any("geschlossen" in m for m in messages)
+        assert OfficialGamedaySignup.objects.count() == 0
+
+    def test_list_renders_forms_with_csrf_token(self):
+        response = self.client.get(reverse(OFFICIALS_SIGN_UP_LIST))
+        content = response.content.decode()
+        assert 'method="post"' in content
+        assert "csrfmiddlewaretoken" in content
 
 
 IMPORT_HEADERS = [
