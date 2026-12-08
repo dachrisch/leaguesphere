@@ -159,3 +159,7 @@ container/entrypoint\.demo\.sh run-python-cross true
 #     the core shard and the image build must see it too ---
 schema/.* run-python-core true
 schema/.* run-images true
+
+# --- access (RBAC grants and kernel policy): core shard + image ---
+access/.* run-python-core true
+access/.* run-images true

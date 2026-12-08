@@ -20,6 +20,7 @@
 
 [importlinter]
 root_packages =
+    access
     accounts
     core
     dbaccess
@@ -45,7 +46,7 @@ name = App layers: composition root on top, shared kernel at the bottom
 type = layers
 layers =
     league_manager
-    home | matchreport | journey | teammanager | share | scorecard | scorecard_v2 | accounts | dbaccess
+    home | matchreport | journey | teammanager | share | scorecard | scorecard_v2 | accounts | dbaccess | access
     passcheck | officials
     liveticker
     league_table | gameday_designer
