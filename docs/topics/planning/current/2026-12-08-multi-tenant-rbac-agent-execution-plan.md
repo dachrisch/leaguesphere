@@ -153,6 +153,7 @@ over the plan's life; the rule says who goes first.
 | `access/migrations/` | L2 → L12 → L14 | **One lane at a time owns the next migration number.** A worker renumbers its migration after every rebase; CI's `check_migrations` catches a clash |
 | `gamedays/models.py` | L4 (R2-1, R2-2) → L8 (R3-4: `TeamLog`) → L16 (R7-1) | Same as the first row |
 | `scripts/tenancy_matrix.txt`, `.circleci/scope-mapping.txt` | any lane that adds a model or a top-level path | Append-only in its block; on a conflict keep both lines |
+| `.circleci/continue.yml` (shard `paths:` and check steps), `scripts/check_branch_coverage.py` (OWNERS) | any lane that adds an app, a test directory or a CI check (L2 for `access` in R1-2, L1 for R0-4's step) | One-line additions only, each in its own hunk; on a conflict keep both sides |
 | `packages/ls-client/src/permissions.ts` | L6 (R6-1) → L12 (R6-6) | Same as the first row |
 | `scorecard_v2/` | L8 (R3-4, R6-5) → L10 (R6-7) | Different waves: L10 takes it over in W6, after R6-5 is merged |
 | `AGENTS.md`, module `AGENTS.md`, `docs/topics/guides/` | the coordinator | Workers list doc changes in the PR body; the coordinator folds them in |
