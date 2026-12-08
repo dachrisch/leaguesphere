@@ -154,3 +154,33 @@ def test_allowlist_is_exactly_the_two_planned_sites():
 
 def test_real_repository_is_covered():
     assert checker.run(REPO, checker.DEFAULT_MATRIX) == []
+
+
+def test_main_ok_and_failing(root, tmp_path, capsys):
+    good = matrix(tmp_path, "alpha.Thing | league | public\n")
+    assert checker.main(["--root", str(root), "--matrix", str(good)]) == 0
+    assert "tenancy coverage OK" in capsys.readouterr().out
+    bad = matrix(tmp_path, "# empty\n")
+    assert checker.main(["--root", str(root), "--matrix", str(bad)]) == 1
+    out = capsys.readouterr().out
+    assert "FAIL: model alpha.Thing" in out and "1 tenancy coverage" in out
+
+
+def test_non_model_py_files_and_suffix_tests_ignored(root):
+    write(root, "alpha/views.py", "x = 1\n")
+    write(root, "alpha/thing_test.py", "connection.cursor()\n")
+    assert checker.collect_models(root) == {"alpha.Thing"}
+    assert checker.check_raw_sql(root) == []
+
+
+def test_models_inheriting_through_a_chain_and_cycles(root):
+    write(
+        root,
+        "gamma/models.py",
+        "from django.db import models\n\n\n"
+        "class A(B):\n    pass\n\n\n"
+        "class B(A):\n    pass\n\n\n"
+        "class Mid(models.Model):\n    pass\n\n\n"
+        "class Leaf(Mid):\n    pass\n",
+    )
+    assert checker.collect_models(root) == {"alpha.Thing", "gamma.Mid", "gamma.Leaf"}

@@ -77,8 +77,7 @@ def model_files(root: Path) -> list[Path]:
         if _skipped(rel):
             continue
         if path.name == "models.py" or path.parent.name == "models":
-            if path.name != "__init__.py" or path.parent.name == "models":
-                found.append(path)
+            found.append(path)
     return found
 
 
@@ -103,22 +102,15 @@ def _is_abstract(cls: ast.ClassDef) -> bool:
 
 def concrete_models(tree: ast.Module) -> list[str]:
     classes = {n.name: n for n in tree.body if isinstance(n, ast.ClassDef)}
-    memo: dict[str, bool] = {}
 
     def is_model(name: str, seen: frozenset = frozenset()) -> bool:
-        if name in memo:
-            return memo[name]
         if name in seen or name not in classes:
             return False
-        result = False
-        for base in classes[name].bases:
-            text = ast.unparse(base)
-            if text in MODEL_BASES or (
-                text in classes and is_model(text, seen | {name})
-            ):
-                result = True
-        memo[name] = result
-        return result
+        bases = [ast.unparse(base) for base in classes[name].bases]
+        return any(
+            text in MODEL_BASES or (text in classes and is_model(text, seen | {name}))
+            for text in bases
+        )
 
     return [
         name
@@ -196,9 +188,12 @@ def check_raw_sql(root: Path) -> list[str]:
     errors = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root)
-        if _skipped(rel) or path.name == "conftest.py" or path.name.startswith("test_"):
-            continue
-        if path.name.endswith("_test.py"):
+        is_test = (
+            path.name == "conftest.py"
+            or path.name.startswith("test_")
+            or path.name.endswith("_test.py")
+        )
+        if _skipped(rel) or is_test:
             continue
         key = rel.as_posix()
         if key in RAW_SQL_ALLOWLIST or key == "scripts/check_tenancy_coverage.py":
