@@ -182,7 +182,7 @@ def test_officials_signup_skips_without_an_official_session():
         "officials-signup", {"staff": api}, CONTEXT, "eq-4-ref"
     )
 
-    assert run.skipped == ["signup-list", "signup-add"]
+    assert run.skipped == ["signup-list", "signup-add", "signup-add-get"]
 
 
 def test_officials_signup_runs_when_an_official_session_exists():
@@ -200,6 +200,7 @@ def test_officials_signup_runs_when_an_official_session_exists():
         "create-gameday",
         "signup-list",
         "signup-add",
+        "signup-add-get",
     ]
 
 

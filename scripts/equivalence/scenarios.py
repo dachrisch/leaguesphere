@@ -1038,12 +1038,22 @@ SCENARIOS = {
             role="official",
             expect=(200, 302),
         ),
+        # R0-7 (D43) declared diff: add is POST-only. Old code: GET 302, POST
+        # 405; new code: GET 405, POST 302 -- hence both statuses are accepted.
         Step(
             name="signup-add",
+            method="POST",
+            path="/officials/gameday/sign-up/{gameday_id}/add/",
+            role="official",
+            expect=(302, 405),
+            form={},
+        ),
+        Step(
+            name="signup-add-get",
             method="GET",
             path="/officials/gameday/sign-up/{gameday_id}/add/",
             role="official",
-            expect=(200, 302),
+            expect=(302, 405),
         ),
     ],
 }
