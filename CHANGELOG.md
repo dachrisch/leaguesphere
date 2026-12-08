@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.9.15](https://github.com/dachrisch/leaguesphere/compare/v6.9.14...v6.9.15) (2026-12-08)
+
+
+### Documentation
+
+* multi-tenant RBAC requirements and implementation plan [W0 plan] ([#2601](https://github.com/dachrisch/leaguesphere/issues/2601)) ([7bfdfcc](https://github.com/dachrisch/leaguesphere/commit/7bfdfcca3c2360acb1d376e5d01b60f97acb71c8))
+* **rbac:** plan review, decisions and implementation plan v2 (55 PRs) [W0 plan] ([#2799](https://github.com/dachrisch/leaguesphere/issues/2799)) ([5dfe85f](https://github.com/dachrisch/leaguesphere/commit/5dfe85f56a74e6487e7f158e2dd18c9dd44d41bc))
+
 ## [6.9.14](https://github.com/dachrisch/leaguesphere/compare/v6.9.13...v6.9.14) (2026-12-08)
 
 
