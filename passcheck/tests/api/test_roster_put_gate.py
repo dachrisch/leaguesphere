@@ -1,0 +1,93 @@
+"""R0-5 (D28): interim gate on ``PUT`` of a gameday roster."""
+
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+from gamedays.tests.setup_factories.factories import (
+    GamedayFactory,
+    GameinfoFactory,
+    GameresultFactory,
+    TeamFactory,
+)
+from passcheck.api.urls import API_PASSCHECK_SERVICE_PLAYERS
+from passcheck.models import PasscheckVerification
+
+
+class TestRosterPutGate(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.author = User.objects.create_user(username="gameday-author")
+        cls.staff = User.objects.create_user(username="staff", is_staff=True)
+        cls.home = TeamFactory(name="HomeTeam")
+        cls.away = TeamFactory(name="AwayTeam")
+        cls.officials = TeamFactory(name="OfficialsTeam")
+        cls.outsider = TeamFactory(name="OutsiderTeam")
+        cls.gameday = GamedayFactory(author=cls.author)
+        game = GameinfoFactory(gameday=cls.gameday, officials=cls.officials)
+        GameresultFactory(gameinfo=game, team=cls.home, isHome=True)
+        GameresultFactory(gameinfo=game, team=cls.away, isHome=False)
+        cls.users = {
+            team.name: User.objects.create_user(username=team.name)
+            for team in (cls.home, cls.away, cls.officials, cls.outsider)
+        }
+
+    def setUp(self):
+        cache.clear()
+
+    def put(self, user, team=None, gameday=None):
+        client = APIClient()
+        if user is not None:
+            client.force_authenticate(user=user)
+        team = team or self.home
+        gameday = gameday or self.gameday
+        url = reverse(
+            API_PASSCHECK_SERVICE_PLAYERS,
+            kwargs={"pk": team.pk, "gameday": gameday.pk},
+        )
+        return client.put(
+            url, {"roster": [], "official_name": "Ref", "note": ""}, format="json"
+        )
+
+    def test_anonymous_is_refused_and_nothing_is_written(self):
+        with self.assertNumQueries(2):
+            assert self.put(None).status_code in (401, 403)
+        assert PasscheckVerification.objects.count() == 0
+
+    def test_a_team_that_is_not_on_the_gameday_gets_403_and_the_db_is_unchanged(self):
+        with self.assertNumQueries(4):
+            response = self.put(self.users["OutsiderTeam"])
+        assert response.status_code == 403
+        assert PasscheckVerification.objects.count() == 0
+
+    def test_a_playing_team_may_write(self):
+        with self.assertNumQueries(13):
+            response = self.put(self.users["HomeTeam"])
+        assert response.status_code == 200
+        assert PasscheckVerification.objects.count() == 1
+
+    def test_the_officiating_team_may_write_the_opponents_roster(self):
+        with self.assertNumQueries(13):
+            response = self.put(self.users["OfficialsTeam"], team=self.away)
+        assert response.status_code == 200
+        assert PasscheckVerification.objects.filter(team=self.away).count() == 1
+
+    def test_the_gameday_author_may_write(self):
+        with self.assertNumQueries(12):
+            response = self.put(self.author)
+        assert response.status_code == 200
+
+    def test_staff_may_write(self):
+        with self.assertNumQueries(12):
+            response = self.put(self.staff)
+        assert response.status_code == 200
+
+    def test_an_unknown_gameday_is_404(self):
+        class Missing:
+            pk = 999999
+
+        with self.assertNumQueries(3):
+            response = self.put(self.staff, gameday=Missing)
+        assert response.status_code == 404

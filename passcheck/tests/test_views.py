@@ -1,6 +1,7 @@
 from http import HTTPStatus
 
 from django.urls import reverse
+from django.test import TestCase
 from django_webtest import WebTest, DjangoWebtestResponse
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
@@ -18,6 +19,7 @@ from passcheck.urls import (
 
 
 class TestPasscheckPlayerGamesList(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
     def test_display_all_participated_games(self):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
@@ -72,6 +74,7 @@ class TestRosterView(WebTest):
 
 
 class TestPlayerlistDeleteView(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
     def test_display_team_roster(self):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
@@ -88,6 +91,7 @@ class TestPlayerlistDeleteView(WebTest):
 
 class TestPlayerlistCreateView(WebTest):
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
     def test_create_player(self):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
@@ -108,6 +112,7 @@ class TestPlayerlistCreateView(WebTest):
 
 
 class TestPlayerlistUpdateView(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
     def test_update_player(self):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
@@ -136,6 +141,7 @@ class TestPlayerlistUpdateView(WebTest):
 
 class TestPlayerlistTransferView(WebTest):
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
     def test_init_transfer(self):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
@@ -158,6 +164,42 @@ class TestPlayerlistTransferView(WebTest):
         assert response.request.path == reverse(PASSCHECK_TRANSFER_LIST)
         transfer_entry = PlayerlistTransfer.objects.filter(new_team=receiving_team.pk)
         assert transfer_entry.count() == 1
+
+
+class TestTransferApprovalGate(TestCase):
+    """R0-5: a team account cannot approve a transfer, its own included."""
+
+    def _setup(self):
+        user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
+        team = DBSetup().create_teams("CreatorTeam", 1)[0]
+        receiving_team = TeamFactory(name="Receiving Team")
+        DbSetupPasscheck.create_playerlist_for_team(team)
+        player = Playerlist.objects.first()
+        url = reverse(PASSCHECK_ROSTER_TRANSFER, kwargs={"pk": player.pk})
+        return user, receiving_team, player, url
+
+    def test_a_team_account_cannot_approve_its_own_transfer(self):
+        user, receiving_team, player, url = self._setup()
+        PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
+        self.client.force_login(user)
+        with self.assertNumQueries(6):
+            response = self.client.post(
+                url, {"new_team": receiving_team.pk, "action_type": "approved"}
+            )
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert PlayerlistTransfer.objects.get().status == "pending"
+
+    def test_staff_still_approves(self):
+        user, receiving_team, player, url = self._setup()
+        staff = DBSetup().create_new_user("transfer-staff", is_staff=True)
+        PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
+        self.client.force_login(staff)
+        with self.assertNumQueries(19):
+            response = self.client.post(
+                url, {"new_team": receiving_team.pk, "action_type": "approved"}
+            )
+        assert response.status_code == HTTPStatus.FOUND
+        assert PlayerlistTransfer.objects.get().status == "approved"
 
 
 class TestTransferListView(WebTest):
