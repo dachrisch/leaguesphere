@@ -191,7 +191,8 @@ class TestDraftReadRoutes(DraftVisibilityBase):
     # query-assertion-exempt: the snapshot count depends on its shared payload cache, which other shards warm
     def test_snapshot_never_returns_a_draft(self):
         response = self.client_for(None).get(
-            "/api/snapshot/", {"status": "DRAFT", "date_from": "2000-01-01"}
+            "/api/snapshot/",
+            {"status": "DRAFT", "date_from": "2000-01-01", "date_to": "2099-12-31"},
         )
         assert response.json()["gamedays"] == []
 
