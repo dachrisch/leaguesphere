@@ -129,7 +129,7 @@ people do the work today and are not covered:
 
 ## 5. Data checks before go-live (prod, read-only)
 
-These are pre-checks B1–B8 and D1–D4 in [plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks), with the queries (`q1`–`q7`). Three corrections came out of the review of this section:
+These are pre-checks B1–B8 and D1–D4 in [plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks), with the queries (`q1`–`q7`). Five corrections came out of the review of this section:
 
 - who ran the officials import, license check, Moodle report or matchreport is **not recorded**: no
   row stores the actor and access logs carry no username. §2.2's B4 and B6 place every `is_staff`
@@ -141,13 +141,16 @@ These are pre-checks B1–B8 and D1–D4 in [plan §2.2](./2026-12-01-multi-tena
   template owners (B8, D39), dbaccess approvers (D4, D20), and who creates teams today (D40) —
   which is **not collectable**, because `Team` has no `created_by`.
 - the profile check also counts profiles with **no user** (`q4_orphans`, nothing can be seeded for
-  them) and gives the **per-team split** (`q4_split`), which E1's "every officiating team has a
-  scorer" check starts from. "Association account" keeps the code's test; team accounts of a team
-  with an association stay team accounts (D42), and Moodle association officials have no Django user
-  (they act as `Actor(official)`, D16).
+  them) and gives the per-team split of unlinked profiles (`q4_split`) for the CSV review. The gap
+  E1's "every team has a personal TM" closes is **not** that split — a team with no `UserProfile`
+  at all never appears in it — but `q4_no_tm`, built from `Team`. "Association account" keeps the
+  code's test; team accounts of a team with an association stay team accounts (D42), and Moodle
+  association officials have no Django user (they act as an actor with an `official_id` and no
+  `user`, D16).
 - the authorship check maps transfers to a league through `SeasonLeagueTeam` of the **named season**
-  (`q3`), and it must run **before R3-4 merges**: R3-4 makes `TeamLog.author` `SET_NULL`, so after
-  that, deleted users take their scoring history with them.
+  (`q3`), and it must run **after B2's verdicts** (a destination team with no SLT row is silently
+  dropped by the inner join) and **before R3-4 merges**: R3-4 makes `TeamLog.author` `SET_NULL`,
+  so after that, deleted users take their scoring history with them.
 
 **Side risks found:**
 

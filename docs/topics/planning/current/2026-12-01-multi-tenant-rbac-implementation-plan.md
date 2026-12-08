@@ -197,8 +197,8 @@ writes); their results go into the per-league review, never into git, because th
 | **B2** | R2 exit | Every active team has a league (D32, R66) | Query `q1` | Every listed team gets an SLT row or a written verdict | No TM grant possible for that team; it cannot score or run the pass check after go-live |
 | **B3** | R2 exit | Identities resolve (R2-3) | `audit_identity_links --league <slug>` (R2-3) for every league | 0 ambiguous; unmatched list accepted | Resolve by hand |
 | **B4** | R2 exit | Staff are known | Query `q2`: every `is_staff` and `is_superuser` user, with their activity per league | Every one has a verdict per league in the CSV (role or nothing); at least **two** `SYSTEM_ADMIN`s named; user 1 not proposed | Seed waits |
-| **B5** | R2 exit | Nobody who does league work today is left out (regression check §3) | Query `q3`: authors of gamedays, game logs and events, transfer approvers (mapped to a league through SLT of the named season) and pass-check submitters per league. **Run it before R3-4 merges**: R3-4 makes `TeamLog.author` `SET_NULL`, so later deletions erase who scored | Each person is on the league's CSV or has a verdict; the result is stored with the league reviews | Seed waits |
-| **B6** | R2 exit | Special accounts are placed | Query `q4`: association accounts (D38), `offd` and its `is_staff` flag, team accounts (username = a `Team.name`, D42), profile-linked users without a "Teammanager" row (D41), profiles with no user (`q4_orphans`) and the per-team split (`q4_split`) | Association accounts (named list, not a count) and `offd` → `OFFICIALS_COORDINATOR`; team accounts seeded without `people.manage` (D42); profile users listed; orphan profiles reported per team (nothing to seed); the split is the input to E1's scorer check | Seed waits |
+| **B5** | R2 exit | Nobody who does league work today is left out (regression check §3) | Query `q3`: authors of gamedays, game logs and events, transfer approvers (mapped to a league through SLT of the named season) and pass-check submitters per league. **Run it after B2's verdicts** — a transfer whose destination team has no SLT row in the named season is silently dropped from the mapping, and B2 exists because such teams exist — and **before R3-4 merges**: R3-4 makes `TeamLog.author` `SET_NULL`, so later deletions erase who scored. `PlayerlistTransfer.current_team` is a `Playerlist`, not a `Team`, so only the destination league is recoverable; a transfer *out* of a league is invisible here | Each person is on the league's CSV or has a verdict; the result is stored with the league reviews | Seed waits |
+| **B6** | R2 exit | Special accounts are placed | Query `q4`: association accounts (D38), `offd` and its `is_staff` flag, team accounts (username = a `Team.name`, D42), profile-linked users without a "Teammanager" row (D41), profiles with no user (`q4_orphans`) and the per-team split (`q4_split`) | Association accounts (named list, not a count) and `offd` → `OFFICIALS_COORDINATOR`; team accounts seeded without `people.manage` (D42); profile users listed; orphan profiles reported per team (nothing to seed); `q4_no_tm` (teams with no `Teammanager` at all) is the gap E1's 'every team has a personal TM' closes | Seed waits |
 | **B7** | R2 exit | Each league confirms its list (D7) | The league's admin reviews the CSV | Signed off by every league | That league's rows are not seeded |
 | **B8** | R2 exit | Template owners are known (D39) | Query `q6`: `ScheduleTemplate.created_by`, `updated_by`, `sharing`, `association` | Every GLOBAL template has a `SYSTEM_ADMIN` owner; every ASSOCIATION template has an owner who is an LA of a league in that association | Re-own those templates by hand before R3-8 |
 | **C1** | Test weekend | Rollout rows complete | `check_rollout_rows` | 0 gaps (13 × 8 + 3 rows) | Re-run the seed migration |
@@ -239,7 +239,10 @@ q3 = {
     "gameday_author": Gameday.objects.filter(season=latest).values("league__name", "author__username").distinct(),
     "teamlog_author": TeamLog.objects.filter(gameinfo__gameday__season=latest).values("gameinfo__gameday__league__name", "author__username").distinct(),
     "event_author": GameEvent.objects.filter(game__gameday__season=latest).values("game__gameday__league__name", "author__username").distinct(),
-    # a transfer has no league: map its new team to a league through SLT of the named season
+    # a transfer has no league: map its new team to a league through SLT of the named season.
+    # Inner join: a destination team with no SLT row in that season is silently dropped (run
+    # q3 after B2's verdicts). current_team is a Playerlist, not a Team, so only the
+    # destination league is recoverable - a transfer out of a league is invisible here.
     "transfer_approver": PlayerlistTransfer.objects.exclude(approved_by=None).filter(
         new_team__seasonleagueteam__season=latest,
     ).values("new_team__seasonleagueteam__league__name", "approved_by__username").distinct(),
@@ -251,14 +254,25 @@ q4_assoc = User.objects.filter(username__in=Association.objects.values("abbr")).
 q4_offd = User.objects.filter(username="offd").values("username", "is_staff", "is_superuser")
 # association accounts: the code's only test is username == Association.abbr (officials/views.py:716-719).
 # Not association accounts: a team account whose team has an association stays a team account (q4_team, D42);
-# Moodle association officials are Official rows without a Django user and act as Actor(official) (D16).
+# Moodle association officials are Official rows without a Django user and act as an actor with an
+# `official_id` and no `user` (D16).
 q4_team = User.objects.filter(username__in=Team.objects.values("name")).values("username", "is_staff")
-q4_profile = UserProfile.objects.exclude(team=None).exclude(
-    user__in=UserPermissions.objects.filter(permission__name="Teammanager").values("user")
-).values("user__username", "team__name")
-# profiles that can never be linked (user NULL), and the per-team split R4-4's scorer gate is seeded from
+# D41 reads an *account*: a user with a "Teammanager" row on any of their profiles holds the role and
+# needs no fallback, so exclude by Django user (two hops: UserPermissions.user -> UserProfile.user).
+# A profile with user NULL cannot be linked at all and is reported separately (q4_orphans).
+q4_linked = UserProfile.objects.exclude(team=None).exclude(user=None).exclude(
+    user__in=UserPermissions.objects.filter(permission__name="Teammanager").values("user__user")
+)
+q4_profile = q4_linked.values("user__username", "team__name")  # D41 fallback list
+# profiles that can never be linked (user NULL), reported per team
 q4_orphans = UserProfile.objects.exclude(team=None).filter(user=None).values("team__name").annotate(n=Count("pk"))
-q4_split = q4_profile.values("team__name").annotate(n=Count("pk")).order_by("team__name")
+# per-team count of unlinked profiles, for the CSV review (NOT E1's input)
+q4_split = q4_linked.values("team__name").annotate(n=Count("pk")).order_by("team__name")
+# teams with no "Teammanager" row at all: the gap E1's "every team has a personal TM" closes.
+# Built from Team so a team with no profile is still listed.
+q4_no_tm = Team.objects.exclude(
+    pk__in=UserPermissions.objects.filter(permission__name="Teammanager").values("user__team")
+).values("name")
 
 # q5: teams officiating in the first weekend after go-live (set the dates)
 q5 = Gameinfo.objects.filter(gameday__date__range=("YYYY-MM-DD", "YYYY-MM-DD")).values("officials__name").distinct()
