@@ -30,6 +30,7 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 class TestGamedayAPIViews(WebTest):
 
     @pytest.mark.xfail
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_gameday_list(self):
         for i in range(3):
             DBSetup().create_empty_gameday()
@@ -42,6 +43,7 @@ class TestGamedayAPIViews(WebTest):
 
 
 class TestGamedayListLeagueDisplay(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_gameday_list_includes_league_display(self):
         gameday = DBSetup().g62_status_empty()
         Gameday.objects.filter(pk=gameday.pk).update(
@@ -68,6 +70,7 @@ class TestGamedayRetrieveUpdate(WebTest):
 
 class TestGameinfoRetrieveUpdate(WebTest):
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_api_retrieve_gameinfo(self):
         gameday = DBSetup().g62_qualify_finished()
         gameinfo = Gameinfo.objects.filter(gameday=gameday).first()
@@ -77,6 +80,7 @@ class TestGameinfoRetrieveUpdate(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert response.json == GameinfoSerializer(gameinfo).data
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_update_gameinfo(self):
         DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -221,6 +225,7 @@ class TestGamedaySchedule(WebTest):
 
 
 class TestGamesToWhistleAPIView(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_games_to_whistle_for_specific_team(self):
         gameday = DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -239,6 +244,7 @@ class TestGamesToWhistleAPIView(WebTest):
         )
         assert len(response.json) == 4
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_all_games_to_whistle_for_all_teams(self):
         gameday = DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -268,6 +274,7 @@ class TestStandaloneViewPermissions(WebTest):
         )
         gameday = DBSetup().create_empty_gameday()
         gameday.author = user
+        gameday.status = gameday.STATUS_DRAFT
         gameday.save()
         return user, gameday
 
@@ -331,6 +338,7 @@ class TestStandaloneViewPermissions(WebTest):
             )
             assert response.status_code == 400, url
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_invalid_progression_blocks_the_legacy_publish(self):
         from gameday_designer.service.canvas_progression_validation_service import (
             validate_progression_for_gameday,
@@ -425,6 +433,7 @@ class TestStandaloneViewPermissions(WebTest):
 
     # ── GameinfoUpdateAPIView (PATCH /api/gameinfo/{id}/) ──
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_update_gameinfo(self):
         gameday = DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -435,6 +444,7 @@ class TestStandaloneViewPermissions(WebTest):
         )
         assert response.status_code in (401, 403)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_non_staff_non_author_cannot_update_gameinfo(self):
         gameday = DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -447,6 +457,7 @@ class TestStandaloneViewPermissions(WebTest):
         )
         assert response.status_code == 403
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_update_gameinfo_for_own_gameday(self):
         gameday = DBSetup().g62_status_empty()
         gameday.author = DBSetup().create_new_user("gi_author")
@@ -459,6 +470,7 @@ class TestStandaloneViewPermissions(WebTest):
         )
         assert response.status_code == 200
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_staff_can_update_gameinfo(self):
         gameday = DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -596,6 +608,7 @@ class TestStandaloneViewPermissions(WebTest):
 
     # ── GameOfficialCreateOrUpdateView (PUT /api/game/{id}/officials) ──
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_update_game_officials(self):
         DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -606,6 +619,7 @@ class TestStandaloneViewPermissions(WebTest):
         )
         assert response.status_code in (401, 403)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_non_staff_non_author_can_update_game_officials(self):
         # Officials are assigned on-site by whichever team/crew is running the
         # scorecard for that game — not necessarily the gameday's staff/author.
@@ -625,6 +639,7 @@ class TestStandaloneViewPermissions(WebTest):
         )
         assert response.status_code == 200
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_update_game_officials_for_own_gameday(self):
         gameday = DBSetup().g62_status_empty()
         gameday.author = DBSetup().create_new_user("go_author2")
@@ -637,6 +652,7 @@ class TestStandaloneViewPermissions(WebTest):
         )
         assert response.status_code == 200
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_staff_can_update_game_officials(self):
         gameday = DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()

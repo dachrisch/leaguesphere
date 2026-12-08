@@ -57,6 +57,7 @@ from .models import (
 )
 from .service.gameday_form_service import GamedayFormService
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
+from .service.draft_visibility import hide_drafts
 from .service.gameday_settings import ID
 from .service.league_statistics_service import LeagueStatisticsService
 from .service.tournament_service import TournamentService
@@ -78,7 +79,7 @@ class GamedayListView(View):
         show_all_games = request.GET.get("showAllGames") == "true"
         league = kwargs.get("league")
         gamedays = (
-            Gameday.objects.select_related("league")
+            hide_drafts(Gameday.objects.select_related("league"), request.user)
             .filter(date__year=year)
             .order_by("date", "name")
         )
@@ -107,7 +108,8 @@ class GamedayListView(View):
             self.template_name,
             {
                 "gamedays": gameday_rows,
-                "seasons": Gameday.objects.annotate(year=ExtractYear("date"))
+                "seasons": hide_drafts(Gameday.objects.all(), request.user)
+                .annotate(year=ExtractYear("date"))
                 .values_list("year", flat=True)
                 .distinct()
                 .order_by("-year"),
@@ -183,8 +185,9 @@ class GamedayDetailView(DetailView):
     template_name = "gamedays/gameday_detail.html"
 
     def get_queryset(self):
-        return Gameday.objects.select_related(
-            "league", "season", "author"
+        return hide_drafts(
+            Gameday.objects.select_related("league", "season", "author"),
+            self.request.user,
         ).prefetch_related("resourceurl_set")
 
     def get_context_data(self, **kwargs):
@@ -403,7 +406,9 @@ class GamedayGameDetailView(DetailView):
     template_name = "gamedays/games/game_detail.html"
 
     def get_queryset(self):
-        return Gameinfo.objects.select_related("gameday")
+        return hide_drafts(
+            Gameinfo.objects.select_related("gameday"), self.request.user, "gameday__"
+        )
 
     def get_context_data(self, **kwargs):
         context = super(GamedayGameDetailView, self).get_context_data()

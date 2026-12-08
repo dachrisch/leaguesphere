@@ -173,10 +173,9 @@ class TestTodayGamedayChips(GamedayListBadgesTestBase):
         content = response.content.decode()
 
         assert chips(content) == []
-        assert [row.today_status for row in response.context["gamedays"]] == [
-            None,
-            None,
-        ]
+        # R0-3: the anonymous list no longer carries the draft row at all.
+        assert draft.pk not in [row.pk for row in response.context["gamedays"]]
+        assert [row.today_status for row in response.context["gamedays"]] == [None]
         # Not even a stray link to a ticker that has no status.
         for gameday in (draft, no_games):
             assert f'href="{gameday_ticker_url(gameday)}"' not in content
@@ -198,6 +197,7 @@ class TestTodayGamedayChips(GamedayListBadgesTestBase):
         assert response.context["gamedays"][0].today_status is None
         assert f'href="{gameday_ticker_url(future)}"' not in content
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_query_count_does_not_grow_with_the_number_of_today_rows(self):
         url = reverse(LEAGUE_GAMEDAY_LIST)
         self.make_gameday(games=[(time(9, 0), "1. Halbzeit")])

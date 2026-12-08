@@ -215,8 +215,10 @@ def snapshot_gameday_queryset(filters):
         queryset = queryset.filter(date__lte=filters["date_to"])
     if filters["statuses"]:
         queryset = queryset.filter(status__in=filters["statuses"])
-    else:
-        queryset = queryset.exclude(status=Gameday.STATUS_DRAFT)
+    # R0-3 (D29): a draft is never served here, not even for an explicit
+    # ``status=DRAFT``. The payload cache and the ETag are shared by every
+    # caller of a scope, so a draft reader's body must not exist in it.
+    queryset = queryset.exclude(status=Gameday.STATUS_DRAFT)
     return queryset.order_by("date", "id")
 
 

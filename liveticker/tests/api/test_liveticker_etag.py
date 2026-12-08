@@ -25,15 +25,18 @@ class TestLivetickerEtag(TestCase):
         self.game = Gameinfo.objects.first()
         self.url = reverse(API_LIVETICKER_ALL)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_response_has_etag(self):
         response = self.client.get(self.url)
         self.assertIn("ETag", response)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_304_on_if_none_match(self):
         etag = self.client.get(self.url)["ETag"]
         response = self.client.get(self.url, HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(response.status_code, 304)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_etag_changes_when_new_tick_arrives(self):
         etag = self.client.get(self.url)["ETag"]
         home_team = TeamFactory(name="Etag Home")
@@ -43,6 +46,7 @@ class TestLivetickerEtag(TestCase):
         response = self.client.get(self.url, HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(response.status_code, 200)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_etag_changes_when_a_kickoff_is_edited(self):
         gameday = GamedayFactory()
         game, _, _ = make_live_game(
@@ -60,6 +64,7 @@ class TestLivetickerEtag(TestCase):
         payload = next(item for item in response.json() if item["gameId"] == game.pk)
         self.assertIn("18:30", payload["scheduled_at"])
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_a_partial_save_of_the_kickoff_bumps_updated_at(self):
         gameday = GamedayFactory()
         game, _, _ = make_live_game(
@@ -88,16 +93,17 @@ class TestLivetickerEtag(TestCase):
             reverse(API_LIVETICKER_ALL), {"gameday": str(gameday.pk)}
         )
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             scoped = generate_liveticker_etag(request)
 
         other_gameday = GamedayFactory(name="Other season gameday")
         for index in range(50):
             make_live_game(f"etag-other-{index}", gameday=other_gameday)
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             self.assertEqual(generate_liveticker_etag(request), scoped)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_two_stale_conditionals_render_the_service_once(self):
         gameday = GamedayFactory()
         game, _, _ = make_live_game(

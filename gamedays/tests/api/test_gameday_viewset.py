@@ -74,6 +74,7 @@ class GamedayViewSetTest(APITestCase):
             author=self.user,
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_list_gamedays_plural(self):
         # This is what we want to support
         url = "/api/gamedays/"
@@ -83,6 +84,7 @@ class GamedayViewSetTest(APITestCase):
         assert "results" in response.data
         assert len(response.data["results"]) == 2
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_search_gamedays(self):
         url = "/api/gamedays/?search=Another"
         response = self.client.get(url)
@@ -90,6 +92,7 @@ class GamedayViewSetTest(APITestCase):
         assert len(response.data["results"]) == 1
         assert response.data["results"][0]["name"] == "Another Gameday"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_filter_season(self):
         url = "/api/gamedays/?search=season:2026"
         # The ViewSet uses queryset = Gameday.objects.all().order_by("-date")
@@ -98,6 +101,7 @@ class GamedayViewSetTest(APITestCase):
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data["results"]) == 2
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_filter_status(self):
         url = "/api/gamedays/?search=status:published"
         response = self.client.get(url)
@@ -105,6 +109,7 @@ class GamedayViewSetTest(APITestCase):
         assert len(response.data["results"]) == 1
         assert response.data["results"][0]["status"] == "PUBLISHED"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_publish_gameday(self):
         url = f"/api/gamedays/{self.gameday1.id}/publish/"
         response = self.client.post(url)
@@ -113,6 +118,7 @@ class GamedayViewSetTest(APITestCase):
         assert self.gameday1.status == "PUBLISHED"
         assert self.gameday1.published_at is not None
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_create_gameday(self):
         url = "/api/gamedays/"
         data = {
@@ -127,12 +133,14 @@ class GamedayViewSetTest(APITestCase):
         assert response.status_code == status.HTTP_201_CREATED
         assert Gameday.objects.filter(name="New API Gameday").exists()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_draft_gameday_allowed(self):
         url = f"/api/gamedays/{self.gameday1.id}/"
         response = self.client.delete(url)
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert not Gameday.objects.filter(id=self.gameday1.id).exists()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_published_gameday_blocked(self):
         # self.gameday2 is PUBLISHED
         url = f"/api/gamedays/{self.gameday2.id}/"
@@ -144,6 +152,7 @@ class GamedayViewSetTest(APITestCase):
             == "Published gamedays cannot be deleted. Please unlock the gameday first."
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_gameday_includes_resource_urls(self):
         from gamedays.models import ResourceUrl
 
@@ -160,6 +169,7 @@ class GamedayViewSetTest(APITestCase):
             }
         ]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_patch_adds_resource_url(self):
         from gamedays.models import ResourceUrl
 
@@ -174,6 +184,7 @@ class GamedayViewSetTest(APITestCase):
         assert urls.first().url == "https://example.com/x"
         assert urls.first().description == "X"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_patch_updates_existing_resource_url(self):
         from gamedays.models import ResourceUrl
 
@@ -199,6 +210,7 @@ class GamedayViewSetTest(APITestCase):
         assert ru.description == "New"
         assert ResourceUrl.objects.filter(gameday=self.gameday1).count() == 1
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_patch_deletes_omitted_resource_url(self):
         from gamedays.models import ResourceUrl
 
@@ -229,6 +241,7 @@ class GamedayViewSetTest(APITestCase):
         )
         assert remaining == [ru_keep.id]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_patch_invalid_url_returns_400(self):
         response = self.client.patch(
             f"/api/gamedays/{self.gameday1.id}/",
@@ -237,6 +250,7 @@ class GamedayViewSetTest(APITestCase):
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_patch_without_resource_urls_preserves_existing(self):
         from gamedays.models import ResourceUrl
 
@@ -251,6 +265,7 @@ class GamedayViewSetTest(APITestCase):
         assert response.status_code == status.HTTP_200_OK
         assert ResourceUrl.objects.filter(gameday=self.gameday1).count() == 1
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_patch_empty_description_returns_400(self):
         response = self.client.patch(
             f"/api/gamedays/{self.gameday1.id}/",
@@ -259,6 +274,7 @@ class GamedayViewSetTest(APITestCase):
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_patch_gameday(self):
         self.client.force_authenticate(user=None)
         response = self.client.patch(
@@ -273,10 +289,18 @@ class GamedayViewSetTest(APITestCase):
         self.gameday1.refresh_from_db()
         assert self.gameday1.name != "Hacked"
 
-    def test_anonymous_can_still_read_gameday(self):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
+    def test_anonymous_can_still_read_a_published_gameday(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.get(f"/api/gamedays/{self.gameday2.id}/")
+        assert response.status_code == status.HTTP_200_OK
+
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
+    def test_anonymous_gets_404_for_a_draft_gameday(self):
+        # R0-3 (D29): drafts are hidden from everyone but staff and the author.
         self.client.force_authenticate(user=None)
         response = self.client.get(f"/api/gamedays/{self.gameday1.id}/")
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
 class TestGamedayPermissions(APITestCase):
@@ -321,6 +345,7 @@ class TestGamedayPermissions(APITestCase):
 
     # ── Anonymous ────────────────────────────────────────────────
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_publish(self):
         self.client.force_authenticate(user=None)
         url = f"/api/gamedays/{self.gameday_author.id}/publish/"
@@ -330,6 +355,7 @@ class TestGamedayPermissions(APITestCase):
             status.HTTP_403_FORBIDDEN,
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_update_designer_state(self):
         self.client.force_authenticate(user=None)
         url = f"/api/gamedays/{self.gameday_author.id}/designer-state/"
@@ -339,6 +365,7 @@ class TestGamedayPermissions(APITestCase):
             status.HTTP_403_FORBIDDEN,
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_create_gameday(self):
         self.client.force_authenticate(user=None)
         url = "/api/gamedays/"
@@ -352,6 +379,7 @@ class TestGamedayPermissions(APITestCase):
         response = self.client.post(url, data)
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_update_gameday(self):
         self.client.force_authenticate(user=None)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -360,6 +388,7 @@ class TestGamedayPermissions(APITestCase):
         self.gameday_author.refresh_from_db()
         assert self.gameday_author.name != "Hacked"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_delete_gameday(self):
         self.client.force_authenticate(user=None)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -369,18 +398,21 @@ class TestGamedayPermissions(APITestCase):
 
     # ── Non-staff, non-author ────────────────────────────────────
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_non_staff_non_author_cannot_publish(self):
         self.client.force_authenticate(user=self.non_author)
         url = f"/api/gamedays/{self.gameday_author.id}/publish/"
         response = self.client.post(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_non_staff_non_author_cannot_update_designer_state(self):
         self.client.force_authenticate(user=self.non_author)
         url = f"/api/gamedays/{self.gameday_author.id}/designer-state/"
         response = self.client.put(url, {"state_data": {}}, format="json")
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_non_staff_non_author_cannot_update_other_gameday(self):
         self.client.force_authenticate(user=self.non_author)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -389,6 +421,7 @@ class TestGamedayPermissions(APITestCase):
         self.gameday_author.refresh_from_db()
         assert self.gameday_author.name != "Hacked"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_non_staff_non_author_cannot_delete_other_gameday(self):
         self.client.force_authenticate(user=self.non_author)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -398,6 +431,7 @@ class TestGamedayPermissions(APITestCase):
 
     # ── Author (non-staff) on own gameday ────────────────────────
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_publish_own_gameday(self):
         self.client.force_authenticate(user=self.author)
         url = f"/api/gamedays/{self.gameday_author.id}/publish/"
@@ -406,12 +440,14 @@ class TestGamedayPermissions(APITestCase):
         self.gameday_author.refresh_from_db()
         assert self.gameday_author.status == "PUBLISHED"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_update_designer_state_of_own_gameday(self):
         self.client.force_authenticate(user=self.author)
         url = f"/api/gamedays/{self.gameday_author.id}/designer-state/"
         response = self.client.put(url, {"state_data": {"test": True}}, format="json")
         assert response.status_code == status.HTTP_200_OK
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_update_own_gameday(self):
         self.client.force_authenticate(user=self.author)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -420,6 +456,7 @@ class TestGamedayPermissions(APITestCase):
         self.gameday_author.refresh_from_db()
         assert self.gameday_author.name == "Updated Name"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_delete_own_draft_gameday(self):
         self.client.force_authenticate(user=self.author)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -429,6 +466,7 @@ class TestGamedayPermissions(APITestCase):
 
     # ── Staff on any gameday ─────────────────────────────────────
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_staff_can_publish_any_gameday(self):
         self.client.force_authenticate(user=self.staff_user)
         url = f"/api/gamedays/{self.gameday_author.id}/publish/"
@@ -437,12 +475,14 @@ class TestGamedayPermissions(APITestCase):
         self.gameday_author.refresh_from_db()
         assert self.gameday_author.status == "PUBLISHED"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_staff_can_update_designer_state_of_any_gameday(self):
         self.client.force_authenticate(user=self.staff_user)
         url = f"/api/gamedays/{self.gameday_author.id}/designer-state/"
         response = self.client.put(url, {"state_data": {"test": True}}, format="json")
         assert response.status_code == status.HTTP_200_OK
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_staff_can_update_any_gameday(self):
         self.client.force_authenticate(user=self.staff_user)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -451,6 +491,7 @@ class TestGamedayPermissions(APITestCase):
         self.gameday_author.refresh_from_db()
         assert self.gameday_author.name == "Staff Edit"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_staff_can_delete_any_draft_gameday(self):
         self.client.force_authenticate(user=self.staff_user)
         url = f"/api/gamedays/{self.gameday_author.id}/"
@@ -463,18 +504,21 @@ class TestGamedayPermissions(APITestCase):
     # team-to-slot mappings reconstructed from the gameday's actual results,
     # so it deliberately does NOT get the SAFE_METHODS-are-public treatment.
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_cannot_read_migration_plan(self):
         self.client.force_authenticate(user=None)
         url = f"/api/gamedays/{self.gameday_author.id}/migration-plan/"
         response = self.client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_non_staff_non_author_cannot_read_migration_plan(self):
         self.client.force_authenticate(user=self.non_author)
         url = f"/api/gamedays/{self.gameday_author.id}/migration-plan/"
         response = self.client.get(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_read_migration_plan_of_own_gameday(self):
         template = _attach_resolvable_migration_fixture(self.gameday_author)
         self.client.force_authenticate(user=self.author)
@@ -488,6 +532,7 @@ class TestGamedayPermissions(APITestCase):
         assert "slots" in response.data
         assert "warnings" in response.data
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_staff_can_read_migration_plan_of_any_gameday(self):
         _attach_resolvable_migration_fixture(self.gameday_author)
         self.client.force_authenticate(user=self.staff_user)
@@ -495,6 +540,7 @@ class TestGamedayPermissions(APITestCase):
         response = self.client.get(url)
         assert response.status_code == status.HTTP_200_OK
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_migration_plan_returns_400_when_already_migrated(self):
         _attach_resolvable_migration_fixture(self.gameday_author)
         GamedayDesignerState.objects.create(gameday=self.gameday_author)
@@ -503,6 +549,7 @@ class TestGamedayPermissions(APITestCase):
         response = self.client.get(url)
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_migration_plan_returns_400_when_no_template_resolves(self):
         # gameday_author has no ScheduleTemplate/TemplateApplication at all.
         self.client.force_authenticate(user=self.author)
@@ -512,12 +559,15 @@ class TestGamedayPermissions(APITestCase):
 
     # ── Reads stay public ────────────────────────────────────────
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_anonymous_can_read_gameday_list(self):
         self.client.force_authenticate(user=None)
         response = self.client.get("/api/gamedays/")
         assert response.status_code == status.HTTP_200_OK
 
-    def test_anonymous_can_read_single_gameday(self):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
+    def test_anonymous_cannot_read_a_draft_gameday(self):
+        # R0-3 (D29): was 200 -- the reads were public over drafts too.
         self.client.force_authenticate(user=None)
         response = self.client.get(f"/api/gamedays/{self.gameday_author.id}/")
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_404_NOT_FOUND

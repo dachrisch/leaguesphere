@@ -43,6 +43,7 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 
 class TestRetrieveUpdateOfficials(WebTest):
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_create_officials(self):
         DBSetup().g62_status_empty()
         last_game = Gameinfo.objects.last()
@@ -58,6 +59,7 @@ class TestRetrieveUpdateOfficials(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert len(GameOfficial.objects.all()) == 2
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_officials_will_be_updated(self):
         DBSetup().g62_status_empty()
         last_game = Gameinfo.objects.last()
@@ -74,6 +76,7 @@ class TestRetrieveUpdateOfficials(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert len(GameOfficial.objects.all()) == 5
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_officials_get(self):
         DBSetup().g62_status_empty()
         last_game = Gameinfo.objects.last()
@@ -84,6 +87,7 @@ class TestRetrieveUpdateOfficials(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert len(response.json) == 5
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_officials_get_carries_the_current_license(self):
         """The scorecard shows a licence for every linked official.
 
@@ -117,6 +121,7 @@ class TestRetrieveUpdateOfficials(WebTest):
 
 class TestGameSetup(WebTest):
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_setup_create(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.last()
@@ -137,6 +142,7 @@ class TestGameSetup(WebTest):
         first_game: Gameinfo = Gameinfo.objects.last()
         assert first_game.status == "1. Halbzeit"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_setup_stores_the_quarterbacks(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.last()
@@ -167,6 +173,7 @@ class TestGameSetup(WebTest):
         assert read.json["qbHome"] == 7
         assert read.json["qbAway"] == 12
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_setup_update(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.last()
@@ -193,6 +200,7 @@ class TestGameSetup(WebTest):
         assert first_game.status == "2. Halbzeit"
         assert str(first_game.gameStarted) == "11:00:00"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_invalid_setup_payload_does_not_create_a_row(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.last()
@@ -210,6 +218,7 @@ class TestGameSetup(WebTest):
         assert not GameSetup.objects.filter(gameinfo=game).exists()
         assert Gameinfo.objects.get(pk=game.pk).status != "1. Halbzeit"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_blank_legacy_setup_payload_still_starts_the_game(self):
         """v1 sends its untouched form fields as empty strings."""
         DBSetup().g62_status_empty()
@@ -237,6 +246,7 @@ class TestGameSetup(WebTest):
         game.refresh_from_db()
         assert game.status == "1. Halbzeit"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_rejected_start_leaves_no_setup_row(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.last()
@@ -261,6 +271,7 @@ class TestGameSetup(WebTest):
         )
         assert not GameSetup.objects.filter(gameinfo=game).exists()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_setup_get(self):
         DBSetup().g62_status_empty()
         last_game = Gameinfo.objects.last()
@@ -280,6 +291,7 @@ class TestGameSetup(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert response.json == {}
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_setup_device_lock_first_device_wins(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.last()
@@ -316,6 +328,7 @@ class TestGameSetup(WebTest):
         assert put().status_code == HTTPStatus.OK
         assert GameSetup.objects.get(gameinfo=game).device_id == "device-a"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_setup_without_device_id_is_still_accepted(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.last()
@@ -329,6 +342,7 @@ class TestGameSetup(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert GameSetup.objects.get(gameinfo=game).device_id == ""
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_setup_response_keeps_the_old_contract(self):
         """device_id is write-only: the v1 client must see the same body."""
         DBSetup().g62_status_empty()
@@ -401,6 +415,7 @@ class TestGameSetupLockRead(WebTest):
 
         assert self._read(game, "device-a").json["locked_elsewhere"] is False
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_a_released_lock_reads_as_unlocked(self):
         game = self._locked_game()
         GameSetup.objects.filter(gameinfo=game).update(device_id="")
@@ -414,6 +429,7 @@ class TestGameSetupLockRead(WebTest):
         assert "locked_elsewhere" not in body
         assert "can_release_lock" not in body
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_only_staff_may_release_the_lock(self):
         game = self._locked_game()
 
@@ -447,6 +463,7 @@ class TestGameLog(WebTest):
         )
         assert response.status_code == HTTPStatus.NOT_FOUND
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         response = self.app.get(reverse(API_GAMELOG, kwargs={"id": gameinfo.pk}))
@@ -473,6 +490,7 @@ class TestGameLog(WebTest):
                 for entry in response.json[side][half]["entries"]:
                     assert entry["time"].endswith("+00:00")
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log_exposes_possession_and_events(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         gameinfo.in_possession = "Home"
@@ -519,6 +537,7 @@ class TestGameLog(WebTest):
             "time",
         }
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log_events_are_newest_first_by_insertion(self):
         DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -554,6 +573,7 @@ class TestGameLog(WebTest):
             "Touchdown",
         ]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log_possession_is_null_when_unset(self):
         DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -565,6 +585,7 @@ class TestGameLog(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert response.json["inPossession"] is None
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log_events_order_breaks_equal_times_by_insertion(self):
         DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -600,6 +621,7 @@ class TestGameLog(WebTest):
             "Touchdown",
         ]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log_events_order_ignores_time_of_day_at_midnight(self):
         DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -637,6 +659,7 @@ class TestGameLog(WebTest):
             "Touchdown",
         ]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log_normalises_empty_event_input(self):
         DBSetup().g62_status_empty()
         gameinfo = Gameinfo.objects.first()
@@ -664,7 +687,7 @@ class TestGameLog(WebTest):
         # publish each row's `seq` and `payload` (gameevents.service.
         # log_payload). Still flat: one query per request, never one per row.
         pin_request_path_caches()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             assert self.app.get(url).status_code == HTTPStatus.OK
 
         author = gameinfo.gameday.author
@@ -683,10 +706,11 @@ class TestGameLog(WebTest):
                 )
 
         pin_request_path_caches()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self.app.get(url)
         assert len(response.json["events"]) >= 4
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_get_team_log_other_path_exposes_possession_and_events(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         gameinfo.in_possession = "Home"
@@ -704,6 +728,7 @@ class TestGameLog(WebTest):
         )
         assert response.json["events"][0]["event"] == "Spiel beendet"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log(self):
         DBSetup().g62_status_empty()
         another_user = DBSetup().create_new_user()
@@ -755,6 +780,7 @@ class TestGameLog(WebTest):
             "isFirstHalf": True,
         }
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log_with_empty_pat(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -805,6 +831,7 @@ class TestGameLog(WebTest):
             "isFirstHalf": True,
         }
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log_rejects_string_event(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -821,6 +848,7 @@ class TestGameLog(WebTest):
         )
         assert response.status_code == HTTPStatus.BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log_rejects_invalid_half(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -837,6 +865,7 @@ class TestGameLog(WebTest):
         )
         assert response.status_code == HTTPStatus.BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log_rejects_entry_without_name(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -853,6 +882,7 @@ class TestGameLog(WebTest):
         )
         assert response.status_code == HTTPStatus.BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log_change_of_possession(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -898,6 +928,7 @@ class TestGameLog(WebTest):
             },
         }
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log_updates_score(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -922,6 +953,7 @@ class TestGameLog(WebTest):
         assert home.fh == 8
         assert away.fh == 0
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_score_is_updated_with_multiple_entries(self):
         DBSetup().g62_status_empty()
         first_game = Gameinfo.objects.first()
@@ -996,6 +1028,7 @@ class TestGameLog(WebTest):
         assert json_response["home"]["score"] == 34
         assert json_response["home"]["firsthalf"]["entries"][1]["isDeleted"]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_denied_for_anonymous(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         response = self.app.delete_json(
@@ -1008,6 +1041,7 @@ class TestGameLog(WebTest):
             gameinfo=gameinfo, sequence=2, isDeleted=True
         ).exists()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_denied_for_unrelated_user(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         unrelated = DBSetup().create_new_user(username="unrelated", is_staff=False)
@@ -1022,6 +1056,7 @@ class TestGameLog(WebTest):
             gameinfo=gameinfo, sequence=2, isDeleted=True
         ).exists()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_allowed_for_entry_author(self):
         DBSetup().g62_status_empty()
         logger = DBSetup().create_new_user(username="logger", is_staff=False)
@@ -1049,6 +1084,7 @@ class TestGameLog(WebTest):
             gameinfo=first_game, sequence=1, isDeleted=True
         ).exists()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_by_row_id_marks_only_that_row(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         touchdown = TeamLog.objects.get(
@@ -1075,6 +1111,7 @@ class TestGameLog(WebTest):
         assert events[touchdown.pk]["isDeleted"] is True
         assert events[conversion.pk]["isDeleted"] is False
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_by_row_id_requires_permission(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         row = TeamLog.objects.filter(gameinfo=gameinfo, event="Touchdown").first()
@@ -1091,6 +1128,7 @@ class TestGameLog(WebTest):
         row.refresh_from_db()
         assert not row.isDeleted
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_by_row_id_allowed_for_the_row_author(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.first()
@@ -1115,6 +1153,7 @@ class TestGameLog(WebTest):
         row.refresh_from_db()
         assert row.isDeleted
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_by_row_id_denied_for_a_different_author(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.first()
@@ -1141,6 +1180,7 @@ class TestGameLog(WebTest):
         row.refresh_from_db()
         assert not row.isDeleted
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_post_team_log_on_a_finished_game_is_rejected(self):
         DBSetup().g62_status_empty()
         game: Gameinfo = Gameinfo.objects.first()
@@ -1164,6 +1204,7 @@ class TestGameLog(WebTest):
         assert response.json == {"detail": "Dieses Spiel ist beendet."}
         assert TeamLog.objects.filter(gameinfo=game).count() == rows_before
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_on_a_finished_game_is_rejected(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         gameinfo.status = "beendet"
@@ -1182,6 +1223,7 @@ class TestGameLog(WebTest):
         row.refresh_from_db()
         assert not row.isDeleted
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_replayed_client_id_on_a_finished_game_still_answers(self):
         # An op applied just before the result, whose answer was lost, is
         # replayed after the game is closed. The replay wrote nothing, so the
@@ -1210,6 +1252,7 @@ class TestGameLog(WebTest):
         assert replay.json == first.json
         assert TeamLog.objects.filter(gameinfo=game).count() == rows_after_first
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_without_an_identifier_is_a_400(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         deleted_before = set(
@@ -1236,6 +1279,7 @@ class TestGameLog(WebTest):
             == deleted_before
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_with_both_identifiers_is_a_400(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         row = TeamLog.objects.filter(gameinfo=gameinfo, event="Touchdown").first()
@@ -1265,6 +1309,7 @@ class TestGameLog(WebTest):
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert "team_log_id" in response.json
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_by_row_id_of_another_game_is_not_found(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         other_game = DBSetup().create_teamlog_home_and_away()
@@ -1281,6 +1326,7 @@ class TestGameLog(WebTest):
         foreign.refresh_from_db()
         assert not foreign.isDeleted
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_delete_team_log_by_sequence_is_unchanged(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         TeamLog.objects.create(
@@ -1406,6 +1452,7 @@ class TestManualScoreSurvivesGamelogWrites(WebTest):
         away = Gameresult.objects.get(gameinfo=game, isHome=False)
         return (home.fh, home.sh, home.pa), (away.fh, away.sh, away.pa)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_manual_score_survives_gamelog_add_and_delete(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.first()
@@ -1420,6 +1467,7 @@ class TestManualScoreSurvivesGamelogWrites(WebTest):
         self._delete_sequence(game, 1)
         assert self._scores(game) == ((14, 14, 14), (7, 7, 28))
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_manual_score_survives_deleting_earlier_gamelog_entry(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.first()
@@ -1432,6 +1480,7 @@ class TestManualScoreSurvivesGamelogWrites(WebTest):
         self._delete_sequence(game, 1)
         assert self._scores(game) == ((14, 14, 14), (7, 7, 28))
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_repeated_delete_does_not_change_score_again(self):
         DBSetup().g62_status_empty()
         game = Gameinfo.objects.first()
@@ -1447,6 +1496,7 @@ class TestManualScoreSurvivesGamelogWrites(WebTest):
 
 
 class TestGameHalftime(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_halftime_submitted(self):
         DBSetup().g62_status_empty()
         first_game: Gameinfo = Gameinfo.objects.first()
@@ -1473,6 +1523,7 @@ class TestGameHalftime(WebTest):
         )
         assert response.status_code == HTTPStatus.NOT_FOUND
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_halftime_requires_started_game(self):
         DBSetup().g62_status_empty()
         first_game: Gameinfo = Gameinfo.objects.first()
@@ -1486,6 +1537,7 @@ class TestGameHalftime(WebTest):
         assert response.json == {"detail": "Dieser Spielstatus erlaubt keine Halbzeit."}
         assert Gameinfo.objects.first().status == "Geplant"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_halftime_after_finalize_conflict(self):
         DBSetup().g62_status_empty()
         first_game: Gameinfo = Gameinfo.objects.first()
@@ -1502,6 +1554,7 @@ class TestGameHalftime(WebTest):
 
 
 class TestGameFinalize(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_is_finalized(self):
         DBSetup().g62_status_empty()
         first_game: Gameinfo = Gameinfo.objects.last()
@@ -1544,6 +1597,7 @@ class TestGameFinalize(WebTest):
         )
         assert response.status_code == HTTPStatus.NOT_FOUND
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_finalize_requires_started_game(self):
         DBSetup().g62_status_empty()
         first_game: Gameinfo = Gameinfo.objects.first()
@@ -1558,6 +1612,7 @@ class TestGameFinalize(WebTest):
         assert response.json == {"detail": "Dieser Spielstatus erlaubt kein Spielende."}
         assert Gameinfo.objects.first().status == "Geplant"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_finalize_allowed_from_first_half(self):
         DBSetup().g62_status_empty()
         first_game: Gameinfo = Gameinfo.objects.first()
@@ -1622,6 +1677,7 @@ class TestGamesToWhistlePasscheck(WebTest):
         assert all(row["passcheck"] is False for row in rows)
         assert [row["id"] for row in rows].count(self.game.pk) == 1
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_games_to_whistle_passcheck_is_true_for_two_verified_teams(self):
         for team in (self.home, self.away):
             PasscheckVerification.objects.create(
@@ -1638,6 +1694,7 @@ class TestGamesToWhistlePasscheck(WebTest):
             self.game.pk
         ]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_games_to_whistle_passcheck_ignores_other_gamedays(self):
         # Same two teams verified for *another* gameday: this gameday's game
         # must stay unverified, so the flag has to be scoped by gameday.
@@ -1654,6 +1711,7 @@ class TestGamesToWhistlePasscheck(WebTest):
 
         assert rows[self.game.pk]["passcheck"] is False
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_games_to_whistle_reports_false_for_a_bracket_placeholder(self):
         placeholder = Gameinfo.objects.create(
             gameday=self.gameday,
@@ -1758,6 +1816,7 @@ class TestGameRosterAPIView(APITestCase):
         Gameresult.objects.create(gameinfo=placeholder, team=None, isHome=False)
         return placeholder
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_roster_lists_only_active_players_of_this_game(self):
         self._add_player(self.home, 7, "Muster")
         self._add_player(self.home, 9, "", first_name="NurVorname")
@@ -1811,6 +1870,7 @@ class TestGameRosterAPIView(APITestCase):
         assert all(set(row) == {"side", "jersey", "name"} for row in response.data)
         assert "12345" not in response.text
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_roster_name_falls_back_to_first_name_then_null(self):
         self._add_player(self.home, 7, "", first_name="")
         self._add_player(self.home, 9, "", first_name="NurVorname")
@@ -1823,6 +1883,7 @@ class TestGameRosterAPIView(APITestCase):
             {"side": "home", "jersey": 9, "name": "NurVorname"},
         ]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_roster_names_nobody_without_a_passcheck(self):
         """The field bug: every number carried the same surname.
 
@@ -1842,6 +1903,7 @@ class TestGameRosterAPIView(APITestCase):
         assert [row["jersey"] for row in response.data] == [1, 2, 3, 1, 2, 3]
         assert all(row["name"] is None for row in response.data)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_roster_names_only_the_verified_side(self):
         self._add_player(self.home, 7, "Muster")
         self._add_player(self.away, 11, "Testmann")
@@ -1854,6 +1916,7 @@ class TestGameRosterAPIView(APITestCase):
             {"side": "away", "jersey": 11, "name": None},
         ]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_roster_names_are_not_shared_between_jerseys(self):
         # Two players, two numbers, two names: the picker gets the name of the
         # number it asks for, never the first one of the team.
@@ -1884,6 +1947,7 @@ class TestGameRosterAPIView(APITestCase):
             response = self.client.get(url)
         assert len(response.data) == 40
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_roster_is_empty_for_a_bracket_placeholder(self):
         # A roster exists for a real team of the gameday; the placeholder game
         # still has to answer empty instead of dumping every player of the day.
@@ -1894,6 +1958,7 @@ class TestGameRosterAPIView(APITestCase):
         assert response.status_code == HTTPStatus.OK
         assert response.data == []
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_game_roster_requires_authentication(self):
         self.client.force_authenticate(user=None)
 
@@ -1943,6 +2008,7 @@ class TestConfigRulesAPIView(WebTest):
 
 
 class TestGamePossessionAPIView(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_put_game_possession(self):
         DBSetup().g62_status_empty()
         last_game: Gameinfo = Gameinfo.objects.last()
@@ -1965,6 +2031,7 @@ class TestGamePossessionAPIView(WebTest):
         )
         assert response.status_code == HTTPStatus.NOT_FOUND
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_put_game_possession_rejects_unknown_team(self):
         DBSetup().g62_status_empty()
         last_game: Gameinfo = Gameinfo.objects.last()

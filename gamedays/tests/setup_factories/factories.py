@@ -110,6 +110,9 @@ class GamedayFactory(DjangoModelFactory):
     season = factory.SubFactory(SeasonFactory)
     league = factory.SubFactory(LeagueFactory)
     author = factory.SubFactory(UserFactory)
+    # R0-3: a DRAFT gameday is hidden from everyone but staff and its author, so
+    # the public-read tests build a published one; draft tests ask for DRAFT.
+    status = Gameday.STATUS_PUBLISHED
 
 
 class ResourceUrlFactory(DjangoModelFactory):

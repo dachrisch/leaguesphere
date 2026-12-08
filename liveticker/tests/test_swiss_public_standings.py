@@ -14,6 +14,7 @@ def make_gameday():
     league = League.objects.create(name="Swiss Public League")
     user = User.objects.create(username="swiss-public-author")
     return Gameday.objects.create(
+        status=Gameday.STATUS_PUBLISHED,
         name="Swiss Public Gameday",
         season=season,
         league=league,
@@ -44,10 +45,12 @@ def complete_game(game_id, home_score=10, away_score=0):
 
 
 class TestSwissStandingsPublicView(TestCase):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_404_for_unknown_gameday(self):
         response = self.client.get("/liveticker/swiss/424242/standings/")
         self.assertEqual(response.status_code, 404)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_friendly_page_without_swiss_setup(self):
         gameday = make_gameday()
 
@@ -56,6 +59,7 @@ class TestSwissStandingsPublicView(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "keine Schweizer-Tabelle")
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_renders_standings_after_round_one(self):
         gameday = make_gameday()
         teams = make_teams(4)

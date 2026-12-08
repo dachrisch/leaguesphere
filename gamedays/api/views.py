@@ -21,7 +21,6 @@ from gamedays.service import designer_hooks  # noqa: F401
 
 from .gameday_views import (
     AutoAssignOfficialsView,
-    GamedayCreateView,
     GamedayListAPIView,
     GamedayPublishAPIView,
     GamedayRetrieveUpdate,
@@ -46,7 +45,6 @@ from .result_views import (
 __all__ = [
     "AutoAssignOfficialsView",
     "GameinfoUpdateAPIView",
-    "GamedayCreateView",
     "GamedayListAPIView",
     "GamedayPublishAPIView",
     "GamedayRetrieveUpdate",

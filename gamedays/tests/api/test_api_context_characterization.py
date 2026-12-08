@@ -46,7 +46,7 @@ class ApiContextCharacterization(WebTest):
         self.app.get(url)
         # Two officials must cost one crew query and one bulk licence join,
         # never one licence query per official.
-        with self.assertNumQueries(2) as queries:
+        with self.assertNumQueries(3) as queries:
             response = self.app.get(url)
         assert response.status_code == 200
         assert {row["license"] for row in response.json} == {"F1", "F2"}

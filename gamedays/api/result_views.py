@@ -23,13 +23,19 @@ from gamedays.serializers.game_results import (
     GameResultsUpdateSerializer,
 )
 from gamedays.service import officials_hooks
+from gamedays.service.draft_visibility import hide_drafts, raise_if_game_hidden
 from gamedays.service import result_update_service
 
 
 class GameinfoUpdateAPIView(RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
     serializer_class = GameinfoSerializer
-    queryset = Gameinfo.objects.prefetch_related("gameresult_set").all()
+
+    def get_queryset(self):
+        queryset = Gameinfo.objects.prefetch_related("gameresult_set")
+        if self.request.method == "GET":
+            queryset = hide_drafts(queryset, self.request.user, "gameday__")
+        return queryset
 
 
 class GameOfficialCreateOrUpdateView(RetrieveUpdateAPIView):
@@ -44,6 +50,7 @@ class GameOfficialCreateOrUpdateView(RetrieveUpdateAPIView):
 
     def get(self, request, *args, **kwargs):
         game_id = kwargs.get("pk")
+        raise_if_game_hidden(request.user, game_id)
         try:
             officials = list(
                 GameOfficial.objects.filter(gameinfo_id=game_id).order_by("pk")

@@ -36,7 +36,11 @@ def _pin_caches():
 
 @pytest.fixture
 def gameday(db):
-    return DBSetup().g62_status_empty()
+    # These characterisations start from a draft (publish, unlock, results).
+    gameday = DBSetup().g62_status_empty()
+    Gameday.objects.filter(pk=gameday.pk).update(status=Gameday.STATUS_DRAFT)
+    gameday.refresh_from_db()
+    return gameday
 
 
 @pytest.fixture

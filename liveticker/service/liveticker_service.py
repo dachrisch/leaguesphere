@@ -31,13 +31,18 @@ def resolve_gameday_ids(gameday_ids, league):
         leagues = League.objects.all()
     else:
         leagues = League.objects.filter(slug__in=league)
+    # R0-3 (D29): the ticker is anonymous and shared, so a DRAFT gameday (an
+    # unlocked one keeps its games) is never ticked, whoever asks.
+    not_draft = Gameday.objects.exclude(status=Gameday.STATUS_DRAFT)
     if gameday_ids:
-        return list(gameday_ids)
+        visible = {
+            str(pk)
+            for pk in not_draft.filter(pk__in=gameday_ids).values_list("pk", flat=True)
+        }
+        return [pk for pk in gameday_ids if str(pk) in visible]
     date = settings.DEBUG_DATE if settings.DEBUG else timezone.localdate()
     return list(
-        Gameday.objects.filter(date=date, league__in=leagues).values_list(
-            "pk", flat=True
-        )
+        not_draft.filter(date=date, league__in=leagues).values_list("pk", flat=True)
     )
 
 
