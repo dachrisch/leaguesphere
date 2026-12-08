@@ -12,6 +12,7 @@ from django.contrib.messages.storage.fallback import FallbackStorage
 from django.db import connection, DataError
 from django.test import TestCase, Client, RequestFactory
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from django_webtest import WebTest, DjangoWebtestResponse
 from rest_framework.reverse import reverse
 from webtest import Upload
@@ -1054,7 +1055,7 @@ class TestOfficialSignUpPostOnly(TestCase):
         assert OfficialGamedaySignup.objects.count() == 0
 
     def test_post_for_past_gameday_shows_message_and_writes_nothing(self):
-        self.gameday.date = date.today() - timedelta(days=1)
+        self.gameday.date = timezone.localdate() - timedelta(days=1)
         self.gameday.save()
         self.client.handler.enforce_csrf_checks = False
         with self.assertNumQueries(2):
