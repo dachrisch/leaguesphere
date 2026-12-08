@@ -64,6 +64,7 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 | **D45** new: team join link · **Decided 2026-12-08** | TM or LA creates a reusable team join link + QR (48 h default, 7 days and 30 uses at most, revocable); using it creates an account and files an access request, `SCOREKEEPER` by default; no right until approved; registration stays staff-only otherwise | People without an account cannot request at all | R4-8 | R4-8 |
 | **D46** new: playing teams score, finished games locked · **Decided 2026-12-08** (late feedback) | `game.score` also for the TMs and scorekeepers of every team playing on that gameday; a `beendet` game only for its LA and `SYSTEM_ADMIN` | Teams swap games at the field; finished results must not change by accident | R1-3 | R1-3, R3-4 |
 | **D47** new: referee licence · **Decided 2026-12-08** (late feedback) | The acting official must be an `Official` row (as today) with a licence valid on the gameday's date; required for the signup and the D30 rights | Coaches use Moodle too | R0-7 | R0-7, R1-3 |
+| **D48** new: D46 query budget · **Decided 2026-12-08** (PR review) | The D46 check may use R54's second cached query (the gameday's teams, cached per gameday and request); single-object checks only, list paths use a join in `scopes_for` | D46 needs the gameday's teams | R1-3 | R1-3, R3-7 |
 
 ---
 
