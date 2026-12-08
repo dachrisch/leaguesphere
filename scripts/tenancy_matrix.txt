@@ -1,0 +1,95 @@
+# Tenancy matrix (RBAC R0-4): one line per concrete model.
+#
+#   app.Model | tenant path | visibility   # reason
+#
+# tenant path  league           the model has a league FK today
+#              gameday__league  reached through its gameday's league
+#              derived:slt      reached through a team and SeasonLeagueTeam
+#              assignment       scoped by officials' signup/assignment
+#              global           no league on the row
+# visibility   public | non-public | mixed:<field> (public depending on <field>)
+#
+# A non-public or mixed model with tenant path `global` needs a `# reason`.
+# Reflects today's models (no tenant columns exist yet); see the RBAC
+# implementation plan, "Tenant key matrix" and R0-4. Checked by
+# scripts/check_tenancy_coverage.py; a new model fails CI until it has a row.
+
+# --- dbaccess ---
+dbaccess.AccessRequest | global | non-public  # platform operations: prod DB access requests, no league data
+dbaccess.AccessEvent | global | non-public  # audit trail of AccessRequest, no league data
+dbaccess.GrantableTable | global | non-public  # platform operations config, no league data
+
+# --- gameday_designer ---
+gameday_designer.ScheduleTemplate | global | mixed:sharing  # no league FK today (association/sharing only); a nullable league FK is planned
+gameday_designer.TemplateSlot | global | mixed:template__sharing  # follows its ScheduleTemplate
+gameday_designer.TemplateUpdateRule | global | mixed:template__sharing  # follows its ScheduleTemplate
+gameday_designer.TemplateUpdateRuleTeam | global | mixed:update_rule__template__sharing  # follows its ScheduleTemplate
+gameday_designer.TemplateApplication | gameday__league | non-public
+
+# --- gamedays ---
+gamedays.Season | global | public
+gamedays.League | global | public
+gamedays.Association | global | public
+gamedays.Team | derived:slt | public
+gamedays.SeasonLeagueTeam | league | public
+gamedays.Gameday | league | mixed:status
+gamedays.GamedayDesignerState | gameday__league | non-public
+gamedays.Gameinfo | gameday__league | mixed:gameday__status
+gamedays.Gameresult | gameday__league | mixed:gameinfo__gameday__status
+gamedays.GameOfficial | gameday__league | mixed:gameinfo__gameday__status
+gamedays.GameSetup | gameday__league | mixed:gameinfo__gameday__status
+gamedays.GameLogSubmission | gameday__league | non-public
+gamedays.TeamLog | gameday__league | mixed:gameinfo__gameday__status
+gamedays.UserProfile | derived:slt | non-public
+gamedays.Permissions | global | non-public  # legacy permission names, retired by R9; no league
+gamedays.UserPermissions | derived:slt | non-public
+gamedays.Achievement | global | public
+gamedays.PlayerAchievement | derived:slt | non-public
+gamedays.Person | global | non-public  # player identity (name, year of birth) shared across leagues; no league FK
+gamedays.ResourceUrl | gameday__league | mixed:gameday__status
+gamedays.Tournament | global | public
+gamedays.TournamentRow | global | public
+gamedays.TournamentColumn | global | public
+gamedays.TournamentColumnGame | gameday__league | mixed:gameinfo__gameday__status
+
+# --- gameevents ---
+gameevents.GameEvent | gameday__league | mixed:game__gameday__status
+gameevents.GameState | gameday__league | mixed:game__gameday__status
+
+# --- journey ---
+journey.Journey | global | non-public  # per-user session telemetry, owner-scoped, no league
+journey.JourneyEvent | global | non-public  # per-user session telemetry, owner-scoped, no league
+
+# --- league_manager ---
+league_manager.SiteConfiguration | global | public
+chat_agent.ChatConversation | global | non-public  # per-user chat, owner-scoped, no league
+chat_agent.ChatMessage | global | non-public  # per-user chat, owner-scoped, no league
+chat_agent.ChatJob | global | non-public  # per-user chat job, owner-scoped, no league
+chat_agent.ChatRun | global | non-public  # per-user chat run, owner-scoped, no league
+
+# --- league_table ---
+league_table.LeagueGroup | league | public
+league_table.LeagueRuleset | global | public
+league_table.TieBreakStep | global | public
+league_table.LeagueRulesetTieBreak | global | public
+league_table.LeagueSeasonConfig | league | public
+league_table.OverrideOfficialGamedaySetting | league | public
+league_table.TeamPointAdjustments | league | public
+
+# --- officials ---
+officials.Official | assignment | non-public
+officials.MoodleRememberToken | assignment | non-public
+officials.OfficialGamedaySignup | gameday__league | non-public
+officials.OfficialLicense | global | public
+officials.OfficialLicenseHistory | assignment | non-public
+officials.OfficialExternalGames | assignment | non-public
+officials.CrewPosition | league | public
+
+# --- passcheck ---
+passcheck.Player | derived:slt | non-public
+passcheck.Playerlist | derived:slt | non-public
+passcheck.PlayerlistGameday | gameday__league | non-public
+passcheck.PlayerlistTransfer | derived:slt | non-public
+passcheck.PasscheckVerification | gameday__league | non-public
+passcheck.TeamRelationship | league | non-public
+passcheck.EligibilityRule | league | non-public

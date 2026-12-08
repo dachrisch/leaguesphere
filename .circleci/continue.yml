@@ -1242,6 +1242,14 @@ jobs:
             # stdlib only.
             python3 scripts/check_app_boundaries.py --root .
       - run:
+          name: Check tenancy coverage matrix
+          command: |
+            # Also always-on (RBAC R0-4): every concrete model needs a row in
+            # scripts/tenancy_matrix.txt (tenant path, public/non-public), and
+            # raw SQL outside migrations stays on its two allowlisted sites.
+            # stdlib only.
+            python3 scripts/check_tenancy_coverage.py --root .
+      - run:
           name: Check app layer contracts (import-linter)
           command: |
             # Also always-on (architecture scan 2026-11-28, N2): the app
