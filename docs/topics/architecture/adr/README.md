@@ -14,6 +14,7 @@ to `0024`. Gaps do not imply missing decisions.
 | [0028](0028-beh-001-005-fixes-design.md) | BEH-001 to BEH-005 Fixes — Design Spec | Accepted (design spec, implemented) |
 | [0029](0029-dual-progression-logic.md) | Dual-Logic Tournament Progression | Accepted (historical design) |
 | [0030](0030-shared-api-contract-and-event-vocabulary.md) | Shared API Contract and Event Vocabulary | Accepted |
+| [0031](0031-rbac-grant-model.md) | RBAC Grant Model: Presets, Single Actions and Derived Roles | Accepted (stub, completed in R1-2/R1-3) |
 
 The index is checked by `scripts/check_adr_index.py` (always-on in the
 `scope_coverage` job): every `adr/*.md` must have an allowed Status and be
