@@ -43,6 +43,22 @@ python3 scripts/equivalence/runner.py \
   credentials in `LS_AGENT_STAFF_*`, `LS_AGENT_TEAM_MANAGER_*`,
   `LS_AGENT_OFFICIAL_*`; without them those probes are reported as *skipped*,
   never faked.
+- **M1 live fixes** (`scenarios_m1.py`, `intended-m1.json`): one scenario per
+  declared diff of R0-2, R0-3, R0-5 and R0-7, run with
+  `--intended scripts/equivalence/intended-m1.json`. A scenario is registered
+  only when its accounts and ids exist; otherwise its probes are skipped. A
+  declared path ending in `*` matches by prefix (`line *` for an HTML body).
+
+  | scenario (declared diff) | PR | harness role accounts / ids |
+  |---|---|---|
+  | `m1-teamdetail-button` (no TM button for a non-manager) | R0-2 | `team_member`: `LS_AGENT_TEAM_MEMBER_USER/PASSWORD`, a Django account with a profile team and **no** Teammanager row; `LS_AGENT_TEAM_MEMBER_TEAM_ID` = that team |
+  | `m1-draft-hidden` (drafts hidden from non-author/non-staff) | R0-3 | `staff` |
+  | `m1-gameday-create-gate` (create needs staff or a prior authorship) | R0-3 | `team_manager`: an account that never authored a gameday |
+  | `m1-roster-gate` (roster PUT gate) | R0-5 | `staff`, `team_manager`; `LS_AGENT_TEAM_MANAGER_TEAM_ID` = a team that is **not** on the run's new gameday |
+  | `m1-transfer-approval` (approval is staff-only) | R0-5 | `team_manager`; `LS_AGENT_M1_PLAYER_ID` = a player with a pending transfer |
+  | `officials-signup` (add/cancel POST-only, GET 405) | R0-7 | `official`, `staff` |
+  | `m1-signup-window` (signup closes on the gameday date) | R0-7 | `official`, `staff`; the league/season must allow registration |
+  | `m1-signup-licence` (D47: no valid licence is refused) | R0-7 | `official_unlicensed`: `LS_AGENT_OFFICIAL_UNLICENSED_USER/PASSWORD`, an official without a licence valid on the run's gameday; `staff` |
 - Phase 2 adds liveticker HTML/JSON probes, a per-game feed probe and their
   `If-None-Match` revalidation probes (the SSE `/api/liveticker/stream/`
   endpoint is deliberately not diffed). Three write scenarios exercise the

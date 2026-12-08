@@ -1,0 +1,132 @@
+"""The M1 scenarios and ``intended-m1.json`` must declare the same steps."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import scenarios  # noqa: E402
+import scenarios_m1  # noqa: E402
+from diff import Diff  # noqa: E402
+from report import split_intended  # noqa: E402
+
+INTENDED = json.loads(
+    (Path(__file__).resolve().parents[1] / "intended-m1.json").read_text()
+)
+ALL_ROLES = {
+    "staff",
+    "team_member",
+    "team_manager",
+    "official",
+    "official_unlicensed",
+}
+FULL_CONTEXT = {
+    "season_id": 1,
+    "league_id": 1,
+    "m1_member_team_id": 2,
+    "m1_manager_team_id": 3,
+    "m1_player_id": 4,
+}
+
+
+def _observed_steps():
+    """Every step whose response differs between ref and cand.
+
+    ``create-*`` steps are setup, and the ``signup-add-*`` POSTs answer 302 on
+    both sides: their effect is observed by the sign-up list read afterwards.
+    """
+    observed = set()
+    for name, (_, _, steps) in scenarios_m1.M1_SCENARIOS.items():
+        for step in steps:
+            if not step.name.startswith(("create-", "signup-add-")):
+                observed.add(f"{name}:{step.name}")
+    return observed
+
+
+def test_intended_file_declares_exactly_the_m1_steps():
+    declared = {key for key in INTENDED if key.startswith("m1-")}
+    assert declared == _observed_steps()
+
+
+def test_signup_diffs_are_declared_on_the_existing_signup_scenario():
+    assert INTENDED["officials-signup:signup-add"] == ["status"]
+    assert INTENDED["officials-signup:signup-add-get"] == ["status"]
+    step_names = {step.name for step in scenarios.SCENARIOS["officials-signup"]}
+    assert {"signup-add", "signup-add-get"} <= step_names
+
+
+def test_nothing_but_m1_diffs_is_declared():
+    assert all(
+        key.startswith("m1-") or key.startswith("officials-signup:") for key in INTENDED
+    )
+
+
+def test_every_scenario_needs_only_known_roles_and_ids():
+    for roles, keys, _ in scenarios_m1.M1_SCENARIOS.values():
+        assert set(roles) <= ALL_ROLES
+        assert set(keys) <= set(scenarios_m1.ENV_IDS)
+
+
+def test_register_adds_a_scenario_only_when_its_accounts_and_ids_exist(monkeypatch):
+    monkeypatch.setattr(scenarios, "SCENARIOS", dict(scenarios.SCENARIOS))
+    for variable in scenarios_m1.ENV_IDS.values():
+        monkeypatch.delenv(variable, raising=False)
+    sessions = {role: object() for role in ALL_ROLES - {"official_unlicensed"}}
+    added = scenarios_m1.register({"season_id": 1, "league_id": 1}, sessions)
+    # no ids in the environment: only the scenarios that need none
+    assert set(added) == {
+        "m1-draft-hidden",
+        "m1-gameday-create-gate",
+        "m1-signup-window",
+    }
+    assert "m1-signup-licence" not in scenarios.SCENARIOS
+
+
+def test_register_with_every_account_and_id_adds_everything(monkeypatch):
+    monkeypatch.setattr(scenarios, "SCENARIOS", dict(scenarios.SCENARIOS))
+    for key, variable in scenarios_m1.ENV_IDS.items():
+        monkeypatch.setenv(variable, str(FULL_CONTEXT[key]))
+    sessions = {role: object() for role in ALL_ROLES}
+    added = scenarios_m1.register(dict(FULL_CONTEXT), sessions)
+    assert set(added) == set(scenarios_m1.M1_SCENARIOS)
+
+
+def test_register_without_staff_adds_nothing():
+    assert scenarios_m1.register({}, {"official": object()}) == []
+
+
+def test_unset_or_non_numeric_ids_are_ignored():
+    assert scenarios_m1.discover_m1_context({"LS_AGENT_M1_PLAYER_ID": "x"}) == {}
+    assert scenarios_m1.discover_m1_context({"LS_AGENT_M1_PLAYER_ID": " 7 "}) == {
+        "m1_player_id": 7
+    }
+
+
+def test_declared_prefix_matches_html_lines_and_list_rows_but_nothing_else():
+    diffs = {
+        "m1-draft-hidden:draft-list": [
+            Diff("$.count", "value"),
+            Diff("$.results[]", "length"),
+            Diff("$.results[2].name", "value"),
+            Diff("$.next", "value"),
+        ],
+        "m1-teamdetail-button:teamdetail-non-manager": [Diff("line 41", "line")],
+    }
+    intended, unexplained = split_intended(diffs, INTENDED)
+    assert [d.path for d in intended["m1-draft-hidden:draft-list"]] == [
+        "$.count",
+        "$.results[]",
+        "$.results[2].name",
+    ]
+    assert [d.path for d in unexplained["m1-draft-hidden:draft-list"]] == ["$.next"]
+    assert "m1-teamdetail-button:teamdetail-non-manager" in intended
+    assert "m1-teamdetail-button:teamdetail-non-manager" not in unexplained
+
+
+def test_a_status_diff_on_an_undeclared_step_stays_unexplained():
+    diffs = {"m1-draft-hidden:draft-list": [Diff("status", "value")]}
+    _, unexplained = split_intended(diffs, INTENDED)
+    assert unexplained
