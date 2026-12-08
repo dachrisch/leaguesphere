@@ -11,8 +11,8 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 41 decisions are confirmed, eight of them to keep what works today
-(D35–D42). **53 small PRs, then one switch for all leagues; no open questions.**
+on the same day (D33). 43 decisions are confirmed, eight of them to keep what works today
+(D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
 
@@ -22,9 +22,9 @@ on the same day (D33). 41 decisions are confirmed, eight of them to keep what wo
 | **R1** Foundation | 8 | Grants, the permission check, the "my permissions" API and the per-league switch, all *off* | Nobody |
 | **R2** Data and tools | 6 | Duplicate cleanup, referee and player links, role-list loader, silent comparison | Nobody |
 | **R3** Editing rules | 9 | Gamedays, results, scoring, rosters, referees and templates wired to the new rules, switched *off* | Nobody |
-| **R4** Self-administration | 7 | Role management, invitation links, access requests, league settings area; the Django admin needs a platform grant | Nobody |
+| **R4** Self-administration | 8 | Role management, invitation links, access requests (also without a refusal), team join links with QR code, league settings area; the Django admin needs a platform grant | Nobody |
 | **R5** Internal data | 5 | Drafts, rosters, pass checks, referees' data and private templates by role, switched *off* | Nobody |
-| **R6** Switcher and menus | 6 | League switcher, menus by permission, "Request access" button, the offline scorecard shows refused entries | Nobody |
+| **R6** Switcher and menus | 7 | League switcher, menus by permission, "Request access" button (also on the gameday screens), the offline scorecard shows refused entries | Nobody |
 | **Go-live** One switch, all leagues | — | Pre-checks → load every league's roles → one silent test weekend in all leagues → everything *on*, same day, invitations included (no early league, Q26) → team accounts off per league, between seasons | League admins, team managers, scorekeepers, referees |
 | **R7** Old switch removed | 5 | After the go-live: old rules deleted, security audit, league export, 3-league load test | Nobody |
 
@@ -63,7 +63,7 @@ or team, never to yourself. Single rights can be given for exceptions.
 Everyone who could give it may approve: team managers, then league admins, then platform admins.
 The first answer decides; no self-approval; a request stays open 14 days.
 
-## Decided with Chris (34)
+## Decided with Chris (36)
 
 | D | Decision |
 |---|---|
@@ -101,6 +101,8 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D41 | A team in someone's profile still opens their team page until R7 |
 | D42 | Shared team accounts cannot hand out roles |
 | D43 | Referee signups close on the gameday's date and need a real button click, not a link (#2853) |
+| D44 | Missing rights can be requested from "my access" and on the gameday screens, without being refused first |
+| D45 | Team join link / QR code: a newcomer creates an account and asks to join the team; no right until approved |
 
 ## Technical, confirmed 2026-12-08 (7)
 

@@ -1,10 +1,10 @@
-# Multi-tenant RBAC: running the 53 PRs with parallel agents
+# Multi-tenant RBAC: running the 55 PRs with parallel agents
 
 | | |
 |---|---|
 | **Status** | Approved setup (Chris, 2026-12-08: decisions X1–X6 in §8). The #2594 checklist (§9) is added when the build starts |
 | **Date** | 2026-12-08 |
-| **Executes** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (53 PRs, R0–R7). This doc adds **no** scope: it says who builds which PR, in which order, and how the pieces meet. If the two disagree, the implementation plan wins |
+| **Executes** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (55 PRs, R0–R7). This doc adds **no** scope: it says who builds which PR, in which order, and how the pieces meet. If the two disagree, the implementation plan wins |
 | **Builds on** | The parallel-work rules of the [Phase 3b/8 plan](./2026-12-03-phase3b-phase8-parallel-plan.md) §2 (file ownership, shared-file protocol, stage queue), which worked for 16 streams |
 | **Summary** | [The plan on one page](./2026-12-08-multi-tenant-rbac-overview.md) |
 
@@ -53,15 +53,15 @@ files under them and their tests). The PR rows, files and tests are in
 | **L7** gamedays | R3-2 → R3-3 → R5-1 → R6-3 | `gamedays/views.py`, `gamedays/api/gameday_views.py`, `gamedays/permissions.py`, `gamedays/season_rollover_views.py`, result views, `gamedays/templates/`, `gamedays/menu.py`, `journey/api/progress_views.py` | W4 (R3-2, R3-3), W5 (R5-1, R6-3) |
 | **L8** scoring | R3-4 → R6-5 | `gamedays/api/game_views.py`, `gamedays/api/game_device_views.py`, `gameevents/api/views.py`, `officials/api/views.py`, `scorecard_v2/` | W4 (R3-4), W5 (R6-5) |
 | **L9** officials | R3-6 → R3-7 → R5-3 | `officials/views.py`, `officials/import_views.py`, `officials/selfservice/`, `officials/api/serializers.py`, `officials/menu.py`, `core/serializer_utils.py`; for R5-3 also the private-template and journey queries | W4 (R3-6, R3-7), W5 (R5-3) |
-| **L10** passcheck and team managers | R3-5 → R5-2 → R4-4 | `passcheck/`, `teammanager/` | W4 (R3-5), W5 (R5-2), W6 (R4-4) |
+| **L10** passcheck and team managers | R3-5 → R5-2 → R4-4 → R6-7 | `passcheck/`, `teammanager/`; for R6-7 also `scorecard_v2/` (handed over from L8 after W5) | W4 (R3-5), W5 (R5-2), W6 (R4-4, R6-7) |
 | **L11** designer and remaining gates | R3-8 → R3-9 → R6-4 | `gameday_designer/`, `matchreport/`, `journey/views.py`, `dbaccess/views.py`, `home/service/`, `league_manager/chat_agent/`, `league_manager/help/` | W4 (R3-8, R3-9), W5 (R6-4) |
-| **L12** people | R4-1 → R4-2 → R4-7 → R6-6 → R4-5 | `access/views/` (roles, invite, requests, audit), `access/urls.py`, `access/templates/access/`, `access/service/requests.py`, `access/migrations/` from now on | W5 |
+| **L12** people | R4-1 → R4-2 → R4-7 → R4-8 → R6-6 → R4-5 | `access/views/` (roles, invite, requests, audit), `access/urls.py`, `access/templates/access/`, `access/service/requests.py`, `access/migrations/` from now on | W5 |
 | **L13** league settings and admin gate | R4-3 → R4-6 | `access/league_admin.py`, `league_manager/admin.py`, `league_table/admin.py`, `passcheck/admin.py`, `passcheck/forms.py` | W5 |
 | **L14** isolation | R5-4 → R5-5 | `access/tests/isolation/`, the index migrations | W6 |
 | **L15** export | R7-3 | `access/management/commands/export_league.py` | W2 |
 | **L16** contract | R7-1 → R7-2 → R7-4 → R7-5 | everything the old permission code touches | W7, after the go-live |
 
-That is **53 PRs**: 1 + 1 + 5 + 7 + 3 + 2 + 3 + 2 + 4 + 2 + 3 + 3 + 3 + 5 + 2 + 2 + 1 + 4.
+That is **55 PRs**: 1 + 1 + 5 + 7 + 3 + 2 + 3 + 2 + 4 + 2 + 3 + 4 + 3 + 6 + 2 + 2 + 1 + 4.
 
 ### 2.1 Merge waves
 
@@ -85,8 +85,8 @@ left, and the whole wave can be merged together at its end.
 | W2 | L3 stack of 3, L15 plain PR | 4 |
 | W3 | L4 stack of 2, L5 plain PR, L2 stack of 2, L6 stack of 2 | 7 |
 | W4 | L5 stack of 2, L8 plain PR, L7 stack of 2, L9 stack of 2, L10 plain PR, L11 stack of 2 | 10 |
-| W5 | L12 stack of 5, L13 stack of 2, L7 stack of 2, L8, L9, L10, L11 plain PRs | 13 |
-| W6 | L14 stack of 2, L10 plain PR | 3 |
+| W5 | L12 stack of 6, L13 stack of 2, L7 stack of 2, L8, L9, L10, L11 plain PRs | 14 |
+| W6 | L14 stack of 2, L10 stack of 2 | 4 |
 | W7 | L16: R7-4, then M5 (R7-1 + R7-2 as a stack of 2), then M6 (R7-5), each merged on its own | 4 |
 
 | Wave | PRs (lane) | Needs merged | Kind (§4.1) |
@@ -96,12 +96,12 @@ left, and the whole wave can be merged together at its end.
 | **W2** | R1-7 → R1-5 → R1-6 (L3) · R7-3 (L15) | W1 | S |
 | **W3** | R2-1 → R2-2 (L4) · R2-3 (L5) · R2-5 → R3-1 (L2) · R6-1 → R6-2 (L6) | W2 | S (R2-1 after pre-check B1) |
 | **W4** | R2-6 → R2-4 (L5) · R3-4 (L8) · R3-2 → R3-3 (L7) · R3-6 → R3-7 (L9) · R3-5 (L10) · R3-8 → R3-9 (L11) | W3 | S (R3-4 after the B5 snapshot) |
-| **W5** | R4-1 → R4-2 → R4-7 → R6-6 → R4-5 (L12) · R4-3 → R4-6 (L13) · R5-1 → R6-3 (L7) · R6-5 (L8) · R5-3 (L9) · R5-2 (L10) · R6-4 (L11) | W4 | S |
-| **W6** | R5-4 → R5-5 (L14) · R4-4 (L10) | W5 | S (R5-5 outside gameday hours) |
+| **W5** | R4-1 → R4-2 → R4-7 → R4-8 → R6-6 → R4-5 (L12) · R4-3 → R4-6 (L13) · R5-1 → R6-3 (L7) · R6-5 (L8) · R5-3 (L9) · R5-2 (L10) · R6-4 (L11) | W4 | S |
+| **W6** | R5-4 → R5-5 (L14) · R4-4 → R6-7 (L10) | W5 | S (R5-5 outside gameday hours) |
 | **Gate** | M2 test weekend → M3 go-live → M4 team accounts per league | W0–W6 | M |
 | **W7** | R7-4, then **M5** (R7-1 + R7-2), then **M6** (R7-5) (L16) | the go-live | S9, M5, M6 |
 
-2 + 10 + 4 + 7 + 10 + 13 + 3 + 4 = **53 PRs**.
+2 + 10 + 4 + 7 + 10 + 14 + 4 + 4 = **55 PRs**.
 
 **A wave ends** when every PR in it is ready: CI green, the review agent has nothing blocking and
 its own equivalence run shows zero diffs (M1's PRs: exactly their declared diffs). The coordinator
@@ -118,7 +118,7 @@ migration number: in W5, L12 and L13 both add migrations, so the coordinator fix
 the second renumbers before the wave is merged.
 
 **Cost.** A wave waits for its slowest PR, so the build takes longer than merging PR by PR, and
-with three workers the larger waves (W4: 10 PRs in 6 lanes, W5: 13 PRs in 7 lanes) run in two or
+with three workers the larger waves (W4: 10 PRs in 6 lanes, W5: 14 PRs in 7 lanes) run in two or
 three rounds of workers. In return Chris merges seven times instead of fifty, every wave starts
 from a master that was checked as a whole, and rebases happen only between waves.
 
@@ -154,6 +154,7 @@ over the plan's life; the rule says who goes first.
 | `gamedays/models.py` | L4 (R2-1, R2-2) → L8 (R3-4: `TeamLog`) → L16 (R7-1) | Same as the first row |
 | `scripts/tenancy_matrix.txt`, `.circleci/scope-mapping.txt` | any lane that adds a model or a top-level path | Append-only in its block; on a conflict keep both lines |
 | `packages/ls-client/src/permissions.ts` | L6 (R6-1) → L12 (R6-6) | Same as the first row |
+| `scorecard_v2/` | L8 (R3-4, R6-5) → L10 (R6-7) | Different waves: L10 takes it over in W6, after R6-5 is merged |
 | `AGENTS.md`, module `AGENTS.md`, `docs/topics/guides/` | the coordinator | Workers list doc changes in the PR body; the coordinator folds them in |
 
 A worker that needs a file outside its lane **stops and asks the coordinator**. The coordinator
@@ -201,10 +202,10 @@ switcher stays hidden until a league is *on*.
 | S3* data with a pre-check | R2-1 | Pre-check **B1** done (duplicates reported and merged on a prod clone); deploy outside gameday hours |
 | S4 route writes | R3-2, R3-3, R3-5 … R3-9 | none |
 | S4* route writes with a pre-check | R3-4 | Pre-check **B5** snapshot stored (R3-4 makes `TeamLog.author` `SET_NULL`) |
-| S5 self-administration | R4-1, R4-2, R4-3, R4-5, R4-6, R4-7, and R4-4's code | none (`people`, `admin` and `team-accounts` are *off*; R4-4's command refuses while its areas are *off*) |
+| S5 self-administration | R4-1, R4-2, R4-3, R4-5, R4-6, R4-7, R4-8, and R4-4's code | none (`people`, `admin` and `team-accounts` are *off*; R4-4's command refuses while its areas are *off*) |
 | S6 visibility | R5-1 … R5-4 | none |
 | S6* indexes | R5-5 | Deploy outside gameday hours (index builds on the big tables) |
-| S7 frontend | R6-1 … R6-6 | none |
+| S7 frontend | R6-1 … R6-7 | none |
 | S8 export | R7-3 | none; any time after R1-2 |
 | S9 audit and load test | R7-4 | After M3; test code and reports only. It must be merged before M5 |
 
@@ -216,7 +217,7 @@ in one release, after the notice.
 | Point | Members | Behaviour that changes | Preconditions | Undo |
 |---|---|---|---|---|
 | **M1 · live fixes** | R0-2, R0-3, R0-5, R0-7 (merged together) | Drafts hidden on every gameday read route and the snapshot; gameday creation only for staff and existing authors; the roster PUT gated; the team-manager button fixed (R0-2); referee signups closed after the gameday's date and POST-only (R0-7, D43) | S0 merged and deployed; pre-checks A1, A2; one intended-diff file for the three, checked on the stage; a short note to the league admins | Revert the PR that misbehaves. After M1, `agent-ref` is rebuilt once, and from then on every PR must show zero diffs |
-| **M2 · build complete → test weekend** | Every PR of S0–S7 and M1 merged (all of R0–R6, 48 PRs) | None for users: every league and area goes to *shadow*, the old rules still decide | Pre-checks B1–B8 and C1–C4 (plan §2.2); seed loaded per league | Areas back to *off* |
+| **M2 · build complete → test weekend** | Every PR of S0–S7 and M1 merged (all of R0–R6, 50 PRs) | None for users: every league and area goes to *shadow*, the old rules still decide | Pre-checks B1–B8 and C1–C4 (plan §2.2); seed loaded per league | Areas back to *off* |
 | **M3 · go-live** | A switch, no merge: every league, areas 1–7 and the platform areas to *on* together | Everything in the [overview](./2026-12-08-multi-tenant-rbac-overview.md)'s "who can do what" | M2's weekend clean (pre-check D1); D2–D4; a notice to every league admin a week ahead; a weekday without gamedays | `set_rollout` per league and area back to *shadow* |
 | **M4 · team accounts, per league** | A command, no merge: `retire_team_accounts --league <slug>` (R4-4) | That league's shared team accounts stop working | Pre-checks E1–E3; between seasons | `--reactivate`, also per team |
 | **M5 · point of no return** | R7-1 and R7-2 (merged together), with the removal of the `AUTHZ_CONTEXT` flag | The old rules are deleted and `is_staff` only opens the Django admin. *Off* no longer means "today's behaviour", so a league can no longer be switched back | Every league *on* through at least two gameday weekends with no rollback; R7-4's audit and load test done; Chris's explicit go | Revert both PRs together (the tables still exist) |

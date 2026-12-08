@@ -20,7 +20,7 @@ self-administration (R4), then the data that is not public (R5). Read isolation 
 checks, officials' personal data, private templates. It uses `visible_to(actor)` querysets instead
 of default managers that raise without a tenant.
 
-The numbers: **53 PRs in eight phases (R0–R7)** plus the go-live switch, all S or M. Every
+The numbers: **55 PRs in eight phases (R0–R7)** plus the go-live switch, all S or M. Every
 behaviour change sits behind the rollout switch (R1-8), which is *off* for every league and area by default. Every migration is additive until R7.
 
 **Start now, without a decision:** R0-2 (the live `check_teammanager` bug), R0-4 (the
@@ -60,6 +60,8 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 | D23–D24 · **Decided 2026-12-08** (technical, as suggested) | Deferrals and R22 limited to export (D23); denial sampling and retention (D24) | See the requirements' [technical decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#technical-decisions) | — | R4-5, R7-3 |
 | **D28–D32** · **Decided 2026-12-07** (D30 changed by Chris) | Interim roster-PUT gate (D28); hide drafts on every gameday read route now (D29); **referee rights come from the gameday signup**: an official signed up for a gameday may score and run the pass check on all its games; setting a game's officials is `game.assign_officials`, which gives no rights (D30); cross-league guards on SLT, rulesets and eligibility (D31); a team's current league is its newest-season SLT league (D32) | See the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) | R0-3 | R0-3, R0-5, R1-3, R3-3, R3-4, R3-6, R4-3 |
 | **D43** new: signup window · **Decided 2026-12-08** (#2853) | Referee signups close on the gameday's date (`gameday.date < localdate()` is refused); add and cancel are POST with CSRF, GET is 405; the D30 rights honour only a signup created on or before the gameday's date; no association rule (referees work across leagues) | Under D30 a signup is a grant, and today it accepts past gamedays and mutates on GET | R0-7 | R0-7, R1-3 |
+| **D44** new: request without a 403 · **Decided 2026-12-08** | "My access" has a free request form (a visible team or league, a preset, a reason); on the gameday screens a missing action shows "Request access" instead of disappearing; D34's approvers and rules | Hidden actions never produce the 403 that offers a request, and not every grant can be validated before the first gamedays | R4-7 | R4-7, R6-6, R6-7 |
+| **D45** new: team join link · **Decided 2026-12-08** | TM or LA creates a reusable team join link + QR (48 h default, 7 days and 30 uses at most, revocable); using it creates an account and files an access request, `SCOREKEEPER` by default; no right until approved; registration stays staff-only otherwise | People without an account cannot request at all | R4-8 | R4-8 |
 
 ---
 
@@ -137,7 +139,7 @@ for all rows); every change is audited and takes effect on the next request.
 | # | Area | What changes when it is *on* | Built in |
 |---|---|---|---|
 | 1 | `gamedays` | Creating, editing, publishing gamedays and results; seasons and league membership | R3-2, R3-3 |
-| 2 | `people` | Role management, invitations, access requests, `/league-admin/` (its SLT edits still follow `gamedays`, the same rule as R3-3), the audit view | R4-1…R4-5, R4-7, R6-6 |
+| 2 | `people` | Role management, invitations, access requests, `/league-admin/` (its SLT edits still follow `gamedays`, the same rule as R3-3), the audit view, the team join link, "Request access" on the gameday screens | R4-1…R4-5, R4-7, R4-8, R6-6, R6-7 |
 | 3 | `scoring` | `game.score` and `game.assign_officials` at the field | R3-4 |
 | 4 | `rosters` | Rosters, transfers, pass checks, team manager views | R3-5 |
 | 5 | `officials` | Self-service, import, name masking | R3-6, R3-7 |
@@ -364,7 +366,7 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | R3-8 | `feat(gameday_designer): template writes through can()` | R8, R45 | `gameday_designer/permissions.py`, `views_templates.py` (incl. `ConfigView` 485-503), `views_swiss.py`, `service/template_actions.py`, `serializers.py` Additive nullable `ScheduleTemplate.league` FK with a backfill from `TemplateApplication` gamedays; a template without a league follows the platform `misc` row. **Sharing (D39):** GLOBAL = `SYSTEM_ADMIN`, ASSOCIATION = LA of a league in that association. Mock-team creation (`views_templates.py:342,382`) is its own `SYSTEM_ADMIN` action. | owner/LA/`SYSTEM_ADMIN` per sharing level; `ConfigView` returns permissions, keeps `is_staff` key until R6-4 sharing level per role; backfill sets the league where a template was applied; | none · area *off* | M |
 | R3-9 | `feat: remaining staff gates (matchreport, journey, help, home, dbaccess, chat_agent)` | R45, R52 | `matchreport/views.py:111,186,202,224`, `journey/views.py:177`, `league_manager/help/registry.py:287`, `home/service/home_service.py:130-155` (username fallback removed), `home/service/cards/providers.py:618`, `dbaccess/views.py:64` (`SYSTEM_ADMIN`), `league_manager/chat_agent/data_access.py:133-142` (merged on master: team by username, staff sees drafts) Also `matchreport/views.py:119` (hard 403 for non-staff) and `:130-150`, the list scoped to the actor's leagues (`:65`); `journey/views.py:59,99,139,146`; home "Saisons" link (`home_service.py:116,173`) and the staff context's newest gameday per actor league, drafts excluded; `chat_agent/help_tools.py:75` uses the registry's `visible_to()`; **profile team (D41):** `UserProfile.team` stays a read-only fallback for the home page, chat scope and association templates until R7. | per view and role; `team_for_user` from the `TEAM_MANAGER` grant; split if > 700 lines an LA without `is_staff` opens a match report of their league; a profile-linked user keeps the team home page; | none · area *off* | M |
 
-### R4 · Self-administration for leagues (7 PRs, #2641; area `people`)
+### R4 · Self-administration for leagues (8 PRs, #2641; area `people`)
 
 | PR | Title | R-ids | Files | Tests | Migration · rollback | Size |
 |---|---|---|---|---|---|---|
@@ -374,7 +376,8 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | R4-4 | `feat(access): retire shared team accounts per league` | R7, R9 | `access/management/commands/retire_team_accounts.py --league` (`is_active = False`, D21; `--dry-run` lists what would block it, pre-check E1), login notice. It is the league's area `team-accounts` and needs `scoring`, `rosters` and `misc` *on* first: until then the username-as-identity code (`passcheck/api/views.py:32,73`, `home_service.py:143,155`, `team_permission.py:22,31`, `chat_agent/data_access.py:135`) and field scoring still need the team account | a retired team account cannot log in; refuses while a team of the league has no accepted personal TM, while a team that officiates games has no accepted person holding `game.score` for it (TM or `SCOREKEEPER`), or while the league's `scoring`, `rosters` or platform `misc` area is not *on*; per league; `--reactivate` reverses it, also for one team (`--team`) as the match-day fallback | data only · reactivate accounts | S |
 | R4-5 | `feat(access): audit view for league admins` | R47 | `access/views/audit.py`, `access/management/commands/purge_audit.py` | LA sees own league's grant changes and denials; denial rows sampled once per actor/route per 10 min; retention 12 months / 90 days (D24) | additive · revert | S |
 | R4-6 | `feat(access): Django admin needs a SYSTEM_ADMIN grant` | R46, R69 | `league_manager/admin.py` (or the admin site's `has_permission`): access requires an active `SYSTEM_ADMIN` grant, not only `is_staff`; platform area `admin` in `LeagueRollout` | with the area *on*, a staff user without the grant gets the login page, a `SYSTEM_ADMIN` gets in; *off* = today; switching the area *on* is refused while fewer than two active `SYSTEM_ADMIN` grants exist; `set_rollout` (R1-8) still works when nobody can open the admin | none · area *off* | S |
-| R4-7 | `feat(access): access requests with derived approvers` | R40, R66, R70 | `access/models.py` `AccessRequest(requester, preset or action, scope, reason, state ∈ open/approved/denied/expired/withdrawn, decided_by, decided_at, expires_at)`, `access/service/requests.py` (`approvers_for(preset_or_action, scope)` from the R66 rule, with one-level escalation), `access/views/requests.py` (request form, approver inbox with count badge, approve/deny with a note, "my access" page with own grants and requests), `expire_access_requests` command, `core/authz/drf.py` + `CanRequiredMixin`: a 403 carries `{action, scope}` so the UI can offer the request | approver sets for team, league and platform scope, including escalation when a team has no TM; first decision wins (concurrent approve → one grant); self-approval refused; duplicate open request refused; a 404 offers nothing; approval re-checks R66 and writes `RoleAudit`; requesting `SYSTEM_ADMIN` refused; expiry after 14 days; the 403 uses R1-1's shared detail | additive · area `people` *off* | M |
+| R4-7 | `feat(access): access requests with derived approvers` | R40, R66, R70 | `access/models.py` `AccessRequest(requester, preset or action, scope, reason, state ∈ open/approved/denied/expired/withdrawn, decided_by, decided_at, expires_at)`, `access/service/requests.py` (`approvers_for(preset_or_action, scope)` from the R66 rule, with one-level escalation), `access/views/requests.py` (request form from a 403 and, D44, a free form on "my access": a team or league the user can see, a preset, a reason; approver inbox with count badge, approve/deny with a note, "my access" page with own grants and requests), `expire_access_requests` command, `core/authz/drf.py` + `CanRequiredMixin`: a 403 carries `{action, scope}` so the UI can offer the request | approver sets for team, league and platform scope, including escalation when a team has no TM; first decision wins (concurrent approve → one grant); self-approval refused; duplicate open request refused; a 404 offers nothing; approval re-checks R66 and writes `RoleAudit`; requesting `SYSTEM_ADMIN` refused; expiry after 14 days; the 403 uses R1-1's shared detail; the free form offers only teams and leagues the user can see and never `SYSTEM_ADMIN` (D44) | additive · area `people` *off* | M |
+| R4-8 | `feat(access): team join link` | R74, R40, R66, R70 | `access/models.py` `JoinLink(team, created_by, token hash, default preset, expires_at, max_uses, uses, revoked_at)`, `access/views/join.py` (create, list, revoke for the team's TMs and the league's LAs; a QR code rendered server-side as SVG; the join page: sign up with the person's own password or use the logged-in account, pick a preset, give a reason), reuses R4-2's account creation and R4-7's `AccessRequest`; rate limit per IP on the join page (D45) | join → new account + one open request, no grant; logged-in user → request only; expired, revoked or used-up link refused; preset outside the creator's R66 refused; a second open request for the same right refused (R70); approval grants through R4-7; `RoleAudit` for create, use and revoke; `/auth/register/` stays staff-only | additive · area `people` *off* | M |
 
 ### R5 · Non-public visibility (5 PRs, area `visibility`)
 
@@ -386,7 +389,7 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | R5-4 | `test(access): generative isolation suite` | R53, R57, R58 | `access/tests/isolation/` parametrised from `scripts/tenancy_matrix.txt` | two leagues, one row each; every non-public list/detail route; runs with one league *on* and one *off*: the *on* league is isolated, the *off* league behaves as today | none · revert | M |
 | R5-5 | `perf(gamedays): composite indexes for visibility queries` | R11, R54 | migrations: `Gameday(league, status, date)`, SLT through table | `EXPLAIN` of the five busiest querysets in the PR | additive · reverse | S |
 
-### R6 · Frontend and offline (6 PRs)
+### R6 · Frontend and offline (7 PRs)
 
 | PR | Title | R-ids | Files | Tests | Migration · rollback | Size |
 |---|---|---|---|---|---|---|
@@ -396,6 +399,7 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | R6-4 | `feat(gameday_designer): replace useIsStaff` | R60, R63 | `gameday_designer/src/hooks/useIsStaff.ts`, `TemplateLibraryModal/*`, `ConfigView` drops `is_staff` | vitest per role; eslint 0 | none · revert | S |
 | R6-5 | `feat(scorecard_v2): show refused ops and the active league` | R61, R64 | `scorecard_v2/src/offline/{outbox,sync}/`, UI notice | an op refused with 403 after a role change is shown with its game, kept for export, never replayed | none · revert | S |
 | R6-6 | `feat(frontend,templates): request access where an action is refused` | R60, R70 | `packages/ls-client/src/permissions.ts` (reads the 403's `{action, scope}`), a shared "Request access" dialog in the SPAs, the Django 403 template, the approver badge in `site_header.html` | button only on 403, never on 404; dialog prefilled with the right and scope; badge count for approvers; vitest + template tests | none · area `people` *off* | S |
+| R6-7 | `feat(scorecard_v2,passcheck,teammanager): request access on the gameday screens` | R70 | The gameday screens show "Request access" (R6-6's dialog, right and scope prefilled) instead of hiding an action the user lacks: `scorecard_v2` game start and scoring, the pass-check app (`passcheck/`), the roster page (`teammanager/`) (D44) | per screen: lacking the action shows the link, holding it shows the action, with the area *off* the screen is as today; vitest + template tests | none · area `people` *off* | S |
 
 ### R7 · Contract, audit, export (5 PRs)
 
@@ -578,7 +582,8 @@ New requirements from the review: **R65** `game.score` is allowed for the offici
 | R64 | R3-4, R6-5 | generalised to "refused after a role change" (F9) |
 | R65, R66 | R1-3, R3-4, R4-1, R4-2 | new (D18, D17); R65's referee part per D30 (gameday signup) |
 | R68 | R1-8, §2.1 | new (D33): rollout switch, stored per league and area, flipped in one step |
-| R70 | R4-7, R6-6 | new (D34): access requests with approvers derived from R66 |
+| R70 | R4-7, R6-6, R6-7 | new (D34, D44): access requests with approvers derived from R66, also without a 403 |
+| R74 | R4-8 | new (D45): team join link |
 | R69 | R4-6 | new (D33): Django admin needs a `SYSTEM_ADMIN` grant |
 | R67 | R1-2, R1-3 | new (D17): action catalogue and presets |
 | R71 | R1-3, R3-5 | new (D35): `passcheck.run` for the officiating team |
@@ -599,7 +604,7 @@ New requirements from the review: **R65** `game.score` is allowed for the offici
 - Dropped: P0-3 (folded into R0-4), P1-2, P1-6 (partly into R6-2), P1-7, P1-8, P2-6, P2-7 (into
   R3-9), P3-2, P3-4…P3-11 (replaced by R5-1…R5-3), P4-7, P4-8 (→ R4-3), P4-9 (into R5-4),
   P5-1…P5-3, P7-3.
-- New: R0-2, R0-3, R0-5, R0-6, R0-7, R1-5, R1-7, R1-8, R3-3, R3-4 (game scoring), R4-1…R4-7, R6-6.
+- New: R0-2, R0-3, R0-5, R0-6, R0-7, R1-5, R1-7, R1-8, R3-3, R3-4 (game scoring), R4-1…R4-8, R6-6, R6-7.
 
 ---
 

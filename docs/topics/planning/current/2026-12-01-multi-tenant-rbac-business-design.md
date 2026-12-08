@@ -128,7 +128,10 @@ Taken with Chris on 2026-12-06 and 2026-12-07; the technical record is the requi
   personal data and private templates are visible by role. Everything already public stays
   public as it is. (D12)
 - **Missing rights can be requested** from the page that refused them; whoever could give the
-  right may approve it. (D34)
+  right may approve it. (D34) Because not every role can be checked before the first gamedays,
+  a right can also be asked for on the "my access" page, and the gameday screens show "Request
+  access" where an action is missing. (D44) Someone without an account scans the team's join
+  link or QR code, creates an account and asks to join; the team manager approves. (D45)
 - **Rights come in bundles, with single rights for exceptions.** Only rights you hold yourself,
   in your own league or team, can be passed on, never to yourself. (D17)
 - **The officiating team scores at the field.** Its team managers and the scorekeepers they
@@ -247,7 +250,7 @@ early, not even with the role and invitation screens (Q26, decided 2026-12-08).
 | Team accounts off, per league | Shared team accounts stop working, between seasons, once every team of that league has a personal team manager. | Team managers | Notice before the date |
 | Afterwards | The old "staff" rules are removed; security review; load test with three leagues including a youth league. | Nobody | — |
 
-**Effort.** The technical plan (v2) has 53 small, separately reviewed steps plus the go-live switch; the v1 estimate was 23
+**Effort.** The technical plan (v2) has 55 small, separately reviewed steps plus the go-live switch; the v1 estimate was 23
 to 34 engineer-weeks for 55 steps, so v2 should land at or below that: roughly six to nine months for one developer, plus review time. Stages 1 and 2 can
 start now. To land the visible stages before the 2027 season, the first three decisions are needed
 soon.
