@@ -5,6 +5,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from gamedays.models import Gameday
+from gamedays.service.draft_visibility import LEGACY_DEFAULT_AUTHOR_ID
 from gamedays.tests.setup_factories.factories import GamedayFactory, GameinfoFactory
 from liveticker.service.liveticker_service import resolve_gameday_ids
 from liveticker.urls import LIVETICKER_V2_GAME, LIVETICKER_V2_GAMEDAY
@@ -14,7 +15,7 @@ class TestDraftHidden(TestCase):
     @classmethod
     def setUpTestData(cls):
         # pk 1 is the legacy ``Gameday.author`` default and never an author
-        User.objects.create_user(username="legacy-default")
+        User.objects.create_user(pk=LEGACY_DEFAULT_AUTHOR_ID, username="legacy-default")
         cls.author = User.objects.create_user(username="ticker-author")
         cls.draft = GamedayFactory(status=Gameday.STATUS_DRAFT, author=cls.author)
         cls.published = GamedayFactory(

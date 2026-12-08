@@ -110,7 +110,9 @@ def mark_actor_dependent(response):
 
 
 class ActorDependentMixin:
-    """DRF view mixin: GET bodies differ per actor, so they are ``private``."""
+    # DRF view mixin: GET bodies differ per actor, so they are ``private``.
+    # (A comment, not a docstring: drf-spectacular copies docstrings into the
+    # OpenAPI descriptions.)
 
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)

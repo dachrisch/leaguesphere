@@ -31,8 +31,9 @@ class DraftVisibilityBase(TestCase):
     @classmethod
     def setUpTestData(cls):
         # pk 1 is the legacy ``Gameday.author`` default: keep it out of the way.
-        cls.legacy_default = User.objects.create_user(username="legacy-default")
-        assert cls.legacy_default.pk == LEGACY_DEFAULT_AUTHOR_ID
+        cls.legacy_default = User.objects.create_user(
+            pk=LEGACY_DEFAULT_AUTHOR_ID, username="legacy-default"
+        )
         cls.author = User.objects.create_user(username="author")
         cls.other = User.objects.create_user(username="other")
         cls.staff = User.objects.create_user(username="staff", is_staff=True)
@@ -232,7 +233,9 @@ class TestCreateGate(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.legacy_default = User.objects.create_user(username="legacy-default")
+        cls.legacy_default = User.objects.create_user(
+            pk=LEGACY_DEFAULT_AUTHOR_ID, username="legacy-default"
+        )
         cls.season = SeasonFactory()
         cls.league = LeagueFactory()
         cls.author = User.objects.create_user(username="author")
@@ -240,14 +243,18 @@ class TestCreateGate(TestCase):
         cls.staff = User.objects.create_user(username="staff", is_staff=True)
         GamedayFactory(author=cls.author, season=cls.season, league=cls.league)
 
-    def post(self, user):
+    def setUp(self):
+        cache.clear()
+        self.post(self.staff, name="Warm up")  # warm process-level caches
+
+    def post(self, user, name="New"):
         client = APIClient()
         if user is not None:
             client.force_authenticate(user=user)
         return client.post(
             "/api/gamedays/",
             {
-                "name": "New",
+                "name": name,
                 "date": date(2027, 5, 1).isoformat(),
                 "start": "09:00",
                 "season": self.season.pk,
