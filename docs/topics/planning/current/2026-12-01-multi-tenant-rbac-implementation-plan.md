@@ -269,8 +269,11 @@ q4_orphans = UserProfile.objects.exclude(team=None).filter(user=None).values("te
 # per-team count of unlinked profiles, for the CSV review (NOT E1's input)
 q4_split = q4_linked.values("team__name").annotate(n=Count("pk")).order_by("team__name")
 # teams with no "Teammanager" row at all: the gap E1's "every team has a personal TM" closes.
-# Built from Team so a team with no profile is still listed.
-q4_no_tm = Team.objects.exclude(
+# Built from Team so a team with no profile is still listed; limited to teams that play now
+# (SLT of the latest season, plus q1's teams B2 is placing), so retired teams do not count as gaps.
+q4_no_tm = Team.objects.filter(
+    Q(seasonleagueteam__season=latest) | Q(pk__in=q1)
+).distinct().exclude(
     pk__in=UserPermissions.objects.filter(permission__name="Teammanager").values("user__team")
 ).values("name")
 
