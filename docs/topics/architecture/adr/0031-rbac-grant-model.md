@@ -78,8 +78,12 @@ gameday signup). A team manager of team X is denied on team Y in the same league
 `game.score` is allowed for:
 
 - the officiating team's `TEAM_MANAGER`s and `SCOREKEEPER`s;
-- officials signed up for the game's gameday (D30, D43);
+- the `TEAM_MANAGER`s and `SCOREKEEPER`s of every team playing on that gameday, because teams
+  swap games at the field (D46);
+- officials signed up for the game's gameday with a licence valid on that date (D30, D43, D47);
 - the game's `LEAGUE_ADMIN`.
+
+Once a game is `beendet`, only its `LEAGUE_ADMIN` and `SYSTEM_ADMIN` may change it (D46).
 
 ## Consequences
 
