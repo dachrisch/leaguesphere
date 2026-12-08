@@ -35,8 +35,8 @@ is logged in one place.
 ## 2. Lanes
 
 A lane is the unit of one worker. Its PRs are built in the listed order; consecutive PRs in a lane
-form one `gh stack` when the later one needs the earlier one's code, otherwise each PR branches
-from `origin/master`. **Owns** lists the paths only that lane may edit while it is open (plus new
+form one `gh stack` per wave (Chris, 2026-12-08: every lane's PRs of a wave are stacked, also
+when they are independent; the bottom one branches from `origin/master`). **Owns** lists the paths only that lane may edit while it is open (plus new
 files under them and their tests). The PR rows, files and tests are in
 [plan §3](./2026-12-01-multi-tenant-rbac-implementation-plan.md#3-pr-sequence).
 
@@ -44,7 +44,7 @@ files under them and their tests). The PR rows, files and tests are in
 |---|---|---|---|
 | **C** coordinator | R0-1 (docs, ADR stub) | `AGENTS.md`, `docs/topics/architecture/adr/` | W0 |
 | **L0** baseline | R0-6 | `scripts/equivalence/public_golden/`, the k6 baseline | W0 — merges first, on the pre-R0 commit |
-| **L1** live fixes | R0-2, R0-3, R0-5, R0-7, R0-4 (five separate PRs) | `officials/service/signup_service.py`, the signup views in `officials/views.py` (`OfficialSignUpView`, `OfficialSignUpCancelView`), `officials/urls.py`, `officials/templates/officials/signup/`, `teammanager/views.py`, `gamedays/api/gameday_views.py`, `gamedays/api/urls.py`, `gamedays/views.py`, `passcheck/api/views.py`, `passcheck/views.py`, `passcheck/service/passcheck_service.py`, `scripts/check_tenancy_coverage.py`, `scripts/tenancy_matrix.txt` | W1 |
+| **L1** live fixes | R0-2, R0-3, R0-5, R0-7, R0-4 (one stack; the M1 set first: R0-2 → R0-3 → R0-5 → R0-7 → R0-4) | `officials/service/signup_service.py`, the signup views in `officials/views.py` (`OfficialSignUpView`, `OfficialSignUpCancelView`), `officials/urls.py`, `officials/templates/officials/signup/`, `teammanager/views.py`, `gamedays/api/gameday_views.py`, `gamedays/api/urls.py`, `gamedays/views.py`, `passcheck/api/views.py`, `passcheck/views.py`, `passcheck/service/passcheck_service.py`, `scripts/check_tenancy_coverage.py`, `scripts/tenancy_matrix.txt` | W1 |
 | **L2** kernel (critical path) | R1-1 → R1-2 → R1-4 → R1-3 → R1-8, then R2-5, then R3-1 | `core/authz/` (until L3 starts), `access/models/`, `access/actions.py`, `access/policy.py`, `access/predicates.py`, `access/migrations/` (until L11 starts), `gamedays/service/season.py`; for R2-5 the choke points it lists, **after L1 has merged** | W1 (R1-1 … R1-8), W3 (R2-5, R3-1) |
 | **L3** request and adapters | R1-7 → R1-5 → R1-6 | `core/authz/drf.py`, `core/authz/views.py`, `access/middleware.py`, `access/authentication.py`, `access/context_processors.py`, `access/templatetags/`, `league_manager/urls.py`, `league_manager/settings/base.py` | W2 |
 | **L4** data model | R2-1 → R2-2 | `gamedays/models.py`, `officials/models.py`, `officials/identity.py` | W3 |
@@ -81,7 +81,7 @@ left, and the whole wave can be merged together at its end.
 | Wave | Stacks (one per lane) | PRs |
 |---|---|---|
 | W0 | 2 plain PRs | 2 |
-| W1 | L1 (5 separate PRs), L2 stack of 5 | 10 |
+| W1 | L1 stack of 5, L2 stack of 5 | 10 |
 | W2 | L3 stack of 3, L15 plain PR | 4 |
 | W3 | L4 stack of 2, L5 plain PR, L2 stack of 2, L6 stack of 2 | 7 |
 | W4 | L5 stack of 2, L8 plain PR, L7 stack of 2, L9 stack of 2, L10 plain PR, L11 stack of 2 | 10 |
