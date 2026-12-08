@@ -47,9 +47,9 @@ gamedays.Achievement | global | public
 gamedays.PlayerAchievement | derived:slt | non-public
 gamedays.Person | global | non-public  # player identity (name, year of birth) shared across leagues; no league FK
 gamedays.ResourceUrl | gameday__league | mixed:gameday__status
-gamedays.Tournament | global | public
-gamedays.TournamentRow | global | public
-gamedays.TournamentColumn | global | public
+gamedays.Tournament | global | public  # planned: league (requirements §3.1.1)
+gamedays.TournamentRow | global | public  # planned: league (requirements §3.1.1)
+gamedays.TournamentColumn | global | public  # planned: league (requirements §3.1.1)
 gamedays.TournamentColumnGame | gameday__league | mixed:gameinfo__gameday__status
 
 # --- gameevents ---
@@ -69,9 +69,9 @@ league_manager.ChatRun | global | non-public  # per-user chat run, owner-scoped,
 
 # --- league_table ---
 league_table.LeagueGroup | league | public
-league_table.LeagueRuleset | global | public
-league_table.TieBreakStep | global | public
-league_table.LeagueRulesetTieBreak | global | public
+league_table.LeagueRuleset | global | public  # planned: league (requirements §3.1.1)
+league_table.TieBreakStep | global | public  # planned: league (requirements §3.1.1)
+league_table.LeagueRulesetTieBreak | global | public  # planned: league (requirements §3.1.1)
 league_table.LeagueSeasonConfig | league | public
 league_table.OverrideOfficialGamedaySetting | league | public
 league_table.TeamPointAdjustments | league | public
@@ -83,7 +83,7 @@ officials.OfficialGamedaySignup | gameday__league | non-public
 officials.OfficialLicense | global | public
 officials.OfficialLicenseHistory | assignment | non-public
 officials.OfficialExternalGames | assignment | non-public
-officials.CrewPosition | league | public
+officials.CrewPosition | league | non-public  # served only to authenticated scorecard users (CrewPositionsForGameAPIView), no D3 public route
 
 # --- passcheck ---
 passcheck.Player | derived:slt | non-public
