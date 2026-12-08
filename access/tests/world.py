@@ -51,6 +51,11 @@ class World:
         self.official = Official.objects.create(
             first_name="R", last_name="Ef", team=self.z
         )
+        # the platform rollout rows come from a data migration, which a
+        # TransactionTestCase elsewhere in the shard may have truncated
+        from access.service.rollout import seed_rows
+
+        seed_rows()
 
     def gameday(self, league, status):
         return Gameday.objects.create(

@@ -194,3 +194,51 @@ def scope_key_of(league_id: Optional[int], team_id: Optional[int]) -> str:
 def actions_of(preset: Optional[str], action: Optional[str]) -> FrozenSet[str]:
     """Every action a grant of this preset or single action holds."""
     return PRESETS[preset].actions if preset else frozenset({action})
+
+
+# --- rollout areas (D33, plan 2.1) ------------------------------------------
+
+LEAGUE_AREAS = (
+    "gamedays",
+    "people",
+    "scoring",
+    "rosters",
+    "officials",
+    "templates",
+    "visibility",
+    "team-accounts",
+)
+PLATFORM_AREAS = ("admin", "officials-dept", "misc")
+AREAS = LEAGUE_AREAS + PLATFORM_AREAS
+
+# The area whose switch decides each action. Public reads have none: they never
+# depend on the switch. Judgement calls: `roster.*`/`passcheck.*` sit in `rosters`
+# (the writes and the pass check), while draft reads are `visibility`; the
+# `visibility` area's roster and pass-check reads of non-public data (R5-2) are
+# separate `visible_to` checks, not these actions. `template.share_global` is
+# platform-wide with no league, so it uses `misc`.
+ACTION_AREA = {
+    "gameday.read": None,
+    "standings.read": None,
+    "gameday.read_draft": "visibility",
+    "gameday.create": "gamedays",
+    "gameday.edit": "gamedays",
+    "team.manage": "gamedays",
+    "league.configure": "gamedays",
+    "template.share": "templates",
+    "template.share_global": "misc",
+    "game.score": "scoring",
+    "game.assign_officials": "scoring",
+    "game.release_lock": "scoring",
+    "roster.read": "rosters",
+    "roster.edit": "rosters",
+    "transfer.approve": "rosters",
+    "passcheck.read": "rosters",
+    "passcheck.run": "rosters",
+    "officials.assign": "officials",
+    "officials.read_unmasked": "officials",
+    "officials.manage": "officials-dept",
+    "league.create": "admin",
+    "platform.configure": "admin",
+    "people.manage": "people",
+}
