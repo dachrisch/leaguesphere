@@ -166,7 +166,7 @@ PR of the owning lane. It never lets two open PRs edit the same file.
 - **Branch** as `rbac/<pr id>-<slug>`, e.g. `rbac/r3-4-game-score`. A lane's first PR in a wave
   branches from `origin/master` as the previous wave left it; its next PRs in that wave stack on it
   with `gh stack` (one stack per lane per wave, §2.1).
-- **One PR per plan row.** Title = the row's title (conventional commit). The body links the row
+- **One PR per plan row.** Title = the row's title (conventional commit) followed by its wave and row id in brackets, e.g. `fix(teammanager): call check_teammanager() [W1 R0-2]`, so every PR traces to its wave and plan row (the docs PRs carry `[W0 plan]`). When a PR moves to another wave, the coordinator updates the tag. The body links the row
   and copies its R-ids, its tests, its declared diffs (R0 only) and its rollback; it has the
   verification checklist (§6) and an **Equivalence: PENDING** section naming the probes and
   journeys that witness the change.
@@ -337,7 +337,7 @@ For each PR:
   only their declared diffs);
 - run the §6 checklist, including an independent review agent on the coordinator's model given
   only the plan row and your diff; fix what it finds;
-- open the PR ready for review with the §4 body, signed commits; register it with the hub;
+- open the PR ready for review with the §4 body and the title `<row title> [W<wave> <id>]`, signed commits; register it with the hub;
 - message the coordinator "opened <id> <url>", then ask it for the stage slot; run the
   equivalence check through Chris's laptop agent and post the report; hand the slot back;
 - when CI, review and equivalence are clean, message the coordinator "ready <id>";
