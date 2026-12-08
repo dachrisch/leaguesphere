@@ -2,19 +2,20 @@
 
 | | |
 |---|---|
-| **Status** | Proposal, for Chris's approval. The tracking issue (§9) is filed only after approval |
+| **Status** | Approved setup (Chris, 2026-12-08: decisions X1–X6 in §8). The #2594 checklist (§9) is added when the build starts |
 | **Date** | 2026-12-08 |
 | **Executes** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (52 PRs, R0–R7). This doc adds **no** scope: it says who builds which PR, in which order, and how the pieces meet. If the two disagree, the implementation plan wins |
 | **Builds on** | The parallel-work rules of the [Phase 3b/8 plan](./2026-12-03-phase3b-phase8-parallel-plan.md) §2 (file ownership, shared-file protocol, stage queue), which worked for 16 streams |
 | **Summary** | [The plan on one page](./2026-12-08-multi-tenant-rbac-overview.md) |
 
-**In one paragraph.** One **coordinator** session (this RBAC session) owns the plan and never
-writes product code. It spins up a **worker** session per **lane**: a chain of plan PRs that touch
-the same files, so no two workers edit the same file at the same time. At most five workers run at
-once. Each worker opens its PRs ready for review; the coordinator has every PR reviewed by an
-independent agent, queues the equivalence runs, tells Chris the merge order and wakes the lanes
-that a merge unblocks. Chris decides, merges and runs what needs production data. Nobody but Chris
-merges.
+**In one paragraph.** One **coordinator** session (this RBAC session) owns the order of the PRs
+and never writes product code. It spins up a **worker** session per **lane**: a chain of plan PRs
+that touch the same files, so no two workers edit the same file at the same time. At most **three**
+workers run at once. **Each worker owns its PRs end to end**: it builds them, has them reviewed by
+an independent agent, gets them through CI and equivalence, works Chris's comments and keeps them
+rebased. The coordinator only **stacks** them: it decides which PR builds on which, which lane
+starts next, when lanes rebase and in which order Chris merges, and it holds the single stage slot.
+Chris decides, merges and runs what needs production data. Nobody but Chris merges.
 
 ---
 
@@ -22,14 +23,14 @@ merges.
 
 | Who | Does | Never |
 |---|---|---|
-| **Chris** | Approves this plan; merges PRs bottom-up; answers decisions; runs the production pre-checks (plan §2.2) and the equivalence stage on request; sets rollout modes at the test weekend and the go-live | — |
-| **Coordinator** (this session) | Spins up and briefs workers; keeps the ledger (§7); reviews every PR through an independent review agent; runs the stage queue; proposes merge order; rebases nothing itself but tells lanes when to; logs new decisions in the requirements' decision log | Writes product code; merges; touches production; decides a question that changes user behaviour |
-| **Worker** (one per lane) | Builds its lane's PRs in order, on its own branches, editing only the files it owns; works review comments; rebases when told; registers each PR with the hub | Edits a file it does not own; merges; changes behaviour beyond the PR row's declared diffs; starts the next lane's PR |
-| **Review agent** (spawned by the coordinator per PR) | Reads the PR diff against its plan row cold: correctness, the row's tests, declared diffs, file ownership | Edits the branch |
-| **Hub** | Starts and closes sessions; wakes a session when its PR gets a review, a CI result or a merge | — |
+| **Chris** | Merges PRs bottom-up; answers decisions; runs the production pre-checks (plan §2.2) and the equivalence stage on request; sets rollout modes at the test weekend and the go-live | — |
+| **Coordinator** (this session, coordinator's model) | Stacks the PRs: spins up and briefs workers, says which PR builds on which, starts a lane when its dependencies are merged and a slot is free, tells lanes when to rebase, hands out the stage slot, sends Chris the merge order; keeps the #2594 checklist; logs new decisions | Writes product code; reviews or fixes a worker's PR; merges; touches production; decides a question that changes user behaviour |
+| **Worker** (one per lane, smaller model, auto permission mode) | Owns its PRs end to end: builds them in order on its own branches, editing only the files it owns; runs the checklist (§6); has each PR reviewed by an independent review agent and fixes the findings; requests its equivalence run when the coordinator gives it the stage slot; registers each PR with the hub; works Chris's comments and CI; rebases when told | Edits a file it does not own; merges; changes behaviour beyond the PR row's declared diffs; starts the next PR before the coordinator says its dependencies are merged |
+| **Review agent** (spawned by the worker per PR revision, coordinator's model) | Reads the PR diff against its plan row cold: correctness, the row's tests, declared diffs, file ownership | Edits the branch |
+| **Hub** | Starts and closes sessions; wakes a worker when its PR gets a review, a CI result or a merge | — |
 
-The coordinator talks to workers by session message; a worker that needs a decision asks the
-coordinator, never Chris directly, so that every decision is logged in one place.
+A worker that needs a decision asks the coordinator, never Chris directly, so that every decision
+is logged in one place.
 
 ## 2. Lanes
 
@@ -82,11 +83,13 @@ always gets the next free slot.
 
 ### 2.2 Concurrency
 
-- **At most five workers at once** (§8, decision X1). The limits are the single equivalence stage,
-  CI capacity and how fast Chris can review; more workers make the merge queue longer, not the
-  plan shorter.
-- A worker whose next PR waits for a merge stays open and idle (it costs nothing idle); it does not
-  start another lane's work.
+- **At most three workers at once** (X1). The limits are the single equivalence stage, CI capacity
+  and how fast Chris can review; more workers make the merge queue longer, not the plan shorter.
+  In wave 3 the coordinator starts L8 (scoring) first, then L7 (gamedays, critical path), then
+  whichever of L9–L11 unblocks the most.
+- A worker whose next PR waits for a merge stays open and idle, so that review comments reach the
+  session that knows the code (X6). An idle worker still holds its slot; it does not start another
+  lane's work.
 - A worker session closes when its lane's last PR is merged (the usual close-request to the hub).
 
 ## 3. Files several lanes touch
@@ -123,35 +126,36 @@ PR of the owning lane. It never lets two open PRs edit the same file.
 - **Ready for review, never draft**; signed commits (`git commit -s`).
 - **Register every PR with the hub** right after opening it, so a review, a CI result or a merge
   wakes the worker.
-- **Chris merges, bottom-up.** After every merge the coordinator tells the lanes whose open PRs sit
-  on the same files to rebase onto `origin/master` (`git config rerere.enabled true`).
+- **Chris merges, bottom-up**, in the order the coordinator sends him. After every merge the
+  coordinator tells the lanes whose open PRs sit on the same files, or on the merged PR, to rebase
+  onto `origin/master` (`git config rerere.enabled true`); each worker rebases its own PRs.
 - **After a release** on master, `check_version_sequence` fails on every open branch cut before it.
   The fix is a rebase onto `origin/master`, never a merge of master into the branch. The
   coordinator announces it to all lanes after each release.
 
 ## 5. The coordinator's loop
 
-The coordinator runs this whenever a session message, a hub wake-up or Chris arrives:
+The coordinator only stacks; everything inside a PR is the worker's. It runs this whenever a
+session message, a hub wake-up or Chris arrives:
 
-1. **Read the event.** A worker reports *opened* / *blocked* / *review fixed* / *done*; the hub
-   reports a review, a CI result or a merge.
-2. **Review.** For a newly opened or updated PR: spawn a fresh review agent with the plan row and
-   the diff only (not the worker's reasoning). Findings go to the worker as one message. A PR is
-   *ready for Chris* when CI is green, the review agent has nothing blocking and equivalence is
-   clean.
-3. **Stage queue.** One PR head at a time (FIFO, critical path first): ask Chris's laptop agent to
-   deploy the head as `agent-candidate` on the agent stage and run the backend and frontend
-   harness against `agent-ref`; post the redacted report on the PR. Every PR after R0 must show
-   **zero diffs** (all areas *off*); R0 PRs show exactly their declared diffs. A report more than
-   one rebase old is re-run. When a runtime merge lands, `agent-ref` is rebuilt first.
-4. **Merge order.** Tell Chris which PRs are ready, bottom-up and critical path first, in one
-   message.
-5. **Unblock.** On a merge: tell the lanes that rebase (§3), mark the PR done in the ledger, and
-   start any lane whose *Starts when* is now met, if a slot is free (§2.2).
-6. **Decide or escalate.** A question the plan answers: answer it. A question that changes user
+1. **Read the event.** A worker reports *opened* / *blocked* / *ready* / *done*; the hub reports a
+   merge or a release.
+2. **Stage slot.** One PR head on the agent stage at a time (FIFO, critical path first). The
+   coordinator gives the slot to the next worker in line; the worker asks Chris's laptop agent to
+   deploy its head as `agent-candidate`, run the backend and frontend harness against `agent-ref`
+   and posts the redacted report on its PR, then hands the slot back. Every PR after R0 must show
+   **zero diffs** (all areas *off*); R0 PRs show exactly their declared diffs. When a runtime merge
+   lands, the coordinator has `agent-ref` rebuilt before the next slot.
+3. **Merge order.** A PR is *ready* when its worker reports CI green, its review agent has nothing
+   blocking and its equivalence report is clean. The coordinator sends Chris the ready PRs once a
+   day, bottom-up and critical path first.
+4. **Unblock.** On a merge: tell the lanes that must rebase (§3), tick the PR on #2594, tell a
+   lane when its next PR's dependencies are merged, and start a new lane when one closes and its
+   *Starts when* is met (§2.2). After a release on master, tell every open lane to rebase (§4).
+5. **Decide or escalate.** A question the plan answers: answer it. A question that changes user
    behaviour or the plan's scope: ask Chris, then log the answer as a new decision (D43 onwards)
    in the requirements' decision log and tell the lane.
-7. **Pre-checks.** Before each rollout step, prepare the plan §2.2 table for Chris (queries and
+6. **Pre-checks.** Before each rollout step, prepare the plan §2.2 table for Chris (queries and
    expected results) and record his results, counts only, in the review's go-live log.
 
 ## 6. Verification per PR (worker)
@@ -166,47 +170,60 @@ The worker runs, before asking for review:
 - `check_query_assertions.py --base origin/master` (the plan's budget: ≤ 1 authorization query per
   request), `check_source_size_budget.py --base origin/master`;
 - from R0-4 on: `check_tenancy_coverage.py`; from R3-1 on: `check_view_actions.py`;
-- `check_version_sequence.py` (rebase if it fails).
+- `check_version_sequence.py` (rebase if it fails);
+- an **independent review agent** on the coordinator's model, given only the plan row and the diff
+  (not the worker's reasoning); the worker fixes every blocking finding and lists the rest in the
+  PR body.
 
-Equivalence is run by the coordinator (§5.3): workers cannot reach the stage.
+Then, when the coordinator gives it the stage slot, the equivalence run (§5.2).
 
 ## 7. Ledger
 
-The coordinator keeps one ledger: the tracking issue (§9), one checkbox per PR grouped by lane,
-each with its PR link and state (*open*, *reviewed*, *equivalence clean*, *merged*). It is the only
-place where status is written; workers report to the coordinator, who updates it. Decisions go to
-the requirements' decision log, pre-check results to the review's go-live log.
+The ledger is a **checklist on #2594** (X4): one checkbox per PR, grouped by lane, each with its PR
+link. Only the coordinator edits it, and only that checklist block; it does not comment on #2594,
+#2601 or #2641 otherwise. Workers report to the coordinator, who ticks a box when Chris merges.
+Decisions go to the requirements' decision log, pre-check results to the review's go-live log.
 
-## 8. Decisions for Chris (proposed defaults)
+## 8. Decisions (Chris, 2026-12-08)
 
-| # | Question | Default |
+| # | Question | Decided |
 |---|---|---|
-| X1 | How many workers at once? | **5.** Lower if CI or review queues grow beyond a day |
-| X2 | Which permission mode for workers? | **Edits accepted automatically, commands as configured**; pushes and PRs allowed on `rbac/*` branches, never to `master` |
-| X3 | Which model for workers and review agents? | **The coordinator's model**; review agents fresh per PR |
-| X4 | Where is the ledger? | **A new tracking issue** (§9), linked from #2594. The coordinator does not comment on #2594, #2601 or #2641 |
+| X1 | How many workers at once? | **3** |
+| X2 | Permission mode and responsibility | **Auto permission mode.** Each worker is responsible for its own PRs end to end; the coordinator only stacks them (order, dependencies, rebases, stage slot, merge order). Pushes and PRs on `rbac/*` branches only, never to `master` |
+| X3 | Models | **A cheaper model for workers** (Sonnet); review agents and the coordinator on the coordinator's model |
+| X4 | Where is the ledger? | **A checklist on #2594**, edited only by the coordinator |
 | X5 | Who runs the production pre-checks and the stage? | **Chris** (or his laptop agent on request); workers and the coordinator have no production access |
-| X6 | Does a lane's worker stay open while its PRs wait for review? | **Yes**, idle, so review comments reach the session that knows the code |
+| X6 | Does a worker stay open while its PRs wait for review? | **Yes**, idle, holding its slot |
 
-## 9. Tracking issue (draft, filed after approval)
+## 9. Checklist for #2594 (added when the build starts)
 
-**Title:** RBAC implementation: 52 PRs in parallel lanes (#2594)
+A block appended to #2594's description, between `<!-- rbac-ledger -->` markers so that the
+coordinator only ever rewrites that block:
 
-**Body:** Executes the implementation plan v2 with the lanes of the agent execution plan. One
-checkbox per PR, grouped by lane (L0–L16 and C), each linked to its PR once open. The coordinator
-updates it; Chris merges. Exit: every box ticked, the go-live log complete, R7-5 merged.
+```text
+### RBAC implementation ledger (plan v2, lanes of the agent execution plan)
+- [ ] C   R0-1
+- [ ] L0  R0-6
+- [ ] L1  R0-2 · R0-3 · R0-5 · R0-4
+- [ ] L2  R1-1 · R1-2 · R1-4 · R1-3 · R1-8 · R2-5 · R3-1
+- … one line per lane, one box per PR, each id linked to its PR once open
+```
+
+Exit: every box ticked, the go-live log complete, R7-5 merged.
 
 ## 10. Worker brief (one per lane)
 
-The coordinator passes this as the task file when it spins up the lane's session (repo
-`leaguesphere`, branch `rbac/<first pr id>-<slug>` from `origin/master`):
+The coordinator spins up the lane's session with the session tool (repo `leaguesphere`, branch
+`rbac/<first pr id>-<slug>` from `origin/master`, auto permission mode, Sonnet) and passes this as
+the task file:
 
 ```text
-You are worker <LANE> for the multi-tenant RBAC implementation.
+You are worker <LANE> for the multi-tenant RBAC implementation. You own your PRs end to end.
 Plan: docs/topics/planning/current/2026-12-01-multi-tenant-rbac-implementation-plan.md (your PR
 rows in §3; decisions in the requirements' decision log).
 Rules: docs/topics/planning/current/2026-12-08-multi-tenant-rbac-agent-execution-plan.md §2–§6.
-Your coordinator is the session "<coordinator name>": report to it, ask it, never ask Chris.
+Your coordinator is the session "<coordinator name>". It only stacks: it tells you when a PR's
+dependencies are merged, when to rebase and when you have the stage slot. Ask it, never Chris.
 
 Your PRs, in order: <ids>. Start with <first id>; start each next one only when the coordinator
 says its dependencies are merged.
@@ -218,9 +235,13 @@ For each PR:
 - implement exactly the plan row: its files, its tests, its migration and rollback; every new
   check goes through decide() and is *off* by default, so behaviour does not change (R0 rows:
   only their declared diffs);
-- run the §6 checklist; open the PR ready for review with the §4 body, signed commits;
-- register it with the hub; message the coordinator "opened <id> <url>";
-- work the review agent's and Chris's comments; rebase when the coordinator says so.
+- run the §6 checklist, including an independent review agent on the coordinator's model given
+  only the plan row and your diff; fix what it finds;
+- open the PR ready for review with the §4 body, signed commits; register it with the hub;
+- message the coordinator "opened <id> <url>", then ask it for the stage slot; run the
+  equivalence check through Chris's laptop agent and post the report; hand the slot back;
+- when CI, review and equivalence are clean, message the coordinator "ready <id>";
+- work Chris's comments and CI failures yourself; rebase when the coordinator says so.
 Never merge, never push to master, never touch production.
 Done = all your PRs merged; then send the close-request to the hub and tell the coordinator.
 ```
@@ -229,11 +250,12 @@ Done = all your PRs merged; then send the close-request to the hub and tell the 
 
 | Risk | Answer |
 |---|---|
-| Merge queue grows faster than Chris reviews | X1 caps workers; the coordinator sends one ready-list per day, critical path first; independent review agents catch the routine findings before Chris looks |
+| Merge queue grows faster than Chris reviews | X1 caps workers at three; the coordinator sends one ready-list per day, critical path first; each worker's independent review agent catches the routine findings before Chris looks |
 | Rebase churn on the hot files (§3) | Lanes start only after the previous lane's PR on a hot file is merged; `rerere` on; PRs stay S/M as in the plan |
-| A worker drifts from its row (extra scope, behaviour change) | The review agent checks the diff against the row; equivalence must be zero diffs after R0; scope changes go through the coordinator as decisions |
+| A worker drifts from its row (extra scope, behaviour change) | The review agent, on the stronger model, checks the diff against the row; equivalence must be zero diffs after R0; scope changes go through the coordinator as decisions |
+| The smaller worker model misses something | The review agent runs on the coordinator's model; the kernel matrix tests and zero-diff equivalence are hard gates the model cannot talk its way past |
 | Two lanes need the same new file (e.g. `access/urls.py`) | The lane table names the first owner; a later lane asks the coordinator, who hands the file over after the owner's PR merges |
 | The stage is the bottleneck | One run per PR head, FIFO, critical path first; runs batched by Chris's laptop agent; a stale report is re-run only when it is more than one rebase old |
 | A release turns every open branch red (`check_version_sequence`) | Expected; the coordinator announces the rebase after each release (§4) |
-| Token cost of five sessions | Idle workers cost nothing; the review agent is the main extra cost, one per PR revision |
-| The coordinator's own context fills | The ledger (§7) and the decision log hold all state, so a fresh coordinator session resumes from them |
+| Token cost | Three workers on the smaller model; idle workers cost nothing; the review agent is the main extra cost, one per PR revision |
+| The coordinator's own context fills | The #2594 checklist (§7) and the decision log hold all state, so a fresh coordinator session resumes from them |
