@@ -114,6 +114,6 @@ class ActorDependentMixin:
 
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
-        if request.method == "GET":
+        if request.method in ("GET", "HEAD"):
             mark_actor_dependent(response)
         return response

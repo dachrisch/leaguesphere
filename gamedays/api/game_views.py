@@ -8,6 +8,7 @@ from django.db.models import F
 from django.shortcuts import get_object_or_404
 
 from gamedays.service.draft_visibility import (
+    ActorDependentMixin,
     hide_drafts,
     raise_if_game_hidden,
     raise_if_gameday_hidden,
@@ -73,7 +74,7 @@ from .game_device_views import (  # noqa: F401
 
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=GameLogSerializer)
-class GameLogAPIView(APIView):
+class GameLogAPIView(ActorDependentMixin, APIView):
 
     def get(self, request: Request, *args, **kwargs):
         game_id = kwargs.get("id")
@@ -349,7 +350,7 @@ class GameLogAPIView(APIView):
         return not row.isDeleted and row.author_id == user.pk
 
 
-class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
+class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
     serializer_class = GameSetupSerializer
     queryset = GameSetup.objects.all()
 
@@ -443,7 +444,7 @@ class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
 
 
 @extend_schema(responses=OpenApiTypes.ANY)
-class GamesToWhistleAPIView(APIView):
+class GamesToWhistleAPIView(ActorDependentMixin, APIView):
     def get(self, request, *args, **kwargs):
         raise_if_gameday_hidden(request.user, kwargs["pk"])
         gs = GamedayService.create(kwargs["pk"])
@@ -459,7 +460,7 @@ class GamesToWhistleAPIView(APIView):
 
 
 @extend_schema(responses=OpenApiTypes.OBJECT)
-class GameSummaryAPIView(APIView):
+class GameSummaryAPIView(ActorDependentMixin, APIView):
     """One game with its gameday, for the scorecard's deep link.
 
     The field app is a single page and normally reaches a game through its
@@ -534,7 +535,7 @@ class GameSummaryAPIView(APIView):
 
 
 @extend_schema(responses=OpenApiTypes.ANY)
-class GameRosterAPIView(APIView):
+class GameRosterAPIView(ActorDependentMixin, APIView):
     """Jersey plus surname for both teams of a game.
 
     The touchdown sheet picks players from this list, so it must never leak the

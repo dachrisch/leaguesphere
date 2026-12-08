@@ -279,3 +279,17 @@ class TestCreateGate(TestCase):
         Gameday.objects.update(author=self.legacy_default)
         with self.assertNumQueries(0):
             assert may_create_gameday(self.legacy_default) is False
+
+
+class TestHeadAndFeed(DraftVisibilityBase):
+    def test_head_is_hidden_like_get_and_feed_hides_the_draft(self):
+        d, g = self.draft.pk, self.draft_game.pk
+        anonymous = self.client_for(None)
+        author = self.client_for(self.author)
+        with self.assertNumQueries(15):
+            assert anonymous.head(f"/api/gameday/{d}/").status_code == 404
+            assert anonymous.head(f"/api/gameinfo/{g}/").status_code == 404
+            assert anonymous.get(f"/api/game/{g}/feed").status_code == 404
+            assert author.get(f"/api/game/{g}/feed").status_code == 200
+        response = author.get(f"/api/game/{g}/setup")
+        assert "private" in response["Cache-Control"]

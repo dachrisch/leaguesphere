@@ -233,7 +233,9 @@ def compute_world_version(queries):
     gameday_ids = set()
     for query in queries:
         gameday_ids.update(resolve_gameday_ids(list(query.gameday), list(query.league)))
-    version, _ = liveticker_version("stream", [], sorted(gameday_ids))
+    # An empty union must not fall back to "today" inside liveticker_version
+    # (every named gameday may be a hidden draft): 0 is a pk that never exists.
+    version, _ = liveticker_version("stream", [], sorted(gameday_ids) or [0])
     return version
 
 

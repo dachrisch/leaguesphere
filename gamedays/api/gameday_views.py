@@ -251,7 +251,7 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
         """Drafts are hidden on the public reads; writes keep their own 401/403
         (permission classes) so their answers do not change."""
         return self.action in ("list", "retrieve") or (
-            self.action == "designer_state" and self.request.method == "GET"
+            self.action == "designer_state" and self.request.method in ("GET", "HEAD")
         )
 
     @staticmethod
@@ -347,7 +347,7 @@ class GamedayRetrieveUpdate(ActorDependentMixin, RetrieveUpdateAPIView):
 
     def get_queryset(self):
         queryset = Gameday.objects.select_related("league", "season", "author")
-        if self.request.method == "GET":
+        if self.request.method in ("GET", "HEAD"):
             queryset = hide_drafts(queryset, self.request.user)
         return queryset
 
