@@ -213,8 +213,11 @@ def snapshot_gameday_queryset(filters):
         queryset = queryset.filter(date__gte=filters["date_from"])
     if filters["date_to"] is not None:
         queryset = queryset.filter(date__lte=filters["date_to"])
-    if filters["statuses"]:
-        queryset = queryset.filter(status__in=filters["statuses"])
+    queryset = (
+        queryset.filter(status__in=filters["statuses"])
+        if filters["statuses"]
+        else queryset
+    )
     # R0-3 (D29): a draft is never served here, not even for an explicit
     # ``status=DRAFT``. The payload cache and the ETag are shared by every
     # caller of a scope, so a draft reader's body must not exist in it.
