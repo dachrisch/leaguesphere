@@ -44,9 +44,15 @@ def _routes(rank="1"):
         ("GET", "/api/gameday/list/"): (200, [{"id": 1}]),
         ("GET", "/gamedays/"): (200, "<html><body>list</body></html>"),
         ("GET", "/leaguetable/dffl/"): (200, "<html><body>table</body></html>"),
-        ("GET", "/api/snapshot/"): (200, {"standings": [{"rank": rank}]}),
-        ("GET", "/api/snapshot/?include=standings"): (200, {"standings": []}),
-        ("GET", "/api/snapshot/?include=live"): (200, {"live": []}),
+        ("GET", "/api/snapshot/?league=26&season=5"): (
+            200,
+            {"standings": [{"rank": rank}]},
+        ),
+        ("GET", "/api/snapshot/?league=26&season=5&include=standings"): (
+            200,
+            {"standings": []},
+        ),
+        ("GET", "/api/snapshot/?league=26&season=5&include=live"): (200, {"live": []}),
         ("GET", "/api/config/scorecard/penalties"): (200, {"penalties": []}),
         ("GET", "/api/config/scorecard/rules"): (200, {"rules": []}),
     }
@@ -63,7 +69,7 @@ def _routes(rank="1"):
         ):
             routes[("GET", path)] = (200, [{"id": 10 + gid}])
         routes[("GET", f"/api/game/{10 + gid}/feed")] = (200, {"events": []})
-    routes[("GET", "/api/snapshot/?league=3&season=2&include=games,standings")] = (
+    routes[("GET", "/api/snapshot/?league=26&season=5&include=games,standings")] = (
         200,
         {"games": []},
     )
@@ -162,7 +168,7 @@ def test_failed_rerecord_keeps_old_baseline(tmp_path):
     golden.record(_Tolerant(_routes()), tmp_path)
     before = (tmp_path / "index.json").read_text()
     routes = _routes()
-    routes[("GET", "/api/snapshot/?include=live")] = (500, "x")
+    routes[("GET", "/api/snapshot/?league=26&season=5&include=live")] = (500, "x")
     with pytest.raises(RuntimeError):
         golden.record(_Tolerant(routes), tmp_path)
     assert (tmp_path / "index.json").read_text() == before
@@ -204,7 +210,10 @@ def test_replay_reports_a_type_change(tmp_path):
     """A JSON probe that answers HTML replays as a type diff, not a crash."""
     golden.record(_Tolerant(_routes()), tmp_path)
     routes = _routes()
-    routes[("GET", "/api/snapshot/")] = (200, "<html>not json</html>")
+    routes[("GET", "/api/snapshot/?league=26&season=5")] = (
+        200,
+        "<html>not json</html>",
+    )
 
     diffs = golden.replay(_Tolerant(routes), tmp_path)
 

@@ -1,12 +1,9 @@
 {
-  "description": "Public (anonymous) surface recorded as golden bodies. Probe definitions are reused from ../manifest.json by name; extra_probes adds the ones the shared manifest does not carry.",
+  "description": "Public (anonymous) surface recorded as golden bodies. Probe definitions are reused from ../manifest.json by name; extra_probes adds the ones the shared manifest does not carry, and the snapshot probes are pinned to one small league+season so the bodies stay reviewable.",
   "include": [
     "gameday-list-page",
     "gameday-list-api",
     "league-table-page",
-    "snapshot-api",
-    "snapshot-standings",
-    "snapshot-live",
     "gameday-page",
     "gameday-api",
     "gameday-games-api",
@@ -18,6 +15,9 @@
   ],
   "extra_probes": [
     {"name": "gameday-list-api-v1", "path": "/api/gameday/list/", "kind": "json", "role": "anonymous"},
-    {"name": "gameday-standings-api", "path": "/api/snapshot/?league={league_id}&season={season_id}&include=games,standings", "kind": "json", "role": "anonymous", "categories": ["designer-template"]}
+    {"name": "snapshot-api", "path": "/api/snapshot/?league=26&season=5", "kind": "json", "role": "anonymous"},
+    {"name": "snapshot-standings", "path": "/api/snapshot/?league=26&season=5&include=standings", "kind": "json", "role": "anonymous"},
+    {"name": "snapshot-live", "path": "/api/snapshot/?league=26&season=5&include=live", "kind": "json", "role": "anonymous"},
+    {"name": "gameday-standings-api", "path": "/api/snapshot/?league=26&season=5&include=games,standings", "kind": "json", "role": "anonymous"}
   ]
 }

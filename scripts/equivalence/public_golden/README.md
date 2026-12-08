@@ -10,13 +10,19 @@ gameday detail page/API, games (`/api/gamedays/<id>/games/`), league table
 page and standings, liveticker page/API/feed, snapshot (all `include` forms),
 scorecard config.
 
+The four snapshot probes (`snapshot-api`, `snapshot-standings`,
+`snapshot-live`, `gameday-standings-api`) are `extra_probes` pinned to **one
+small league+season** (`league=26&season=5`) instead of the whole database:
+unscoped, the same four bodies were ~14 MB, dominated by a 8.9 MB
+`?include=live` payload over 2 407 gamedays. That pair is the smallest one that
+still carries real games, results and a standings row, so the same endpoints
+and response shapes are exercised while the committed bodies stay reviewable
+(~25 KB for all four). The ids are stage-specific on purpose: the bodies are
+recorded from that stage and only replay there.
+
 The pre-R0 stage clone holds only `DRAFT` and `PUBLISHED` gamedays (no
-`COMPLETED` one), so the per-gameday standings probe cannot expand from the
-manifest's `completed` category there. It stays in the surface as an
-`extra_probes` entry sampled from the `designer-template` category instead —
-same `/api/snapshot/?league=…&season=…&include=games,standings` endpoint and
-payload; the standings shape itself is additionally recorded by
-`snapshot-standings`.
+`COMPLETED` one), so no probe can be sampled from the manifest's `completed`
+category; the per-gameday probes come from the designer/canvas categories.
 
 `/leaguetable/` has no index page (404 on prod, stage and the agent stage), so
 the shared manifest points the league-table probe at the concrete

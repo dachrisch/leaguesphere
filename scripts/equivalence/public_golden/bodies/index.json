@@ -148,11 +148,11 @@
       "sha256": "9e681fcaefaf1443fdcfc0177e38a82c3e37da1996937555563a72cc59b7b4bb",
       "status": 200
     },
-    "gameday-standings-api#designer-template:4": {
-      "file": "gameday-standings-api_designer-template_4.json",
+    "gameday-standings-api": {
+      "file": "gameday-standings-api.json",
       "kind": "json",
-      "path": "/api/snapshot/?league=1&season=1&include=games,standings",
-      "sha256": "3a65d8461135da9b47a464bc1f6caa87b4a8efedac04c50a5050750259e4691b",
+      "path": "/api/snapshot/?league=26&season=5&include=games,standings",
+      "sha256": "a324c1e5b74501e78b02e41197788912a6efd04961be4d7ebd34afcbf6668356",
       "status": 200
     },
     "league-table-page": {
@@ -221,22 +221,22 @@
     "snapshot-api": {
       "file": "snapshot-api.json",
       "kind": "json",
-      "path": "/api/snapshot/",
-      "sha256": "a98acfaa159819f18d099aba62bad81fba0fa07cc284bf0250a23e6e0ed1ac49",
+      "path": "/api/snapshot/?league=26&season=5",
+      "sha256": "7354481e10140c5d7a13f43a9e50e91d7d227d8ec18deaa903bc86475c5348aa",
       "status": 200
     },
     "snapshot-live": {
       "file": "snapshot-live.json",
       "kind": "json",
-      "path": "/api/snapshot/?include=live",
-      "sha256": "3ade5f5cfdc93ddf909be9dac2f31c8b8d4c023bd14194c625a8d411eab487cd",
+      "path": "/api/snapshot/?league=26&season=5&include=live",
+      "sha256": "5167c56d795634141edf141d75496d81836f600571d47411572562812a46726c",
       "status": 200
     },
     "snapshot-standings": {
       "file": "snapshot-standings.json",
       "kind": "json",
-      "path": "/api/snapshot/?include=standings",
-      "sha256": "28d847bc46f1a155a12072fc6930c2923a39cb6fd84a7b90789f5015bf7b5f36",
+      "path": "/api/snapshot/?league=26&season=5&include=standings",
+      "sha256": "7235c3d78031c0a1279b05626cd358233896645e27916a6beaee46c0cfdf7a5d",
       "status": 200
     }
   },
