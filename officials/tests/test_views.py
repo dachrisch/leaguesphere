@@ -105,6 +105,7 @@ class TestOfficialListView(WebTest):
         assert first_official.get("first_name") == "J****"
         assert first_official.get("last_name") == "J****"
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_access_to_team_officials_only_for_team_member(self):
         team = DbSetupOfficials().create_officials_full_setup()
         self.app.set_user(User.objects.first())
@@ -126,6 +127,7 @@ class TestOfficiatedGamesSection(TestCase):
         GameresultFactory(gameinfo=gameinfo, isHome=False)
         return team, gameinfo
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_hidden_for_anonymous_user(self):
         team, _ = self._team_with_officiated_game()
 
@@ -140,6 +142,7 @@ class TestOfficiatedGamesSection(TestCase):
         assert response.context["show_officiated_games"] is False
         assert "Geleitete Spiele" not in response.content.decode()
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_hidden_when_moodle_session_active(self):
         team, _ = self._team_with_officiated_game()
         self.client.force_login(UserFactory(username="some-user"))
@@ -156,6 +159,7 @@ class TestOfficiatedGamesSection(TestCase):
 
         assert response.context["show_officiated_games"] is False
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_visible_for_any_authenticated_user(self):
         team, gameinfo = self._team_with_officiated_game()
         self.client.force_login(UserFactory(username="some-user"))
@@ -190,6 +194,7 @@ class TestOfficiatedGamesSection(TestCase):
         assert response.status_code == HTTPStatus.OK
         assert response.context["show_officiated_games"] is False
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_excludes_games_officiated_by_a_different_team(self):
         team, gameinfo = self._team_with_officiated_game()
         other_team = TeamFactory(name="other-team")
@@ -210,6 +215,7 @@ class TestOfficiatedGamesSection(TestCase):
         games = response.context["officiated_games"]
         assert [game["gameinfo_id"] for game in games] == [gameinfo.id]
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_violation_badge_renders_for_a_flagged_game(self):
         team, gameinfo = self._team_with_officiated_game()
         LeagueSeasonConfigFactory(
@@ -638,6 +644,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
             response.context["form"], "entries", ["gameinfo_id nicht gefunden!"]
         )
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_official_id_not_found(self):
         user = DBSetup().create_new_user("some user", is_staff=True)
         self.app.set_user(user)
@@ -673,6 +680,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
             ],
         )
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_game_official_entry_successfull(self):
         user = DBSetup().create_new_user("some user", is_staff=True)
         self.app.set_user(user)
@@ -691,6 +699,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
             in response.html.find_all("div", {"class": "alert-success"})[0].text
         )
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_official_name_is_escaped_in_success_message(self):
         """The success message is built with format_html, not mark_safe."""
         user = DBSetup().create_new_user("some user", is_staff=True)
@@ -715,6 +724,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
 class TestGameCountOfficials(WebTest):
     @patch.object(MoodleService, "get_all_users_for_course")
     @pytest.mark.skipif("CIRCLECI" in os.environ, reason="CIRCLECI will reveal secrets")
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_all_entries_will_be_checked(self, moodle_service_mock: MagicMock):
         if settings.MOODLE_URL is None or settings.MOODLE_URL == "None":
             pytest.skip("MOODLE_URL is not configured")
@@ -828,12 +838,14 @@ class TestMoodleLogin(WebTest):
 
 
 class TestOfficialSignUpListView(WebTest):
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_redirect_to_login(self):
         response: DjangoWebtestResponse = self.client.get(
             reverse(OFFICIALS_SIGN_UP_LIST)
         )
         assert response.url == reverse(OFFICIALS_MOODLE_LOGIN)
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_valid_cookie_restores_session_without_redirect(self):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
@@ -846,6 +858,7 @@ class TestOfficialSignUpListView(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert client.session.get(MOODLE_LOGGED_IN_USER) == official.pk
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_valid_cookie_is_rotated_on_restore(self):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
@@ -858,6 +871,7 @@ class TestOfficialSignUpListView(WebTest):
         rotated = response.cookies[MOODLE_REMEMBER_COOKIE].value
         assert rotated != cookie
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_expired_cookie_redirects_and_clears_cookie(self):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
@@ -891,6 +905,7 @@ class TestOfficialSignUpListSessionPaths(TestCase):
         session.save()
         return client, official
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_signed_in_official_sees_the_list_without_a_cookie(self):
         client, official = self._signed_in_client()
         response = client.get(reverse(OFFICIALS_SIGN_UP_LIST))
@@ -899,6 +914,7 @@ class TestOfficialSignUpListSessionPaths(TestCase):
         assert MOODLE_REMEMBER_COOKIE not in response.cookies
         assert client.session.get_expiry_age() == 600
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_debug_keeps_the_session_longer(self):
         client, _ = self._signed_in_client()
         with self.settings(DEBUG=True):
@@ -908,6 +924,7 @@ class TestOfficialSignUpListSessionPaths(TestCase):
 
 
 class TestMoodleLoginInvalidForm(TestCase):
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_invalid_form_re_renders_without_signing_in(self):
         client = Client()
         response = client.post(reverse(OFFICIALS_MOODLE_LOGIN), {"username": ""})
@@ -917,6 +934,7 @@ class TestMoodleLoginInvalidForm(TestCase):
 
 
 class TestOfficialSignOutView(TestCase):
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_logout_revokes_token_and_clears_cookie_and_session(self):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
@@ -939,8 +957,15 @@ class TestOfficialSignOutView(TestCase):
 
 
 class TestOfficialSignUpView(TestCase):
+    def setUp(self):
+        # warm process-level caches so the query counts do not depend on order
+        Client().get(reverse(OFFICIALS_SIGN_UP_LIST))
+
     def test_official_id_not_found_in_session(self):
-        response = self.client.post(reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[5]))
+        with self.assertNumQueries(0):
+            response = self.client.post(
+                reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[5])
+            )
         messages = list(get_messages(response.wsgi_request))
         assert response.url == reverse(OFFICIALS_MOODLE_LOGIN)
         assert (
@@ -959,9 +984,10 @@ class TestOfficialSignUpView(TestCase):
         session[MOODLE_LOGGED_IN_USER] = official.pk
         session.save()
 
-        response = self.client.post(
-            reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[gameday.pk])
-        )
+        with self.assertNumQueries(4):
+            response = self.client.post(
+                reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[gameday.pk])
+            )
         messages = list(get_messages(response.wsgi_request))
         assert response.url == reverse(OFFICIALS_SIGN_UP_LIST)
         assert (
@@ -972,6 +998,8 @@ class TestOfficialSignUpView(TestCase):
 
 class TestOfficialSignUpPostOnly(TestCase):
     def setUp(self):
+        # warm process-level caches so the query counts do not depend on order
+        Client().get(reverse(OFFICIALS_SIGN_UP_LIST))
         DbSetupOfficials().create_officials_and_team()
         self.gameday = DBSetup().create_empty_gameday()
         LeagueSeasonConfigFactory(
@@ -994,7 +1022,8 @@ class TestOfficialSignUpPostOnly(TestCase):
         return self.client.cookies["csrftoken"].value
 
     def test_get_on_add_is_405_and_writes_nothing(self):
-        response = self.client.get(self.add_url)
+        with self.assertNumQueries(0):
+            response = self.client.get(self.add_url)
         assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
         assert OfficialGamedaySignup.objects.count() == 0
 
@@ -1002,40 +1031,42 @@ class TestOfficialSignUpPostOnly(TestCase):
         OfficialGamedaySignup.objects.create(
             official=self.official, gameday=self.gameday
         )
-        response = self.client.get(self.cancel_url)
+        with self.assertNumQueries(0):
+            response = self.client.get(self.cancel_url)
         assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
         assert OfficialGamedaySignup.objects.count() == 1
 
     def test_post_without_csrf_is_403(self):
-        assert self.client.post(self.add_url).status_code == HTTPStatus.FORBIDDEN
+        with self.assertNumQueries(0):
+            response = self.client.post(self.add_url)
+        assert response.status_code == HTTPStatus.FORBIDDEN
         assert OfficialGamedaySignup.objects.count() == 0
 
     def test_post_with_csrf_adds_and_removes(self):
         token = self._csrf()
-        with CaptureQueriesContext(connection) as add_queries:
+        with self.assertNumQueries(4):
             response = self.client.post(self.add_url, {"csrfmiddlewaretoken": token})
         assert response.status_code == HTTPStatus.FOUND
         assert OfficialGamedaySignup.objects.count() == 1
-        with CaptureQueriesContext(connection) as cancel_queries:
+        with self.assertNumQueries(2):
             response = self.client.post(self.cancel_url, {"csrfmiddlewaretoken": token})
         assert response.status_code == HTTPStatus.FOUND
-        # session lookup + gameday/limit query + count + insert; session + delete
-        assert len(add_queries) <= 4
-        assert len(cancel_queries) <= 2
         assert OfficialGamedaySignup.objects.count() == 0
 
     def test_post_for_past_gameday_shows_message_and_writes_nothing(self):
         self.gameday.date = date.today() - timedelta(days=1)
         self.gameday.save()
         self.client.handler.enforce_csrf_checks = False
-        response = self.client.post(self.add_url)
+        with self.assertNumQueries(2):
+            response = self.client.post(self.add_url)
         assert response.url == reverse(OFFICIALS_SIGN_UP_LIST)
         messages = [m.message for m in get_messages(response.wsgi_request)]
         assert any("geschlossen" in m for m in messages)
         assert OfficialGamedaySignup.objects.count() == 0
 
     def test_list_renders_forms_with_csrf_token(self):
-        response = self.client.get(reverse(OFFICIALS_SIGN_UP_LIST))
+        with self.assertNumQueries(7):
+            response = self.client.get(reverse(OFFICIALS_SIGN_UP_LIST))
         content = response.content.decode()
         assert 'method="post"' in content
         assert "csrfmiddlewaretoken" in content
@@ -1282,6 +1313,7 @@ class TestGameOfficialImportConfirmView(WebTest):
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_CONFIRM))
         assert response.url == reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD)
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_confirm_commits_only_selected_rows(self):
         team = TeamFactory(name="Test Team")
         official = OfficialFactory(first_name="Franzi", last_name="Fedora", team=team)
@@ -1327,6 +1359,7 @@ class TestGameOfficialImportConfirmView(WebTest):
             gameinfo=gameinfo, position="Side Judge", official=official
         ).exists()
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_ajax_confirm_returns_per_row_outcomes_instead_of_redirect(self):
         team = TeamFactory(name="Test Team")
         official = OfficialFactory(first_name="Franzi", last_name="Fedora", team=team)
@@ -1408,6 +1441,7 @@ class TestGameOfficialImportConfirmView(WebTest):
         assert "nicht gefunden" in errors[0]["message"]
         assert payload["summary"]["error_count"] == 1
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_official_deleted_between_upload_and_confirm_surfaces_per_row_error(self):
         team = TeamFactory(name="Test Team")
         official = OfficialFactory(first_name="Franzi", last_name="Fedora", team=team)
@@ -1446,6 +1480,7 @@ class TestGameOfficialImportConfirmView(WebTest):
         assert "1 Fehler" in content
         assert "nicht gefunden" in content or "existiert nicht" in content.lower()
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_large_upload_groups_all_rows_and_confirm_commits_them(self):
         """Regression coverage for the original DOM-scale bug: a real
         import file has thousands of rows. The server now only ever
@@ -1481,6 +1516,7 @@ class TestGameOfficialImportConfirmView(WebTest):
         assert content.count("ID: ") == 0
 
     @patch("officials.import_views.resolve_association")
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_confirm_resolves_each_distinct_association_once(self, resolve_mock):
         """A confirm with thousands of rows must not re-resolve the same
         sheet value once per row (1-3 SELECTs per entry). The upload step
@@ -1571,6 +1607,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
         self.app.set_user(user)
         self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_EXTERNAL_CREATE), status=403)
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_official_id_not_found(self):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
@@ -1608,6 +1645,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
             ["Zeile muss genau 6 Werte haben!"],
         )
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_entry_successful(self):
         team = TeamFactory(name="Test Team")
         official = OfficialFactory(first_name="Franzi", last_name="Fedora", team=team)
@@ -1623,6 +1661,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
         )
         assert OfficialExternalGames.objects.filter(official=official).exists()
 
+    # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_official_name_is_escaped_in_success_message(self):
         team = TeamFactory(name="Test Team")
         malicious_official = OfficialFactory(

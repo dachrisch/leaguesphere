@@ -22,6 +22,7 @@ class TestReportLateSignups(TestCase):
         OfficialGamedaySignup.objects.create(gameday=past, official=official)
         OfficialGamedaySignup.objects.create(gameday=future, official=official)
         out = StringIO()
-        call_command("report_late_signups", stdout=out)
+        with self.assertNumQueries(1):
+            call_command("report_late_signups", stdout=out)
         assert "Late signups (created after gameday date): 1" in out.getvalue()
         assert OfficialGamedaySignup.objects.count() == 2

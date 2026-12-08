@@ -30,7 +30,7 @@ class TestOfficialSignupService(TestCase):
             OfficialGamedaySignup.objects.create(
                 gameday=gameday, official=all_officials[i]
             )
-        with pytest.raises(MaxSignupError):
+        with self.assertNumQueries(3), pytest.raises(MaxSignupError):
             OfficialSignupService.create_signup(
                 gameday_id=gameday.pk, official_id=all_officials[6].pk
             )
@@ -41,7 +41,7 @@ class TestOfficialSignupService(TestCase):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
         OfficialGamedaySignup.objects.create(gameday=gameday, official=official)
-        with pytest.raises(DuplicateSignupError):
+        with self.assertNumQueries(3), pytest.raises(DuplicateSignupError):
             OfficialSignupService.create_signup(
                 gameday_id=gameday.pk, official_id=official.pk
             )
@@ -51,9 +51,10 @@ class TestOfficialSignupService(TestCase):
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
-        OfficialSignupService.create_signup(
-            gameday_id=gameday.pk, official_id=official.pk
-        )
+        with self.assertNumQueries(3):
+            OfficialSignupService.create_signup(
+                gameday_id=gameday.pk, official_id=official.pk
+            )
         signup = OfficialGamedaySignup.objects.first()
         assert signup.gameday == gameday
         assert signup.official == official
@@ -65,7 +66,7 @@ class TestOfficialSignupService(TestCase):
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
-        with pytest.raises(SignupClosedError):
+        with self.assertNumQueries(1), pytest.raises(SignupClosedError):
             OfficialSignupService.create_signup(
                 gameday_id=gameday.pk, official_id=official.pk
             )
@@ -78,9 +79,10 @@ class TestOfficialSignupService(TestCase):
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
-        OfficialSignupService.create_signup(
-            gameday_id=gameday.pk, official_id=official.pk
-        )
+        with self.assertNumQueries(3):
+            OfficialSignupService.create_signup(
+                gameday_id=gameday.pk, official_id=official.pk
+            )
         assert OfficialGamedaySignup.objects.count() == 1
 
     def test_future_gameday_is_allowed(self):
@@ -90,7 +92,8 @@ class TestOfficialSignupService(TestCase):
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
-        OfficialSignupService.create_signup(
-            gameday_id=gameday.pk, official_id=official.pk
-        )
+        with self.assertNumQueries(3):
+            OfficialSignupService.create_signup(
+                gameday_id=gameday.pk, official_id=official.pk
+            )
         assert OfficialGamedaySignup.objects.count() == 1
