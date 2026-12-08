@@ -189,7 +189,7 @@ class Subscription:
             except asyncio.QueueFull:
                 try:
                     self.queue.get_nowait()
-                except asyncio.QueueEmpty:  # pragma: no cover - consumer race
+                except asyncio.QueueEmpty:  # pragma: no cover -- consumer race
                     continue
 
 
@@ -421,7 +421,7 @@ class Broadcaster:
                 await self.tick()
             except asyncio.CancelledError:
                 raise
-            except Exception:  # pragma: no cover - defensive, logged below
+            except Exception:  # pragma: no cover -- defensive, logged below
                 logger.exception("liveticker stream poll failed")
 
     def _start_poller(self):
