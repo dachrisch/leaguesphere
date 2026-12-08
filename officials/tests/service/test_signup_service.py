@@ -97,3 +97,9 @@ class TestOfficialSignupService(TestCase):
                 gameday_id=gameday.pk, official_id=official.pk
             )
         assert OfficialGamedaySignup.objects.count() == 1
+
+    def test_unknown_gameday_raises_does_not_exist(self):
+        from gamedays.models import Gameday
+
+        with self.assertNumQueries(1), pytest.raises(Gameday.DoesNotExist):
+            OfficialSignupService.create_signup(gameday_id=999999, official_id=1)

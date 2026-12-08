@@ -513,6 +513,7 @@ def _officials_import_csv(official_id):
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
+_SIGNUP_ADD = "/officials/gameday/sign-up/{gameday_id}/add/"
 SCENARIOS = {
     "designer-publish": [
         _gameday_create_step(),
@@ -1038,23 +1039,9 @@ SCENARIOS = {
             role="official",
             expect=(200, 302),
         ),
-        # R0-7 (D43) declared diff: add is POST-only. Old code: GET 302, POST
-        # 405; new code: GET 405, POST 302 -- hence both statuses are accepted.
-        Step(
-            name="signup-add",
-            method="POST",
-            path="/officials/gameday/sign-up/{gameday_id}/add/",
-            role="official",
-            expect=(302, 405),
-            form={},
-        ),
-        Step(
-            name="signup-add-get",
-            method="GET",
-            path="/officials/gameday/sign-up/{gameday_id}/add/",
-            role="official",
-            expect=(302, 405),
-        ),
+        # R0-7 (D43) declared diff: add is POST-only (old: GET 302, POST 405).
+        Step("signup-add", "POST", _SIGNUP_ADD, "official", expect=(302, 405), form={}),
+        Step("signup-add-get", "GET", _SIGNUP_ADD, "official", expect=(302, 405)),
     ],
 }
 

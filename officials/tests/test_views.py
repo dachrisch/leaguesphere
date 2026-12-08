@@ -1022,6 +1022,12 @@ class TestOfficialSignUpPostOnly(TestCase):
         assert response.status_code == HTTPStatus.OK
         return self.client.cookies["csrftoken"].value
 
+    def test_cancel_without_a_session_redirects_to_the_login(self):
+        client = Client()
+        with self.assertNumQueries(0):
+            response = client.post(self.cancel_url)
+        assert response.url == reverse(OFFICIALS_MOODLE_LOGIN)
+
     def test_get_on_add_is_405_and_writes_nothing(self):
         with self.assertNumQueries(0):
             response = self.client.get(self.add_url)
