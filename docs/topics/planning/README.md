@@ -26,6 +26,8 @@ See [current/](./current/) for active planning work.
 - [2026-12-01 Multi-Tenant RBAC — Implementation Plan (v2, 2026-12-05)](./current/2026-12-01-multi-tenant-rbac-implementation-plan.md): decisions D2–D15, 45 PRs in phases R0–R7 (write authority and league self-administration first, non-public visibility after), the first five PRs specified, R1–R66 traceability and code drift on `8d1e28b1a`
 - [2026-12-05 Multi-Tenant RBAC — Plan Review](./current/2026-12-05-multi-tenant-rbac-plan-review.md): verdict and findings on the requirements, business design and v1 plan (security, #2641 gaps, over-engineering, contradictions, untestable requirements) and the decisions to settle
 - [2026-12-01 Multi-Tenant RBAC — Business Design](./current/2026-12-01-multi-tenant-rbac-business-design.md): the five roles, who may do what, rules for special cases, decisions in business terms and what users notice in each rollout stage
+- [2026-12-08 Multi-Tenant RBAC — Regression Check](./current/2026-12-08-multi-tenant-rbac-regression-check.md): today's working functions checked against the plan; the eight losses decided as D35–D42
+- [2026-12-08 Multi-Tenant RBAC — Overview](./current/2026-12-08-multi-tenant-rbac-overview.md): the plan on one page — phases, roles, every decision and the pre-checks
 
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):

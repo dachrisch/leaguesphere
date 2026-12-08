@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Proposal v2, decisions being taken with Chris (see the [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) and the review's [open questions](./2026-12-05-multi-tenant-rbac-plan-review.md#5-open-questions)). R0-2, R0-4, R1-1 and R1-2 can start now |
+| **Status** | Proposal v2; every decision confirmed with Chris (last ones 2026-12-08, see the [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log)); the review's [open questions](./2026-12-05-multi-tenant-rbac-plan-review.md#5-open-questions) are empty |
 | **Date** | 2026-12-01 (v1), rewritten 2026-12-05 (v2) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05), spot-checked on `c52db7b42` and, after the review of 2026-12-07, on `2e67a21d2`. v1 was on `a34514c7a`; it is in this file's git history. **R0 entry re-measures C1–C22 on the then-current master** after rebasing #2601 and this PR, and folds the numbers into §6 before R0-1 |
 | **Why v2** | [Plan review (2026-12-05)](./2026-12-05-multi-tenant-rbac-plan-review.md): v1 did not cover self-administration (#2641), missed the open game-write surface and the Moodle-only referee identity, and over-built read isolation |
 | **Implements** | [Requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) R1–R64, plus R65–R73 from the review, the decision session and the regression check |
-| **Companion** | [Business design](./2026-12-01-multi-tenant-rbac-business-design.md) |
+| **Companion** | [Business design](./2026-12-01-multi-tenant-rbac-business-design.md); the plan on one page: [overview](./2026-12-08-multi-tenant-rbac-overview.md) |
 | **Tracking** | [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641) |
 
 **Build dark, then switch on in one step (D33).** Phases R0–R6 build everything, but every

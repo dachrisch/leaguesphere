@@ -10,7 +10,7 @@
 
 ## Decisions — summary
 
-A one-page visual overview of the plan for approval: [RBAC plan overview](https://claude.ai/artifact/MPX5m8SA8WxzfWmFckf3hG) (private to Chris until he shares it).
+The plan on one page: [overview](./2026-12-08-multi-tenant-rbac-overview.md) (phases, roles, every decision, pre-checks).
 
 **Decided with Chris (2026-12-06):** D11 three stored roles, referee/player derived · D16 the actor
 is user + Moodle official · D12 visibility querysets, not raising managers · D14 no Django admin for

@@ -5,7 +5,7 @@
 | **Status** | Agreed with Chris and the league admins (2026-12-08); every decision is confirmed |
 | **Date** | 2026-12-01 |
 | **Audience** | League admins, product owner, anyone who is not a developer |
-| **Technical companion** | [Implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) and [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) |
+| **Technical companion** | [Implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) and [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md); the plan on one page: [overview](./2026-12-08-multi-tenant-rbac-overview.md) |
 | **Tracking** | [#2594](https://github.com/dachrisch/leaguesphere/issues/2594) |
 
 ## Every league runs its own house
