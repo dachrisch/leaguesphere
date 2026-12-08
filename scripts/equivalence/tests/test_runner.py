@@ -206,6 +206,65 @@ def test_runner_fails_on_a_real_difference(server_factory, tmp_path):
     assert "$.name" in report.read_text()
 
 
+def _write_dead_probe_manifest(tmp_path, declared=False):
+    """The standard fixture plus one probe whose path exists on neither side."""
+    manifest = json.loads(write_manifest(tmp_path, with_staff=False).read_text())
+    probe = {"name": "gone", "path": "/gone/", "kind": "html", "role": "anonymous"}
+    if declared:
+        probe["expected_status"] = 404
+    manifest["probes"].append(probe)
+    path = tmp_path / "manifest-dead.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path
+
+
+def test_runner_fails_when_a_probe_is_404_on_both_sides(server_factory, tmp_path):
+    """404 == 404 is not equivalence: a probe that reaches no page proves nothing."""
+    ref, ref_url = server_factory(routes_for("sha-ref"))
+    cand, cand_url = server_factory(routes_for("sha-cand"))
+    manifest = _write_dead_probe_manifest(tmp_path)
+    report = tmp_path / "report.md"
+
+    exit_code = runner.main(
+        [
+            "--ref",
+            ref_url,
+            "--cand",
+            cand_url,
+            "--manifest",
+            str(manifest),
+            "--report",
+            str(report),
+            "--skip-scenarios",
+        ]
+    )
+
+    text = report.read_text()
+    assert exit_code == 1
+    assert "### Dead probes (404 on both sides)" in text
+    assert "`gone`" in text
+
+
+def test_runner_accepts_a_dead_probe_that_declares_its_status(server_factory, tmp_path):
+    ref, ref_url = server_factory(routes_for("sha-ref"))
+    cand, cand_url = server_factory(routes_for("sha-cand"))
+    manifest = _write_dead_probe_manifest(tmp_path, declared=True)
+
+    exit_code = runner.main(
+        [
+            "--ref",
+            ref_url,
+            "--cand",
+            cand_url,
+            "--manifest",
+            str(manifest),
+            "--skip-scenarios",
+        ]
+    )
+
+    assert exit_code == 0
+
+
 def test_runner_honours_declared_intended_diffs(server_factory, tmp_path):
     ref, ref_url = server_factory(routes_for("sha-ref"))
     cand, cand_url = server_factory(routes_for("sha-cand", name="Cup 2"))

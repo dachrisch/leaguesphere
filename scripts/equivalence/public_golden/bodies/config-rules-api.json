@@ -1,0 +1,1007 @@
+{
+  "events": [
+    {
+      "code": "touchdown",
+      "label": "Touchdown",
+      "wire": "Touchdown"
+    },
+    {
+      "code": "pat1",
+      "label": "1-Extra-Punkt",
+      "wire": "1-Extra-Punkt"
+    },
+    {
+      "code": "pat2",
+      "label": "2-Extra-Punkte",
+      "wire": "2-Extra-Punkte"
+    },
+    {
+      "code": "overtime",
+      "label": "Overtime",
+      "wire": "Overtime"
+    },
+    {
+      "code": "safety1",
+      "label": "Safety (+1)",
+      "wire": "Safety (+1)"
+    },
+    {
+      "code": "safety2",
+      "label": "Safety (+2)",
+      "wire": "Safety (+2)"
+    },
+    {
+      "code": "turnover",
+      "label": "Turnover",
+      "wire": "Turnover"
+    },
+    {
+      "code": "interception",
+      "label": "Interception",
+      "wire": "Interception"
+    },
+    {
+      "code": "first_down",
+      "label": "First Down",
+      "wire": "First Down"
+    },
+    {
+      "code": "penalty",
+      "label": "Strafe",
+      "wire": "Strafe"
+    },
+    {
+      "code": "clock",
+      "label": "Spielzeit",
+      "wire": "Spielzeit"
+    },
+    {
+      "code": "timeout",
+      "label": "Auszeit",
+      "wire": "Auszeit"
+    },
+    {
+      "code": "period_start",
+      "label": "Spiel gestartet",
+      "wire": "Spiel gestartet"
+    },
+    {
+      "code": "period_half",
+      "label": "2. Halbzeit gestartet",
+      "wire": "2. Halbzeit gestartet"
+    },
+    {
+      "code": "period_overtime",
+      "label": "Overtime startet",
+      "wire": "Overtime startet"
+    },
+    {
+      "code": "period_end",
+      "label": "Spiel beendet",
+      "wire": "Spiel beendet"
+    },
+    {
+      "code": "pass",
+      "label": "Pass",
+      "wire": "Pass"
+    },
+    {
+      "code": "pass_incomplete",
+      "label": "Pass unvollständig",
+      "wire": "Pass unvollständig"
+    },
+    {
+      "code": "run",
+      "label": "Run",
+      "wire": "Run"
+    },
+    {
+      "code": "sack",
+      "label": "Sack",
+      "wire": "Sack"
+    },
+    {
+      "code": "challenge",
+      "label": "Challenge",
+      "wire": "Challenge"
+    },
+    {
+      "code": "field_position",
+      "label": "Feldposition",
+      "wire": "Feldposition"
+    }
+  ],
+  "field": {
+    "end_zone": 10,
+    "length": 50,
+    "middle": 25,
+    "no_run_zone": 5,
+    "spot_precision": 0.5,
+    "width": 25
+  },
+  "officials": {
+    "counts": [
+      2,
+      3,
+      4
+    ]
+  },
+  "overtime": {
+    "first_down_at_middle": false,
+    "start_spot": 25,
+    "tiebreak_try": {
+      "points": 1,
+      "spot": 5
+    }
+  },
+  "penalties": [
+    {
+      "aliases": [
+        "Holding",
+        "DH",
+        "IKD",
+        "IlKonDe",
+        "il kon de"
+      ],
+      "code": "illegaler_kontakt_defense",
+      "down": "first",
+      "enforcement": "BS",
+      "name": "illegaler Kontakt Defense",
+      "name_en": "Illegal Contact (Defense)",
+      "rule": "9-1-1",
+      "short": "IC",
+      "side": "defense",
+      "subtext": "BS/1st 10",
+      "yards": 10
+    },
+    {
+      "code": "flag_guarding",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "Flag Guarding",
+      "name_en": "Flag Guarding",
+      "rule": "9-2-2c",
+      "short": "FG",
+      "side": "offense",
+      "subtext": "SF/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "FS"
+      ],
+      "code": "fehlstart",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Fehlstart",
+      "name_en": "False Start",
+      "rule": "7-1-3c",
+      "short": "FST",
+      "side": "offense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Blocking",
+        "OH"
+      ],
+      "code": "abschirmen_blocken_offense",
+      "down": "repeat",
+      "enforcement": "BS",
+      "name": "Abschirmen (Blocken) Offense",
+      "name_en": "Illegal Blocking (Offense)",
+      "rule": "9-2-2a",
+      "short": "BLK",
+      "side": "offense",
+      "subtext": "BS/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Holding",
+        "OH",
+        "IKO",
+        "IlKonOf",
+        "il kon of"
+      ],
+      "code": "illegaler_kontakt_offense",
+      "down": "loss",
+      "enforcement": "BS",
+      "name": "illegaler Kontakt Offense",
+      "name_en": "Illegal Contact (Offense)",
+      "rule": "9-1-1",
+      "short": "IC",
+      "side": "offense",
+      "subtext": "BS/LoD 10",
+      "yards": 10
+    },
+    {
+      "aliases": [
+        "Blocking",
+        "DH"
+      ],
+      "code": "abschirmen_blocken_defense",
+      "down": "repeat",
+      "enforcement": "BS",
+      "name": "Abschirmen (Blocken) Defense",
+      "name_en": "Illegal Blocking (Defense)",
+      "rule": "9-2-2a",
+      "short": "BLK",
+      "side": "defense",
+      "subtext": "BS/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "PI"
+      ],
+      "code": "defense_passbehinderung",
+      "down": "first",
+      "enforcement": "BS",
+      "name": "Defense Passbehinderung",
+      "name_en": "Defensive Pass Interference",
+      "rule": "7-3-3",
+      "short": "DPI",
+      "side": "defense",
+      "subtext": "BS/1st 10",
+      "yards": 10
+    },
+    {
+      "aliases": [
+        "Game Interference"
+      ],
+      "code": "behinderung_spieldurchfuehrung_defense",
+      "down": "first",
+      "enforcement": "BS",
+      "name": "Behinderung Spieldurchführung Defense",
+      "name_en": "Interference with the Game (Defense)",
+      "rule": "9-1-2",
+      "short": "IG",
+      "side": "defense",
+      "subtext": "BS/1st 10",
+      "yards": 10
+    },
+    {
+      "aliases": [
+        "Delay of Game"
+      ],
+      "code": "passverzoegerung",
+      "down": "loss",
+      "enforcement": "SL",
+      "name": "Passverzögerung",
+      "name_en": "Delay of Pass",
+      "rule": "7-1-3g",
+      "short": "DOP",
+      "side": "offense",
+      "subtext": "SL/LoD",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Handoff"
+      ],
+      "code": "illegale_balluebergabe",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "illegale Ballübergabe",
+      "name_en": "Illegal Handoff",
+      "rule": "7-1-5",
+      "short": "IH",
+      "side": "offense",
+      "subtext": "SF/LoD",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Backward Pass"
+      ],
+      "code": "illegaler_rueckwaertspass",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "illegaler Rückwärtspass",
+      "name_en": "Illegal Backward Pass",
+      "rule": "7-2-1",
+      "short": "IBP",
+      "side": "offense",
+      "subtext": "SF/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Touching"
+      ],
+      "code": "illegales_touching_ballberuehrung",
+      "down": "loss",
+      "enforcement": "SL",
+      "name": "illegales Touching/Ballberührung",
+      "name_en": "Illegal Touching",
+      "rule": "7-2-5",
+      "short": "IT",
+      "side": "offense",
+      "subtext": "SL/LoD",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "BBP",
+        "Batting"
+      ],
+      "code": "vorwaertsschlagen_eines_rueckwaertspasses_durch_das_passende_team",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "Vorwärtsschlagen eines Rückwärtspasses durch das passende Team",
+      "name_en": "Batting a Backward Pass",
+      "rule": "7-2-5",
+      "short": "BAP",
+      "side": "offense",
+      "subtext": "SF/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Forward Pass"
+      ],
+      "code": "illegaler_vorwaertspass",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "illegaler Vorwärtspass",
+      "name_en": "Illegal Forward Pass",
+      "rule": "7-3-2",
+      "short": "IFP",
+      "side": "offense",
+      "subtext": "SF/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "PI"
+      ],
+      "code": "offense_passbehinderung",
+      "down": "loss",
+      "enforcement": "BS",
+      "name": "Offense Passbehinderung",
+      "name_en": "Offensive Pass Interference",
+      "rule": "7-3-3",
+      "short": "OPI",
+      "side": "offense",
+      "subtext": "BS/LoD 10",
+      "yards": 10
+    },
+    {
+      "aliases": [
+        "Game Interference"
+      ],
+      "code": "behinderung_spieldurchfuehrung_offense",
+      "down": "loss",
+      "enforcement": "BS",
+      "name": "Behinderung Spieldurchführung Offense",
+      "name_en": "Interference with the Game (Offense)",
+      "rule": "9-1-2",
+      "short": "IG",
+      "side": "offense",
+      "subtext": "BS/LoD 10",
+      "yards": 10
+    },
+    {
+      "code": "springen",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "Springen",
+      "name_en": "Leaping",
+      "rule": "9-2-2b",
+      "short": "LEA",
+      "side": "offense",
+      "subtext": "SF/LoD 5",
+      "yards": 5
+    },
+    {
+      "code": "hechten",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "Hechten",
+      "name_en": "Diving",
+      "rule": "9-2-2b",
+      "short": "DIV",
+      "side": "offense",
+      "subtext": "SF/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Kick"
+      ],
+      "code": "illegaler_kick_durch_runner",
+      "down": "loss",
+      "enforcement": "SF",
+      "name": "illegaler Kick durch Runner",
+      "name_en": "Illegal Kick by Runner",
+      "rule": "6-1-1",
+      "short": "IK",
+      "side": "offense",
+      "subtext": "SF/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "IS",
+        "Snap"
+      ],
+      "code": "illegaler_snap",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "illegaler Snap",
+      "name_en": "Illegal Snap",
+      "rule": "7-1-1a, 7-1-2",
+      "short": "ISN",
+      "side": "offense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "code": "spielverzoegerung_offense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Spielverzögerung Offense",
+      "name_en": "Delay of Game (Offense)",
+      "rule": "7-1-1b",
+      "short": "DOG",
+      "side": "offense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "code": "spielverzoegerung_defense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Spielverzögerung Defense",
+      "name_en": "Delay of Game (Defense)",
+      "rule": "7-1-1b",
+      "short": "DOG",
+      "side": "defense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "code": "encroachment",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Encroachment",
+      "name_en": "Encroachment",
+      "rule": "7-1-3a",
+      "short": "ENC",
+      "side": "offense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Shift"
+      ],
+      "code": "illegaler_shift",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "illegaler Shift",
+      "name_en": "Illegal Shift",
+      "rule": "7-1-3d",
+      "short": "ISH",
+      "side": "offense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Motion"
+      ],
+      "code": "illegale_motion",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "illegale Motion",
+      "name_en": "Illegal Motion",
+      "rule": "7-1-3d",
+      "short": "IM",
+      "side": "offense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Run"
+      ],
+      "code": "illegaler_lauf",
+      "down": "loss",
+      "enforcement": "SL",
+      "name": "illegaler Lauf",
+      "name_en": "Illegal Run",
+      "rule": "7-1-3",
+      "short": "IR",
+      "side": "offense",
+      "subtext": "SL/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Run Play"
+      ],
+      "code": "illegaler_laufspielzug",
+      "down": "loss",
+      "enforcement": "SL",
+      "name": "illegaler Laufspielzug",
+      "name_en": "Illegal Run Play",
+      "rule": "7-1-3",
+      "short": "IRP",
+      "side": "offense",
+      "subtext": "SL/LoD 5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "OFD",
+        "Offside"
+      ],
+      "code": "defense_offside",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Defense Offside",
+      "name_en": "Defensive Offside",
+      "rule": "7-1-4a",
+      "short": "OFF",
+      "side": "defense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Signals"
+      ],
+      "code": "stoerende_signale",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Störende Signale",
+      "name_en": "Disconcerting Signals",
+      "rule": "7-1-4c",
+      "short": "DS",
+      "side": "defense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Blitz Signal"
+      ],
+      "code": "illegales_blitzersignal",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "illegales Blitzersignal",
+      "name_en": "Illegal Blitz Signal",
+      "rule": "7-1-4d",
+      "short": "IBS",
+      "side": "defense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Blitz"
+      ],
+      "code": "illegaler_blitz",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "illegaler Blitz",
+      "name_en": "Illegal Blitz",
+      "rule": "7-1-4f",
+      "short": "IBL",
+      "side": "defense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "FGP",
+        "Flag Pull"
+      ],
+      "code": "illegales_flaggenziehen",
+      "down": "repeat",
+      "enforcement": "BS",
+      "name": "illegales Flaggenziehen",
+      "name_en": "Illegal Flag Pull",
+      "rule": "9-2-2d",
+      "short": "FLP",
+      "side": "defense",
+      "subtext": "BS/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Kicking a Pass"
+      ],
+      "code": "illegales_treten_eines_pass_defense",
+      "down": "repeat",
+      "enforcement": "BS",
+      "name": "illegales Treten eines Pass Defense",
+      "name_en": "Illegally Kicking a Pass (Defense)",
+      "rule": "9-2-2e",
+      "short": "IKP",
+      "side": "defense",
+      "subtext": "BS/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Kicking a Pass"
+      ],
+      "code": "illegales_treten_eines_pass_offense",
+      "down": "repeat",
+      "enforcement": "BS",
+      "name": "illegales Treten eines Pass Offense",
+      "name_en": "Illegally Kicking a Pass (Offense)",
+      "rule": "9-2-2e",
+      "short": "IKP",
+      "side": "offense",
+      "subtext": "BS/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Sideline"
+      ],
+      "code": "behinderung_an_der_seitenlinie_offense",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "Behinderung an der Seitenlinie Offense",
+      "name_en": "Sideline Interference (Offense)",
+      "rule": "9-2-2g",
+      "short": "SLI",
+      "side": "offense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Sideline"
+      ],
+      "code": "behinderung_an_der_seitenlinie_defense",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "Behinderung an der Seitenlinie Defense",
+      "name_en": "Sideline Interference (Defense)",
+      "rule": "9-2-2g",
+      "short": "SLI",
+      "side": "defense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Participation"
+      ],
+      "code": "illegale_spielteilnahme_offense",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "illegale Spielteilnahme Offense",
+      "name_en": "Illegal Participation (Offense)",
+      "rule": "9-2-2f",
+      "short": "IP",
+      "side": "offense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Participation"
+      ],
+      "code": "illegale_spielteilnahme_defense",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "illegale Spielteilnahme Defense",
+      "name_en": "Illegal Participation (Defense)",
+      "rule": "9-2-2f",
+      "short": "IP",
+      "side": "defense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "SUB",
+        "Substitution"
+      ],
+      "code": "illegale_auswechslung_offense",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "illegale Auswechslung Offense",
+      "name_en": "Illegal Substitution (Offense)",
+      "rule": "9-3-1",
+      "short": "ISUB",
+      "side": "offense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "SUB",
+        "Substitution"
+      ],
+      "code": "illegale_auswechslung_defense",
+      "down": "repeat",
+      "enforcement": "SL",
+      "name": "illegale Auswechslung Defense",
+      "name_en": "Illegal Substitution (Defense)",
+      "rule": "9-3-1",
+      "short": "ISUB",
+      "side": "defense",
+      "subtext": "SL/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "UNS",
+        "USC",
+        "Unsportsmanlike"
+      ],
+      "code": "unsportliches_verhalten_offense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Unsportliches Verhalten Offense",
+      "name_en": "Unsportsmanlike Conduct (Offense)",
+      "rule": "9-2-1",
+      "short": "UNV",
+      "side": "offense",
+      "subtext": "DB/10 Notiz",
+      "yards": 10
+    },
+    {
+      "aliases": [
+        "UNS",
+        "USC",
+        "Unsportsmanlike"
+      ],
+      "code": "unsportliches_verhalten_defense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Unsportliches Verhalten Defense",
+      "name_en": "Unsportsmanlike Conduct (Defense)",
+      "rule": "9-2-1",
+      "short": "UNV",
+      "side": "defense",
+      "subtext": "DB/10 Notiz",
+      "yards": 10
+    },
+    {
+      "aliases": [
+        "PF",
+        "UNR",
+        "Ejection"
+      ],
+      "code": "grob_unsportliches_verhalten_offense",
+      "disqualification": true,
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Grob unsportliches Verhalten Offense",
+      "name_en": "Disqualification (Offense)",
+      "rule": "10-1-1",
+      "short": "DQ",
+      "side": "offense",
+      "subtext": "Disqualifkation",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "PF",
+        "UNR",
+        "Ejection"
+      ],
+      "code": "grob_unsportliches_verhalten_defense",
+      "disqualification": true,
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Grob unsportliches Verhalten Defense",
+      "name_en": "Disqualification (Defense)",
+      "rule": "10-1-1",
+      "short": "DQ",
+      "side": "defense",
+      "subtext": "Disqualifkation",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Equipment"
+      ],
+      "charged_timeout": true,
+      "code": "person_mit_illegaler_ausruestung_verlaesst_nicht_das_feld_offense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Person mit illegaler Ausrüstung verlässt nicht das Feld Offense",
+      "name_en": "Illegal Equipment (Offense)",
+      "rule": "9-2-2h",
+      "short": "IEQ",
+      "side": "offense",
+      "subtext": "DB/TO",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Equipment"
+      ],
+      "charged_timeout": true,
+      "code": "person_mit_illegaler_ausruestung_verlaesst_nicht_das_feld_defense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Person mit illegaler Ausrüstung verlässt nicht das Feld Defense",
+      "name_en": "Illegal Equipment (Defense)",
+      "rule": "9-2-2h",
+      "short": "IEQ",
+      "side": "defense",
+      "subtext": "DB/TO",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Equipment"
+      ],
+      "charged_timeout": true,
+      "code": "person_mit_fehlender_vorgeschriebener_ausruestung_verlaesst_nicht_das_feld_offense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Person mit fehlender vorgeschriebener Ausrüstung verlässt nicht das Feld Offense",
+      "name_en": "Missing Required Equipment (Offense)",
+      "rule": "9-2-2h",
+      "short": "MEQ",
+      "side": "offense",
+      "subtext": "DB/TO",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Equipment"
+      ],
+      "charged_timeout": true,
+      "code": "person_mit_fehlender_vorgeschriebener_ausruestung_verlaesst_nicht_das_feld_defense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Person mit fehlender vorgeschriebener Ausrüstung verlässt nicht das Feld Defense",
+      "name_en": "Missing Required Equipment (Defense)",
+      "rule": "9-2-2h",
+      "short": "MEQ",
+      "side": "defense",
+      "subtext": "DB/TO",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Blood"
+      ],
+      "charged_timeout": true,
+      "code": "person_mit_blutender_wunde_verlaesst_nicht_das_feld_offense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Person mit blutender Wunde verlässt nicht das Feld Offense",
+      "name_en": "Blood Injury (Offense)",
+      "rule": "9-2-2h",
+      "short": "BLD",
+      "side": "offense",
+      "subtext": "DB/TO",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Blood"
+      ],
+      "charged_timeout": true,
+      "code": "person_mit_blutender_wunde_verlaesst_nicht_das_feld_defense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Person mit blutender Wunde verlässt nicht das Feld Defense",
+      "name_en": "Blood Injury (Defense)",
+      "rule": "9-2-2h",
+      "short": "BLD",
+      "side": "defense",
+      "subtext": "DB/TO",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Timeout"
+      ],
+      "code": "auszeit_ohne_verbleibende_auszeit_offense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Auszeit ohne verbleibende Auszeit Offense",
+      "name_en": "Excess Timeout (Offense)",
+      "rule": "9-2-2 / p. 39",
+      "short": "TO",
+      "side": "offense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Timeout"
+      ],
+      "code": "auszeit_ohne_verbleibende_auszeit_defense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Auszeit ohne verbleibende Auszeit Defense",
+      "name_en": "Excess Timeout (Defense)",
+      "rule": "9-2-2 / p. 39",
+      "short": "TO",
+      "side": "defense",
+      "subtext": "DB/5",
+      "yards": 5
+    },
+    {
+      "aliases": [
+        "Challenge"
+      ],
+      "charged_timeout": true,
+      "code": "fehlgeschlagene_challenge_offense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Fehlgeschlagene Challenge Offense",
+      "name_en": "Failed Challenge (Offense)",
+      "rule": "12-1-4",
+      "short": "CHL",
+      "side": "offense",
+      "subtext": "DB/TO",
+      "yards": 0
+    },
+    {
+      "aliases": [
+        "Challenge"
+      ],
+      "charged_timeout": true,
+      "code": "fehlgeschlagene_challenge_defense",
+      "down": "repeat",
+      "enforcement": "DB",
+      "name": "Fehlgeschlagene Challenge Defense",
+      "name_en": "Failed Challenge (Defense)",
+      "rule": "12-1-4",
+      "short": "CHL",
+      "side": "defense",
+      "subtext": "DB/TO",
+      "yards": 0
+    }
+  ],
+  "periods": {
+    "count": 2,
+    "intermission_minutes": 2,
+    "length_minutes": 20,
+    "pass_clock_seconds": 7,
+    "play_clock_seconds": 25,
+    "running_clock_diff": 30
+  },
+  "ruleset": "IFAF 2023",
+  "scoring": {
+    "after_try_spot": 5,
+    "safety": 2,
+    "safety_spot": 5,
+    "touchback_spot": 5,
+    "touchdown": 6,
+    "try": {
+      "10": 2,
+      "5": 1
+    },
+    "try_defense": 2,
+    "try_safety": 1
+  },
+  "series": {
+    "downs": 4,
+    "first_down_at_middle": "once",
+    "interception_spot": "dead_ball",
+    "line_to_gain": [
+      "middle",
+      "goal"
+    ],
+    "middle_reached": "on",
+    "start": 5,
+    "turnover_on_downs_spot": 5
+  },
+  "sport": "flag_football",
+  "timeouts": {
+    "carry_over": false,
+    "in_overtime": false,
+    "per_half": 2,
+    "seconds": 60
+  },
+  "variant": "5v5"
+}

@@ -1,0 +1,96 @@
+{
+  "etag": "<redacted>",
+  "gamedays": [
+    {
+      "address": "Koblenzer Str. 193, 40595 Düsseldorf",
+      "author": 25,
+      "date": "2025-05-11",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 552,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Düsseldorf Firecats U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Gelsenkirchen",
+      "author": 25,
+      "date": "2025-06-07",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 555,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Gelsenkirchen Devils U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Neuss",
+      "author": 25,
+      "date": "2025-06-29",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 556,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Neuss Legions U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Duisburg",
+      "author": 25,
+      "date": "2025-09-14",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 557,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Duisburg Vikings U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Volksparkstadion Sterkrade, Wilhelmstraße 93-95, 46145 Oberhausen",
+      "author": 25,
+      "date": "2025-09-21",
+      "format": "6_2",
+      "has_designer_state": false,
+      "id": 628,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Finalspieltag U10 NRW",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    }
+  ],
+  "generated_at": "<timestamp>",
+  "schema_version": 1,
+  "scope": {
+    "count": 5,
+    "date_from": null,
+    "date_to": null,
+    "include": [],
+    "league": [
+      26
+    ],
+    "season": [
+      5
+    ],
+    "status": null,
+    "team": null
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "cursor": 0,
+  "events": [],
+  "state": {
+    "in_possession": "home",
+    "last_seq": 0,
+    "period": 2,
+    "score_away": 26,
+    "score_home": 44
+  }
+}

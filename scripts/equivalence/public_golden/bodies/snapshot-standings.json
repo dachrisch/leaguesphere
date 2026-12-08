@@ -1,0 +1,187 @@
+{
+  "etag": "<redacted>",
+  "gamedays": [
+    {
+      "address": "Koblenzer Str. 193, 40595 Düsseldorf",
+      "author": 25,
+      "date": "2025-05-11",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 552,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Düsseldorf Firecats U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Gelsenkirchen",
+      "author": 25,
+      "date": "2025-06-07",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 555,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Gelsenkirchen Devils U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Neuss",
+      "author": 25,
+      "date": "2025-06-29",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 556,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Neuss Legions U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Duisburg",
+      "author": 25,
+      "date": "2025-09-14",
+      "format": "CUSTOM",
+      "has_designer_state": false,
+      "id": 557,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Duisburg Vikings U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Volksparkstadion Sterkrade, Wilhelmstraße 93-95, 46145 Oberhausen",
+      "author": 25,
+      "date": "2025-09-21",
+      "format": "6_2",
+      "has_designer_state": false,
+      "id": 628,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Finalspieltag U10 NRW",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    }
+  ],
+  "generated_at": "<timestamp>",
+  "schema_version": 1,
+  "scope": {
+    "count": 5,
+    "date_from": null,
+    "date_to": null,
+    "include": [
+      "standings"
+    ],
+    "league": [
+      26
+    ],
+    "season": [
+      5
+    ],
+    "status": null,
+    "team": null
+  },
+  "standings": [
+    {
+      "league": {
+        "id": 26,
+        "name": "NRW U10",
+        "slug": "nrw_u10"
+      },
+      "ranking": [
+        "win_quotient",
+        "direct_wins",
+        "direct_point_diff",
+        "direct_points_scored",
+        "overall_point_diff",
+        "overall_points_scored",
+        "name_ascending"
+      ],
+      "rows": [
+        {
+          "diff": 157,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 0,
+          "pa": 62,
+          "pf": 219,
+          "rank": 1,
+          "standing": "Gruppe 1",
+          "team__description": "Düsseldorf Firecats U10",
+          "team_id": 427,
+          "win_points": 12.0,
+          "win_quotient": 1.0,
+          "wins": 6
+        },
+        {
+          "diff": 21,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 3,
+          "pa": 115,
+          "pf": 136,
+          "rank": 2,
+          "standing": "Gruppe 1",
+          "team__description": "Neuss Legions U10",
+          "team_id": 424,
+          "win_points": 6.0,
+          "win_quotient": 0.5,
+          "wins": 3
+        },
+        {
+          "diff": 16,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 3,
+          "pa": 115,
+          "pf": 131,
+          "rank": 3,
+          "standing": "Gruppe 1",
+          "team__description": "Duisburg Vikings U10",
+          "team_id": 430,
+          "win_points": 6.0,
+          "win_quotient": 0.5,
+          "wins": 3
+        },
+        {
+          "diff": -194,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 6,
+          "pa": 270,
+          "pf": 76,
+          "rank": 4,
+          "standing": "Gruppe 1",
+          "team__description": "Gelsenkirchen Devils U10",
+          "team_id": 423,
+          "win_points": 0.0,
+          "win_quotient": 0.0,
+          "wins": 0
+        }
+      ],
+      "season": {
+        "id": 5,
+        "name": "2025",
+        "slug": "2025"
+      }
+    }
+  ]
+}

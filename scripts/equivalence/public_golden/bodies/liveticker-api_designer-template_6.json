@@ -1,0 +1,103 @@
+[
+  {
+    "away": {
+      "fh": 0,
+      "full_name": "Walldorf Wanderers Ladies",
+      "isInPossession": true,
+      "logo": null,
+      "name": "Wallw",
+      "score": 0,
+      "sh": 0
+    },
+    "field": 1,
+    "gameId": 82,
+    "gameday": {
+      "address": "",
+      "id": 6,
+      "name": "Devils Bowl"
+    },
+    "home": {
+      "fh": 48,
+      "full_name": "Walldorf Wanderers",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Walldorf_Wanderers.png",
+      "name": "Wall",
+      "score": 75,
+      "sh": 27
+    },
+    "league": "Süd",
+    "scheduled_at": "<timestamp>",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet",
+    "tick_count": 24,
+    "ticks": [
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #1",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "home",
+        "text": "Touchdown: #23",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #19",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "home",
+        "text": "Touchdown: #1",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt - nicht verwandelt",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      }
+    ],
+    "time": "<timestamp>"
+  },
+  {
+    "away": {
+      "fh": null,
+      "full_name": "Bamberg Phantoms",
+      "isInPossession": false,
+      "logo": null,
+      "name": "Bamb",
+      "score": null,
+      "sh": null
+    },
+    "field": 1,
+    "gameId": 78,
+    "gameday": {
+      "address": "",
+      "id": 6,
+      "name": "Devils Bowl"
+    },
+    "home": {
+      "fh": null,
+      "full_name": "Walldorf Wanderers Ladies",
+      "isInPossession": false,
+      "logo": null,
+      "name": "Wallw",
+      "score": null,
+      "sh": null
+    },
+    "league": "Süd",
+    "scheduled_at": "<timestamp>",
+    "stage": "Hauptrunde",
+    "standing": "Gruppe 1",
+    "status": "Geplant",
+    "tick_count": 0,
+    "ticks": [],
+    "time": "11:10"
+  }
+]

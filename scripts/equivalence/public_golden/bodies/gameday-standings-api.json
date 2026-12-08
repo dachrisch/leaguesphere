@@ -1,0 +1,1072 @@
+{
+  "etag": "<redacted>",
+  "gamedays": [
+    {
+      "address": "Koblenzer Str. 193, 40595 Düsseldorf",
+      "author": 25,
+      "date": "2025-05-11",
+      "format": "CUSTOM",
+      "games": [
+        {
+          "field": 1,
+          "final_score": {
+            "away": 12,
+            "home": 58
+          },
+          "gameday": 552,
+          "halftime_score": {
+            "away": 6,
+            "home": 30
+          },
+          "id": 6490,
+          "officials": 427,
+          "results": [
+            {
+              "fh": 30,
+              "id": 12811,
+              "isHome": true,
+              "pa": 12,
+              "sh": 28,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            },
+            {
+              "fh": 6,
+              "id": 12812,
+              "isHome": false,
+              "pa": 58,
+              "sh": 6,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            }
+          ],
+          "scheduled": "10:00:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 7,
+            "home": 41
+          },
+          "gameday": 552,
+          "halftime_score": {
+            "away": 7,
+            "home": 34
+          },
+          "id": 6491,
+          "officials": 427,
+          "results": [
+            {
+              "fh": 34,
+              "id": 12813,
+              "isHome": true,
+              "pa": 7,
+              "sh": 7,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            },
+            {
+              "fh": 7,
+              "id": 12814,
+              "isHome": false,
+              "pa": 41,
+              "sh": 0,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            }
+          ],
+          "scheduled": "11:10:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 24,
+            "home": 6
+          },
+          "gameday": 552,
+          "halftime_score": {
+            "away": 6,
+            "home": 6
+          },
+          "id": 6492,
+          "officials": 427,
+          "results": [
+            {
+              "fh": 6,
+              "id": 12815,
+              "isHome": true,
+              "pa": 24,
+              "sh": 0,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            },
+            {
+              "fh": 6,
+              "id": 12816,
+              "isHome": false,
+              "pa": 6,
+              "sh": 18,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            }
+          ],
+          "scheduled": "13:30:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        }
+      ],
+      "has_designer_state": false,
+      "id": 552,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Düsseldorf Firecats U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Gelsenkirchen",
+      "author": 25,
+      "date": "2025-06-07",
+      "format": "CUSTOM",
+      "games": [
+        {
+          "field": 1,
+          "final_score": {
+            "away": 54,
+            "home": 6
+          },
+          "gameday": 555,
+          "halftime_score": {
+            "away": 28,
+            "home": 0
+          },
+          "id": 6499,
+          "officials": 423,
+          "results": [
+            {
+              "fh": 0,
+              "id": 12829,
+              "isHome": true,
+              "pa": 54,
+              "sh": 6,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            },
+            {
+              "fh": 28,
+              "id": 12830,
+              "isHome": false,
+              "pa": 6,
+              "sh": 26,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            }
+          ],
+          "scheduled": "10:00:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 14,
+            "home": 18
+          },
+          "gameday": 555,
+          "halftime_score": {
+            "away": 8,
+            "home": 6
+          },
+          "id": 6500,
+          "officials": 423,
+          "results": [
+            {
+              "fh": 6,
+              "id": 12831,
+              "isHome": true,
+              "pa": 14,
+              "sh": 12,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            },
+            {
+              "fh": 8,
+              "id": 12832,
+              "isHome": false,
+              "pa": 18,
+              "sh": 6,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            }
+          ],
+          "scheduled": "11:10:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 19,
+            "home": 25
+          },
+          "gameday": 555,
+          "halftime_score": {
+            "away": 13,
+            "home": 7
+          },
+          "id": 6501,
+          "officials": 423,
+          "results": [
+            {
+              "fh": 7,
+              "id": 12833,
+              "isHome": true,
+              "pa": 19,
+              "sh": 18,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            },
+            {
+              "fh": 13,
+              "id": 12834,
+              "isHome": false,
+              "pa": 25,
+              "sh": 6,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            }
+          ],
+          "scheduled": "12:20:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        }
+      ],
+      "has_designer_state": false,
+      "id": 555,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Gelsenkirchen Devils U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Neuss",
+      "author": 25,
+      "date": "2025-06-29",
+      "format": "CUSTOM",
+      "games": [
+        {
+          "field": 1,
+          "final_score": {
+            "away": 34,
+            "home": 18
+          },
+          "gameday": 556,
+          "halftime_score": {
+            "away": 16,
+            "home": 6
+          },
+          "id": 6502,
+          "officials": 424,
+          "results": [
+            {
+              "fh": 6,
+              "id": 12835,
+              "isHome": true,
+              "pa": 34,
+              "sh": 12,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            },
+            {
+              "fh": 16,
+              "id": 12836,
+              "isHome": false,
+              "pa": 18,
+              "sh": 18,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            }
+          ],
+          "scheduled": "10:00:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 6,
+            "home": 31
+          },
+          "gameday": 556,
+          "halftime_score": {
+            "away": 0,
+            "home": 12
+          },
+          "id": 6503,
+          "officials": 424,
+          "results": [
+            {
+              "fh": 12,
+              "id": 12837,
+              "isHome": true,
+              "pa": 6,
+              "sh": 19,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            },
+            {
+              "fh": 0,
+              "id": 12838,
+              "isHome": false,
+              "pa": 31,
+              "sh": 6,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            }
+          ],
+          "scheduled": "11:10:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 20,
+            "home": 14
+          },
+          "gameday": 556,
+          "halftime_score": {
+            "away": 13,
+            "home": 6
+          },
+          "id": 6504,
+          "officials": 424,
+          "results": [
+            {
+              "fh": 6,
+              "id": 12839,
+              "isHome": true,
+              "pa": 20,
+              "sh": 8,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            },
+            {
+              "fh": 13,
+              "id": 12840,
+              "isHome": false,
+              "pa": 14,
+              "sh": 7,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            }
+          ],
+          "scheduled": "12:20:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        }
+      ],
+      "has_designer_state": false,
+      "id": 556,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Neuss Legions U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Duisburg",
+      "author": 25,
+      "date": "2025-09-14",
+      "format": "CUSTOM",
+      "games": [
+        {
+          "field": 1,
+          "final_score": {
+            "away": 13,
+            "home": 18
+          },
+          "gameday": 557,
+          "halftime_score": {
+            "away": 7,
+            "home": 6
+          },
+          "id": 6505,
+          "officials": 430,
+          "results": [
+            {
+              "fh": 6,
+              "id": 12841,
+              "isHome": true,
+              "pa": 13,
+              "sh": 12,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            },
+            {
+              "fh": 7,
+              "id": 12842,
+              "isHome": false,
+              "pa": 18,
+              "sh": 6,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            }
+          ],
+          "scheduled": "10:00:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 18,
+            "home": 38
+          },
+          "gameday": 557,
+          "halftime_score": {
+            "away": 6,
+            "home": 18
+          },
+          "id": 6506,
+          "officials": 430,
+          "results": [
+            {
+              "fh": 18,
+              "id": 12843,
+              "isHome": true,
+              "pa": 18,
+              "sh": 20,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            },
+            {
+              "fh": 6,
+              "id": 12844,
+              "isHome": false,
+              "pa": 38,
+              "sh": 12,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            }
+          ],
+          "scheduled": "11:10:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 54,
+            "home": 14
+          },
+          "gameday": 557,
+          "halftime_score": {
+            "away": 27,
+            "home": 0
+          },
+          "id": 6507,
+          "officials": 430,
+          "results": [
+            {
+              "fh": 0,
+              "id": 12845,
+              "isHome": true,
+              "pa": 54,
+              "sh": 14,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            },
+            {
+              "fh": 27,
+              "id": 12846,
+              "isHome": false,
+              "pa": 14,
+              "sh": 27,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            }
+          ],
+          "scheduled": "12:20:00",
+          "stage": "Hauptrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        }
+      ],
+      "has_designer_state": false,
+      "id": 557,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Duisburg Vikings U10",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    },
+    {
+      "address": "Volksparkstadion Sterkrade, Wilhelmstraße 93-95, 46145 Oberhausen",
+      "author": 25,
+      "date": "2025-09-21",
+      "format": "6_2",
+      "games": [
+        {
+          "field": 1,
+          "final_score": {
+            "away": 6,
+            "home": 0
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 6,
+            "home": 0
+          },
+          "id": 7247,
+          "officials": 423,
+          "results": [
+            {
+              "fh": 0,
+              "id": 14317,
+              "isHome": true,
+              "pa": 6,
+              "sh": 0,
+              "team_id": 1,
+              "team_name": "A1"
+            },
+            {
+              "fh": 6,
+              "id": 14318,
+              "isHome": false,
+              "pa": 0,
+              "sh": 0,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            }
+          ],
+          "scheduled": "10:00:00",
+          "stage": "Vorrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 0,
+            "home": 6
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 0,
+            "home": 6
+          },
+          "id": 7248,
+          "officials": 430,
+          "results": [
+            {
+              "fh": 6,
+              "id": 14319,
+              "isHome": true,
+              "pa": 0,
+              "sh": 0,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            },
+            {
+              "fh": 0,
+              "id": 14320,
+              "isHome": false,
+              "pa": 6,
+              "sh": 0,
+              "team_id": 1,
+              "team_name": "A1"
+            }
+          ],
+          "scheduled": "10:10:00",
+          "stage": "Vorrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 0,
+            "home": 6
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 0,
+            "home": 6
+          },
+          "id": 7249,
+          "officials": 4,
+          "results": [
+            {
+              "fh": 6,
+              "id": 14321,
+              "isHome": true,
+              "pa": 0,
+              "sh": 0,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            },
+            {
+              "fh": 0,
+              "id": 14322,
+              "isHome": false,
+              "pa": 6,
+              "sh": 0,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            }
+          ],
+          "scheduled": "10:20:00",
+          "stage": "Vorrunde",
+          "standing": "Gruppe 1",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 39,
+            "home": 14
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 19,
+            "home": 0
+          },
+          "id": 7250,
+          "officials": 4,
+          "results": [
+            {
+              "fh": 0,
+              "id": 14323,
+              "isHome": true,
+              "pa": 39,
+              "sh": 14,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            },
+            {
+              "fh": 19,
+              "id": 14324,
+              "isHome": false,
+              "pa": 14,
+              "sh": 20,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            }
+          ],
+          "scheduled": "12:20:00",
+          "stage": "Finalrunde",
+          "standing": "HF",
+          "status": "beendet"
+        },
+        {
+          "field": 2,
+          "final_score": {
+            "away": 37,
+            "home": 23
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 37,
+            "home": 23
+          },
+          "id": 7251,
+          "officials": 430,
+          "results": [
+            {
+              "fh": 23,
+              "id": 14325,
+              "isHome": true,
+              "pa": 37,
+              "sh": 0,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            },
+            {
+              "fh": 37,
+              "id": 14326,
+              "isHome": false,
+              "pa": 23,
+              "sh": 0,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            }
+          ],
+          "scheduled": "14:40:00",
+          "stage": "Finalrunde",
+          "standing": "P3",
+          "status": "beendet"
+        },
+        {
+          "field": 1,
+          "final_score": {
+            "away": 13,
+            "home": 27
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 6,
+            "home": 14
+          },
+          "id": 7252,
+          "officials": 436,
+          "results": [
+            {
+              "fh": 14,
+              "id": 14327,
+              "isHome": true,
+              "pa": 13,
+              "sh": 13,
+              "team_id": 427,
+              "team_name": "DuesseldorfU10"
+            },
+            {
+              "fh": 6,
+              "id": 14328,
+              "isHome": false,
+              "pa": 27,
+              "sh": 7,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            }
+          ],
+          "scheduled": "14:40:00",
+          "stage": "Finalrunde",
+          "standing": "P1",
+          "status": "beendet"
+        },
+        {
+          "field": 2,
+          "final_score": {
+            "away": 6,
+            "home": 0
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 6,
+            "home": 0
+          },
+          "id": 7253,
+          "officials": 424,
+          "results": [
+            {
+              "fh": 0,
+              "id": 14329,
+              "isHome": true,
+              "pa": 6,
+              "sh": 0,
+              "team_id": 4,
+              "team_name": "B1"
+            },
+            {
+              "fh": 6,
+              "id": 14330,
+              "isHome": false,
+              "pa": 0,
+              "sh": 0,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            }
+          ],
+          "scheduled": "10:00:00",
+          "stage": "Vorrunde",
+          "standing": "Gruppe 2",
+          "status": "beendet"
+        },
+        {
+          "field": 2,
+          "final_score": {
+            "away": 0,
+            "home": 6
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 0,
+            "home": 6
+          },
+          "id": 7254,
+          "officials": 427,
+          "results": [
+            {
+              "fh": 6,
+              "id": 14331,
+              "isHome": true,
+              "pa": 0,
+              "sh": 0,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            },
+            {
+              "fh": 0,
+              "id": 14332,
+              "isHome": false,
+              "pa": 6,
+              "sh": 0,
+              "team_id": 4,
+              "team_name": "B1"
+            }
+          ],
+          "scheduled": "10:10:00",
+          "stage": "Vorrunde",
+          "standing": "Gruppe 2",
+          "status": "beendet"
+        },
+        {
+          "field": 2,
+          "final_score": {
+            "away": 0,
+            "home": 6
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 0,
+            "home": 6
+          },
+          "id": 7255,
+          "officials": 1,
+          "results": [
+            {
+              "fh": 6,
+              "id": 14333,
+              "isHome": true,
+              "pa": 0,
+              "sh": 0,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            },
+            {
+              "fh": 0,
+              "id": 14334,
+              "isHome": false,
+              "pa": 6,
+              "sh": 0,
+              "team_id": 423,
+              "team_name": "GelsenkirchenU10"
+            }
+          ],
+          "scheduled": "10:20:00",
+          "stage": "Vorrunde",
+          "standing": "Gruppe 2",
+          "status": "beendet"
+        },
+        {
+          "field": 2,
+          "final_score": {
+            "away": 20,
+            "home": 19
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 13,
+            "home": 13
+          },
+          "id": 7256,
+          "officials": 1,
+          "results": [
+            {
+              "fh": 13,
+              "id": 14335,
+              "isHome": true,
+              "pa": 20,
+              "sh": 6,
+              "team_id": 424,
+              "team_name": "NeussU10"
+            },
+            {
+              "fh": 13,
+              "id": 14336,
+              "isHome": false,
+              "pa": 19,
+              "sh": 7,
+              "team_id": 430,
+              "team_name": "DuisburgU10"
+            }
+          ],
+          "scheduled": "12:20:00",
+          "stage": "Finalrunde",
+          "standing": "HF",
+          "status": "beendet"
+        },
+        {
+          "field": 2,
+          "final_score": {
+            "away": 0,
+            "home": 1
+          },
+          "gameday": 628,
+          "halftime_score": {
+            "away": 0,
+            "home": 1
+          },
+          "id": 7257,
+          "officials": 427,
+          "results": [
+            {
+              "fh": 1,
+              "id": 14337,
+              "isHome": true,
+              "pa": 0,
+              "sh": 0,
+              "team_id": 1,
+              "team_name": "A1"
+            },
+            {
+              "fh": 0,
+              "id": 14338,
+              "isHome": false,
+              "pa": 1,
+              "sh": 0,
+              "team_id": 4,
+              "team_name": "B1"
+            }
+          ],
+          "scheduled": "14:40:00",
+          "stage": "Finalrunde",
+          "standing": "P5",
+          "status": "beendet"
+        }
+      ],
+      "has_designer_state": false,
+      "id": 628,
+      "league": 26,
+      "league_display": "NRW U10",
+      "name": "Finalspieltag U10 NRW",
+      "season": 5,
+      "season_display": "2025",
+      "start": "10:00",
+      "status": "PUBLISHED"
+    }
+  ],
+  "generated_at": "<timestamp>",
+  "schema_version": 1,
+  "scope": {
+    "count": 5,
+    "date_from": null,
+    "date_to": null,
+    "include": [
+      "games",
+      "standings"
+    ],
+    "league": [
+      26
+    ],
+    "season": [
+      5
+    ],
+    "status": null,
+    "team": null
+  },
+  "standings": [
+    {
+      "league": {
+        "id": 26,
+        "name": "NRW U10",
+        "slug": "nrw_u10"
+      },
+      "ranking": [
+        "win_quotient",
+        "direct_wins",
+        "direct_point_diff",
+        "direct_points_scored",
+        "overall_point_diff",
+        "overall_points_scored",
+        "name_ascending"
+      ],
+      "rows": [
+        {
+          "diff": 157,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 0,
+          "pa": 62,
+          "pf": 219,
+          "rank": 1,
+          "standing": "Gruppe 1",
+          "team__description": "Düsseldorf Firecats U10",
+          "team_id": 427,
+          "win_points": 12.0,
+          "win_quotient": 1.0,
+          "wins": 6
+        },
+        {
+          "diff": 21,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 3,
+          "pa": 115,
+          "pf": 136,
+          "rank": 2,
+          "standing": "Gruppe 1",
+          "team__description": "Neuss Legions U10",
+          "team_id": 424,
+          "win_points": 6.0,
+          "win_quotient": 0.5,
+          "wins": 3
+        },
+        {
+          "diff": 16,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 3,
+          "pa": 115,
+          "pf": 131,
+          "rank": 3,
+          "standing": "Gruppe 1",
+          "team__description": "Duisburg Vikings U10",
+          "team_id": 430,
+          "win_points": 6.0,
+          "win_quotient": 0.5,
+          "wins": 3
+        },
+        {
+          "diff": -194,
+          "draws": 0,
+          "games_played": 6,
+          "group": "Gruppe 1",
+          "losses": 6,
+          "pa": 270,
+          "pf": 76,
+          "rank": 4,
+          "standing": "Gruppe 1",
+          "team__description": "Gelsenkirchen Devils U10",
+          "team_id": 423,
+          "win_points": 0.0,
+          "win_quotient": 0.0,
+          "wins": 0
+        }
+      ],
+      "season": {
+        "id": 5,
+        "name": "2025",
+        "slug": "2025"
+      }
+    }
+  ]
+}

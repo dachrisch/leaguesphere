@@ -1,0 +1,266 @@
+[
+  {
+    "away": {
+      "fh": 25,
+      "full_name": "Augsburg Lions",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Augsburg_Lions.png",
+      "name": "Lions",
+      "score": 43,
+      "sh": 18
+    },
+    "field": 2,
+    "gameId": 58,
+    "gameday": {
+      "address": "",
+      "id": 4,
+      "name": "\"Fire Bowl\" Odelzhausen"
+    },
+    "home": {
+      "fh": 6,
+      "full_name": "Odelzhausen Red Dragons",
+      "isInPossession": true,
+      "logo": null,
+      "name": "Odelz",
+      "score": 6,
+      "sh": 0
+    },
+    "league": "Süd",
+    "scheduled_at": "<timestamp>",
+    "stage": "Finalrunde",
+    "standing": "P5-2",
+    "status": "beendet",
+    "tick_count": 33,
+    "ticks": [
+      {
+        "team": null,
+        "text": "Spiel beendet",
+        "time": "<timestamp>",
+        "type": "period_end"
+      },
+      {
+        "team": "away",
+        "text": "Strafe: #10 - Fehlstart",
+        "time": "<timestamp>",
+        "type": "penalty"
+      },
+      {
+        "team": "home",
+        "text": "Ballabgabe",
+        "time": "<timestamp>",
+        "type": "turnover"
+      },
+      {
+        "team": "away",
+        "text": "1-Extra-Punkt - nicht verwandelt",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "away",
+        "text": "Touchdown: #7",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      }
+    ],
+    "time": "<timestamp>"
+  },
+  {
+    "away": {
+      "fh": 7,
+      "full_name": "Munich Spatzen",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Munich_Spatzen.png",
+      "name": "Spatz",
+      "score": 26,
+      "sh": 19
+    },
+    "field": 1,
+    "gameId": 59,
+    "gameday": {
+      "address": "",
+      "id": 4,
+      "name": "\"Fire Bowl\" Odelzhausen"
+    },
+    "home": {
+      "fh": 20,
+      "full_name": "Munich Spatzen 2",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Munich_Spatzen_2.png",
+      "name": "Spatz2",
+      "score": 27,
+      "sh": 7
+    },
+    "league": "Süd",
+    "scheduled_at": "<timestamp>",
+    "stage": "Finalrunde",
+    "standing": "P1",
+    "status": "beendet",
+    "tick_count": 36,
+    "ticks": [
+      {
+        "team": null,
+        "text": "Spiel beendet",
+        "time": "<timestamp>",
+        "type": "period_end"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #50",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "away",
+        "text": "Ballabgabe",
+        "time": "<timestamp>",
+        "type": "turnover"
+      },
+      {
+        "team": "home",
+        "text": "Ballabgabe",
+        "time": "<timestamp>",
+        "type": "turnover"
+      },
+      {
+        "team": "away",
+        "text": "Ballabgabe",
+        "time": "<timestamp>",
+        "type": "turnover"
+      }
+    ],
+    "time": "<timestamp>"
+  },
+  {
+    "away": {
+      "fh": 6,
+      "full_name": "Augsburg Centurions",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Augsburg_Centurions.png",
+      "name": "Centurions",
+      "score": 12,
+      "sh": 6
+    },
+    "field": 2,
+    "gameId": 45,
+    "gameday": {
+      "address": "",
+      "id": 4,
+      "name": "\"Fire Bowl\" Odelzhausen"
+    },
+    "home": {
+      "fh": 6,
+      "full_name": "Augsburg Lions",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Augsburg_Lions.png",
+      "name": "Lions",
+      "score": 6,
+      "sh": 0
+    },
+    "league": "Süd",
+    "scheduled_at": "<timestamp>",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 2",
+    "status": "Geplant",
+    "tick_count": 24,
+    "ticks": [
+      {
+        "team": null,
+        "text": "Spiel beendet",
+        "time": "<timestamp>",
+        "type": "period_end"
+      },
+      {
+        "team": "home",
+        "text": "Auszeit - 0:37",
+        "time": "<timestamp>",
+        "type": "timeout"
+      },
+      {
+        "team": "home",
+        "text": "Auszeit - 0:42",
+        "time": "<timestamp>",
+        "type": "timeout"
+      },
+      {
+        "team": "home",
+        "text": "Ballabgabe",
+        "time": "<timestamp>",
+        "type": "turnover"
+      },
+      {
+        "team": "away",
+        "text": "Strafe: #69 - illegaler Kontakt Defense",
+        "time": "<timestamp>",
+        "type": "penalty"
+      }
+    ],
+    "time": "<timestamp>"
+  },
+  {
+    "away": {
+      "fh": 6,
+      "full_name": "Odelzhausen Red Dragons",
+      "isInPossession": true,
+      "logo": null,
+      "name": "Odelz",
+      "score": 6,
+      "sh": 0
+    },
+    "field": 1,
+    "gameId": 50,
+    "gameday": {
+      "address": "",
+      "id": 4,
+      "name": "\"Fire Bowl\" Odelzhausen"
+    },
+    "home": {
+      "fh": 27,
+      "full_name": "Munich Spatzen",
+      "isInPossession": false,
+      "logo": "/media/teammanager/logos/Munich_Spatzen.png",
+      "name": "Spatz",
+      "score": 47,
+      "sh": 20
+    },
+    "league": "Süd",
+    "scheduled_at": "<timestamp>",
+    "stage": "Vorrunde",
+    "standing": "Gruppe 1",
+    "status": "beendet",
+    "tick_count": 31,
+    "ticks": [
+      {
+        "team": null,
+        "text": "Spiel beendet",
+        "time": "<timestamp>",
+        "type": "period_end"
+      },
+      {
+        "team": "home",
+        "text": "1-Extra-Punkt: #9",
+        "time": "<timestamp>",
+        "type": "extra_point"
+      },
+      {
+        "team": "home",
+        "text": "Touchdown: #9",
+        "time": "<timestamp>",
+        "type": "touchdown"
+      },
+      {
+        "team": "away",
+        "text": "Strafe: #11 - illegaler Kontakt Defense",
+        "time": "<timestamp>",
+        "type": "penalty"
+      },
+      {
+        "team": "away",
+        "text": "Ballabgabe",
+        "time": "<timestamp>",
+        "type": "turnover"
+      }
+    ],
+    "time": "<timestamp>"
+  }
+]

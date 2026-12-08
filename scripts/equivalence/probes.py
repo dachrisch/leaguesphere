@@ -31,6 +31,9 @@ class Probe:
     kind: str
     role: str
     headers: dict = field(default_factory=dict)
+    # A probe that is meant to be absent declares its status here. Without it a
+    # 404 on both sides is a dead probe, not an equivalence (see dead_probes).
+    expected_status: int | None = None
 
 
 @dataclass
@@ -185,6 +188,7 @@ def expand_probes(manifest, gamedays):
                     kind=definition["kind"],
                     role=definition["role"],
                     headers=_headers(definition, definition["name"]),
+                    expected_status=definition.get("expected_status"),
                 )
             )
             continue
@@ -215,6 +219,7 @@ def expand_probes(manifest, gamedays):
                         kind=definition["kind"],
                         role=definition["role"],
                         headers=_headers(definition, name, fetched_by.get(target)),
+                        expected_status=definition.get("expected_status"),
                     )
                 )
     return probes
@@ -314,6 +319,25 @@ def compare_probe_results(left, right):
 
 def only_left(left, right):
     return sorted(set(left) - set(right))
+
+
+def dead_probes(left, right, probes):
+    """Probes that answered 404 on both sides without declaring it.
+
+    ``404 == 404`` passes every structural diff, so a probe whose path does not
+    exist proves nothing while still reading as "no diff" (the league-table
+    probe did exactly this until R0-6 found it). A probe that is meant to be
+    absent declares ``expected_status`` in the manifest; anything else that is
+    404 everywhere is a harness failure.
+    """
+    declared = {probe.name: probe.expected_status for probe in probes}
+    return [
+        name
+        for name in sorted(set(left) & set(right))
+        if left[name].status == 404
+        and right[name].status == 404
+        and declared.get(name) != 404
+    ]
 
 
 def describe_diffs(diffs):
