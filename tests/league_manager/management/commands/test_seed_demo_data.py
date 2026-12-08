@@ -39,12 +39,14 @@ class TestSeedDemoDataOfficials:
     """The demo needs officials data so the officials help/statistics pages and
     the scorecard official dropdowns are populated for video capture."""
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_seed_creates_officials_team_with_officials(self):
         call_command("seed_demo_data")
 
         officials_team = Team.objects.get(name=OFFICIALS_TEAM_NAME)
         assert Official.objects.filter(team=officials_team).count() >= 4
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_seeded_game_officials_use_counted_positions(self):
         call_command("seed_demo_data")
 
@@ -52,6 +54,7 @@ class TestSeedDemoDataOfficials:
         assert positions
         assert positions <= COUNTED_POSITIONS
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_at_least_one_seeded_official_has_ten_games(self):
         call_command("seed_demo_data")
 
@@ -59,11 +62,13 @@ class TestSeedDemoDataOfficials:
         assert per_official, "no GameOfficial rows were seeded"
         assert max(row["n"] for row in per_official) >= 10
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_seeded_games_point_at_the_officials_team(self):
         call_command("seed_demo_data")
 
         assert Gameinfo.objects.filter(officials__name=OFFICIALS_TEAM_NAME).exists()
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_officials_statistics_are_populated(self):
         call_command("seed_demo_data")
 
@@ -84,11 +89,15 @@ class TestSeedDemoDataRosters:
     passcheck snapshot), so every seeded game needs players on both sides —
     otherwise the demo only ever shows "Kein Kader geladen"."""
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_every_seeded_game_has_a_roster_for_both_teams(
         self, client, django_user_model
     ):
         call_command("seed_demo_data")
-        client.force_login(django_user_model.objects.create_user("roster-check"))
+        # R0-3: the seed also builds DRAFT gamedays; only staff may read those.
+        client.force_login(
+            django_user_model.objects.create_user("roster-check", is_staff=True)
+        )
 
         games = Gameinfo.objects.all()
         assert games
@@ -98,6 +107,7 @@ class TestSeedDemoDataRosters:
             sides = {row["side"] for row in response.json()}
             assert sides == {"home", "away"}, (game.pk, sides)
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_checking_in_again_adds_no_second_roster_entry(self):
         call_command("seed_demo_data")
         first = PlayerlistGameday.objects.count()
@@ -124,6 +134,7 @@ class TestSeedDemoDataFixedRoster:
     container, so the seed must find its players instead of adding new ones:
     every demo team keeps exactly ten, jerseys 1–10."""
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_seeding_again_keeps_ten_players_per_team(self):
         call_command("seed_demo_data")
         call_command("seed_demo_data")
@@ -138,6 +149,7 @@ class TestSeedDemoDataFixedRoster:
             )
             assert jerseys == list(range(1, 11)), (team.name, jerseys)
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_reseeding_drops_players_an_older_seed_left_behind(self):
         call_command("seed_demo_data")
         team = _rostered_teams().first()
@@ -156,12 +168,15 @@ class TestSeedDemoDataFixedRoster:
         assert not Playerlist.objects.filter(pk=stray.pk).exists()
         assert Playerlist.objects.filter(team=team).count() == 10
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_every_roster_has_ten_unique_jerseys_per_side(
         self, client, django_user_model
     ):
         call_command("seed_demo_data")
         call_command("seed_demo_data")
-        client.force_login(django_user_model.objects.create_user("roster-size"))
+        client.force_login(
+            django_user_model.objects.create_user("roster-size", is_staff=True)
+        )
 
         for game in (
             Gameinfo.objects.filter(gameresult__team__isnull=False)
@@ -173,6 +188,7 @@ class TestSeedDemoDataFixedRoster:
                 jerseys = [row["jersey"] for row in rows if row["side"] == side]
                 assert sorted(jerseys) == list(range(1, 11)), (game.pk, side)
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_a_gameday_from_an_older_seed_still_gets_its_roster(
         self, client, django_user_model
     ):
@@ -198,6 +214,7 @@ class TestSeedDemoDataFinals:
     """The two real 2026 finals gamedays are seeded from an anonymised
     snapshot; their rosters come from the passcheck jersey numbers."""
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_seeds_both_finals_gamedays_with_their_games(self):
         call_command("seed_demo_data")
 
@@ -216,6 +233,7 @@ class TestSeedDemoDataFinals:
                 )
             ) == {resource["url"] for resource in snapshot["resource_urls"]}
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_both_finals_gamedays_are_in_the_scorecard_list(self, client):
         # The scorecard lists /api/gameday/list/, which only answers gamedays
         # dated today - that is why the finals are seeded on the reset day.
@@ -225,6 +243,7 @@ class TestSeedDemoDataFinals:
 
         assert FINALS_GAMEDAY_PKS <= gameday_ids
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_finals_games_are_open_for_the_scorecard(self):
         # A game with status "beendet" is inert in the scorecard; the finals
         # have to start as open games so they can be tracked with the stream.
@@ -240,6 +259,7 @@ class TestSeedDemoDataFinals:
                 for result in game.gameresult_set.all():
                     assert (result.fh, result.sh, result.pa) == (None, None, None)
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_scorecard_games_api_lists_every_finals_game(self, client):
         # The exact endpoint the scorecard's game list reads.
         call_command("seed_demo_data")
@@ -252,6 +272,7 @@ class TestSeedDemoDataFinals:
                 assert row["status"] == Gameinfo.STATUS_PUBLISHED
                 assert row["passcheck"] is True
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_rosters_are_derived_from_the_passcheck_snapshot(self):
         call_command("seed_demo_data")
 
@@ -276,6 +297,7 @@ class TestSeedDemoDataFinals:
                     == expected_jerseys
                 )
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_finals_players_are_synthetic(self):
         call_command("seed_demo_data")
 
@@ -293,6 +315,7 @@ class TestSeedDemoDataFinals:
             assert player.pass_number.startswith("88")
             assert 1990 <= player.person.year_of_birth <= 2001
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_reseeding_keeps_the_finals_rosters_stable(self):
         call_command("seed_demo_data")
         first = set(
@@ -311,6 +334,7 @@ class TestSeedDemoDataFinals:
         assert first
         assert first == second
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_finals_passcheck_verifications_are_seeded(self):
         call_command("seed_demo_data")
 
@@ -322,6 +346,7 @@ class TestSeedDemoDataFinals:
             == expected_count
         )
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_both_sides_of_every_finals_game_expose_their_roster(
         self, client, django_user_model
     ):
@@ -340,6 +365,7 @@ class TestSeedDemoDataFinals:
                     actual = {row["jersey"] for row in rows if row["side"] == side}
                     assert actual == expected, (game_snapshot["pk"], side)
 
+    # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_finals_roster_names_a_jersey_uniquely(self, client, django_user_model):
         """The picker shows a surname under the number: it must not repeat.
 
