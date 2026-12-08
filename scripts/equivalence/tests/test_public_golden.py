@@ -43,7 +43,7 @@ def _routes(rank="1"):
         ("GET", "/api/gamedays/"): (200, {"results": GAMEDAYS}),
         ("GET", "/api/gameday/list/"): (200, [{"id": 1}]),
         ("GET", "/gamedays/"): (200, "<html><body>list</body></html>"),
-        ("GET", "/leaguetable/"): (200, "<html><body>table</body></html>"),
+        ("GET", "/leaguetable/dffl/"): (200, "<html><body>table</body></html>"),
         ("GET", "/api/snapshot/"): (200, {"standings": [{"rank": rank}]}),
         ("GET", "/api/snapshot/?include=standings"): (200, {"standings": []}),
         ("GET", "/api/snapshot/?include=live"): (200, {"live": []}),

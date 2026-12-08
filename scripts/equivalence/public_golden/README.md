@@ -19,8 +19,8 @@ payload; the standings shape itself is additionally recorded by
 `snapshot-standings`.
 
 `/leaguetable/` has no index page (404 on prod, stage and the agent stage), so
-the league-table probe is recorded against the concrete `/leaguetable/dffl/`
-page the load test uses (an `extra_probes` entry, too).
+the shared manifest points the league-table probe at the concrete
+`/leaguetable/dffl/` page the load test uses.
 
 ## Record (once, on the pre-R0 stage; run by Chris's laptop agent)
 

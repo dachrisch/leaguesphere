@@ -57,7 +57,7 @@
   "probes": [
     {"name": "root", "path": "/", "kind": "html", "role": "anonymous"},
     {"name": "gameday-list-page", "path": "/gamedays/", "kind": "html", "role": "anonymous"},
-    {"name": "league-table-page", "path": "/leaguetable/", "kind": "html", "role": "anonymous"},
+    {"name": "league-table-page", "path": "/leaguetable/dffl/", "kind": "html", "role": "anonymous"},
     {"name": "login-page", "path": "/login/", "kind": "html", "role": "anonymous"},
     {"name": "gameday-list-api", "path": "/api/gamedays/", "kind": "json", "role": "anonymous"},
     {"name": "snapshot-api", "path": "/api/snapshot/", "kind": "json", "role": "anonymous"},

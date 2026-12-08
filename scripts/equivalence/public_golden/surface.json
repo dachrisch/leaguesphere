@@ -3,6 +3,7 @@
   "include": [
     "gameday-list-page",
     "gameday-list-api",
+    "league-table-page",
     "snapshot-api",
     "snapshot-standings",
     "snapshot-live",
@@ -17,7 +18,6 @@
   ],
   "extra_probes": [
     {"name": "gameday-list-api-v1", "path": "/api/gameday/list/", "kind": "json", "role": "anonymous"},
-    {"name": "gameday-standings-api", "path": "/api/snapshot/?league={league_id}&season={season_id}&include=games,standings", "kind": "json", "role": "anonymous", "categories": ["designer-template"]},
-    {"name": "league-table-page", "path": "/leaguetable/dffl/", "kind": "html", "role": "anonymous"}
+    {"name": "gameday-standings-api", "path": "/api/snapshot/?league={league_id}&season={season_id}&include=games,standings", "kind": "json", "role": "anonymous", "categories": ["designer-template"]}
   ]
 }
