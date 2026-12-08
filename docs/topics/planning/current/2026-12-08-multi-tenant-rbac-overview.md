@@ -11,14 +11,14 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 40 decisions are confirmed, eight of them to keep what works today
-(D35–D42). **52 small PRs, then one switch for all leagues; no open questions.**
+on the same day (D33). 41 decisions are confirmed, eight of them to keep what works today
+(D35–D42). **53 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
 
 | Phase | PRs | What it delivers | Who notices |
 |---|---|---|---|
-| **R0** Live fixes | 6 | Close the open draft, roster and gameday-create holes; model coverage check; load-test baseline | Fans no longer see drafts |
+| **R0** Live fixes | 7 | Close the open draft, roster, gameday-create and referee-signup holes; model coverage check; load-test baseline | Fans no longer see drafts |
 | **R1** Foundation | 8 | Grants, the permission check, the "my permissions" API and the per-league switch, all *off* | Nobody |
 | **R2** Data and tools | 6 | Duplicate cleanup, referee and player links, role-list loader, silent comparison | Nobody |
 | **R3** Editing rules | 9 | Gamedays, results, scoring, rosters, referees and templates wired to the new rules, switched *off* | Nobody |
@@ -63,7 +63,7 @@ or team, never to yourself. Single rights can be given for exceptions.
 Everyone who could give it may approve: team managers, then league admins, then platform admins.
 The first answer decides; no self-approval; a request stays open 14 days.
 
-## Decided with Chris (33)
+## Decided with Chris (34)
 
 | D | Decision |
 |---|---|
@@ -100,6 +100,7 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D40 | League admins create and rename teams |
 | D41 | A team in someone's profile still opens their team page until R7 |
 | D42 | Shared team accounts cannot hand out roles |
+| D43 | Referee signups close on the gameday's date and need a real button click, not a link (#2853) |
 
 ## Technical, confirmed 2026-12-08 (7)
 
@@ -117,7 +118,8 @@ The first answer decides; no self-approval; a request stays open 14 days.
 
 Unpublished gamedays are readable by anyone through the gameday API. Any logged-in account can
 rewrite any team's pass-check roster or create gamedays (creation stays open for staff and existing
-authors). Game writes stay open until the go-live. Reading a team's roster on match day also stays
+authors). A referee can sign up for a gameday that is already over, and a link alone (no click
+on a button) signs them up or off. Game writes stay open until the go-live. Reading a team's roster on match day also stays
 as today until then (Q27, a known gap).
 
 ## Pre-checks before every step ([plan §2.2](./2026-12-01-multi-tenant-rbac-implementation-plan.md#22-pre-checks))

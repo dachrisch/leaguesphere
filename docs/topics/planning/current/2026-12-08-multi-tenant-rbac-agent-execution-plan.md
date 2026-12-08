@@ -1,10 +1,10 @@
-# Multi-tenant RBAC: running the 52 PRs with parallel agents
+# Multi-tenant RBAC: running the 53 PRs with parallel agents
 
 | | |
 |---|---|
 | **Status** | Approved setup (Chris, 2026-12-08: decisions X1–X6 in §8). The #2594 checklist (§9) is added when the build starts |
 | **Date** | 2026-12-08 |
-| **Executes** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (52 PRs, R0–R7). This doc adds **no** scope: it says who builds which PR, in which order, and how the pieces meet. If the two disagree, the implementation plan wins |
+| **Executes** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (53 PRs, R0–R7). This doc adds **no** scope: it says who builds which PR, in which order, and how the pieces meet. If the two disagree, the implementation plan wins |
 | **Builds on** | The parallel-work rules of the [Phase 3b/8 plan](./2026-12-03-phase3b-phase8-parallel-plan.md) §2 (file ownership, shared-file protocol, stage queue), which worked for 16 streams |
 | **Summary** | [The plan on one page](./2026-12-08-multi-tenant-rbac-overview.md) |
 
@@ -44,7 +44,7 @@ files under them and their tests). The PR rows, files and tests are in
 |---|---|---|---|
 | **C** coordinator | R0-1 (docs, ADR stub) | `AGENTS.md`, `docs/topics/architecture/adr/` | W0 |
 | **L0** baseline | R0-6 | `scripts/equivalence/public_golden/`, the k6 baseline | W0 — merges first, on the pre-R0 commit |
-| **L1** live fixes | R0-2, R0-3, R0-5, R0-4 (four separate PRs) | `teammanager/views.py`, `gamedays/api/gameday_views.py`, `gamedays/api/urls.py`, `gamedays/views.py`, `passcheck/api/views.py`, `passcheck/views.py`, `passcheck/service/passcheck_service.py`, `scripts/check_tenancy_coverage.py`, `scripts/tenancy_matrix.txt` | W1 |
+| **L1** live fixes | R0-2, R0-3, R0-5, R0-7, R0-4 (five separate PRs) | `officials/service/signup_service.py`, the signup views in `officials/views.py` (`OfficialSignUpView`, `OfficialSignUpCancelView`), `officials/urls.py`, `officials/templates/officials/signup/`, `teammanager/views.py`, `gamedays/api/gameday_views.py`, `gamedays/api/urls.py`, `gamedays/views.py`, `passcheck/api/views.py`, `passcheck/views.py`, `passcheck/service/passcheck_service.py`, `scripts/check_tenancy_coverage.py`, `scripts/tenancy_matrix.txt` | W1 |
 | **L2** kernel (critical path) | R1-1 → R1-2 → R1-4 → R1-3 → R1-8, then R2-5, then R3-1 | `core/authz/` (until L3 starts), `access/models/`, `access/actions.py`, `access/policy.py`, `access/predicates.py`, `access/migrations/` (until L11 starts), `gamedays/service/season.py`; for R2-5 the choke points it lists, **after L1 has merged** | W1 (R1-1 … R1-8), W3 (R2-5, R3-1) |
 | **L3** request and adapters | R1-7 → R1-5 → R1-6 | `core/authz/drf.py`, `core/authz/views.py`, `access/middleware.py`, `access/authentication.py`, `access/context_processors.py`, `access/templatetags/`, `league_manager/urls.py`, `league_manager/settings/base.py` | W2 |
 | **L4** data model | R2-1 → R2-2 | `gamedays/models.py`, `officials/models.py`, `officials/identity.py` | W3 |
@@ -61,7 +61,7 @@ files under them and their tests). The PR rows, files and tests are in
 | **L15** export | R7-3 | `access/management/commands/export_league.py` | W2 |
 | **L16** contract | R7-1 → R7-2 → R7-4 → R7-5 | everything the old permission code touches | W7, after the go-live |
 
-That is **52 PRs**: 1 + 1 + 4 + 7 + 3 + 2 + 3 + 2 + 4 + 2 + 3 + 3 + 3 + 5 + 2 + 2 + 1 + 4.
+That is **53 PRs**: 1 + 1 + 5 + 7 + 3 + 2 + 3 + 2 + 4 + 2 + 3 + 3 + 3 + 5 + 2 + 2 + 1 + 4.
 
 ### 2.1 Merge waves
 
@@ -81,7 +81,7 @@ left, and the whole wave can be merged together at its end.
 | Wave | Stacks (one per lane) | PRs |
 |---|---|---|
 | W0 | 2 plain PRs | 2 |
-| W1 | L1 (4 separate PRs), L2 stack of 5 | 9 |
+| W1 | L1 (5 separate PRs), L2 stack of 5 | 10 |
 | W2 | L3 stack of 3, L15 plain PR | 4 |
 | W3 | L4 stack of 2, L5 plain PR, L2 stack of 2, L6 stack of 2 | 7 |
 | W4 | L5 stack of 2, L8 plain PR, L7 stack of 2, L9 stack of 2, L10 plain PR, L11 stack of 2 | 10 |
@@ -92,7 +92,7 @@ left, and the whole wave can be merged together at its end.
 | Wave | PRs (lane) | Needs merged | Kind (§4.1) |
 |---|---|---|---|
 | **W0** | R0-6 (L0), R0-1 (C) | — | S0, S1 |
-| **W1** | R0-2, R0-3, R0-5, R0-4 (L1) · R1-1 → R1-2 → R1-4 → R1-3 → R1-8 (L2) | W0 | **M1** (R0-2, R0-3, R0-5) plus S |
+| **W1** | R0-2, R0-3, R0-5, R0-7, R0-4 (L1) · R1-1 → R1-2 → R1-4 → R1-3 → R1-8 (L2) | W0 | **M1** (R0-2, R0-3, R0-5, R0-7) plus S |
 | **W2** | R1-7 → R1-5 → R1-6 (L3) · R7-3 (L15) | W1 | S |
 | **W3** | R2-1 → R2-2 (L4) · R2-3 (L5) · R2-5 → R3-1 (L2) · R6-1 → R6-2 (L6) | W2 | S (R2-1 after pre-check B1) |
 | **W4** | R2-6 → R2-4 (L5) · R3-4 (L8) · R3-2 → R3-3 (L7) · R3-6 → R3-7 (L9) · R3-5 (L10) · R3-8 → R3-9 (L11) | W3 | S (R3-4 after the B5 snapshot) |
@@ -101,7 +101,7 @@ left, and the whole wave can be merged together at its end.
 | **Gate** | M2 test weekend → M3 go-live → M4 team accounts per league | W0–W6 | M |
 | **W7** | R7-4, then **M5** (R7-1 + R7-2), then **M6** (R7-5) (L16) | the go-live | S9, M5, M6 |
 
-2 + 9 + 4 + 7 + 10 + 13 + 3 + 4 = **52 PRs**.
+2 + 10 + 4 + 7 + 10 + 13 + 3 + 4 = **53 PRs**.
 
 **A wave ends** when every PR in it is ready: CI green, the review agent has nothing blocking and
 its own equivalence run shows zero diffs (M1's PRs: exactly their declared diffs). The coordinator
@@ -147,7 +147,7 @@ over the plan's life; the rule says who goes first.
 | `gamedays/api/gameday_views.py`, `gamedays/views.py` | L1 (R0-3) → L2 (R2-5) → L7 (R3-2, R5-1, R6-3) | The lanes touch it in different waves (§2.1), so each starts from the merged previous one |
 | `passcheck/api/views.py` | L1 (R0-5) → L2 (R2-5) → L10 (R3-5, R5-2, R4-4) | Same |
 | `league_manager/chat_agent/data_access.py`, `home/service/home_service.py`, `gamedays/service/team_permission.py` | L2 (R1-8, R2-5) → L11 (R3-9) → L7 (R5-1) → L10 (R4-4) | Same |
-| `officials/views.py` | L9 (R3-6, R3-7) → L13 (R4-3) | L13 starts after L9's R3-7 is merged |
+| `officials/views.py` | L1 (R0-7, signup views) → L9 (R3-6, R3-7) → L13 (R4-3) | Different waves; L13 starts after L9's R3-7 is merged |
 | `core/authz/drf.py` | L3 (R1-5, R1-7) → L12 (R4-7) | Same |
 | `league_manager/settings/base.py` | L2 (R1-2: `INSTALLED_APPS`) → L3 (R1-7: middleware) | One line each; the second rebases |
 | `access/migrations/` | L2 → L12 → L14 | **One lane at a time owns the next migration number.** A worker renumbers its migration after every rebase; CI's `check_migrations` catches a clash |
@@ -215,8 +215,8 @@ in one release, after the notice.
 
 | Point | Members | Behaviour that changes | Preconditions | Undo |
 |---|---|---|---|---|
-| **M1 · live fixes** | R0-2, R0-3, R0-5 (merged together) | Drafts hidden on every gameday read route and the snapshot; gameday creation only for staff and existing authors; the roster PUT gated; the team-manager button fixed (R0-2) | S0 merged and deployed; pre-checks A1, A2; one intended-diff file for the three, checked on the stage; a short note to the league admins | Revert the PR that misbehaves. After M1, `agent-ref` is rebuilt once, and from then on every PR must show zero diffs |
-| **M2 · build complete → test weekend** | Every PR of S0–S7 and M1 merged (all of R0–R6, 47 PRs) | None for users: every league and area goes to *shadow*, the old rules still decide | Pre-checks B1–B8 and C1–C4 (plan §2.2); seed loaded per league | Areas back to *off* |
+| **M1 · live fixes** | R0-2, R0-3, R0-5, R0-7 (merged together) | Drafts hidden on every gameday read route and the snapshot; gameday creation only for staff and existing authors; the roster PUT gated; the team-manager button fixed (R0-2); referee signups closed after the gameday's date and POST-only (R0-7, D43) | S0 merged and deployed; pre-checks A1, A2; one intended-diff file for the three, checked on the stage; a short note to the league admins | Revert the PR that misbehaves. After M1, `agent-ref` is rebuilt once, and from then on every PR must show zero diffs |
+| **M2 · build complete → test weekend** | Every PR of S0–S7 and M1 merged (all of R0–R6, 48 PRs) | None for users: every league and area goes to *shadow*, the old rules still decide | Pre-checks B1–B8 and C1–C4 (plan §2.2); seed loaded per league | Areas back to *off* |
 | **M3 · go-live** | A switch, no merge: every league, areas 1–7 and the platform areas to *on* together | Everything in the [overview](./2026-12-08-multi-tenant-rbac-overview.md)'s "who can do what" | M2's weekend clean (pre-check D1); D2–D4; a notice to every league admin a week ahead; a weekday without gamedays | `set_rollout` per league and area back to *shadow* |
 | **M4 · team accounts, per league** | A command, no merge: `retire_team_accounts --league <slug>` (R4-4) | That league's shared team accounts stop working | Pre-checks E1–E3; between seasons | `--reactivate`, also per team |
 | **M5 · point of no return** | R7-1 and R7-2 (merged together), with the removal of the `AUTHZ_CONTEXT` flag | The old rules are deleted and `is_staff` only opens the Django admin. *Off* no longer means "today's behaviour", so a league can no longer be switched back | Every league *on* through at least two gameday weekends with no rollback; R7-4's audit and load test done; Chris's explicit go | Revert both PRs together (the tables still exist) |
@@ -301,7 +301,7 @@ coordinator only ever rewrites that block:
 ### RBAC implementation ledger (plan v2, lanes of the agent execution plan)
 - [ ] C   R0-1
 - [ ] L0  R0-6
-- [ ] L1  R0-2 · R0-3 · R0-5 · R0-4
+- [ ] L1  R0-2 · R0-3 · R0-5 · R0-7 · R0-4
 - [ ] L2  R1-1 · R1-2 · R1-4 · R1-3 · R1-8 · R2-5 · R3-1
 - … one line per lane, one box per PR, each id linked to its PR once open
 ```

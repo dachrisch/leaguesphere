@@ -162,7 +162,8 @@ them changed:
   lists for the pass check. (D29, D28)
 - **A referee's rights come from signing up for the gameday** *(changed by Chris)*. A referee
   who signed up may score and run the pass check at every game of that gameday. The league admin
-  can remove a wrong signup, and every score entry records who made it. (D30)
+  can remove a wrong signup, and every score entry records who made it. (D30) Signing up
+  closes on the gameday's date, so nobody can sign up afterwards to change old results. (D43)
 - **Everything is switched on at once** *(changed by Chris)*: there is no test league, so after
   one silent test weekend every league moves over on the same day. (D33) There is no
   exception: the role and invitation screens also start on that day (Q26, decided 2026-12-08).
@@ -246,7 +247,7 @@ early, not even with the role and invitation screens (Q26, decided 2026-12-08).
 | Team accounts off, per league | Shared team accounts stop working, between seasons, once every team of that league has a personal team manager. | Team managers | Notice before the date |
 | Afterwards | The old "staff" rules are removed; security review; load test with three leagues including a youth league. | Nobody | — |
 
-**Effort.** The technical plan (v2) has 52 small, separately reviewed steps plus the go-live switch; the v1 estimate was 23
+**Effort.** The technical plan (v2) has 53 small, separately reviewed steps plus the go-live switch; the v1 estimate was 23
 to 34 engineer-weeks for 55 steps, so v2 should land at or below that: roughly six to nine months for one developer, plus review time. Stages 1 and 2 can
 start now. To land the visible stages before the 2027 season, the first three decisions are needed
 soon.

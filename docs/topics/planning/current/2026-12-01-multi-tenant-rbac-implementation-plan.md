@@ -20,7 +20,7 @@ self-administration (R4), then the data that is not public (R5). Read isolation 
 checks, officials' personal data, private templates. It uses `visible_to(actor)` querysets instead
 of default managers that raise without a tenant.
 
-The numbers: **52 PRs in eight phases (R0–R7)** plus the go-live switch, all S or M. Every
+The numbers: **53 PRs in eight phases (R0–R7)** plus the go-live switch, all S or M. Every
 behaviour change sits behind the rollout switch (R1-8), which is *off* for every league and area by default. Every migration is additive until R7.
 
 **Start now, without a decision:** R0-2 (the live `check_teammanager` bug), R0-4 (the
@@ -59,6 +59,7 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 | **D20–D22, D25–D27** · **Decided 2026-12-07** (D25–D27 confirmed by the league admins 2026-12-08, Q19) | Invitations as one-time links (D20); team accounts deactivated per league, between seasons, after every team has a personal TM (D21); the `/league-admin/` registrations (D22); no player logins in this plan (D25); transfers approved per side (D26); youth leagues are separate leagues (D27) | See the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) | — | R4-1…R4-5, R3-5 |
 | D23–D24 · **Decided 2026-12-08** (technical, as suggested) | Deferrals and R22 limited to export (D23); denial sampling and retention (D24) | See the requirements' [technical decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#technical-decisions) | — | R4-5, R7-3 |
 | **D28–D32** · **Decided 2026-12-07** (D30 changed by Chris) | Interim roster-PUT gate (D28); hide drafts on every gameday read route now (D29); **referee rights come from the gameday signup**: an official signed up for a gameday may score and run the pass check on all its games; setting a game's officials is `game.assign_officials`, which gives no rights (D30); cross-league guards on SLT, rulesets and eligibility (D31); a team's current league is its newest-season SLT league (D32) | See the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log) | R0-3 | R0-3, R0-5, R1-3, R3-3, R3-4, R3-6, R4-3 |
+| **D43** new: signup window · **Decided 2026-12-08** (#2853) | Referee signups close on the gameday's date (`gameday.date < localdate()` is refused); add and cancel are POST with CSRF, GET is 405; the D30 rights honour only a signup created on or before the gameday's date; no association rule (referees work across leagues) | Under D30 a signup is a grant, and today it accepts past gamedays and mutates on GET | R0-7 | R0-7, R1-3 |
 
 ---
 
@@ -66,7 +67,7 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 
 **Merge points.** Only six points change behaviour. Each is a fixed set that is merged or switched
 together and announced:
-- **M1:** the R0 live fixes R0-2, R0-3 and R0-5;
+- **M1:** the R0 live fixes R0-2, R0-3, R0-5 and R0-7;
 - **M2:** the test weekend, once all of R0–R6 is merged;
 - **M3:** the go-live switch;
 - **M4:** retiring team accounts, per league;
@@ -103,7 +104,7 @@ Every PR carries the repo gates from `AGENTS.md`, which the tables do not repeat
 - `check_openapi_schema.py` plus `check_generated_types.py` (new endpoints regenerate the schema and the `ls-client` types),
 - DCO.
 
-**Equivalence.** With every league *off*, every PR **after R0** must produce zero diffs on the agent stage; R0-2, R0-3 and R0-5 change behaviour on purpose and list their declared diffs per PR. "Zero diffs" is measured, not assumed: R0-6 records the real response bodies of the public surface (gameday list, detail, `/games/`, `/api/gameday/list/`, league table, liveticker, snapshot) on the pre-R0 commit, re-records them once R0's last PR lands (after the declared diffs are accepted), and a golden test diffs them after every R1–R6 PR with all leagues *off*. The
+**Equivalence.** With every league *off*, every PR **after R0** must produce zero diffs on the agent stage; R0-2, R0-3, R0-5 and R0-7 change behaviour on purpose and list their declared diffs per PR. "Zero diffs" is measured, not assumed: R0-6 records the real response bodies of the public surface (gameday list, detail, `/games/`, `/api/gameday/list/`, league table, liveticker, snapshot) on the pre-R0 commit, re-records them once R0's last PR lands (after the declared diffs are accepted), and a golden test diffs them after every R1–R6 PR with all leagues *off*. The
 go-live switch ships `scripts/equivalence/intended-rbac-go-live.json`, following the `intended-phase2-cutover.json`
 pattern. Migrations are **additive until R7** (expand/contract), so `ref` keeps running on the
 shared DB. This matters because the roadmap's caveat says the shared-DB stage cannot judge a
@@ -201,7 +202,7 @@ writes); their results go into the per-league review, never into git, because th
 | # | Before | Check | How | Passes when | If it fails |
 |---|---|---|---|---|---|
 | **A1** | R0 starts | Facts are current | Rebase #2601 and this PR on master; re-run C1–C22 (§6) with the commands stated there | §6 updated; no PR row cites a moved line | Fix the rows before R0-1 |
-| **A2** | R0-2…R0-5 | Baselines on the pre-R0 commit | R0-6: k6 run and golden public responses; record the commit hash | Both stored; golden test green | R0-2…R0-5 wait |
+| **A2** | R0-2…R0-5, R0-7 | Baselines on the pre-R0 commit | R0-6: k6 run and golden public responses; record the commit hash | Both stored; golden test green | R0-2…R0-5 wait |
 | **B1** | R2 exit | No duplicate league entries (D8) | `manage.py report_duplicate_season_league_teams` | 0 after the merge migration | Merge first; the kernel takes the union meanwhile |
 | **B2** | R2 exit | Every active team has a league (D32, R66) | Query `q1` | Every listed team gets an SLT row or a written verdict | No TM grant possible for that team; it cannot score or run the pass check after go-live |
 | **B3** | R2 exit | Identities resolve (R2-3) | `audit_identity_links --league <slug>` (R2-3) for every league | 0 ambiguous; unmatched list accepted | Resolve by hand |
@@ -313,7 +314,7 @@ the named lists stay with the league reviews.
 
 Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 
-### R0 · Decisions, live fixes, invariants (6 PRs)
+### R0 · Decisions, live fixes, invariants (7 PRs)
 
 | PR | Title | R-ids | Files | Tests | Migration · rollback | Size |
 |---|---|---|---|---|---|---|
@@ -323,6 +324,7 @@ Size **S** < 300 changed lines, **M** 300–700. Paths are on `8d1e28b1a`.
 | R0-4 | `ci(rbac): tenancy coverage matrix over all models` | R4, R12, R23 | `scripts/check_tenancy_coverage.py` (walks `**/models.py` and `**/models/*.py`, nested apps such as `league_manager/chat_agent/` and the `access/models/` package included), `scripts/tenancy_matrix.txt` (model → tenant path → public/non-public), `scripts/tests/test_check_tenancy_coverage.py`, `.circleci/scope-mapping.txt` | fixture trees: unlisted model fails, stale row fails, nested `models.py` and a `models/` package found; raw-SQL sites outside migrations limited to `db_guard.py:79`, `reset_demo_database.py:59` | none · drop the step | S |
 | R0-5 | `fix(passcheck): interim gate on the roster PUT` | R10, R45 | `passcheck/api/views.py:112` `PasscheckRosterAPIView.put` (today `IsAuthenticated`: any account rewrites any team's gameday roster and creates a verification, `passcheck_service.py:381-393`) The team check tests the **caller's** team (playing or officiating on the gameday), not the roster's team (`PermissionHelper(pk)` would lock out the officiating account). Also closes the transfer self-approve hole: a team account can POST `action_type=approved` for its own transfer today (`passcheck/views.py:170-222`). | the team must play or officiate on that gameday; the caller is staff, the gameday's author or passes the team check this file's read path already uses (`passcheck/api/views.py:32,73`); everyone else 403, DB unchanged. The gate is replaced by `can()` in R3-5 (D28). **Known gap:** `PasscheckRosterAPIView.get` sets `is_user = True` for any login (`passcheck/api/views.py:87`) and returns unmasked rosters on the gameday's date; R0-5 does not change the GET (Q27, decided 2026-12-08: the read stays open until R3-5/R5-2, a known gap, so nobody at the field loses roster access early), R3-5/R5-2 close it the officiating team's account still PUTs the opponent's roster; a team account cannot approve its own transfer; | none · revert | S |
 | R0-6 | `test: pre-R0 baselines: k6 and recorded public responses` | R29, R56 | **Lands first in R0**, on the pre-R0 commit (hash recorded). `load-test-k6.js` run on stage; results stored under `docs/`. `scripts/equivalence/public_golden/` with the recorded bodies of the public surface (gameday list, detail, `/games/`, `/api/gameday/list/`, league table, liveticker, snapshot) and a golden test that replays them | baseline stored and referenced by R7-4 by commit hash; golden test green on the pre-R0 commit. **R0 re-records once its last PR lands**: review the pre→post-R0 delta against R0-2, R0-3 and R0-5's declared diffs (only R0-3 touches the recorded public surface), accept them *at that point*, then re-record and commit the new bodies as R0's baseline — so R1–R6 diff against the post-R0 recording and later drift on that endpoint is visible instead of being carved out forever | none | S |
+| R0-7 | `fix(officials): signup window and POST-only signup` | R37, R45 | `officials/service/signup_service.py` `create_signup` (lines 39-102: today only quota and duplicate checks, no date check) refuses `gameday.date < localdate()` with a new `SignupClosedError`; `officials/views.py:839-873` `OfficialSignUpView` / `OfficialSignUpCancelView` move from `get` to `post` (GET → 405); `officials/urls.py:237-250` unchanged paths; `officials/templates/officials/signup/sign_up_list.html` buttons become forms with `{% csrf_token %}`; the view shows the refusal as a message (D43). Report, do not delete, existing signups whose `created_at` date is after their gameday's date (a count for the go-live log); the R1-3 predicate ignores them. Check `seed_demo_data` for past-dated signups | red tests first: past gameday refused and no row written; today's and a future gameday allowed; GET on add and cancel → 405; POST without CSRF → 403; POST with CSRF adds and removes; quota and duplicate behaviour unchanged; query-count assertions on every changed test. **Declared diffs:** signup add/cancel by GET now 405; a signup for a past gameday is refused | none · revert | S |
 
 ### R1 · Foundation, inert (8 PRs)
 
@@ -515,12 +517,13 @@ Each one can be started by a fresh session from this section, master and `AGENTS
   - It registers itself with `core.authz` in `AccessConfig.ready()`.
 - **`access/predicates.py`:**
   - `league_of(obj)`: gameday → league; game → gameday.league; team → SLT(current season);
-  - `team_of(obj)`, `officiating_team(game)`, `is_signed_up_official(actor, game)` (D30: via the game's gameday),
+  - `team_of(obj)`, `officiating_team(game)`, `is_signed_up_official(actor, game)` (D30: via the game's gameday; only a signup created on or before the gameday's date, D43),
     `is_author(actor, obj)`.
 - **Tests:** the full matrix parametrised from the §3.4 table, plus:
   - TM of X is denied on Y in the same league (F3),
   - the officiating team's TM may `game.score` its game and no other,
   - a referee via a Moodle-session actor may score and run the pass check only on gamedays they signed up for (D30),
+  - a signup created after the gameday's date grants nothing; one created on or before it does (D43),
   - the R66 grant rules, with escalation attempts denied,
   - one query for any number of grants.
 - **Equivalence:** zero diffs (no caller). **Rollback:** revert. Size M.
@@ -596,7 +599,7 @@ New requirements from the review: **R65** `game.score` is allowed for the offici
 - Dropped: P0-3 (folded into R0-4), P1-2, P1-6 (partly into R6-2), P1-7, P1-8, P2-6, P2-7 (into
   R3-9), P3-2, P3-4…P3-11 (replaced by R5-1…R5-3), P4-7, P4-8 (→ R4-3), P4-9 (into R5-4),
   P5-1…P5-3, P7-3.
-- New: R0-2, R0-3, R0-5, R0-6, R1-5, R1-7, R1-8, R3-3, R3-4 (game scoring), R4-1…R4-7, R6-6.
+- New: R0-2, R0-3, R0-5, R0-6, R0-7, R1-5, R1-7, R1-8, R3-3, R3-4 (game scoring), R4-1…R4-7, R6-6.
 
 ---
 
@@ -632,7 +635,7 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
   remediation stack competes for the RBAC seams. The roadmap's "Next: 3b ∥ 8" line on master is
   stale.
 - **What runs in parallel:**
-  - R0-6 lands first, on the pre-R0 commit; then R0-2 … R0-5 run in parallel with R1-1 and R1-2.
+  - R0-6 lands first, on the pre-R0 commit; then R0-2 … R0-5 and R0-7 run in parallel with R1-1 and R1-2.
   - R1-4 needs only R1-1 and lands **before** R1-3, which uses `current_season`; R1-3 also needs
     R1-2's catalogue.
   - R1-5 and R1-7 follow R1-3; R1-6 follows R1-7 (`/api/me/permissions` needs the active league).
