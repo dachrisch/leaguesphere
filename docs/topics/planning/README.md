@@ -28,6 +28,7 @@ See [current/](./current/) for active planning work.
 - [2026-12-01 Multi-Tenant RBAC — Business Design](./current/2026-12-01-multi-tenant-rbac-business-design.md): the five roles, who may do what, rules for special cases, decisions in business terms and what users notice in each rollout stage
 - [2026-12-08 Multi-Tenant RBAC — Regression Check](./current/2026-12-08-multi-tenant-rbac-regression-check.md): today's working functions checked against the plan; the eight losses decided as D35–D42
 - [2026-12-08 Multi-Tenant RBAC — Overview](./current/2026-12-08-multi-tenant-rbac-overview.md): the plan on one page — phases, roles, every decision and the pre-checks
+- [2026-12-08 Multi-Tenant RBAC — Agent Execution Plan](./current/2026-12-08-multi-tenant-rbac-agent-execution-plan.md): the 52 PRs in 17 file-owned lanes, run by up to five worker sessions with one coordinator; waves, shared-file rules, review and stage queue, worker brief. Proposed
 
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
