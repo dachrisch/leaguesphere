@@ -16,6 +16,7 @@ from report import split_intended  # noqa: E402
 INTENDED = json.loads(
     (Path(__file__).resolve().parents[1] / "intended-m1.json").read_text()
 )
+SETUP = {"create-gameday", "create-past-gameday"}
 ALL_ROLES = {
     "staff",
     "team_member",
@@ -35,13 +36,13 @@ FULL_CONTEXT = {
 def _observed_steps():
     """Every step whose response differs between ref and cand.
 
-    ``create-*`` steps are setup, and the ``signup-add-*`` POSTs answer 302 on
+    The gameday-creating steps are setup, and the ``signup-add-*`` POSTs answer 302 on
     both sides: their effect is observed by the sign-up list read afterwards.
     """
     observed = set()
     for name, (_, _, steps) in scenarios_m1.M1_SCENARIOS.items():
         for step in steps:
-            if not step.name.startswith(("create-", "signup-add-")):
+            if step.name not in SETUP and not step.name.startswith("signup-add-"):
                 observed.add(f"{name}:{step.name}")
     return observed
 
