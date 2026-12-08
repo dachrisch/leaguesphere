@@ -140,48 +140,54 @@ The harness must be the **L1 top's** copy, not the cand image's: only the stack
 branch that carries `scenarios_m1.py` + `intended-m1.json` can run `--intended`.
 A master-based cand image has neither.
 
+**Run it on the stage HOST, not inside the app container.** The stage containers
+are capped at 512 MB (`mem_limit=536870912`); the full runner (69 probes + 12
+write scenarios, two sessions per role) exceeds that and the container OOM-kills
+it. The symptom is a bare `Killed` in the log, or a zero-byte log when it was
+started with `docker exec -d` (which also dies with the SSH session). The noise
+floor alone fits, so a passing selftest is no proof the container can run the
+real thing. The host has python3 (3.14) and reaches the tunnels.
+
 ```bash
-# 1. extract the harness from the stack head that owns it
+# 1. extract the harness from the stack head that owns it, into a host dir
 git archive <l1-top-sha> scripts/equivalence | tar -x -C /tmp/harness
 tar -cf /tmp/harness.tar -C /tmp/harness/scripts/equivalence .
-
-# 2. put it in the CAND container (docker cp keeps 1001:1001 and drops the
-#    directory's exec bit -> "Permission denied" unless you chmod)
 scp /tmp/harness.tar servyy-test.lxd:/tmp/
-ssh servyy-test.lxd 'docker cp /tmp/harness.tar ls_agent_stage.cand:/tmp/ &&
-  docker exec -u root ls_agent_stage.cand bash -c "cd /app/scripts/equivalence &&
-    tar -xf /tmp/harness.tar &&
-    sed -i \"s/timeout: int = 60/timeout: int = 120/\" transport.py &&
-    mkdir -p /app/reports && chown django:django /app/reports &&
-    find /app/scripts/equivalence -maxdepth 1 -name \"*.py\" -exec chmod 644 {} \; &&
-    chmod 755 /app/scripts/equivalence"'
+ssh servyy-test.lxd 'mkdir -p ~/harness && cd ~/harness && tar -xf /tmp/harness.tar &&
+  sed -i "s/timeout: int = 60/timeout: int = 120/" transport.py'
 
-# 3. noise floor — against the PUBLIC tunnel, never http://localhost:1808x
-#    (that is the host's loopback bind and is refused from inside the container)
-docker exec -e LS_AGENT_BASIC_USER=... -e LS_AGENT_BASIC_PASSWORD=... ... \
-  ls_agent_stage.cand bash -c 'cd /app && python scripts/equivalence/selftest.py \
-    --url https://<ref-tunnel> --username $LS_AGENT_BASIC_USER \
-    --password $LS_AGENT_BASIC_PASSWORD'
-# expect: "PASS: ref vs ref produced zero diffs", no skipped probes
-
-# 4. the run
-docker exec <same -e block> ls_agent_stage.cand bash -c 'cd /app && \
-  python scripts/equivalence/runner.py \
-    --ref https://<ref-tunnel> --cand https://<cand-tunnel> \
-    --username $LS_AGENT_BASIC_USER --password $LS_AGENT_BASIC_PASSWORD \
-    --manifest scripts/equivalence/manifest.json \
-    --intended scripts/equivalence/intended-m1.json \
-    --report /app/reports/run1.md'
+# 2. a 0700 runner script holding the role credentials (they are NOT in any
+#    container environment), modes: selftest | run1 | run2
+cat > ~/harness/run.sh <<'EOF'
+#!/bin/bash
+set -uo pipefail
+export LS_AGENT_BASIC_USER=... LS_AGENT_BASIC_PASSWORD=...
+export LS_AGENT_STAFF_USER=... LS_AGENT_STAFF_PASSWORD=...
+# ... all roles and ids
+REF="https://<ref-tunnel>"; CAND="https://<cand-tunnel>"
+cd ~/harness
+case "$1" in
+  selftest) python3 selftest.py --url "$CAND" --username "$LS_AGENT_BASIC_USER" --password "$LS_AGENT_BASIC_PASSWORD" ;;
+  run1) python3 runner.py --ref "$REF" --cand "$CAND" --username "$LS_AGENT_BASIC_USER" --password "$LS_AGENT_BASIC_PASSWORD" --manifest manifest.json --intended intended-m1.json --report ~/harness/w1-run1.md ;;
+  run2) python3 runner.py --ref "$REF" --cand "$CAND" --username "$LS_AGENT_BASIC_USER" --password "$LS_AGENT_BASIC_PASSWORD" --manifest manifest.json --report ~/harness/w1-run2.md ;;
+esac
+EOF
+chmod 700 ~/harness/run.sh
+ssh servyy-test.lxd '~/harness/run.sh run1'
+# expect for run 1: every intended-m1 step seen, no unexplained diff
+# expect for run 2: zero diffs
 ```
 
-- `/tmp` inside the container is **not** writable by the `django` user: write
-  reports to `/app/reports` (created + chowned above) and read them back with
-  `docker exec ... cat`.
-- Credentials must be passed per `docker exec -e`; they are **not** in the
-  container environment.
-- `docker exec ... python manage.py shell -c "…"` mangles nested quotes over
-  ssh: write a `.py` file, `docker cp` it, then
-  `docker exec … python manage.py shell < file.py`.
+- Use the **public tunnel URLs**: `http://localhost:1808x` is the host's loopback
+  bind and is refused from inside the stage containers.
+- Quote carefully: `docker exec … bash -c "…"` through `ssh` mangles nested
+  quotes (this bit me repeatedly). Prefer writing a script file and copying it.
+- `docker exec … python manage.py shell -c "…"` has the same problem: write a
+  `.py` file, `docker cp` it, then `docker exec … python manage.py shell < file.py`.
+- If you must run inside the container, `docker cp` keeps `1001:1001` and drops
+  the directory's exec bit (`Permission denied`): `chmod 755` the directory,
+  `chmod 644` the `*.py`, and write reports to `/app/reports` (`/tmp` is not
+  writable by the container user).
 - Restore `agent-candidate` to master when the runs are done.
 
 ## Authoritative docs (read before improvising)
@@ -226,8 +232,12 @@ docker exec <same -e block> ls_agent_stage.cand bash -c 'cd /app && \
 - **`Connection refused` on `http://localhost:1808x`** → inside the container
   that port is not bound; use the public tunnel URL.
 - **`docker exec` results vanish with exit 137** → the long run was killed with
-  the SSH session. Start it detached inside the container
-  (`nohup … > /app/reports/run.log 2>&1 &`) and read the log/report after.
+  the SSH session or OOM-killed by the container's 512 MB limit. Start it
+  detached on the host, or run it on the host (see the recipe).
+- **A docs/tooling branch fails only `check_version_sequence`** → it was cut
+  from a stale local `master`; the check compares the manifest against
+  `origin/master` (`manifest is '6.7.3' but origin/master is '6.9.15'`). Fetch
+  and rebase onto `origin/master`; the content is unrelated to the failure.
 
 ## Stage accounts: what survives what
 
