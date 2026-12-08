@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposal — for review by Chris and the league admins |
+| **Status** | Agreed with Chris and the league admins (2026-12-08); every decision is confirmed |
 | **Date** | 2026-12-01 |
 | **Audience** | League admins, product owner, anyone who is not a developer |
 | **Technical companion** | [Implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) and [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) |
@@ -102,17 +102,17 @@ expire after 14 days. (D34)
   access to exactly that feature.
 - **A transfer needs both sides.** Each side is approved by its team manager or by the admin of
   the league that team plays in. If the teams are in different leagues, both leagues are involved.
-  *(D26: Chris agrees; to confirm with the league admins.)*
+  *(D26: confirmed by Chris and the league admins.)*
 - **Platform admins are few and leave a trail.** A platform admin can step into any league as its
   admin, and everything they change there is recorded. Their cross-league view is the technical
-  admin, which only platform admins can open. Being a platform admin is still powerful, so only a few named people get it. *(Suggested, D5.)*
+  admin, which only platform admins can open. Being a platform admin is still powerful, so only a few named people get it. *(D5, confirmed 2026-12-08.)*
 - **Rights change immediately.** A granted or removed role applies on the person's next click, and
   every change is recorded.
 - **A league can leave and take its data.** Before leagues are separated, one league's complete data
   can be exported without manual database work.
 - **Youth leagues are just leagues.** Each youth league is its own league with its own admins;
   someone who runs both holds a role in both. Nothing is specific to one sport or age group; the
-  load test includes a youth league. *(D27: Chris agrees; to confirm with the league admins.)*
+  load test includes a youth league. *(D27: confirmed by Chris and the league admins.)*
 
 ## Decided so far
 
@@ -164,9 +164,8 @@ them changed:
   who signed up may score and run the pass check at every game of that gameday. The league admin
   can remove a wrong signup, and every score entry records who made it. (D30)
 - **Everything is switched on at once** *(changed by Chris)*: there is no test league, so after
-  one silent test weekend every league moves over on the same day. (D33) One exception is still
-  open, not decided: a single volunteer league might get the role and invitation screens
-  (`people`) a little earlier, because those change nothing on the field. (Q26)
+  one silent test weekend every league moves over on the same day. (D33) There is no
+  exception: the role and invitation screens also start on that day (Q26, decided 2026-12-08).
 - **Gameday creation** stays open for staff and everyone who has created gamedays before
   *(changed by Chris)*. (D15)
 - **A team belongs to the league of its newest season**, and only that league's admin manages it.
@@ -174,8 +173,8 @@ them changed:
 - **Leagues cannot reach into each other's teams or rules.** Moving a team that plays in another
   league, or changing shared rules, needs the other league or the platform admin. (D31)
 - **Access requests** expire after 14 days; one open request per right. (D34)
-- **No player logins, transfers approved by each side, youth leagues separate** — Chris agrees;
-  the league admins are asked to confirm (questions 3–5 below). (D25, D26, D27)
+- **No player logins, transfers approved by each side, youth leagues separate** — Chris agrees,
+  and the league admins confirmed on 2026-12-08 (questions 3–5 below). (D25, D26, D27)
 
 ### Confirmed on 2026-12-08: nothing that works today is lost by accident
 
@@ -196,10 +195,10 @@ away without a decision:
   role. (D41)
 - **Shared team accounts cannot hand out roles.** (D42)
 
-## Suggested, awaiting Chris's veto
+### Confirmed on 2026-12-08: the technical decisions and the last open questions
 
-Technical only; none of these changes what users see. Each can be overruled. The full list with
-alternatives is in the requirements' [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions).
+Technical only; none of these changes what users see. Chris confirmed them as suggested. The full
+list with alternatives is in the requirements' [technical decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#technical-decisions).
 
 - **Team scope, public pages, cross-league features, the platform admin's reach, the database**
   stay as described in decisions 2–5 and 7 below. (D2–D5, D9)
@@ -207,6 +206,12 @@ alternatives is in the requirements' [suggested decisions](./2026-11-27-multi-te
   rate limits). (D23)
 - **Refused attempts are logged sparingly** and logs are deleted after 90 days (refusals) or 12
   months (role changes). (D24)
+- **No early start for one league**: the role and invitation screens go live with everything else.
+  (Q26)
+- **Reading a team's roster on match day stays as today** until the roster rules switch on with
+  the rest; closing it earlier could lock out people who check passes at the field. (Q27)
+- **The league admins confirmed** no player logins, transfers approved by each side, and separate
+  youth leagues. (D25–D27, Q19)
 
 ## Decisions for Chris
 
@@ -216,12 +221,12 @@ against it.
 | Question | When | Recommendation | What it means |
 |---|---|---|---|
 | **1. Who gets which role on day one?** *Decided (D7)* | Before roles are handed out (stage 2) | Propose each person's role from what they did so far (which leagues' gamedays they created, which team account they used). Chris and each league confirm the list. Today's "staff" users do not automatically become System-Admins. | About one review per league. Some people will have fewer rights than today because they only keep their own league. That is intended and listed so nobody is surprised. |
-| **2. Which league does a team belong to?** *Suggested (D2)* | Before leagues are separated (stage 3) | The league it plays in that season. No fixed "home league" for now. | A new team must be put into a league for the current season when it is created. Teams listed twice for the same league and season are cleaned up first. |
-| **3. What stays public?** *Suggested (D3)* | Before the groundwork is finished (stage 1) | Everything fans see today stays public without login: schedules, results, standings, live ticker, game progress, widgets, the public data feed. | Embeds and search results keep working. Only internal data (drafts, rosters, pass checks, referees' personal data, private templates) is fenced off. |
-| 4. Do features that span leagues stay? *Suggested (D4)* | Before standings and pass check are separated | Yes, each listed explicitly. | National and combined standings keep showing published data to everyone. |
-| 5. May the platform admin see all leagues at once? *Suggested (D5)* | Before editing follows roles (stage 4) | They may step into any league; everything they change is logged; their cross-league view is the technical admin. Keep platform admins few. | A stolen platform-admin login is still serious; the protection is few such accounts and a full trail of their changes. |
+| **2. Which league does a team belong to?** *Decided (D2)* | Before leagues are separated (stage 3) | The league it plays in that season. No fixed "home league" for now. | A new team must be put into a league for the current season when it is created. Teams listed twice for the same league and season are cleaned up first. |
+| **3. What stays public?** *Decided (D3)* | Before the groundwork is finished (stage 1) | Everything fans see today stays public without login: schedules, results, standings, live ticker, game progress, widgets, the public data feed. | Embeds and search results keep working. Only internal data (drafts, rosters, pass checks, referees' personal data, private templates) is fenced off. |
+| 4. Do features that span leagues stay? *Decided (D4)* | Before standings and pass check are separated | Yes, each listed explicitly. | National and combined standings keep showing published data to everyone. |
+| 5. May the platform admin see all leagues at once? *Decided (D5)* | Before editing follows roles (stage 4) | They may step into any league; everything they change is logged; their cross-league view is the technical admin. Keep platform admins few. | A stolen platform-admin login is still serious; the protection is few such accounts and a full trail of their changes. |
 | 6. Clean up duplicate league entries first? *Decided (D8)* | Before roles are handed out | Yes; the check already exists. | No visible change; prevents a team from having two responsible leagues. |
-| 7. Change hosting or database? *Suggested (D9)* | Confirm only | No. | No migration project, no extra hosting cost. |
+| 7. Change hosting or database? *Decided (D9)* | Confirm only | No. | No migration project, no extra hosting cost. |
 
 ## What users notice, when
 
@@ -229,9 +234,8 @@ against it.
 new rules are being built, every league keeps working exactly as today. There is no test league, so
 there is no pilot: after one silent test weekend, every league moves over on the same day. If
 something goes wrong in one league or one area, only that part is switched back. (Decided with
-Chris, D33.) The one open question is whether one volunteer league gets the role and invitation
-screens (`people`) slightly earlier — those screens change nothing on the field, so it would not
-reopen the "all at once" decision. (Q26, awaiting Chris.)
+Chris, D33.) No league starts
+early, not even with the role and invitation screens (Q26, decided 2026-12-08).
 
 | Step | What happens | Who notices | Communication |
 |---|---|---|---|
@@ -256,10 +260,10 @@ soon.
    platform-wide role, "officials coordinator", for referee names, license checks and the Moodle
    report only.* It may see referee names in every league. Should it become a
    league admin in all leagues, or a referee with extra visibility?
-3. **Should players log in at all?** *Chris agrees (D25), please confirm: not in this project; the role exists, but
+3. **Should players log in at all?** *Confirmed by Chris and the league admins (D25): not in this project; the role exists, but
    there are no player invitations or screens yet.* The Spieler role lets players see their own
    roster. If nobody needs this soon, the role can come later.
-4. **Who approves transfers between leagues?** *Chris agrees (D26), please confirm: each side by its team manager or
+4. **Who approves transfers between leagues?** *Confirmed by Chris and the league admins (D26): each side by its team manager or
    its league's admin.* Some leagues may want their admin to approve every transfer.
-5. **Are youth leagues separate leagues?** *Chris agrees (D27), please confirm: yes.* If yes, they get their own admins. If they are run by the
+5. **Are youth leagues separate leagues?** *Confirmed by Chris and the league admins (D27): yes.* If yes, they get their own admins. If they are run by the
    adult league's admins, those admins get a role in both.

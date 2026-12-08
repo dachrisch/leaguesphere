@@ -125,7 +125,7 @@ people do the work today and are not covered:
 - Roster pages and open transfers by grant (D12).
 - License check and Moodle report to OC (D13).
 - dbaccess, OpenAPI docs and `/api/auth/register` to `SYSTEM_ADMIN` (R46, D20).
-- Roster GET (Q27, still open).
+- Roster GET (Q27, decided 2026-12-08: stays open until R3-5/R5-2, a known gap).
 
 ## 5. Data checks before go-live (prod, read-only)
 

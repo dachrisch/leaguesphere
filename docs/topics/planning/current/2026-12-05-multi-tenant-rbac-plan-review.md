@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | Review, for Chris. Decisions are being taken: [§6](#6-decided-in-the-decision-session) lists what is decided, [§5](#5-open-questions) what is still open |
+| **Status** | Review, for Chris. **Every decision is taken (2026-12-08)**: [§6](#6-decided-in-the-decision-session) lists them; [§5](#5-open-questions) is empty |
 | **Date** | 2026-12-05 |
 | **Reviewed** | [Requirements (R1–R64, D1–D9)](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md), [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [implementation plan v1 (55 PRs, `a34514c7a`)](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [2026-02-25 proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md), epic [#2594](https://github.com/dachrisch/leaguesphere/issues/2594), customer issue [#2641](https://github.com/dachrisch/leaguesphere/issues/2641), PR [#2601](https://github.com/dachrisch/leaguesphere/pull/2601) (no review comments yet) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05). Every path and count below was re-measured there |
 | **Result** | The [implementation plan](./2026-12-01-multi-tenant-rbac-implementation-plan.md) is rewritten in place as v2 (45 PRs, phases R0–R7); after the decision session, two review passes, D33, D34 and Chris's confirmation round (2026-12-07) it has 52 PRs |
 
-## Suggested decisions — read and veto
+## Decisions — summary
 
 A one-page visual overview of the plan for approval: [RBAC plan overview](https://claude.ai/artifact/MPX5m8SA8WxzfWmFckf3hG) (private to Chris until he shares it).
 
@@ -41,12 +41,12 @@ details and the admin gate as suggested, and changed three:
   signed-up official can score every game of the day is accepted and in plan §8.
 - **D33:** **no pilot, everything in one switch** (suggested: a pilot league, area by area).
 
-D25–D27 still go to the league admins (Q19).
+D25–D27 were confirmed by the league admins on 2026-12-08 (Q19).
 
-**Still suggested, awaiting Chris's veto** (technical; none changes what users see). Details and
-alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#suggested-decisions).
+**Confirmed 2026-12-08, as suggested** (technical; none changes what users see; Q20). Details and
+alternatives: requirements, [technical decisions](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#technical-decisions).
 
-| D | Suggestion |
+| D | Decision |
 |---|---|
 | D2 | Team scope derived from `SeasonLeagueTeam`; no `home_league` |
 | D3 | Everything public today stays public and anonymous; public routes read published rows |
@@ -55,6 +55,9 @@ alternatives: requirements, [suggested decisions](./2026-11-27-multi-tenant-rbac
 | D9 | Stay on MariaDB |
 | D23 | Defer nested routes, error envelope, route sunset, per-tenant throttles; `--league` only for `export_league` |
 | D24 | Denials sampled once per actor/route per 10 min; retention 12 months (grants) / 90 days (denials) |
+
+**Also decided 2026-12-08:** no early `people` slice for one league (Q26); the roster read stays
+open until R3-5/R5-2 as a known gap (Q27). **Nothing is open.**
 
 ## 1. Verdict
 
@@ -215,10 +218,7 @@ and into the requirements' [decision section](./2026-11-27-multi-tenant-rbac-req
 
 | Q | Topic | Source | Blocks | Status |
 |---|---|---|---|---|
-| Q19 | D25–D27 need the league admins' confirmation (player logins, cross-league transfers, youth leagues); Chris agrees with all three | business design | R3-5 | agreed by Chris; ask the league admins before R3-5 |
-| Q20 | Chris's veto on the technical suggestions D2–D5, D9, D23, D24 (none changes user behaviour) | decision session | R0 exit | suggested; open until Chris confirms or overrules |
-| Q26 | Turn the `people` area on early for one volunteer league (PR review, plan §2.1); does not reopen D33 | PR #2799 review | R4 | suggested; awaiting Chris |
-| Q27 | Close the roster **read** now too? `PasscheckRosterAPIView.get` returns any team's unmasked roster to any login on the gameday's date (`passcheck/api/views.py:87`); R0-5 closes only the PUT | independent re-review | R0-5 | recorded as a known gap until R3-5/R5-2; awaiting Chris (closing it now may affect who reads rosters at the field today) |
+_None. The last four (Q19, Q20, Q26, Q27) were decided on 2026-12-08 and are in §6._
 
 ## 6. Decided in the decision session
 
@@ -254,13 +254,16 @@ the requirements, the business design and plan v2.
 | Q24 | **D33 (changed):** no pilot; one silent test weekend for all leagues, then everything *on* in one switch; team accounts per league between seasons | 2026-12-07 |
 | Q25 | **D34 details:** 14-day expiry, one open request per right; Django admin only for `SYSTEM_ADMIN` grant holders (R4-6) | 2026-12-07 |
 
-**Still suggested** (technical, not confirmed; see the summary at the top):
+**Confirmed by Chris on 2026-12-08** (the technical suggestions and the last open questions):
 
-| Q | Suggestion | Date |
+| Q | Decision | Date |
 |---|---|---|
-| Q13 | **D2, D3, D4, D5, D9** as in the summary | 2026-12-07 |
-| Q15 | **D23:** deferrals; R22 limited to `export_league` | 2026-12-07 |
-| Q16 | **D24:** denial sampling and retention | 2026-12-07 |
+| Q13 | **D2, D3, D4, D5, D9** as in the summary (via Q20) | 2026-12-08 |
+| Q15 | **D23:** deferrals; R22 limited to `export_league` (via Q20) | 2026-12-08 |
+| Q16 | **D24:** denial sampling and retention (via Q20) | 2026-12-08 |
+| Q19 | **D25–D27** confirmed by the league admins | 2026-12-08 |
+| Q26 | **No early `people` slice:** every area goes *on* in the one switch (D33) | 2026-12-08 |
+| Q27 | **Roster read stays open until R3-5/R5-2**, recorded as a known gap; closing it in R0-5 could lock out people who check passes at the field today | 2026-12-08 |
 
 ## 7. Second review (2026-12-07)
 
@@ -338,7 +341,7 @@ Every finding is applied to plan v2 and the requirements:
 | L | L | `Gameday.author` defaults to pk 1 | R0-3 test; default moves to a system user or user 1 is excluded |
 | L | L | `access/` will grow past the size budget | R1-2 fixes the module layout |
 | L | L | Two copies of the scorecard 403 pattern | One shared detail in `core/authz/errors.py` (R1-1) with one test |
-| S | — | Turn `people` on early for one volunteer league | Added to §2.1 as optional, awaiting Chris (Q26) |
+| S | — | Turn `people` on early for one volunteer league | Added to §2.1 as optional; declined by Chris 2026-12-08 (Q26) |
 
 Still 52 PRs: the golden test joins R0-6, and the table drop joins R7-5.
 
@@ -378,7 +381,7 @@ earlier reasoning. The key code claims were re-checked by hand before applying:
 | 4 | H | The rollback lever lives in the admin that needs a `SYSTEM_ADMIN` grant nobody seeds | R2-4 seeds named `SYSTEM_ADMIN`s; R4-6 refuses to go *on* with fewer than two; R1-8 adds `set_rollout` as a server-side break-glass |
 | 5 | M | Drafts' games still leak through per-game routes and the HTML list/detail | R0-3 covers them through one `hide_drafts` helper (now size M); D29 updated |
 | 6 | M | The `/games/` ETag has no actor either | R0-3 and R5-1 treat `generate_gameday_games_etag` too |
-| 7 | M | Roster GET returns any team's unmasked roster to any login | Recorded as a known gap; open question Q27 |
+| 7 | M | Roster GET returns any team's unmasked roster to any login | Recorded as a known gap; kept until R3-5/R5-2 (Q27, 2026-12-08) |
 | 8 | M | Rolling back `rosters`/`scoring`/`misc` after team accounts retire locks TMs out | R1-8 refuses it while `team-accounts` is *on*; §2.1 rollback rule |
 | 9 | M | A shared team account could be linked to an official | R2-2 refuses team accounts |
 | 10 | M | R0-4 would miss the `access/models/` package | R0-4 walks `models/` packages too |
