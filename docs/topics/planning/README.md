@@ -22,6 +22,9 @@ See [current/](./current/) for active planning work.
 - [2026-11-25 Architecture Remediation Roadmap](./current/2026-11-25-architecture-remediation-roadmap.md): the living roadmap. Five-issue ranking, phase order (0–5, then Q/6/7, then 3b ∥ 8), equivalence step, delivery workflow and all 18 user decisions. Phases 0–7 shipped.
 - [2026-11-28 SOLID and Architecture Scan](./current/2026-11-28-solid-architecture-scan.md): post-Phase-3 scan of backend and frontends with evidence and severity. N1–N3 shipped as #2624–#2626; N4/N5 are planned in the Phase 3b/8 plan.
 - [2026-12-03 Phase 3b (N4) and Phase 8 (N5): parallel plan](./current/2026-12-03-phase3b-phase8-parallel-plan.md): second split wave and shared API contract / event vocabulary, cut into file-owned workstreams that several agents can run in parallel, with waves, a shared stage queue, decisions and parent-issue drafts. Proposed.
+- [2026-11-27 Fresh Multi-Tenant RBAC — Requirements & Plan](./current/2026-11-27-multi-tenant-rbac-requirements-and-plan.md): start-fresh requirements (R1–R64), 9 decisions (3 settled), target architecture, 8-phase (P0–P7) delivery, isolation test strategy and the `is_staff` write→view→deprecate ladder
+- [2026-12-01 Multi-Tenant RBAC — Implementation Plan](./current/2026-12-01-multi-tenant-rbac-implementation-plan.md): recommendations for the open decisions, 55 stacked PRs across P0–P7 with tests, gates and rollback, dependencies on the remediation stack, R1–R64 traceability, code drift (C1–C13) and suggested changes to the requirements
+- [2026-12-01 Multi-Tenant RBAC — Business Design](./current/2026-12-01-multi-tenant-rbac-business-design.md): the five roles, who may do what, rules for special cases, decisions in business terms and what users notice in each rollout stage
 
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
@@ -34,6 +37,8 @@ Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plan
 - [Phase 3 Implementation Plan](./history/2026-11-25-phase3-plan.md): orchestration-only module splits (#2539)
 - [Phase 4 Implementation Plan](./history/2026-11-25-phase4-plan.md): shared frontend client and legacy-client removal (#2540)
 - [Phase 5 Implementation Plan](./history/2026-11-25-phase5-plan.md): diff-scoped query gate, shared `trackEvent`, docs/ADR refresh, `npm run verify`, ESLint boundaries, size budget, GHA cleanup (#2541); global query gate deferred
+
+- [2026-02-25 Multi-Tenant RBAC Thesis Implementation Proposal](./history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md): LeagueSphere's response to Niklas Just's bachelor thesis — middleware-based tenant isolation for the shared-schema multi-tenant model
 
 ## Overview
 
