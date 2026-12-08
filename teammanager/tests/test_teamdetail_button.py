@@ -23,6 +23,10 @@ class TeamdetailAllowButtonViewTest(TestCase):
             association=association,
         )
         self.url = reverse("teamdetail", kwargs={"team_id": self.team.pk})
+        # The counts below are for a warm process: the first page rendered in a
+        # process also loads the site configuration and the league menu, which
+        # made them depend on which test ran first in the shard.
+        self.client.get(self.url)
 
     def _user(self, username, team, teammanager):
         user = User.objects.create_user(username=username, password="pw")
