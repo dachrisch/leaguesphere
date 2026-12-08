@@ -13,7 +13,7 @@ GET over `/gamedays/`, `/leaguetable/dffl/`, `/officials/team/all/list/`,
 k6 run -e TARGET_HOST="$STAGE_URL" --summary-export docs/load-testing/baseline-pre-r0.summary.json load-test-k6.js
 ```
 
-Basic-auth in front of the stage: use `https://user:pass@host` in `TARGET_HOST`
+The script defaults to production: `-e TARGET_HOST` is mandatory. Basic-auth in front of the stage: use `https://user:pass@host` in `TARGET_HOST`
 (not committed) or run from the tunnel. Record the commit:
 
 | field | value |

@@ -93,20 +93,39 @@ def record(session, out_dir=BODIES, sha="unknown", base_manifest=None, surface=N
     """Store the normalised bodies and the index. Returns the index."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    surface = surface or load_surface()
     probes, results = capture(session, base_manifest, surface)
-    entries = {}
+    # Validate everything before touching the directory: a failed re-record
+    # must not leave a half-overwritten baseline.
+    bases = {probe.name.partition("#")[0] for probe in probes}
+    expected = set(surface["include"]) | {
+        p["name"] for p in surface.get("extra_probes", [])
+    }
+    uncovered = sorted(expected - bases)
+    if uncovered:
+        raise RuntimeError(f"no probe expanded for: {uncovered}")
+    texts = {}
     for probe in probes:
         result = results[probe.name]
         # A recorded error page is not a baseline; refuse it loudly.
         if result.status != 200:
             raise RuntimeError(f"probe {probe.name} answered {result.status}")
+        if probe.kind == "json" and not isinstance(result.body, (dict, list)):
+            raise RuntimeError(f"probe {probe.name} is not a JSON object/array")
+        texts[probe.name] = _serialise(result.body)
+    for old in out_dir.glob("*.json"):
+        old.unlink()
+    for old in out_dir.glob("*.html"):
+        old.unlink()
+    entries = {}
+    for probe in probes:
         filename = _filename(probe.name, probe.kind)
-        text = _serialise(result.body)
+        text = texts[probe.name]
         (out_dir / filename).write_text(text, encoding="utf-8", newline="\n")
         entries[probe.name] = {
             "path": probe.path,
             "kind": probe.kind,
-            "status": result.status,
+            "status": 200,
             "file": filename,
             "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         }

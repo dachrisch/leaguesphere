@@ -71,7 +71,7 @@ def _routes(rank="1"):
 
 
 class _Tolerant(RecordedSession):
-    """Answers 404 for probes the fixture does not model (kept out of record)."""
+    """Answers a stub 200 for probes the fixture does not model."""
 
     def request(self, path, method="GET", **kwargs):
         if (method, path) not in self.responses:
@@ -148,3 +148,28 @@ def test_public_surface_matches_golden_bodies():
     assert diffs == {}, "\n".join(
         f"{k}: {[d.render() for d in v]}" for k, v in diffs.items()
     )
+
+
+def test_record_refuses_json_probe_with_html_body(tmp_path):
+    routes = _routes()
+    routes[("GET", "/api/config/scorecard/rules")] = (200, "<html>login</html>")
+    with pytest.raises(RuntimeError):
+        golden.record(_Tolerant(routes), tmp_path)
+    assert not (tmp_path / "index.json").exists()
+
+
+def test_failed_rerecord_keeps_old_baseline(tmp_path):
+    golden.record(_Tolerant(_routes()), tmp_path)
+    before = (tmp_path / "index.json").read_text()
+    routes = _routes()
+    routes[("GET", "/api/snapshot/?include=live")] = (500, "x")
+    with pytest.raises(RuntimeError):
+        golden.record(_Tolerant(routes), tmp_path)
+    assert (tmp_path / "index.json").read_text() == before
+
+
+def test_record_refuses_missing_coverage(tmp_path):
+    routes = _routes()
+    routes[("GET", "/api/gamedays/")] = (200, {"results": []})
+    with pytest.raises(RuntimeError):
+        golden.record(_Tolerant(routes), tmp_path)
