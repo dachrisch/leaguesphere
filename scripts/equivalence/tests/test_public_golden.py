@@ -173,3 +173,76 @@ def test_record_refuses_missing_coverage(tmp_path):
     routes[("GET", "/api/gamedays/")] = (200, {"results": []})
     with pytest.raises(RuntimeError):
         golden.record(_Tolerant(routes), tmp_path)
+
+
+def test_capture_refuses_skipped_role_probes():
+    """A surface probe whose role has no session is a hard error, not a pass."""
+    surface = {
+        "include": ["gameday-list-page"],
+        "extra_probes": [
+            {"name": "staff-only", "path": "/home/", "kind": "html", "role": "staff"}
+        ],
+    }
+    with pytest.raises(RuntimeError):
+        golden.capture(_Tolerant(_routes()), surface=surface)
+
+
+def test_rerecord_replaces_stale_bodies(tmp_path):
+    """A second record clears the previous bodies, JSON and HTML alike."""
+    golden.record(_Tolerant(_routes()), tmp_path, sha="one")
+    (tmp_path / "leftover.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "leftover.html").write_text("<html></html>", encoding="utf-8")
+
+    index = golden.record(_Tolerant(_routes()), tmp_path, sha="two")
+
+    assert index["baked_sha"] == "two"
+    assert not (tmp_path / "leftover.json").exists()
+    assert not (tmp_path / "leftover.html").exists()
+
+
+def test_replay_reports_a_type_change(tmp_path):
+    """A JSON probe that answers HTML replays as a type diff, not a crash."""
+    golden.record(_Tolerant(_routes()), tmp_path)
+    routes = _routes()
+    routes[("GET", "/api/snapshot/")] = (200, "<html>not json</html>")
+
+    diffs = golden.replay(_Tolerant(routes), tmp_path)
+
+    assert "snapshot-api" in diffs
+
+
+def _patch_session(monkeypatch, routes):
+    """Point the CLI at the in-memory session instead of a real deployment."""
+    monkeypatch.setattr(
+        golden, "Session", lambda url, username="", password="": _Tolerant(routes)
+    )
+
+
+def test_main_records_then_replays(monkeypatch, tmp_path, capsys):
+    routes = _routes()
+    routes[("GET", "/health/version/")] = (200, {"sha": "cafe1234"})
+    _patch_session(monkeypatch, routes)
+
+    record = golden.main(
+        ["record", "--url", "http://stage.invalid", "--dir", str(tmp_path)]
+    )
+    replay = golden.main(
+        ["replay", "--url", "http://stage.invalid", "--dir", str(tmp_path)]
+    )
+
+    assert (record, replay) == (0, 0)
+    output = capsys.readouterr().out
+    assert "recorded" in output and "cafe1234" in output
+    assert "golden replay: clean" in output
+
+
+def test_main_replay_exits_nonzero_on_diffs(monkeypatch, tmp_path, capsys):
+    golden.record(_Tolerant(_routes("1")), tmp_path, sha="x")
+    _patch_session(monkeypatch, _routes("2"))
+
+    exit_code = golden.main(
+        ["replay", "--url", "http://stage.invalid", "--dir", str(tmp_path)]
+    )
+
+    assert exit_code == 1
+    assert "DIFFS" in capsys.readouterr().out
