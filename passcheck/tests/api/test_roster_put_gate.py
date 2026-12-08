@@ -91,3 +91,12 @@ class TestRosterPutGate(TestCase):
         with self.assertNumQueries(3):
             response = self.put(self.staff, gameday=Missing)
         assert response.status_code == 404
+
+    def test_a_team_playing_on_another_gameday_gets_403(self):
+        other_day = GamedayFactory(author=self.author)
+        game = GameinfoFactory(gameday=other_day, officials=self.officials)
+        GameresultFactory(gameinfo=game, team=self.outsider, isHome=True)
+        with self.assertNumQueries(4):
+            response = self.put(self.users["OutsiderTeam"])
+        assert response.status_code == 403
+        assert PasscheckVerification.objects.count() == 0
