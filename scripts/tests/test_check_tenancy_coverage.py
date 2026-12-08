@@ -53,6 +53,12 @@ def test_stale_row_fails(root, tmp_path):
 
 
 def test_nested_models_py_found(root, tmp_path):
+    write(root, "outer/apps.py", "")
+    write(root, "outer/inner/models.py", MODEL.format(name="Deep"))
+    assert "outer.Deep" in checker.collect_models(root)
+
+
+def test_nested_dir_without_apps_py_uses_own_name(root):
     write(root, "outer/inner/models.py", MODEL.format(name="Deep"))
     assert "inner.Deep" in checker.collect_models(root)
 
@@ -70,6 +76,7 @@ def test_abstract_and_non_models_ignored(root):
         "from django.db import models\n\n\n"
         "class Base(models.Model):\n    class Meta:\n        abstract = True\n\n\n"
         "class Child(Base):\n    pass\n\n\n"
+        "class Ann(models.Model):\n    class Meta:\n        abstract: bool = True\n\n\n"
         "class QS(models.QuerySet):\n    pass\n\n\n"
         "class Plain:\n    pass\n",
     )

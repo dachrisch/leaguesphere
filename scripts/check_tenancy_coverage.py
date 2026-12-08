@@ -19,6 +19,9 @@ Rules:
 - Fails: a model with no row, a row with no model, a malformed row, a
   duplicate row, and a `non-public`/`mixed` model whose tenant path is
   `global` without a `# reason`.
+- Known limits: only classes written as `models.Model`/`Model` (directly or
+  via a class in the same file) are seen, and models outside `models.py` /
+  `models/` are not.
 - Raw SQL (`connection.cursor()`, `.raw(`, `RawSQL`) outside `migrations/`
   and test code is limited to the two allowlisted files below.
 
@@ -60,7 +63,7 @@ RAW_SQL_PATTERNS = (
     re.compile(r"\.raw\s*\("),
     re.compile(r"\bRawSQL\b"),
 )
-MODEL_BASES = {"models.Model", "Model"}
+MODEL_BASES = {"models.Model", "Model", "django.db.models.Model"}
 
 
 def _skipped(rel: Path) -> bool:
@@ -83,11 +86,16 @@ def _is_abstract(cls: ast.ClassDef) -> bool:
     for node in cls.body:
         if isinstance(node, ast.ClassDef) and node.name == "Meta":
             for stmt in node.body:
+                targets = (
+                    stmt.targets
+                    if isinstance(stmt, ast.Assign)
+                    else [stmt.target] if isinstance(stmt, ast.AnnAssign) else []
+                )
+                value = getattr(stmt, "value", None)
                 if (
-                    isinstance(stmt, ast.Assign)
-                    and any(getattr(t, "id", "") == "abstract" for t in stmt.targets)
-                    and isinstance(stmt.value, ast.Constant)
-                    and stmt.value.value is True
+                    any(getattr(t, "id", "") == "abstract" for t in targets)
+                    and isinstance(value, ast.Constant)
+                    and value.value is True
                 ):
                     return True
     return False
@@ -120,12 +128,17 @@ def concrete_models(tree: ast.Module) -> list[str]:
 
 
 def app_label(root: Path, path: Path) -> str:
-    """`gamedays/models.py` -> gamedays; `league_manager/chat_agent/models.py`
-    -> chat_agent; `access/models/grant.py` -> access."""
+    """Django app label: the nearest enclosing directory with an `apps.py`
+    (`league_manager/chat_agent/models.py` -> league_manager, because
+    chat_agent is not an installed app); without one, the package directory
+    (`access/models/grant.py` -> access)."""
     rel = path.relative_to(root)
     parts = list(rel.parts[:-1])
     if parts and parts[-1] == "models":
         parts = parts[:-1]
+    for i in range(len(parts), 0, -1):
+        if (root.joinpath(*parts[:i]) / "apps.py").exists():
+            return parts[i - 1]
     return parts[-1] if parts else ""
 
 

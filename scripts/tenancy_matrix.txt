@@ -62,10 +62,10 @@ journey.JourneyEvent | global | non-public  # per-user session telemetry, owner-
 
 # --- league_manager ---
 league_manager.SiteConfiguration | global | public
-chat_agent.ChatConversation | global | non-public  # per-user chat, owner-scoped, no league
-chat_agent.ChatMessage | global | non-public  # per-user chat, owner-scoped, no league
-chat_agent.ChatJob | global | non-public  # per-user chat job, owner-scoped, no league
-chat_agent.ChatRun | global | non-public  # per-user chat run, owner-scoped, no league
+league_manager.ChatConversation | global | non-public  # per-user chat, owner-scoped, no league
+league_manager.ChatMessage | global | non-public  # per-user chat, owner-scoped, no league
+league_manager.ChatJob | global | non-public  # per-user chat job, owner-scoped, no league
+league_manager.ChatRun | global | non-public  # per-user chat run, owner-scoped, no league
 
 # --- league_table ---
 league_table.LeagueGroup | league | public
