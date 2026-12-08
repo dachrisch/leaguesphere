@@ -180,7 +180,7 @@ document.
 | `league_table.LeagueRuleset`, `TieBreakStep`, `LeagueRulesetTieBreak` | `league` (new, nullable = global default) | Rulesets are reusable; nullable means "platform default" |
 | `officials.Official`, `OfficialLicenseHistory` | **no tenant key** — scope by assignment (`OfficialGamedaySignup`, `GameOfficial`) | Referees work across leagues; `Official.association` is an attribute, not a tenant or role scope |
 | `officials.OfficialGamedaySignup` | via `gameday` (exists) | |
-| `officials.CrewPosition` | global | |
+| `officials.CrewPosition` | `league` (exists) | Per-league overrides of the default crew slots; the FK is already on the model |
 | `passcheck.Playerlist`, `Player` | via `team` → derived | League scope via team membership in season |
 | `passcheck.PasscheckVerification`, `PlayerlistGameday` | via `gameday` (exists) | |
 | `passcheck.PlayerlistTransfer` | via `current_team`/`new_team` → derived | A transfer can cross tenants; requires explicit approval authority in **both** |
