@@ -130,33 +130,72 @@ class GrantQuerySet(models.QuerySet):
         return super().delete()
 
 
+class _System:
+    """Marks a change made by the system itself, not by a person."""
+
+    def __repr__(self):
+        return "SYSTEM"
+
+
+# The explicit "no grantor": seed commands, migrations and tests pass ``by=SYSTEM``
+# and skip the delegation rule (R66); ``RoleAudit.actor`` is NULL only then. Leaving
+# ``by`` out of ``grant()``/``revoke()`` is a ``TypeError``, not a bypass (writing a
+# row directly, e.g. ``create()``, is a system write by definition: no grantor).
+SYSTEM = _System()
+
+
+def _grantor(by):
+    """The user behind ``by``, or ``None`` for ``SYSTEM``; anything else is refused."""
+    if by is SYSTEM:
+        return None
+    if by is None:
+        raise TypeError("by must be a user, or SYSTEM for a change made by the system")
+    return by
+
+
 class GrantManager(models.Manager.from_queryset(GrantQuerySet)):
-    def grant(
-        self, subject, *, preset=None, action=None, league=None, team=None, by=None
-    ):
-        """Create the grant (idempotent) and audit it. Returns ``(grant, created)``."""
+    def grant(self, subject, *, by, preset=None, action=None, league=None, team=None):
+        """Create the grant (idempotent) and audit it. Returns ``(grant, created)``.
+
+        ``by`` is the grantor: a user (R66 applies) or ``SYSTEM``. An existing
+        identical grant is returned unchanged, whoever asks.
+        """
+        grantor = _grantor(by)
         row = self.model(
             user=subject,
             preset=preset,
             action=action,
             league=league,
             team=team,
-            created_by=by,
+            created_by=grantor,
         )
         derive_and_validate(row)
         found = dict(user=subject, grant_key=row.grant_key, scope_key=row.scope_key)
         existing = self.filter(**found).first()
         if existing is not None:
             return existing, False
+        if grantor is not None:
+            from access import policy
+            from core.authz import Actor
+
+            policy.check_grant(Actor(user=grantor), subject.pk, row)
         try:
             row.save()  # atomic, and audits
         except IntegrityError:  # a concurrent identical grant won
             return self.get(**found), False
         return row, True
 
-    def revoke(self, grant, *, by=None):
+    def revoke(self, grant, *, by):
         """Delete the grant; the ``post_delete`` signal audits it with ``by``."""
-        actor_token, flag_token = _REVOKER.set(by), _REVOKING.set(True)
+        grantor = _grantor(by)
+        if grantor is not None:
+            from access import policy
+            from core.authz import Actor
+
+            # judge the stored row, not a caller-built or stale instance
+            grant = self.get(pk=grant.pk)
+            policy.check_revoke(Actor(user=grantor), grant)
+        actor_token, flag_token = _REVOKER.set(grantor), _REVOKING.set(True)
         try:
             self.filter(pk=grant.pk)._delete_unchecked()
         finally:

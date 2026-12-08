@@ -8,7 +8,7 @@ from django.db.models import ProtectedError
 from django.test import RequestFactory, TestCase
 
 from access.admin import GrantAdmin, RoleAuditAdmin
-from access.models import Grant, GrantError, RoleAudit
+from access.models import SYSTEM, Grant, GrantError, RoleAudit
 from access.models.grant import GrantQuerySet
 from gamedays.models import League, Team
 
@@ -25,7 +25,9 @@ class GrantBase(TestCase):
 
 class TestGrantShapes(GrantBase):
     def test_grant_derives_keys_and_audits(self):
-        with self.assertNumQueries(5):
+        Grant.objects.grant(self.boss, preset="SYSTEM_ADMIN", by=SYSTEM)
+        RoleAudit.objects.all().delete()
+        with self.assertNumQueries(6):  # + the grantor's grants (R66)
             g, created = Grant.objects.grant(
                 self.user, preset="LEAGUE_ADMIN", league=self.league, by=self.boss
             )
@@ -41,15 +43,19 @@ class TestGrantShapes(GrantBase):
         )
 
     def test_grant_is_idempotent_and_audits_once(self):
-        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
         with self.assertNumQueries(1):
-            g, created = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+            g, created = Grant.objects.grant(
+                self.user, preset="SYSTEM_ADMIN", by=SYSTEM
+            )
         assert not created
         assert Grant.objects.count() == 1 and RoleAudit.objects.count() == 1
 
     def test_single_action_grant(self):
         with self.assertNumQueries(5):
-            g, _ = Grant.objects.grant(self.user, action="game.score", team=self.team)
+            g, _ = Grant.objects.grant(
+                self.user, action="game.score", team=self.team, by=SYSTEM
+            )
         assert (g.grant_key, g.scope_key) == (
             "action:game.score",
             f"team:{self.team.pk}",
@@ -73,7 +79,7 @@ class TestGrantShapes(GrantBase):
         ]
         for kw in bad:
             with self.subTest(kw=kw), pytest.raises(GrantError):
-                Grant.objects.grant(self.user, **kw)
+                Grant.objects.grant(self.user, **kw, by=SYSTEM)
         assert Grant.objects.count() == 0 and RoleAudit.objects.count() == 0
 
     # query-assertion-exempt: asserts DB constraints, not a query budget
@@ -129,8 +135,10 @@ class TestGrantShapes(GrantBase):
 
     # query-assertion-exempt: asserts DB constraints, not a query budget
     def test_duplicate_sys_and_league_rows_rejected(self):
-        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
-        Grant.objects.grant(self.user, preset="LEAGUE_ADMIN", league=self.league)
+        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
+        Grant.objects.grant(
+            self.user, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
+        )
         for kw in (
             dict(
                 preset="SYSTEM_ADMIN", scope_key="sys", grant_key="preset:SYSTEM_ADMIN"
@@ -147,7 +155,9 @@ class TestGrantShapes(GrantBase):
                     [Grant(user=self.user, **kw)]
                 )
         # the same preset in another league is fine
-        Grant.objects.grant(self.user, preset="LEAGUE_ADMIN", league=self.league2)
+        Grant.objects.grant(
+            self.user, preset="LEAGUE_ADMIN", league=self.league2, by=SYSTEM
+        )
 
 
 class TestBulkAndUpdate(GrantBase):
@@ -174,19 +184,23 @@ class TestBulkAndUpdate(GrantBase):
 
     # query-assertion-exempt: asserts pass-through of a plain update, not a budget
     def test_update_of_plain_field_passes_through(self):
-        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
         assert Grant.objects.update(created_by=self.boss) == 1
         assert Grant.objects.get().created_by_id == self.boss.pk
 
     # query-assertion-exempt: asserts key re-derivation; admin-only maintenance path
     def test_update_of_identity_rederives_keys(self):
-        Grant.objects.grant(self.user, preset="LEAGUE_ADMIN", league=self.league)
+        Grant.objects.grant(
+            self.user, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
+        )
         assert Grant.objects.update(league=self.league2) == 1
         assert Grant.objects.get().scope_key == f"league:{self.league2.pk}"
 
     # query-assertion-exempt: refusal raises before any write
     def test_update_of_identity_refuses_invalid(self):
-        Grant.objects.grant(self.user, preset="LEAGUE_ADMIN", league=self.league)
+        Grant.objects.grant(
+            self.user, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
+        )
         with pytest.raises(GrantError):
             Grant.objects.update(team=self.team)
         assert Grant.objects.get().scope_key == f"league:{self.league.pk}"
@@ -194,18 +208,18 @@ class TestBulkAndUpdate(GrantBase):
 
 class TestRevokeAndDelete(GrantBase):
     def test_revoke_deletes_and_audits(self):
-        g, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
-        with self.assertNumQueries(3):
+        g, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
+        Grant.objects.grant(self.boss, preset="SYSTEM_ADMIN", by=SYSTEM)
+        with self.assertNumQueries(5):  # + the grantor's grants (R66), + the stored row
             Grant.objects.revoke(g, by=self.boss)
-        assert not Grant.objects.exists()
-        assert list(RoleAudit.objects.values_list("change", flat=True)) == [
-            "revoke",
-            "grant",
-        ]
+        assert not Grant.objects.filter(user=self.user).exists()
+        assert list(
+            RoleAudit.objects.filter(subject=self.user).values_list("change", flat=True)
+        ) == ["revoke", "grant"]
 
     # query-assertion-exempt: refusal raises before any query
     def test_queryset_and_instance_delete_refused(self):
-        g, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+        g, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
         with pytest.raises(GrantError):
             Grant.objects.all().delete()
         with pytest.raises(GrantError):
@@ -214,7 +228,7 @@ class TestRevokeAndDelete(GrantBase):
 
     # query-assertion-exempt: asserts cascade semantics, not a budget
     def test_deleting_the_user_cascades_but_audit_stays(self):
-        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
         uid = self.user.pk
         self.user.delete()
         assert not Grant.objects.exists()
@@ -227,15 +241,17 @@ class TestRevokeAndDelete(GrantBase):
     # query-assertion-exempt: asserts the protection, not a budget
     def test_a_league_or_team_with_grants_cannot_be_deleted(self):
         lg, _ = Grant.objects.grant(
-            self.user, preset="LEAGUE_ADMIN", league=self.league
+            self.user, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
         )
-        tg, _ = Grant.objects.grant(self.user, preset="TEAM_MANAGER", team=self.team)
+        tg, _ = Grant.objects.grant(
+            self.user, preset="TEAM_MANAGER", team=self.team, by=SYSTEM
+        )
         with pytest.raises(ProtectedError):
             self.league.delete()
         with pytest.raises(ProtectedError):
             self.team.delete()
-        Grant.objects.revoke(lg)
-        Grant.objects.revoke(tg)
+        Grant.objects.revoke(lg, by=SYSTEM)
+        Grant.objects.revoke(tg, by=SYSTEM)
         self.league.delete()
         self.team.delete()
         assert RoleAudit.objects.filter(change="revoke").count() == 2
@@ -267,7 +283,9 @@ class TestRevokeAndDelete(GrantBase):
 
     # query-assertion-exempt: refusal raises before any write
     def test_save_refuses_to_re_scope_a_loaded_row(self):
-        Grant.objects.grant(self.user, preset="LEAGUE_ADMIN", league=self.league)
+        Grant.objects.grant(
+            self.user, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
+        )
         count = RoleAudit.objects.count()
         g = Grant.objects.get()
         g.league = self.league2
@@ -293,7 +311,9 @@ class TestRevokeAndDelete(GrantBase):
 
     # query-assertion-exempt: refusal raises before any write
     def test_update_cannot_set_derived_keys_or_slip_past_validation(self):
-        Grant.objects.grant(self.user, preset="LEAGUE_ADMIN", league=self.league)
+        Grant.objects.grant(
+            self.user, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
+        )
         Grant.objects.update(scope_key="league:999", grant_key="preset:SYSTEM_ADMIN")
         g = Grant.objects.get()
         assert (g.scope_key, g.grant_key) == (
@@ -340,10 +360,12 @@ class TestRevokeAndDelete(GrantBase):
 
     # query-assertion-exempt: asserts a lost race returns the existing grant
     def test_a_lost_race_returns_the_existing_grant(self):
-        first, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+        first, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
         # the existence check misses (as if the other writer committed after it)
         with mock.patch.object(GrantQuerySet, "first", return_value=None):
-            g, created = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+            g, created = Grant.objects.grant(
+                self.user, preset="SYSTEM_ADMIN", by=SYSTEM
+            )
         assert not created and g.pk == first.pk
         assert Grant.objects.count() == 1 and RoleAudit.objects.count() == 1
 
@@ -351,7 +373,7 @@ class TestRevokeAndDelete(GrantBase):
 class TestAuditAndAdmin(GrantBase):
     # query-assertion-exempt: asserts the model guard, not a budget
     def test_audit_is_append_only(self):
-        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+        Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
         a = RoleAudit.objects.get()
         with pytest.raises(ValueError):
             a.save()
@@ -359,7 +381,7 @@ class TestAuditAndAdmin(GrantBase):
 
     # query-assertion-exempt: asserts __str__, not a budget
     def test_str(self):
-        g, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN")
+        g, _ = Grant.objects.grant(self.user, preset="SYSTEM_ADMIN", by=SYSTEM)
         assert "SYSTEM_ADMIN" in str(g)
 
     def test_admin_is_read_only_and_superuser_only(self):
