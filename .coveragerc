@@ -15,6 +15,7 @@ omit =
    */static/*
    */templates/*
    */tests/*
+   tests/*
    *apps.py
    */migrations/*
    */wsgi.py
