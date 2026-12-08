@@ -189,7 +189,7 @@ class Subscription:
             except asyncio.QueueFull:
                 try:
                     self.queue.get_nowait()
-                except asyncio.QueueEmpty:  # pragma: no cover -- consumer race
+                except asyncio.QueueEmpty:  # pragma: no cover - consumer race
                     continue
 
 
@@ -233,9 +233,7 @@ def compute_world_version(queries):
     gameday_ids = set()
     for query in queries:
         gameday_ids.update(resolve_gameday_ids(list(query.gameday), list(query.league)))
-    # An empty union must not fall back to "today" inside liveticker_version
-    # (every named gameday may be a hidden draft): 0 is a pk that never exists.
-    version, _ = liveticker_version("stream", [], sorted(gameday_ids) or [0])
+    version, _ = liveticker_version("stream", [], sorted(gameday_ids))
     return version
 
 
@@ -421,7 +419,7 @@ class Broadcaster:
                 await self.tick()
             except asyncio.CancelledError:
                 raise
-            except Exception:  # pragma: no cover -- defensive, logged below
+            except Exception:  # pragma: no cover - defensive, logged below
                 logger.exception("liveticker stream poll failed")
 
     def _start_poller(self):
