@@ -24,8 +24,8 @@ Chris decides, merges and runs what needs production data. Nobody but Chris merg
 | Who | Does | Never |
 |---|---|---|
 | **Chris** | Merges PRs bottom-up; answers decisions; runs the production pre-checks (plan §2.2) and the equivalence stage on request; sets rollout modes at the test weekend and the go-live | — |
-| **Coordinator** (this session, coordinator's model) | Stacks the PRs: spins up and briefs workers, says which PR builds on which, starts a lane when its dependencies are merged and a slot is free, tells lanes when to rebase, hands out the stage slot, sends Chris the merge order; keeps the #2594 checklist; logs new decisions | Writes product code; reviews or fixes a worker's PR; merges; touches production; decides a question that changes user behaviour |
-| **Worker** (one per lane, smaller model, auto permission mode) | Owns its PRs end to end: builds them in order on its own branches, editing only the files it owns; runs the checklist (§6); has each PR reviewed by an independent review agent and fixes the findings; requests its equivalence run when the coordinator gives it the stage slot; registers each PR with the hub; works Chris's comments and CI; rebases when told | Edits a file it does not own; merges; changes behaviour beyond the PR row's declared diffs; starts the next PR before the coordinator says its dependencies are merged |
+| **Coordinator** (this session, coordinator's model) | Stacks the PRs: spins up and briefs workers, says which PR builds on which, starts a lane's work for the current wave when a slot is free, closes a wave when all its PRs are ready, sends Chris the wave's merge list, runs the wave check, tells lanes to rebase between waves, hands out the stage slot; keeps the #2594 checklist; logs new decisions | Writes product code; reviews or fixes a worker's PR; merges; touches production; decides a question that changes user behaviour |
+| **Worker** (one per lane, smaller model, auto permission mode) | Owns its PRs end to end: builds them in order on its own branches, editing only the files it owns; runs the checklist (§6); has each PR reviewed by an independent review agent and fixes the findings; requests its equivalence run when the coordinator gives it the stage slot; registers each PR with the hub; works Chris's comments and CI; rebases when told | Edits a file it does not own; merges; changes behaviour beyond the PR row's declared diffs; builds on another lane's open PR; starts its next wave before the coordinator says the current wave is merged |
 | **Review agent** (spawned by the worker per PR revision, coordinator's model) | Reads the PR diff against its plan row cold: correctness, the row's tests, declared diffs, file ownership | Edits the branch |
 | **Hub** | Starts and closes sessions; wakes a worker when its PR gets a review, a CI result or a merge | — |
 
@@ -40,53 +40,98 @@ from `origin/master`. **Owns** lists the paths only that lane may edit while it 
 files under them and their tests). The PR rows, files and tests are in
 [plan §3](./2026-12-01-multi-tenant-rbac-implementation-plan.md#3-pr-sequence).
 
-| Lane | PRs, in order | Owns (beyond its new files) | Starts when |
+| Lane | PRs, in order | Owns (beyond its new files) | Merge wave (§2.1) |
 |---|---|---|---|
-| **C** coordinator | R0-1 (docs, ADR stub) | `AGENTS.md`, `docs/topics/architecture/adr/` | at once |
-| **L0** baseline | R0-6 | `scripts/equivalence/public_golden/`, the k6 baseline | at once; **merges first, on the pre-R0 commit** |
-| **L1** live fixes | R0-2, R0-3, R0-5, R0-4 (four separate PRs) | `teammanager/views.py`, `gamedays/api/gameday_views.py`, `gamedays/api/urls.py`, `gamedays/views.py`, `passcheck/api/views.py`, `passcheck/views.py`, `passcheck/service/passcheck_service.py`, `scripts/check_tenancy_coverage.py`, `scripts/tenancy_matrix.txt` | R0-6 merged |
-| **L2** kernel (critical path) | R1-1 → R1-2 → R1-4 → R1-3 → R1-8, then R2-5, then R3-1 | `core/authz/` (until L3 starts), `access/models/`, `access/actions.py`, `access/policy.py`, `access/predicates.py`, `access/migrations/` (until L11 starts), `gamedays/service/season.py`; for R2-5 the choke points it lists, **after L1 has merged** | R0-6 merged; R3-1 also after R1-5 |
-| **L3** request and adapters | R1-7 → R1-5 → R1-6 | `core/authz/drf.py`, `core/authz/views.py`, `access/middleware.py`, `access/authentication.py`, `access/context_processors.py`, `access/templatetags/`, `league_manager/urls.py`, `league_manager/settings/base.py` | R1-3 merged |
-| **L4** data model | R2-1 → R2-2 | `gamedays/models.py`, `officials/models.py`, `officials/identity.py` | R1 merged |
-| **L5** identity and seed tools | R2-3 → R2-6 → R2-4 | `access/management/commands/` (`audit_identity_links`, `seed_roles`), `access/service/identity_matching.py`, the demo seed commands | R1 merged; R2-6 after R2-2 |
-| **L6** frontend permissions | R6-1 → R6-2 | `packages/ls-client/src/permissions.ts`, `access/views/switch.py`, `league_manager/templates/includes/site_header.html` | R1-6 merged |
-| **L7** gamedays | R3-2 → R3-3 → R5-1 → R6-3 | `gamedays/views.py`, `gamedays/api/gameday_views.py`, `gamedays/permissions.py`, `gamedays/season_rollover_views.py`, result views, `gamedays/templates/`, `gamedays/menu.py`, `journey/api/progress_views.py` | R2-5 merged; R6-3 after L9 and L6 |
-| **L8** scoring | R3-4 → R6-5 | `gamedays/api/game_views.py`, `gamedays/api/game_device_views.py`, `gameevents/api/views.py`, `officials/api/views.py`, `scorecard_v2/` | R2-5 merged — **start first in wave 3**, it is the riskiest |
-| **L9** officials | R3-6 → R3-7 → R5-3 | `officials/views.py`, `officials/import_views.py`, `officials/selfservice/`, `officials/api/serializers.py`, `officials/menu.py`, `core/serializer_utils.py`; for R5-3 also the private-template and journey queries | R2-5 merged; R5-3 after R3-8, R3-9 |
-| **L10** passcheck and team managers | R3-5 → R5-2 → R4-4 | `passcheck/`, `teammanager/` | R2-5 merged; R4-4 after R3-4, R4-2 |
-| **L11** designer and remaining gates | R3-8 → R3-9 → R6-4 | `gameday_designer/`, `matchreport/`, `journey/views.py`, `dbaccess/views.py`, `home/service/`, `league_manager/chat_agent/`, `league_manager/help/` | R2-5 merged |
-| **L12** people | R4-1 → R4-2 → R4-7 → R6-6 → R4-5 | `access/views/` (roles, invite, requests, audit), `access/urls.py`, `access/templates/access/`, `access/service/requests.py`, `access/migrations/` from now on | R3-2, R3-3 merged; R6-6 after R6-1 |
-| **L13** league settings and admin gate | R4-3 → R4-6 | `access/league_admin.py`, `league_manager/admin.py`, `league_table/admin.py`, `passcheck/admin.py`, `passcheck/forms.py` | R3-5, R3-6, R3-7 merged |
-| **L14** isolation | R5-4 → R5-5 | `access/tests/isolation/`, the index migrations | R5-1, R5-2, R5-3 merged |
-| **L15** export | R7-3 | `access/management/commands/export_league.py` | any time after R1-2; fills a free slot |
-| **L16** contract | R7-1 → R7-2 → R7-4 → R7-5 | everything the old permission code touches | after the go-live (plan §2.1 step 3) |
+| **C** coordinator | R0-1 (docs, ADR stub) | `AGENTS.md`, `docs/topics/architecture/adr/` | W0 |
+| **L0** baseline | R0-6 | `scripts/equivalence/public_golden/`, the k6 baseline | W0 — merges first, on the pre-R0 commit |
+| **L1** live fixes | R0-2, R0-3, R0-5, R0-4 (four separate PRs) | `teammanager/views.py`, `gamedays/api/gameday_views.py`, `gamedays/api/urls.py`, `gamedays/views.py`, `passcheck/api/views.py`, `passcheck/views.py`, `passcheck/service/passcheck_service.py`, `scripts/check_tenancy_coverage.py`, `scripts/tenancy_matrix.txt` | W1 |
+| **L2** kernel (critical path) | R1-1 → R1-2 → R1-4 → R1-3 → R1-8, then R2-5, then R3-1 | `core/authz/` (until L3 starts), `access/models/`, `access/actions.py`, `access/policy.py`, `access/predicates.py`, `access/migrations/` (until L11 starts), `gamedays/service/season.py`; for R2-5 the choke points it lists, **after L1 has merged** | W1 (R1-1 … R1-8), W3 (R2-5, R3-1) |
+| **L3** request and adapters | R1-7 → R1-5 → R1-6 | `core/authz/drf.py`, `core/authz/views.py`, `access/middleware.py`, `access/authentication.py`, `access/context_processors.py`, `access/templatetags/`, `league_manager/urls.py`, `league_manager/settings/base.py` | W2 |
+| **L4** data model | R2-1 → R2-2 | `gamedays/models.py`, `officials/models.py`, `officials/identity.py` | W3 |
+| **L5** identity and seed tools | R2-3 → R2-6 → R2-4 | `access/management/commands/` (`audit_identity_links`, `seed_roles`), `access/service/identity_matching.py`, the demo seed commands | W3 (R2-3), W4 (R2-6, R2-4) |
+| **L6** frontend permissions | R6-1 → R6-2 | `packages/ls-client/src/permissions.ts`, `access/views/switch.py`, `league_manager/templates/includes/site_header.html` | W3 |
+| **L7** gamedays | R3-2 → R3-3 → R5-1 → R6-3 | `gamedays/views.py`, `gamedays/api/gameday_views.py`, `gamedays/permissions.py`, `gamedays/season_rollover_views.py`, result views, `gamedays/templates/`, `gamedays/menu.py`, `journey/api/progress_views.py` | W4 (R3-2, R3-3), W5 (R5-1, R6-3) |
+| **L8** scoring | R3-4 → R6-5 | `gamedays/api/game_views.py`, `gamedays/api/game_device_views.py`, `gameevents/api/views.py`, `officials/api/views.py`, `scorecard_v2/` | W4 (R3-4), W5 (R6-5) |
+| **L9** officials | R3-6 → R3-7 → R5-3 | `officials/views.py`, `officials/import_views.py`, `officials/selfservice/`, `officials/api/serializers.py`, `officials/menu.py`, `core/serializer_utils.py`; for R5-3 also the private-template and journey queries | W4 (R3-6, R3-7), W5 (R5-3) |
+| **L10** passcheck and team managers | R3-5 → R5-2 → R4-4 | `passcheck/`, `teammanager/` | W4 (R3-5), W5 (R5-2), W6 (R4-4) |
+| **L11** designer and remaining gates | R3-8 → R3-9 → R6-4 | `gameday_designer/`, `matchreport/`, `journey/views.py`, `dbaccess/views.py`, `home/service/`, `league_manager/chat_agent/`, `league_manager/help/` | W4 (R3-8, R3-9), W5 (R6-4) |
+| **L12** people | R4-1 → R4-2 → R4-7 → R6-6 → R4-5 | `access/views/` (roles, invite, requests, audit), `access/urls.py`, `access/templates/access/`, `access/service/requests.py`, `access/migrations/` from now on | W5 |
+| **L13** league settings and admin gate | R4-3 → R4-6 | `access/league_admin.py`, `league_manager/admin.py`, `league_table/admin.py`, `passcheck/admin.py`, `passcheck/forms.py` | W5 |
+| **L14** isolation | R5-4 → R5-5 | `access/tests/isolation/`, the index migrations | W6 |
+| **L15** export | R7-3 | `access/management/commands/export_league.py` | W2 |
+| **L16** contract | R7-1 → R7-2 → R7-4 → R7-5 | everything the old permission code touches | W7, after the go-live |
 
 That is **52 PRs**: 1 + 1 + 4 + 7 + 3 + 2 + 3 + 2 + 4 + 2 + 3 + 3 + 3 + 5 + 2 + 2 + 1 + 4.
 
-### 2.1 Waves
+### 2.1 Merge waves
 
-```text
-Wave 0   C: R0-1        L0: R0-6 (merges first, on the pre-R0 commit)
-Wave 1   L1: R0-2 R0-3 R0-5 R0-4          L2: R1-1 → R1-2 → R1-4 → R1-3 → R1-8
-Wave 2   L3: R1-7 → R1-5 → R1-6           L4: R2-1 → R2-2      L5: R2-3 → R2-6 → R2-4
-         L2: R2-5 (after L1) → R3-1       L6: R6-1 → R6-2      L15: R7-3 (filler)
-Wave 3   L8: R3-4 first, then L7, L9, L10, L11 as slots free
-Wave 4   L12 (after R3-2, R3-3)  L13 (after R3-5..R3-7)  then L7's R5-1/R6-3, L9's R5-3,
-         L10's R5-2, L14
-Gate     all of R0–R6 merged → pre-checks B/C → silent test weekend → go-live (plan §2.1)
-Wave 5   L10's R4-4 per league between seasons;  L16 after the go-live
-```
+Chris merges **once per wave**, not PR by PR. A wave is a set of PRs that depend only on waves
+already merged; inside a wave a PR may build only on earlier PRs **of its own lane**, never on
+another lane's open PR. So every PR of a wave can be built from the master that the previous wave
+left, and the whole wave can be merged together at its end.
 
-The critical path is plan §7's: L2 → L3 → R2-4/R2-5 → L7's R3-2 → L12 → R5/R6 complete → test
-weekend → go-live. The coordinator fills free slots by that order: a lane on the critical path
-always gets the next free slot.
+> **One wave = one `gh stack` per lane, all merged together.** Each lane in a wave is its own
+> small `gh stack` (a lane with one PR in that wave is a plain PR), cut from the master the
+> previous wave left. A wave is therefore **several parallel stacks**, not one stack. Chris merges
+> all of them in one session at the end of the wave, lane by lane, each stack bottom-up. They are
+> deliberately not chained into one stack per wave. One chain would make every lane wait for the
+> lanes below it, and a fix low in the chain would force every lane above it to rebase. Separate
+> stacks per lane keep the lanes independent until the wave merge.
+
+| Wave | Stacks (one per lane) | PRs |
+|---|---|---|
+| W0 | 2 plain PRs | 2 |
+| W1 | L1 (4 separate PRs), L2 stack of 5 | 9 |
+| W2 | L3 stack of 3, L15 plain PR | 4 |
+| W3 | L4 stack of 2, L5 plain PR, L2 stack of 2, L6 stack of 2 | 7 |
+| W4 | L5 stack of 2, L8 plain PR, L7 stack of 2, L9 stack of 2, L10 plain PR, L11 stack of 2 | 10 |
+| W5 | L12 stack of 5, L13 stack of 2, L7 stack of 2, L8, L9, L10, L11 plain PRs | 13 |
+| W6 | L14 stack of 2, L10 plain PR | 3 |
+| W7 | L16: R7-4, then M5 (R7-1 + R7-2 as a stack of 2), then M6 (R7-5), each merged on its own | 4 |
+
+| Wave | PRs (lane) | Needs merged | Kind (§4.1) |
+|---|---|---|---|
+| **W0** | R0-6 (L0), R0-1 (C) | — | S0, S1 |
+| **W1** | R0-2, R0-3, R0-5, R0-4 (L1) · R1-1 → R1-2 → R1-4 → R1-3 → R1-8 (L2) | W0 | **M1** (R0-2, R0-3, R0-5) plus S |
+| **W2** | R1-7 → R1-5 → R1-6 (L3) · R7-3 (L15) | W1 | S |
+| **W3** | R2-1 → R2-2 (L4) · R2-3 (L5) · R2-5 → R3-1 (L2) · R6-1 → R6-2 (L6) | W2 | S (R2-1 after pre-check B1) |
+| **W4** | R2-6 → R2-4 (L5) · R3-4 (L8) · R3-2 → R3-3 (L7) · R3-6 → R3-7 (L9) · R3-5 (L10) · R3-8 → R3-9 (L11) | W3 | S (R3-4 after the B5 snapshot) |
+| **W5** | R4-1 → R4-2 → R4-7 → R6-6 → R4-5 (L12) · R4-3 → R4-6 (L13) · R5-1 → R6-3 (L7) · R6-5 (L8) · R5-3 (L9) · R5-2 (L10) · R6-4 (L11) | W4 | S |
+| **W6** | R5-4 → R5-5 (L14) · R4-4 (L10) | W5 | S (R5-5 outside gameday hours) |
+| **Gate** | M2 test weekend → M3 go-live → M4 team accounts per league | W0–W6 | M |
+| **W7** | R7-4, then **M5** (R7-1 + R7-2), then **M6** (R7-5) (L16) | the go-live | S9, M5, M6 |
+
+2 + 9 + 4 + 7 + 10 + 13 + 3 + 4 = **52 PRs**.
+
+**A wave ends** when every PR in it is ready: CI green, the review agent has nothing blocking and
+its own equivalence run shows zero diffs (M1's PRs: exactly their declared diffs). The coordinator
+then sends Chris the wave as one list, in merge order (lane by lane, each lane's stack bottom-up).
+After the merge, the coordinator runs one **wave check**: the merged master on the stage against
+`agent-ref`, zero diffs expected (after W1: M1's declared diffs only); then `agent-ref` is rebuilt
+from that master and the next wave starts. A PR that is not ready when the rest of its wave is
+either holds the wave (it is on the critical path) or moves to the next wave together with the
+PRs that need it; the coordinator decides and tells Chris.
+
+**Files inside a wave.** Two lanes never edit the same file in the same wave (§3); a file that
+two waves touch is handed over at the merge between them. The one exception is the `access`
+migration number: in W5, L12 and L13 both add migrations, so the coordinator fixes their order and
+the second renumbers before the wave is merged.
+
+**Cost.** A wave waits for its slowest PR, so the build takes longer than merging PR by PR, and
+with three workers the larger waves (W4: 10 PRs in 6 lanes, W5: 13 PRs in 7 lanes) run in two or
+three rounds of workers. In return Chris merges seven times instead of fifty, every wave starts
+from a master that was checked as a whole, and rebases happen only between waves.
+
+The critical path through the waves is L2 (W1) → L3 (W2) → R2-5 (W3) → R3-2 (W4) → L12 (W5) →
+W6 → test weekend → go-live. Inside a wave, the coordinator gives the next free worker slot to the
+lane on that path, then to the lane with the most PRs left.
 
 ### 2.2 Concurrency
 
 - **At most three workers at once** (X1). The limits are the single equivalence stage, CI capacity
   and how fast Chris can review; more workers make the merge queue longer, not the plan shorter.
-  In wave 3 the coordinator starts L8 (scoring) first, then L7 (gamedays, critical path), then
-  whichever of L9–L11 unblocks the most.
+  In W4 the coordinator starts L8 (scoring, the riskiest) and L7 (gamedays, critical path) first,
+  then whichever of L5, L9–L11 is left.
 - A worker whose next PR waits for a merge stays open and idle, so that review comments reach the
   session that knows the code (X6). An idle worker still holds its slot; it does not start another
   lane's work.
@@ -99,7 +144,7 @@ over the plan's life; the rule says who goes first.
 
 | File | Lanes, in order | Rule |
 |---|---|---|
-| `gamedays/api/gameday_views.py`, `gamedays/views.py` | L1 (R0-3) → L2 (R2-5) → L7 (R3-2, R5-1, R6-3) | Each lane starts only after the previous one's PR on this file is **merged**, not just open |
+| `gamedays/api/gameday_views.py`, `gamedays/views.py` | L1 (R0-3) → L2 (R2-5) → L7 (R3-2, R5-1, R6-3) | The lanes touch it in different waves (§2.1), so each starts from the merged previous one |
 | `passcheck/api/views.py` | L1 (R0-5) → L2 (R2-5) → L10 (R3-5, R5-2, R4-4) | Same |
 | `league_manager/chat_agent/data_access.py`, `home/service/home_service.py`, `gamedays/service/team_permission.py` | L2 (R1-8, R2-5) → L11 (R3-9) → L7 (R5-1) → L10 (R4-4) | Same |
 | `officials/views.py` | L9 (R3-6, R3-7) → L13 (R4-3) | L13 starts after L9's R3-7 is merged |
@@ -117,8 +162,9 @@ PR of the owning lane. It never lets two open PRs edit the same file.
 
 ## 4. Branches, PRs and merging
 
-- **Branch** from `origin/master` as `rbac/<pr id>-<slug>`, e.g. `rbac/r3-4-game-score`. Stacked
-  PRs inside a lane use `gh stack`.
+- **Branch** as `rbac/<pr id>-<slug>`, e.g. `rbac/r3-4-game-score`. A lane's first PR in a wave
+  branches from `origin/master` as the previous wave left it; its next PRs in that wave stack on it
+  with `gh stack` (one stack per lane per wave, §2.1).
 - **One PR per plan row.** Title = the row's title (conventional commit). The body links the row
   and copies its R-ids, its tests, its declared diffs (R0 only) and its rollback; it has the
   verification checklist (§6) and an **Equivalence: PENDING** section naming the probes and
@@ -126,9 +172,10 @@ PR of the owning lane. It never lets two open PRs edit the same file.
 - **Ready for review, never draft**; signed commits (`git commit -s`).
 - **Register every PR with the hub** right after opening it, so a review, a CI result or a merge
   wakes the worker.
-- **Chris merges, bottom-up**, in the order the coordinator sends him. After every merge the
-  coordinator tells the lanes whose open PRs sit on the same files, or on the merged PR, to rebase
-  onto `origin/master` (`git config rerere.enabled true`); each worker rebases its own PRs.
+- **Chris merges once per wave** (§2.1), in the order the coordinator sends him: lane by lane, each
+  lane's stack bottom-up. Inside a wave nothing merges, so nothing needs a rebase; between waves,
+  every lane that continues rebases onto the new `origin/master` (`git config rerere.enabled true`);
+  each worker rebases its own PRs.
 - **After a release** on master, `check_version_sequence` fails on every open branch cut before it.
   The fix is a rebase onto `origin/master`, never a merge of master into the branch. The
   coordinator announces it to all lanes after each release.
@@ -137,8 +184,8 @@ PR of the owning lane. It never lets two open PRs edit the same file.
 
 Every merge belongs to one of two kinds. Nothing merges outside this list.
 
-**Kind S — safe merges: merge one by one as soon as ready, no behaviour change.** A PR of this kind
-is merged on its own, whenever it is ready and its dependencies are merged. Ready means CI green,
+**Kind S — safe merges: no behaviour change, merged with their wave.** A PR of this kind is merged
+together with the rest of its wave (§2.1) once the whole wave is ready. Ready means CI green,
 the review agent has nothing blocking, and equivalence shows **zero diffs** against `agent-ref`
 with every area *off*. That zero-diff run is the proof that nothing changed; a PR that shows a
 diff is not kind S and does not merge. A UI PR keeps today's screens while its area is *off*: the
@@ -192,13 +239,16 @@ session message, a hub wake-up or Chris arrives:
    and posts the redacted report on its PR, then hands the slot back. Every PR after R0 must show
    **zero diffs** (all areas *off*); R0 PRs show exactly their declared diffs. When a runtime merge
    lands, the coordinator has `agent-ref` rebuilt before the next slot.
-3. **Merge order.** A PR is *ready* when its worker reports CI green, its review agent has nothing
-   blocking and its equivalence report is clean. The coordinator sends Chris the ready **kind S**
-   PRs once a day, bottom-up and critical path first. A **kind M** point (§4.1) goes to Chris only
-   as a whole, when every member is ready and its preconditions are met.
-4. **Unblock.** On a merge: tell the lanes that must rebase (§3), tick the PR on #2594, tell a
-   lane when its next PR's dependencies are merged, and start a new lane when one closes and its
-   *Starts when* is met (§2.2). After a release on master, tell every open lane to rebase (§4).
+3. **Wave merge.** A PR is *ready* when its worker reports CI green, its review agent has nothing
+   blocking and its equivalence report is clean. When every PR of the wave is ready, the
+   coordinator sends Chris the wave as one list, in merge order (§2.1); M1 inside W1 is marked as
+   the behaviour change it is, and its preconditions are checked first. After the merge it runs the
+   wave check and has `agent-ref` rebuilt. A kind M point outside the waves (M2–M6) goes to Chris
+   only as a whole, when every member is ready and its preconditions are met.
+4. **Next wave.** After the wave check: tick the wave's PRs on #2594, tell the continuing lanes to
+   rebase, brief the lanes that start in the new wave, and fill the worker slots (§2.2). Inside a
+   wave, start the next lane when a worker's lane has nothing left in this wave. After a release on
+   master, tell every open lane to rebase (§4).
 5. **Decide or escalate.** A question the plan answers: answer it. A question that changes user
    behaviour or the plan's scope: ask Chris, then log the answer as a new decision (D43 onwards)
    in the requirements' decision log and tell the lane.
@@ -269,16 +319,18 @@ You are worker <LANE> for the multi-tenant RBAC implementation. You own your PRs
 Plan: docs/topics/planning/current/2026-12-01-multi-tenant-rbac-implementation-plan.md (your PR
 rows in §3; decisions in the requirements' decision log).
 Rules: docs/topics/planning/current/2026-12-08-multi-tenant-rbac-agent-execution-plan.md §2–§6.
-Your coordinator is the session "<coordinator name>". It only stacks: it tells you when a PR's
-dependencies are merged, when to rebase and when you have the stage slot. Ask it, never Chris.
+Your coordinator is the session "<coordinator name>". It only stacks: it tells you which wave you are
+in, when a wave is merged and you rebase, and when you have the stage slot. Ask it, never Chris.
 
-Your PRs, in order: <ids>. Start with <first id>; start each next one only when the coordinator
-says its dependencies are merged.
+Your PRs, by wave: <W? ids>, <W? ids>. In a wave, build your PRs there as one gh stack from the
+master the previous wave left (one PR = a plain PR); never build on another lane's open PR. Your
+next wave starts when the coordinator says the current wave is merged; then rebase onto it.
 You may edit only: <owned paths> (plus new files under them and their tests). Anything else:
 stop and ask the coordinator.
 
 For each PR:
-- branch rbac/<id>-<slug> from origin/master (gh stack when it builds on your previous PR);
+- branch rbac/<id>-<slug>: the first PR of your lane in this wave from origin/master, the next ones
+  stacked on it (gh stack);
 - implement exactly the plan row: its files, its tests, its migration and rollback; every new
   check goes through decide() and is *off* by default, so behaviour does not change (R0 rows:
   only their declared diffs);
@@ -297,7 +349,8 @@ Done = all your PRs merged; then send the close-request to the hub and tell the 
 
 | Risk | Answer |
 |---|---|
-| Merge queue grows faster than Chris reviews | X1 caps workers at three; the coordinator sends one ready-list per day, critical path first; each worker's independent review agent catches the routine findings before Chris looks |
+| Merge queue grows faster than Chris reviews | X1 caps workers at three; Chris reviews and merges per wave (§2.1), seven times in all; each worker's independent review agent catches the routine findings before Chris looks |
+| One slow PR holds its whole wave | The coordinator moves a PR off the critical path into the next wave, with the PRs that need it (§2.1) |
 | Rebase churn on the hot files (§3) | Lanes start only after the previous lane's PR on a hot file is merged; `rerere` on; PRs stay S/M as in the plan |
 | A worker drifts from its row (extra scope, behaviour change) | The review agent, on the stronger model, checks the diff against the row; equivalence must be zero diffs after R0; scope changes go through the coordinator as decisions |
 | The smaller worker model misses something | The review agent runs on the coordinator's model; the kernel matrix tests and zero-diff equivalence are hard gates the model cannot talk its way past |

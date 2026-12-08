@@ -73,7 +73,7 @@ together and announced:
 - **M5:** R7-1 and R7-2 together, the point of no return;
 - **M6:** R7-5, which drops the old tables.
 
-Every other PR merges on its own as soon as it shows zero diffs. The list, with the preconditions
+Every other PR merges with its wave (W0–W7, one merge per wave) and must show zero diffs. The list, with the preconditions
 and how to undo each point, is in the
 [agent execution plan §4.1](./2026-12-08-multi-tenant-rbac-agent-execution-plan.md#41-merge-points).
 

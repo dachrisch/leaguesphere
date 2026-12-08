@@ -28,7 +28,7 @@ on the same day (D33). 40 decisions are confirmed, eight of them to keep what wo
 | **Go-live** One switch, all leagues | — | Pre-checks → load every league's roles → one silent test weekend in all leagues → everything *on*, same day, invitations included (no early league, Q26) → team accounts off per league, between seasons | League admins, team managers, scorekeepers, referees |
 | **R7** Old switch removed | 5 | After the go-live: old rules deleted, security audit, league export, 3-league load test | Nobody |
 
-**Merge points.** Every PR merges on its own with no visible change, except at six points:
+**Merge points.** PRs are merged once per wave (W0–W7), with no visible change, except at six points:
 - the R0 live fixes, merged together;
 - the test weekend, once R0–R6 is complete;
 - the go-live switch;
