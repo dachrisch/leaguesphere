@@ -1,0 +1,23 @@
+{
+  "description": "Public (anonymous) surface recorded as golden bodies. Probe definitions are reused from ../manifest.json by name; extra_probes adds the ones the shared manifest does not carry.",
+  "include": [
+    "gameday-list-page",
+    "gameday-list-api",
+    "league-table-page",
+    "snapshot-api",
+    "snapshot-standings",
+    "snapshot-live",
+    "gameday-page",
+    "gameday-api",
+    "gameday-games-api",
+    "gameday-standings-api",
+    "liveticker-api",
+    "liveticker-page",
+    "game-feed",
+    "config-penalties-api",
+    "config-rules-api"
+  ],
+  "extra_probes": [
+    {"name": "gameday-list-api-v1", "path": "/api/gameday/list/", "kind": "json", "role": "anonymous"}
+  ]
+}
