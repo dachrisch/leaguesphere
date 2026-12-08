@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.9.13](https://github.com/dachrisch/leaguesphere/compare/v6.9.12...v6.9.13) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** update dependency django-debug-toolbar to v9 ([#2845](https://github.com/dachrisch/leaguesphere/issues/2845)) ([16f1c2a](https://github.com/dachrisch/leaguesphere/commit/16f1c2af8ba7a278592629a727028d07529daf4e))
+
 ## [6.9.12](https://github.com/dachrisch/leaguesphere/compare/v6.9.11...v6.9.12) (2026-12-07)
 
 
