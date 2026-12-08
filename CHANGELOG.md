@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.9.14](https://github.com/dachrisch/leaguesphere/compare/v6.9.13...v6.9.14) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** update js dev deps ([#2847](https://github.com/dachrisch/leaguesphere/issues/2847)) ([c122d7e](https://github.com/dachrisch/leaguesphere/commit/c122d7e3d04165d8a47152efc4694bc31c3366af))
+
 ## [6.9.13](https://github.com/dachrisch/leaguesphere/compare/v6.9.12...v6.9.13) (2026-12-08)
 
 
