@@ -167,6 +167,9 @@ them changed:
   who signed up may score and run the pass check at every game of that gameday. The league admin
   can remove a wrong signup, and every score entry records who made it. (D30) Signing up
   closes on the gameday's date, so nobody can sign up afterwards to change old results. (D43)
+  Only a referee with a licence valid on that day can sign up; coaches who also use Moodle
+  cannot. (D47) Because teams swap games at the field, every team playing that gameday may
+  score its games too; a finished game can only be corrected by the league admin. (D46)
 - **Everything is switched on at once** *(changed by Chris)*: there is no test league, so after
   one silent test weekend every league moves over on the same day. (D33) There is no
   exception: the role and invitation screens also start on that day (Q26, decided 2026-12-08).
