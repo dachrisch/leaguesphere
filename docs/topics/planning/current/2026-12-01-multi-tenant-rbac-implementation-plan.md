@@ -64,6 +64,19 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 
 ## 2. Phases and gates
 
+**Merge points.** Only six points change behaviour. Each is a fixed set that is merged or switched
+together and announced:
+- **M1:** the R0 live fixes R0-2, R0-3 and R0-5;
+- **M2:** the test weekend, once all of R0–R6 is merged;
+- **M3:** the go-live switch;
+- **M4:** retiring team accounts, per league;
+- **M5:** R7-1 and R7-2 together, the point of no return;
+- **M6:** R7-5, which drops the old tables.
+
+Every other PR merges on its own as soon as it shows zero diffs. The list, with the preconditions
+and how to undo each point, is in the
+[agent execution plan §4.1](./2026-12-08-multi-tenant-rbac-agent-execution-plan.md#41-merge-points).
+
 ```mermaid
 flowchart LR
   R0["R0 · 6 PRs<br/>live fixes, coverage check,<br/>k6 baseline"] --> R1

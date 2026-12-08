@@ -133,6 +133,52 @@ PR of the owning lane. It never lets two open PRs edit the same file.
   The fix is a rebase onto `origin/master`, never a merge of master into the branch. The
   coordinator announces it to all lanes after each release.
 
+### 4.1 Merge points
+
+Every merge belongs to one of two kinds. Nothing merges outside this list.
+
+**Kind S — safe merges: merge one by one as soon as ready, no behaviour change.** A PR of this kind
+is merged on its own, whenever it is ready and its dependencies are merged. Ready means CI green,
+the review agent has nothing blocking, and equivalence shows **zero diffs** against `agent-ref`
+with every area *off*. That zero-diff run is the proof that nothing changed; a PR that shows a
+diff is not kind S and does not merge. A UI PR keeps today's screens while its area is *off*: the
+permission data comes through `decide()`, which returns the old rule's answer, and the league
+switcher stays hidden until a league is *on*.
+
+| Set | PRs | Extra condition before merging |
+|---|---|---|
+| S0 baseline | R0-6 | **First merge of all**, on the pre-R0 commit; its hash is recorded (R7-4 compares against it) |
+| S1 docs and CI | R0-1, R0-4, R3-1 | none |
+| S2 foundation | R1-1 … R1-8 | none (new tables and endpoints only; `/api/me/*` is new, nothing existing changes) |
+| S3 data and tools | R2-2, R2-3, R2-4, R2-5, R2-6 | none on merge. Running `seed_roles` or applying links writes rows that stay without effect while every area is *off* |
+| S3* data with a pre-check | R2-1 | Pre-check **B1** done (duplicates reported and merged on a prod clone); deploy outside gameday hours |
+| S4 route writes | R3-2, R3-3, R3-5 … R3-9 | none |
+| S4* route writes with a pre-check | R3-4 | Pre-check **B5** snapshot stored (R3-4 makes `TeamLog.author` `SET_NULL`) |
+| S5 self-administration | R4-1, R4-2, R4-3, R4-5, R4-6, R4-7, and R4-4's code | none (`people`, `admin` and `team-accounts` are *off*; R4-4's command refuses while its areas are *off*) |
+| S6 visibility | R5-1 … R5-4 | none |
+| S6* indexes | R5-5 | Deploy outside gameday hours (index builds on the big tables) |
+| S7 frontend | R6-1 … R6-6 | none |
+| S8 export | R7-3 | none; any time after R1-2 |
+| S9 audit and load test | R7-4 | After M3; test code and reports only. It must be merged before M5 |
+
+**Kind M — behaviour-change points: a fixed set that must be ready together, merged or switched
+together, and announced.** Each point has a fixed list of PRs or switches. The coordinator does not
+send the set to Chris until every member is ready. Chris merges or switches them on the same day,
+in one release, after the notice.
+
+| Point | Members | Behaviour that changes | Preconditions | Undo |
+|---|---|---|---|---|
+| **M1 · live fixes** | R0-2, R0-3, R0-5 (merged together) | Drafts hidden on every gameday read route and the snapshot; gameday creation only for staff and existing authors; the roster PUT gated; the team-manager button fixed (R0-2) | S0 merged and deployed; pre-checks A1, A2; one intended-diff file for the three, checked on the stage; a short note to the league admins | Revert the PR that misbehaves. After M1, `agent-ref` is rebuilt once, and from then on every PR must show zero diffs |
+| **M2 · build complete → test weekend** | Every PR of S0–S7 and M1 merged (all of R0–R6, 47 PRs) | None for users: every league and area goes to *shadow*, the old rules still decide | Pre-checks B1–B8 and C1–C4 (plan §2.2); seed loaded per league | Areas back to *off* |
+| **M3 · go-live** | A switch, no merge: every league, areas 1–7 and the platform areas to *on* together | Everything in the [overview](./2026-12-08-multi-tenant-rbac-overview.md)'s "who can do what" | M2's weekend clean (pre-check D1); D2–D4; a notice to every league admin a week ahead; a weekday without gamedays | `set_rollout` per league and area back to *shadow* |
+| **M4 · team accounts, per league** | A command, no merge: `retire_team_accounts --league <slug>` (R4-4) | That league's shared team accounts stop working | Pre-checks E1–E3; between seasons | `--reactivate`, also per team |
+| **M5 · point of no return** | R7-1 and R7-2 (merged together), with the removal of the `AUTHZ_CONTEXT` flag | The old rules are deleted and `is_staff` only opens the Django admin. *Off* no longer means "today's behaviour", so a league can no longer be switched back | Every league *on* through at least two gameday weekends with no rollback; R7-4's audit and load test done; Chris's explicit go | Revert both PRs together (the tables still exist) |
+| **M6 · drop the old tables** | R7-5 (alone), one release after M5 | None visible; the legacy permission tables are gone | M5 deployed for one release; a backup taken | Restore from that backup |
+
+**Merge freeze.** From the start of M2's test weekend until one gameday weekend after M3, only fixes
+for problems the weekend or the go-live found are merged. Each fix is kind S (zero diffs with the
+affected area *off*) or becomes part of the open point.
+
 ## 5. The coordinator's loop
 
 The coordinator only stacks; everything inside a PR is the worker's. It runs this whenever a
@@ -147,8 +193,9 @@ session message, a hub wake-up or Chris arrives:
    **zero diffs** (all areas *off*); R0 PRs show exactly their declared diffs. When a runtime merge
    lands, the coordinator has `agent-ref` rebuilt before the next slot.
 3. **Merge order.** A PR is *ready* when its worker reports CI green, its review agent has nothing
-   blocking and its equivalence report is clean. The coordinator sends Chris the ready PRs once a
-   day, bottom-up and critical path first.
+   blocking and its equivalence report is clean. The coordinator sends Chris the ready **kind S**
+   PRs once a day, bottom-up and critical path first. A **kind M** point (§4.1) goes to Chris only
+   as a whole, when every member is ready and its preconditions are met.
 4. **Unblock.** On a merge: tell the lanes that must rebase (§3), tick the PR on #2594, tell a
    lane when its next PR's dependencies are merged, and start a new lane when one closes and its
    *Starts when* is met (§2.2). After a release on master, tell every open lane to rebase (§4).
