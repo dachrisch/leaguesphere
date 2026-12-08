@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from gamedays.models import Association, Team, Gameinfo
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import TeamFactory
-from officials.models import Official
+from officials.models import Official, OfficialLicense
 from officials.tests.setup_factories.factories_officials import (
     OfficialFactory,
     OfficialLicenseHistoryFactory,
@@ -201,3 +201,13 @@ class DbSetupOfficials:
             reporter_name="some reporter name",
             comment="no comment",
         ).save()
+
+    @staticmethod
+    def grant_licence(official, on_date, created_at_offset_days=10, name="F3"):
+        """A recognised F1-F4 licence that is valid on ``on_date`` (D47)."""
+        licence, _ = OfficialLicense.objects.get_or_create(name=name)
+        return OfficialLicenseHistoryFactory(
+            license=licence,
+            official=official,
+            created_at=on_date - timedelta(days=created_at_offset_days),
+        )

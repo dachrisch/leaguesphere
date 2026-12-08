@@ -21,6 +21,8 @@ from django.utils import timezone
 from gamedays.models import Gameday
 from league_table.models import LeagueSeasonConfig, OverrideOfficialGamedaySetting
 from officials.models import OfficialGamedaySignup
+from officials.service.official_service import bulk_history_by_official
+from officials.service.officials_compliance_service import best_valid_rank
 from officials.serializers import (
     OfficialGamedaySignupSerializer,
     GamedaySignedUpOfficialsSerializer,
@@ -36,6 +38,10 @@ class MaxSignupError(Exception):
 
 
 class SignupClosedError(Exception):
+    pass
+
+
+class SignupLicenseError(Exception):
     pass
 
 
@@ -96,6 +102,15 @@ class OfficialSignupService:
             raise SignupClosedError(
                 f"{gameday_with_limit.name} - Die Anmeldung ist geschlossen, "
                 "der Spieltag liegt in der Vergangenheit."
+            )
+
+        # D47: the official needs a licence that is valid on the gameday's date.
+        # Same validity rule as the compliance check and the CSV export.
+        history = bulk_history_by_official({official_id})[official_id]
+        if best_valid_rank(history, gameday_with_limit.date) is None:
+            raise SignupLicenseError(
+                f"{gameday_with_limit.name} - Für die Anmeldung wird eine am "
+                "Spieltag gültige Lizenz benötigt."
             )
 
         limit = gameday_with_limit.limit_signup

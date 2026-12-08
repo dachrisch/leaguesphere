@@ -979,13 +979,14 @@ class TestOfficialSignUpView(TestCase):
         gameday = DBSetup().create_empty_gameday()
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
         official = Official.objects.first()
+        DbSetupOfficials.grant_licence(official, gameday.date)
         OfficialGamedaySignup.objects.create(official=official, gameday=gameday)
         self.client = Client()
         session = self.client.session
         session[MOODLE_LOGGED_IN_USER] = official.pk
         session.save()
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.post(
                 reverse(OFFICIALS_SIGN_UP_FOR_GAMEDAY, args=[gameday.pk])
             )
@@ -1007,6 +1008,7 @@ class TestOfficialSignUpPostOnly(TestCase):
             league=self.gameday.league, season=self.gameday.season
         )
         self.official = Official.objects.first()
+        DbSetupOfficials.grant_licence(self.official, self.gameday.date)
         self.client = Client(enforce_csrf_checks=True)
         session = self.client.session
         session[MOODLE_LOGGED_IN_USER] = self.official.pk
@@ -1051,13 +1053,23 @@ class TestOfficialSignUpPostOnly(TestCase):
 
     def test_post_with_csrf_adds_and_removes(self):
         token = self._csrf()
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.post(self.add_url, {"csrfmiddlewaretoken": token})
         assert response.status_code == HTTPStatus.FOUND
         assert OfficialGamedaySignup.objects.count() == 1
         with self.assertNumQueries(2):
             response = self.client.post(self.cancel_url, {"csrfmiddlewaretoken": token})
         assert response.status_code == HTTPStatus.FOUND
+        assert OfficialGamedaySignup.objects.count() == 0
+
+    def test_post_without_a_valid_licence_shows_message_and_writes_nothing(self):
+        self.official.officiallicensehistory_set.all().delete()
+        self.client.handler.enforce_csrf_checks = False
+        with self.assertNumQueries(3):
+            response = self.client.post(self.add_url)
+        assert response.url == reverse(OFFICIALS_SIGN_UP_LIST)
+        messages = [m.message for m in get_messages(response.wsgi_request)]
+        assert any("Lizenz" in m for m in messages)
         assert OfficialGamedaySignup.objects.count() == 0
 
     def test_post_for_past_gameday_shows_message_and_writes_nothing(self):

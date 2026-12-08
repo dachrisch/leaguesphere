@@ -50,6 +50,7 @@ from officials.service.signup_service import (
     DuplicateSignupError,
     MaxSignupError,
     SignupClosedError,
+    SignupLicenseError,
 )
 from officials.service.remember_me import RememberMeService, REMEMBER_ME_MAX_AGE
 from officials.identity import sign_in_official, sign_out_official
@@ -853,7 +854,11 @@ class OfficialSignUpView(CheckMoodleSessionMixin, View):
             messages.error(
                 request, f"Du bist bereits für den Spieltag gemeldet: {exception}"
             )
-        except (MaxSignupError, SignupClosedError) as exception:
+        except (
+            MaxSignupError,
+            SignupClosedError,
+            SignupLicenseError,
+        ) as exception:
             messages.error(request, f"{exception}")
         from officials.urls import OFFICIALS_SIGN_UP_LIST
 
