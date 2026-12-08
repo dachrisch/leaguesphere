@@ -105,6 +105,7 @@ def run(args):
     cand_results, cand_skipped = probe_mod.run_probes(cand_sessions, manifest, probes)
     skipped = sorted(set(ref_skipped) | set(cand_skipped))
     diffs = probe_mod.compare_probe_results(ref_results, cand_results)
+    dead = probe_mod.dead_probes(ref_results, cand_results, probes)
     for name in probe_mod.only_left(ref_results, cand_results):
         diffs.setdefault(name, []).append(Diff("$", "missing"))
 
@@ -166,6 +167,7 @@ def run(args):
         errors=errors,
         verified_contracts=verified_contracts,
         etag_revalidation_misses=etag_revalidation_misses,
+        dead_probes=dead,
     )
 
     if args.report:
@@ -178,11 +180,14 @@ def run(args):
             check=False,
         )
 
-    # Fail on unexplained probe OR scenario diffs; declared scenario diffs are
-    # rendered in the Intended diffs section and do not fail the run.
+    # Fail on unexplained probe OR scenario diffs, and on a probe that is 404 on
+    # both sides (it proves nothing; declare `expected_status` when intended).
+    # Declared scenario diffs are rendered in the Intended diffs section and do
+    # not fail the run.
     return (
         1
-        if _has_unexplained(diffs, args.intended)
+        if dead
+        or _has_unexplained(diffs, args.intended)
         or _has_unexplained(scenario_diffs, args.intended)
         else 0
     )

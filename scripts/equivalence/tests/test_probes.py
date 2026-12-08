@@ -153,6 +153,63 @@ def test_expand_probes_dedupes_category_expanded_probes():
     assert len(expanded) == 1
 
 
+def test_dead_probes_flags_a_path_that_404s_on_both_sides():
+    manifest = {
+        **MANIFEST,
+        "probes": [
+            {"name": "gone", "path": "/gone/", "kind": "html", "role": "anonymous"}
+        ],
+    }
+    expanded = probes.expand_probes(manifest, GAMEDAYS)
+    both = {"gone": probes.ProbeResult(name="gone", status=404, kind="html", body="x")}
+
+    assert probes.dead_probes(both, both, expanded) == ["gone"]
+
+
+def test_dead_probes_accepts_a_declared_status():
+    manifest = {
+        **MANIFEST,
+        "probes": [
+            {
+                "name": "gone",
+                "path": "/gone/",
+                "kind": "html",
+                "role": "anonymous",
+                "expected_status": 404,
+            }
+        ],
+    }
+    expanded = probes.expand_probes(manifest, GAMEDAYS)
+    both = {"gone": probes.ProbeResult(name="gone", status=404, kind="html", body="x")}
+
+    assert probes.dead_probes(both, both, expanded) == []
+
+
+def test_dead_probes_ignores_a_one_sided_404():
+    manifest = {
+        **MANIFEST,
+        "probes": [
+            {"name": "gone", "path": "/gone/", "kind": "html", "role": "anonymous"}
+        ],
+    }
+    expanded = probes.expand_probes(manifest, GAMEDAYS)
+    left = {"gone": probes.ProbeResult(name="gone", status=404, kind="html", body="x")}
+    right = {"gone": probes.ProbeResult(name="gone", status=200, kind="html", body="x")}
+
+    assert probes.dead_probes(left, right, expanded) == []
+
+
+def test_manifest_league_table_probe_targets_a_league_page():
+    """`/leaguetable/` has no index page (404 everywhere); name a real league."""
+    manifest = probes.load_manifest()
+    probe = next(
+        item for item in manifest["probes"] if item["name"] == "league-table-page"
+    )
+
+    assert probe["path"].startswith("/leaguetable/")
+    assert probe["path"].strip("/").count("/") == 1
+
+
 def test_run_probes_skips_roles_without_credentials():
     session = discovery_session()
     expanded = probes.expand_probes(MANIFEST, GAMEDAYS)

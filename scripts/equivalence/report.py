@@ -61,6 +61,7 @@ def render_report(
     errors,
     verified_contracts=(),
     etag_revalidation_misses=(),
+    dead_probes=(),
 ):
     intended_diffs, unexplained = split_intended(diffs, intended)
     # Phase 2: scenario diffs are keyed ``<scenario>:<step>`` and may be
@@ -81,6 +82,7 @@ def render_report(
         "",
         f"Probes compared: **{probe_count}** · "
         f"diffs: **{len(all_diffs)}** · "
+        f"dead: **{len(dead_probes)}** · "
         f"skipped: **{len(skipped_probes)}**",
         "",
     ]
@@ -88,6 +90,15 @@ def render_report(
     if errors:
         lines += ["### Harness errors", ""]
         lines += [f"- {error}" for error in errors]
+        lines.append("")
+
+    if dead_probes:
+        lines += ["### Dead probes (404 on both sides)", ""]
+        lines += [
+            f"- `{name}`: reaches no page on either side — declare "
+            "`expected_status` in the manifest when that is intended"
+            for name in sorted(dead_probes)
+        ]
         lines.append("")
 
     lines += ["### Unexplained diffs", ""]
