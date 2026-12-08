@@ -32,20 +32,19 @@ class TeamdetailAllowButtonViewTest(TestCase):
             UserPermissions.objects.create(permission=permission, user=profile)
         return user
 
-    def _allow_button_view(self, user=None):
-        if user is not None:
-            self.client.force_login(user)
-        response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 200)
-        return response.context["allow_button_view"]
-
     def test_team_member_without_teammanager_row_is_denied(self):
         user = self._user("member", self.team, teammanager=False)
-        self.assertFalse(self._allow_button_view(user))
+        self.client.force_login(user)
+        with self.assertNumQueries(9):
+            response = self.client.get(self.url)
+        self.assertFalse(response.context["allow_button_view"])
 
     def test_team_manager_is_allowed(self):
         user = self._user("manager", self.team, teammanager=True)
-        self.assertTrue(self._allow_button_view(user))
+        self.client.force_login(user)
+        with self.assertNumQueries(11):
+            response = self.client.get(self.url)
+        self.assertTrue(response.context["allow_button_view"])
 
     def test_manager_of_other_team_is_denied(self):
         other = Team.objects.create(
@@ -55,17 +54,19 @@ class TeamdetailAllowButtonViewTest(TestCase):
             association=self.team.association,
         )
         user = self._user("other_manager", other, teammanager=True)
-        self.assertFalse(self._allow_button_view(user))
+        self.client.force_login(user)
+        with self.assertNumQueries(7):
+            response = self.client.get(self.url)
+        self.assertFalse(response.context["allow_button_view"])
 
     def test_superuser_is_allowed(self):
         user = User.objects.create_superuser("root", password="pw")
-        self.assertTrue(self._allow_button_view(user))
+        self.client.force_login(user)
+        with self.assertNumQueries(5):
+            response = self.client.get(self.url)
+        self.assertTrue(response.context["allow_button_view"])
 
     def test_anonymous_is_denied(self):
-        self.assertFalse(self._allow_button_view())
-
-    def test_query_count_for_member_check(self):
-        user = self._user("member", self.team, teammanager=False)
-        self.client.force_login(user)
-        with self.assertNumQueries(9):
-            self.client.get(self.url)
+        with self.assertNumQueries(3):
+            response = self.client.get(self.url)
+        self.assertFalse(response.context["allow_button_view"])
