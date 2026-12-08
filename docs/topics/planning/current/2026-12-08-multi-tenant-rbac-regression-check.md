@@ -140,6 +140,14 @@ These are pre-checks B1–B8 and D1–D4 in [plan §2.2](./2026-12-01-multi-tena
 - four checks the new decisions need were missing and are now in §2.2: team accounts (B6, D42),
   template owners (B8, D39), dbaccess approvers (D4, D20), and who creates teams today (D40) —
   which is **not collectable**, because `Team` has no `created_by`.
+- the profile check also counts profiles with **no user** (`q4_orphans`, nothing can be seeded for
+  them) and gives the **per-team split** (`q4_split`), which E1's "every officiating team has a
+  scorer" check starts from. "Association account" keeps the code's test; team accounts of a team
+  with an association stay team accounts (D42), and Moodle association officials have no Django user
+  (they act as `Actor(official)`, D16).
+- the authorship check maps transfers to a league through `SeasonLeagueTeam` of the **named season**
+  (`q3`), and it must run **before R3-4 merges**: R3-4 makes `TeamLog.author` `SET_NULL`, so after
+  that, deleted users take their scoring history with them.
 
 **Side risks found:**
 
