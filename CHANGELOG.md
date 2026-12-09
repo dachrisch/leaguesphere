@@ -1,5 +1,22 @@
 # Changelog
 
+## [6.11.0](https://github.com/dachrisch/leaguesphere/compare/v6.10.1...v6.11.0) (2026-12-09)
+
+
+### Features
+
+* **access:** export_league [W2 R7-3] ([#2876](https://github.com/dachrisch/leaguesphere/issues/2876)) ([ed751c0](https://github.com/dachrisch/leaguesphere/commit/ed751c0c8f7121cbc0116fa319cf1aeee6778803))
+
+
+### Bug Fixes
+
+* **deps:** update cimg/python docker tag to v3.15.3 ([#2889](https://github.com/dachrisch/leaguesphere/issues/2889)) ([0bba89f](https://github.com/dachrisch/leaguesphere/commit/0bba89f5fdd2126938bc58f6e5fa724116f99fb5))
+
+
+### Documentation
+
+* **rbac:** log D49 and D50 [W2 plan] ([#2882](https://github.com/dachrisch/leaguesphere/issues/2882)) ([6c46ea8](https://github.com/dachrisch/leaguesphere/commit/6c46ea827405195ced9e6e26461de44d9ef60392))
+
 ## [6.10.1](https://github.com/dachrisch/leaguesphere/compare/v6.10.0...v6.10.1) (2026-12-09)
 
 
