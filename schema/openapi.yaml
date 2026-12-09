@@ -2877,6 +2877,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/MePermissions'
           description: ''
+        '404':
+          description: The league in ``league`` does not exist
   /api/officials/crew-positions/game/{id}:
     get:
       operationId: officials_crew_positions_game_retrieve

@@ -14,16 +14,21 @@ here. ``SYSTEM_ADMIN`` belongs to every league (D5).
 
 Each response carries an ETag over its body, ``Cache-Control: private`` and
 ``Vary: Authorization, Cookie``; a matching ``If-None-Match`` is a 304.
+
+``/me/leagues`` lists membership from league and team grants and from
+``SYSTEM_ADMIN``. Other platform presets (``OFFICIALS_COORDINATOR``) hold their
+actions in every league but make no one a member of one; ``/me/permissions``
+shows their actions.
 """
 
 import hashlib
 import json
 from collections import defaultdict
 from dataclasses import dataclass, field
-from typing import Dict, FrozenSet, Iterable, List, Optional, Set
+from typing import Dict, FrozenSet, Iterable, Optional, Set
 
-from django.db.models import CharField, IntegerField, Q, Value
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from django.db.models import CharField, F, IntegerField, Q, Value
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from knox.auth import TokenAuthentication
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import NotFound
@@ -34,9 +39,9 @@ from rest_framework.views import APIView
 from access import actions as catalogue
 from access.api.serializers import MeLeagueSerializer, MePermissionsSerializer
 from access.authentication import OfficialSessionAuthentication
-from access.policy import Held, grants_for
+from access.policy import TEAM_OBJECT_ACTIONS, Held, grants_for
 from core.authz.drf import bound
-from gamedays.models import League, SeasonLeagueTeam
+from gamedays.models import League, SeasonLeagueTeam, Team
 
 
 @dataclass
@@ -68,30 +73,20 @@ class _World:
             return
         for row in _rows(everything, league_ids, slug, team_ids):
             league_id, league_slug, league_name, team_id, team_name, season = row
-            self.leagues[league_id] = _League(league_slug, league_name)
+            if league_id is not None:
+                self.leagues[league_id] = _League(league_slug, league_name)
             if team_id is not None:
                 self.teams[team_id].name = team_name
+            if season is not None:
                 self.teams[team_id].seasons[season].add(league_id)
 
     def league_by_slug(self, slug: str) -> Optional[int]:
         return next((pk for pk, lg in self.leagues.items() if lg.slug == slug), None)
 
-    def teams_in(self, league_id: Optional[int]) -> List[int]:
-        """Granted teams whose current league is ``league_id``; without one, every
-        granted team that plays anywhere (a team in no season holds nothing, D32)."""
-        return sorted(
-            tid
-            for tid, team in self.teams.items()
-            if (
-                team.current_leagues
-                if league_id is None
-                else league_id in team.current_leagues
-            )
-        )
-
 
 def _rows(everything: bool, league_ids, slug, team_ids):
-    """The one query: leagues (named or all) UNION the granted teams' SLT rows."""
+    """The one query: leagues (named or all), the granted teams (for their names,
+    also when they play nowhere) and their SLT rows, as one UNION."""
     named = Q(pk__in=league_ids)
     if slug:
         named |= Q(slug=slug)
@@ -114,7 +109,21 @@ def _rows(everything: bool, league_ids, slug, team_ids):
         "team__name",
         "seasonleagueteam__season__slug",
     )
-    return list(leagues.union(memberships, all=True))
+    names = (
+        Team.objects.filter(pk__in=team_ids)
+        .annotate(
+            c_league=Value(None, output_field=IntegerField()),
+            c_slug=Value(None, output_field=CharField()),
+            c_name=Value(None, output_field=CharField()),
+            c_team=F("pk"),
+            c_team_name=F("name"),
+            c_season=Value(None, output_field=CharField()),
+        )
+        .values_list(
+            "c_league", "c_slug", "c_name", "c_team", "c_team_name", "c_season"
+        )
+    )
+    return list(leagues.union(memberships, names, all=True))
 
 
 def _split(held: Iterable[Held]):
@@ -122,6 +131,12 @@ def _split(held: Iterable[Held]):
     league = [h for h in held if h.scope == catalogue.LEAGUE]
     team = [h for h in held if h.scope == catalogue.TEAM]
     return platform, league, team
+
+
+def _matches(if_none_match: str, etag: str) -> bool:
+    """RFC 9110: ``*`` or any listed tag, weak or strong, matches."""
+    tags = {tag.strip().removeprefix("W/") for tag in if_none_match.split(",")}
+    return "*" in tags or etag in tags
 
 
 def _respond(request, payload) -> Response:
@@ -133,7 +148,7 @@ def _respond(request, payload) -> Response:
         "Cache-Control": "private, no-cache",
         "Vary": "Authorization, Cookie",
     }
-    if etag in request.headers.get("If-None-Match", ""):
+    if _matches(request.headers.get("If-None-Match", ""), etag):
         return Response(status=304, headers=headers)
     return Response(payload, headers=headers)
 
@@ -197,7 +212,10 @@ class MyPermissionsView(_MeView):
                 description="League slug; default: the request's active league",
             )
         ],
-        responses=MePermissionsSerializer,
+        responses={
+            200: MePermissionsSerializer,
+            404: OpenApiResponse(description="The league in ``league`` does not exist"),
+        },
     )
     def get(self, request):
         actor, active = bound(request)
@@ -222,11 +240,18 @@ class MyPermissionsView(_MeView):
         for h in league:
             if league_id is not None and h.league_id == league_id:
                 actions |= h.actions
+        # Like the kernel: rights over the team itself count only in its current
+        # league once a league is named (D32); game actions follow the game, in
+        # any league (D27, D46), so they are listed whatever the league.
         per_team: Dict[int, Set[str]] = defaultdict(set)
-        in_league = set(world.teams_in(league_id))
         for h in team:
-            if h.team_id in in_league:
-                per_team[h.team_id] |= h.actions
+            held = h.actions
+            if league_id is not None and (
+                league_id not in world.teams[h.team_id].current_leagues
+            ):
+                held = held - TEAM_OBJECT_ACTIONS
+            if held:
+                per_team[h.team_id] |= held
         payload = {
             "league": None if league_id is None else world.leagues[league_id].slug,
             "actions": sorted(actions),

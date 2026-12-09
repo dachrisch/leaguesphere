@@ -5093,6 +5093,13 @@ export interface operations {
                     "application/json": components["schemas"]["MePermissions"];
                 };
             };
+            /** @description The league in ``league`` does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     officials_crew_positions_game_retrieve: {

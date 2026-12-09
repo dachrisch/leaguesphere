@@ -1,11 +1,16 @@
 """R1-6: /api/me/leagues/ and /api/me/permissions/ (R27, R54)."""
 
+from pathlib import Path
+
+import yaml
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from knox.models import AuthToken
 
 from access import actions as catalogue
 from access.models import SYSTEM, Grant
+from access.policy import TEAM_OBJECT_ACTIONS, can
+from core.authz import Actor
 from access.tests.world import World
 from gamedays.models import League, Season, SeasonLeagueTeam
 from officials.constants import MOODLE_LOGGED_IN_USER
@@ -140,6 +145,15 @@ class TestMyLeagues(MeBase):
             changed = self.client.get(LEAGUES, HTTP_IF_NONE_MATCH=first["ETag"])
         assert changed.status_code == 200
 
+    def test_if_none_match_lists_weak_tags_and_star(self):
+        self.login("la", {"preset": "LEAGUE_ADMIN", "league": self.w.a})
+        with self.assertNumQueries(SESSION + 2):
+            etag = self.client.get(LEAGUES)["ETag"]
+        for header in (f'"other", W/{etag}', "*"):
+            with self.assertNumQueries(SESSION + 2):
+                response = self.client.get(LEAGUES, HTTP_IF_NONE_MATCH=header)
+            assert response.status_code == 304
+
 
 class TestMyPermissions(MeBase):
     def test_anonymous_holds_nothing(self):
@@ -165,7 +179,26 @@ class TestMyPermissions(MeBase):
                 {"id": self.w.x.pk, "name": "X", "actions": actions("TEAM_MANAGER")}
             ],
         }
-        assert self.get(f"{PERMISSIONS}?league=b", SESSION + 2)["teams"] == []
+        # in another league only the game actions remain: X may score its
+        # games there (D27, D46), but holds no rights over itself (D32)
+        elsewhere = self.get(f"{PERMISSIONS}?league=b", SESSION + 2)["teams"]
+        assert elsewhere == [
+            {
+                "id": self.w.x.pk,
+                "name": "X",
+                "actions": sorted(
+                    catalogue.PRESETS["TEAM_MANAGER"].actions - TEAM_OBJECT_ACTIONS
+                ),
+            }
+        ]
+
+    def test_agrees_with_the_kernel_on_a_game_in_another_league(self):
+        user = self.login("tm", {"preset": "TEAM_MANAGER", "team": self.w.x})
+        listed = self.get(f"{PERMISSIONS}?league=b", SESSION + 2)["teams"][0]
+        # X plays g_b, a game of league B
+        with self.assertNumQueries(2):  # grants, the gameday's teams
+            allowed = can(Actor(user=user), "game.score", self.w.g_b, self.w.b)
+        assert allowed and "game.score" in listed["actions"]
 
     def test_platform_grants_count_everywhere(self):
         self.login("oc", {"preset": "OFFICIALS_COORDINATOR"})
@@ -184,13 +217,18 @@ class TestMyPermissions(MeBase):
         assert seen["actions"] == actions("OFFICIALS_COORDINATOR")
         assert [t["name"] for t in seen["teams"]] == ["Z"]
 
-    def test_team_in_no_season_holds_nothing(self):
+    def test_team_in_no_season(self):
         with self.assertNumQueries(1):
             homeless = self.w.x.__class__.objects.create(
                 name="H", description="H", location="x"
             )
         self.login("tm", {"action": "roster.read", "team": homeless})
-        assert self.get(PERMISSIONS, SESSION + 2)["teams"] == []
+        # without a league the kernel allows it on the team (no league to check)
+        assert self.get(PERMISSIONS, SESSION + 2)["teams"] == [
+            {"id": homeless.pk, "name": "H", "actions": ["roster.read"]}
+        ]
+        # in a league it plays nowhere: nothing (D32)
+        assert self.get(f"{PERMISSIONS}?league=a", SESSION + 2)["teams"] == []
 
     def test_unknown_league_is_404(self):
         self.login("la", {"preset": "LEAGUE_ADMIN", "league": self.w.a})
@@ -226,22 +264,53 @@ class TestMyPermissions(MeBase):
             {"preset": "SCOREKEEPER", "team": self.w.z},
         )
         seen = self.get(f"{PERMISSIONS}?league=a", SESSION + 2)
-        assert [t["name"] for t in seen["teams"]] == ["X", "Y"]
+        # Z plays in B: its scorekeeper keeps the game actions in A's games too
+        assert [t["name"] for t in seen["teams"]] == ["X", "Y", "Z"]
 
 
 class TestContract(MeBase):
-    def test_schema_names_both_endpoints(self):
-        from pathlib import Path
+    """Each response matches its component in the committed OpenAPI schema."""
 
-        schema = (
-            Path(__file__).resolve().parents[2] / "schema" / "openapi.yaml"
-        ).read_text(encoding="utf-8")
-        for needle in (
-            "/api/me/leagues/:",
-            "/api/me/permissions/:",
-            "MeLeague:",
-            "MePermissions:",
-        ):
-            assert needle in schema
-        with self.assertNumQueries(0):
-            assert self.client.get(LEAGUES).status_code == 200
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        path = Path(__file__).resolve().parents[2] / "schema" / "openapi.yaml"
+        cls.schema = yaml.safe_load(path.read_text(encoding="utf-8"))
+
+    def conforms(self, value, spec):
+        if "$ref" in spec:
+            spec = self.schema["components"]["schemas"][spec["$ref"].split("/")[-1]]
+        if "enum" in spec:
+            assert value in spec["enum"], value
+        kind = spec.get("type")
+        if value is None:
+            assert spec.get("nullable"), spec
+        elif kind == "object":
+            assert set(value) == set(spec["properties"])
+            assert set(spec.get("required", ())) <= set(value)
+            for key, item in value.items():
+                self.conforms(item, spec["properties"][key])
+        elif kind == "array":
+            for item in value:
+                self.conforms(item, spec["items"])
+        else:
+            python = {"string": str, "integer": int}[kind] if kind else object
+            assert isinstance(value, python), (value, spec)
+
+    def response_spec(self, url):
+        operation = self.schema["paths"][url]["get"]
+        return operation["responses"]["200"]["content"]["application/json"]["schema"]
+
+    def test_both_endpoints(self):
+        self.login(
+            "both",
+            {"preset": "LEAGUE_ADMIN", "league": self.w.a},
+            {"preset": "TEAM_MANAGER", "team": self.w.x},
+        )
+        leagues = self.get(LEAGUES, SESSION + 2)
+        permissions = self.get(f"{PERMISSIONS}?league=a", SESSION + 2)
+        assert leagues and permissions["teams"]
+        self.conforms(leagues, self.response_spec(LEAGUES))
+        self.conforms(permissions, self.response_spec(PERMISSIONS))
+        responses = self.schema["paths"][PERMISSIONS]["get"]["responses"]
+        assert "404" in responses
