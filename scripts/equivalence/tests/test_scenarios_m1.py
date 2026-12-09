@@ -161,3 +161,11 @@ def test_the_status_following_body_diffs_are_declared_for_the_three_steps():
         }
         _, unexplained = split_intended(diffs, INTENDED)
         assert not unexplained
+
+
+def test_register_skips_a_scenario_whose_role_account_is_missing(monkeypatch):
+    monkeypatch.setattr(scenarios, "SCENARIOS", dict(scenarios.SCENARIOS))
+    for key, variable in scenarios_m1.ENV_IDS.items():
+        monkeypatch.setenv(variable, str(FULL_CONTEXT[key]))
+    added = scenarios_m1.register(dict(FULL_CONTEXT), {"staff": object()})
+    assert added == ["m1-draft-hidden"]
