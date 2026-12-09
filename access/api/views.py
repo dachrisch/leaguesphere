@@ -57,7 +57,11 @@ class _Team:
 
     @property
     def current_leagues(self) -> FrozenSet[int]:
-        """The leagues of the newest season the team appears in (D32)."""
+        """The leagues of the newest season the team appears in (D32).
+
+        The rule of ``gamedays.service.season.current_league_ids``, applied to
+        rows this view already holds (one UNION query, R54); keep the two alike.
+        """
         if not self.seasons:
             return frozenset()
         return frozenset(self.seasons[max(self.seasons)])
@@ -154,7 +158,12 @@ def _respond(request, payload) -> Response:
 
 
 class _MeView(APIView):
-    """Shared setup: every sign-in kind, and anyone may ask about themselves."""
+    """Shared setup: every sign-in kind, and anyone may ask about themselves.
+
+    An anonymous caller gets 200 with empty data, not 401: neither R27 nor the
+    plan row asks for a refusal, and a guard reads "no leagues, no actions" as
+    "show nothing", which is all it may do for a visitor (R60).
+    """
 
     authentication_classes = (
         TokenAuthentication,
@@ -242,7 +251,10 @@ class MyPermissionsView(_MeView):
                 actions |= h.actions
         # Like the kernel: rights over the team itself count only in its current
         # league once a league is named (D32); game actions follow the game, in
-        # any league (D27, D46), so they are listed whatever the league.
+        # any league (D27, D46), so they are listed whatever the league. For
+        # game actions this is an upper bound: the kernel still checks each
+        # game (the team must play or officiate it, and a completed game takes
+        # no score). Guards are cosmetic (R60); the server decides.
         per_team: Dict[int, Set[str]] = defaultdict(set)
         for h in team:
             held = h.actions

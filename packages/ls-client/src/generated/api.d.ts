@@ -1426,7 +1426,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Shared setup: every sign-in kind, and anyone may ask about themselves. */
+        /**
+         * @description Shared setup: every sign-in kind, and anyone may ask about themselves.
+         *
+         *     An anonymous caller gets 200 with empty data, not 401: neither R27 nor the
+         *     plan row asks for a refusal, and a guard reads "no leagues, no actions" as
+         *     "show nothing", which is all it may do for a visitor (R60).
+         */
         get: operations["me_leagues_list"];
         put?: never;
         post?: never;
@@ -1443,7 +1449,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Shared setup: every sign-in kind, and anyone may ask about themselves. */
+        /**
+         * @description Shared setup: every sign-in kind, and anyone may ask about themselves.
+         *
+         *     An anonymous caller gets 200 with empty data, not 401: neither R27 nor the
+         *     plan row asks for a refusal, and a guard reads "no leagues, no actions" as
+         *     "show nothing", which is all it may do for a visitor (R60).
+         */
         get: operations["me_permissions_retrieve"];
         put?: never;
         post?: never;

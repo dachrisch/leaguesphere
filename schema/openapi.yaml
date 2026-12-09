@@ -2836,7 +2836,12 @@ paths:
   /api/me/leagues/:
     get:
       operationId: me_leagues_list
-      description: 'Shared setup: every sign-in kind, and anyone may ask about themselves.'
+      description: |-
+        Shared setup: every sign-in kind, and anyone may ask about themselves.
+
+        An anonymous caller gets 200 with empty data, not 401: neither R27 nor the
+        plan row asks for a refusal, and a guard reads "no leagues, no actions" as
+        "show nothing", which is all it may do for a visitor (R60).
       tags:
       - me
       security:
@@ -2856,7 +2861,12 @@ paths:
   /api/me/permissions/:
     get:
       operationId: me_permissions_retrieve
-      description: 'Shared setup: every sign-in kind, and anyone may ask about themselves.'
+      description: |-
+        Shared setup: every sign-in kind, and anyone may ask about themselves.
+
+        An anonymous caller gets 200 with empty data, not 401: neither R27 nor the
+        plan row asks for a refusal, and a guard reads "no leagues, no actions" as
+        "show nothing", which is all it may do for a visitor (R60).
       parameters:
       - in: query
         name: league
