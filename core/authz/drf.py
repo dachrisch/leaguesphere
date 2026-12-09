@@ -118,6 +118,14 @@ class AuthzContextMixin:
 OBJECTLESS = frozenset({"list", "create"})
 
 
+def _objectless(view) -> bool:
+    """A route that never reaches an object check: list, create, or any other
+    collection action (``@action(detail=False)``)."""
+    if getattr(view, "detail", None) is False:
+        return True
+    return getattr(view, "action", None) in OBJECTLESS
+
+
 class CanPermission(BasePermission):
     """DRF permission for one catalogue action: ``CanPermission("game.score")``.
 
@@ -157,7 +165,7 @@ class CanPermission(BasePermission):
 
     def has_permission(self, request, view):
         actor, league = bound(request)
-        if self.per_object and getattr(view, "action", None) not in OBJECTLESS:
+        if self.per_object and not _objectless(view):
             if self.legacy is None:
                 return True  # has_object_permission decides
             # the legacy class keeps refusing the anonymous here (a 401 stays a
@@ -169,7 +177,7 @@ class CanPermission(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         actor, league = bound(request)
-        if not self.per_object or getattr(view, "action", None) in OBJECTLESS:
+        if not self.per_object or _objectless(view):
             if self.legacy is None:
                 return True  # has_permission decided
             # the legacy class may also judge the object: off and shadow keep

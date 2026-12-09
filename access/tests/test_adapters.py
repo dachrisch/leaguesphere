@@ -10,6 +10,7 @@ from knox.models import AuthToken
 from access.context_processors import authz
 from access.models import LeagueRollout
 from access.tests.world import World
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from core.authz import ANONYMOUS, ON, Actor, adapters, authz_scope
 from core.authz.adapters import check
 from core.authz.errors import REFUSED_DETAIL
@@ -33,7 +34,7 @@ class AdapterBase(TestCase):
         cls.staff = User.objects.create_user("staff", is_staff=True)
 
     def setUp(self):
-        Client().get("/probe/")  # warm the db-guard and maintenance caches
+        pin_request_path_caches()  # their queries are not the adapters'
 
     def switch_on(self, league, area="gamedays"):
         LeagueRollout.objects.filter(league=league, area=area).update(mode=ON)
@@ -155,6 +156,13 @@ class TestCanPermission(AdapterBase):
         with self.assertNumQueries(4):  # session, user, rollout, grants
             assert self.client.get("/api/gamedays/").status_code == 403
 
+    def test_collection_action_keeps_the_legacy_route_guard(self):
+        # a detail=False action never reaches an object check: the legacy class
+        # (DenyAll) must still refuse while the area is off
+        self.client.force_login(self.la)
+        with self.assertNumQueries(3):  # session, user, rollout rows
+            assert self.client.get("/api/gamedays/recent/").status_code == 403
+
     def test_token_user_without_the_mixin(self):
         # the probe view has no AuthzContextMixin: CanPermission rebuilds the
         # actor from the authenticated request, so the token user's grants count
@@ -193,6 +201,18 @@ class TestCanRequiredMixin(AdapterBase):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 302
         assert "next=" in response["Location"]
+
+    def test_anonymous_missing_object_goes_to_the_login(self):
+        # not a 500, and the same answer as for an existing object (no oracle)
+        with self.assertNumQueries(1):  # the lookup
+            response = self.client.get("/pages/gamedays/999999/edit/")
+        assert response.status_code == 302
+        assert "next=" in response["Location"]
+
+    def test_signed_in_missing_object_is_404(self):
+        self.client.force_login(self.la)
+        with self.assertNumQueries(4):  # session, lookup, user, the 404 page's menu
+            assert self.client.get("/pages/gamedays/999999/edit/").status_code == 404
 
     def test_official_actor_gets_403_not_the_login(self):
         session = self.client.session
@@ -246,6 +266,14 @@ class TestTemplateTag(AdapterBase):
         )
         with self.assertNumQueries(3):  # league menu, grants, rollout rows
             assert self.render(source, self.tm, gd=self.w.gd) == "False True"
+
+    def test_two_legacy_checks_are_not_memoised_together(self):
+        source = (
+            '{% load access %}{% can "gameday.edit" gd legacy=True as a %}'
+            '{% can "gameday.edit" gd legacy=False as b %}{{ a }} {{ b }}'
+        )
+        with self.assertNumQueries(2):  # league menu, rollout rows
+            assert self.render(source, self.tm, gd=self.w.gd) == "True False"
 
     def test_legacy_value_while_off(self):
         source = '{% load access %}{% can "gameday.edit" gd legacy=flag as a %}{{ a }}'

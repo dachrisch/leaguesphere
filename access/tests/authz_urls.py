@@ -104,6 +104,17 @@ class GamedayList(ViewSet):
         return Response([])
 
 
+class GamedayCollection(ViewSet):
+    """A custom collection action (detail=False): no object check ever runs."""
+
+    permission_classes = (
+        CanPermission("gameday.edit", per_object=True, legacy=DenyAll),
+    )
+
+    def recent(self, request):
+        return Response([])
+
+
 class CreateApi(AuthzContextMixin, APIView):
     permission_classes = (CanPermission("gameday.create"),)
 
@@ -163,6 +174,10 @@ urlpatterns = [
         ),
     ),
     path("api/gamedays/", GamedayList.as_view({"get": "list"})),
+    path(
+        "api/gamedays/recent/",
+        GamedayCollection.as_view({"get": "recent"}, detail=False),
+    ),
     path("api/gamedays/new/", CreateApi.as_view()),
     path("pages/gamedays/<int:pk>/edit/", EditPage.as_view()),
     path("pages/gamedays/new/", CreatePage.as_view()),

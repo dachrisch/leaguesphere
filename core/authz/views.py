@@ -11,7 +11,8 @@ for the request).
 from typing import Any, Optional, Tuple
 
 from django.contrib.auth.views import redirect_to_login
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.http import Http404
 
 from core.authz.actor import Actor
 from core.authz.adapters import check
@@ -34,12 +35,14 @@ def actor_for(request) -> Tuple[Actor, Optional[int]]:
 class CanRequiredMixin:
     """Refuse the view unless the actor may do ``can_action``.
 
-    ``get_can_object()`` names the object (default: none, for list and create
-    pages); it runs before the view, with ``self.kwargs`` set. Define
-    ``legacy_check(self) -> bool`` to route the decision through the rollout
-    switch (*off* and *shadow* answer with it); without it the kernel decides at
-    once, which only a new page may do. An anonymous actor is sent to the login;
-    anyone else gets a 403 with the shared ``REFUSED_DETAIL``.
+        ``get_can_object()`` names the object (default: none, for list and create
+        pages); it runs before the view, with ``self.kwargs`` set. Define
+        ``legacy_check(self) -> bool`` to route the decision through the rollout
+        switch (*off* and *shadow* answer with it); without it the kernel decides at
+        once, which only a new page may do. An anonymous actor is sent to the login;
+        anyone else gets a 403 with the shared ``REFUSED_DETAIL``. An object that
+    does not exist (``ObjectDoesNotExist`` from ``get_can_object()``) sends the
+    anonymous to the login as well, and is a 404 for anyone else.
     """
 
     can_action: str = ""
@@ -50,9 +53,15 @@ class CanRequiredMixin:
 
     def dispatch(self, request, *args, **kwargs):
         actor, league = actor_for(request)
-        if not check(
-            actor, self.can_action, self.get_can_object(), league, self.legacy_check
-        ):
+        try:
+            obj = self.get_can_object()
+        except ObjectDoesNotExist:
+            # a missing object answers like a refused one for the anonymous (no
+            # oracle, no 500); a signed-in actor gets the 404
+            if actor.is_anonymous:
+                return redirect_to_login(request.get_full_path())
+            raise Http404
+        if not check(actor, self.can_action, obj, league, self.legacy_check):
             if actor.is_anonymous:
                 return redirect_to_login(request.get_full_path())
             raise PermissionDenied(REFUSED_DETAIL)
