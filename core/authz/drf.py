@@ -12,20 +12,29 @@ returns or raises.
 
 The mixin follows the middleware's ``AUTHZ_CONTEXT`` flag: with the flag off
 there is no context to rebuild.
+
+**The permission (R1-5).** ``CanPermission(action)`` asks the kernel through
+``core.authz.adapters.check`` (once per object and request). It reads the
+actor and league from the request, not from the context, so it works with the
+flag off and without the mixin. See its docstring for the object and legacy
+modes.
 """
 
 import logging
 from contextlib import ExitStack
-from typing import Optional
+from typing import Optional, Tuple
 
 from django.conf import settings
 from knox.auth import TokenAuthentication as KnoxTokenAuthentication
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.permissions import BasePermission
 
 from core.authz.actor import Actor
+from core.authz.adapters import check
 from core.authz.context import authz_scope, current_actor
 from core.authz.errors import REFUSED_DETAIL
+from core.authz.port import decide
 from core.authz.sources import (
     NO_SOURCES,
     REQUEST_ATTR,
@@ -77,6 +86,19 @@ def request_league(request) -> Optional[int]:
         raise PermissionDenied(REFUSED_DETAIL)
 
 
+def bound(request) -> Tuple[Actor, Optional[int]]:
+    """The actor and league of an authenticated DRF request, built once per request.
+
+    One actor per request keeps its grant cache: the mixin and every
+    permission of the view share it.
+    """
+    held = getattr(request, "_authz_bound", None)
+    if held is None:
+        held = request_actor(request), request_league(request)
+        request._authz_bound = held
+    return held
+
+
 class AuthzContextMixin:
     """``APIView`` mixin: the ``core.authz`` context holds the authenticated actor."""
 
@@ -88,6 +110,67 @@ class AuthzContextMixin:
     def perform_authentication(self, request):
         super().perform_authentication(request)
         if getattr(settings, "AUTHZ_CONTEXT", False):
-            self._authz_scope.enter_context(
-                authz_scope(request_actor(request), request_league(request))
+            self._authz_scope.enter_context(authz_scope(*bound(request)))
+
+
+class CanPermission(BasePermission):
+    """DRF permission for one catalogue action: ``CanPermission("game.score")``.
+
+    Listed as an instance in ``permission_classes`` (DRF calls each entry; an
+    instance returns itself). Two choices, both explicit:
+
+    - ``per_object=False`` (default): decided in ``has_permission`` without an
+      object, for list and create routes. ``per_object=True``: ``has_permission``
+      passes and ``has_object_permission`` decides on the object, so the view
+      **must** reach ``get_object()``/``check_object_permissions()``; a refusal
+      then comes after the lookup (a missing object is a 404 first).
+    - ``legacy``: the permission class (or composed classes) the view had
+      before. Given, the rollout switch decides (``decide()``): *off* and
+      *shadow* answer with the legacy class, *on* with the kernel. Without it the
+      kernel decides at once, which only a new endpoint may do.
+
+    A refusal carries the shared ``REFUSED_DETAIL``.
+    """
+
+    message = REFUSED_DETAIL
+
+    def __init__(self, action: str, *, per_object: bool = False, legacy=None):
+        self.action = action
+        self.per_object = per_object
+        self.legacy = legacy
+
+    def __call__(self):
+        return self
+
+    def _legacy(self, ask):
+        if self.legacy is None:
+            return None
+        return lambda: ask(self.legacy())
+
+    def has_permission(self, request, view):
+        if self.per_object:
+            return True
+        actor, league = bound(request)
+        legacy = self._legacy(lambda perm: perm.has_permission(request, view))
+        return check(actor, self.action, None, league, legacy)
+
+    def has_object_permission(self, request, view, obj):
+        actor, league = bound(request)
+        if not self.per_object:
+            if self.legacy is None:
+                return True  # has_permission decided
+            # the legacy class may also judge the object: off and shadow keep
+            # that; on, the kernel answers as in has_permission (not memoised,
+            # or the memo would hand back the legacy has_permission answer)
+            return decide(
+                actor,
+                self.action,
+                None,
+                league,
+                legacy=lambda: self.legacy().has_object_permission(request, view, obj),
             )
+        legacy = self._legacy(
+            lambda perm: perm.has_permission(request, view)
+            and perm.has_object_permission(request, view, obj)
+        )
+        return check(actor, self.action, obj, league, legacy)

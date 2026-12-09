@@ -1,17 +1,20 @@
 """Probe routes for the request-context tests: each reports the authz context it saw."""
 
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.urls import path
+from django.views import View
 from knox.auth import TokenAuthentication
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from league_manager.urls import urlpatterns as site_urlpatterns
 from access.authentication import OfficialSessionAuthentication
 from core.authz import active_league, current_actor
-from core.authz.drf import AuthzContextMixin
+from core.authz.drf import AuthzContextMixin, CanPermission
+from core.authz.views import CanRequiredMixin
+from gamedays.models import Gameday
 
 
 def seen():
@@ -63,7 +66,87 @@ class ApiBoom(AuthzContextMixin, APIView):
         raise RuntimeError("boom")
 
 
+class OwnerOnly(BasePermission):
+    """A legacy rule that judges the object: only the gameday's author."""
+
+    def has_object_permission(self, request, view, obj):
+        return obj.author_id == request.user.pk
+
+
+class DenyAll(BasePermission):
+    def has_permission(self, request, view):
+        return False
+
+
+class GamedayApi(APIView):
+    """Checks its gameday twice: the adapter decides once."""
+
+    def get(self, request, pk):
+        gameday = Gameday.objects.get(pk=pk)
+        self.check_object_permissions(request, gameday)
+        self.check_object_permissions(request, gameday)
+        return Response({"ok": True})
+
+
+def gameday_api(*permissions):
+    return type("Api", (GamedayApi,), {"permission_classes": permissions}).as_view()
+
+
+class CreateApi(AuthzContextMixin, APIView):
+    permission_classes = (CanPermission("gameday.create"),)
+
+    def get(self, request):
+        return Response({"ok": True})
+
+
+class EditPage(CanRequiredMixin, View):
+    can_action = "gameday.edit"
+
+    def get_can_object(self):
+        return Gameday.objects.get(pk=self.kwargs["pk"])
+
+    def get(self, request, pk):
+        return HttpResponse("ok")
+
+
+class CreatePage(CanRequiredMixin, View):
+    can_action = "gameday.create"
+
+    def legacy_check(self):
+        return self.request.user.is_staff
+
+    def get(self, request):
+        return HttpResponse("ok")
+
+
 urlpatterns = [
+    path(
+        "api/gamedays/<int:pk>/edit/",
+        gameday_api(CanPermission("gameday.edit", per_object=True)),
+    ),
+    path(
+        "api/gamedays/<int:pk>/read/",
+        gameday_api(CanPermission("gameday.read", per_object=True)),
+    ),
+    path(
+        "api/gamedays/<int:pk>/legacy/",
+        gameday_api(CanPermission("gameday.edit", per_object=True, legacy=DenyAll)),
+    ),
+    path(
+        "api/gamedays/<int:pk>/owner/",
+        gameday_api(CanPermission("gameday.edit", legacy=AllowAny & OwnerOnly)),
+    ),
+    path(
+        "api/gamedays/<int:pk>/plain/",
+        gameday_api(CanPermission("gameday.edit", legacy=AllowAny)),
+    ),
+    path(
+        "api/gamedays/<int:pk>/kernel/",
+        gameday_api(CanPermission("gameday.edit")),
+    ),
+    path("api/gamedays/new/", CreateApi.as_view()),
+    path("pages/gamedays/<int:pk>/edit/", EditPage.as_view()),
+    path("pages/gamedays/new/", CreatePage.as_view()),
     path("probe/", probe),
     path("leagues/<slug:league_slug>/probe/", probe),
     path("boom/", boom),
