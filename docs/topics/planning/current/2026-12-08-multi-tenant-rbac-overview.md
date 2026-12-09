@@ -11,7 +11,7 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 43 decisions are confirmed, eight of them to keep what works today
+on the same day (D33). 46 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
@@ -63,7 +63,7 @@ or team, never to yourself. Single rights can be given for exceptions.
 Everyone who could give it may approve: team managers, then league admins, then platform admins.
 The first answer decides; no self-approval; a request stays open 14 days.
 
-## Decided with Chris (36)
+## Decided with Chris (38)
 
 | D | Decision |
 |---|---|
@@ -103,6 +103,8 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D43 | Referee signups close on the gameday's date and need a real button click, not a link (#2853) |
 | D44 | Missing rights can be requested from "my access" and on the gameday screens, without being refused first |
 | D45 | Team join link / QR code: a newcomer creates an account and asks to join the team; no right until approved |
+| D46 | Every team playing on the gameday can score its games (teams swap at the field); a finished game only by the league admin |
+| D47 | Referees need an officials record and a licence valid on the gameday (coaches also use Moodle) |
 
 ## Technical, confirmed 2026-12-08 (7)
 
