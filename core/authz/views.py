@@ -24,10 +24,10 @@ def actor_for(request) -> Tuple[Actor, Optional[int]]:
     """The actor and active league of a Django request."""
     if getattr(request, REQUEST_ATTR, None) is not None:
         return current_actor(), active_league()
-    held = getattr(request, "_authz_bound", None)
+    held = getattr(request, "_authz_view_bound", None)
     if held is None:
         held = Actor(user=getattr(request, "user", None)), None
-        request._authz_bound = held
+        request._authz_view_bound = held
     return held
 
 

@@ -132,6 +132,29 @@ class TestCanPermission(AdapterBase):
         assert response.status_code == 200
         assert can.call_count == 1
 
+    def test_per_object_legacy_still_refuses_the_anonymous(self):
+        with self.assertNumQueries(0):
+            response = self.client.get(f"/api/gamedays/{self.w.gd.pk}/authenticated/")
+        assert response.status_code == 401
+
+    def test_per_object_signed_in_reaches_the_legacy_object_check(self):
+        self.client.force_login(self.tm)
+        with self.assertNumQueries(4):  # session, user, gameday, rollout rows
+            response = self.client.get(f"/api/gamedays/{self.w.gd.pk}/authenticated/")
+        assert response.status_code == 200  # IsAuthenticated, area off
+
+    def test_list_route_is_decided_without_an_object(self):
+        self.client.force_login(self.tm)
+        with self.assertNumQueries(3):  # session, user, rollout rows
+            assert self.client.get("/api/gamedays/").status_code == 200
+        self.switch_on(self.w.a)
+        session = self.client.session
+        session["active_league"] = self.w.a.pk
+        session.save()
+        # on: the kernel, without an object; a team manager edits no league
+        with self.assertNumQueries(4):  # session, user, rollout, grants
+            assert self.client.get("/api/gamedays/").status_code == 403
+
     def test_token_user_without_the_mixin(self):
         # the probe view has no AuthzContextMixin: CanPermission rebuilds the
         # actor from the authenticated request, so the token user's grants count
@@ -215,6 +238,14 @@ class TestTemplateTag(AdapterBase):
             out = self.render(self.TEMPLATE, self.la, gd=self.w.gd, other=self.w.gd_b)
         assert out == "True True False"
         assert can.call_count == 2
+
+    def test_kernel_and_legacy_answers_are_memoised_apart(self):
+        source = (
+            '{% load access %}{% can "gameday.edit" gd as a %}'
+            '{% can "gameday.edit" gd legacy=True as b %}{{ a }} {{ b }}'
+        )
+        with self.assertNumQueries(3):  # league menu, grants, rollout rows
+            assert self.render(source, self.tm, gd=self.w.gd) == "False True"
 
     def test_legacy_value_while_off(self):
         source = '{% load access %}{% can "gameday.edit" gd legacy=flag as a %}{{ a }}'

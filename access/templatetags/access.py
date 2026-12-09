@@ -5,12 +5,13 @@ The decision is made once per action and object in a request (a page that
 tests the same gameday three times asks once). Pass the template's current
 condition as ``legacy=...`` to route it through the rollout switch: *off* and
 *shadow* answer with it, *on* with the kernel. ``league=`` overrides the
-request's active league.
+request's active league. A variable the template lacks resolves to ``""``:
+as an object it is no object, as ``legacy`` it is false (both fail closed).
 """
 
 from django import template
 
-from core.authz import current_actor
+from core.authz import active_league, current_actor
 from core.authz.adapters import check
 from core.authz.views import actor_for
 
@@ -23,7 +24,7 @@ _UNSET = object()
 def can(context, action, obj=None, league=_UNSET, legacy=_UNSET):
     request = context.get("request")
     if request is None:
-        actor, active = current_actor(), None
+        actor, active = current_actor(), active_league()
     else:
         actor, active = actor_for(request)
     return check(

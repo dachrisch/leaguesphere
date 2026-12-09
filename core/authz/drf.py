@@ -92,10 +92,10 @@ def bound(request) -> Tuple[Actor, Optional[int]]:
     One actor per request keeps its grant cache: the mixin and every
     permission of the view share it.
     """
-    held = getattr(request, "_authz_bound", None)
+    held = getattr(request, "_authz_drf_bound", None)
     if held is None:
         held = request_actor(request), request_league(request)
-        request._authz_bound = held
+        request._authz_drf_bound = held
     return held
 
 
@@ -113,6 +113,11 @@ class AuthzContextMixin:
             self._authz_scope.enter_context(authz_scope(*bound(request)))
 
 
+# viewset actions that never reach an object check: per_object decides them
+# without an object, like the default mode, so they cannot pass unchecked
+OBJECTLESS = frozenset({"list", "create"})
+
+
 class CanPermission(BasePermission):
     """DRF permission for one catalogue action: ``CanPermission("game.score")``.
 
@@ -123,7 +128,10 @@ class CanPermission(BasePermission):
       object, for list and create routes. ``per_object=True``: ``has_permission``
       passes and ``has_object_permission`` decides on the object, so the view
       **must** reach ``get_object()``/``check_object_permissions()``; a refusal
-      then comes after the lookup (a missing object is a 404 first).
+      then comes after the lookup (a missing object is a 404 first). A
+      viewset's ``list`` and ``create`` never do, so they are decided without an
+      object even here; a plain ``APIView`` route without an object must not
+      use ``per_object``.
     - ``legacy``: the permission class (or composed classes) the view had
       before. Given, the rollout switch decides (``decide()``): *off* and
       *shadow* answer with the legacy class, *on* with the kernel. Without it the
@@ -148,15 +156,20 @@ class CanPermission(BasePermission):
         return lambda: ask(self.legacy())
 
     def has_permission(self, request, view):
-        if self.per_object:
-            return True
         actor, league = bound(request)
+        if self.per_object and getattr(view, "action", None) not in OBJECTLESS:
+            if self.legacy is None:
+                return True  # has_object_permission decides
+            # the legacy class keeps refusing the anonymous here (a 401 stays a
+            # 401); anyone else reaches the object check, whose legacy thunk
+            # runs this has_permission again while the area is off
+            return not actor.is_anonymous or self.legacy().has_permission(request, view)
         legacy = self._legacy(lambda perm: perm.has_permission(request, view))
         return check(actor, self.action, None, league, legacy)
 
     def has_object_permission(self, request, view, obj):
         actor, league = bound(request)
-        if not self.per_object:
+        if not self.per_object or getattr(view, "action", None) in OBJECTLESS:
             if self.legacy is None:
                 return True  # has_permission decided
             # the legacy class may also judge the object: off and shadow keep

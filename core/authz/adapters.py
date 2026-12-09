@@ -42,10 +42,15 @@ def check(
 
     Without ``legacy`` the kernel decides (``can()``); with it the rollout
     switch does (``decide()``: *off* and *shadow* return ``legacy()``). The first
-    decision for an action and object is reused, whatever ``legacy`` a later
-    call passes: within one request the same question has one answer.
+    decision for an action and object is reused by later calls of the same kind
+    (kernel-only, or routed through the switch); the two kinds are memoised
+    apart, because they answer differently while the area is *off*.
     """
     key = _memo_key(action, obj, league)
+    if key is not None:
+        # a kernel answer and a switch-routed answer differ while the area is
+        # off: never hand one out for the other
+        key = key + (legacy is None,)
     memo = actor.cache.get("decisions")
     if memo is None:
         memo = {}

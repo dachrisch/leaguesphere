@@ -5,7 +5,8 @@ from django.urls import path
 from django.views import View
 from knox.auth import TokenAuthentication
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import AllowAny, BasePermission
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
+from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -92,6 +93,17 @@ def gameday_api(*permissions):
     return type("Api", (GamedayApi,), {"permission_classes": permissions}).as_view()
 
 
+class GamedayList(ViewSet):
+    """A list route: per_object must not let it pass unchecked."""
+
+    permission_classes = (
+        CanPermission("gameday.edit", per_object=True, legacy=IsAuthenticated),
+    )
+
+    def list(self, request):
+        return Response([])
+
+
 class CreateApi(AuthzContextMixin, APIView):
     permission_classes = (CanPermission("gameday.create"),)
 
@@ -144,6 +156,13 @@ urlpatterns = [
         "api/gamedays/<int:pk>/kernel/",
         gameday_api(CanPermission("gameday.edit")),
     ),
+    path(
+        "api/gamedays/<int:pk>/authenticated/",
+        gameday_api(
+            CanPermission("gameday.edit", per_object=True, legacy=IsAuthenticated)
+        ),
+    ),
+    path("api/gamedays/", GamedayList.as_view({"get": "list"})),
     path("api/gamedays/new/", CreateApi.as_view()),
     path("pages/gamedays/<int:pk>/edit/", EditPage.as_view()),
     path("pages/gamedays/new/", CreatePage.as_view()),
