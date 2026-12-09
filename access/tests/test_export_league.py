@@ -388,6 +388,14 @@ class TestTwoLeagues(ExportBase):
             assert team.pk in _exported_pks(self.out / side, "gamedays.Team")
             transfers = _exported_pks(self.out / side, "passcheck.PlayerlistTransfer")
             assert transfer.pk in transfers
+        # league a holds the transfer but not b's roster it starts from
+        external_a = json.loads(
+            (self.out / "a" / "manifest.json").read_text(encoding="utf-8")
+        )["external_references"]
+        assert external_a["passcheck.Playerlist"] == {
+            "ids": [roster.pk],
+            "from": ["passcheck.PlayerlistTransfer.current_team"],
+        }
 
     def test_rows_pointing_outside_the_export_are_listed_as_references(self):
         foreign_team = Team.objects.get(pk=min(self.rows_b["gamedays.Team"]))
@@ -396,13 +404,20 @@ class TestTwoLeagues(ExportBase):
             first_name="X", last_name="B", team=foreign_team
         )
         OfficialGamedaySignup.objects.create(gameday=gameday, official=official)
+        relation = TeamRelationship.objects.get(
+            pk=min(self.rows_a["passcheck.TeamRelationship"])
+        )
+        relation.additional_teams.add(foreign_team)  # an M2M link outside
         with self.assertNumQueries(QUERIES):
             manifest = export_league(self.a, self.out)
         external = manifest["external_references"]
         assert external == {
             "gamedays.Team": {
                 "ids": [foreign_team.pk],
-                "from": ["officials.Official.team"],
+                "from": [
+                    "officials.Official.team",
+                    "passcheck.TeamRelationship.additional_teams",
+                ],
             }
         }
         assert foreign_team.pk not in _exported_pks(self.out, "gamedays.Team")
@@ -460,6 +475,24 @@ class TestTwoLeagues(ExportBase):
                 export_league(self.a, self.out)
         assert list(self.out.iterdir()) == []
 
+    def test_an_interrupted_manifest_write_removes_the_data_files(self):
+        from access.service import export_league as module
+
+        real = module._private
+
+        def interrupted(path):
+            if path.name == "manifest.json":
+                raise KeyboardInterrupt
+            return real(path)
+
+        with (
+            self.assertNumQueries(QUERIES),
+            mock.patch.object(module, "_private", interrupted),
+        ):
+            with pytest.raises(KeyboardInterrupt):
+                export_league(self.a, self.out)
+        assert list(self.out.iterdir()) == []
+
     # query-assertion-exempt: the refusal happens before any query
     def test_a_non_empty_output_is_refused(self):
         self.out.mkdir(parents=True)
@@ -490,6 +523,7 @@ class TestPersonalData(ExportBase):
         assert flagged["gamedays.GameLogSubmission"] == ["client_id"]
         assert "official" in flagged["gamedays.GameOfficial"]
         assert "user" in flagged["access.Grant"]
+        assert {"subject", "subject_label"} <= set(flagged["access.RoleAudit"])
         assert flagged["gamedays.Team"] == []
         assert flagged["gamedays.Gameinfo"] == []
         assert manifest["personal_data_models"] == sorted(

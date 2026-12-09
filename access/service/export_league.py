@@ -49,6 +49,7 @@ PERSON_MODELS = (
 # Personal data in the row itself (names, birth dates, licence results, free text
 # that may name people). Foreign keys to PERSON_MODELS are flagged on top.
 PERSONAL_FIELDS = {
+    "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": (
         "avatar",
         "firstname",
@@ -169,6 +170,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "passcheck.PlayerlistGameday": ("gameday__league", _GAMEDAY),
     "passcheck.PasscheckVerification": ("gameday__league", _GAMEDAY),
     "gamedays.Team": ("derived:slt", _by_team("pk")),
+    "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": ("derived:slt", _by_team("team")),
     "gamedays.UserPermissions": ("derived:slt", _by_team("user__team")),
     "gamedays.PlayerAchievement": ("derived:slt", _by_team("player__team")),
@@ -322,6 +324,11 @@ def _private(path: Path):
     return open(os.open(path, flags, 0o600), "w", encoding="utf-8")
 
 
+def _sha256(path: Path) -> str:
+    with path.open("rb") as data:
+        return hashlib.file_digest(data, "sha256").hexdigest()
+
+
 def _dump(rows, path: Path) -> Tuple[Dict[str, object], _Counter]:
     counted = _Counter(rows.iterator(chunk_size=CHUNK), rows.model)
     with _private(path) as out:
@@ -329,7 +336,7 @@ def _dump(rows, path: Path) -> Tuple[Dict[str, object], _Counter]:
     entry = {
         "rows": counted.count,
         "file": path.name,
-        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "sha256": _sha256(path),
         "personal_data": personal_fields(rows.model),
     }
     return entry, counted
@@ -360,25 +367,33 @@ def export_league(league, output: Path) -> Dict[str, object]:
     if any(output.iterdir()):
         raise FileExistsError(f"{output} is not empty")
     output.chmod(0o700)
-    models, referenced, counters = {}, {}, {}
     try:
-        with transaction.atomic():
-            for label in sorted(EXPORTED):
-                path = output / f"{label}.json"
-                entry, counters[label] = _dump(rows_of(label, league), path)
-                models[label] = {"tenant_path": EXPORTED[label][0], **entry}
-            for label in sorted(REFERENCED):
-                path = output / f"referenced.{label}.json"
-                entry, _ = _dump(referenced_rows(label, league), path)
-                referenced[label] = {
-                    "referenced_by": ".".join(REFERENCED[label]),
-                    **entry,
-                }
-    except Exception:
+        manifest = _export(league, output)
+        with _private(output / "manifest.json") as out:
+            json.dump(manifest, out, indent=1, sort_keys=True)
+    except BaseException:  # Ctrl-C too: no partial personal data left behind
         for path in output.iterdir():
             path.unlink()
         raise
-    manifest = {
+    return manifest
+
+
+def _export(league, output: Path) -> Dict[str, object]:
+    """Write the data files and return the manifest."""
+    models, referenced, counters = {}, {}, {}
+    with transaction.atomic():
+        for label in sorted(EXPORTED):
+            path = output / f"{label}.json"
+            entry, counters[label] = _dump(rows_of(label, league), path)
+            models[label] = {"tenant_path": EXPORTED[label][0], **entry}
+        for label in sorted(REFERENCED):
+            path = output / f"referenced.{label}.json"
+            entry, _ = _dump(referenced_rows(label, league), path)
+            referenced[label] = {
+                "referenced_by": ".".join(REFERENCED[label]),
+                **entry,
+            }
+    return {
         "format": FORMAT,
         "version": VERSION,
         "league": {"id": league.pk, "slug": league.slug, "name": league.name},
@@ -405,6 +420,3 @@ def export_league(league, output: Path) -> Dict[str, object]:
             " exported rows point at; those rows are not copied.",
         ],
     }
-    with _private(output / "manifest.json") as out:
-        json.dump(manifest, out, indent=1, sort_keys=True)
-    return manifest
