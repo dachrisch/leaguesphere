@@ -103,7 +103,7 @@ M1_SCENARIOS = {
                 "/api/gamedays/",
                 "team_manager",
                 json={},
-                expect=_ANY,
+                expect=(*_ANY, 400),  # ref's designed answer: validation first
             )
         ],
     ),

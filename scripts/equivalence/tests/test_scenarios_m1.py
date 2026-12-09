@@ -180,3 +180,22 @@ def test_register_skips_a_scenario_whose_role_account_is_missing(monkeypatch):
         monkeypatch.setenv(variable, str(FULL_CONTEXT[key]))
     added = scenarios_m1.register(dict(FULL_CONTEXT), {"staff": object()})
     assert added == ["m1-draft-hidden"]
+
+
+def test_the_create_gate_step_accepts_the_designed_400_on_ref():
+    step = scenarios_m1.M1_SCENARIOS["m1-gameday-create-gate"][2][0]
+    assert 400 in step.expect
+    others = [
+        s
+        for name, (_, _, steps) in scenarios_m1.M1_SCENARIOS.items()
+        for s in steps
+        if s is not step and s.method in ("POST", "PUT")
+    ]
+    assert all(400 not in s.expect for s in others)
+
+
+def test_the_transfer_approval_body_after_the_status_change_is_declared():
+    key = "m1-transfer-approval:transfer-approve-as-team-account"
+    diffs = {key: [Diff("status", "value"), Diff("line 354", "delete")]}
+    _, unexplained = split_intended(diffs, INTENDED)
+    assert not unexplained
