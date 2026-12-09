@@ -249,7 +249,7 @@ jobs:
         type: boolean
         default: true
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -274,7 +274,7 @@ jobs:
         type: boolean
         default: true
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -299,7 +299,7 @@ jobs:
         type: boolean
         default: true
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -324,7 +324,7 @@ jobs:
         type: boolean
         default: true
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -349,7 +349,7 @@ jobs:
         type: boolean
         default: true
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -374,7 +374,7 @@ jobs:
         type: boolean
         default: true
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -748,7 +748,7 @@ jobs:
   # every app. `full_gate` fans all three in.
   e2e_scorecard:
     docker:
-      - image: cimg/python:3.15.2-node
+      - image: cimg/python:3.15.3-node
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -783,7 +783,7 @@ jobs:
 
   e2e_scorecard_v2:
     docker:
-      - image: cimg/python:3.15.2-node
+      - image: cimg/python:3.15.3-node
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -816,7 +816,7 @@ jobs:
 
   e2e_designer:
     docker:
-      - image: cimg/python:3.15.2-node
+      - image: cimg/python:3.15.3-node
     working_directory: ~/repo
     steps:
       - checkout
@@ -1010,7 +1010,7 @@ jobs:
   # test_backend_image, which stays scoped.
   check_migrations:
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
       - image: cimg/mysql:26.10
         command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
         environment:
@@ -1204,7 +1204,7 @@ jobs:
 
   scope_coverage:
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
     working_directory: ~/repo
     steps:
       - checkout
@@ -1324,7 +1324,7 @@ jobs:
     # regenerates it from the views/serializers and fails on any diff, so a
     # payload change ships its schema update in the same PR.
     docker:
-      - image: cimg/python:3.15.2
+      - image: cimg/python:3.15.3
     working_directory: ~/repo
     steps:
       - checkout
