@@ -514,6 +514,7 @@ def _officials_import_csv(official_id):
 
 
 _SIGNUP_ADD = "/officials/gameday/sign-up/{gameday_id}/add/"
+_NR = {"no_redirect": True}  # judge the guard itself, not the login page it leads to
 SCENARIOS = {
     "designer-publish": [
         _gameday_create_step(),
@@ -1041,7 +1042,9 @@ SCENARIOS = {
         ),
         # R0-7 (D43) declared diff: add is POST-only (old: GET 302, POST 405).
         Step("signup-add", "POST", _SIGNUP_ADD, "official", expect=(302, 405), form={}),
-        Step("signup-add-get", "GET", _SIGNUP_ADD, "official", expect=(302, 405)),
+        Step(
+            "signup-add-get", "GET", _SIGNUP_ADD, "official", expect=(302, 405), **_NR
+        ),
     ],
 }
 

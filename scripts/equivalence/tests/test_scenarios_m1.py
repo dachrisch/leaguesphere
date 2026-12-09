@@ -16,13 +16,12 @@ from report import split_intended  # noqa: E402
 INTENDED = json.loads(
     (Path(__file__).resolve().parents[1] / "intended-m1.json").read_text()
 )
-SETUP = {"create-gameday", "create-past-gameday"}
+SETUP = {"create-gameday", "transfer-form-reachable"}
 ALL_ROLES = {
     "staff",
     "team_member",
     "team_manager",
     "official",
-    "official_unlicensed",
 }
 FULL_CONTEXT = {
     "season_id": 1,
@@ -75,15 +74,11 @@ def test_register_adds_a_scenario_only_when_its_accounts_and_ids_exist(monkeypat
     monkeypatch.setattr(scenarios, "SCENARIOS", dict(scenarios.SCENARIOS))
     for variable in scenarios_m1.ENV_IDS.values():
         monkeypatch.delenv(variable, raising=False)
-    sessions = {role: object() for role in ALL_ROLES - {"official_unlicensed"}}
+    sessions = {role: object() for role in ALL_ROLES}
     added = scenarios_m1.register({"season_id": 1, "league_id": 1}, sessions)
     # no ids in the environment: only the scenarios that need none
-    assert set(added) == {
-        "m1-draft-hidden",
-        "m1-gameday-create-gate",
-        "m1-signup-window",
-    }
-    assert "m1-signup-licence" not in scenarios.SCENARIOS
+    assert set(added) == {"m1-draft-hidden", "m1-gameday-create-gate"}
+    assert "m1-transfer-approval" not in scenarios.SCENARIOS
 
 
 def test_register_with_every_account_and_id_adds_everything(monkeypatch):
@@ -131,3 +126,38 @@ def test_a_status_diff_on_an_undeclared_step_stays_unexplained():
     diffs = {"m1-draft-hidden:draft-list": [Diff("status", "value")]}
     _, unexplained = split_intended(diffs, INTENDED)
     assert unexplained
+
+
+def test_the_moodle_gated_signup_rules_have_no_scenario_and_no_declaration():
+    assert not any(
+        "signup-window" in name or "signup-licence" in name
+        for name in scenarios_m1.M1_SCENARIOS
+    )
+    assert not any(
+        "signup-window" in key or "signup-licence" in key for key in INTENDED
+    )
+
+
+def test_the_signup_get_step_does_not_follow_the_login_redirect():
+    step = next(
+        s for s in scenarios.SCENARIOS["officials-signup"] if s.name == "signup-add-get"
+    )
+    assert step.no_redirect
+
+
+def test_an_empty_create_body_never_creates_a_gameday():
+    steps = scenarios_m1.M1_SCENARIOS["m1-gameday-create-gate"][2]
+    assert steps[0].json == {}
+
+
+def test_the_status_following_body_diffs_are_declared_for_the_three_steps():
+    for key in (
+        "m1-draft-hidden:draft-retrieve",
+        "m1-draft-hidden:draft-games",
+        "m1-roster-gate:roster-put-outside-team",
+    ):
+        diffs = {
+            key: [Diff("status", "value"), Diff("$", "type"), Diff("$.detail", "value")]
+        }
+        _, unexplained = split_intended(diffs, INTENDED)
+        assert not unexplained

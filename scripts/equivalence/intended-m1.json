@@ -1,13 +1,11 @@
 {
   "m1-teamdetail-button:teamdetail-non-manager": ["line *"],
-  "m1-draft-hidden:draft-retrieve": ["status"],
-  "m1-draft-hidden:draft-games": ["status"],
+  "m1-draft-hidden:draft-retrieve": ["status", "$*"],
+  "m1-draft-hidden:draft-games": ["status", "$*"],
   "m1-draft-hidden:draft-list": ["$.count", "$.results*"],
   "m1-gameday-create-gate:create-as-non-author": ["status"],
-  "m1-roster-gate:roster-put-outside-team": ["status"],
+  "m1-roster-gate:roster-put-outside-team": ["status", "$*"],
   "m1-transfer-approval:transfer-approve-as-team-account": ["status"],
-  "m1-signup-window:signup-list-after-past": ["line *"],
-  "m1-signup-licence:signup-list-after-unlicensed": ["line *"],
   "officials-signup:signup-add": ["status"],
   "officials-signup:signup-add-get": ["status"]
 }

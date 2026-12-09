@@ -1,9 +1,12 @@
-"""Write scenarios for the M1 live fixes (R0-2, R0-3, R0-5, R0-7).
+"""Write scenarios for the M1 live fixes (R0-2, R0-3, R0-5).
 
 Every step here observes one *declared diff* of the M1 PRs; the matching
 ``intended-m1.json`` declares exactly these steps and nothing else. A scenario
 is only registered when the role accounts and ids it needs exist (see
 ``register``): without credentials its probes are skipped, never faked.
+R0-7's signup add/cancel are declared on ``officials-signup`` (scenarios.py);
+its window and licence rules are Moodle-session gated, which a Django login
+cannot reach, so they are unit-tested only.
 
 Each side of the stage creates its own run-id tagged gameday, like the other
 write scenarios, so ref and cand never share state.
@@ -44,7 +47,6 @@ def _create(name, capture, date):
 
 
 _ANY = (200, 201, 302, 403, 404)
-_SIGNUP = "/officials/gameday/sign-up/{gameday_id}/add/"
 
 # name -> (roles the scenario needs besides staff, context keys, steps)
 M1_SCENARIOS = {
@@ -86,6 +88,11 @@ M1_SCENARIOS = {
         ],
     ),
     # R0-3 (D15): creating a gameday needs staff or a previous authorship.
+    # ref runs before cand on the shared stage database, so a body that *works*
+    # would make this account an author on ref and the gate would then pass on
+    # cand. An empty body never creates a gameday: ref answers 400 (validation),
+    # cand 403 (permission is checked first), and the account stays a non-author.
+    # The account must not have authored a gameday in an earlier run either.
     "m1-gameday-create-gate": (
         ("team_manager",),
         (),
@@ -95,15 +102,7 @@ M1_SCENARIOS = {
                 "POST",
                 "/api/gamedays/",
                 "team_manager",
-                json={
-                    "name": "Equivalence {run_id}",
-                    "season": "{season_id}",
-                    "league": "{league_id}",
-                    "date": "2030-01-01",
-                    "start": "10:00",
-                    "format": "6_2",
-                    "address": "equivalence run {run_id}",
-                },
+                json={},
                 expect=_ANY,
             )
         ],
@@ -124,11 +123,21 @@ M1_SCENARIOS = {
             ),
         ],
     ),
-    # R0-5 (D26 interim): a team account may not approve a transfer.
+    # R0-5 (D26 interim): a team account may not approve a transfer. The view
+    # answers 403 to a player of another team before the approval check, so the
+    # precondition step fails loudly (HTTP 403/404 on both sides) when
+    # LS_AGENT_M1_PLAYER_ID is not a player of the team manager's own team.
     "m1-transfer-approval": (
         ("team_manager",),
         ("m1_player_id",),
         [
+            Step(
+                "transfer-form-reachable",
+                "GET",
+                "/passcheck/player/{m1_player_id}/transfer/",
+                "team_manager",
+                expect=(200,),
+            ),
             Step(
                 "transfer-approve-as-team-account",
                 "POST",
@@ -137,54 +146,6 @@ M1_SCENARIOS = {
                 form={"action_type": "approved"},
                 expect=_ANY,
                 no_redirect=True,
-            )
-        ],
-    ),
-    # R0-7 (D43): the signup closes on the gameday's date.
-    "m1-signup-window": (
-        ("official",),
-        (),
-        [
-            _create("create-past-gameday", "gameday_id", "2020-01-01"),
-            Step(
-                "signup-add-past",
-                "POST",
-                _SIGNUP,
-                "official",
-                expect=(302,),
-                form={},
-                no_redirect=True,
-            ),
-            Step(
-                "signup-list-after-past",
-                "GET",
-                "/officials/gameday/sign-up/",
-                "official",
-                expect=(200, 302),
-            ),
-        ],
-    ),
-    # R0-7 (D47): the official needs a licence valid on the gameday's date.
-    "m1-signup-licence": (
-        ("official_unlicensed",),
-        (),
-        [
-            _create("create-gameday", "gameday_id", "2030-01-01"),
-            Step(
-                "signup-add-unlicensed",
-                "POST",
-                _SIGNUP,
-                "official_unlicensed",
-                expect=(302,),
-                form={},
-                no_redirect=True,
-            ),
-            Step(
-                "signup-list-after-unlicensed",
-                "GET",
-                "/officials/gameday/sign-up/",
-                "official_unlicensed",
-                expect=(200, 302),
             ),
         ],
     ),

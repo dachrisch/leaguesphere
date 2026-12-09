@@ -55,10 +55,8 @@ python3 scripts/equivalence/runner.py \
   | `m1-draft-hidden` (drafts hidden from non-author/non-staff) | R0-3 | `staff` |
   | `m1-gameday-create-gate` (create needs staff or a prior authorship) | R0-3 | `team_manager`: an account that never authored a gameday |
   | `m1-roster-gate` (roster PUT gate) | R0-5 | `staff`, `team_manager`; `LS_AGENT_TEAM_MANAGER_TEAM_ID` = a team that is **not** on the run's new gameday |
-  | `m1-transfer-approval` (approval is staff-only) | R0-5 | `team_manager`; `LS_AGENT_M1_PLAYER_ID` = a player with a pending transfer |
-  | `officials-signup` (add/cancel POST-only, GET 405) | R0-7 | `official`, `staff` |
-  | `m1-signup-window` (signup closes on the gameday date) | R0-7 | `official`, `staff`; the league/season must allow registration |
-  | `m1-signup-licence` (D47: no valid licence is refused) | R0-7 | `official_unlicensed`: `LS_AGENT_OFFICIAL_UNLICENSED_USER/PASSWORD`, an official without a licence valid on the run's gameday; `staff` |
+  | `m1-transfer-approval` (approval is staff-only) | R0-5 | `team_manager`; `LS_AGENT_M1_PLAYER_ID` = a player **of the team manager's own team** (a precondition step fails loudly otherwise) |
+  | `officials-signup` (add/cancel POST-only, GET 405) | R0-7 | `official`, `staff`; the sign-up flow is Moodle-session gated, so the harness sees only the redirect (ref GET 302 / POST 405, cand GET 405 / POST 302). The signup window (D43) and the licence rule (D47) are unit-tested only |
 - Phase 2 adds liveticker HTML/JSON probes, a per-game feed probe and their
   `If-None-Match` revalidation probes (the SSE `/api/liveticker/stream/`
   endpoint is deliberately not diffed). Three write scenarios exercise the

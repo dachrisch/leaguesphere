@@ -17,10 +17,6 @@
     "team_member": {
       "username_env": "LS_AGENT_TEAM_MEMBER_USER",
       "password_env": "LS_AGENT_TEAM_MEMBER_PASSWORD"
-    },
-    "official_unlicensed": {
-      "username_env": "LS_AGENT_OFFICIAL_UNLICENSED_USER",
-      "password_env": "LS_AGENT_OFFICIAL_UNLICENSED_PASSWORD"
     }
   },
   "discovery": {
