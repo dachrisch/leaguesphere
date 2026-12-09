@@ -3,6 +3,8 @@
 import datetime
 import hashlib
 import json
+import os
+import stat
 import tempfile
 import uuid
 from io import StringIO
@@ -19,7 +21,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from access.models import Grant, LeagueRollout
+from access.models import Grant, LeagueRollout, RoleAudit, RolloutAudit
 from access.service.export_league import (
     EXPORTED,
     NOT_EXPORTED,
@@ -270,6 +272,18 @@ def _seed(season, tag):
     add(Grant.objects.create(user=user, preset="TEAM_MANAGER", team=away))
     for rollout in LeagueRollout.objects.filter(league=league):
         add(rollout)
+    add(
+        RolloutAudit.objects.create(
+            scope_key=f"league:{league.pk}",
+            area="gamedays",
+            old_mode="off",
+            new_mode="on",
+        )
+    )
+    # Grant.save() wrote one audit row per grant: league:<id> and team:<id>
+    keys = (f"league:{league.pk}", f"team:{away.pk}")
+    for audit in RoleAudit.objects.filter(scope_key__in=keys):
+        add(audit)
     return league, rows
 
 
@@ -284,6 +298,12 @@ class ExportBase(TestCase):
         cls.season = Season.objects.create(name="2030")
         cls.a, cls.rows_a = _seed(cls.season, "A")
         cls.b, cls.rows_b = _seed(cls.season, "B")
+        # platform rows: in no league's export
+        admin = User.objects.create_user("admin")
+        Grant.objects.create(user=admin, preset="SYSTEM_ADMIN")
+        RolloutAudit.objects.create(
+            scope_key="sys", area="misc", old_mode="off", new_mode="on"
+        )
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -369,6 +389,48 @@ class TestTwoLeagues(ExportBase):
             transfers = _exported_pks(self.out / side, "passcheck.PlayerlistTransfer")
             assert transfer.pk in transfers
 
+    def test_rows_pointing_outside_the_export_are_listed_as_references(self):
+        foreign_team = Team.objects.get(pk=min(self.rows_b["gamedays.Team"]))
+        gameday = Gameday.objects.get(pk=min(self.rows_a["gamedays.Gameday"]))
+        official = Official.objects.create(
+            first_name="X", last_name="B", team=foreign_team
+        )
+        OfficialGamedaySignup.objects.create(gameday=gameday, official=official)
+        with self.assertNumQueries(QUERIES):
+            manifest = export_league(self.a, self.out)
+        external = manifest["external_references"]
+        assert external == {
+            "gamedays.Team": {
+                "ids": [foreign_team.pk],
+                "from": ["officials.Official.team"],
+            }
+        }
+        assert foreign_team.pk not in _exported_pks(self.out, "gamedays.Team")
+
+    def test_a_league_with_no_outside_links_has_no_references(self):
+        with self.assertNumQueries(QUERIES):
+            manifest = export_league(self.a, self.out)
+        assert manifest["external_references"] == {}
+
+    def test_platform_audit_rows_are_in_no_export(self):
+        with self.assertNumQueries(QUERIES):
+            export_league(self.a, self.out)
+        sys_rows = set(
+            RoleAudit.objects.filter(scope_key="sys").values_list("pk", flat=True)
+        )
+        assert sys_rows
+        assert not sys_rows & _exported_pks(self.out, "access.RoleAudit")
+        sys_rollouts = RolloutAudit.objects.get(scope_key="sys").pk
+        assert sys_rollouts not in _exported_pks(self.out, "access.RolloutAudit")
+
+    @pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+    def test_files_and_directory_are_readable_by_the_owner_only(self):
+        with self.assertNumQueries(QUERIES):
+            export_league(self.a, self.out)
+        assert stat.S_IMODE(self.out.stat().st_mode) == 0o700
+        for path in self.out.iterdir():
+            assert stat.S_IMODE(path.stat().st_mode) == 0o600, path.name
+
     def test_an_empty_league_exports_empty_files(self):
         empty = League.objects.create(name="Empty")
         # no rows, so no prefetch queries: one per model, the league's rollout
@@ -383,17 +445,17 @@ class TestTwoLeagues(ExportBase):
     def test_a_failed_export_removes_its_files(self):
         from access.service import export_league as module
 
-        real = module._write
+        real = module._dump
         calls = []
 
-        def failing(label, league, path):
+        def failing(rows, path):
             if calls:
                 raise RuntimeError("disk full")
-            calls.append(label)
-            return real(label, league, path)
+            calls.append(path)
+            return real(rows, path)
 
         # the first model's query; savepoint, rollback to it and release
-        with self.assertNumQueries(4), mock.patch.object(module, "_write", failing):
+        with self.assertNumQueries(4), mock.patch.object(module, "_dump", failing):
             with pytest.raises(RuntimeError):
                 export_league(self.a, self.out)
         assert list(self.out.iterdir()) == []
@@ -421,7 +483,11 @@ class TestPersonalData(ExportBase):
         assert "author" in flagged["gamedays.Gameday"]  # a foreign key to a user
         assert "person" in flagged["passcheck.Player"]
         assert {"player", "input"} <= set(flagged["gamedays.TeamLog"])
-        assert {"player", "payload"} <= set(flagged["gameevents.GameEvent"])
+        assert {"client_id", "player", "payload"} <= set(
+            flagged["gameevents.GameEvent"]
+        )
+        assert {"qbHome", "qbAway", "device_id"} <= set(flagged["gamedays.GameSetup"])
+        assert flagged["gamedays.GameLogSubmission"] == ["client_id"]
         assert "official" in flagged["gamedays.GameOfficial"]
         assert "user" in flagged["access.Grant"]
         assert flagged["gamedays.Team"] == []

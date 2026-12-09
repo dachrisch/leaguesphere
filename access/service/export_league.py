@@ -14,17 +14,24 @@ The export only reads, and it writes files, never rows. It runs in one
 transaction, but under MariaDB's READ COMMITTED each query sees what was
 committed before it: export a league when none of its gamedays is live. A failed
 export removes the files it wrote, so the same directory can be used again.
+The directory and every file are readable by the owner only (personal data).
+
+A foreign key from an exported row to a league model whose row is not in the
+export (another league's team as an official's home team, the far end of a
+cross-league transfer) is listed under ``external_references``: ids only.
 """
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Callable, Dict, Iterable, Iterator, List, Tuple
 
 from django.apps import apps
 from django.core import serializers
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import CharField, Q, Value
+from django.db.models.functions import Cast, Concat
 from django.utils import timezone
 
 FORMAT = "leaguesphere-league-export"
@@ -54,10 +61,19 @@ PERSONAL_FIELDS = {
     ),
     "gamedays.GameOfficial": ("name",),
     "gamedays.Person": ("first_name", "last_name", "sex", "year_of_birth"),
-    "gamedays.GameSetup": ("homeCaptain", "awayCaptain", "note"),
-    # a jersey number in a game names the player; input and payload are free text
+    # a jersey number in a game names the player; device and client ids identify
+    # the person scoring; input, payload and notes are free text
+    "gamedays.GameSetup": (
+        "qbHome",
+        "qbAway",
+        "homeCaptain",
+        "awayCaptain",
+        "note",
+        "device_id",
+    ),
+    "gamedays.GameLogSubmission": ("client_id",),
     "gamedays.TeamLog": ("player", "input"),
-    "gameevents.GameEvent": ("player", "payload"),
+    "gameevents.GameEvent": ("client_id", "player", "payload"),
     "officials.Official": ("first_name", "last_name", "external_id"),
     "officials.OfficialLicenseHistory": ("result",),
     "officials.OfficialExternalGames": ("reporter_name", "comment"),
@@ -97,6 +113,24 @@ def _by(lookup: str) -> Callable[[object], Q]:
 
 def _by_team(lookup: str) -> Callable[[object], Q]:
     return lambda league: Q(**{f"{lookup}__in": _teams(league)})
+
+
+def _by_scope(teams: bool) -> Callable[[object], Q]:
+    """Audit rows by ``scope_key``: ``league:<id>``, and ``team:<id>`` of its teams."""
+
+    def rows(league) -> Q:
+        found = Q(scope_key=f"league:{league.pk}")
+        if teams:
+            through = apps.get_model("gamedays", "SeasonLeagueTeam").teams.through
+            keys = (
+                through.objects.filter(seasonleagueteam__league=league)
+                .annotate(key=Concat(Value("team:"), Cast("team_id", CharField())))
+                .values("key")
+            )
+            found |= Q(scope_key__in=keys)
+        return found
+
+    return rows
 
 
 def _by_official(lookup: str) -> Callable[[object], Q]:
@@ -153,12 +187,14 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "officials.Official": ("assignment", _officials),
     "officials.OfficialLicenseHistory": ("assignment", _by_official("official")),
     "officials.OfficialExternalGames": ("assignment", _by_official("official")),
-    # their matrix rows come with a separate fix on master (L3)
     "access.Grant": (
         "league",
         lambda league: Q(league=league) | _by_team("team")(league),
     ),
     "access.LeagueRollout": ("league", _by("league")),
+    # no FK: the league is in scope_key; `sys` rows are the platform's
+    "access.RoleAudit": ("league", _by_scope(teams=True)),
+    "access.RolloutAudit": ("league", _by_scope(teams=False)),
 }
 
 # label -> why it is not in a league export. Every project model is either here
@@ -167,8 +203,6 @@ _SHARED = "global: shared across leagues"
 _PLATFORM = "global: platform data, no league"
 _OWNER = "global: per-user data, no league"
 NOT_EXPORTED: Dict[str, str] = {
-    "access.RoleAudit": "global: platform audit trail",
-    "access.RolloutAudit": "global: platform audit trail",
     "dbaccess.AccessEvent": _PLATFORM,
     "dbaccess.AccessRequest": _PLATFORM,
     "dbaccess.GrantableTable": _PLATFORM,
@@ -236,15 +270,47 @@ def rows_of(label: str, league):
     return query.order_by("pk").prefetch_related(*m2m)
 
 
+def _links(model) -> list:
+    """Foreign keys and plain M2M fields of ``model`` that point at exported models."""
+    fields = list(model._meta.concrete_fields) + [
+        field
+        for field in model._meta.many_to_many
+        if field.remote_field.through._meta.auto_created
+    ]
+    return [
+        field
+        for field in fields
+        if field.is_relation and field.related_model._meta.label in EXPORTED
+    ]
+
+
 class _Counter:
-    def __init__(self, rows: Iterable) -> None:
+    """Streams rows, counting them and noting their pks and their links."""
+
+    def __init__(self, rows: Iterable, model) -> None:
         self.rows = rows
+        self.label = model._meta.label
+        self.links = _links(model)
         self.count = 0
+        self.pks: set = set()
+        # (target label, "label.field") -> ids the rows point at
+        self.refs: Dict[Tuple[str, str], set] = {}
 
     def __iter__(self) -> Iterator:
         for row in self.rows:
             self.count += 1
+            self.pks.add(row.pk)
+            for field in self.links:
+                self._note(row, field)
             yield row
+
+    def _note(self, row, field) -> None:
+        if field.many_to_many:
+            ids = [other.pk for other in getattr(row, field.name).all()]
+        else:
+            ids = [getattr(row, field.attname)]
+        key = (field.related_model._meta.label, f"{self.label}.{field.name}")
+        self.refs.setdefault(key, set()).update(i for i in ids if i is not None)
 
 
 def referenced_rows(label: str, league):
@@ -254,26 +320,39 @@ def referenced_rows(label: str, league):
     return apps.get_model(label)._base_manager.filter(pk__in=ids).order_by("pk")
 
 
-def _dump(rows, path: Path) -> Dict[str, object]:
-    counted = _Counter(rows.iterator(chunk_size=CHUNK))
-    with path.open("w", encoding="utf-8") as out:
+def _private(path: Path):
+    """A new file only its owner can read: the export holds personal data."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    return open(os.open(path, flags, 0o600), "w", encoding="utf-8")
+
+
+def _dump(rows, path: Path) -> Tuple[Dict[str, object], _Counter]:
+    counted = _Counter(rows.iterator(chunk_size=CHUNK), rows.model)
+    with _private(path) as out:
         serializers.serialize("json", counted, stream=out, indent=1)
-    return {
+    entry = {
         "rows": counted.count,
         "file": path.name,
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "personal_data": personal_fields(rows.model),
     }
+    return entry, counted
 
 
-def _write(label: str, league, path: Path) -> Dict[str, object]:
-    entry = _dump(rows_of(label, league), path)
-    return {"tenant_path": EXPORTED[label][0], **entry}
-
-
-def _write_referenced(label: str, league, path: Path) -> Dict[str, object]:
-    entry = _dump(referenced_rows(label, league), path)
-    return {"referenced_by": ".".join(REFERENCED[label]), **entry}
+def _external(counters: Dict[str, _Counter]) -> Dict[str, Dict[str, list]]:
+    """Ids exported rows point at that the export does not hold, per target model."""
+    found: Dict[str, Dict[str, set]] = {}
+    for counter in counters.values():
+        for (target, source), ids in counter.refs.items():
+            missing = ids - counters[target].pks
+            if missing:
+                entry = found.setdefault(target, {"ids": set(), "from": set()})
+                entry["ids"] |= missing
+                entry["from"].add(source)
+    return {
+        target: {"ids": sorted(entry["ids"]), "from": sorted(entry["from"])}
+        for target, entry in sorted(found.items())
+    }
 
 
 def export_league(league, output: Path) -> Dict[str, object]:
@@ -281,17 +360,24 @@ def export_league(league, output: Path) -> Dict[str, object]:
 
     Returns the manifest, which is also written as ``manifest.json``.
     """
-    output.mkdir(parents=True, exist_ok=True)
+    output.mkdir(mode=0o700, parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise FileExistsError(f"{output} is not empty")
-    models, referenced = {}, {}
+    output.chmod(0o700)
+    models, referenced, counters = {}, {}, {}
     try:
         with transaction.atomic():
             for label in sorted(EXPORTED):
-                models[label] = _write(label, league, output / f"{label}.json")
+                path = output / f"{label}.json"
+                entry, counters[label] = _dump(rows_of(label, league), path)
+                models[label] = {"tenant_path": EXPORTED[label][0], **entry}
             for label in sorted(REFERENCED):
                 path = output / f"referenced.{label}.json"
-                referenced[label] = _write_referenced(label, league, path)
+                entry, _ = _dump(referenced_rows(label, league), path)
+                referenced[label] = {
+                    "referenced_by": ".".join(REFERENCED[label]),
+                    **entry,
+                }
     except Exception:
         for path in output.iterdir():
             path.unlink()
@@ -309,6 +395,7 @@ def export_league(league, output: Path) -> Dict[str, object]:
         ),
         "models": models,
         "referenced_global": referenced,
+        "external_references": _external(counters),
         "not_exported": dict(sorted(NOT_EXPORTED.items())),
         "notes": [
             "Foreign keys to global models (season, league, person, user, ...) are ids.",
@@ -317,9 +404,11 @@ def export_league(league, output: Path) -> Dict[str, object]:
             " at (players' persons); the league does not own them.",
             "A team that played in this league in any season is exported with its"
             " roster and profiles, including what it did in other leagues.",
+            "external_references lists the ids of league rows outside this export"
+            " (another league's team, the far end of a cross-league transfer) that"
+            " exported rows point at; those rows are not copied.",
         ],
     }
-    (output / "manifest.json").write_text(
-        json.dumps(manifest, indent=1, sort_keys=True), encoding="utf-8"
-    )
+    with _private(output / "manifest.json") as out:
+        json.dump(manifest, out, indent=1, sort_keys=True)
     return manifest
