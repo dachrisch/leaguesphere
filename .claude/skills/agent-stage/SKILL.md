@@ -180,7 +180,19 @@ ssh servyy-test.lxd '~/harness/run.sh run1'
 
 - Use the **public tunnel URLs**: `http://localhost:1808x` is the host's loopback
   bind and is refused from inside the stage containers.
-- Quote carefully: `docker exec … bash -c "…"` through `ssh` mangles nested
+- **From the stage host**, the tunnel TLS relay is flaky for python urllib
+  (`SSL: UNEXPECTED_EOF_WHILE_READING`, ~7 of 10 requests failed) while curl
+  works. Talk to the same nginx proxy on `http://127.0.0.1:1808x` instead and
+  make the cookie jar send the Secure session cookies over http
+  (`DefaultCookiePolicy.return_ok_secure` → `True` in the harness copy). Django
+  still sees `X-Forwarded-Proto: https`, so nothing else changes. Host-side copy
+  only - never a PR branch.
+- **A cand image with new migrations** (e.g. L2's `access`) starts fine but
+  errors on the first access query until they are applied:
+  `docker exec ls_agent_stage.cand python manage.py migrate`, then
+  `migrate --check` must exit 0. The migrations are additive, so ref is
+  unaffected by their presence.
+- **Quoting**: `docker exec … bash -c "…"` through `ssh` mangles nested
   quotes (this bit me repeatedly). Prefer writing a script file and copying it.
 - `docker exec … python manage.py shell -c "…"` has the same problem: write a
   `.py` file, `docker cp` it, then `docker exec … python manage.py shell < file.py`.
@@ -238,6 +250,13 @@ ssh servyy-test.lxd '~/harness/run.sh run1'
   from a stale local `master`; the check compares the manifest against
   `origin/master` (`manifest is '6.7.3' but origin/master is '6.9.15'`). Fetch
   and rebase onto `origin/master`; the content is unrelated to the failure.
+- **An L2-top run shows `m1-draft-hidden:draft-list: $.count` alone** → shared-
+  database artifact: the scenario creates one gameday per side in the same DB,
+  so the anonymous list total differs by one between reads. No `$.results*`
+  entry differs, so it is not a visibility change.
+- **`pgrep -f runner.py` always says STILL_RUNNING** → the check's own command
+  line contains the pattern. Use `ps -eo pid,cmd | grep "runner.py" |
+  grep -v grep`.
 
 ## Stage accounts: what survives what
 
