@@ -113,14 +113,94 @@ base commit first, then have the laptop re-apply `ls.agent.stage`.
 
 ## Equivalence runs (after the stage is at the right SHAs)
 
+**Verify both baked SHAs first — this is the gate that costs the most time.**
+`GET /health/version/` on 18081 (ref) and 18082 (cand) must equal the shas the
+issue names. A ref left on an older master renders a different version string in
+the footer, and that shows up as `line N` + `line N+2` diffs on **every** HTML
+probe (the footer `href` line and the `vX.Y.Z` text line). That fingerprint is
+not a behaviour change: rebuild `agent-ref` from the required base and re-apply
+the tag before interpreting any report.
+
 - Run the **noise floor** (ref vs ref) before trusting any report: zero diffs,
   no login errors, no skipped steps.
 - Backend harness: `scripts/equivalence/README.md`. Frontend (six Playwright
   journeys): `scripts/equivalence/frontend/README.md`.
-- Credential env names: `LS_AGENT_BASIC_{USER,PASSWORD}` and
-  `LS_AGENT_{STAFF,TEAM_MANAGER,OFFICIAL}_{USER,PASSWORD}`.
+- Credential env names: `LS_AGENT_BASIC_{USER,PASSWORD}`,
+  `LS_AGENT_{STAFF,TEAM_MANAGER,OFFICIAL}_{USER,PASSWORD}`, and for an M1-style
+  round also `LS_AGENT_TEAM_MEMBER_{USER,PASSWORD}` +
+  `LS_AGENT_OFFICIAL_UNLICENSED_{USER,PASSWORD}` and the ids
+  `LS_AGENT_TEAM_MEMBER_TEAM_ID`, `LS_AGENT_TEAM_MANAGER_TEAM_ID`,
+  `LS_AGENT_M1_PLAYER_ID`.
 - Only run ref-vs-cand and post PR comments after the coordinator supplies the
   final heads and per-PR `--intended` scopes.
+
+### Exact recipe (backend, verified 2026-12-08)
+
+The harness must be the **L1 top's** copy, not the cand image's: only the stack
+branch that carries `scenarios_m1.py` + `intended-m1.json` can run `--intended`.
+A master-based cand image has neither.
+
+**Run it on the stage HOST, not inside the app container.** The stage containers
+are capped at 512 MB (`mem_limit=536870912`); the full runner (69 probes + 12
+write scenarios, two sessions per role) exceeds that and the container OOM-kills
+it. The symptom is a bare `Killed` in the log, or a zero-byte log when it was
+started with `docker exec -d` (which also dies with the SSH session). The noise
+floor alone fits, so a passing selftest is no proof the container can run the
+real thing. The host has python3 (3.14) and reaches the tunnels.
+
+```bash
+# 1. extract the harness from the stack head that owns it, into a host dir
+git archive <l1-top-sha> scripts/equivalence | tar -x -C /tmp/harness
+tar -cf /tmp/harness.tar -C /tmp/harness/scripts/equivalence .
+scp /tmp/harness.tar servyy-test.lxd:/tmp/
+ssh servyy-test.lxd 'mkdir -p ~/harness && cd ~/harness && tar -xf /tmp/harness.tar &&
+  sed -i "s/timeout: int = 60/timeout: int = 120/" transport.py'
+
+# 2. a 0700 runner script holding the role credentials (they are NOT in any
+#    container environment), modes: selftest | run1 | run2
+cat > ~/harness/run.sh <<'EOF'
+#!/bin/bash
+set -uo pipefail
+export LS_AGENT_BASIC_USER=... LS_AGENT_BASIC_PASSWORD=...
+export LS_AGENT_STAFF_USER=... LS_AGENT_STAFF_PASSWORD=...
+# ... all roles and ids
+REF="https://<ref-tunnel>"; CAND="https://<cand-tunnel>"
+cd ~/harness
+case "$1" in
+  selftest) python3 selftest.py --url "$CAND" --username "$LS_AGENT_BASIC_USER" --password "$LS_AGENT_BASIC_PASSWORD" ;;
+  run1) python3 runner.py --ref "$REF" --cand "$CAND" --username "$LS_AGENT_BASIC_USER" --password "$LS_AGENT_BASIC_PASSWORD" --manifest manifest.json --intended intended-m1.json --report ~/harness/w1-run1.md ;;
+  run2) python3 runner.py --ref "$REF" --cand "$CAND" --username "$LS_AGENT_BASIC_USER" --password "$LS_AGENT_BASIC_PASSWORD" --manifest manifest.json --report ~/harness/w1-run2.md ;;
+esac
+EOF
+chmod 700 ~/harness/run.sh
+ssh servyy-test.lxd '~/harness/run.sh run1'
+# expect for run 1: every intended-m1 step seen, no unexplained diff
+# expect for run 2: zero diffs
+```
+
+- Use the **public tunnel URLs**: `http://localhost:1808x` is the host's loopback
+  bind and is refused from inside the stage containers.
+- **From the stage host**, the tunnel TLS relay is flaky for python urllib
+  (`SSL: UNEXPECTED_EOF_WHILE_READING`, ~7 of 10 requests failed) while curl
+  works. Talk to the same nginx proxy on `http://127.0.0.1:1808x` instead and
+  make the cookie jar send the Secure session cookies over http
+  (`DefaultCookiePolicy.return_ok_secure` → `True` in the harness copy). Django
+  still sees `X-Forwarded-Proto: https`, so nothing else changes. Host-side copy
+  only - never a PR branch.
+- **A cand image with new migrations** (e.g. L2's `access`) starts fine but
+  errors on the first access query until they are applied:
+  `docker exec ls_agent_stage.cand python manage.py migrate`, then
+  `migrate --check` must exit 0. The migrations are additive, so ref is
+  unaffected by their presence.
+- **Quoting**: `docker exec … bash -c "…"` through `ssh` mangles nested
+  quotes (this bit me repeatedly). Prefer writing a script file and copying it.
+- `docker exec … python manage.py shell -c "…"` has the same problem: write a
+  `.py` file, `docker cp` it, then `docker exec … python manage.py shell < file.py`.
+- If you must run inside the container, `docker cp` keeps `1001:1001` and drops
+  the directory's exec bit (`Permission denied`): `chmod 755` the directory,
+  `chmod 644` the `*.py`, and write reports to `/app/reports` (`/tmp` is not
+  writable by the container user).
+- Restore `agent-candidate` to master when the runs are done.
 
 ## Authoritative docs (read before improvising)
 
@@ -139,10 +219,74 @@ base commit first, then have the laptop re-apply `ls.agent.stage`.
 
 - **Seed guard fails on a fresh clone** → copy the named canonical
   `ansible/plays/vars/.<name>` seed files from the owning checkout; never
-  generate new ones.
+  generate new ones. Known trap (2026-12-08): `.moodle_db_root_password` is
+  referenced at `vars/secrets.yml:326` but exists in **no** checkout and is
+  consumed by **no** role, so `--tags ls.agent.stage` aborts on a Moodle seed it
+  cannot use. Creating that one file (random 32ch) is what unblocks it; never
+  reach for `-e secret_seed_guard_allow_generate=true`, and say so in the report
+  so a canonical value can be restored from Vaultwarden.
+- **`ls.agent.stage` fails on `migrate --check`** → a candidate carrying new
+  migrations (e.g. L2's `access/migrations/*`) cannot pass the role's assert.
+  Re-apply the tag while `agent-candidate` points at a migration-compatible
+  image (master), *then* move cand by building; the timer does not re-run the
+  assert.
 - **`ls_agent_stage` role not found** → wrong checkout (personal fork); use
   `dachrisch/servyy-container`.
 - **ref still reports an old SHA** → the `agent-ref` image was not rebuilt or
   the stage tag was not re-applied; check both.
 - **cand still stale** → check `ls-agent-cand-update.timer` and the pulled
   image, allow ~5 min; do not re-run Ansible for cand.
+- **Every HTML probe diffs at `line N` / `line N+2`** → ref and cand disagree on
+  the version footer, i.e. ref is on the wrong commit. Not a behaviour diff.
+- **`Permission denied` running the harness from `/app`** → `docker cp` dropped
+  the exec bit on `scripts/equivalence` and the copied files are `1001:1001`;
+  `chmod 755` the directory, `chmod 644` the `*.py`.
+- **`Connection refused` on `http://localhost:1808x`** → inside the container
+  that port is not bound; use the public tunnel URL.
+- **`docker exec` results vanish with exit 137** → the long run was killed with
+  the SSH session or OOM-killed by the container's 512 MB limit. Start it
+  detached on the host, or run it on the host (see the recipe).
+- **A docs/tooling branch fails only `check_version_sequence`** → it was cut
+  from a stale local `master`; the check compares the manifest against
+  `origin/master` (`manifest is '6.7.3' but origin/master is '6.9.15'`). Fetch
+  and rebase onto `origin/master`; the content is unrelated to the failure.
+- **An L2-top run shows `m1-draft-hidden:draft-list: $.count` alone** → shared-
+  database artifact: the scenario creates one gameday per side in the same DB,
+  so the anonymous list total differs by one between reads. No `$.results*`
+  entry differs, so it is not a visibility change.
+- **`pgrep -f runner.py` always says STILL_RUNNING** → the check's own command
+  line contains the pattern. Use `ps -eo pid,cmd | grep "runner.py" |
+  grep -v grep`.
+
+## Stage accounts: what survives what
+
+| Account | Created by | Survives `ls.agent.stage` | Survives `ls_db_sync` |
+|---|---|---|---|
+| `agent_staff`, `agent_team_manager`, `agent_official` | role, from git-crypt secret | yes (re-provisioned) | no |
+| anything made ad hoc with `manage.py shell` | you | yes | **no** |
+
+An account that a run needs must go into
+`roles/ls_agent_stage/templates/create_harness_users.py.j2` **and** the secret
+file, otherwise the next DB re-clone silently removes it and its password exists
+only in the chat that made it. The 2026-12-08 C-8 accounts
+(`agent_team_member`, `agent_official_unlicensed`) were created ad hoc and are
+still owed that promotion.
+
+## Data-model traps when seeding harness accounts
+
+- `UserProfile`, `UserPermissions`, `Permissions`, `Team`, `Person` live in
+  **`gamedays.models`**, not `accounts.models`. `accounts.models` is empty.
+- There is **no `Teammanager` model**. "Is a team manager" means a
+  `UserPermissions` row with `permission.name == "Teammanager"`; a *team member*
+  is a user with `UserProfile.team` set and **no** such row.
+- `Official` has **no** `.user` and no `licensehistory_set`. Link officials to
+  people by `Official.external_id` (the Moodle user id) and read licences with
+  `OfficialLicenseHistory.objects.filter(official=...)`;
+  `valid_until()` is `created_at + 1 year`.
+- **The officials sign-up flow is Moodle-gated.** It reads only the session key
+  `moodle_logged_in_user` (`officials/identity.acting_official_id`), so a Django
+  login **cannot** reach signup, the D43 window or the D47 licence refusal —
+  those steps only hit the redirect back to `/officials/login/`. The sign-up
+  *list* additionally restores an `officials_remember` cookie, but the shipped
+  transport does not inject one. Expect "declared but not seen" for those M1
+  steps with plain harness accounts and say so instead of widening the report.
