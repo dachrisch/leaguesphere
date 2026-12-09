@@ -7,8 +7,11 @@ from gamedays.tests.setup_factories.db_setup import DBSetup
 
 
 class TestGamedayPublish(WebTest):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_publish_gameday_success(self):
         gameday = DBSetup().g62_status_empty()
+        gameday.status = Gameday.STATUS_DRAFT
+        gameday.save()
         assert gameday.status == Gameday.STATUS_DRAFT
 
         # Ensure initial state is "Geplant" for the test
@@ -33,6 +36,8 @@ class TestGamedayPublish(WebTest):
 
     def test_publish_already_published_fails(self):
         gameday = DBSetup().g62_status_empty()
+        gameday.status = Gameday.STATUS_DRAFT
+        gameday.save()
         gameday.status = Gameday.STATUS_PUBLISHED
         gameday.save()
 

@@ -27,6 +27,15 @@ def _format_diffs(diffs):
     return lines
 
 
+def _is_declared(path, allowed):
+    """An exact path, or a prefix declared with a trailing ``*`` (``line *``
+    for an HTML body whose changed line numbers cannot be known)."""
+    return any(
+        path == entry or (entry.endswith("*") and path.startswith(entry[:-1]))
+        for entry in allowed
+    )
+
+
 def split_intended(diffs, intended):
     """Split diffs into ``(intended, unexplained)``.
 
@@ -37,9 +46,9 @@ def split_intended(diffs, intended):
     intended_diffs = {}
     unexplained = {}
     for name, found in diffs.items():
-        allowed = set(intended.get(name, []))
-        keep = [item for item in found if item.path in allowed]
-        rest = [item for item in found if item.path not in allowed]
+        allowed = intended.get(name, [])
+        keep = [item for item in found if _is_declared(item.path, allowed)]
+        rest = [item for item in found if not _is_declared(item.path, allowed)]
         if keep:
             intended_diffs[name] = keep
         if rest:

@@ -11,6 +11,7 @@ from datetime import time
 from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.staticfiles import finders
 from django.core.cache import caches
@@ -60,6 +61,17 @@ def ticker_anchors(html):
     ]
 
 
+# The "snapshot" cache is file based and shared by every xdist worker: another
+# worker's v2 test could fill today's key between the purge and the request.
+ISOLATED_CACHES = {
+    **settings.CACHES,
+    CACHE_ALIAS: {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "nav-status-tests",
+    },
+}
+
+
 def make_live_gameday():
     gameday = GamedayFactory(date=timezone.localdate(), status=Gameday.STATUS_PUBLISHED)
     GameinfoFactory(gameday=gameday, scheduled=time(9, 0), status="1. Halbzeit")
@@ -80,13 +92,14 @@ class SnapshotCacheMixin:
         self.addCleanup(self.purge_status_cache)
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True)
+@override_settings(LIVETICKER_V2_ENABLED=True, CACHES=ISOLATED_CACHES)
 class TestLiveNavContextProcessor(SnapshotCacheMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.request = RequestFactory().get("/")
         self.request.user = AnonymousUser()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_live_gameday_today_renders_the_live_state(self):
         gameday = make_live_gameday()
 
@@ -98,6 +111,7 @@ class TestLiveNavContextProcessor(SnapshotCacheMixin, TestCase):
         assert nav["href"] == gameday_ticker_url(gameday)
         assert nav["aria_label"] == "Liveticker: Spiel läuft"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_no_gameday_today_is_the_idle_link_to_the_overview(self):
         nav = live_nav(self.request)["live_nav"]
 
@@ -119,6 +133,7 @@ class TestLiveNavContextProcessor(SnapshotCacheMixin, TestCase):
 
         assert first == second
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_a_broken_status_falls_back_to_the_legacy_entry(self):
         with mock.patch(
             "liveticker.context_processors.nav_status",
@@ -147,8 +162,9 @@ class TestLiveNavFlagOff(TestCase):
         }
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True)
+@override_settings(LIVETICKER_V2_ENABLED=True, CACHES=ISOLATED_CACHES)
 class TestStatusEndpoint(SnapshotCacheMixin, TestCase):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_anonymous_get_returns_the_five_nav_keys(self):
         make_live_gameday()
 
@@ -166,22 +182,26 @@ class TestStatusEndpoint(SnapshotCacheMixin, TestCase):
         assert response.json()["state"] == "live"
         assert response.json()["label"] == "LIVE"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_answer_is_cached_for_thirty_seconds(self):
         response = self.client.get(reverse(LIVETICKER_STATUS))
 
         assert "max-age=30" in response["Cache-Control"]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_post_is_not_allowed(self):
         response = self.client.post(reverse(LIVETICKER_STATUS))
 
         assert response.status_code == 405
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_endpoint_url_is_public(self):
         assert reverse(LIVETICKER_STATUS) == "/liveticker/status/"
 
 
 @override_settings(LIVETICKER_V2_ENABLED=False)
 class TestStatusEndpointFlagOff(TestCase):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_flag_off_returns_idle_and_the_legacy_link(self):
         response = self.client.get(reverse(LIVETICKER_STATUS))
 
@@ -195,12 +215,13 @@ class TestStatusEndpointFlagOff(TestCase):
         }
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True)
+@override_settings(LIVETICKER_V2_ENABLED=True, CACHES=ISOLATED_CACHES)
 class TestRenderedHeader(SnapshotCacheMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.content = self.client.get(reverse(LEAGUE_GAMEDAY_LIST)).content.decode()
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_exactly_two_ticker_anchors_with_href_state_and_aria(self):
         anchors = ticker_anchors(self.content)
 
@@ -212,6 +233,7 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
             assert "ls-ticker" in anchor["class"].split()
             assert anchor["data-live-nav"] == ""
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_one_anchor_in_the_phone_bar_and_one_in_the_desktop_block(self):
         assert re.search(
             r'<div class="d-md-none me-auto">\s*<a\b[^>]*data-live-nav',
@@ -223,6 +245,7 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
             self.content,
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_no_dropdown_named_live_is_rendered(self):
         toggles = re.findall(
             r'<a class="nav-link dropdown-toggle"[^>]*>\s*(?P<name>[^<]+)',
@@ -231,6 +254,7 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
 
         assert "Live" not in [name.strip() for name in toggles]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_login_anchor_sits_in_its_own_navbar_nav(self):
         assert re.search(
             r'<div class="navbar-nav">\s*<a class="nav-link" href="'
@@ -239,6 +263,7 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
             self.content,
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_menu_list_carries_the_auto_right_margin(self):
         # me-md-auto, not ms-md-auto: the menu stays left and the right block
         # (ticker, Hilfe, Login) is pushed to the far right.
@@ -246,6 +271,7 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
             r'<ul class="navbar-nav[^"]*\bme-md-auto\b[^"]*">', self.content
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_header_loads_the_polling_script(self):
         assert "league_manager/js/live_nav.js" in self.content
 
@@ -258,6 +284,7 @@ class TestErrorPage(TestCase):
     include's ``|default:`` filters are the only thing keeping the entry named.
     """
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_404_page_carries_the_legacy_ticker_link(self):
         response = self.client.get("/this-path-does-not-exist/")
 
@@ -272,6 +299,7 @@ class TestErrorPage(TestCase):
         assert content.count('<span class="ls-ticker__label">Liveticker</span>') == 2
 
     @override_settings(LIVETICKER_V2_ENABLED=True)
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_404_page_keeps_a_named_link_with_the_flag_on(self):
         content = self.client.get("/this-path-does-not-exist/").content.decode()
 
@@ -281,6 +309,7 @@ class TestErrorPage(TestCase):
             assert anchor["href"], "the error page must not link to nowhere"
             assert anchor["aria-label"], "the error page must name the link"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_500_page_is_rendered_without_a_request_and_still_names_the_link(self):
         html = loader.get_template("500.html").render()
 
@@ -294,6 +323,7 @@ class TestErrorPage(TestCase):
 
 
 class TestMenuRegistry(TestCase):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_the_live_group_is_gone(self):
         request = RequestFactory().get("/")
         request.user = AnonymousUser()
@@ -302,6 +332,7 @@ class TestMenuRegistry(TestCase):
 
 
 class TestPollingScript(TestCase):
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_script_polls_the_status_endpoint_every_minute_while_visible(self):
         path = finders.find("league_manager/js/live_nav.js")
         assert path, "the header's status poller is missing from the static files"

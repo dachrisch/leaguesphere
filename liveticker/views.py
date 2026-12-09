@@ -10,6 +10,7 @@ from gameday_designer.service.swiss_tournament_service import (
     SwissTournamentService,
 )
 from gamedays.models import Gameinfo, Gameday
+from gamedays.service.draft_visibility import hide_drafts
 from liveticker.constants import (
     LIVETICKER_V2_GAMEDAY,
     LIVETICKER_V2_GAME,
@@ -89,7 +90,9 @@ class LivetickerV2View(TemplateView):
             # The game is the source of truth for its gameday, even when the
             # old link carried a different one.
             gameday_id = (
-                Gameinfo.objects.filter(pk=game_id)
+                hide_drafts(
+                    Gameinfo.objects.filter(pk=game_id), request.user, "gameday__"
+                )
                 .values_list("gameday_id", flat=True)
                 .first()
             )
@@ -104,7 +107,9 @@ class LivetickerV2View(TemplateView):
 
         gameday_id = _first_int(params.get("gameday"))
         if gameday_id is not None:
-            if not Gameday.objects.filter(pk=gameday_id).exists():
+            if not hide_drafts(
+                Gameday.objects.filter(pk=gameday_id), request.user
+            ).exists():
                 raise Http404
             return HttpResponsePermanentRedirect(
                 reverse(LIVETICKER_V2_GAMEDAY, kwargs={"gameday_id": gameday_id})
@@ -121,14 +126,20 @@ class LivetickerV2View(TemplateView):
 
         gameday = None
         if gameday_id is not None:
-            gameday = Gameday.objects.filter(pk=gameday_id).only("name").first()
+            gameday = (
+                hide_drafts(Gameday.objects.filter(pk=gameday_id), self.request.user)
+                .only("name")
+                .first()
+            )
             if gameday is None:
                 raise Http404
 
         if game_id is not None:
             # A game page must name a game of *this* gameday.
-            belongs = Gameinfo.objects.filter(
-                pk=game_id, gameday_id=gameday_id
+            belongs = hide_drafts(
+                Gameinfo.objects.filter(pk=game_id, gameday_id=gameday_id),
+                self.request.user,
+                "gameday__",
             ).exists()
             if not belongs:
                 raise Http404
@@ -165,7 +176,7 @@ class SwissStandingsPublicView(TemplateView):
     template_name = "liveticker/swiss_standings.html"
 
     def get(self, request, *args, **kwargs):
-        gameday = self._get_gameday_or_404(kwargs.get("gameday_id"))
+        gameday = self._get_gameday_or_404(kwargs.get("gameday_id"), request.user)
         service = SwissTournamentService(gameday)
         try:
             standings = service.standings()
@@ -188,8 +199,8 @@ class SwissStandingsPublicView(TemplateView):
         )
 
     @staticmethod
-    def _get_gameday_or_404(gameday_id):
+    def _get_gameday_or_404(gameday_id, user):
         try:
-            return Gameday.objects.get(pk=gameday_id)
+            return hide_drafts(Gameday.objects.all(), user).get(pk=gameday_id)
         except (Gameday.DoesNotExist, ValueError, TypeError):
             raise Http404

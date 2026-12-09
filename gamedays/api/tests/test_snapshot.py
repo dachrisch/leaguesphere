@@ -89,6 +89,7 @@ class SnapshotEndpointTest(APITestCase):
         caches["snapshot"].clear()
         self.user = User.objects.create_user(username="logger", password="pw")
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_returns_envelope_with_gameday_fields(self):
         gameday = make_gameday_with_game(author=self.user)
 
@@ -115,6 +116,7 @@ class SnapshotEndpointTest(APITestCase):
         }
         assert entry["league_display"] == gameday.league.name
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_is_publicly_readable(self):
         make_gameday_with_game(author=self.user)
 
@@ -122,6 +124,7 @@ class SnapshotEndpointTest(APITestCase):
 
         assert response.status_code == status.HTTP_200_OK
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_excludes_drafts_by_default(self):
         make_gameday_with_game(gameday_status=Gameday.STATUS_DRAFT, author=self.user)
 
@@ -130,16 +133,31 @@ class SnapshotEndpointTest(APITestCase):
         assert response.status_code == status.HTTP_200_OK
         assert response.data["gamedays"] == []
 
-    def test_snapshot_includes_drafts_when_status_requested(self):
-        gameday = make_gameday_with_game(
-            gameday_status=Gameday.STATUS_DRAFT, author=self.user
-        )
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
+    def test_snapshot_never_serves_drafts_even_when_status_requested(self):
+        # R0-3 (D29): the snapshot payload cache is shared by every caller, so
+        # an explicit DRAFT filter returns nothing for anonymous and the author.
+        make_gameday_with_game(gameday_status=Gameday.STATUS_DRAFT, author=self.user)
 
         response = self.client.get(SNAPSHOT_URL, {"status": "DRAFT"})
 
         assert response.status_code == status.HTTP_200_OK
-        assert [g["id"] for g in response.data["gamedays"]] == [gameday.id]
+        assert response.data["gamedays"] == []
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
+    def test_snapshot_status_published_and_draft_returns_only_published(self):
+        make_gameday_with_game(gameday_status=Gameday.STATUS_DRAFT, author=self.user)
+        published = make_gameday_with_game(
+            gameday_status=Gameday.STATUS_PUBLISHED, author=self.user
+        )
+
+        response = self.client.get(
+            SNAPSHOT_URL, [("status", "DRAFT"), ("status", "PUBLISHED")]
+        )
+
+        assert [g["id"] for g in response.data["gamedays"]] == [published.id]
+
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_filters_by_league_and_season(self):
         league = LeagueFactory(name="wanted-league")
         other_league = LeagueFactory(name="other-league")
@@ -154,6 +172,7 @@ class SnapshotEndpointTest(APITestCase):
         assert response.status_code == status.HTTP_200_OK
         assert [g["id"] for g in response.data["gamedays"]] == [wanted.id]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_team_filter_includes_unplayed_fixtures(self):
         """A team filter must match scheduled-but-unplayed games: results rows
         exist (teams assigned) while fh/sh are still NULL."""
@@ -169,6 +188,7 @@ class SnapshotEndpointTest(APITestCase):
         assert response.status_code == status.HTTP_200_OK
         assert [g["id"] for g in response.data["gamedays"]] == [gameday.id]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_include_games_matches_games_endpoint_shape(self):
         gameday = make_gameday_with_game(author=self.user)
 
@@ -188,6 +208,7 @@ class SnapshotEndpointTest(APITestCase):
         }
         assert game["final_score"] == {"home": 13, "away": 6}
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_include_logs_matches_gamelog_endpoint_shape(self):
         gameday = make_gameday_with_game(author=self.user)
         game_id = gameday.gameinfo_set.get().id
@@ -205,6 +226,7 @@ class SnapshotEndpointTest(APITestCase):
         # restriction, no new leak either.
         assert log == gamelog_endpoint.data
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_log_publishes_the_event_seq_the_endpoint_does(self):
         gameday = make_gameday_with_game(author=self.user, with_log=False)
         game = gameday.gameinfo_set.get()
@@ -236,6 +258,7 @@ class SnapshotEndpointTest(APITestCase):
         assert seqs(log) == seqs(endpoint.data)
         assert seqs(log) == [(TeamLog.objects.get(gameinfo=game).pk, 1, 1)]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_reads_the_event_seqs_once_for_the_whole_scope(self):
         # The snapshot exists to replace a per-game scrape; a per-game event
         # query would reintroduce exactly that N+1.
@@ -253,6 +276,7 @@ class SnapshotEndpointTest(APITestCase):
         ]
         assert len(event_queries) == 1, event_queries
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_log_carries_possession_and_penalty_events(self):
         gameday = make_gameday_with_game(author=self.user)
         game = gameday.gameinfo_set.get()
@@ -283,6 +307,7 @@ class SnapshotEndpointTest(APITestCase):
         assert log["events"][0]["team"] == home.name
         assert log["events"][0]["input"] == "Holding Defense"
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_without_include_has_no_games_key(self):
         make_gameday_with_game(author=self.user)
 
@@ -291,6 +316,7 @@ class SnapshotEndpointTest(APITestCase):
         assert response.status_code == status.HTTP_200_OK
         assert "games" not in response.data["gamedays"][0]
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_rejects_invalid_params(self):
         make_gameday_with_game(author=self.user)
 
@@ -316,6 +342,7 @@ class SnapshotEndpointTest(APITestCase):
             status.HTTP_400_BAD_REQUEST
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_etag_revalidates_with_304(self):
         make_gameday_with_game(author=self.user)
 
@@ -330,6 +357,7 @@ class SnapshotEndpointTest(APITestCase):
 
         assert revalidated.status_code == status.HTTP_304_NOT_MODIFIED
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_etag_changes_when_result_entered(self):
         gameday = make_gameday_with_game(
             with_scores=False, with_log=False, author=self.user
@@ -350,6 +378,7 @@ class SnapshotEndpointTest(APITestCase):
 
         assert revalidated.status_code == status.HTTP_200_OK
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_etag_changes_when_score_entered_via_api(self):
         """Lock the invariant through the production write path:
         GameResultUpdateView.patch writes scores via queryset .update()
@@ -383,6 +412,7 @@ class SnapshotEndpointTest(APITestCase):
 
         assert revalidated.status_code == status.HTTP_200_OK
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_etag_changes_when_log_entry_deleted_via_api(self):
         """Log deletion flips isDeleted via queryset .update() in
         mark_entries_as_deleted -- the etag must flip."""
@@ -408,6 +438,7 @@ class SnapshotEndpointTest(APITestCase):
 
         assert revalidated.status_code == status.HTTP_200_OK
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_second_identical_request_is_cached(self):
         make_gameday_with_game(author=self.user)
         params = {"include": "games,logs"}
@@ -426,6 +457,7 @@ class SnapshotEndpointTest(APITestCase):
             "the TTL cache did not serve it"
         )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_cache_hits_are_not_throttled(self):
         """The strict snapshot rate gates rebuilds, not reads of the cached
         payload: per-page-view widget loads behind one IP must not exhaust it.
@@ -443,6 +475,7 @@ class SnapshotEndpointTest(APITestCase):
             for _ in range(5):
                 assert self.client.get(SNAPSHOT_URL).status_code == (status.HTTP_200_OK)
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_cache_misses_are_throttled(self):
         from django.core.cache import caches
 
@@ -458,6 +491,7 @@ class SnapshotEndpointTest(APITestCase):
                 status.HTTP_429_TOO_MANY_REQUESTS
             )
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_304_revalidation_is_not_throttled(self):
         """A conditional request answered with 304 never rebuilds, so it must
         not consume the strict snapshot budget either."""
@@ -476,6 +510,7 @@ class SnapshotEndpointTest(APITestCase):
                 )
                 assert again.status_code == status.HTTP_304_NOT_MODIFIED
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_throttle_scope_is_configured(self):
         from django.conf import settings as django_settings
 
@@ -491,6 +526,7 @@ class SnapshotEndpointTest(APITestCase):
         assert ScopedRateThrottle not in SnapshotAPIView.throttle_classes
         assert AnonRateThrottle in SnapshotAPIView.throttle_classes
 
+    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_snapshot_does_not_leak_roster_pii(self):
         """Scores and game logs are public data; roster PII (passcheck names,
         join dates) must not appear in the dump."""

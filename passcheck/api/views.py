@@ -1,6 +1,8 @@
 import logging
 from http import HTTPStatus
 
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from rest_framework import permissions
 from rest_framework.exceptions import PermissionDenied, NotFound, ValidationError
 from rest_framework.response import Response
@@ -9,6 +11,7 @@ from rest_framework.views import APIView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 
+from gamedays.models import Gameday, Gameinfo
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from gamedays.service.team_permission import UserRequestPermission
 from passcheck.service.passcheck_service import (
@@ -109,10 +112,35 @@ class PasscheckRosterAPIView(APIView):
                 detail=f"Not found for Team: {team_id} on Gameday: {gameday_id}"
             )
 
+    @staticmethod
+    def _may_write_roster(user, gameday) -> bool:
+        """Interim gate (R0-5, D28; ``can()`` replaces it in R3-5).
+
+        Staff, the gameday's author, or an account whose own team plays or
+        officiates on that gameday. The test is on the *caller's* team (the
+        officiating account writes the opponent's roster), not on the
+        roster's team.
+        """
+        if user.is_staff or gameday.author_id == user.pk:
+            return True
+        return (
+            Gameinfo.objects.filter(gameday=gameday)
+            .filter(
+                Q(officials__name=user.username)
+                | Q(gameresult__team__name=user.username)
+            )
+            .exists()
+        )
+
     def put(self, request, **kwargs):
         data = request.data
         team_id = kwargs.get("pk")
         gameday_id = kwargs.get("gameday")
+        gameday = get_object_or_404(Gameday, pk=gameday_id)
+        if not self._may_write_roster(request.user, gameday):
+            raise PermissionDenied(
+                detail=f"Permission denied for Gameday: {gameday_id}"
+            )
         passcheckservice = PasscheckServicePlayers()
         passcheckservice.create_roster_and_passcheck_verification(
             team_id, gameday_id, request.user, data

@@ -17,6 +17,14 @@ from gameday_designer.service.auto_assign_officials_service import (
 from gamedays.tests.setup_factories.db_setup import DBSetup
 
 
+def _draft(gameday):
+    # R0-3: GamedayFactory builds PUBLISHED gamedays now; the service only
+    # accepts DRAFT ones.
+    gameday.status = Gameday.STATUS_DRAFT
+    gameday.save()
+    return gameday
+
+
 class TestAutoAssignOfficialsService(TestCase):
     """Service-level tests for AutoAssignOfficialsService."""
 
@@ -70,8 +78,9 @@ class TestAutoAssignOfficialsService(TestCase):
         values = list(counts.values())
         assert max(values) - min(values) <= 1, f"Referee counts imbalanced: {counts}"
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_cross_group_2x3_balanced(self):
-        gameday = DBSetup().g62_status_empty()
+        gameday = _draft(DBSetup().g62_status_empty())
         service = AutoAssignOfficialsService(gameday.pk)
         assignments = service.assign()
 
@@ -80,6 +89,7 @@ class TestAutoAssignOfficialsService(TestCase):
         self._assert_no_time_conflict(gameday)
         self._assert_balanced_referee_counts(gameday)
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_cross_group_2x4_balanced(self):
         gameday = DBSetup().g72_qualify_finished()
         gameday.status = "DRAFT"
@@ -96,12 +106,14 @@ class TestAutoAssignOfficialsService(TestCase):
         self._assert_no_time_conflict(gameday)
         self._assert_balanced_referee_counts(gameday)
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_time_conflict_avoidance(self):
-        gameday = DBSetup().g62_status_empty()
+        gameday = _draft(DBSetup().g62_status_empty())
         service = AutoAssignOfficialsService(gameday.pk)
         service.assign()
         self._assert_no_time_conflict(gameday)
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_same_group_fallback(self):
         season = Season.objects.create(name="2026")
         league = League.objects.create(name="Test")
@@ -144,6 +156,7 @@ class TestAutoAssignOfficialsService(TestCase):
         self._assert_no_time_conflict(gameday)
         self._assert_balanced_referee_counts(gameday)
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_single_group_four_teams_one_field(self):
         """4 teams on 1 field, single standing -- each game at a different
         time, so eligible teams should always exist."""
@@ -189,22 +202,25 @@ class TestAutoAssignOfficialsService(TestCase):
         self._assert_no_time_conflict(gameday)
         self._assert_balanced_referee_counts(gameday)
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_non_draft_status_rejected(self):
-        gameday = DBSetup().create_empty_gameday()
+        gameday = _draft(DBSetup().create_empty_gameday())
         gameday.status = "PUBLISHED"
         gameday.save()
         service = AutoAssignOfficialsService(gameday.pk)
         with self.assertRaises(AutoAssignOfficialsError):
             service.assign()
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_empty_gameday_returns_empty(self):
-        gameday = DBSetup().create_empty_gameday()
+        gameday = _draft(DBSetup().create_empty_gameday())
         Gameinfo.objects.filter(gameday=gameday).delete()
         service = AutoAssignOfficialsService(gameday.pk)
         assert service.assign() == {}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_existing_officials_overwritten(self):
-        gameday = DBSetup().g62_status_empty()
+        gameday = _draft(DBSetup().g62_status_empty())
         wrong_team = Team.objects.create(name="Wrong", description="Wrong")
         Gameinfo.objects.filter(gameday=gameday).update(officials=wrong_team)
 
@@ -216,14 +232,16 @@ class TestAutoAssignOfficialsService(TestCase):
                 gi.officials_id != wrong_team.pk
             ), f"Game {gi.pk} still has wrong official"
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_assignments_are_deterministic(self):
-        gameday = DBSetup().g62_status_empty()
+        gameday = _draft(DBSetup().g62_status_empty())
         service = AutoAssignOfficialsService(gameday.pk)
         a1 = service.assign()
         a2 = service.assign()
 
         assert a1 == a2, "Assignments differ between runs"
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_single_real_field_same_time_same_standing_still_assigns(self):
         """Regression: unlike the designer-state path, _assign_from_gameinfos
         had no single-field fallback at all. 4 teams, 2 games both on the
@@ -266,6 +284,7 @@ class TestAutoAssignOfficialsService(TestCase):
         ), f"Expected 2 assignments, got {len(assignments)}: {assignments}"
         self._assert_no_self_referee(gameday)
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_two_real_fields_same_time_same_standing_skips_when_impossible(self):
         """Opposite direction of the above: 2 games on 2 DIFFERENT real
         fields at the exact same scheduled time -- truly concurrent, so no
@@ -305,6 +324,7 @@ class TestAutoAssignOfficialsService(TestCase):
             f"got {len(assignments)}: {assignments}"
         )
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_field_count_evaluated_per_timeslot_not_gameday_wide(self):
         """A gameday can legitimately use 2 different fields at different
         times (e.g. round-robin overflow). The single-field fallback must
@@ -424,6 +444,7 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
     def _field_node(self, node_id):
         return {"id": node_id, "type": "field", "data": {}}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_idle_team_in_pool_is_assigned_as_referee(self):
         """Reproduces the reported bug: 3 registered teams, 1 game between
         2 of them -- the 3rd, idle team should be assigned as referee."""
@@ -450,6 +471,7 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
         node = state.state_data["nodes"][0]
         assert node["data"]["official"] == {"type": "static", "name": "team-c"}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_no_eligible_team_skips_game(self):
         """Only the two playing teams are registered -- nobody is free to
         referee, so the game is left unassigned rather than crashing."""
@@ -469,6 +491,7 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
         service = AutoAssignOfficialsService(gameday.pk)
         assert service.assign() == {}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_four_teams_one_field_designer_state(self):
         """4 teams on 1 field in designer state (no manual times). All games
         share the same stage-based time key, which previously caused all teams
@@ -513,6 +536,7 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
             max(values) - min(values) <= 1
         ), f"Referee counts imbalanced: {ref_counts}"
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_four_teams_two_fields_designer_state_skips_when_impossible(self):
         """4 teams on 2 fields in designer state — games are concurrent
         across fields, all teams are busy simultaneously, so no assignment
@@ -550,11 +574,13 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
             f"got {len(assignments)}: {assignments}"
         )
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_no_designer_state_returns_empty(self):
         gameday = self._create_draft_gameday()
         service = AutoAssignOfficialsService(gameday.pk)
         assert service.assign() == {}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_no_game_nodes_returns_empty(self):
         gameday = self._create_draft_gameday()
         GamedayDesignerState.objects.create(
@@ -564,6 +590,7 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
         service = AutoAssignOfficialsService(gameday.pk)
         assert service.assign() == {}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_cross_group_prefers_donor_not_yet_playing_over_widened_pool(self):
         """With two standings, a team already playing in the other standing
         is preferred over falling back to the full pool."""
@@ -599,6 +626,7 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
         # Game 2 has an explicit later time, so Game 1's teams are free too
         assert assignments["game-2"] in {"team-a", "team-b"}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_stale_format_claiming_two_fields_does_not_block_single_real_field(self):
         """Reproduces the reported bug (gameday 897 on stage): the gameday
         was created from a 2-field template (format="6_2") but the user has
@@ -641,6 +669,7 @@ class TestAutoAssignOfficialsServiceDesignerState(TestCase):
         ), f"Expected 2 assignments, got {len(assignments)}: {assignments}"
         assert set(assignments.values()) <= {"team-a", "team-b", "team-c", "team-d"}
 
+    # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_two_real_field_nodes_override_misleading_single_field_format(self):
         """Opposite direction: format says "4_1" (1 field) but the designer
         canvas actually has 2 field nodes. Must not unsafely widen

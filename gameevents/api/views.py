@@ -43,6 +43,7 @@ delegated: one lock and one refusal message for both write paths, so a stale
 tab is refused the same way whichever endpoint it hits.
 """
 
+from gamedays.service.draft_visibility import hide_drafts
 from dataclasses import replace
 from http import HTTPStatus
 import uuid
@@ -162,7 +163,10 @@ class GameFeedAPIView(APIView):
 
     def get(self, request, game_id):
         try:
-            game = Gameinfo.objects.get(pk=game_id)
+            # R0-3 (D29): a draft gameday's games are not public.
+            game = hide_drafts(Gameinfo.objects.all(), request.user, "gameday__").get(
+                pk=game_id
+            )
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {game_id}")
 

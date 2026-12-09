@@ -43,6 +43,21 @@ python3 scripts/equivalence/runner.py \
   credentials in `LS_AGENT_STAFF_*`, `LS_AGENT_TEAM_MANAGER_*`,
   `LS_AGENT_OFFICIAL_*`; without them those probes are reported as *skipped*,
   never faked.
+- **M1 live fixes** (`scenarios_m1.py`, `intended-m1.json`): one scenario per
+  declared diff of R0-2, R0-3, R0-5 and R0-7, run with
+  `--intended scripts/equivalence/intended-m1.json`. A scenario is registered
+  only when its accounts and ids exist; otherwise its probes are skipped. A
+  declared path ending in `*` matches by prefix (`line *` for an HTML body).
+
+  | scenario (declared diff) | PR | harness role accounts / ids |
+  |---|---|---|
+  | `m1-teamdetail-button` (no TM button for a non-manager) | R0-2 | `team_member`: `LS_AGENT_TEAM_MEMBER_USER/PASSWORD`, a Django account with a profile team and **no** Teammanager row; `LS_AGENT_TEAM_MEMBER_TEAM_ID` = that team |
+  | `m1-draft-hidden` (drafts hidden from non-author/non-staff) | R0-3 | `staff` |
+  | `gameday-list-api`, `gameday-list-page`, `root` (anonymous list without drafts) | R0-3 | none: existing probes; on a prod-clone stage the DRAFT gamedays that exist disappear from cand's anonymous list (C-13: 21 of 853, all DRAFT) |
+  | `m1-gameday-create-gate` (create needs staff or a prior authorship) | R0-3 | `team_manager`: an account that never authored a gameday |
+  | `m1-roster-gate` (roster PUT gate) | R0-5 | `staff`, `team_manager`; `LS_AGENT_TEAM_MANAGER_TEAM_ID` = a team that is **not** on the run's new gameday |
+  | `m1-transfer-approval` (approval is staff-only) | R0-5 | `team_manager`; `LS_AGENT_M1_PLAYER_ID` = a player **of the team manager's own team** (a precondition step fails loudly otherwise) |
+  | `officials-signup` (add/cancel POST-only, GET 405) | R0-7 | `official`, `staff`; the sign-up flow is Moodle-session gated, so the harness sees only the redirect (ref GET 302 / POST 405, cand GET 405 / POST 302). The signup window (D43) and the licence rule (D47) are unit-tested only |
 - Phase 2 adds liveticker HTML/JSON probes, a per-game feed probe and their
   `If-None-Match` revalidation probes (the SSE `/api/liveticker/stream/`
   endpoint is deliberately not diffed). Three write scenarios exercise the

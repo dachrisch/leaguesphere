@@ -56,7 +56,7 @@ def teamdetail(request, team_id):
             allow_button_view = True
         else:
             user = gamedays.models.UserProfile.objects.get(user=request.user)
-            if team == user.team and user.check_teammanager:
+            if team == user.team and user.check_teammanager():
                 allow_button_view = True
             else:
                 allow_button_view = False

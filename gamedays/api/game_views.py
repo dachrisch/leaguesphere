@@ -6,6 +6,13 @@ from http import HTTPStatus
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404
+
+from gamedays.service.draft_visibility import (
+    ActorDependentMixin,
+    hide_drafts,
+    raise_if_game_hidden,
+    raise_if_gameday_hidden,
+)
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -67,10 +74,11 @@ from .game_device_views import (  # noqa: F401
 
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=GameLogSerializer)
-class GameLogAPIView(APIView):
+class GameLogAPIView(ActorDependentMixin, APIView):
 
     def get(self, request: Request, *args, **kwargs):
         game_id = kwargs.get("id")
+        raise_if_game_hidden(request.user, game_id)
         if request.query_params.get("other") is not None:
             try:
                 gamelog = GameService(game_id).get_gamelog()
@@ -342,12 +350,13 @@ class GameLogAPIView(APIView):
         return not row.isDeleted and row.author_id == user.pk
 
 
-class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
+class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
     serializer_class = GameSetupSerializer
     queryset = GameSetup.objects.all()
 
     def get(self, request, *args, **kwargs):
         game_id = kwargs.get("pk")
+        raise_if_game_hidden(request.user, game_id)
         # ``order_by("pk").first()`` instead of ``get``: a historic duplicate
         # setup row must not 500 this read.
         game_setup = (
@@ -435,8 +444,9 @@ class GameSetupCreateOrUpdateView(RetrieveUpdateAPIView):
 
 
 @extend_schema(responses=OpenApiTypes.ANY)
-class GamesToWhistleAPIView(APIView):
+class GamesToWhistleAPIView(ActorDependentMixin, APIView):
     def get(self, request, *args, **kwargs):
+        raise_if_gameday_hidden(request.user, kwargs["pk"])
         gs = GamedayService.create(kwargs["pk"])
         games_to_whistle = gs.get_games_to_whistle(kwargs.get("team"))
         games_to_whistle = games_to_whistle.to_json(orient="records")
@@ -450,7 +460,7 @@ class GamesToWhistleAPIView(APIView):
 
 
 @extend_schema(responses=OpenApiTypes.OBJECT)
-class GameSummaryAPIView(APIView):
+class GameSummaryAPIView(ActorDependentMixin, APIView):
     """One game with its gameday, for the scorecard's deep link.
 
     The field app is a single page and normally reaches a game through its
@@ -470,7 +480,11 @@ class GameSummaryAPIView(APIView):
 
     def get(self, request, pk):
         try:
-            game = Gameinfo.objects.select_related("gameday__league").get(pk=pk)
+            game = hide_drafts(
+                Gameinfo.objects.select_related("gameday__league"),
+                request.user,
+                "gameday__",
+            ).get(pk=pk)
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")
 
@@ -521,7 +535,7 @@ class GameSummaryAPIView(APIView):
 
 
 @extend_schema(responses=OpenApiTypes.ANY)
-class GameRosterAPIView(APIView):
+class GameRosterAPIView(ActorDependentMixin, APIView):
     """Jersey plus surname for both teams of a game.
 
     The touchdown sheet picks players from this list, so it must never leak the
@@ -548,7 +562,9 @@ class GameRosterAPIView(APIView):
 
     def get(self, request, pk):
         try:
-            game = Gameinfo.objects.select_related("gameday").get(pk=pk)
+            game = hide_drafts(
+                Gameinfo.objects.select_related("gameday"), request.user, "gameday__"
+            ).get(pk=pk)
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")
 

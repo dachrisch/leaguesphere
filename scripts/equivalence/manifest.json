@@ -13,6 +13,10 @@
     "official": {
       "username_env": "LS_AGENT_OFFICIAL_USER",
       "password_env": "LS_AGENT_OFFICIAL_PASSWORD"
+    },
+    "team_member": {
+      "username_env": "LS_AGENT_TEAM_MEMBER_USER",
+      "password_env": "LS_AGENT_TEAM_MEMBER_PASSWORD"
     }
   },
   "discovery": {

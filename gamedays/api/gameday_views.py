@@ -19,7 +19,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
-from rest_framework.generics import CreateAPIView, ListAPIView, RetrieveUpdateAPIView
+from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
@@ -39,6 +39,13 @@ from gamedays.permissions import (
     IsAuthenticatedOrOwnerOrStaff,
 )
 from gamedays.serializers.game_results import GameInfoSerializer
+from gamedays.service.draft_visibility import (
+    ActorDependentMixin,
+    MayCreateGameday,
+    hide_drafts,
+    raise_if_gameday_hidden,
+    visible_scope,
+)
 from gamedays.service import designer_hooks
 from gamedays.service.designer_hooks import AutoAssignOfficialsError
 from gamedays.service.gameday_publish_service import (
@@ -93,10 +100,14 @@ def generate_gameday_list_etag(request):
     # Include query parameters in ETag
     etag_data = request.GET.urlencode() or "all"
 
-    aggregate = Gameday.objects.aggregate(
+    # The actor's draft scope is part of the input (R0-3): drafts depend on who
+    # asks, so one URL must not carry one ETag for two different bodies.
+    user = request.user
+    aggregate = hide_drafts(Gameday.objects.all(), user).aggregate(
         count=Count("pk"), latest_update=Max("updated_at")
     )
     etag_data += f":{aggregate['count']}:{aggregate['latest_update']}"
+    etag_data += f":scope={visible_scope(user)}"
 
     return f'"{hashlib.md5(etag_data.encode()).hexdigest()}"'
 
@@ -113,9 +124,10 @@ def generate_gameday_games_etag(request, gameday_pk=None):
     pre-update cached body via a stale 304.
     """
     try:
-        Gameday.objects.get(pk=gameday_pk)
+        hide_drafts(Gameday.objects.all(), request.user).get(pk=gameday_pk)
     except Gameday.DoesNotExist:
-        # Stable ETag for a missing gameday; the view still returns its 404.
+        # Stable ETag for a missing (or, for this actor, hidden) gameday; the
+        # view still returns its 404.
         return '""'
     games = Gameinfo.objects.filter(gameday=gameday_pk).aggregate(
         count=Count("pk"), latest=Max("updated_at")
@@ -123,7 +135,10 @@ def generate_gameday_games_etag(request, gameday_pk=None):
     latest_result = Gameresult.objects.filter(gameinfo__gameday=gameday_pk).aggregate(
         latest=Max("updated_at")
     )["latest"]
-    etag_data = f"{gameday_pk}:{games['count']}:{games['latest']}:{latest_result}"
+    etag_data = (
+        f"{gameday_pk}:{games['count']}:{games['latest']}:{latest_result}"
+        f":scope={visible_scope(request.user)}"
+    )
     return f'"{hashlib.md5(etag_data.encode()).hexdigest()}"'
 
 
@@ -133,7 +148,7 @@ class StandardResultsSetPagination(PageNumberPagination):
     max_page_size = 1000
 
 
-class GamedayViewSet(viewsets.ModelViewSet):
+class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
     serializer_class = GamedaySerializer
     pagination_class = StandardResultsSetPagination
     queryset = Gameday.objects.all()
@@ -152,6 +167,10 @@ class GamedayViewSet(viewsets.ModelViewSet):
     )
 
     def get_permissions(self):
+        if self.action == "create":
+            # D15: staff and users who authored a gameday before; ``create`` has
+            # no object, so the object-level owner check never ran for it.
+            return [IsAuthenticatedOrOwnerOrStaff(), MayCreateGameday()]
         if self.action in self.WRITE_ACTIONS:
             return [IsAuthenticatedOrOwnerOrStaff()]
         return [AllowAny()]
@@ -208,6 +227,8 @@ class GamedayViewSet(viewsets.ModelViewSet):
             .select_related("season", "league", "author", "designer_state")
             .order_by("date", "name")
         )
+        if self._hides_drafts():
+            queryset = hide_drafts(queryset, self.request.user)
         search = self.request.query_params.get("search", "")
         if search:
             if ":" in search:
@@ -225,6 +246,13 @@ class GamedayViewSet(viewsets.ModelViewSet):
             wants_state = has_designer_state.lower() in ("true", "1", "yes")
             queryset = queryset.filter(designer_state__isnull=not wants_state)
         return queryset
+
+    def _hides_drafts(self) -> bool:
+        """Drafts are hidden on the public reads; writes keep their own 401/403
+        (permission classes) so their answers do not change."""
+        return self.action in ("list", "retrieve") or (
+            self.action == "designer_state" and self.request.method in ("GET", "HEAD")
+        )
 
     @staticmethod
     def _has_entered_results(gameday) -> bool:
@@ -295,7 +323,7 @@ class GamedayViewSet(viewsets.ModelViewSet):
         return Response(plan, status=status.HTTP_200_OK)
 
 
-class GamedayListAPIView(ListAPIView):
+class GamedayListAPIView(ActorDependentMixin, ListAPIView):
     serializer_class = GamedaySerializer
     queryset = Gameday.objects.all()
 
@@ -304,22 +332,31 @@ class GamedayListAPIView(ListAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
-        queryset = Gameday.objects.select_related("league", "season", "author")
+        queryset = hide_drafts(
+            Gameday.objects.select_related("league", "season", "author"),
+            self.request.user,
+        )
         if settings.DEBUG:
             return queryset.filter(date=settings.DEBUG_DATE)
         return queryset.filter(date=datetime.today())
 
 
-class GamedayRetrieveUpdate(RetrieveUpdateAPIView):
+class GamedayRetrieveUpdate(ActorDependentMixin, RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticatedOrOwnerOrStaff]
     serializer_class = GamedaySerializer
-    queryset = Gameday.objects.select_related("league", "season", "author").all()
+
+    def get_queryset(self):
+        queryset = Gameday.objects.select_related("league", "season", "author")
+        if self.request.method in ("GET", "HEAD"):
+            queryset = hide_drafts(queryset, self.request.user)
+        return queryset
 
 
 @extend_schema(responses=OpenApiTypes.OBJECT)
-class GamedayScheduleView(APIView):
+class GamedayScheduleView(ActorDependentMixin, APIView):
     # noinspection PyMethodMayBeStatic
     def get(self, request: Request, *args, **kwargs):
+        raise_if_gameday_hidden(request.user, kwargs["pk"])
         gs = GamedayService.create(kwargs["pk"])
         get = request.query_params.get("get")
         response = '{"error": "Please use parameter - get "}'
@@ -342,10 +379,6 @@ class GamedayScheduleView(APIView):
                 final_table = final_table.rename(columns=TABLE_HEADERS)
             response = final_table.to_json(orient="split")
         return Response(json.loads(response, object_pairs_hook=OrderedDict))
-
-
-class GamedayCreateView(CreateAPIView):
-    serializer_class = GamedaySerializer
 
 
 @extend_schema(request=None, responses=GamedaySerializer)
@@ -397,7 +430,7 @@ class TeamViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 @extend_schema(responses=GameInfoSerializer(many=True))
-class GameResultsListView(APIView):
+class GameResultsListView(ActorDependentMixin, APIView):
     """Get all games for a gameday"""
 
     @method_decorator(
@@ -410,7 +443,9 @@ class GameResultsListView(APIView):
     def get(self, request, gameday_pk=None):
         """GET /api/gamedays/{gameday_id}/games/"""
         try:
-            gameday = Gameday.objects.get(pk=gameday_pk)
+            gameday = hide_drafts(Gameday.objects.all(), request.user).get(
+                pk=gameday_pk
+            )
         except Gameday.DoesNotExist:
             return Response(
                 {"error": "Gameday not found"}, status=status.HTTP_404_NOT_FOUND

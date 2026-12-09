@@ -49,6 +49,8 @@ from officials.service.signup_service import (
     OfficialSignupService,
     DuplicateSignupError,
     MaxSignupError,
+    SignupClosedError,
+    SignupLicenseError,
 )
 from officials.service.remember_me import RememberMeService, REMEMBER_ME_MAX_AGE
 from officials.identity import sign_in_official, sign_out_official
@@ -838,7 +840,7 @@ class CheckMoodleSessionMixin:
 
 
 class OfficialSignUpView(CheckMoodleSessionMixin, View):
-    def get(self, request, **kwargs):
+    def post(self, request, **kwargs):
         gameday_id = kwargs.get("gameday")
         official_id = self.get_official_id(request)
         if isinstance(official_id, HttpResponse):
@@ -852,7 +854,11 @@ class OfficialSignUpView(CheckMoodleSessionMixin, View):
             messages.error(
                 request, f"Du bist bereits für den Spieltag gemeldet: {exception}"
             )
-        except MaxSignupError as exception:
+        except (
+            MaxSignupError,
+            SignupClosedError,
+            SignupLicenseError,
+        ) as exception:
             messages.error(request, f"{exception}")
         from officials.urls import OFFICIALS_SIGN_UP_LIST
 
@@ -860,7 +866,7 @@ class OfficialSignUpView(CheckMoodleSessionMixin, View):
 
 
 class OfficialSignUpCancelView(CheckMoodleSessionMixin, View):
-    def get(self, request, **kwargs):
+    def post(self, request, **kwargs):
         gameday_id = kwargs.get("gameday")
         official_id = self.get_official_id(request)
         if isinstance(official_id, HttpResponse):

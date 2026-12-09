@@ -36,6 +36,7 @@ sys.path.insert(0, str(HERE))
 import probes as probe_mod  # noqa: E402
 import report as report_mod  # noqa: E402
 import scenarios as scenario_mod  # noqa: E402
+import scenarios_m1 as m1_scenarios  # noqa: E402
 from diff import TYPE, VALUE, Diff, diff_json, diff_text  # noqa: E402
 from transport import build_sessions  # noqa: E402
 
@@ -124,6 +125,7 @@ def run(args):
         if team_ids:
             context["wizard_team_ids"] = team_ids
         context.update(scenario_mod.discover_template_context(ref_sessions))
+        m1_scenarios.register(context, ref_sessions)  # M1: roles/ids that exist
         # The Phase 2 wizard scenario needs two real team ids.
         pair = scenario_mod.discover_pair_team_ids(ref_sessions["anonymous"])
         context["team_id"] = pair[0] if pair else None

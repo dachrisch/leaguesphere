@@ -21,6 +21,7 @@ def make_ticker_fixture():
     league = League.objects.create(name="Streamliga", slug="streamliga")
     season = Season.objects.create(name="2026")
     gameday = Gameday.objects.create(
+        status=Gameday.STATUS_PUBLISHED,
         name="Stream-Spieltag",
         season=season,
         league=league,

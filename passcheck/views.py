@@ -2,6 +2,7 @@ from datetime import datetime
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -189,6 +190,13 @@ class PlayerlistTransferView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateV
                 messages.success(self.request, msg)
 
         return response
+
+    def post(self, request, *args, **kwargs):
+        # R0-5: a team account may start a transfer but never approve it (its
+        # own or anybody's); approving stays with staff until R3-5 (D26).
+        if request.POST.get("action_type") == "approved" and not request.user.is_staff:
+            raise PermissionDenied
+        return super().post(request, *args, **kwargs)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

@@ -23,16 +23,26 @@ from gamedays.serializers.game_results import (
     GameResultsUpdateSerializer,
 )
 from gamedays.service import officials_hooks
+from gamedays.service.draft_visibility import (
+    ActorDependentMixin,
+    hide_drafts,
+    raise_if_game_hidden,
+)
 from gamedays.service import result_update_service
 
 
-class GameinfoUpdateAPIView(RetrieveUpdateAPIView):
+class GameinfoUpdateAPIView(ActorDependentMixin, RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
     serializer_class = GameinfoSerializer
-    queryset = Gameinfo.objects.prefetch_related("gameresult_set").all()
+
+    def get_queryset(self):
+        queryset = Gameinfo.objects.prefetch_related("gameresult_set")
+        if self.request.method in ("GET", "HEAD"):
+            queryset = hide_drafts(queryset, self.request.user, "gameday__")
+        return queryset
 
 
-class GameOfficialCreateOrUpdateView(RetrieveUpdateAPIView):
+class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
     # Deliberately no staff/gameday-author gate here (unlike other mutating
     # views in this module): officials are assigned on-site by whichever
     # team/crew is running the scorecard for that specific game, not
@@ -44,6 +54,7 @@ class GameOfficialCreateOrUpdateView(RetrieveUpdateAPIView):
 
     def get(self, request, *args, **kwargs):
         game_id = kwargs.get("pk")
+        raise_if_game_hidden(request.user, game_id)
         try:
             officials = list(
                 GameOfficial.objects.filter(gameinfo_id=game_id).order_by("pk")
