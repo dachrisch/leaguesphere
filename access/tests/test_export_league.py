@@ -7,6 +7,7 @@ import tempfile
 import uuid
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 import pytest
 from django.apps import apps
@@ -84,7 +85,8 @@ MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # one query per exported model, one per plain M2M prefetch (SeasonLeagueTeam.teams,
 # LeagueSeasonConfig.exclude_gamedays and .leagues_for_league_points,
 # TeamRelationship.additional_teams, EligibilityRule.eligible_in) and the
-# transaction's savepoint pair; the row count does not change it
+# transaction's savepoint pair; rows stream in chunks of CHUNK (2000), so a
+# prefetch runs once per chunk: bounded by rows / 2000, constant below that
 QUERIES = len(EXPORTED) + 5 + 2
 
 
@@ -374,6 +376,24 @@ class TestTwoLeagues(ExportBase):
         )
         assert manifest["models"]["gamedays.Team"]["rows"] == 0
 
+    def test_a_failed_export_removes_its_files(self):
+        from access.service import export_league as module
+
+        real = module._write
+        calls = []
+
+        def failing(label, league, path):
+            if calls:
+                raise RuntimeError("disk full")
+            calls.append(label)
+            return real(label, league, path)
+
+        # the first model's query; savepoint, rollback to it and release
+        with self.assertNumQueries(4), mock.patch.object(module, "_write", failing):
+            with pytest.raises(RuntimeError):
+                export_league(self.a, self.out)
+        assert list(self.out.iterdir()) == []
+
     # query-assertion-exempt: the refusal happens before any query
     def test_a_non_empty_output_is_refused(self):
         self.out.mkdir(parents=True)
@@ -396,6 +416,8 @@ class TestPersonalData(ExportBase):
         )
         assert "author" in flagged["gamedays.Gameday"]  # a foreign key to a user
         assert "person" in flagged["passcheck.Player"]
+        assert {"player", "input"} <= set(flagged["gamedays.TeamLog"])
+        assert {"player", "payload"} <= set(flagged["gameevents.GameEvent"])
         assert "official" in flagged["gamedays.GameOfficial"]
         assert "user" in flagged["access.Grant"]
         assert flagged["gamedays.Team"] == []
@@ -424,7 +446,8 @@ class TestPersonalData(ExportBase):
             model = apps.get_model(label)
             flagged = set(personal_fields(model))
             for field in model._meta.concrete_fields:
-                if field.get_internal_type() not in ("CharField", "TextField"):
+                text = ("CharField", "TextField", "JSONField")
+                if field.get_internal_type() not in text and field.name != "player":
                     continue
                 key = f"{label}.{field.name}"
                 lowered = field.name.lower()

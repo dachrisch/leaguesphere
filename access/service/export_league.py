@@ -10,8 +10,10 @@ path per model, and ``access/tests/test_export_league.py`` holds the two in
 step. A model whose path is ``global`` is shared across leagues and is not
 exported; ``NOT_EXPORTED`` gives the reason for each one.
 
-The export only reads. It runs in one transaction so every file comes from the
-same snapshot, and it writes files, never rows.
+The export only reads, and it writes files, never rows. It runs in one
+transaction, but under MariaDB's READ COMMITTED each query sees what was
+committed before it: export a league when none of its gamedays is live. A failed
+export removes the files it wrote, so the same directory can be used again.
 """
 
 import hashlib
@@ -52,6 +54,9 @@ PERSONAL_FIELDS = {
     ),
     "gamedays.GameOfficial": ("name",),
     "gamedays.GameSetup": ("homeCaptain", "awayCaptain", "note"),
+    # a jersey number in a game names the player; input and payload are free text
+    "gamedays.TeamLog": ("player", "input"),
+    "gameevents.GameEvent": ("player", "payload"),
     "officials.Official": ("first_name", "last_name", "external_id"),
     "officials.OfficialLicenseHistory": ("result",),
     "officials.OfficialExternalGames": ("reporter_name", "comment"),
@@ -255,9 +260,14 @@ def export_league(league, output: Path) -> Dict[str, object]:
     if any(output.iterdir()):
         raise FileExistsError(f"{output} is not empty")
     models = {}
-    with transaction.atomic():
-        for label in sorted(EXPORTED):
-            models[label] = _write(label, league, output / f"{label}.json")
+    try:
+        with transaction.atomic():
+            for label in sorted(EXPORTED):
+                models[label] = _write(label, league, output / f"{label}.json")
+    except Exception:
+        for path in output.iterdir():
+            path.unlink()
+        raise
     manifest = {
         "format": FORMAT,
         "version": VERSION,
@@ -272,6 +282,10 @@ def export_league(league, output: Path) -> Dict[str, object]:
         "notes": [
             "Foreign keys to global models (season, league, person, user, ...) are ids.",
             "Uploaded files (team logos, avatars) are paths; the files are not copied.",
+            "Players' names and years of birth are in gamedays.Person, which is"
+            " shared across leagues and not exported; passcheck.Player.person is its id.",
+            "A team that played in this league in any season is exported with its"
+            " roster and profiles, including what it did in other leagues.",
         ],
     }
     (output / "manifest.json").write_text(
