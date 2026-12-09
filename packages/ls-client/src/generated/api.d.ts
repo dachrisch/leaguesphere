@@ -1419,6 +1419,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/leagues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shared setup: every sign-in kind, and anyone may ask about themselves. */
+        get: operations["me_leagues_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/permissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shared setup: every sign-in kind, and anyone may ask about themselves. */
+        get: operations["me_permissions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/officials/crew-positions/game/{id}": {
         parameters: {
             query?: never;
@@ -2100,6 +2134,28 @@ export interface components {
         LoginRequest: {
             username: string;
             password: string;
+        };
+        /** @description One league the actor belongs to, with the presets held there. */
+        MeLeague: {
+            slug: string;
+            name: string;
+            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "SCOREKEEPER" | "OFFICIALS_COORDINATOR")[];
+            teams: components["schemas"]["MeTeam"][];
+        };
+        /** @description The actions the actor holds in one league (or only platform-wide). */
+        MePermissions: {
+            league: string | null;
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            teams: components["schemas"]["MeTeamActions"][];
+        };
+        MeTeam: {
+            id: number;
+            name: string;
+        };
+        MeTeamActions: {
+            id: number;
+            name: string;
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
         };
         OfficialTeamListScorecard: {
             team: string;
@@ -4994,6 +5050,47 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    me_leagues_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeLeague"][];
+                };
+            };
+        };
+    };
+    me_permissions_retrieve: {
+        parameters: {
+            query?: {
+                /** @description League slug; default: the request's active league */
+                league?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MePermissions"];
                 };
             };
         };

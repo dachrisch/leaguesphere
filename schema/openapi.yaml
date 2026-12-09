@@ -2833,6 +2833,50 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/me/leagues/:
+    get:
+      operationId: me_leagues_list
+      description: 'Shared setup: every sign-in kind, and anyone may ask about themselves.'
+      tags:
+      - me
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - officialSessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeLeague'
+          description: ''
+  /api/me/permissions/:
+    get:
+      operationId: me_permissions_retrieve
+      description: 'Shared setup: every sign-in kind, and anyone may ask about themselves.'
+      parameters:
+      - in: query
+        name: league
+        schema:
+          type: string
+        description: 'League slug; default: the request''s active league'
+      tags:
+      - me
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - officialSessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MePermissions'
+          description: ''
   /api/officials/crew-positions/game/{id}:
     get:
       operationId: officials_crew_positions_game_retrieve
@@ -4260,6 +4304,174 @@ components:
       required:
       - password
       - username
+    MeLeague:
+      type: object
+      description: One league the actor belongs to, with the presets held there.
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        roles:
+          type: array
+          items:
+            enum:
+            - SYSTEM_ADMIN
+            - LEAGUE_ADMIN
+            - TEAM_MANAGER
+            - SCOREKEEPER
+            - OFFICIALS_COORDINATOR
+            type: string
+            description: |-
+              * `SYSTEM_ADMIN` - SYSTEM_ADMIN
+              * `LEAGUE_ADMIN` - LEAGUE_ADMIN
+              * `TEAM_MANAGER` - TEAM_MANAGER
+              * `SCOREKEEPER` - SCOREKEEPER
+              * `OFFICIALS_COORDINATOR` - OFFICIALS_COORDINATOR
+            x-spec-enum-id: 677055da438eacd3
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeTeam'
+      required:
+      - name
+      - roles
+      - slug
+      - teams
+    MePermissions:
+      type: object
+      description: The actions the actor holds in one league (or only platform-wide).
+      properties:
+        league:
+          type: string
+          nullable: true
+        actions:
+          type: array
+          items:
+            enum:
+            - gameday.read_draft
+            - gameday.create
+            - gameday.edit
+            - team.manage
+            - template.share
+            - template.share_global
+            - game.score
+            - game.assign_officials
+            - game.release_lock
+            - roster.read
+            - roster.edit
+            - transfer.approve
+            - passcheck.read
+            - passcheck.run
+            - officials.assign
+            - officials.read_unmasked
+            - officials.manage
+            - league.configure
+            - league.create
+            - platform.configure
+            - people.manage
+            type: string
+            description: |-
+              * `gameday.read_draft` - gameday.read_draft
+              * `gameday.create` - gameday.create
+              * `gameday.edit` - gameday.edit
+              * `team.manage` - team.manage
+              * `template.share` - template.share
+              * `template.share_global` - template.share_global
+              * `game.score` - game.score
+              * `game.assign_officials` - game.assign_officials
+              * `game.release_lock` - game.release_lock
+              * `roster.read` - roster.read
+              * `roster.edit` - roster.edit
+              * `transfer.approve` - transfer.approve
+              * `passcheck.read` - passcheck.read
+              * `passcheck.run` - passcheck.run
+              * `officials.assign` - officials.assign
+              * `officials.read_unmasked` - officials.read_unmasked
+              * `officials.manage` - officials.manage
+              * `league.configure` - league.configure
+              * `league.create` - league.create
+              * `platform.configure` - platform.configure
+              * `people.manage` - people.manage
+            x-spec-enum-id: 8739fd64941fd0c6
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeTeamActions'
+      required:
+      - actions
+      - league
+      - teams
+    MeTeam:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    MeTeamActions:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        actions:
+          type: array
+          items:
+            enum:
+            - gameday.read_draft
+            - gameday.create
+            - gameday.edit
+            - team.manage
+            - template.share
+            - template.share_global
+            - game.score
+            - game.assign_officials
+            - game.release_lock
+            - roster.read
+            - roster.edit
+            - transfer.approve
+            - passcheck.read
+            - passcheck.run
+            - officials.assign
+            - officials.read_unmasked
+            - officials.manage
+            - league.configure
+            - league.create
+            - platform.configure
+            - people.manage
+            type: string
+            description: |-
+              * `gameday.read_draft` - gameday.read_draft
+              * `gameday.create` - gameday.create
+              * `gameday.edit` - gameday.edit
+              * `team.manage` - team.manage
+              * `template.share` - template.share
+              * `template.share_global` - template.share_global
+              * `game.score` - game.score
+              * `game.assign_officials` - game.assign_officials
+              * `game.release_lock` - game.release_lock
+              * `roster.read` - roster.read
+              * `roster.edit` - roster.edit
+              * `transfer.approve` - transfer.approve
+              * `passcheck.read` - passcheck.read
+              * `passcheck.run` - passcheck.run
+              * `officials.assign` - officials.assign
+              * `officials.read_unmasked` - officials.read_unmasked
+              * `officials.manage` - officials.manage
+              * `league.configure` - league.configure
+              * `league.create` - league.create
+              * `platform.configure` - platform.configure
+              * `people.manage` - people.manage
+            x-spec-enum-id: 8739fd64941fd0c6
+      required:
+      - actions
+      - id
+      - name
     OfficialTeamListScorecard:
       type: object
       properties:
@@ -5277,3 +5489,7 @@ components:
       in: header
       name: Authorization
       description: Token-based authentication with required prefix "Token"
+    officialSessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
