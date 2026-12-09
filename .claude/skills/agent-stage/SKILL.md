@@ -4,13 +4,19 @@ description: Use whenever LeagueSphere work touches the agent stage or its equiv
 type: skill
 ---
 
-# Agent stage (servyy-test.lxd)
+# Agent stage
 
-A long-lived prod-clone deployment used to prove, by diffing ref vs cand, that a
-Phase refactor behaves exactly like the code it replaces. It lives on the LXC
-host **`servyy-test.lxd`**, reachable by SSH from the **laptop only**. Agents
-running on the opencode/codey server must request stage operations from a laptop
-agent; they cannot do them directly.
+A prod-clone deployment used to prove, by diffing ref vs cand, that a Phase
+refactor behaves exactly like the code it replaces. It is a **service**
+(`services_enabled.agent_stage`) that can run on any test host:
+
+| Host | State | Notes |
+|---|---|---|
+| **`alphavps`** (`2a01:8740:1:fa3::54ad`, 2 vCPU / 2 GB / 30 GB KVM) | **active since 2026-12-09** | standalone shape: owns its MariaDB, env file and volumes. The product is cancelled (~27 Dec), so treat it as temporary |
+| `servyy-test.lxd` (LXC, 16 GB) | dormant | the long-lived fallback; `lxc start servyy-test` brings it back. Non-standalone shape: it borrows the stage stack's env file, `db_nonprod_backend` network and media volume |
+
+Both are reachable by SSH from the **laptop only**. Agents running on the
+opencode/codey server must request stage operations from a laptop agent.
 
 ## What is running where
 
@@ -22,14 +28,17 @@ agent; they cannot do them directly.
 | `ls_agent_stage.www-cand` | `leaguesphere/frontend:agent-candidate` | Same timer, one compose operation |
 | `ls_agent_stage.proxy` | nginx basic auth | Loopback ports 18081 (ref) / 18082 (cand) |
 
-Both backends read and write **the same database**. Basic auth user/password,
-harness account credentials and htpasswd hash live in the git-crypt file
-`ansible/plays/roles/ls_agent_stage/vars/secret_agent_stage.yaml` in
-`dachrisch/servyy-container`. Public opentunnel routes (not secrets — they are in
-CT logs):
+Both backends read and write **the same database**. Basic auth user/password
+and the harness role credentials live in the Vaultwarden cache
+(`ansible/plays/vars/secrets.yml` → `agent_stage.*`); the standalone shape also
+has a `db-nonprod.mariadb` service inside the project (container name equals
+`ls_db_sync_target_container`). Public opentunnel routes (not secrets — they are
+in CT logs; **they change when the stage moves**):
 
-- ref: `https://4c674588450f112f.tqmkqsd5pajm.opentunnel.xyz` → `127.0.0.1:18081`
-- cand: `https://12b40f208cf3024f.tqmkqsd5pajm.opentunnel.xyz` → `127.0.0.1:18082`
+- alphavps: ref `https://5998a034d622e0a7.ytlqmvfpmm7f.opentunnel.xyz`,
+  cand `https://df16254cc30d77f4.ytlqmvfpmm7f.opentunnel.xyz`
+- servyy-test: ref `https://4c674588450f112f.tqmkqsd5pajm.opentunnel.xyz`,
+  cand `https://12b40f208cf3024f.tqmkqsd5pajm.opentunnel.xyz`
 
 Confirm the live routes with `opentunnel route list` on the stage host rather
 than trusting remembered URLs.
@@ -38,17 +47,22 @@ than trusting remembered URLs.
 
 | Need | Laptop | codey / opencode server |
 |---|---|---|
-| SSH / LXC access to `servyy-test.lxd` | YES (`ssh servyy-test.lxd`) | NO — do not attempt |
-| Run `./servyy-test.sh --tags ls.agent.stage` | YES | NO — ask a laptop agent |
+| SSH access to `alphavps` / `servyy-test.lxd` | YES | NO — do not attempt |
+| Run `./servyy-test.sh --limit <host> --tags ls.agent.stage` | YES | NO — ask a laptop agent |
 | Add/list opentunnel routes | YES | NO |
-| Read harness credentials | Git-crypt key sits in the local fork's `.git/git-crypt/keys/default`; unlock a canonical clone | Decrypted checkout at `/root/dev/dachrisch/servyy-container/.../secret_agent_stage.yaml` |
+| Read harness credentials | Vaultwarden cache in the checkout (`secrets.yml`) | same cache |
 | Build/push agent images | `gh workflow run` with repo scope | `gh workflow run` with repo scope |
-| Run equivalence harness | Python + Playwright + Chromium available | Python + Playwright + Chromium available |
+| Run equivalence harness | on the stage host (`~/harness`) | on the stage host |
+
+The `servyy-container` repo is on Forgejo (`git@ci.lehel.xyz:lehel/servyy-container.git`);
+the GitHub copy is archived and read-only.
 
 ## Rules that prevent incidents
 
-- Use **only** `--tags ls.agent.stage`. Never run `ls.db.sync` (it re-clones the
-  stage DB and deletes the harness accounts) or `ls.app.stage` mid-phase.
+- Use **only** `--tags ls.agent.stage` (plus one `--tags ls.db.sync` when a
+  fresh prod clone is wanted). Never run `ls.app.stage` on the stage host.
+- `ls.db.sync` re-clones the stage DB and deletes the harness accounts; the
+  role re-creates them on the next `ls.agent.stage` apply.
 - Keep the stage until Phase 5. Do not tear it down between layers.
 - Never bypass `secret_seed_guard.yml` with
   `-e secret_seed_guard_allow_generate=true`; regenerated seeds break running
@@ -149,11 +163,12 @@ floor alone fits, so a passing selftest is no proof the container can run the
 real thing. The host has python3 (3.14) and reaches the tunnels.
 
 ```bash
+# STAGE=<host>   (alphavps while it is the stage, servyy-test.lxd otherwise)
 # 1. extract the harness from the stack head that owns it, into a host dir
-git archive <l1-top-sha> scripts/equivalence | tar -x -C /tmp/harness
+git archive <stack-head-sha> scripts/equivalence | tar -x -C /tmp/harness
 tar -cf /tmp/harness.tar -C /tmp/harness/scripts/equivalence .
-scp /tmp/harness.tar servyy-test.lxd:/tmp/
-ssh servyy-test.lxd 'mkdir -p ~/harness && cd ~/harness && tar -xf /tmp/harness.tar &&
+cat /tmp/harness.tar | ssh $STAGE 'cat > /tmp/harness.tar'
+ssh $STAGE 'mkdir -p ~/harness && cd ~/harness && tar -xf /tmp/harness.tar &&
   sed -i "s/timeout: int = 60/timeout: int = 120/" transport.py'
 
 # 2. a 0700 runner script holding the role credentials (they are NOT in any
@@ -173,7 +188,7 @@ case "$1" in
 esac
 EOF
 chmod 700 ~/harness/run.sh
-ssh servyy-test.lxd '~/harness/run.sh run1'
+ssh $STAGE '~/harness/run.sh run1'
 # expect for run 1: every intended-m1 step seen, no unexplained diff
 # expect for run 2: zero diffs
 ```
@@ -251,6 +266,20 @@ Then re-run the noise floor (ref vs ref) - it must still be zero.
   cannot use. Creating that one file (random 32ch) is what unblocks it; never
   reach for `-e secret_seed_guard_allow_generate=true`, and say so in the report
   so a canonical value can be restored from Vaultwarden.
+- **`ls_db.sync` dies with "No end of json char found" / a truncated module
+  result** → the ~400 MB dump does not fit the module result channel. Stream it
+  yourself (`mariadb-dump | gzip | ssh | mariadb`) and record that in the report.
+- **`scp` to the stage host fails with "Connection closed"** → fall back to
+  `cat file | ssh $STAGE 'cat > file'`; `ssh` itself works.
+- **`docker exec` or the harness dies with `Killed` / exit 137** → the stage
+  containers are capped (512m on servyy-test, 350m on alphavps) and the harness
+  needs more: run it on the host (`~/harness`), never inside the app container.
+- **Every `become_user: leaguesphere` task fails with EACCES on a fresh host** →
+  the jail home is 0750 root:root (controller umask); `ls_setup` sets it 0755.
+- **Non-root `git fetch` on the stage host fails reading `/etc/ssh/ssh_config`** →
+  a leftover `ssh_config.d/99-dr-storagebox.conf` at mode 600; chmod 644.
+- **`ansible.builtin.git` fails updating a shallow tag checkout** (`'NoneType'
+  object has no attribute 'startswith'`, ansible-core 2.22) → drop `depth: 1`.
 - **`ls.agent.stage` fails on `migrate --check`** → a candidate carrying new
   migrations (e.g. L2's `access/migrations/*`) cannot pass the role's assert.
   Re-apply the tag while `agent-candidate` points at a migration-compatible
