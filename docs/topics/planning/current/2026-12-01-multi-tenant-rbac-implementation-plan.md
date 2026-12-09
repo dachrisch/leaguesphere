@@ -66,6 +66,7 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 | **D47** new: referee licence · **Decided 2026-12-08** (late feedback) | The acting official must be an `Official` row (as today) with a licence valid on the gameday's date; required for the signup and the D30 rights | Coaches use Moodle too | R0-7 | R0-7, R1-3 |
 | **D48** new: D46 query budget · **Decided 2026-12-08** (PR review) | The D46 check may use R54's second cached query (the gameday's teams, cached per gameday and request); single-object checks only, list paths use a join in `scopes_for` | D46 needs the gameday's teams | R1-3 | R1-3, R3-7 |
 | **D49** new: `AUTHZ_CONTEXT` setting · **Decided 2026-12-09** (R1-7 review) | The request-actor middleware runs only with `AUTHZ_CONTEXT` on (default off); on before M2; `CanPermission` rebuilds the actor itself; conflicts go to the `authz.audit` logger until the audit table | The middleware costs a query on views that never ask `can()` | R1-7 | R1-5, R1-7, M2 |
+| **D50** new: player records in the export · **Decided 2026-12-09** (R7-3 review) | `export_league` copies only the `Person` rows the league's players reference, flagged personal, as copies; never a delete or a full-table copy | R51 needs usable names | R7-3 | R7-3 |
 
 ---
 
