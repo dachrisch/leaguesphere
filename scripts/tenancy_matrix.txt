@@ -93,3 +93,11 @@ passcheck.PlayerlistTransfer | derived:slt | non-public
 passcheck.PasscheckVerification | gameday__league | non-public
 passcheck.TeamRelationship | league | non-public
 passcheck.EligibilityRule | league | non-public
+
+# --- access ---
+# The grammar has no path for a nullable league: `league` here means the row's
+# league scope; a NULL league (scope_key `sys`) is a platform row.
+access.Grant | league | non-public  # league FK, NULL = platform (sys) grant; a team grant (team FK) is scoped through SeasonLeagueTeam
+access.LeagueRollout | league | non-public  # league FK, NULL = platform area row (sys)
+access.RoleAudit | league | non-public  # no FK: the league comes from scope_key league:<id> (team:<id> through SeasonLeagueTeam, sys = platform)
+access.RolloutAudit | league | non-public  # no FK: the league comes from scope_key league:<id> (sys = platform)
