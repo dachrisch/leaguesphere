@@ -3,7 +3,10 @@
 ``check()`` asks ``can()`` **once per action, object and league** in a request: a template
 that tests the same gameday in three places, or a view that checks the same
 object twice, costs one decision. A switch-routed decision (with a legacy
-check) is not memoised: its answer belongs to that legacy check. The memo lives on the request's actor, so it
+check) is not memoised: its answer belongs to that legacy check. The memo
+assumes an object does not change within the request: a view that changes a
+state the policy reads (a gameday's status, a game's completion) and then asks
+again must pass a fresh copy without a pk, or ask ``can()`` directly. The memo lives on the request's actor, so it
 dies with the request; the shared ``ANONYMOUS`` actor keeps nothing (its cache
 drops every write) and simply decides again.
 """

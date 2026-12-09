@@ -1,6 +1,7 @@
 """Probe routes for the request-context tests: each reports the authz context it saw."""
 
 from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404
 from django.urls import path
 from django.views import View
 from knox.auth import TokenAuthentication
@@ -115,6 +116,18 @@ class GamedayCollection(ViewSet):
         return Response([])
 
 
+class GamedayDetail(ViewSet):
+    """A custom detail action (detail=True) that reaches its object."""
+
+    permission_classes = (
+        CanPermission("gameday.edit", per_object=True, legacy=DenyAll),
+    )
+
+    def publish(self, request, pk):
+        self.check_object_permissions(request, Gameday.objects.get(pk=pk))
+        return Response([])
+
+
 class CreateApi(AuthzContextMixin, APIView):
     permission_classes = (CanPermission("gameday.create"),)
 
@@ -130,6 +143,13 @@ class EditPage(CanRequiredMixin, View):
 
     def get(self, request, pk):
         return HttpResponse("ok")
+
+
+class EditPage404(EditPage):
+    """The common idiom: get_object_or_404, and a pk that may be malformed."""
+
+    def get_can_object(self):
+        return get_object_or_404(Gameday, pk=self.kwargs["pk"])
 
 
 class CreatePage(CanRequiredMixin, View):
@@ -178,8 +198,15 @@ urlpatterns = [
         "api/gamedays/recent/",
         GamedayCollection.as_view({"get": "recent"}, detail=False),
     ),
+    # wired by hand without detail=: DRF leaves view.detail None
+    path("api/gamedays/recent-bare/", GamedayCollection.as_view({"get": "recent"})),
+    path(
+        "api/gamedays/<int:pk>/publish/",
+        GamedayDetail.as_view({"get": "publish"}, detail=True),
+    ),
     path("api/gamedays/new/", CreateApi.as_view()),
     path("pages/gamedays/<int:pk>/edit/", EditPage.as_view()),
+    path("pages/gamedays/<str:pk>/edit-404/", EditPage404.as_view()),
     path("pages/gamedays/new/", CreatePage.as_view()),
     path("probe/", probe),
     path("leagues/<slug:league_slug>/probe/", probe),

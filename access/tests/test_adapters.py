@@ -163,6 +163,21 @@ class TestCanPermission(AdapterBase):
         with self.assertNumQueries(3):  # session, user, rollout rows
             assert self.client.get("/api/gamedays/recent/").status_code == 403
 
+    def test_detail_action_is_decided_on_its_object(self):
+        # detail=True defers to the object check: the gameday is loaded, then
+        # the legacy pair (DenyAll) refuses while the area is off
+        self.client.force_login(self.la)
+        with self.assertNumQueries(4):  # session, user, gameday, rollout rows
+            response = self.client.get(f"/api/gamedays/{self.w.gd.pk}/publish/")
+        assert response.status_code == 403
+
+    def test_hand_wired_viewset_keeps_the_legacy_route_guard(self):
+        # as_view() without detail=: view.detail is None, the route is not known
+        # to be objectless, and no object check runs; DenyAll still refuses
+        self.client.force_login(self.la)
+        with self.assertNumQueries(3):  # session, user, rollout rows
+            assert self.client.get("/api/gamedays/recent-bare/").status_code == 403
+
     def test_token_user_without_the_mixin(self):
         # the probe view has no AuthzContextMixin: CanPermission rebuilds the
         # actor from the authenticated request, so the token user's grants count
@@ -208,6 +223,12 @@ class TestCanRequiredMixin(AdapterBase):
             response = self.client.get("/pages/gamedays/999999/edit/")
         assert response.status_code == 302
         assert "next=" in response["Location"]
+
+    def test_get_object_or_404_and_malformed_pk_go_to_the_login(self):
+        for url in ("/pages/gamedays/999999/edit-404/", "/pages/gamedays/x/edit-404/"):
+            with self.assertNumQueries(1 if "999999" in url else 0):  # the lookup
+                response = self.client.get(url)
+            assert response.status_code == 302, url
 
     def test_signed_in_missing_object_is_404(self):
         self.client.force_login(self.la)

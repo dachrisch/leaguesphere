@@ -113,17 +113,21 @@ class AuthzContextMixin:
             self._authz_scope.enter_context(authz_scope(*bound(request)))
 
 
-# viewset actions that never reach an object check: per_object decides them
-# without an object, like the default mode, so they cannot pass unchecked
-OBJECTLESS = frozenset({"list", "create"})
+# viewset actions that reach an object check (DRF's mixins call get_object())
+DETAIL_ACTIONS = frozenset({"retrieve", "update", "partial_update", "destroy"})
 
 
 def _objectless(view) -> bool:
-    """A route that never reaches an object check: list, create, or any other
-    collection action (``@action(detail=False)``)."""
-    if getattr(view, "detail", None) is False:
-        return True
-    return getattr(view, "action", None) in OBJECTLESS
+    """Decide without an object: every viewset action that is not known to
+    reach one (list, create, ``detail=False`` and hand-wired custom actions,
+    whose ``detail`` is None). A plain ``APIView`` has no action: it reaches an
+    object only if it calls ``check_object_permissions()``, so it must not use
+    ``per_object`` without one."""
+    if not hasattr(view, "action"):
+        return False
+    if getattr(view, "detail", None) is True:
+        return False
+    return view.action not in DETAIL_ACTIONS
 
 
 class CanPermission(BasePermission):
@@ -138,8 +142,10 @@ class CanPermission(BasePermission):
       **must** reach ``get_object()``/``check_object_permissions()``; a refusal
       then comes after the lookup (a missing object is a 404 first). A
       viewset's ``list`` and ``create`` never do, so they are decided without an
-      object even here; a plain ``APIView`` route without an object must not
-      use ``per_object``.
+      object even here, and so is any viewset action not known to reach an
+      object (``_objectless``). A plain ``APIView`` or generic view without an
+      object must not use ``per_object``, nor may a ``detail=True`` action that
+      never calls ``get_object()``: their object check would never run.
     - ``legacy``: the permission class (or composed classes) the view had
       before. Given, the rollout switch decides (``decide()``): *off* and
       *shadow* answer with the legacy class, *on* with the kernel. Without it the

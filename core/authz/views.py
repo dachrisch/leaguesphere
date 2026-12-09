@@ -11,7 +11,11 @@ for the request).
 from typing import Any, Optional, Tuple
 
 from django.contrib.auth.views import redirect_to_login
-from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.core.exceptions import (
+    ObjectDoesNotExist,
+    PermissionDenied,
+    ValidationError,
+)
 from django.http import Http404
 
 from core.authz.actor import Actor
@@ -55,7 +59,8 @@ class CanRequiredMixin:
         actor, league = actor_for(request)
         try:
             obj = self.get_can_object()
-        except ObjectDoesNotExist:
+        except (ObjectDoesNotExist, Http404, ValueError, ValidationError):
+            # .get(), get_object_or_404() and a malformed pk all mean "missing"
             # a missing object answers like a refused one for the anonymous (no
             # oracle, no 500); a signed-in actor gets the 404
             if actor.is_anonymous:
