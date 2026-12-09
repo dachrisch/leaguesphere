@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposal v2; every decision confirmed with Chris (last ones 2026-12-08, see the [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log)); the review's [open questions](./2026-12-05-multi-tenant-rbac-plan-review.md#5-open-questions) are empty |
+| **Status** | Proposal v2; every decision confirmed with Chris (last ones 2026-12-09, see the [decision log](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md#decision-log)); the review's [open questions](./2026-12-05-multi-tenant-rbac-plan-review.md#5-open-questions) are empty |
 | **Date** | 2026-12-01 (v1), rewritten 2026-12-05 (v2) |
 | **Grounded in** | `origin/master` `8d1e28b1a` (release 6.8.0, 2026-12-05), spot-checked on `c52db7b42` and, after the review of 2026-12-07, on `2e67a21d2`. v1 was on `a34514c7a`; it is in this file's git history. **R0 entry re-measures C1–C22 on the then-current master** after rebasing #2601 and this PR, and folds the numbers into §6 before R0-1 |
 | **Why v2** | [Plan review (2026-12-05)](./2026-12-05-multi-tenant-rbac-plan-review.md): v1 did not cover self-administration (#2641), missed the open game-write surface and the Moodle-only referee identity, and over-built read isolation |
