@@ -153,7 +153,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "officials.Official": ("assignment", _officials),
     "officials.OfficialLicenseHistory": ("assignment", _by_official("official")),
     "officials.OfficialExternalGames": ("assignment", _by_official("official")),
-    # not in R0-4's matrix yet (the access app came with W1's kernel stack)
+    # the access block of the matrix is added with this PR (R7-3)
     "access.Grant": (
         "league",
         lambda league: Q(league=league) | _by_team("team")(league),

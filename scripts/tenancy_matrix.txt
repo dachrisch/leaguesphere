@@ -14,6 +14,12 @@
 # implementation plan, "Tenant key matrix" and R0-4. Checked by
 # scripts/check_tenancy_coverage.py; a new model fails CI until it has a row.
 
+# --- access ---
+access.Grant | league | non-public  # a league grant has the league FK; a team grant reaches it through derived:slt
+access.LeagueRollout | league | non-public  # per-league switch; the platform rows (league null) are SYSTEM_ADMIN's
+access.RoleAudit | global | non-public  # platform audit trail of grant changes, keyed by scope_key text, no league FK
+access.RolloutAudit | global | non-public  # platform audit trail of rollout changes, keyed by scope_key text, no league FK
+
 # --- dbaccess ---
 dbaccess.AccessRequest | global | non-public  # platform operations: prod DB access requests, no league data
 dbaccess.AccessEvent | global | non-public  # audit trail of AccessRequest, no league data

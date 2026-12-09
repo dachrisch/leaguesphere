@@ -485,7 +485,6 @@ class TestCoverage(TestCase):
         assert not set(EXPORTED) & set(NOT_EXPORTED)
         assert labels == set(EXPORTED) | set(NOT_EXPORTED)
 
-    @pytest.mark.skipif(not MATRIX.exists(), reason="R0-4's matrix lands with W1")
     @pytest.mark.query_assertion_exempt("reads a text file, no database access")
     def test_tenant_paths_agree_with_the_tenancy_matrix(self):
         for line in MATRIX.read_text(encoding="utf-8").splitlines():
