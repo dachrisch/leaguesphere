@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.10.1](https://github.com/dachrisch/leaguesphere/compare/v6.10.0...v6.10.1) (2026-12-09)
+
+
+### Documentation
+
+* **agent-stage:** the stage is a service that can run on any test host ([#2887](https://github.com/dachrisch/leaguesphere/issues/2887)) ([78a11af](https://github.com/dachrisch/leaguesphere/commit/78a11af3dcaade44101af114bd2230ea95e63318))
+
 ## [6.10.0](https://github.com/dachrisch/leaguesphere/compare/v6.9.17...v6.10.0) (2026-12-09)
 
 
