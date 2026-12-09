@@ -11,7 +11,7 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 46 decisions are confirmed, eight of them to keep what works today
+on the same day (D33). 47 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
