@@ -1,6 +1,6 @@
 {
   "name": "scorecard-v2",
-  "version": "6.9.17",
+  "version": "6.10.0",
   "private": true,
   "type": "module",
   "scripts": {
