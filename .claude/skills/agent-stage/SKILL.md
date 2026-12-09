@@ -202,6 +202,32 @@ ssh servyy-test.lxd '~/harness/run.sh run1'
   writable by the container user).
 - Restore `agent-candidate` to master when the runs are done.
 
+### Cleaning the stage DB between rounds
+
+Runs create `Equivalence <run-id>-ref|cand` gamedays in the shared DB and they
+accumulate (1800+ after a handful of rounds), which makes the anonymous gameday
+list shift between the two reads. Delete them - **not** `ls.db.sync`, which
+would also wipe the harness accounts:
+
+```python
+from django.db import transaction
+from gamedays.models import Gameday
+from gameevents.models import GameEvent
+
+tagged = Gameday.objects.filter(name__startswith="Equivalence ")
+with transaction.atomic():
+    remaining = GameEvent.objects.filter(game__gameday__in=tagged)
+    while True:  # the event log is append-only with a self-PROTECT:
+        referenced = GameEvent.objects.filter(undo_of__in=remaining).values_list("undo_of", flat=True)
+        leaves = remaining.exclude(pk__in=referenced)  # a correction keeps its target
+        if not leaves.count():
+            break
+        leaves.delete()
+    tagged.delete()
+```
+
+Then re-run the noise floor (ref vs ref) - it must still be zero.
+
 ## Authoritative docs (read before improvising)
 
 - `dachrisch/servyy-container`: `ansible/plays/roles/ls_agent_stage/` (role,
