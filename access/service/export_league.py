@@ -53,6 +53,7 @@ PERSONAL_FIELDS = {
         "birth_date",
     ),
     "gamedays.GameOfficial": ("name",),
+    "gamedays.Person": ("first_name", "last_name", "sex", "year_of_birth"),
     "gamedays.GameSetup": ("homeCaptain", "awayCaptain", "note"),
     # a jersey number in a game names the player; input and payload are free text
     "gamedays.TeamLog": ("player", "input"),
@@ -179,7 +180,8 @@ NOT_EXPORTED: Dict[str, str] = {
     "gamedays.Association": _SHARED,
     "gamedays.League": _SHARED,
     "gamedays.Permissions": _SHARED,
-    "gamedays.Person": _SHARED,
+    "gamedays.Person": _SHARED + "; the rows its players reference are copied"
+    " under referenced_global",
     "gamedays.Season": _SHARED,
     "gamedays.Tournament": _SHARED,
     "gamedays.TournamentColumn": _SHARED,
@@ -196,6 +198,14 @@ NOT_EXPORTED: Dict[str, str] = {
     "league_table.TieBreakStep": _SHARED,
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
     "officials.OfficialLicense": _SHARED,
+}
+
+
+# Global rows that exported rows point at, copied into the export so a league
+# leaving the platform keeps them: label -> (exported label, its foreign key).
+# A copy only: the row stays shared and the league does not own it.
+REFERENCED: Dict[str, Tuple[str, str]] = {
+    "gamedays.Person": ("passcheck.Player", "person"),
 }
 
 
@@ -237,18 +247,33 @@ class _Counter:
             yield row
 
 
-def _write(label: str, league, path: Path) -> Dict[str, object]:
-    counted = _Counter(rows_of(label, league).iterator(chunk_size=CHUNK))
+def referenced_rows(label: str, league):
+    """The global rows of ``label`` that ``league``'s exported rows point at."""
+    source, field = REFERENCED[label]
+    ids = rows_of(source, league).values(f"{field}_id")
+    return apps.get_model(label)._base_manager.filter(pk__in=ids).order_by("pk")
+
+
+def _dump(rows, path: Path) -> Dict[str, object]:
+    counted = _Counter(rows.iterator(chunk_size=CHUNK))
     with path.open("w", encoding="utf-8") as out:
         serializers.serialize("json", counted, stream=out, indent=1)
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     return {
-        "tenant_path": EXPORTED[label][0],
         "rows": counted.count,
         "file": path.name,
-        "sha256": digest,
-        "personal_data": personal_fields(apps.get_model(label)),
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "personal_data": personal_fields(rows.model),
     }
+
+
+def _write(label: str, league, path: Path) -> Dict[str, object]:
+    entry = _dump(rows_of(label, league), path)
+    return {"tenant_path": EXPORTED[label][0], **entry}
+
+
+def _write_referenced(label: str, league, path: Path) -> Dict[str, object]:
+    entry = _dump(referenced_rows(label, league), path)
+    return {"referenced_by": ".".join(REFERENCED[label]), **entry}
 
 
 def export_league(league, output: Path) -> Dict[str, object]:
@@ -259,11 +284,14 @@ def export_league(league, output: Path) -> Dict[str, object]:
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise FileExistsError(f"{output} is not empty")
-    models = {}
+    models, referenced = {}, {}
     try:
         with transaction.atomic():
             for label in sorted(EXPORTED):
                 models[label] = _write(label, league, output / f"{label}.json")
+            for label in sorted(REFERENCED):
+                path = output / f"referenced.{label}.json"
+                referenced[label] = _write_referenced(label, league, path)
     except Exception:
         for path in output.iterdir():
             path.unlink()
@@ -275,15 +303,18 @@ def export_league(league, output: Path) -> Dict[str, object]:
         "created_at": timezone.now().isoformat(),
         "total_rows": sum(entry["rows"] for entry in models.values()),
         "personal_data_models": sorted(
-            label for label, entry in models.items() if entry["personal_data"]
+            label
+            for label, entry in {**models, **referenced}.items()
+            if entry["personal_data"]
         ),
         "models": models,
+        "referenced_global": referenced,
         "not_exported": dict(sorted(NOT_EXPORTED.items())),
         "notes": [
             "Foreign keys to global models (season, league, person, user, ...) are ids.",
             "Uploaded files (team logos, avatars) are paths; the files are not copied.",
-            "Players' names and years of birth are in gamedays.Person, which is"
-            " shared across leagues and not exported; passcheck.Player.person is its id.",
+            "referenced_global holds copies of shared rows the league's rows point"
+            " at (players' persons); the league does not own them.",
             "A team that played in this league in any season is exported with its"
             " roster and profiles, including what it did in other leagues.",
         ],

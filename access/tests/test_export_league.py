@@ -23,6 +23,7 @@ from access.models import Grant, LeagueRollout
 from access.service.export_league import (
     EXPORTED,
     NOT_EXPORTED,
+    REFERENCED,
     export_league,
     personal_fields,
 )
@@ -85,9 +86,10 @@ MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # one query per exported model, one per plain M2M prefetch (SeasonLeagueTeam.teams,
 # LeagueSeasonConfig.exclude_gamedays and .leagues_for_league_points,
 # TeamRelationship.additional_teams, EligibilityRule.eligible_in) and the
-# transaction's savepoint pair; rows stream in chunks of CHUNK (2000), so a
+# transaction's savepoint pair, plus one per referenced global model (Person);
+# rows stream in chunks of CHUNK (2000), so a
 # prefetch runs once per chunk: bounded by rows / 2000, constant below that
-QUERIES = len(EXPORTED) + 5 + 2
+QUERIES = len(EXPORTED) + 5 + 2 + len(REFERENCED)
 
 
 def _seed(season, tag):
@@ -315,7 +317,9 @@ class TestTwoLeagues(ExportBase):
         written = json.loads((self.out / "manifest.json").read_text(encoding="utf-8"))
         assert written == json.loads(json.dumps(manifest))
         assert sorted(p.name for p in self.out.iterdir()) == sorted(
-            [f"{label}.json" for label in EXPORTED] + ["manifest.json"]
+            [f"{label}.json" for label in EXPORTED]
+            + [f"referenced.{label}.json" for label in REFERENCED]
+            + ["manifest.json"]
         )
         assert manifest["total_rows"] == sum(len(v) for v in self.rows_a.values())
         for label, entry in manifest["models"].items():
@@ -368,8 +372,8 @@ class TestTwoLeagues(ExportBase):
     def test_an_empty_league_exports_empty_files(self):
         empty = League.objects.create(name="Empty")
         # no rows, so no prefetch queries: one per model, the league's rollout
-        # rows prefetch nothing, plus the savepoint pair
-        with self.assertNumQueries(len(EXPORTED) + 2):
+        # rows prefetch nothing, plus the savepoint pair and the Person query
+        with self.assertNumQueries(len(EXPORTED) + 2 + len(REFERENCED)):
             manifest = export_league(empty, self.out)
         assert (
             manifest["total_rows"] == LeagueRollout.objects.filter(league=empty).count()
@@ -423,8 +427,21 @@ class TestPersonalData(ExportBase):
         assert flagged["gamedays.Team"] == []
         assert flagged["gamedays.Gameinfo"] == []
         assert manifest["personal_data_models"] == sorted(
-            label for label, fields in flagged.items() if fields
+            [label for label, fields in flagged.items() if fields] + ["gamedays.Person"]
         )
+
+    def test_players_persons_are_copied_flagged_and_only_the_leagues(self):
+        with self.assertNumQueries(QUERIES):
+            manifest = export_league(self.a, self.out)
+        entry = manifest["referenced_global"]["gamedays.Person"]
+        assert entry["referenced_by"] == "passcheck.Player.person"
+        assert {"first_name", "last_name", "year_of_birth"} <= set(
+            entry["personal_data"]
+        )
+        own = set(Person.objects.filter(last_name="A").values_list("pk", flat=True))
+        assert _exported_pks(self.out, "referenced.gamedays.Person") == own
+        assert entry["rows"] == len(own) == 1
+        assert "gamedays.Person" not in manifest["models"]
 
     # query-assertion-exempt: checks model metadata, no database access
     def test_every_name_like_field_is_classified(self):
