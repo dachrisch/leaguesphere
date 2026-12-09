@@ -1,0 +1,87 @@
+"""DRF adapters for the authorization kernel.
+
+**The actor after authentication (R1-7).** DRF authenticates Knox tokens inside
+the view (``DEFAULT_AUTHENTICATION_CLASSES``: Knox, then session), so the actor
+``access.middleware`` set is anonymous for every SPA call. ``AuthzContextMixin``
+rebuilds it in ``APIView.initial()``, right after ``perform_authentication`` and
+before any permission runs, and resolves the ``X-LeagueSphere-League`` header,
+which counts only on a token-authenticated request (R13). A header that
+disagrees with the URL's league is refused with a 403 and audited as
+``tenant_source_conflict`` (R14). The rebuilt context is reset when the view
+returns or raises.
+
+The mixin follows the middleware's ``AUTHZ_CONTEXT`` flag: with the flag off
+there is no context to rebuild.
+"""
+
+import logging
+from contextlib import ExitStack
+from typing import Optional
+
+from django.conf import settings
+from knox.auth import TokenAuthentication as KnoxTokenAuthentication
+from rest_framework.exceptions import NotFound, PermissionDenied
+
+from core.authz.actor import Actor
+from core.authz.context import authz_scope, current_actor
+from core.authz.errors import REFUSED_DETAIL
+from core.authz.sources import (
+    NO_SOURCES,
+    REQUEST_ATTR,
+    SourceConflict,
+    UnknownLeague,
+)
+
+audit = logging.getLogger("authz.audit")
+
+
+def request_actor(request) -> Actor:
+    """The actor of an authenticated DRF request.
+
+    The user is DRF's (a Knox token's user, the session's user, or anonymous).
+    The official is the one ``OfficialSessionAuthentication`` admitted, else the
+    session's acting official the middleware found.
+    """
+    official_id = getattr(request.auth, "official_id", None)
+    if official_id is None:
+        official_id = current_actor().official_id
+    return Actor(user=request.user, official_id=official_id)
+
+
+def is_token_request(request) -> bool:
+    return isinstance(request.successful_authenticator, KnoxTokenAuthentication)
+
+
+def request_league(request) -> Optional[int]:
+    """The active league once the request is authenticated (R13, R14)."""
+    sources = getattr(request._request, REQUEST_ATTR, NO_SOURCES)
+    try:
+        return sources.league(token=is_token_request(request))
+    except UnknownLeague:
+        raise NotFound("unknown league")
+    except SourceConflict:
+        user = request.user
+        audit.warning(
+            "tenant_source_conflict user=%s url=%s header=%s path=%s",
+            getattr(user, "pk", None),
+            sources.url_slug,
+            sources.header_slug,
+            request._request.path,
+        )
+        raise PermissionDenied(REFUSED_DETAIL)
+
+
+class AuthzContextMixin:
+    """``APIView`` mixin: the ``core.authz`` context holds the authenticated actor."""
+
+    def dispatch(self, request, *args, **kwargs):
+        self._authz_scope = ExitStack()
+        with self._authz_scope:
+            return super().dispatch(request, *args, **kwargs)
+
+    def perform_authentication(self, request):
+        super().perform_authentication(request)
+        if getattr(settings, "AUTHZ_CONTEXT", False):
+            self._authz_scope.enter_context(
+                authz_scope(request_actor(request), request_league(request))
+            )
