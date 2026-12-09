@@ -20,6 +20,7 @@ from typing import Optional
 
 from django.conf import settings
 from knox.auth import TokenAuthentication as KnoxTokenAuthentication
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import NotFound, PermissionDenied
 
 from core.authz.actor import Actor
@@ -39,11 +40,16 @@ def request_actor(request) -> Actor:
     """The actor of an authenticated DRF request.
 
     The user is DRF's (a Knox token's user, the session's user, or anonymous).
-    The official is the one ``OfficialSessionAuthentication`` admitted, else the
-    session's acting official the middleware found.
+    The official comes only from a credential that passed CSRF: the one
+    ``OfficialSessionAuthentication`` admitted, or the session's acting official
+    when ``SessionAuthentication`` authenticated the same session (it enforces
+    CSRF). A token request or an unauthenticated one has no official: DRF views
+    are CSRF-exempt, so a cookie alone must never make an actor.
     """
     official_id = getattr(request.auth, "official_id", None)
-    if official_id is None:
+    if official_id is None and isinstance(
+        request.successful_authenticator, SessionAuthentication
+    ):
         official_id = current_actor().official_id
     return Actor(user=request.user, official_id=official_id)
 

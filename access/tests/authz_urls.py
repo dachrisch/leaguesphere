@@ -47,6 +47,15 @@ class ApiProbe(AuthzContextMixin, APIView):
         return Response(seen())
 
 
+class PlainApiProbe(AuthzContextMixin, APIView):
+    """The default authentication classes: Knox, then session."""
+
+    permission_classes = (AllowAny,)
+
+    def post(self, request):
+        return Response(seen())
+
+
 class ApiBoom(AuthzContextMixin, APIView):
     permission_classes = (AllowAny,)
 
@@ -60,6 +69,7 @@ urlpatterns = [
     path("boom/", boom),
     path("api/probe/", ApiProbe.as_view()),
     path("api/leagues/<slug:league_slug>/probe/", ApiProbe.as_view()),
+    path("api/plain/", PlainApiProbe.as_view()),
     path("api/boom/", ApiBoom.as_view()),
     # the site's routes, so error pages can reverse their links
     *site_urlpatterns,

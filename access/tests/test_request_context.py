@@ -149,7 +149,7 @@ class TestLeagueSources(ContextBase):
 
     def test_header_is_ignored_without_a_token(self):
         self.client.force_login(self.user)
-        with self.assertNumQueries(3):  # slug, session, user
+        with self.assertNumQueries(2):  # session, user: no slug lookup
             seen = self.client.get("/probe/", **{HEADER: "dffl"}).json()
         assert seen["league"] is None
 
@@ -215,7 +215,7 @@ class TestApi(ContextBase):
     def test_session_request_ignores_the_header(self):
         self.client.force_login(self.user)
         self.session(active_league=self.dffl2.pk)
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(3):  # the URL slug, session, user
             seen = self.client.get(
                 "/api/leagues/dffl/probe/", **{HEADER: "dffl2"}
             ).json()
@@ -255,6 +255,23 @@ class TestOfficialSession(ContextBase):
         super().setUp()
         self.client = Client(enforce_csrf_checks=True)
 
+    def test_session_official_needs_a_csrf_checked_authenticator(self):
+        # the default classes (Knox, session) admit no Moodle-only referee:
+        # DRF views are CSRF-exempt, so the cookie alone makes no official
+        self.moodle()
+        with self.assertNumQueries(1):
+            seen = self.client.post("/api/plain/").json()
+        assert seen["official"] is None
+        assert seen["anonymous"] is True
+
+    def test_session_user_keeps_the_session_official(self):
+        self.client.force_login(self.user)
+        self.moodle()
+        self.client.cookies["csrftoken"] = CSRF
+        with self.assertNumQueries(2):
+            seen = self.client.post("/api/plain/", HTTP_X_CSRFTOKEN=CSRF).json()
+        assert (seen["user"], seen["official"]) == (self.user.pk, OFFICIAL)
+
     def test_moodle_only_referee_is_an_official_actor(self):
         self.moodle()
         with self.assertNumQueries(1):
@@ -281,7 +298,10 @@ class TestOfficialSession(ContextBase):
         assert response.status_code == 200
         assert response.json()["official"] == OFFICIAL
 
-    def test_parallel_requests_never_rotate_the_remember_cookie(self):
+    def test_requests_never_rotate_the_remember_cookie(self):
+        # "parallel scorecard requests never rotate the cookie": no request
+        # outside the self-service entry views restores the session, so there
+        # is no rotation for parallel requests to race on
         # a remembered referee whose session has no official yet: only the
         # self-service entry views restore it (and rotate the cookie)
         self.client.cookies[MOODLE_REMEMBER_COOKIE] = "remembered"
