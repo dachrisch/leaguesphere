@@ -1,0 +1,176 @@
+"""Object predicates the kernel rules use (R1-3).
+
+Each predicate takes the object it is about. Games are ``Gameinfo`` rows: pass
+them with ``select_related("gameday")`` so resolving the gameday costs no query.
+Results that need a query are cached on ``actor.cache`` so one request asks the
+database once per fact.
+"""
+
+import datetime
+from typing import Any, FrozenSet, Optional
+
+from django.db.models import Exists, OuterRef, Q
+from django.utils import timezone
+
+from core.authz import Actor
+from gamedays.models import Gameday, Gameinfo, Gameresult, League, Team
+from gamedays.service.season import current_league_ids
+from officials.models import OfficialGamedaySignup, OfficialLicenseHistory
+from officials.service.license_validity import validity_lower_bound
+
+# A licence counts when its name is an F1-F4 level ("F2", "F2 2027", "F2-2027"):
+# `officials.service.official_service.license_rank` matches ``^(F[1-4])``; this is
+# the same pattern in a form every database and Python's `re` accept. "-" is the
+# no-licence placeholder.
+_LICENCE_LEVEL = Q(license__name__regex=r"^F[1-4]([^0-9A-Za-z_]|$)")
+
+
+def pk(value: Any) -> Optional[int]:
+    return value if value is None or isinstance(value, int) else value.pk
+
+
+def gameday_of(obj: Any) -> Optional[Gameday]:
+    """The gameday of a gameday or of a game."""
+    if isinstance(obj, Gameday):
+        return obj
+    if isinstance(obj, Gameinfo):
+        return obj.gameday
+    return None
+
+
+def team_of(obj: Any) -> Optional[int]:
+    """The team id when the object is a team."""
+    return obj.pk if isinstance(obj, Team) else None
+
+
+def officiating_team(game: Any) -> Optional[int]:
+    """The id of the team that officiates a game."""
+    return game.officials_id if isinstance(game, Gameinfo) else None
+
+
+def current_leagues(actor: Actor, team_id: int) -> FrozenSet[int]:
+    """A team's current leagues (D32), looked up once per request."""
+    key = ("current_leagues", team_id)
+    leagues = actor.cache.get(key)
+    if leagues is None:
+        leagues = current_league_ids(team_id)
+        actor.cache[key] = leagues
+    return leagues
+
+
+def league_ids_of(actor: Actor, obj: Any, league: Any = None) -> FrozenSet[int]:
+    """The leagues an object belongs to, narrowed by an explicit ``league``.
+
+    A gameday has one league; a game takes its gameday's; a team has its current
+    leagues (D32); an object of an unknown kind has none. The object decides: an
+    explicit ``league`` that is not among the object's leagues leaves nothing, so
+    an active league taken from a URL or session can never widen a grant to
+    another league's object (D19). Only when there is no object at all (creating
+    a gameday) does the explicit ``league`` stand for itself.
+    """
+    if obj is None:
+        return frozenset() if league is None else frozenset({pk(league)})
+    if isinstance(obj, League):
+        own = frozenset({obj.pk})
+    elif gameday_of(obj) is not None:
+        own = frozenset({gameday_of(obj).league_id})
+    elif isinstance(obj, Team):
+        own = current_leagues(actor, obj.pk)
+    else:
+        own = frozenset()
+    return own if league is None else own & {pk(league)}
+
+
+def is_author(actor: Actor, obj: Any) -> bool:
+    """The actor created the gameday (D36); for a game, its gameday."""
+    gameday = gameday_of(obj)
+    return (
+        gameday is not None
+        and actor.user_id is not None
+        and gameday.author_id == actor.user_id
+    )
+
+
+def is_signed_up_official(actor: Actor, game: Any) -> bool:
+    """The actor's official signed up for the game's gameday (D30), in time (D43),
+    with a licence valid on that day (D47).
+
+    A signup counts only if it was created on or before the gameday's date and the
+    official holds an F1-F4 licence valid on the gameday's date, by the window of
+    ``officials.service.license_validity`` (the rule the game officials' licence
+    check uses). A ``GameOfficial`` row or a name claim gives nothing. Takes a
+    game or a gameday. One query: the licence is part of the signup lookup.
+    """
+    gameday = gameday_of(game)
+    if gameday is None or actor.official_id is None:
+        return False
+    key = ("signed_up", gameday.pk)
+    signed_up = actor.cache.get(key)
+    if signed_up is None:
+        # An aware upper bound at the end of the gameday's local day, not
+        # `created_at__date`, which needs MySQL's timezone tables.
+        end_of_day = timezone.make_aware(
+            datetime.datetime.combine(
+                gameday.date + datetime.timedelta(days=1), datetime.time.min
+            )
+        )
+        licensed = OfficialLicenseHistory.objects.filter(
+            _LICENCE_LEVEL,
+            official_id=OuterRef("official_id"),
+            created_at__lte=gameday.date,
+            created_at__gt=validity_lower_bound(gameday.date),
+        )
+        signed_up = (
+            OfficialGamedaySignup.objects.filter(
+                gameday_id=gameday.pk,
+                official_id=actor.official_id,
+                created_at__lt=end_of_day,
+            )
+            .filter(Exists(licensed))
+            .exists()
+        )
+        actor.cache[key] = signed_up
+    return signed_up
+
+
+def is_completed(game: Any) -> bool:
+    """The game is ``beendet``: ``game.score`` is then the league admin's (D46)."""
+    # the status is free text: compare as the write guards do (``gamedays.api.write_guards``)
+    return (
+        isinstance(game, Gameinfo)
+        and (game.status or "").strip().lower() == Gameinfo.STATUS_COMPLETED
+    )
+
+
+def teams_on_gameday(actor: Actor, gameday: Gameday) -> FrozenSet[int]:
+    """Every team with a game on the gameday: playing or officiating (D46).
+
+    One query per gameday and request, whatever the number of grants.
+    """
+    key = ("teams_on_gameday", gameday.pk)
+    teams = actor.cache.get(key)
+    if teams is None:
+        playing = Gameresult.objects.filter(gameinfo__gameday_id=gameday.pk)
+        officiating = Gameinfo.objects.filter(gameday_id=gameday.pk)
+        teams = frozenset(
+            playing.values_list("team_id", flat=True).union(
+                officiating.values_list("officials_id", flat=True)
+            )
+        )
+        actor.cache[key] = teams
+    return teams
+
+
+def plays_on_gameday(actor: Actor, team_id: int, gameday: Gameday) -> bool:
+    """The team has a game on the gameday (D46)."""
+    return team_id in teams_on_gameday(actor, gameday)
+
+
+def plays_in(actor: Actor, game: Any, team_id: int) -> bool:
+    """The team plays in the game (a ``Gameresult`` row)."""
+    key = ("plays_in", game.pk, team_id)
+    plays = actor.cache.get(key)
+    if plays is None:
+        plays = Gameresult.objects.filter(gameinfo_id=game.pk, team_id=team_id).exists()
+        actor.cache[key] = plays
+    return plays

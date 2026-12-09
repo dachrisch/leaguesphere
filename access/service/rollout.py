@@ -1,0 +1,190 @@
+"""Rollout lookups and changes (R1-8, D33).
+
+``rollout_mode_for`` is registered with ``core.authz`` and answers ``decide()``;
+``set_rollout`` is the single write path used by the admin action and the
+``set_rollout`` command (the break-glass that works without the web admin).
+"""
+
+from typing import Any, Dict, List, Optional, Tuple, Union
+
+from django.db import transaction
+
+from access import actions as catalogue
+from access import predicates
+from access.models import LeagueRollout, RolloutAudit
+from core.authz import MODES, OFF, ON, SHADOW, Actor
+from gamedays.models import League
+
+_ORDER = {OFF: 0, SHADOW: 1, ON: 2}
+# Areas that must stay *on* in a league whose team accounts are retired: the
+# legacy checks there use `username == team.name` and would lock out the personal
+# team managers. `misc` is platform-wide, so any such league pins it too.
+PINNED_LEAGUE_AREAS = ("scoring", "rosters")
+PINNED_PLATFORM_AREAS = ("misc",)
+
+
+class RolloutError(ValueError):
+    """A refused rollout change."""
+
+
+def modes_for(actor: Actor) -> Dict[Tuple[str, str], str]:
+    """Every stored switch as ``{(scope_key, area): mode}``: one query per request."""
+    modes = actor.cache.get("rollout")
+    if modes is None:
+        modes = {
+            (scope_key, area): mode
+            for scope_key, area, mode in LeagueRollout.objects.values_list(
+                "scope_key", "area", "mode"
+            )
+        }
+        actor.cache["rollout"] = modes
+    return modes
+
+
+def rollout_mode_for(actor: Actor, action: str, obj: Any, league: Any) -> str:
+    """The mode that decides ``action`` on ``obj``.
+
+    A public read never depends on the switch (*on*). A platform area uses the
+    platform row. A league area follows the object's own league (a game its
+    gameday's, a team its current leagues); when an object spans several leagues
+    the lowest mode wins; an object with no league, or a missing row, is *off*.
+    """
+    area = catalogue.ACTION_AREA[action]
+    if area is None:
+        return ON
+    modes = modes_for(actor)
+    if area in catalogue.PLATFORM_AREAS:
+        return modes.get(("sys", area), OFF)
+    leagues = predicates.league_ids_of(actor, obj, league)
+    if not leagues:
+        return OFF
+    return min(
+        (modes.get((f"league:{pk}", area), OFF) for pk in leagues),
+        key=_ORDER.__getitem__,
+    )
+
+
+def expected_rows() -> List[Tuple[Optional[int], str]]:
+    """Every ``(league_id or None, area)`` that must exist."""
+    rows: List[Tuple[Optional[int], str]] = [
+        (league_id, area)
+        for league_id in League.objects.values_list("pk", flat=True)
+        for area in catalogue.LEAGUE_AREAS
+    ]
+    rows += [(None, area) for area in catalogue.PLATFORM_AREAS]
+    return rows
+
+
+def missing_rows() -> List[Tuple[Optional[int], str]]:
+    have = {(r.league_id, r.area) for r in LeagueRollout.objects.all()}
+    return [row for row in expected_rows() if row not in have]
+
+
+def seed_rows(league: Optional[League] = None) -> int:
+    """Create missing rows as *off*: one league's eight, or everything missing."""
+    if league is not None:
+        wanted = [(league.pk, area) for area in catalogue.LEAGUE_AREAS]
+        have = set(
+            LeagueRollout.objects.filter(league=league).values_list("league_id", "area")
+        )
+        todo = [row for row in wanted if row not in have]
+    else:
+        todo = missing_rows()
+    for league_id, area in todo:
+        LeagueRollout.objects.create(league_id=league_id, area=area, mode=OFF)
+    return len(todo)
+
+
+LeagueArg = Union[League, str, None]
+
+
+def _select(league: LeagueArg, area: str) -> List[LeagueRollout]:
+    seed_rows()
+    rows = LeagueRollout.objects.select_related("league")
+    if league == "all":
+        pass
+    elif league in (None, "platform"):
+        rows = rows.filter(league__isnull=True)
+    else:
+        rows = rows.filter(league=league)
+    if area == "all":
+        rows = rows.exclude(area="team-accounts")
+    else:
+        rows = rows.filter(area=area)
+    return list(rows)
+
+
+def _violations(state: Dict[Tuple[str, str], str]) -> set:
+    """Pinned areas below *on* where a league's team accounts are retired."""
+    problems = set()
+    retired = [
+        scope
+        for (scope, area), mode in state.items()
+        if area == "team-accounts" and mode == ON
+    ]
+    for scope in retired:
+        for area in PINNED_LEAGUE_AREAS:
+            if state.get((scope, area), OFF) != ON:
+                problems.add(f"{scope} {area}")
+    if retired and state.get(("sys", "misc"), OFF) != ON:
+        problems.add("sys misc")
+    return problems
+
+
+@transaction.atomic
+def apply_rollout(
+    rows: List[LeagueRollout], mode: str, by: Any = None
+) -> List[LeagueRollout]:
+    """Set ``mode`` on ``rows`` as one audited change, checked once.
+
+    Refuses, changing nothing, to put ``scoring``, ``rosters`` or ``misc`` below
+    *on* where ``team-accounts`` is *on* (or to turn ``team-accounts`` on before
+    they are): ``retire_team_accounts --reactivate`` comes first. The check sees
+    the whole change, so a bulk go-live or rollback is judged by its end state.
+    """
+    # lock the table's rows so two concurrent changes cannot both pass the check
+    current = list(LeagueRollout.objects.select_for_update())
+    by_pk = {r.pk: r for r in current}
+    if any(r.pk not in by_pk for r in rows):
+        raise RolloutError("a rollout row was deleted meanwhile: reload and retry")
+    changing = [by_pk[r.pk] for r in rows if by_pk[r.pk].mode != mode]
+    before = {(r.scope_key, r.area): r.mode for r in current}
+    after = dict(before)
+    after.update({(r.scope_key, r.area): mode for r in changing})
+    worse = _violations(after) - _violations(before)
+    if worse:
+        raise RolloutError(
+            "team-accounts is on: run retire_team_accounts --reactivate first "
+            f"({', '.join(sorted(worse))})"
+        )
+    for row in changing:
+        RolloutAudit.objects.create(
+            actor=by,
+            scope_key=row.scope_key,
+            area=row.area,
+            old_mode=row.mode,
+            new_mode=mode,
+        )
+        row.mode, row.updated_by = mode, by
+        row.save()
+    return changing
+
+
+def set_rollout(
+    *, league: LeagueArg, area: str, mode: str, by: Any = None
+) -> List[LeagueRollout]:
+    """Set ``mode`` for a league (or ``"all"`` / the platform) and area (or ``"all"``).
+
+    Audited (``RolloutAudit``), effective on the next request. ``area="all"``
+    covers the go-live areas and leaves ``team-accounts`` alone: that switch is
+    changed only on its own, next to ``retire_team_accounts`` (R4-4). ``league="all"``
+    covers every league and the platform rows. Returns the changed rows.
+    """
+    if mode not in MODES:
+        raise RolloutError(f"unknown mode {mode!r}")
+    if area != "all" and area not in catalogue.AREAS:
+        raise RolloutError(f"unknown area {area!r}")
+    rows = _select(league, area)
+    if not rows:
+        raise RolloutError("no rollout row matches")
+    return apply_rollout(rows, mode, by)

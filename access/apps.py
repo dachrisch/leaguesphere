@@ -1,0 +1,27 @@
+from django.apps import AppConfig
+from django.db.models.signals import post_save
+
+
+class AccessConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "access"
+
+    def ready(self):
+        from access import policy
+        from access.service import rollout
+        from core.authz import register_policy, register_rollout
+        from gamedays.models import League
+
+        register_policy(policy.can, policy.scopes_for)
+        register_rollout(rollout.rollout_mode_for)
+        post_save.connect(
+            seed_new_league, sender=League, dispatch_uid="access.seed_new_league"
+        )
+
+
+def seed_new_league(sender, instance, created, raw=False, **kwargs):
+    """A new league starts *off* in its eight league areas (D33)."""
+    if created and not raw:
+        from access.service.rollout import seed_rows
+
+        seed_rows(instance)

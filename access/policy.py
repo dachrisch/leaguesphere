@@ -1,0 +1,269 @@
+"""The kernel: ``can()`` over grants, actions and predicates (R1-3).
+
+One function decides for API, HTML views, admin and frontend guards. Rules match
+each grant's scope against the object (D19): a team manager of X is denied on Y
+in the same league. Grants load in one query per request (cached on the actor).
+
+Order in ``can()``: public read, deny anonymous, grants (``SYSTEM_ADMIN`` is a
+``sys`` grant holding every action), then the derived rights: the signed-up
+referee (D30, D43) and the gameday's author (D36).
+
+Notes: the current-league check (D32) of a team grant runs only when the caller
+names a ``league``; R66's "current season" test uses the newest season the team
+appears in. ``passcheck.read`` on a team object is not granted to team grants
+(only on the games a team officiates, D35); R3-5 decides own-team reads.
+
+Query budget: the grants query (once per request, none for an anonymous or
+Moodle-only actor), plus single cached lookups only when a rule needs one fact:
+a signup, a team's current leagues (D32), whether a team plays in a game.
+"""
+
+from dataclasses import dataclass
+from typing import Any, FrozenSet, Optional, Tuple
+
+from access import actions as catalogue
+from access import predicates
+from core.authz import Actor, Scopes
+from gamedays.models import Gameday, Gameinfo, Team
+
+GAME_ACTIONS = frozenset(
+    {"game.score", "game.assign_officials", "passcheck.run", "passcheck.read"}
+)
+TEAM_OBJECT_ACTIONS = frozenset(
+    {"roster.read", "roster.edit", "transfer.approve", "people.manage"}
+)
+# Referees signed up for the gameday (D30). `game.assign_officials` is theirs
+# too: the scorecard writes the crew on "Spiel starten".
+REFEREE_ACTIONS = frozenset(
+    {
+        "game.score",
+        "game.assign_officials",
+        "passcheck.run",
+        "passcheck.read",
+        "officials.read_unmasked",
+    }
+)
+# Who may still score a `beendet` game (D46), the only way to correct it.
+COMPLETED_GAME_SCORERS = frozenset({"SYSTEM_ADMIN", "LEAGUE_ADMIN"})
+# The author keeps these on the gameday they created, and nothing else (D36).
+AUTHOR_ACTIONS = frozenset({"gameday.edit", "gameday.read_draft"})
+# Public reads and the predicate that makes the object public.
+PUBLIC_READS = {
+    # a gameday, or a game of one: never a draft's
+    "gameday.read": lambda obj: predicates.gameday_of(obj) is None
+    or predicates.gameday_of(obj).status != Gameday.STATUS_DRAFT,
+    "standings.read": lambda obj: True,
+}
+
+
+@dataclass(frozen=True)
+class Held:
+    """One grant, expanded: what it holds and where."""
+
+    actions: FrozenSet[str]
+    league_id: Optional[int]
+    team_id: Optional[int]
+    preset: Optional[str]
+
+    @property
+    def scope(self) -> str:
+        return catalogue.scope_type_of(self.league_id, self.team_id)
+
+
+def grants_for(actor: Actor) -> Tuple[Held, ...]:
+    """The actor's stored grants: one query, cached on the actor.
+
+    ``REFEREE`` is derived from ``actor.official_id`` and never stored (D11); the
+    ``Official.user`` and ``Person.user`` paths arrive with R2-2.
+    """
+    held = actor.cache.get("grants")
+    if held is None:
+        held = ()
+        if actor.user_id is not None:
+            from access.models import Grant
+
+            rows = Grant.objects.filter(user_id=actor.user_id).values_list(
+                "preset", "action", "league_id", "team_id"
+            )
+            held = tuple(
+                Held(catalogue.actions_of(p, a), lg, tm, p) for p, a, lg, tm in rows
+            )
+        actor.cache["grants"] = held
+    return held
+
+
+def _team_rule(
+    actor: Actor, action: str, team_id: int, obj: Any, league_ids: FrozenSet[int]
+) -> bool:
+    """Does a team-scoped grant of ``team_id`` reach ``obj`` for ``action``?"""
+    if action in GAME_ACTIONS and isinstance(obj, Gameinfo):
+        # The officiating team, in any league: a team may officiate in a youth
+        # league (D27). Scoring is also open to every team with a game on that
+        # gameday (D46: teams swap games at the field); the rest of the game
+        # actions stay with the officiating team.
+        return predicates.officiating_team(obj) == team_id or (
+            action == "game.score"
+            and predicates.plays_on_gameday(actor, team_id, obj.gameday)
+        )
+    if action == "officials.read_unmasked" and isinstance(obj, Gameinfo):
+        return predicates.officiating_team(obj) == team_id or predicates.plays_in(
+            actor, obj, team_id
+        )
+    if action in TEAM_OBJECT_ACTIONS and predicates.team_of(obj) == team_id:
+        # Rights over a team apply only in its current league (D32).
+        return not league_ids or bool(
+            league_ids & predicates.current_leagues(actor, team_id)
+        )
+    if action == "officials.read_unmasked" and predicates.team_of(obj) == team_id:
+        return True
+    return False
+
+
+def _matches(actor: Actor, action: str, held: Held, obj: Any, league: Any) -> bool:
+    if held.scope == catalogue.PLATFORM:
+        return True
+    if held.scope == catalogue.LEAGUE:
+        return held.league_id in predicates.league_ids_of(actor, obj, league)
+    explicit = frozenset() if league is None else frozenset({predicates.pk(league)})
+    return _team_rule(actor, action, held.team_id, obj, explicit)
+
+
+def _derived(actor: Actor, action: str, obj: Any) -> bool:
+    if action in REFEREE_ACTIONS and predicates.is_signed_up_official(actor, obj):
+        return True
+    return action in AUTHOR_ACTIONS and predicates.is_author(actor, obj)
+
+
+def can(actor: Actor, action: str, obj: Any = None, league: Any = None) -> bool:
+    """May ``actor`` do ``action`` on ``obj`` (in ``league``)?
+
+    Unknown actions raise ``KeyError``: every action asked must be in the
+    catalogue (R67).
+    """
+    definition = catalogue.ACTIONS[action]
+    if definition.public_read:
+        if PUBLIC_READS[action](obj):
+            return True
+        # a draft: only those who may read drafts
+        action = "gameday.read_draft"
+    if actor.is_anonymous:
+        return False
+    # A finished game: only the league admin and the system admin score it (D46).
+    locked = action == "game.score" and predicates.is_completed(obj)
+    for held in grants_for(actor):
+        if locked and held.preset not in COMPLETED_GAME_SCORERS:
+            continue
+        if action in held.actions and _matches(actor, action, held, obj, league):
+            return True
+    return not locked and _derived(actor, action, obj)
+
+
+def scopes_for(actor: Actor, action: str) -> Scopes:
+    """The leagues and teams in which the actor holds ``action`` (for ``visible_to``)."""
+    platform, leagues, teams = False, set(), set()
+    for held in grants_for(actor):
+        if action not in held.actions:
+            continue
+        if held.scope == catalogue.PLATFORM:
+            platform = True
+        elif held.scope == catalogue.LEAGUE:
+            leagues.add(held.league_id)
+        else:
+            teams.add(held.team_id)
+    return Scopes(platform, frozenset(leagues), frozenset(teams))
+
+
+# --- delegation (R66, D17) --------------------------------------------------
+
+
+class DelegationError(PermissionError):
+    """A grant or revoke the delegation rule refuses."""
+
+
+def _covers(
+    actor: Actor, held: Held, league_id: Optional[int], team_id: Optional[int]
+) -> bool:
+    if held.scope == catalogue.PLATFORM:
+        return True
+    if held.scope == catalogue.LEAGUE:
+        if team_id is None:
+            return held.league_id == league_id
+        return held.league_id in predicates.current_leagues(actor, team_id)
+    return team_id is not None and held.team_id == team_id
+
+
+def _holds(actor, action, league_id, team_id) -> bool:
+    return any(
+        action in h.actions and _covers(actor, h, league_id, team_id)
+        for h in grants_for(actor)
+    )
+
+
+def _holds_preset(actor: Actor, preset: str, league_id: Optional[int]) -> bool:
+    return any(
+        h.preset == "SYSTEM_ADMIN" or (h.preset == preset and h.league_id == league_id)
+        for h in grants_for(actor)
+    )
+
+
+def check_grant(grantor: Actor, subject_id: int, grant) -> None:
+    """Raise ``DelegationError`` unless ``grantor`` may create ``grant`` (R66).
+
+    ``grant`` is an unsaved ``Grant`` with its keys derived. A grant needs every
+    action in it plus ``people.manage`` in a covering scope; never to oneself;
+    ``LEAGUE_ADMIN`` only from a ``SYSTEM_ADMIN`` or that league's admin; a team
+    preset only for a team that currently plays in a league (D32).
+    """
+    league_id, team_id = grant.league_id, grant.team_id
+    if grantor.user_id is None or grantor.user_id == subject_id:
+        raise DelegationError("nobody may grant to themselves")
+    if grant.preset == "LEAGUE_ADMIN" and not _holds_preset(
+        grantor, "LEAGUE_ADMIN", league_id
+    ):
+        raise DelegationError("a league admin is appointed by a system or league admin")
+    if not _holds(grantor, "people.manage", league_id, team_id):
+        raise DelegationError("people.manage is required in the scope")
+    for action in catalogue.actions_of(grant.preset, grant.action):
+        if not _holds(grantor, action, league_id, team_id):
+            raise DelegationError(f"the grantor does not hold {action} here")
+    if grant.preset in catalogue.TEAM_PRESETS and not predicates.current_leagues(
+        grantor, team_id
+    ):
+        raise DelegationError("the team is in no league's current season")
+
+
+def check_revoke(grantor: Actor, grant) -> None:
+    """Raise unless ``grantor`` may remove ``grant``: ``people.manage`` in its
+    scope, and never the last holder of ``people.manage`` in a league."""
+    if grantor.user_id is None or not _holds(
+        grantor, "people.manage", grant.league_id, grant.team_id
+    ):
+        raise DelegationError("people.manage is required in the scope")
+    if grant.preset == "LEAGUE_ADMIN" and not _holds_preset(
+        grantor, "LEAGUE_ADMIN", grant.league_id
+    ):
+        raise DelegationError("a league admin is removed by a system or league admin")
+    if grant.league_id is not None and "people.manage" in catalogue.actions_of(
+        grant.preset, grant.action
+    ):
+        from django.db.models import Q
+
+        from access.models import Grant
+
+        others = (
+            Grant.objects.filter(league_id=grant.league_id, user__is_active=True)
+            .filter(Q(preset="LEAGUE_ADMIN") | Q(action="people.manage"))
+            .exclude(pk=grant.pk)
+        )
+        if not others.exists():
+            raise DelegationError("the last people.manage holder cannot be removed")
+
+
+__all__ = [
+    "DelegationError",
+    "can",
+    "check_grant",
+    "check_revoke",
+    "grants_for",
+    "scopes_for",
+]
