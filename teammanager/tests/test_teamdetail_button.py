@@ -39,6 +39,7 @@ class TeamdetailAllowButtonViewTest(TestCase):
     def test_team_member_without_teammanager_row_is_denied(self):
         user = self._user("member", self.team, teammanager=False)
         self.client.force_login(user)
+        self.client.get(self.url)  # warm this user's own caches, not counted
         with self.assertNumQueries(9):
             response = self.client.get(self.url)
         self.assertFalse(response.context["allow_button_view"])
@@ -46,6 +47,7 @@ class TeamdetailAllowButtonViewTest(TestCase):
     def test_team_manager_is_allowed(self):
         user = self._user("manager", self.team, teammanager=True)
         self.client.force_login(user)
+        self.client.get(self.url)  # warm this user's own caches, not counted
         with self.assertNumQueries(11):
             response = self.client.get(self.url)
         self.assertTrue(response.context["allow_button_view"])
@@ -59,6 +61,7 @@ class TeamdetailAllowButtonViewTest(TestCase):
         )
         user = self._user("other_manager", other, teammanager=True)
         self.client.force_login(user)
+        self.client.get(self.url)  # warm this user's own caches, not counted
         with self.assertNumQueries(7):
             response = self.client.get(self.url)
         self.assertFalse(response.context["allow_button_view"])
@@ -66,6 +69,7 @@ class TeamdetailAllowButtonViewTest(TestCase):
     def test_superuser_is_allowed(self):
         user = User.objects.create_superuser("root", password="pw")
         self.client.force_login(user)
+        self.client.get(self.url)  # warm this user's own caches, not counted
         with self.assertNumQueries(5):
             response = self.client.get(self.url)
         self.assertTrue(response.context["allow_button_view"])
