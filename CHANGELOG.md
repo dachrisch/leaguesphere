@@ -1,5 +1,34 @@
 # Changelog
 
+## [6.10.0](https://github.com/dachrisch/leaguesphere/compare/v6.9.17...v6.10.0) (2026-12-09)
+
+
+### Features
+
+* **access:** per-league rollout switch and decide() [W1 R1-8] ([d489cc1](https://github.com/dachrisch/leaguesphere/commit/d489cc12db70f67e3976139d1d8a361e4ac1d682))
+* **officials:** a signup needs a licence valid on the gameday's date [W1 R0-7] ([3f8ab52](https://github.com/dachrisch/leaguesphere/commit/3f8ab52b83e91f212fae1ce98ecbb7383966a254))
+
+
+### Bug Fixes
+
+* **deps:** update dependency django-webtest to v1.9.16 ([#2885](https://github.com/dachrisch/leaguesphere/issues/2885)) ([6c283da](https://github.com/dachrisch/leaguesphere/commit/6c283da71ca33c10c8cc0e343d098c6771c65064))
+* **gamedays:** gameday API: create for staff and existing authors, no drafts for others [W1 R0-3] ([2c50210](https://github.com/dachrisch/leaguesphere/commit/2c50210572a51756147f99b570ce2339dd87710c))
+* **gamedays:** HEAD, feed route, private headers and stream fallback for draft hiding [W1 R0-3] ([8aad44f](https://github.com/dachrisch/leaguesphere/commit/8aad44fd61857af22a84579b8ca8b5e9eca58531))
+* **officials:** late-signup report uses local date; test uses localdate [W1 R0-7] ([c9bd582](https://github.com/dachrisch/leaguesphere/commit/c9bd582ed84ed6f61ad852b5b63f5dbf5e31c226))
+* **officials:** signup window and POST-only signup [W1 R0-7] ([e4aa9ad](https://github.com/dachrisch/leaguesphere/commit/e4aa9adfac1dc82d38aedc3ce23cd400a0f350e7))
+* **passcheck:** interim gate on the roster PUT [W1 R0-5] ([a3d6ac7](https://github.com/dachrisch/leaguesphere/commit/a3d6ac7dc7b47a4846ef67bef4c018f26e879cc7))
+* **teammanager:** call check_teammanager() ([af25cbb](https://github.com/dachrisch/leaguesphere/commit/af25cbb557be850b72a9a66105949b90176ab1e2))
+
+
+### Reverts
+
+* **liveticker:** leave stream/broadcaster.py untouched [W1 R0-3] ([413d5f0](https://github.com/dachrisch/leaguesphere/commit/413d5f08abd1032c176affc6ada5db0d87a33203))
+
+
+### Documentation
+
+* **rbac:** AGENTS.md and the ADR stub for the grant model [W1 R0-1] ([294982f](https://github.com/dachrisch/leaguesphere/commit/294982f9da5a015762c7e7b63aaeca3c645fe0bf))
+
 ## [6.9.17](https://github.com/dachrisch/leaguesphere/compare/v6.9.16...v6.9.17) (2026-12-09)
 
 
