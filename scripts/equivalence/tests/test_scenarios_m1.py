@@ -138,11 +138,22 @@ def test_the_moodle_gated_signup_rules_have_no_scenario_and_no_declaration():
     )
 
 
-def test_the_signup_get_step_does_not_follow_the_login_redirect():
-    step = next(
-        s for s in scenarios.SCENARIOS["officials-signup"] if s.name == "signup-add-get"
-    )
-    assert step.no_redirect
+def test_signup_steps_do_not_follow_the_login_redirect():
+    steps = {s.name: s for s in scenarios.SCENARIOS["officials-signup"]}
+    assert steps["signup-add"].no_redirect
+    assert steps["signup-add-get"].no_redirect
+
+
+def test_a_step_that_expects_a_redirect_but_not_a_200_does_not_follow_it(monkeypatch):
+    """A followed redirect lands on a 200 page: outside such an ``expect``,
+    ``run_scenario`` raises and the runner drops the whole scenario."""
+    monkeypatch.setattr(scenarios, "SCENARIOS", dict(scenarios.SCENARIOS))
+    scenarios_m1.register(dict(FULL_CONTEXT), {role: object() for role in ALL_ROLES})
+    for name, steps in scenarios.SCENARIOS.items():
+        for step in steps:
+            expected = step.expect if isinstance(step.expect, tuple) else (step.expect,)
+            if any(code in (301, 302, 303, 307, 308) for code in expected):
+                assert step.no_redirect or 200 in expected, f"{name}:{step.name}"
 
 
 def test_an_empty_create_body_never_creates_a_gameday():
