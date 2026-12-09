@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.9.17](https://github.com/dachrisch/leaguesphere/compare/v6.9.16...v6.9.17) (2026-12-09)
+
+
+### Documentation
+
+* **agent-stage:** how to clean the run-tagged entities between rounds ([#2873](https://github.com/dachrisch/leaguesphere/issues/2873)) ([40ad9df](https://github.com/dachrisch/leaguesphere/commit/40ad9df589c3d86d38cc5c23910576aca9840e17))
+
 ## [6.9.16](https://github.com/dachrisch/leaguesphere/compare/v6.9.15...v6.9.16) (2026-12-09)
 
 
