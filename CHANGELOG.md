@@ -1,5 +1,15 @@
 # Changelog
 
+## [6.9.16](https://github.com/dachrisch/leaguesphere/compare/v6.9.15...v6.9.16) (2026-12-09)
+
+
+### Documentation
+
+* **agent-stage:** loopback proxy, L2 migrations and the shared-DB count artifact ([48a45c0](https://github.com/dachrisch/leaguesphere/commit/48a45c09d77132b8dd1e3c28de4d8af004c3f5be))
+* **agent-stage:** record the equivalence run recipe and the traps that cost a run ([8b2738e](https://github.com/dachrisch/leaguesphere/commit/8b2738ecee78e7e9bf2f52412ebf1b1224c45dc6))
+* **agent-stage:** record the equivalence run recipe and the traps that cost a run ([047c8eb](https://github.com/dachrisch/leaguesphere/commit/047c8ebb5edc4b195723c762b431c82cec21c408))
+* **agent-stage:** run the harness on the host, and reconcile what the runs taught ([7f474f3](https://github.com/dachrisch/leaguesphere/commit/7f474f36f36ef53b3067900bf7211df66b7956a1))
+
 ## [6.9.15](https://github.com/dachrisch/leaguesphere/compare/v6.9.14...v6.9.15) (2026-12-08)
 
 
