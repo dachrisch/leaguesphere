@@ -18,6 +18,7 @@ from access.middleware import league_sources, provisional_actor
 
 from core.authz import ANONYMOUS, active_league, current_actor
 from gamedays.models import League
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.constants import MOODLE_LOGGED_IN_USER, MOODLE_REMEMBER_COOKIE
 
 HEADER = "HTTP_X_LEAGUESPHERE_LEAGUE"
@@ -34,8 +35,9 @@ class ContextBase(TestCase):
         cls.user = User.objects.create_user("tm", password="pw")
 
     def setUp(self):
-        # warm the db-guard and maintenance caches: their queries are not authz's
-        Client().get("/probe/")
+        # pin the db-guard and maintenance caches: their queries are not authz's,
+        # and a warm-up request can outlast their 10 s TTL under CI load
+        pin_request_path_caches()
 
     def tearDown(self):
         # nothing a request set may survive it (R17)
@@ -178,6 +180,15 @@ class TestApi(ContextBase):
         with self.assertNumQueries(3):  # knox's two, the slug
             seen = self.client.get(
                 "/api/probe/", HTTP_AUTHORIZATION=f"Token {token}", **{HEADER: "dffl"}
+            ).json()
+        assert seen["league"] == self.dffl.pk
+
+    def test_token_keyword_is_case_insensitive(self):
+        # knox accepts `token ...` as well; its header must count too
+        token = self.token()
+        with self.assertNumQueries(3):  # knox's two, the slug
+            seen = self.client.get(
+                "/api/probe/", HTTP_AUTHORIZATION=f"token {token}", **{HEADER: "dffl"}
             ).json()
         assert seen["league"] == self.dffl.pk
 

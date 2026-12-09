@@ -83,7 +83,8 @@ def league_sources(request) -> LeagueSources:
     """Resolve every source of the request's league. An unknown URL slug is a 404."""
     url_slug = _url_slug(request)
     header_slug = None
-    if request.META.get("HTTP_AUTHORIZATION", "").startswith("Token "):
+    # knox compares the keyword case-insensitively: `token ...` is a token too
+    if request.META.get("HTTP_AUTHORIZATION", "").lower().startswith("token "):
         # the header counts only on token requests: skip the lookup otherwise
         header_slug = request.META.get(HEADER, "").strip() or None
     slugs = {slug for slug in (url_slug, header_slug) if slug}
