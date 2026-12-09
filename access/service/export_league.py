@@ -30,8 +30,7 @@ from typing import Callable, Dict, Iterable, Iterator, List, Tuple
 from django.apps import apps
 from django.core import serializers
 from django.db import transaction
-from django.db.models import CharField, Q, Value
-from django.db.models.functions import Cast, Concat
+from django.db.models import Q
 from django.utils import timezone
 
 FORMAT = "leaguesphere-league-export"
@@ -121,13 +120,10 @@ def _by_scope(teams: bool) -> Callable[[object], Q]:
     def rows(league) -> Q:
         found = Q(scope_key=f"league:{league.pk}")
         if teams:
-            through = apps.get_model("gamedays", "SeasonLeagueTeam").teams.through
-            keys = (
-                through.objects.filter(seasonleagueteam__league=league)
-                .annotate(key=Concat(Value("team:"), Cast("team_id", CharField())))
-                .values("key")
-            )
-            found |= Q(scope_key__in=keys)
+            # built here, not in SQL: MariaDB refuses to compare a concatenated
+            # string with the column (mixed collations); one small query
+            ids = {row["team_id"] for row in _teams(league)}
+            found |= Q(scope_key__in=sorted(f"team:{pk}" for pk in ids))
         return found
 
     return rows

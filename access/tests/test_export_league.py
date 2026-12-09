@@ -91,7 +91,7 @@ MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # transaction's savepoint pair, plus one per referenced global model (Person);
 # rows stream in chunks of CHUNK (2000), so a
 # prefetch runs once per chunk: bounded by rows / 2000, constant below that
-QUERIES = len(EXPORTED) + 5 + 2 + len(REFERENCED)
+QUERIES = len(EXPORTED) + 5 + 2 + len(REFERENCED) + 1  # + RoleAudit's team ids
 
 
 def _seed(season, tag):
@@ -435,7 +435,7 @@ class TestTwoLeagues(ExportBase):
         empty = League.objects.create(name="Empty")
         # no rows, so no prefetch queries: one per model, the league's rollout
         # rows prefetch nothing, plus the savepoint pair and the Person query
-        with self.assertNumQueries(len(EXPORTED) + 2 + len(REFERENCED)):
+        with self.assertNumQueries(len(EXPORTED) + 2 + len(REFERENCED) + 1):
             manifest = export_league(empty, self.out)
         assert (
             manifest["total_rows"] == LeagueRollout.objects.filter(league=empty).count()
