@@ -59,8 +59,12 @@ def test_signup_diffs_are_declared_on_the_existing_signup_scenario():
 
 
 def test_nothing_but_m1_diffs_is_declared():
+    list_probes = {"gameday-list-api", "gameday-list-page", "root"}  # R0-3 drafts
     assert all(
-        key.startswith("m1-") or key.startswith("officials-signup:") for key in INTENDED
+        key.startswith("m1-")
+        or key.startswith("officials-signup:")
+        or key in list_probes
+        for key in INTENDED
     )
 
 
@@ -199,3 +203,48 @@ def test_the_transfer_approval_body_after_the_status_change_is_declared():
     diffs = {key: [Diff("status", "value"), Diff("line 354", "delete")]}
     _, unexplained = split_intended(diffs, INTENDED)
     assert not unexplained
+
+
+def test_the_stage_report_c13_unexplained_paths_are_all_declared():
+    """The exact paths of the C-13 report, through the final intended-m1.json."""
+    transfer = "m1-transfer-approval:transfer-approve-as-team-account"
+    create = "m1-gameday-create-gate:create-as-non-author"
+    diffs = {
+        transfer: [
+            Diff("status", "value"),
+            Diff("line 354", "delete"),
+            Diff("line 383", "delete"),
+            Diff("line 422", "delete"),
+        ],
+        create: [
+            Diff("status", "value"),
+            Diff("$.date", "missing"),
+            Diff("$.league", "missing"),
+            Diff("$.name", "missing"),
+            Diff("$.season", "missing"),
+            Diff("$.start", "missing"),
+            Diff("$.detail", "extra"),
+        ],
+        # R0-3: 21 draft gamedays are missing from cand's anonymous list
+        "gameday-list-api": [
+            Diff("$.count", "value"),
+            Diff("$.results[]", "length"),
+            Diff("$.results[40].id", "value"),
+        ],
+        "gameday-list-page": [Diff("line 212", "delete"), Diff("line 250", "delete")],
+        "root": [Diff("line 98", "delete")],
+    }
+    intended, unexplained = split_intended(diffs, INTENDED)
+    assert unexplained == {}
+    assert set(intended) == set(diffs)
+
+
+def test_the_list_probes_are_declared_for_exactly_the_draft_effect():
+    assert INTENDED["gameday-list-api"] == ["$.count", "$.results*"]
+    assert INTENDED["gameday-list-page"] == ["line *"]
+    assert INTENDED["root"] == ["line *"]
+    # a status change on a list probe is not the draft effect
+    _, unexplained = split_intended(
+        {"gameday-list-api": [Diff("status", "value")]}, INTENDED
+    )
+    assert unexplained

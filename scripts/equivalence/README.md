@@ -53,6 +53,7 @@ python3 scripts/equivalence/runner.py \
   |---|---|---|
   | `m1-teamdetail-button` (no TM button for a non-manager) | R0-2 | `team_member`: `LS_AGENT_TEAM_MEMBER_USER/PASSWORD`, a Django account with a profile team and **no** Teammanager row; `LS_AGENT_TEAM_MEMBER_TEAM_ID` = that team |
   | `m1-draft-hidden` (drafts hidden from non-author/non-staff) | R0-3 | `staff` |
+  | `gameday-list-api`, `gameday-list-page`, `root` (anonymous list without drafts) | R0-3 | none: existing probes; on a prod-clone stage the DRAFT gamedays that exist disappear from cand's anonymous list (C-13: 21 of 853, all DRAFT) |
   | `m1-gameday-create-gate` (create needs staff or a prior authorship) | R0-3 | `team_manager`: an account that never authored a gameday |
   | `m1-roster-gate` (roster PUT gate) | R0-5 | `staff`, `team_manager`; `LS_AGENT_TEAM_MANAGER_TEAM_ID` = a team that is **not** on the run's new gameday |
   | `m1-transfer-approval` (approval is staff-only) | R0-5 | `team_manager`; `LS_AGENT_M1_PLAYER_ID` = a player **of the team manager's own team** (a precondition step fails loudly otherwise) |
