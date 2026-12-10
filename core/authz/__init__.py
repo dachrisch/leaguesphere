@@ -15,8 +15,10 @@ from core.authz.port import (
     policy_registered,
     register_policy,
     register_rollout,
+    register_shadow,
     scopes_for,
     unregister_policy,
+    unregister_shadow,
 )
 
 __all__ = [
@@ -26,6 +28,7 @@ __all__ = [
     "SHADOW",
     "decide",
     "register_rollout",
+    "register_shadow",
     "ANONYMOUS",
     "Actor",
     "NO_SCOPES",
@@ -40,4 +43,5 @@ __all__ = [
     "register_policy",
     "scopes_for",
     "unregister_policy",
+    "unregister_shadow",
 ]

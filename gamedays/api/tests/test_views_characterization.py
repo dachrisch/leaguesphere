@@ -17,14 +17,14 @@ from gamedays.models import Gameday, Gameinfo, Gameresult
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from league_manager.constants import MAINTENANCE_CONFIG_CACHE_KEY
 
-Q_RESULT_HALFTIME = 20
-Q_RESULT_FINAL = 27
-Q_RESULT_NONE = 17
-Q_RESULT_FORBIDDEN = 3
-Q_PUBLISH = 7
-Q_PUBLISH_RESULTS = 2
+Q_RESULT_HALFTIME = 21
+Q_RESULT_FINAL = 28
+Q_RESULT_NONE = 18
+Q_RESULT_FORBIDDEN = 4
+Q_PUBLISH = 8
+Q_PUBLISH_RESULTS = 3
 Q_DESIGNER_GET = 6
-Q_DESIGNER_PUT = 1
+Q_DESIGNER_PUT = 2
 Q_MIGRATION_FORBIDDEN = 1
 
 
@@ -138,7 +138,7 @@ class TestGameResultUpdateCharacterization:
     def test_negative_score_is_a_400(self, client, gameday, django_assert_num_queries):
         game = _first_game(gameday)
 
-        with django_assert_num_queries(9):
+        with django_assert_num_queries(10):
             response = client.patch(
                 _result_url(game),
                 {"final_score": {"home": -1, "away": 0}},
@@ -157,7 +157,7 @@ class TestGameResultUpdateCharacterization:
         game = _first_game(gameday)
         Gameresult.objects.filter(gameinfo=game, isHome=True).update(fh=2, sh=0)
 
-        with django_assert_num_queries(9):
+        with django_assert_num_queries(10):
             response = client.patch(
                 _result_url(game),
                 {"final_score": {"home": 1, "away": 0}},
@@ -181,7 +181,7 @@ class TestGameResultUpdateCharacterization:
             "gamedays.api.views.record_result_correction",
             side_effect=NegativeResult("internal detail"),
         ):
-            with django_assert_num_queries(20):
+            with django_assert_num_queries(21):
                 response = client.patch(
                     _result_url(game),
                     {"final_score": {"home": 1, "away": 0}},
@@ -208,7 +208,7 @@ class TestGameResultUpdateCharacterization:
             "gamedays.api.views.record_result_correction",
             side_effect=InvalidEnvelope("broken"),
         ):
-            with django_assert_num_queries(20):
+            with django_assert_num_queries(21):
                 response = client.patch(
                     _result_url(game),
                     {"final_score": {"home": 1, "away": 0}},
@@ -247,7 +247,7 @@ class TestPublishCharacterization:
         gameday.status = Gameday.STATUS_PUBLISHED
         gameday.save()
 
-        with django_assert_num_queries(1):
+        with django_assert_num_queries(2):
             response = client.post(
                 reverse("gameday-publish", kwargs={"pk": gameday.pk})
             )
@@ -284,7 +284,7 @@ class TestPublishCharacterization:
             "gamedays.api.views.designer_hooks.validate_canvas_progression",
             return_value=[_Issue()],
         ):
-            with django_assert_num_queries(4):
+            with django_assert_num_queries(5):
                 response = client.post(
                     reverse("gameday-publish", kwargs={"pk": gameday.pk})
                 )
@@ -299,7 +299,7 @@ class TestPublishCharacterization:
     ):
         url = reverse("api-gameday-publish", kwargs={"pk": gameday.pk})
         with patch("gamedays.api.views.designer_hooks.publish_canvas") as canvas:
-            with django_assert_num_queries(5):
+            with django_assert_num_queries(6):
                 response = client.post(url)
 
         assert response.status_code == HTTPStatus.OK
@@ -419,7 +419,7 @@ class TestGameResultListUpdateBranches:
     ):
         game = _first_game(gameday)
 
-        with django_assert_num_queries(5):
+        with django_assert_num_queries(6):
             response = client.put(
                 reverse("api-game-officials", kwargs={"pk": game.pk}),
                 [{"position": ""}],
@@ -436,7 +436,7 @@ class TestGameResultListUpdateBranches:
         api = APIClient()
         api.force_authenticate(user=other)
 
-        with django_assert_num_queries(3):
+        with django_assert_num_queries(4):
             response = api.post(
                 reverse(
                     "api-gameday-game-results",
@@ -453,7 +453,7 @@ class TestGameResultListUpdateBranches:
     ):
         game = _first_game(gameday)
 
-        with django_assert_num_queries(2):
+        with django_assert_num_queries(3):
             response = client.post(
                 reverse(
                     "api-gameday-game-results",

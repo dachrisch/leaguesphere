@@ -10,12 +10,16 @@ here, never from the view modules (architecture scan 2026-11-28, B2).
 
 from http import HTTPStatus
 
+from django.utils.functional import SimpleLazyObject
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from gameevents.constants import MAX_CHALLENGE_TEXT
 from gameevents.service.vocabulary import CHALLENGE
+from core.authz import REFUSED_DETAIL, decide
+from gamedays.models import Gameinfo
+from gamedays.permissions import authz_actor
 from gamedays.service.device_lock import stored_device
 
 DEVICE_LOCK_DETAIL = "Dieses Spiel läuft auf einem anderen Gerät."
@@ -62,17 +66,44 @@ def requested_device(request: Request, data) -> str:
     return str(device).strip() if device else ""
 
 
-def device_lock_response(request: Request, game_id, data=None):
+def device_lock_response(request: Request, game, data=None):
     """409 when the calling device may not write this game, else ``None``.
 
     Every write to a game goes through this: a stale second tab must not be
     able to undo, start the second half, set possession or finalize a game
     that another device holds. A missing device id is still allowed (old app).
+    It also asks whether the actor may write the game at all
+    (``game_write_refused``): the one shared hook every game write passes.
+    ``game`` is a ``Gameinfo`` (pass the one the view loaded, with its gameday
+    selected, so *shadow* reads no game again) or a game id.
     """
+    refused = game_write_refused(request, game)
+    if refused is not None:
+        return refused
     return device_conflict(
-        stored_device(game_id),
+        stored_device(getattr(game, "pk", game)),
         requested_device(request, request.data if data is None else data),
     )
+
+
+def game_write_refused(request: Request, game) -> Response | None:
+    """403 when the actor may not write this game, else ``None`` (R2-5).
+
+    ``device_lock_response`` calls it, so every game write passes here. Game
+    writes are open today (D15: until R3-4), so the legacy answer is
+    "allowed": *off* and *shadow* never refuse, and *shadow* compares
+    ``game.score`` on the game, the scorecard's write path included. ``game``
+    is a ``Gameinfo`` (best with its gameday selected) or the id of an existing
+    game, loaded lazily: with ``scoring`` *off* everywhere it is never read.
+    """
+    if not isinstance(game, Gameinfo):
+        pk = game
+        game = SimpleLazyObject(
+            lambda: Gameinfo.objects.select_related("gameday").get(pk=pk)
+        )
+    if decide(authz_actor(request), "game.score", game, legacy=lambda: True):
+        return None
+    return Response({"detail": REFUSED_DETAIL}, status=HTTPStatus.FORBIDDEN)
 
 
 def validate_gamelog_payload(data):

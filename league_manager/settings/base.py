@@ -366,6 +366,12 @@ LOGGING = {
             "level": "INFO",
             "propagate": True,
         },
+        # the shadow comparator's counts (INFO) and disagreements (R2-5, R43)
+        "authz": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
 

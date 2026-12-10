@@ -41,6 +41,23 @@ def modes_for(actor: Actor) -> Dict[Tuple[str, str], str]:
     return modes
 
 
+def live_areas(actor: Actor) -> frozenset:
+    """The areas with at least one row in *shadow* or *on* (platform rows too).
+
+    Built from this request's cached rows and kept on this request's actor
+    only, so a switch still takes effect on the next request. *Off* then costs
+    the rows query alone: an object's leagues (a team's current leagues are a
+    query) are looked up only where a switch is live.
+    """
+    live = actor.cache.get("rollout_live")
+    if live is None:
+        live = frozenset(
+            area for (_, area), mode in modes_for(actor).items() if mode != OFF
+        )
+        actor.cache["rollout_live"] = live
+    return live
+
+
 def rollout_mode_for(actor: Actor, action: str, obj: Any, league: Any) -> str:
     """The mode that decides ``action`` on ``obj``.
 
@@ -55,6 +72,8 @@ def rollout_mode_for(actor: Actor, action: str, obj: Any, league: Any) -> str:
     modes = modes_for(actor)
     if area in catalogue.PLATFORM_AREAS:
         return modes.get(("sys", area), OFF)
+    if area not in live_areas(actor):
+        return OFF  # every row of the area is off: no need to find the leagues
     leagues = predicates.league_ids_of(actor, obj, league)
     if not leagues:
         return OFF

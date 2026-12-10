@@ -138,7 +138,7 @@ class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateVie
         except Playerlist.DoesNotExist:
             return False
         return PermissionHelper.has_staff_or_user_permission(
-            self.request, player.team_id
+            self.request, player.team_id, action="roster.edit"
         )
 
 
@@ -164,7 +164,7 @@ class PlayerlistDeleteView(UserPassesTestMixin, View):
     def test_func(self):
         playerlist = self.get_object(pk=self.kwargs.get("pk"))
         return PermissionHelper.has_staff_or_user_permission(
-            self.request, playerlist.team_id
+            self.request, playerlist.team_id, action="roster.edit"
         )
 
 
@@ -226,7 +226,7 @@ class PlayerlistTransferView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateV
         except Playerlist.DoesNotExist:
             return False
         return PermissionHelper.has_staff_or_user_permission(
-            self.request, player.team_id
+            self.request, player.team_id, action="transfer.approve"
         )
 
 

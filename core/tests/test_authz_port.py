@@ -18,18 +18,35 @@ from core.authz import (
     register_policy,
     register_rollout,
     scopes_for,
+    register_shadow,
     unregister_policy,
+    unregister_shadow,
 )
 from core.authz import port
 
 
 class TestPort(SimpleTestCase):
     def setUp(self):
-        saved = (port._can, port._scopes_for, port._rollout)
+        saved = (port._can, port._scopes_for, port._rollout, port._shadow)
         self.addCleanup(lambda: setattr(port, "_can", saved[0]))
         self.addCleanup(lambda: setattr(port, "_scopes_for", saved[1]))
         self.addCleanup(lambda: setattr(port, "_rollout", saved[2]))
+        self.addCleanup(lambda: setattr(port, "_shadow", saved[3]))
         unregister_policy()
+        unregister_shadow()
+
+    def test_the_policy_and_the_comparator_are_removed_apart(self):
+        def recorder(*args):
+            return None
+
+        register_policy(lambda actor, action, obj, league: True, lambda *a: None)
+        register_shadow(recorder)
+        unregister_policy()
+        assert port._shadow is recorder
+        register_policy(lambda actor, action, obj, league: True, lambda *a: None)
+        unregister_shadow()
+        assert port._shadow is None
+        assert policy_registered()
 
     def test_can_without_policy_raises(self):
         assert not policy_registered()
@@ -80,11 +97,13 @@ class TestRefusedDetail(SimpleTestCase):
 
 class TestDecide(SimpleTestCase):
     def setUp(self):
-        saved = (port._can, port._scopes_for, port._rollout)
+        saved = (port._can, port._scopes_for, port._rollout, port._shadow)
         self.addCleanup(lambda: setattr(port, "_can", saved[0]))
         self.addCleanup(lambda: setattr(port, "_scopes_for", saved[1]))
         self.addCleanup(lambda: setattr(port, "_rollout", saved[2]))
+        self.addCleanup(lambda: setattr(port, "_shadow", saved[3]))
         unregister_policy()
+        unregister_shadow()
         self.legacy_calls = 0
 
     def legacy(self, value):

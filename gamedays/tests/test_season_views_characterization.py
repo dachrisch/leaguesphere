@@ -56,17 +56,17 @@ class SeasonRolloverCharacterization(TestCase):
         assert response.status_code == 200
 
     def test_season_list_get(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(reverse(LEAGUE_SEASON_LIST))
         assert response.status_code == 200
 
     def test_season_create_get(self):
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             response = self.client.get(reverse(LEAGUE_SEASON_CREATE))
         assert response.status_code == 200
 
     def test_season_update_get(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(
                 reverse(LEAGUE_SEASON_UPDATE, args=[self.season.pk])
             )
@@ -87,7 +87,7 @@ class SeasonRolloverCharacterization(TestCase):
             league=second_league,
             teams=[TeamFactory(name="falcons")],
         )
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             response = self.client.get(
                 reverse(LEAGUE_SEASON_LEAGUE_SETUP, args=[self.season.pk])
             )
@@ -98,7 +98,7 @@ class SeasonRolloverCharacterization(TestCase):
         assert [len(row["teams"]) for row in rows] == [1, 1]
 
     def test_copy_get_redirects_to_setup(self):
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             response = self.client.get(self.copy_url())
         assert response.status_code == 302
         assert response.url == reverse(
@@ -106,7 +106,7 @@ class SeasonRolloverCharacterization(TestCase):
         )
 
     def test_assign_get_redirects_to_setup(self):
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             response = self.client.get(self.assign_url())
         assert response.status_code == 302
         assert response.url == reverse(
@@ -114,7 +114,7 @@ class SeasonRolloverCharacterization(TestCase):
         )
 
     def test_season_create_post(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.post(
                 reverse(LEAGUE_SEASON_CREATE), {"name": "2028/2029"}
             )
@@ -123,7 +123,7 @@ class SeasonRolloverCharacterization(TestCase):
         assert response.url == reverse(LEAGUE_SEASON_LEAGUE_SETUP, args=[created.pk])
 
     def test_season_update_post(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.post(
                 reverse(LEAGUE_SEASON_UPDATE, args=[self.season.pk]),
                 {"name": "Saison 2026/2027"},
@@ -134,7 +134,7 @@ class SeasonRolloverCharacterization(TestCase):
         assert response.url == reverse(LEAGUE_SEASON_LIST)
 
     def test_copy_post_with_default_source(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.post(self.copy_url())
         assert response.status_code == 302
         assert response.url == reverse(
@@ -142,7 +142,7 @@ class SeasonRolloverCharacterization(TestCase):
         )
 
     def test_copy_post_with_explicit_source(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.post(
                 self.copy_url(), {"from_season": self.previous.pk}
             )
@@ -154,7 +154,7 @@ class SeasonRolloverCharacterization(TestCase):
         assert list(copied.teams.all()) == [self.team]
 
     def test_copy_post_with_nonexistent_source_reports_error(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(15):
             response = self.client.post(
                 self.copy_url(), {"from_season": 999999}, follow=True
             )
@@ -166,12 +166,12 @@ class SeasonRolloverCharacterization(TestCase):
     def test_copy_post_without_any_previous_season_warns(self):
         oldest = SeasonFactory(name="2000/2001")
         url = reverse(LEAGUE_SEASON_LEAGUE_COPY, args=[oldest.pk])
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(15):
             response = self.client.post(url, follow=True)
         assert "Keine Vorsaison gefunden" in response.content.decode()
 
     def test_assign_post_valid(self):
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self.client.post(self.assign_url(), {"teams": [self.team.pk]})
         assert response.status_code == 302
         assert response.url == reverse(
@@ -182,7 +182,7 @@ class SeasonRolloverCharacterization(TestCase):
         existing = SeasonLeagueTeamFactory(
             season=self.season, league=self.league, teams=[]
         )
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self.client.post(self.assign_url(), {"teams": [self.team.pk]})
         assert response.status_code == 302
         assert response.url == reverse(
@@ -193,7 +193,7 @@ class SeasonRolloverCharacterization(TestCase):
         assert list(existing.teams.all()) == [self.team]
 
     def test_assign_post_invalid_form_reports_error(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(15):
             response = self.client.post(
                 self.assign_url(), {"teams": ["not-a-team"]}, follow=True
             )
@@ -211,6 +211,7 @@ class SeasonRolloverCharacterization(TestCase):
             assert "/login/" in response.url
         self.client.force_login(UserFactory(username="plain", is_staff=False))
         for url in (chooser, staff_only):
-            with self.assertNumQueries(3):
+            # the season pages also read the rollout rows (R2-5); the chooser does not
+            with self.assertNumQueries(3 if url == chooser else 4):
                 response = self.client.get(url)
             assert response.status_code == 403

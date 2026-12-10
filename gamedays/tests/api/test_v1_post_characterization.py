@@ -39,7 +39,7 @@ def test_after_removal_v1_post_rows_no_events_and_exact_query_count(
     # 55 = the pre-removal 77/75 minus the shadow append, plus the v2-owned
     # guard. Process-level request-path caches must be pinned for stability.
     pin_request_path_caches()
-    with django_assert_num_queries(55):
+    with django_assert_num_queries(56):
         response = post_legacy(client, game, body)
 
     assert response.status_code == 201

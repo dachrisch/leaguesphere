@@ -1,4 +1,8 @@
+from django.utils.functional import SimpleLazyObject
+
+from core.authz import decide
 from gamedays.models import Team
+from gamedays.permissions import authz_actor
 
 
 class UserRequestPermission:
@@ -12,14 +16,30 @@ class UserRequestPermission:
 
 class PermissionHelper:
     @staticmethod
-    def has_staff_or_user_permission(request, team_id=None):
-        if request.user.is_staff:
-            return True
-        try:
-            team = Team.objects.get(pk=team_id)
-        except Team.DoesNotExist:
-            return False
-        return team.name == request.user.username
+    def has_staff_or_user_permission(request, team_id=None, action="roster.read"):
+        """Staff, or the team's shared account (``Team.name == username``).
+
+        The legacy check; ``decide()`` compares it with the kernel's ``action``
+        on the team (R2-5): ``roster.read`` by default, and the write the caller
+        guards (``roster.edit``, ``transfer.approve``) where it writes. The team
+        loads lazily: staff with every area *off* never read it.
+        """
+
+        def load():
+            try:
+                return Team.objects.get(pk=team_id)
+            except Team.DoesNotExist:
+                return None
+
+        team = SimpleLazyObject(load)
+        return decide(
+            authz_actor(request),
+            action,
+            team,
+            # a missing team has no name: getattr answers None for it
+            legacy=lambda: request.user.is_staff
+            or getattr(team, "name", None) == request.user.username,
+        )
 
     @staticmethod
     def get_user_request_permission(request, team_id):

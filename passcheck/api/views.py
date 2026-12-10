@@ -11,7 +11,9 @@ from rest_framework.views import APIView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 
+from core.authz import decide
 from gamedays.models import Gameday, Gameinfo
+from gamedays.permissions import authz_actor
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from gamedays.service.team_permission import UserRequestPermission
 from passcheck.service.passcheck_service import (
@@ -137,7 +139,12 @@ class PasscheckRosterAPIView(APIView):
         team_id = kwargs.get("pk")
         gameday_id = kwargs.get("gameday")
         gameday = get_object_or_404(Gameday, pk=gameday_id)
-        if not self._may_write_roster(request.user, gameday):
+        if not decide(
+            authz_actor(request),
+            "passcheck.run",
+            gameday,
+            legacy=lambda: self._may_write_roster(request.user, gameday),
+        ):
             raise PermissionDenied(
                 detail=f"Permission denied for Gameday: {gameday_id}"
             )

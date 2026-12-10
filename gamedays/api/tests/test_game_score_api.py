@@ -40,7 +40,7 @@ def test_put_score_returns_the_new_total(client, v2_game, django_assert_num_quer
     login(client)
     # Warm the auth/session reads; the steady-state count is what a write costs.
     put_score(client, v2_game, half=1, home=0, away=0)
-    with django_assert_num_queries(28):
+    with django_assert_num_queries(29):
         response = put_score(client, v2_game, half=1, home=10, away=20)
 
     assert response.status_code == 200
@@ -52,7 +52,7 @@ def test_put_score_returns_the_new_total(client, v2_game, django_assert_num_quer
 def test_second_half_derives_the_delta(client, v2_game, django_assert_num_queries):
     login(client)
     put_score(client, v2_game, half=1, home=10, away=20)
-    with django_assert_num_queries(28):
+    with django_assert_num_queries(29):
         response = put_score(client, v2_game, half=2, home=20, away=30)
 
     assert response.json()["fh"] == {"home": 10, "away": 20}
@@ -67,7 +67,7 @@ def test_rejects_a_second_half_below_the_first(
 ):
     login(client)
     put_score(client, v2_game, half=1, home=10, away=20)
-    with django_assert_num_queries(9):
+    with django_assert_num_queries(10):
         response = put_score(client, v2_game, half=2, home=7, away=20)
 
     assert response.status_code == 400
@@ -93,7 +93,7 @@ def test_rejects_another_device(client, v2_game, django_assert_num_queries):
     # Warm the auth/session reads; a second identical conflict is steady state.
     put_score(client, v2_game, half=0, home=0, away=0)
 
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(5):
         response = client.put(
             reverse(API_GAME_SCORE, kwargs={"pk": v2_game.pk}),
             {"half": 1, "home": 1, "away": 0},
@@ -185,7 +185,7 @@ def test_invalid_envelope_returns_a_fixed_detail(mock_set_score, client, v2_game
 def test_the_status_is_not_changed(client, v2_game, django_assert_num_queries):
     login(client)
     before = Gameinfo.objects.get(pk=v2_game.pk).status
-    with django_assert_num_queries(28):
+    with django_assert_num_queries(29):
         response = put_score(client, v2_game, half=1, home=1, away=0)
 
     assert response.status_code == 200

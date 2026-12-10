@@ -14,7 +14,9 @@ change.
 from django.contrib import messages
 from django.shortcuts import redirect
 
+from core.authz import decide
 from gamedays.models import GameOfficial
+from gamedays.permissions import authz_actor
 from officials.identity import acting_official_id, sign_in_official
 from officials.models import Official
 from officials.service.remember_me import RestoreResult
@@ -29,6 +31,20 @@ from .navigation import assignments_return_url, login_url_for
 RECLAIM_ERROR = "Dieser Eintrag wurde bereits zugeordnet."
 
 
+def is_officials_staff(request) -> bool:
+    """May the actor act for any official? Staff today (the legacy check).
+
+    ``decide()`` compares it with the kernel's ``officials.manage`` (R2-5,
+    platform area ``officials-dept``): the officials department and
+    ``SYSTEM_ADMIN``. Every staff test of the self-service runs through here.
+    """
+    return decide(
+        authz_actor(request),
+        "officials.manage",
+        legacy=lambda: request.user.is_authenticated and request.user.is_staff,
+    )
+
+
 def can_edit_official(request, official_id: int) -> bool:
     """Staff may edit anyone; a Moodle user only their own row.
 
@@ -36,7 +52,7 @@ def can_edit_official(request, official_id: int) -> bool:
     the name-revealing serializers but no write access, so they fall through
     to False here.
     """
-    if request.user.is_authenticated and request.user.is_staff:
+    if is_officials_staff(request):
         return True
     return acting_official_id(request) == official_id
 
@@ -52,7 +68,7 @@ class SelfServiceWriteMixin:
     staff_only = False
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and request.user.is_staff:
+        if is_officials_staff(request):
             return super().dispatch(request, *args, **kwargs)
         restored = RestoreResult(official_id=None, cookie_value=None, matched=False)
         if acting_official_id(request) is None:
@@ -80,7 +96,7 @@ class SelfServiceWriteMixin:
         when the posted id is missing or unusable, which the calling view turns
         into a form error.
         """
-        if not (request.user.is_authenticated and request.user.is_staff):
+        if not is_officials_staff(request):
             return Official.objects.get(pk=acting_official_id(request))
         raw_id = (request.POST.get("official_id") or "").strip()
         try:
@@ -119,7 +135,7 @@ def can_reclaim_official(request, row: GameOfficial, target: Official) -> bool:
     claim. The typed name is only a weak hint, never proof of identity, so
     this gate is complemented by the conditional UPDATE in the write.
     """
-    if request.user.is_authenticated and request.user.is_staff:
+    if is_officials_staff(request):
         return True
     current_owner = row.official if row.official_id is not None else None
     return can_take_over_typed_name(row.name, target, current_owner)

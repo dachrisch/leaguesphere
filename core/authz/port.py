@@ -36,10 +36,13 @@ CanFn = Callable[[Actor, str, Any, Optional[Any]], bool]
 ScopesFn = Callable[[Actor, str], Scopes]
 
 RolloutFn = Callable[[Actor, str, Any, Optional[Any]], str]
+# (actor, action, obj, league, legacy result, kernel result) -> None
+ShadowFn = Callable[[Actor, str, Any, Optional[Any], bool, bool], None]
 
 _can: Optional[CanFn] = None
 _scopes_for: Optional[ScopesFn] = None
 _rollout: Optional[RolloutFn] = None
+_shadow: Optional[ShadowFn] = None
 
 
 def register_policy(can: CanFn, scopes_for: ScopesFn) -> None:
@@ -54,10 +57,27 @@ def register_rollout(rollout_mode: RolloutFn) -> None:
     _rollout = rollout_mode
 
 
+def register_shadow(recorder: Optional[ShadowFn]) -> None:
+    """Install the shadow comparator (R2-5), or ``None`` to remove it.
+
+    In *shadow* ``decide()`` hands every compared decision to it, agreements
+    included, so it can count decisions per league and area (the R43 floor)
+    and classify disagreements. Without one, ``decide()`` logs a disagreement
+    itself, as before.
+    """
+    global _shadow
+    _shadow = recorder
+
+
 def unregister_policy() -> None:
-    """Remove the policy and the rollout lookup (tests)."""
+    """Remove the policy and the rollout lookup (tests); the comparator stays."""
     global _can, _scopes_for, _rollout
     _can = _scopes_for = _rollout = None
+
+
+def unregister_shadow() -> None:
+    """Remove the shadow comparator (tests); the policy stays."""
+    register_shadow(None)
 
 
 def policy_registered() -> bool:
@@ -116,7 +136,12 @@ def decide(
         except Exception:  # shadow must never break the request: legacy decides
             logger.exception("authz shadow check failed action=%s", action)
             return result
-        if new != result:
+        if _shadow is not None:
+            try:
+                _shadow(actor, action, obj, league, result, bool(new))
+            except Exception:  # the comparator must never break the request either
+                logger.exception("authz shadow recorder failed action=%s", action)
+        elif new != result:
             logger.warning(
                 "authz disagreement action=%s legacy=%s new=%s kind=%s user=%s official=%s obj=%s",
                 action,

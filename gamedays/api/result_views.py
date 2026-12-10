@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 
 from gamedays.api.gameday_views import _check_gameday_mutation_permission
 from gamedays.api.serializers import GameOfficialSerializer, GameinfoSerializer
+from gamedays.api.write_guards import game_write_refused
 from gamedays.models import Gameinfo, GameOfficial
 from gamedays.permissions import IsAuthenticatedOrGamedayOwnerOrStaff
 from gamedays.serializers.game_results import (
@@ -80,7 +81,10 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
 
     def update(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
-        get_object_or_404(Gameinfo, pk=pk)
+        game = get_object_or_404(Gameinfo.objects.select_related("gameday"), pk=pk)
+        refused = game_write_refused(request, game)
+        if refused is not None:
+            return refused
 
         response_data = []
         for item in request.data:

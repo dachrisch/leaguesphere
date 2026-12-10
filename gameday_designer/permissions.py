@@ -6,6 +6,9 @@ Handles template access control based on user roles and associations.
 """
 
 from rest_framework import permissions
+
+from core.authz import decide
+from gamedays.permissions import authz_actor
 from gameday_designer.models import ScheduleTemplate
 
 
@@ -31,6 +34,13 @@ class IsOwnerOrStaff(permissions.BasePermission):
         return bool(request.user and request.user.is_authenticated)
 
     def has_object_permission(self, request, view, obj):
-        if request.user.is_staff:
+        if obj.created_by_id == request.user.id:
             return True
-        return obj.created_by_id == request.user.id
+        # the staff half is the legacy check, compared with the kernel's
+        # `template.share` on the template (R2-5, area `templates`)
+        return decide(
+            authz_actor(request),
+            "template.share",
+            obj,
+            legacy=lambda: request.user.is_staff,
+        )

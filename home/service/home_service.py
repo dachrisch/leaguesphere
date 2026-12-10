@@ -21,7 +21,9 @@ from data every request.
 from django.urls import reverse
 from django.utils import timezone
 
+from core.authz import decide
 from gamedays.constants import LEAGUE_GAMEDAY_LIST
+from gamedays.permissions import user_actor
 from gamedays.models import Team, UserProfile
 
 from .cards.providers import designer_url, resolve_provider  # noqa: F401
@@ -127,6 +129,21 @@ def _sections(*, table_url=None, is_staff=False) -> list:
     return sections
 
 
+def _team_account(user):
+    """The team whose name is the username (a shared team account), if any.
+
+    The name match is the legacy check; ``decide()`` compares it with the
+    kernel's ``roster.read`` on that team (R2-5, area ``rosters``). R3-9 replaces
+    the name match with the team manager grant.
+    """
+    team = Team.objects.filter(name=user.username).first()
+    if team is None:
+        return None
+    if decide(user_actor(user), "roster.read", team, legacy=lambda: True):
+        return team
+    return None
+
+
 def team_for_user(user):
     """The team this user manages, if any.
 
@@ -140,7 +157,7 @@ def team_for_user(user):
     profile = _profile_for_user(user)
     if profile is not None and profile.team_id is not None:
         return profile.team
-    return Team.objects.filter(name=user.username).first()
+    return _team_account(user)
 
 
 def build_context(user, *, official_id=None, today=None, now=None) -> dict:
@@ -152,7 +169,7 @@ def build_context(user, *, official_id=None, today=None, now=None) -> dict:
     if profile is not None and profile.team_id is not None:
         team = profile.team
     elif user.is_authenticated:
-        team = Team.objects.filter(name=user.username).first()
+        team = _team_account(user)
 
     provider = resolve_provider(user=user, team=team, official_id=official_id)
     context = provider.build(user=user, team=team, official_id=official_id, today=today)

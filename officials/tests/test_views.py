@@ -189,7 +189,7 @@ class TestOfficiatedGamesSection(TestCase):
         self.client.get(url)
 
         pin_request_path_caches()
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.OK

@@ -13,11 +13,14 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
+from core.authz import decide
+
 from .constants import (
     LEAGUE_GAMEDAY_CREATE,
     LEAGUE_SEASON_LIST,
     LEAGUE_SEASON_LEAGUE_SETUP,
 )
+from .permissions import authz_actor
 from .forms import SeasonForm, SeasonLeagueTeamAssignForm
 from .models import League, Season, SeasonLeagueTeam, Team
 from .service.season_rollover_service import copy_league_teams, previous_season
@@ -31,10 +34,18 @@ class GamedayCreateChooserView(LoginRequiredMixin, UserPassesTestMixin, Template
 
 
 class StaffOnlyMixin(LoginRequiredMixin, UserPassesTestMixin):
-    """Staff-only page: anonymous users are redirected to login, others get 403."""
+    """Staff-only page: anonymous users are redirected to login, others get 403.
+
+    Seasons are one table for every league: the platform ``admin`` switch
+    decides whether the kernel (``platform.configure``) is compared (R2-5).
+    """
 
     def test_func(self):
-        return self.request.user.is_staff
+        return decide(
+            authz_actor(self.request),
+            "platform.configure",
+            legacy=lambda: self.request.user.is_staff,
+        )
 
 
 class SeasonListView(StaffOnlyMixin, ListView):

@@ -15,7 +15,9 @@ import re
 from django.db.models import Q
 from django.utils import timezone
 
+from core.authz import decide
 from gamedays.models import Gameday, Gameinfo, Gameresult, SeasonLeagueTeam
+from gamedays.permissions import user_actor
 from home.service.home_service import team_for_user
 from league_table.api.standings import build_standings
 from league_table.models import LeagueSeasonConfig
@@ -131,8 +133,17 @@ def _scope(memberships):
 
 
 def _can_read_names(user, team):
-    """Mirror the existing team-manager rule for visible roster names."""
-    return bool(user.is_staff or team.name == user.username)
+    """Mirror the existing team-manager rule for visible roster names.
+
+    The rule is the legacy check; ``decide()`` compares it with the kernel's
+    ``roster.read`` on the team (R2-5).
+    """
+    return decide(
+        user_actor(user),
+        "roster.read",
+        team,
+        legacy=lambda: bool(user.is_staff or team.name == user.username),
+    )
 
 
 def _visible_gamedays(user):

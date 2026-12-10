@@ -98,5 +98,11 @@ LOGGING = {
             "handlers": ["console", "file"],
             "level": "INFO",
         },
+        # the shadow comparator's counts and disagreements (R2-5), as in base
+        "authz": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }

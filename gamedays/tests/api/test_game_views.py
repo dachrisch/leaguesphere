@@ -1386,7 +1386,7 @@ class TestGameLogQueryCounts(APITestCase):
         # never be cleared, so it is now skipped; five fewer queries is the
         # intended behaviour change, pinned exactly.
         pin_request_path_caches()
-        with self.assertNumQueries(49):
+        with self.assertNumQueries(50):
             response = self.client.delete(
                 reverse(API_GAMELOG, kwargs={"id": game.pk}),
                 {"team_log_id": row.pk},
