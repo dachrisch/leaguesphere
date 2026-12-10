@@ -1,6 +1,7 @@
 import datetime
 
 from django.conf import settings
+from rest_framework.exceptions import APIException
 from django.db.models import Count, Q, Value, OuterRef, Exists, Subquery, IntegerField
 
 from gamedays.api.serializers import GamedayInfoSerializer
@@ -153,25 +154,22 @@ class PasscheckService:
     def _decided_games(gameday, legacy, decide_game):
         """The games of ``gameday`` that ``decide_game`` allows, as a queryset.
 
-        Where the decisions match today's list exactly, today's queryset
-        itself (same order, same errors).
+        While no game is decided by the kernel (its league's area is not on),
+        today's queryset itself, errors included; otherwise the allowed games,
+        the kernel's answers where it decided and today's elsewhere.
         """
         candidates = list(
             Gameinfo.objects.filter(gameday__in=gameday)
             .select_related("gameday")
             .order_by("scheduled", "pk")
         )
-        if not candidates:
+        allowed, kernel = _decide_each(candidates, decide_game, legacy)
+        if not kernel:
+            # every answer was today's: today's list, or today's refusal
             return legacy.queryset()
-        allowed = [
-            game.pk
-            for game in candidates
-            if decide_game(game, lambda game=game: legacy.allows(game.pk))
-        ]
-        if legacy.evaluated and set(allowed) == legacy.ids:
-            # today's list (or today's refusal: no game allowed, none listed)
-            return legacy.queryset()
-        return Gameinfo.objects.filter(pk__in=allowed).order_by("scheduled", "pk")
+        return Gameinfo.objects.filter(pk__in=[game.pk for game in allowed]).order_by(
+            "scheduled", "pk"
+        )
 
     def _get_team(self, team_id) -> Team:
         try:
@@ -423,9 +421,9 @@ class PasscheckService:
 
         Without ``decide_game``: today's rule (the account's team, its own
         verifications). With it (R3-5) every game of today's gamedays is one
-        decision; while any answer is today's (``legacy`` ran) or there is no
-        game today, the answer is today's. Only when the kernel answered every
-        game does completion count per checked team, whoever submitted.
+        decision; while the kernel decides none of them (no league of today's
+        games has the area on), the answer is today's. Otherwise completion
+        counts per checked team of the allowed games, whoever submitted.
         """
         if decide_game is None:
             return self._legacy_status(officials_team)
@@ -437,12 +435,8 @@ class PasscheckService:
             .select_related("gameday")
             .order_by("scheduled", "pk")
         )
-        allowed = [
-            game
-            for game in candidates
-            if decide_game(game, lambda game=game: legacy.allows(game.pk))
-        ]
-        if legacy.evaluated or not candidates:
+        allowed, kernel = _decide_each(candidates, decide_game, legacy)
+        if not kernel:
             legacy_gate()
             return self._legacy_status(officials_team)
         return {"completed": self._all_checked(allowed)}
@@ -533,11 +527,12 @@ class _LegacyGames:
         if self.evaluated:
             return
         self.evaluated = True
-        self._gate()
         try:
+            self._gate()
             self._queryset = self._compute()
             self.ids = frozenset(self._queryset.values_list("pk", flat=True))
-        except PasscheckException as error:
+        except (PasscheckException, APIException) as error:
+            # kept: it answers only where today's rule decides the response
             self.error = error
 
     def allows(self, pk) -> bool:
@@ -549,6 +544,26 @@ class _LegacyGames:
         if self.error is not None:
             raise self.error
         return self._queryset
+
+
+def _decide_each(candidates, decide_game, legacy):
+    """``(allowed games, whether the kernel decided any of them)``.
+
+    A game is kernel-decided when ``decide_game`` answered without asking
+    today's rule (its league's area is on).
+    """
+    allowed, kernel = [], False
+    for game in candidates:
+        asked = []
+
+        def today(game=game, asked=asked):
+            asked.append(True)
+            return legacy.allows(game.pk)
+
+        if decide_game(game, today):
+            allowed.append(game)
+        kernel = kernel or not asked
+    return allowed, kernel
 
 
 class PasscheckServicePlayers:

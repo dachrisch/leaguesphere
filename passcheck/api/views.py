@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 
-from core.authz import decide
+from core.authz import can, decide, scopes_for
 from core.authz.drf import CanPermission, bound
 from gamedays.models import Gameday, Gameinfo
 from passcheck.api.authz import (
@@ -54,13 +54,10 @@ class _PasscheckAPIView(APIView):
     def decide_game(self, request):
         """``(game, legacy) -> bool``: may the caller run the pass check on it?"""
         actor, league = bound(request)
-
-        def gated(legacy):
-            require_user(request)
-            return legacy()
-
+        # today's gate (a Django user) runs inside the legacy answer: the
+        # service passes it as ``legacy_gate``
         return lambda game, legacy: decide(
-            actor, "passcheck.run", game, league, legacy=lambda: gated(legacy)
+            actor, "passcheck.run", game, league, legacy=legacy
         )
 
 
@@ -153,35 +150,33 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
         if team_id is None or gameday_id is None:
             raise ValidationError(detail=f"Team-ID and Gameday-ID is required!")
         actor, league = bound(request)
+        # One decision: ``roster.read`` on the team for its own managers (and
+        # anyone holding it there), else ``passcheck.read`` on the game. The
+        # holders are told apart by their grants, so shadow compares the
+        # action the kernel would use (R3-5, coordinator ruling 2).
+        if int(team_id) in scopes_for(actor, "roster.read").team_ids:
+            action, obj = "roster.read", lazy_team(team_id)
+        else:
+            action = "passcheck.read"
+            obj = lazy_game(actor, action, team_id, gameday_id, league)
+        asked = []
 
         def legacy():  # today: any login reads (R0-5's known gap)
+            asked.append(True)
             require_user(request)
             return True
 
-        if not (
-            decide(
-                actor,
-                "passcheck.read",
-                lazy_game(actor, "passcheck.read", team_id, gameday_id),
-                league,
-                legacy=legacy,
-            )
-            or decide(actor, "roster.read", lazy_team(team_id), league, legacy=legacy)
-        ):
+        if not decide(actor, action, obj, league, legacy=legacy):
             raise PermissionDenied(
                 detail=f"Permission denied for Gameday: {gameday_id}"
             )
-        # The date rule exempts ``is_staff``: today staff; with the area on the
-        # league admin and the system admin, the holders of ``roster.edit`` on
-        # the gameday (R3-5). The flag only feeds the date rule here: the
-        # roster is unmasked for every reader of this route (``is_user``).
-        user_permission.is_staff = decide(
-            actor,
-            "roster.edit",
-            lazy_gameday(gameday_id),
-            league,
-            legacy=lambda: user_permission.is_staff,
-        )
+        if not asked:
+            # the kernel decided: the date rule exempts the holders of
+            # ``roster.edit`` on the gameday (LA, SYSTEM_ADMIN) instead of
+            # staff. Not a decision of its own: it only lifts the date rule.
+            user_permission.is_staff = can(
+                actor, "roster.edit", lazy_gameday(gameday_id), league
+            )
         passcheck = PasscheckService(user_permission)
         try:
             return Response(
@@ -238,7 +233,7 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
         if not decide(
             actor,
             "passcheck.run",
-            lazy_game(actor, "passcheck.run", team_id, gameday.pk),
+            lazy_game(actor, "passcheck.run", team_id, gameday.pk, league),
             league,
             legacy=legacy,
         ):

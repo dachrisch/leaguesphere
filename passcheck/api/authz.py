@@ -36,7 +36,7 @@ def related_team_ids(team_id) -> set:
     return ids
 
 
-def pick_game(actor, action, team_id, gameday_id):
+def pick_game(actor, action, team_id, gameday_id, league=None):
     """The game a pass check of ``team_id`` on ``gameday_id`` is decided on."""
     games = list(
         Gameinfo.objects.select_related("gameday")
@@ -48,15 +48,17 @@ def pick_game(actor, action, team_id, gameday_id):
         .order_by("scheduled", "pk")
     )
     for game in games:
-        if can(actor, action, game):
+        if can(actor, action, game, league):
             return game
     if games:
         return games[0]
     return Gameday.objects.get(pk=gameday_id)
 
 
-def lazy_game(actor, action, team_id, gameday_id):
-    return SimpleLazyObject(lambda: pick_game(actor, action, team_id, gameday_id))
+def lazy_game(actor, action, team_id, gameday_id, league=None):
+    return SimpleLazyObject(
+        lambda: pick_game(actor, action, team_id, gameday_id, league)
+    )
 
 
 def lazy_team(team_id):
