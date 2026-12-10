@@ -194,7 +194,7 @@ class TestTransferApprovalGate(TestCase):
         staff = DBSetup().create_new_user("transfer-staff", is_staff=True)
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(staff)
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(20):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )

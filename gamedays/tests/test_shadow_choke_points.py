@@ -21,7 +21,7 @@ from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON, SHADOW, Actor
 from gamedays.api.write_guards import device_lock_response, game_write_refused
-from gamedays.models import GameSetup
+from gamedays.models import GameOfficial, Gameinfo, GameSetup
 from gamedays.permissions import (
     IsAuthenticatedOrGamedayOwnerOrStaff,
     IsAuthenticatedOrOwnerOrStaff,
@@ -173,6 +173,14 @@ class TestGameWritePath(ChokeBase):
         assert "kind=narrowing" in line and "action=game.score" in line
         assert f"obj=Gameinfo:{self.w.g1.pk}" in line
 
+    def test_a_loaded_game_costs_shadow_the_grants_only(self):
+        self.shadow_all()
+        game = Gameinfo.objects.select_related("gameday").get(pk=self.w.g1.pk)
+        request = drf_request(self.plain)
+        with self.assertNumQueries(2):  # rows, grants
+            refused, _ = self.disagreement(lambda: game_write_refused(request, game))
+        assert refused is None
+
     def test_on_refuses_without_the_right_and_allows_with_it(self):
         set_rollout(league="all", area="scoring", mode=ON)
         with self.assertNumQueries(3):
@@ -196,6 +204,19 @@ class TestGameWritePath(ChokeBase):
         response = client.put(url, {"homeCaptain": "a"}, format="json")
         assert response.status_code == HTTPStatus.FORBIDDEN
         assert not GameSetup.objects.filter(gameinfo=self.w.g1).exists()
+
+
+class TestGameOfficialsWrite(ChokeBase):
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the hook's budget is asserted in TestGameWritePath
+    def test_an_officials_write_is_refused_in_on(self):
+        set_rollout(league="all", area="scoring", mode=ON)
+        client = APIClient()
+        client.force_authenticate(self.plain)
+        url = reverse("api-game-officials", kwargs={"pk": self.w.g1.pk})
+        payload = [{"name": "x", "position": "Referee"}]
+        response = client.put(url, payload, format="json")
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert not GameOfficial.objects.filter(gameinfo=self.w.g1).exists()
 
 
 class TestStaffPages(ChokeBase):
@@ -247,7 +268,7 @@ class TestTeamPermission(ChokeBase):
             assert PermissionHelper.has_staff_or_user_permission(
                 django_request(account), self.w.x.pk
             )
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(1):  # staff never read the team in off
             assert PermissionHelper.has_staff_or_user_permission(
                 django_request(self.staff), self.w.x.pk
             )

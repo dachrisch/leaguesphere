@@ -66,7 +66,7 @@ def requested_device(request: Request, data) -> str:
     return str(device).strip() if device else ""
 
 
-def device_lock_response(request: Request, game_id, data=None):
+def device_lock_response(request: Request, game, data=None):
     """409 when the calling device may not write this game, else ``None``.
 
     Every write to a game goes through this: a stale second tab must not be
@@ -74,12 +74,14 @@ def device_lock_response(request: Request, game_id, data=None):
     that another device holds. A missing device id is still allowed (old app).
     It also asks whether the actor may write the game at all
     (``game_write_refused``): the one shared hook every game write passes.
+    ``game`` is a ``Gameinfo`` (pass the one the view loaded, with its gameday
+    selected, so *shadow* reads no game again) or a game id.
     """
-    refused = game_write_refused(request, game_id)
+    refused = game_write_refused(request, game)
     if refused is not None:
         return refused
     return device_conflict(
-        stored_device(game_id),
+        stored_device(getattr(game, "pk", game)),
         requested_device(request, request.data if data is None else data),
     )
 

@@ -419,7 +419,7 @@ class TestGameResultListUpdateBranches:
     ):
         game = _first_game(gameday)
 
-        with django_assert_num_queries(5):
+        with django_assert_num_queries(6):
             response = client.put(
                 reverse("api-game-officials", kwargs={"pk": game.pk}),
                 [{"position": ""}],

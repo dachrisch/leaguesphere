@@ -213,7 +213,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 finished = finished_game_response(game)
                 if finished is not None:
                     return finished
-                conflict = device_lock_response(request, game.pk, data)
+                conflict = device_lock_response(request, game, data)
                 if conflict is not None:
                     return conflict
                 # The v1 name table is still a client contract: an unknown
@@ -284,7 +284,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 return finished
             # Undo is a write like any other: a stale second tab must not delete
             # entries of a game another device holds.
-            conflict = device_lock_response(request, game.pk)
+            conflict = device_lock_response(request, game)
             if conflict is not None:
                 return conflict
             game_service = GameService(game_id)
@@ -393,7 +393,7 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
                 # Locking the Gameinfo row keeps the device check, the
                 # transition and the row creation one-after-another.
                 game = Gameinfo.objects.select_for_update().get(pk=pk)
-                refused = game_write_refused(request, game.pk)
+                refused = game_write_refused(request, game)
                 if refused is not None:
                     return refused
                 game_setup = (
@@ -643,11 +643,11 @@ class GameScoreAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def put(self, request, pk):
-        game = get_object_or_404(Gameinfo, pk=pk)
+        game = get_object_or_404(Gameinfo.objects.select_related("gameday"), pk=pk)
         finished = finished_game_response(game)
         if finished is not None:
             return finished
-        conflict = device_lock_response(request, pk)
+        conflict = device_lock_response(request, game)
         if conflict is not None:
             return conflict
         try:
