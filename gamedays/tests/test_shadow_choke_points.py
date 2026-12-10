@@ -7,6 +7,7 @@ this PR already refuses in *on* (a 403 next to the device lock).
 """
 
 from http import HTTPStatus
+from types import SimpleNamespace
 
 from django.contrib.auth.models import AnonymousUser, User
 from django.test import RequestFactory, TestCase
@@ -136,6 +137,24 @@ class TestGamedayPermissions(ChokeBase):
             )
         assert allowed is True
         assert "kind=narrowing" in line and f"obj=Gameday:{self.w.gd.pk}" in line
+
+
+class TestGamedayChildPermission(ChokeBase):
+    def test_reads_are_open_and_an_object_without_a_gameday_is_refused(self):
+        perm = IsAuthenticatedOrGamedayOwnerOrStaff()
+        with self.assertNumQueries(0):
+            assert perm.has_object_permission(
+                drf_request(self.plain, "get"), None, object()
+            )
+            assert not perm.has_object_permission(
+                drf_request(self.staff), None, SimpleNamespace(gameinfo=None)
+            )
+
+    def test_a_crew_row_is_judged_through_its_game(self):
+        perm = IsAuthenticatedOrGamedayOwnerOrStaff()
+        row = SimpleNamespace(gameinfo=self.w.g1)
+        with self.assertNumQueries(1):  # the rollout rows
+            assert perm.has_object_permission(drf_request(self.staff), None, row)
 
 
 class TestGameWritePath(ChokeBase):

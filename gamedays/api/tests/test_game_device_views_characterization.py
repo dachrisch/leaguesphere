@@ -42,6 +42,7 @@ from gamedays.tests.setup_factories.factories import GameinfoFactory, UserFactor
 
 
 class DeviceHelperCharacterization(TestCase):
+    # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_finished_game_response(self):
         conflict = finished_game_response(SimpleNamespace(status="beendet"))
         assert conflict.status_code == HTTPStatus.CONFLICT
@@ -49,6 +50,7 @@ class DeviceHelperCharacterization(TestCase):
         assert finished_game_response(SimpleNamespace(status="Geplant")) is None
         assert finished_game_response(SimpleNamespace()) is None
 
+    # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_device_conflict_and_requested_device(self):
         assert device_conflict("abc", "abc") is None
         assert device_conflict("abc", "") is None
@@ -76,6 +78,7 @@ class DeviceHelperCharacterization(TestCase):
             "device_id": "stored-a",
         }
 
+    # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_client_id_accepts_none_uuid_and_rejects_junk(self):
         assert _client_id(None) is None
         assert _client_id("") is None
@@ -104,6 +107,7 @@ class DeviceHelperCharacterization(TestCase):
             assert _submission_already_applied(game, other) is True
         assert _submission_already_applied(game, None) is False
 
+    # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_gamelog_payload_validation(self):
         valid = {"event": [{"name": "touchdown"}], "half": 1}
         assert validate_gamelog_payload(valid) is None
@@ -174,10 +178,12 @@ class DeviceViewCharacterization(TestCase):
         assert finalized.data
         assert GameSetup.objects.filter(gameinfo=self.game).count() == 1
 
+    # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_finalize_not_found_reports_404(self):
         with self.assertRaises(NotFound):
             GameFinalizeUpdateView().update(self._request(), pk=999999)
 
+    # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_finalize_reports_serializer_errors_without_a_write(self):
         self.game.status = STATUS_FIRST_HALF
         self.game.save(update_fields=["status"])

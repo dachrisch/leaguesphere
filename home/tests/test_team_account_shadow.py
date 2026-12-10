@@ -1,6 +1,6 @@
 """The team-account fallback compares ``roster.read`` on the team (R2-5)."""
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import AnonymousUser, User
 from django.test import TestCase
 
 from access import shadow
@@ -21,6 +21,10 @@ class TestTeamAccount(TestCase):
 
     def account(self, name=None):
         return User.objects.create_user(name or self.w.x.name)
+
+    def test_anonymous_has_no_team(self):
+        with self.assertNumQueries(0):
+            assert team_for_user(AnonymousUser()) is None
 
     def test_no_team_named_like_the_user(self):
         user = self.account("nobody")
