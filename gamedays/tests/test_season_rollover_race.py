@@ -1,0 +1,84 @@
+"""R2-1: the season rollover writes survive a double click.
+
+Both write paths used to check for an existing ``(season, league)`` row and
+then ``create``. Under the unique constraint a second request that passed the
+check before the first one committed would hit ``IntegrityError`` (a 500).
+They now use ``get_or_create``, which reads the row back after the conflict.
+The race is replayed by letting the first lookup miss a row that exists.
+"""
+
+from unittest import mock
+
+from django.db.models import QuerySet
+from django.test import TestCase
+from django.urls import reverse
+
+from gamedays.constants import LEAGUE_SEASON_LEAGUE_ASSIGN
+from gamedays.models import SeasonLeagueTeam
+from gamedays.service.season_rollover_service import copy_league_teams
+from gamedays.tests.setup_factories.factories import (
+    LeagueFactory,
+    SeasonFactory,
+    SeasonLeagueTeamFactory,
+    TeamFactory,
+    UserFactory,
+)
+
+_real_get = QuerySet.get
+
+
+def _first_lookup_misses():
+    """Patch ``QuerySet.get`` so its first ``SeasonLeagueTeam`` lookup misses, as
+    when the other request had not committed yet; later calls read the row."""
+    calls = []
+
+    def get(queryset, *args, **kwargs):
+        if queryset.model is SeasonLeagueTeam:
+            calls.append(kwargs)
+        if len(calls) == 1 and queryset.model is SeasonLeagueTeam:
+            raise queryset.model.DoesNotExist
+        return _real_get(queryset, *args, **kwargs)
+
+    return mock.patch.object(QuerySet, "get", autospec=True, side_effect=get)
+
+
+class RolloverRaceTest(TestCase):
+    def setUp(self):
+        self.season = SeasonFactory(name="2026/2027")
+        self.league = LeagueFactory(name="Premier Division")
+        self.dragons = TeamFactory(name="dragons", description="Zenith Dragons")
+        self.wolves = TeamFactory(name="wolves", description="Quantum Wolves")
+
+    def test_assign_reads_back_the_row_a_concurrent_request_created(self):
+        existing = SeasonLeagueTeamFactory(
+            season=self.season, league=self.league, teams=[self.dragons]
+        )
+        self.client.force_login(UserFactory(username="rollover_staff"))
+        url = reverse(
+            LEAGUE_SEASON_LEAGUE_ASSIGN, args=[self.season.pk, self.league.pk]
+        )
+
+        with _first_lookup_misses(), self.assertNumQueries(15):
+            response = self.client.post(url, {"teams": [self.wolves.pk]})
+
+        assert response.status_code == 302
+        rows = SeasonLeagueTeam.objects.filter(season=self.season, league=self.league)
+        assert [row.pk for row in rows] == [existing.pk]
+        assert set(existing.teams.all()) == {self.wolves}
+
+    def test_copy_skips_the_row_a_concurrent_request_created(self):
+        previous = SeasonFactory(name="2025/2026")
+        SeasonLeagueTeamFactory(
+            season=previous, league=self.league, teams=[self.wolves]
+        )
+        existing = SeasonLeagueTeamFactory(
+            season=self.season, league=self.league, teams=[self.dragons]
+        )
+
+        with _first_lookup_misses(), self.assertNumQueries(9):
+            summary = copy_league_teams(previous, self.season)
+
+        assert (summary.created, summary.skipped) == (0, 1)
+        rows = SeasonLeagueTeam.objects.filter(season=self.season, league=self.league)
+        assert [row.pk for row in rows] == [existing.pk]
+        assert set(existing.teams.all()) == {self.dragons}

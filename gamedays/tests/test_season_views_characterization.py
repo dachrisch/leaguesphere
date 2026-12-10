@@ -134,7 +134,8 @@ class SeasonRolloverCharacterization(TestCase):
         assert response.url == reverse(LEAGUE_SEASON_LIST)
 
     def test_copy_post_with_default_source(self):
-        with self.assertNumQueries(13):
+        # get_or_create creates in a savepoint (R2-1: race-safe under the unique constraint)
+        with self.assertNumQueries(15):
             response = self.client.post(self.copy_url())
         assert response.status_code == 302
         assert response.url == reverse(
@@ -142,7 +143,8 @@ class SeasonRolloverCharacterization(TestCase):
         )
 
     def test_copy_post_with_explicit_source(self):
-        with self.assertNumQueries(13):
+        # get_or_create creates in a savepoint (R2-1: race-safe under the unique constraint)
+        with self.assertNumQueries(15):
             response = self.client.post(
                 self.copy_url(), {"from_season": self.previous.pk}
             )
@@ -171,7 +173,8 @@ class SeasonRolloverCharacterization(TestCase):
         assert "Keine Vorsaison gefunden" in response.content.decode()
 
     def test_assign_post_valid(self):
-        with self.assertNumQueries(10):
+        # get_or_create creates in a savepoint (R2-1: race-safe under the unique constraint)
+        with self.assertNumQueries(12):
             response = self.client.post(self.assign_url(), {"teams": [self.team.pk]})
         assert response.status_code == 302
         assert response.url == reverse(

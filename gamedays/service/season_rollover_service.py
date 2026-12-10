@@ -43,11 +43,6 @@ def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary
     Leagues already configured for the target season are skipped, never
     overwritten - a staff member may have adjusted them by hand.
     """
-    existing_league_ids = set(
-        SeasonLeagueTeam.objects.filter(season=to_season).values_list(
-            "league_id", flat=True
-        )
-    )
     source_rows = (
         SeasonLeagueTeam.objects.filter(season=from_season)
         .select_related("league")
@@ -58,14 +53,16 @@ def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary
     created = 0
     skipped = 0
     for row in source_rows:
-        if row.league_id in existing_league_ids:
-            skipped += 1
-            continue
-        assignment = SeasonLeagueTeam.objects.create(
+        # get_or_create: a row that exists, also one a concurrent request (double
+        # click) created meanwhile, is skipped instead of hitting the unique
+        # constraint (R2-1).
+        assignment, is_new = SeasonLeagueTeam.objects.get_or_create(
             season=to_season, league=row.league
         )
+        if not is_new:
+            skipped += 1
+            continue
         assignment.teams.set(row.teams.all())
-        existing_league_ids.add(row.league_id)
         created += 1
 
     return RolloverSummary(created=created, skipped=skipped)
