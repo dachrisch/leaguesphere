@@ -26,8 +26,9 @@ BOOT = "includes/league_boot.html"
 ERROR_PAGE = 1
 # session, user, grants, the UNION, then the session save (savepoint, update, release)
 SWITCHED = 7
-# session, user, grants, the UNION, then the 403/404 page
-REFUSED = 4 + ERROR_PAGE
+# session, user, grants, the UNION, then the 403/404 page and its header's
+# switcher check (the rollout rows: this view never read them)
+REFUSED = 4 + ERROR_PAGE + 1
 
 
 class SwitchBase(TestCase):
@@ -61,7 +62,30 @@ class SwitchBase(TestCase):
             return self.client.post(SWITCH, data)
 
 
+@override_settings(AUTHZ_CONTEXT=True)
 class TestSwitchView(SwitchBase):
+    @override_settings(AUTHZ_CONTEXT=False)
+    def test_off_the_route_is_404(self):
+        self.client.force_login(self.la)
+        # refused before the view: the 404 page's header loads session and user
+        with self.assertNumQueries(2 + ERROR_PAGE):
+            response = self.client.post(SWITCH, {"league": "a"})
+        assert response.status_code == 404
+        assert SESSION_KEY not in self.client.session
+
+    @override_settings(ROOT_URLCONF="access.tests.authz_urls")
+    def test_next_naming_a_league_goes_home(self):
+        # going back to /leagues/a/... would undo a switch to b (the URL beats the session)
+        self.client.force_login(self.la)
+        response = self.switch(SWITCHED, league="b", next="/leagues/a/probe/?x=1")
+        assert response["Location"] == "/"
+        assert self.client.session[SESSION_KEY] == self.w.b.pk
+
+    def test_next_that_is_no_page_goes_home(self):
+        self.client.force_login(self.la)
+        response = self.switch(SWITCHED, league="a", next="/no/such/page/")
+        assert response["Location"] == "/"
+
     def test_switch_writes_the_session_and_clears_the_caches(self):
         self.client.force_login(self.la)
         # session, user, grants, the UNION, the session save (savepoint, update, release)
@@ -94,8 +118,9 @@ class TestSwitchView(SwitchBase):
     def test_a_post_without_the_csrf_token_cannot_switch(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.la)
-        # refused by the CSRF middleware before the view, with Django's plain page
-        with self.assertNumQueries(0):
+        # refused by the CSRF check before the view, with Django's plain page; the
+        # authz middleware has read the session's league by then
+        with self.assertNumQueries(1):
             response = client.post(SWITCH, {"league": "b"})
         assert response.status_code == 403
         assert SESSION_KEY not in client.session
@@ -124,7 +149,6 @@ class TestSwitchView(SwitchBase):
         self.client.force_login(self.sa)
         assert self.switch(SWITCHED, league="b").status_code == 303
 
-    @override_settings(AUTHZ_CONTEXT=True)
     def test_the_switch_changes_what_the_permissions_answer_means(self):
         # the cached answer for "no league" is stale after a switch: new body, new ETag
         self.client.force_login(self.la)
@@ -198,6 +222,22 @@ class TestHeaderSwitcher(RenderBase):
         assert "csrfmiddlewaretoken" in html
         assert 'value="/gamedays/"' in html
         assert html.count('aria-current="true"') == 1
+        assert "</i>A\n" in html  # the toggle names the active league
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_without_an_active_league_the_toggle_says_liga(self):
+        self.set_mode(self.w.b, "scoring", "on")
+        html = self.render(HEADER, self.request(self.la), 3)
+        assert "</i>Liga\n" in html
+        assert 'aria-current="true"' not in html
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_a_request_without_a_user_gets_no_switcher(self):
+        # an error page rendered before the authentication middleware ran
+        request = self.request(self.la)
+        del request.user
+        html = render_to_string(HEADER, {"request": request, "menu_items": {}})
+        assert "league-switcher" not in html
 
     @override_settings(AUTHZ_CONTEXT=True)
     def test_one_league_is_hidden(self):

@@ -1,7 +1,7 @@
 """The league switcher in the site header and the SPA boot payload (R6-2).
 
-``{% league_switcher as leagues %}`` gives the leagues the header offers, or
-``None`` when it shows no switcher. ``{% league_boot as boot %}`` gives the boot
+``{% league_switcher as switcher %}`` gives ``{"leagues": [...], "active_name"}``
+for the header, or ``None`` when it shows no switcher. ``{% league_boot as boot %}`` gives the boot
 payload ``{"league": <active slug or null>, "user": <id or null>}`` that
 ``includes/league_boot.html`` writes as ``json_script`` for an SPA (R59), which
 keys its caches by both (R61).
@@ -13,7 +13,7 @@ unless some league has an area *on*; only then the grants and one UNION query.
 While every area is *off* or *shadow* (the test weekend) nobody sees it.
 """
 
-from typing import Dict, List, Optional, Set
+from typing import Dict, Optional, Set
 
 from django import template
 from django.conf import settings
@@ -41,10 +41,11 @@ def _leagues_with_an_area_on(actor) -> Set[int]:
 
 
 @register.simple_tag(takes_context=True)
-def league_switcher(context) -> Optional[List[Dict]]:
-    """The leagues to offer, sorted by name, or ``None`` for no switcher."""
+def league_switcher(context) -> Optional[Dict]:
+    """The leagues to offer (sorted by name) and the active one's name, or ``None``."""
     request = context.get("request")
-    if not _enabled(request) or not request.user.is_authenticated:
+    user = getattr(request, "user", None)  # an error page may come before auth
+    if not _enabled(request) or user is None or not user.is_authenticated:
         return None
     actor, active = actor_for(request)
     switched_on = _leagues_with_an_area_on(actor)
@@ -53,10 +54,12 @@ def league_switcher(context) -> Optional[List[Dict]]:
     members, _ = member_leagues(actor)
     if len(members) < 2 or not switched_on & set(members):
         return None
-    return [
+    leagues = [
         {"slug": slug, "name": name, "active": pk == active}
         for pk, (slug, name) in sorted(members.items(), key=lambda kv: kv[1][1])
     ]
+    active_name = members[active][1] if active in members else None
+    return {"leagues": leagues, "active_name": active_name}
 
 
 @register.simple_tag(takes_context=True)

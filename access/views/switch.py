@@ -7,14 +7,23 @@ removes it. It is the only way to change the session's active league (R62).
 POST only: a GET is a 405, and Django's CSRF middleware refuses a POST without
 the token, so a link or an image cannot switch anyone's league. The actor must
 be signed in and belong to the league (the membership of ``/api/me/leagues/``);
-an unknown slug is a 404, a league the actor does not belong to a 403.
+an unknown slug is a 404, a league the actor does not belong to a 403. While
+``AUTHZ_CONTEXT`` is off the route is a 404: nothing reads the session key
+then, and a hand-made POST must not store a league that takes effect later.
+
+``next`` brings the user back to the page they switched on, unless that page
+names a league in its URL (the URL beats the session, R13, so going back would
+undo the switch) or is not a plain page; then the user lands on ``/``.
 
 A switch changes what every league-scoped answer means, so the response clears
 the caches that could hold the old one: ``Clear-Site-Data: "cache"`` drops the
 browser's HTTP cache for the site (not its storage, so the offline scorecard
 keeps its outbox and app shell), and the redirect reloads the page, which drops
 every in-memory cache of the SPAs (the ``ls-client`` permissions module among
-them). Caches that outlive a page are keyed by user and league (R61).
+them). Caches that outlive a page are keyed by user and league (R61). The
+header is a belt to those braces: correctness does not depend on it, because
+``/api/me/*`` is ``private, no-cache``; browsers apply it over HTTPS only, and
+Chromium re-downloads the site's assets after it.
 
 ``{% league_switcher %}`` (``access.templatetags.league_switch``) decides
 whether the header shows the switcher at all: only with ``AUTHZ_CONTEXT`` on,
@@ -23,16 +32,18 @@ for a user with more than one league, one of which has an area *on*.
 
 from typing import Dict, Optional, Tuple
 
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
+from django.urls import Resolver404, resolve
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from access.api.views import _split, _World
 from access.policy import grants_for
 from core.authz import Actor
-from core.authz.sources import SESSION_KEY
+from core.authz.sources import SESSION_KEY, URL_KWARG
 from core.authz.views import actor_for
 
 FIELD = "league"
@@ -68,12 +79,17 @@ def member_leagues(actor: Actor, slug: Optional[str] = None) -> Tuple[Dict, _Wor
 
 
 def _next_url(request) -> str:
+    """``next`` if it is a safe local page that names no league, else ``/``."""
     target = request.POST.get(NEXT, "")
-    if target and url_has_allowed_host_and_scheme(
+    if not target or not url_has_allowed_host_and_scheme(
         target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
-        return target
-    return "/"
+        return "/"
+    try:
+        match = resolve(target.split("?", 1)[0])
+    except Resolver404:
+        return "/"
+    return "/" if match.kwargs.get(URL_KWARG) else target
 
 
 class SwitchLeagueView(LoginRequiredMixin, View):
@@ -81,6 +97,11 @@ class SwitchLeagueView(LoginRequiredMixin, View):
 
     http_method_names = ["post"]
     raise_exception = True  # a signed-out POST is a 403, not a login redirect
+
+    def dispatch(self, request, *args, **kwargs):
+        if not getattr(settings, "AUTHZ_CONTEXT", False):
+            raise Http404("no league switching while AUTHZ_CONTEXT is off")
+        return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
         slug = request.POST.get(FIELD, "").strip()

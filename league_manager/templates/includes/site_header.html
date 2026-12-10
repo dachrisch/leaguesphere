@@ -56,7 +56,7 @@
                 <div class="d-none d-md-flex align-items-center">
                     {% include "includes/live_nav.html" %}
                 </div>
-{% league_switcher as switcher_leagues %}{% if switcher_leagues %}{% comment %}
+{% league_switcher as switcher %}{% if switcher %}{% comment %}
                 League switcher (R6-2): only with AUTHZ_CONTEXT on, for a user
                 with more than one league, one of which has an area *on*. Each
                 entry is a POST form (CSRF): a link cannot switch the league.
@@ -64,11 +64,11 @@
                 <div class="navbar-nav dropdown" data-testid="league-switcher">
                     <a class="nav-link dropdown-toggle" href="#" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-trophy me-1"></i>{% for league in switcher_leagues %}{% if league.active %}{{ league.name }}{% endif %}{% endfor %}
+                        <i class="bi bi-trophy me-1"></i>{{ switcher.active_name|default:"Liga" }}
                         <span class="visually-hidden">Liga wechseln</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        {% for league in switcher_leagues %}
+                        {% for league in switcher.leagues %}
                         <li>
                             <form method="post" action="{% url 'switch-league' %}">
                                 {% csrf_token %}
