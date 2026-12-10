@@ -1,15 +1,13 @@
 """Season rollover: copy a season's league/team assignments forward.
 
-This is the product version of the admin's ``duplicate_entry`` action: a new
-season starts from last season's ``SeasonLeagueTeam`` rows instead of an empty
-form. Copying is idempotent - running it twice creates nothing new and reports
+It replaces the admin's former ``duplicate_entry`` action (removed in R2-1): a
+new season starts from last season's ``SeasonLeagueTeam`` rows instead of an
+empty form. Copying is idempotent - running it twice creates nothing new and reports
 the already-configured leagues as skipped.
 
-There is deliberately no database uniqueness constraint on
-``(season, league)``: duplicates are prevented in the form/service layer (see
-``gamedays.forms.SeasonLeagueTeamForm`` and ``copy_league_teams``) and existing
-historic duplicates are reported by the
-``report_duplicate_season_league_teams`` management command.
+``(season, league)`` is unique in the database (``unique_season_league_team``,
+R2-1, which merged the historic duplicates). ``copy_league_teams`` skips the
+leagues the target season already has, so it never hits the constraint.
 """
 
 from dataclasses import dataclass

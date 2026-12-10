@@ -87,6 +87,15 @@ class SeasonLeagueTeam(models.Model):
     league = models.ForeignKey(League, on_delete=models.CASCADE)
     teams = models.ManyToManyField(Team)
 
+    class Meta:
+        # One assignment per (season, league) (D8). Migration 0050 merged the
+        # historic duplicates into the lowest pk before adding this.
+        constraints = [
+            models.UniqueConstraint(
+                fields=["season", "league"], name="unique_season_league_team"
+            )
+        ]
+
     def __str__(self):
         return f"{self.season.name} {self.league} -> {self.teams.count()} Teams"
 

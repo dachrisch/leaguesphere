@@ -23,7 +23,9 @@ def _team_with_gameday(day, name="dragons", description="Zenith Dragons"):
     team = TeamFactory(name=name, description=description)
     season = SeasonFactory(name="2025/2026")
     league = LeagueFactory(name="Premier Division")
-    SeasonLeagueTeam.objects.create(season=season, league=league).teams.add(team)
+    SeasonLeagueTeam.objects.get_or_create(season=season, league=league)[0].teams.add(
+        team
+    )
     gameday = GamedayFactory(season=season, league=league, date=day, name="Spieltag 3")
     game = GameinfoFactory(gameday=gameday, field=2, scheduled="10:00")
     opponent = TeamFactory(name="opponent", description="Solar Panthers")
@@ -41,6 +43,7 @@ def _manager(team, username="manager"):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_home_requires_login(client):
     response = client.get(reverse("home"))
 
@@ -49,6 +52,7 @@ def test_home_requires_login(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_home_renders_the_home_template(client):
     client.force_login(_manager(TeamFactory(name="solo", description="Solo Team")))
 
@@ -59,6 +63,7 @@ def test_home_renders_the_home_template(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_team_with_upcoming_gameday_sees_it(client):
     team, *_ = _team_with_gameday(TODAY + timedelta(days=4))
     client.force_login(_manager(team))
@@ -73,6 +78,7 @@ def test_team_with_upcoming_gameday_sees_it(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_season_break_is_explained_and_offers_chores(client):
     team, season, league, _ = _team_with_gameday(TODAY - timedelta(days=40))
     client.force_login(_manager(team))
@@ -88,6 +94,7 @@ def test_season_break_is_explained_and_offers_chores(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_staff_without_upcoming_gameday_sees_the_two_step_nudge(client):
     _team_with_gameday(TODAY - timedelta(days=40))
     client.force_login(UserFactory(username="staff_user", is_staff=True))
@@ -103,6 +110,7 @@ def test_staff_without_upcoming_gameday_sees_the_two_step_nudge(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_staff_sees_the_past_review_in_both_states(client):
     _team_with_gameday(TODAY - timedelta(days=40))
     client.force_login(UserFactory(username="staff_user_a", is_staff=True))
@@ -117,6 +125,7 @@ def test_staff_sees_the_past_review_in_both_states(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_staff_with_an_upcoming_gameday_does_not_see_the_nudge(client):
     _team_with_gameday(TODAY + timedelta(days=4))
     client.force_login(UserFactory(username="staff_user", is_staff=True))
@@ -130,6 +139,7 @@ def test_staff_with_an_upcoming_gameday_does_not_see_the_nudge(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_teamless_user_sees_no_roster_checks(client):
     client.force_login(UserFactory(username="visitor", is_staff=False))
 
@@ -141,6 +151,7 @@ def test_teamless_user_sees_no_roster_checks(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_query_count_is_flat_between_one_and_twelve_teams(client):
     team, season, league, _ = _team_with_gameday(TODAY + timedelta(days=4))
     client.force_login(_manager(team))
@@ -151,7 +162,9 @@ def test_query_count_is_flat_between_one_and_twelve_teams(client):
         client.get(url)
     for index in range(11):
         other = TeamFactory(name=f"other-{index}", description=f"Other Team {index}")
-        SeasonLeagueTeam.objects.create(season=season, league=league).teams.add(other)
+        SeasonLeagueTeam.objects.get_or_create(season=season, league=league)[
+            0
+        ].teams.add(other)
 
     with CaptureQueriesContext(connection) as large:
         client.get(url)
@@ -161,6 +174,7 @@ def test_query_count_is_flat_between_one_and_twelve_teams(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_home_greets_the_person_not_the_role(client):
     team, *_ = _team_with_gameday(TODAY + timedelta(days=4))
     user = _manager(team)
@@ -177,6 +191,7 @@ def test_home_greets_the_person_not_the_role(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_home_links_onwards_to_the_other_sections(client):
     client.force_login(_manager(TeamFactory(name="solo-two", description="Solo Two")))
 
@@ -191,6 +206,7 @@ def test_home_links_onwards_to_the_other_sections(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_home_does_not_repeat_a_destination(client):
     """Each action appears once: the step already links the designer, so the
     nudge must not also render a designer button."""
@@ -214,6 +230,7 @@ def test_home_does_not_repeat_a_destination(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_home_header_has_no_date_and_no_hint_chip(client):
     _team_with_gameday(TODAY - timedelta(days=40))
     client.force_login(UserFactory(username="staff_chrome", is_staff=True))
@@ -227,6 +244,7 @@ def test_home_header_has_no_date_and_no_hint_chip(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
 def test_staff_nudge_does_not_call_an_existing_season_missing(client):
     """The chain's first link is about having a season at all - the season of
     the last gameday counts, even when no newer season exists."""

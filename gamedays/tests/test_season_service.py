@@ -43,14 +43,6 @@ class TestSeasonService(TestCase):
         assert names == ["A", "B"]
         assert list(teams_for(self.l1.pk, self.s23.pk)) == [self.c]
 
-    def test_duplicate_slt_rows_give_the_union_once(self):
-        self.slt(self.s24, self.l1, self.a, self.b)
-        self.slt(self.s24, self.l1, self.a, self.c)
-        with self.assertNumQueries(1):
-            names = sorted(t.name for t in teams_for(self.l1, self.s24))
-        assert names == ["A", "B", "C"]
-        assert current_season(self.l1) == self.s24
-
     def test_team_that_changed_leagues_has_rights_only_in_the_new_one(self):
         self.slt(self.s23, self.l1, self.a)
         self.slt(self.s24, self.l2, self.a)

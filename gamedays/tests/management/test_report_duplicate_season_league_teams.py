@@ -3,12 +3,10 @@ from io import StringIO
 from django.core.management import call_command
 from django.test import TestCase
 
-from gamedays.models import SeasonLeagueTeam
 from gamedays.tests.setup_factories.factories import (
     LeagueFactory,
     SeasonFactory,
     SeasonLeagueTeamFactory,
-    TeamFactory,
 )
 
 
@@ -24,23 +22,12 @@ class ReportDuplicateSeasonLeagueTeamsTest(TestCase):
             season=season, league=LeagueFactory(name="Premier Division")
         )
 
-        output = self._call()
+        with self.assertNumQueries(1):
+            output = self._call()
 
         assert "Keine Duplikate" in output
 
-    def test_reports_existing_duplicate_rows(self):
-        """Duplicates cannot be created through the UI, but historic rows exist
-        (the admin ``duplicate_entry`` action). v1 reports them instead of adding
-        a database constraint."""
-        season = SeasonFactory(name="2025/2026")
-        league = LeagueFactory(name="Premier Division")
-        SeasonLeagueTeamFactory(season=season, league=league, teams=[TeamFactory()])
-        # Bypass the form/service layer on purpose: this is historic data.
-        SeasonLeagueTeam.objects.create(season=season, league=league)
-
-        output = self._call()
-
-        assert "2025/2026" in output
-        assert "Premier Division" in output
-        assert "2" in output
-        assert "Keine Duplikate" not in output
+    # Reporting existing duplicates is covered by
+    # gamedays/tests/migrations/test_unique_season_league_team.py: since R2-1
+    # the database refuses a duplicate, so that test drops the constraint to
+    # seed historic rows.

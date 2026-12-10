@@ -1,11 +1,10 @@
 """Report existing duplicate ``(season, league)`` assignments.
 
-``SeasonLeagueTeam`` has no uniqueness constraint: the seeder relies on
-``get_or_create`` and the admin's ``duplicate_entry`` action can create
-duplicates, so historic rows may hold more than one assignment per
-``(season, league)``. The UI prevents new ones (form + service layer); this
-command reports the existing ones so a follow-up migration can be prepared
-safely. It changes nothing.
+Historic rows could hold more than one assignment per ``(season, league)``
+(the admin's former ``duplicate_entry`` action, seeders). Migration
+``gamedays.0050_unique_season_league_team`` (R2-1) merges them and adds a
+unique constraint, so on a migrated database this reports none. Run it before
+that migration to see what will be merged. It changes nothing.
 
 Usage:
     python manage.py report_duplicate_season_league_teams

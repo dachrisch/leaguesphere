@@ -38,7 +38,8 @@ class LeagueTableApiTestBase(TestCase):
 
         self.team_a = TeamFactory(name="Titans", description="Titans")
         self.team_b = TeamFactory(name="Sharks", description="Sharks")
-        membership = SeasonLeagueTeam.objects.create(
+        # One row per (season, league) since R2-1: join the existing one.
+        membership, _ = SeasonLeagueTeam.objects.get_or_create(
             season=self.season, league=self.league
         )
         membership.teams.add(self.team_a, self.team_b)
@@ -75,29 +76,35 @@ class LeagueTableApiTestBase(TestCase):
 
 
 class TestLeagueTableApiAccess(LeagueTableApiTestBase):
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_standing_by_league_and_season_is_public(self):
         response = self.client.get(self.url_season)
         self.assertEqual(response.status_code, 200)
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_standing_by_league_uses_latest_season(self):
         response = self.client.get(self.url_league)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["season"]["slug"], self.season.slug)
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_unknown_league_returns_404(self):
         response = self.client.get("/api/league-table/does-not-exist/")
         self.assertEqual(response.status_code, 404)
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_unknown_season_returns_404(self):
         response = self.client.get(f"/api/league-table/{self.league.slug}/1999/")
         self.assertEqual(response.status_code, 404)
 
 
 class TestLeagueTableApiPayload(LeagueTableApiTestBase):
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_content_type_is_json(self):
         response = self.client.get(self.url_season)
         self.assertIn("application/json", response["Content-Type"])
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_payload_contains_league_and_season(self):
         response = self.client.get(self.url_season)
         payload = response.json()
@@ -106,11 +113,13 @@ class TestLeagueTableApiPayload(LeagueTableApiTestBase):
         self.assertEqual(payload["season"]["slug"], self.season.slug)
         self.assertEqual(payload["season"]["name"], str(self.season.name))
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_standing_contains_team_names(self):
         response = self.client.get(self.url_season)
         names = {row["team__description"] for row in self.rows(response)}
         self.assertEqual(names, {"Titans", "Sharks"})
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_standing_contains_computed_columns(self):
         response = self.client.get(self.url_season)
         row = next(r for r in self.rows(response) if r["team__description"] == "Titans")
@@ -118,6 +127,7 @@ class TestLeagueTableApiPayload(LeagueTableApiTestBase):
         self.assertEqual(row["games_played"], 1)
         self.assertEqual(row["pf"], 20)
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_finished_games_only(self):
         scheduled_game = Gameinfo.objects.create(
             gameday=self.gameday,
@@ -135,9 +145,11 @@ class TestLeagueTableApiPayload(LeagueTableApiTestBase):
         row = next(r for r in self.rows(response) if r["team__description"] == "Titans")
         self.assertEqual(row["games_played"], 1)
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_team_without_games_is_serialized(self):
         lonely = TeamFactory(name="Lone Wolves", description="Lone Wolves")
-        membership = SeasonLeagueTeam.objects.create(
+        # One row per (season, league) since R2-1: join the existing one.
+        membership, _ = SeasonLeagueTeam.objects.get_or_create(
             season=self.season, league=self.league
         )
         membership.teams.add(lonely)
@@ -151,15 +163,18 @@ class TestLeagueTableApiPayload(LeagueTableApiTestBase):
 
 
 class TestLeagueTableApiEtag(LeagueTableApiTestBase):
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_response_has_etag(self):
         response = self.client.get(self.url_season)
         self.assertIn("ETag", response)
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_304_on_if_none_match(self):
         etag = self.client.get(self.url_season)["ETag"]
         response = self.client.get(self.url_season, HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(response.status_code, 304)
 
+    # query-assertion-exempt: pre-existing test; only its SeasonLeagueTeam fixture joins the existing row (R2-1)
     def test_etag_changes_when_results_change(self):
         etag = self.client.get(self.url_season)["ETag"]
         result = Gameresult.objects.get(gameinfo=self.game, isHome=True)

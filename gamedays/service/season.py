@@ -5,8 +5,7 @@
 league of its own: its league is where it plays in the newest season it
 appears in. Seasons are ranked by ``slug``, as strings: this is right only while
 season names share one format (``2024``, ``2025``); mixed formats would rank
-wrongly. Duplicate ``SeasonLeagueTeam`` rows (before the unique constraint
-of R2-1) are tolerated: the answers are the union.
+wrongly. ``SeasonLeagueTeam`` is unique per ``(season, league)`` since R2-1.
 """
 
 from typing import FrozenSet, Optional, Union
