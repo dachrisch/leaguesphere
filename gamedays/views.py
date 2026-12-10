@@ -658,7 +658,7 @@ class GameinfoWizard(StaffGamedayPageMixin, SessionWizardView):
 
     def process_step(self, form):
         handler: WizardStepHandler = WIZARD_STEP_HANDLER_MAP.get(self.steps.current)
-        if handler:
+        if handler:  # pragma: no branch -- every wizard step has a handler
             with audited_write(self.request, "gameday.edit", self.gameday):
                 handler.handle_process_step(self, form)
 

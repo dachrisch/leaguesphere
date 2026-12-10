@@ -136,30 +136,6 @@ def audited_write(request, action, obj=None):
         audit_write(actor, action, write.obj)
 
 
-class IsAuthenticatedOrOwnerOrStaff(BasePermission):
-    """
-    Permission for objects with a direct `author` ForeignKey (e.g. Gameday).
-
-    - SAFE_METHODS (GET, HEAD, OPTIONS): AllowAny
-    - Other methods: requires authentication AND (user.is_staff OR obj.author == user)
-    """
-
-    def has_permission(self, request, view):
-        if request.method in SAFE_METHODS:
-            return True
-        return request.user.is_authenticated
-
-    def has_object_permission(self, request, view, obj):
-        if request.method in SAFE_METHODS:
-            return True
-        return decide(
-            authz_actor(request),
-            "gameday.edit",
-            obj,
-            legacy=lambda: is_staff_or_author(request.user, obj),
-        )
-
-
 class IsAuthenticatedOrGamedayOwnerOrStaff(BasePermission):
     """
     Permission for objects linked through a `gameday` ForeignKey

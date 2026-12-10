@@ -10,9 +10,10 @@ query budgets are asserted on the permission objects below (``TestBudget``).
 """
 
 from http import HTTPStatus
+from types import SimpleNamespace
 
 from django.contrib.auth.models import AnonymousUser, User
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APIClient
@@ -31,6 +32,7 @@ from gamedays.permissions import (
 )
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from gamedays.tests.test_shadow_choke_points import drf_request
+from gamedays.views import GameinfoUpdateView
 
 
 class WritesBase(TestCase):
@@ -359,3 +361,15 @@ class TestBudget(WritesBase):
                 with audited_write(request, "gameday.edit", self.w.gd):
                     raise RuntimeError("the write failed")
         assert not AuditEvent.objects.exists()
+
+
+class TestScheduleForm(WritesBase):
+    def test_an_unchanged_row_is_not_written(self):
+        view = GameinfoUpdateView()
+        request = RequestFactory().post("/")
+        request.user = self.staff
+        view.setup(request, pk=self.w.gd.pk)
+        unchanged = SimpleNamespace(has_changed=lambda: False)
+        with self.assertNumQueries(2):  # the gameday, the rollout rows
+            response = view.form_valid([unchanged])
+        assert response.status_code == HTTPStatus.FOUND
