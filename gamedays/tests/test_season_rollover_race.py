@@ -23,6 +23,7 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
     UserFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 _real_get = QuerySet.get
 
@@ -58,7 +59,8 @@ class RolloverRaceTest(TestCase):
             LEAGUE_SEASON_LEAGUE_ASSIGN, args=[self.season.pk, self.league.pk]
         )
 
-        with _first_lookup_misses(), self.assertNumQueries(15):
+        pin_request_path_caches()
+        with _first_lookup_misses(), self.assertNumQueries(13):
             response = self.client.post(url, {"teams": [self.wolves.pk]})
 
         assert response.status_code == 302
