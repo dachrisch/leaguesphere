@@ -30,13 +30,16 @@ the **legacy fallback** and is still shown on a season whose slug is a plain fou
 ### Service layer (`service/`)
 - `eligibility_validation.py` — **the core rules engine**; change eligibility logic here.
 - `passcheck_service.py` — verification orchestration; `get_roster(team_id, season=None)`
-  renders one season (`None` keeps the calendar-year fallback).
+  renders one season (`None` means the team's current season via
+  `RosterSeasonService.current_season`; only a team without any season falls back to the
+  calendar-year roster).
 - `transfer_service.py` — player transfer handling.
 - `history_service.py` — `RosterHistoryService.record`, the only way to append a
   `PlayerHistoryEntry`; create/update/leave/reactivate call it inside `transaction.atomic()`.
   `record_many` is its batch twin (one INSERT) for flows that create many rows at once.
-- `roster_season_service.py` — `seasons_for_team`, `current_season` (delegates to
-  `gamedays.service.season`), `roster_for` (one queryset: the season's rows plus the legacy
+- `roster_season_service.py` — `seasons_for_team`, `current_season` (the newest season the
+  team *appears in*, i.e. its own rows; deliberately not `gamedays.service.season`'s
+  league-level rule), `roster_for` (one queryset: the season's rows plus the legacy
   year fallback).
 - `season_carryover_service.py` — `source_season`, `preview`, `apply`: the guided carry-over
   of last season's active players into a season (idempotent, jersey collisions reported, not

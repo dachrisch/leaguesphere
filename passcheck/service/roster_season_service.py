@@ -1,9 +1,19 @@
 """Season scoping for the player roster (plan rev2 §5).
 
 ``Season`` has no dates, so which season a team is in *now* is derived, never
-stored: it is the newest season (by ``slug``) the team appears in. That rule
-already exists in ``gamedays.service.season`` and this module delegates to it
-instead of re-deriving league logic.
+stored: it is **the newest season (by ``slug``) the team appears in**, i.e. the
+newest season it has a ``SeasonLeagueTeam`` row in.
+
+That is deliberately *not* the question ``gamedays.service.season`` answers for a
+team. Its ``current_league_ids(team)`` / ``current_season(league)`` rank the
+team's *league* (D32: a team has no league of its own, so its league is where it
+plays in the newest season it appears in), and a league may already have
+registered a season the team itself holds no row in — that season's roster is
+empty, and the league-level answer is a rights rule, not a roster scope. The
+roster shows the rows that exist, so it uses the team's own rows. The helpers
+remain the delegation seam where they answer the question actually being asked
+(``current_season(league)``, ``current_league_ids``); do not re-derive the
+team-level answer from them.
 
 Everything here returns querysets or scalars and costs a fixed number of
 queries, so a roster page never grows a query with the number of rows.
@@ -12,7 +22,6 @@ queries, so a roster page never grows a query with the number of rows.
 from django.db.models import Q
 
 from gamedays.models import Season
-from gamedays.service.season import current_league_ids
 from passcheck.models import Playerlist
 
 # A season slug that is exactly a four-digit year: ``"2026"``, not ``"winter"``
@@ -48,23 +57,14 @@ class RosterSeasonService:
 
     @staticmethod
     def current_season(team):
-        """The newest season the team appears in, else ``None`` (≤ 2 queries).
+        """The newest ``slug`` season the team appears in, else ``None`` (1 query).
 
-        The team has no league of its own, so its leagues are the ones
-        ``gamedays.service.season.current_league_ids`` derives (1 query: the
-        newest season it appears in). The current season is then the newest
-        ``slug`` among those leagues' ``SeasonLeagueTeam`` rows (1 query) — the
-        same rule as ``current_season(league)``, applied to the union.
+        The team's own rows decide, so this is the first row of
+        :meth:`seasons_for_team` — one rule, used by the roster page and by the
+        legacy year URL alike. See the module docstring for why the answer is
+        not ``gamedays.service.season``'s league-level rule.
         """
-        league_ids = current_league_ids(team)
-        if not league_ids:
-            return None
-        return (
-            Season.objects.filter(seasonleagueteam__league_id__in=league_ids)
-            .order_by("-slug")
-            .distinct()
-            .first()
-        )
+        return RosterSeasonService.seasons_for_team(team).first()
 
     @staticmethod
     def roster_for(team, season):

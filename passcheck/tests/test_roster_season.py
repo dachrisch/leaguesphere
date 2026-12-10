@@ -6,6 +6,7 @@ to one, ``PasscheckService.get_roster`` renders one season, the season URL
 shows it, and the legacy year URL redirects onto it.
 """
 
+import re
 from datetime import date
 from http import HTTPStatus
 
@@ -13,7 +14,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from gamedays.models import Season, SeasonLeagueTeam
-from gamedays.service.season import current_league_ids
+from gamedays.service.season import current_league_ids, current_season
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import LeagueFactory, TeamFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
@@ -67,14 +68,13 @@ class TestSeasonsForTeam(TestCase):
         alpha = _season("Alpha Saison 2025", slug="z-saison-2025")
         team, _ = _team_in(zeta, alpha)
 
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(1):
             assert RosterSeasonService.current_season(team) == alpha
 
-    def test_current_season_follows_the_shared_league_rule(self):
-        # D32 (gamedays/service/season.py): a team has no league of its own, so
-        # its current season is its current league's newest season — even when
-        # the team itself has no row in it yet. The roster page then shows an
-        # empty season and offers the carry-over, which is the point.
+    def test_the_leagues_newer_season_without_a_team_row_is_not_the_teams(self):
+        # The divergent-league case: the team's league already registered 2026
+        # for another team, the team's own newest row is 2025. ``current_season
+        # (team)`` answers the team's own roster scope, end of story.
         mine = _season("Saison 2025", slug="2025")
         newer = _season("Saison 2026", slug="2026")
         team, league = _team_in(mine)
@@ -82,8 +82,8 @@ class TestSeasonsForTeam(TestCase):
             TeamFactory(name="Other Season Team")
         )
 
-        with self.assertNumQueries(2):
-            assert RosterSeasonService.current_season(team) == newer
+        with self.assertNumQueries(1):
+            assert RosterSeasonService.current_season(team) == mine
         assert newer not in list(RosterSeasonService.seasons_for_team(team))
 
     def test_current_season_is_none_without_a_season_row(self):
@@ -92,13 +92,17 @@ class TestSeasonsForTeam(TestCase):
         with self.assertNumQueries(1):
             assert RosterSeasonService.current_season(team) is None
 
-    def test_current_season_agrees_with_the_shared_season_helper(self):
+    def test_current_season_agrees_with_the_leagues_own_current_season(self):
+        # While the team plays in its league's newest season both rules answer
+        # the same: ``gamedays.service.season`` stays the delegation seam where
+        # it answers the question being asked.
         season = _season("Saison 2026", slug="2026")
         team, league = _team_in(season)
 
         assert current_league_ids(team) == {league.pk}
-        with self.assertNumQueries(2):
-            assert RosterSeasonService.current_season(team) == season
+        league_current = current_season(league)
+        with self.assertNumQueries(1):
+            assert RosterSeasonService.current_season(team) == league_current
 
 
 class TestRosterFor(TestCase):
@@ -186,7 +190,7 @@ class TestGetRosterForASeason(TestCase):
         )
 
     def test_the_season_page_shows_only_that_seasons_players(self):
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(10):
             response = self.client.get(self._season_url(self.new))
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
@@ -194,7 +198,7 @@ class TestGetRosterForASeason(TestCase):
         assert "Past" not in content
 
     def test_the_season_selector_offers_every_team_season(self):
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(10):
             response = self.client.get(self._season_url(self.new))
         content = response.content.decode()
         assert "Saison 2026" in content
@@ -210,7 +214,7 @@ class TestGetRosterForASeason(TestCase):
                 season=self.new,
                 joined_on=date(2026, 3, 1),
             )
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(10):
             response = self.client.get(self._season_url(self.new))
         assert response.status_code == HTTPStatus.OK
 
@@ -294,6 +298,64 @@ class TestRosterListWithoutASeason(TestCase):
         assert f"Ligajahr {date.today().year}" in content
 
 
+class TestTheTeamSeasonIsTheSameOnEveryUrl(TestCase):
+    """One rule for "the team's current season", on every roster URL.
+
+    The team's league already registered 2026 for another team; the team's own
+    newest row is 2025. ``/list/`` and the bookmarked legacy year URL must both
+    answer 2025, or the two URLs disagree about the same team.
+    """
+
+    def setUp(self):
+        pin_request_path_caches()
+        self.mine = _season("Saison 2025", slug="2025")
+        self.newer = _season("Saison 2026", slug="2026")
+        self.team, self.league = _team_in(self.mine)
+        SeasonLeagueTeam.objects.create(
+            season=self.newer, league=self.league
+        ).teams.add(TeamFactory(name="Other Season Team"))
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=4,
+            season=self.mine,
+            joined_on=date(2025, 3, 1),
+            player__person__first_name="Mine",
+        )
+        user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(user)
+
+    def _season_url(self, season):
+        return reverse(
+            PASSCHECK_ROSTER_LIST_FOR_SEASON,
+            kwargs={"pk": self.team.pk, "season_id": season.pk},
+        )
+
+    def test_the_plain_list_url_shows_the_teams_own_newest_season(self):
+        with self.assertNumQueries(10):
+            response = self.client.get(
+                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": self.team.pk})
+            )
+
+        assert response.status_code == HTTPStatus.OK
+        content = response.content.decode()
+        assert "Mine" in content
+        active = re.search(r'class="nav-link active"[^>]*href="([^"]+)"', content, re.S)
+        assert active is not None
+        assert active.group(1) == self._season_url(self.mine)
+
+    def test_a_bookmarked_year_url_redirects_to_the_same_season(self):
+        with self.assertNumQueries(3):
+            response = self.client.get(
+                reverse(
+                    PASSCHECK_ROSTER_LIST_FOR_YEAR,
+                    kwargs={"pk": self.team.pk, "season": 2019},
+                )
+            )
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url == self._season_url(self.mine)
+
+
 class TestLegacyYearUrlRedirects(TestCase):
     def setUp(self):
         pin_request_path_caches()
@@ -324,7 +386,7 @@ class TestLegacyYearUrlRedirects(TestCase):
         new = _season("Saison 2026", slug="2026")
         team, _ = _team_in(old, new)
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             response = self.client.get(self._year_url(team, 2019))
 
         assert response.status_code == HTTPStatus.FOUND

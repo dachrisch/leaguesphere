@@ -124,23 +124,24 @@ class PasscheckService:
     def get_roster(self, team_id: int, season=None):
         """The roster of one season (plan Phase 2, §5).
 
-        ``season`` is a ``Season`` or ``None``; ``None`` keeps the legacy
-        "current calendar year" behaviour so a team without any season (and
-        every caller that predates seasons) still renders. The rows stay one
-        query: the season scope is a filter, not a Python merge.
+        ``season`` is a ``Season`` or ``None``. ``None`` means *the team's
+        current season* — ``RosterSeasonService.current_season(team)``, the
+        newest season the team appears in, the same method the legacy year URL
+        redirects through. Only a team without any season at all falls back to
+        the legacy "current calendar year" roster, and then renders without a
+        season selector.
+
+        The rows stay one query: the season scope is a filter, not a Python
+        merge.
         """
         team = self._get_team(team_id)
         if team is None:
             raise ValueError(f"Team {team_id} not found")
         seasons = list(RosterSeasonService.seasons_for_team(team))
-        selected = season if season is not None else (seasons[0] if seasons else None)
-        year = None if selected is not None else datetime.date.today().year
-        years = (
-            Playerlist.objects.filter(team=team)
-            .exclude(gamedays__league__name=None)
-            .values_list("gamedays__date__year", flat=True)
-            .distinct()
+        selected = (
+            season if season is not None else RosterSeasonService.current_season(team)
         )
+        year = None if selected is not None else datetime.date.today().year
         if selected is None:
             league_scope = Q(gamedays__date__year=year)
             all_leagues = (
@@ -202,7 +203,6 @@ class PasscheckService:
                     "team__description", "team__id"
                 )
             ),
-            "years": sorted(years, reverse=True),
             "seasons": seasons,
             "season": selected,
             "season_year": year,
