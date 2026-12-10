@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="content-section">
+    <h4 class="border-bottom mb-4">Konto verknüpfen</h4>
+    {% if refusal %}
+        <div class="alert alert-warning">{{ refusal }}</div>
+        <a class="btn btn-primary w-100" href="{{ next }}">Weiter</a>
+    {% else %}
+        <p>
+            Du bist als <strong>{{ username }}</strong> bei LeagueSphere angemeldet und
+            hast dich gerade als <strong>{{ official.first_name }} {{ official.last_name }}</strong>
+            über die AFVD Flag Academy angemeldet.
+        </p>
+        <p>
+            Soll dein LeagueSphere-Konto mit diesem Official verknüpft werden? Danach
+            erkennt LeagueSphere dich auch ohne erneute Flag-Academy-Anmeldung als
+            diesen Official. Verknüpfe nur dein persönliches Konto, kein Gerät, das
+            andere mitbenutzen.
+        </p>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group">
+                <button class="btn btn-primary w-100" type="submit" name="confirm" value="1">
+                    Konto verknüpfen
+                </button>
+            </div>
+            <div class="form-group mt-2">
+                <button class="btn btn-outline-danger w-100" type="submit" name="skip" value="1">
+                    Nicht verknüpfen
+                </button>
+            </div>
+        </form>
+    {% endif %}
+</div>
+{% endblock content %}

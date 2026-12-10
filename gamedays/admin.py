@@ -335,23 +335,3 @@ class SeasonLeagueTeamAdmin(admin.ModelAdmin):
         )
 
     team_list.short_description = "Teams"
-
-    actions = ["duplicate_entry"]
-
-    def duplicate_entry(self, request, queryset):
-        for obj in queryset:
-            teams = Team.objects.none()
-            if hasattr(obj, "teams"):
-                teams = obj.teams.all()
-            new_obj = obj
-            new_obj.pk = None
-            new_obj.id = None
-            new_obj.save()
-            new_obj.teams.set(teams)
-
-        self.message_user(
-            request,
-            "Duplikate wurden erfolgreich erstellt und befinden sich am Anfang der Liste!",
-        )
-
-    duplicate_entry.short_description = "Duplikat für ausgewählte Elemente erstellen"

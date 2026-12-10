@@ -34,7 +34,9 @@ def _team_in_league(name="dragons", description="Zenith Dragons"):
     team = TeamFactory(name=name, description=description)
     season = SeasonFactory(name="2025/2026")
     league = LeagueFactory(name="Premier Division")
-    SeasonLeagueTeam.objects.create(season=season, league=league).teams.add(team)
+    SeasonLeagueTeam.objects.get_or_create(season=season, league=league)[0].teams.add(
+        team
+    )
     return team, season, league
 
 
@@ -59,6 +61,7 @@ def _manager(team, username="manager"):
 
 class TestTeamForUser:
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_uses_the_profile_team(self):
         team = TeamFactory()
         user = _manager(team)
@@ -66,6 +69,7 @@ class TestTeamForUser:
         assert team_for_user(user) == team
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_falls_back_to_the_team_account_convention(self):
         team = TeamFactory(name="dragons", description="Zenith Dragons")
         user = UserFactory(username="dragons")
@@ -73,12 +77,14 @@ class TestTeamForUser:
         assert team_for_user(user) == team
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_returns_none_without_a_team(self):
         assert team_for_user(UserFactory(username="nobody")) is None
 
 
 class TestRoleSelection:
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_team_role_with_upcoming_gameday(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY + timedelta(days=4))
@@ -90,6 +96,7 @@ class TestRoleSelection:
         assert "next_gameday" in [card["key"] for card in context["cards"]]
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_team_without_upcoming_gameday_gets_the_season_break_state(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY - timedelta(days=40))
@@ -102,6 +109,7 @@ class TestRoleSelection:
         assert "next_gameday" not in keys
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_teamless_staff_gets_the_nudge_when_nothing_is_planned(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY - timedelta(days=40))
@@ -114,6 +122,7 @@ class TestRoleSelection:
         assert "staff_gameday_nudge" in keys
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_staff_does_not_get_the_nudge_while_a_gameday_is_upcoming(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY + timedelta(days=4))
@@ -126,6 +135,7 @@ class TestRoleSelection:
         assert "staff_readiness" in keys
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_official_role_comes_from_the_moodle_session(self):
         official = OfficialFactory(
             team=TeamFactory(name="ref-team", description="Ref Team")
@@ -140,6 +150,7 @@ class TestRoleSelection:
         assert "next_gameday" not in keys
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_teamless_non_staff_gets_no_roster_or_transfer_cards(self):
         user = UserFactory(username="visitor", is_staff=False)
 
@@ -159,6 +170,7 @@ class TestRoleSelection:
 
 class TestTeamCards:
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_roster_checks_flag_players_without_a_jersey_number(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY + timedelta(days=4))
@@ -173,6 +185,7 @@ class TestTeamCards:
         assert any("1 Spieler ohne Trikotnummer" in title for title in titles)
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_pending_transfers_only_count_incoming_ones(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY + timedelta(days=4))
@@ -188,6 +201,7 @@ class TestTeamCards:
         assert "1 Transfer wartet" in card["title"]
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_table_delta_is_omitted_without_a_league_season_config(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY - timedelta(days=4))
@@ -199,6 +213,7 @@ class TestTeamCards:
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
 def test_table_delta_renders_for_a_ranked_league():
     """The card is derived from the existing ranking engine, not a new one."""
     team, season, league = _team_in_league()
@@ -208,7 +223,9 @@ def test_table_delta_renders_for_a_ranked_league():
         ruleset=config.ruleset, step=TieBreakStepFactory(key="win_quotient"), order=0
     )
     rival = TeamFactory(name="rival", description="Solar Panthers")
-    SeasonLeagueTeam.objects.create(season=season, league=league).teams.add(rival)
+    SeasonLeagueTeam.objects.get_or_create(season=season, league=league)[0].teams.add(
+        rival
+    )
 
     def played(day, own, other):
         gameday = GamedayFactory(
@@ -242,6 +259,7 @@ def test_table_delta_renders_for_a_ranked_league():
 
 class TestGreeting:
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_time_of_day_greeting(self):
         user = UserFactory(username="greeter")
 
@@ -259,6 +277,7 @@ class TestGreeting:
         )
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_greets_the_persons_first_name(self):
         user = UserFactory(username="greeter2")
         user.userprofile_set.create(firstname="Chris")
@@ -269,6 +288,7 @@ class TestGreeting:
         assert context["heading"] == "Guten Tag, Chris"
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_falls_back_to_the_accounts_first_name(self):
         user = UserFactory(username="greeter3", first_name="Sam")
 
@@ -277,6 +297,7 @@ class TestGreeting:
         assert context["display_name"] == "Sam"
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_without_a_name_the_greeting_stays_neutral(self):
         user = UserFactory(username="staff_account", is_staff=True)
 
@@ -286,6 +307,7 @@ class TestGreeting:
         assert context["heading"] == "Guten Tag"
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_shows_the_german_date(self):
         context = build_context(UserFactory(username="dater"), today=date(2026, 10, 22))
 
@@ -294,6 +316,7 @@ class TestGreeting:
 
 class TestAvatar:
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_uses_the_profile_avatar(self):
         user = UserFactory(username="avatar_user")
         user.userprofile_set.create(
@@ -306,6 +329,7 @@ class TestAvatar:
         assert avatar["url"].endswith("media/avatars/c.png")
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_team_accounts_get_the_team_logo(self):
         team = TeamFactory(name="logo-team", description="Logo Team")
         team.logo = "teammanager/logos/t.png"
@@ -318,6 +342,7 @@ class TestAvatar:
         assert avatar["url"].endswith("teammanager/logos/t.png")
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_initials_are_the_fallback(self):
         user = UserFactory(username="initials_user")
         user.userprofile_set.create(firstname="Chris", lastname="D")
@@ -330,6 +355,7 @@ class TestAvatar:
 
 class TestRoleText:
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_team_role_text_names_the_team(self):
         team, season, league = _team_in_league()
 
@@ -339,6 +365,7 @@ class TestRoleText:
         assert context["context_text"] == "Premier Division · Saison 2025/2026"
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_staff_is_not_called_staff_in_the_headline(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY - timedelta(days=40))
@@ -359,6 +386,7 @@ class TestRoleText:
 
 class TestSections:
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_team_gets_the_site_sections_plus_its_own_table(self):
         team, season, league = _team_in_league()
 
@@ -372,6 +400,7 @@ class TestSections:
         assert season.slug in table
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_staff_gets_the_season_administration(self):
         team, season, league = _team_in_league()
         _gameday(team, season, league, TODAY - timedelta(days=40))
@@ -383,6 +412,7 @@ class TestSections:
         assert "Saisons" in [section["label"] for section in sections]
 
     @pytest.mark.django_db
+    # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
     def test_guests_get_no_staff_only_section(self):
         sections = build_context(
             UserFactory(username="guest_sections", is_staff=False)
@@ -395,6 +425,7 @@ class TestSections:
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
 def test_staff_nudge_opens_the_designer_for_the_next_season_and_league():
     """The designer creates the gameday with the context it was opened for."""
     team, season, league = _team_in_league()
@@ -413,6 +444,7 @@ def test_staff_nudge_opens_the_designer_for_the_next_season_and_league():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
 def test_staff_nudge_passes_the_existing_season_too():
     """An existing season counts, so the designer gets it even when no newer
     season has been created yet."""

@@ -11,7 +11,8 @@ from demo seed data (`seed_demo_data.py`) — re-confirm against stage via
 - `Season {name, slug}`, `League {name, slug}`, `Association {abbr unique,
   name}` — no FKs between them (`gamedays/models.py:10-43`).
 - `SeasonLeagueTeam {season FK CASCADE, league FK CASCADE, teams M2M}` is the
-  roster of a season+league (`models.py:61-67`); no DB uniqueness, enforced via
+  roster of a season+league (`models.py:61-67`); unique per `(season, league)`
+  in the database (`unique_season_league_team`, R2-1); the seed uses
   `get_or_create + teams.set()` (seed `:143-148`).
 - `Gameday {name, season FK, league FK, date, start e.g. 10:00,
   format default "6_2", author, address, status ∈ {DRAFT,PUBLISHED,IN_PROGRESS,

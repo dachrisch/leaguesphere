@@ -213,13 +213,11 @@ class SeasonLeagueTeamAssignView(StaffOnlyMixin, View):
             )
             return redirect(setup_url)
 
-        assignment = (
-            SeasonLeagueTeam.objects.filter(season=season, league=league)
-            .order_by("pk")
-            .first()
+        # get_or_create: a concurrent request (double click) that created the
+        # row first is read back instead of hitting the unique constraint (R2-1).
+        assignment, _ = SeasonLeagueTeam.objects.get_or_create(
+            season=season, league=league
         )
-        if assignment is None:
-            assignment = SeasonLeagueTeam.objects.create(season=season, league=league)
         assignment.teams.set(form.cleaned_data["teams"])
         messages.success(request, f"Teams für {league.name} gespeichert.")
         return redirect(setup_url)

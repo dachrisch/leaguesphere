@@ -1,20 +1,22 @@
 """Season rollover: copy a season's league/team assignments forward.
 
-This is the product version of the admin's ``duplicate_entry`` action: a new
-season starts from last season's ``SeasonLeagueTeam`` rows instead of an empty
-form. Copying is idempotent - running it twice creates nothing new and reports
+It replaces the admin's former ``duplicate_entry`` action (removed in R2-1): a
+new season starts from last season's ``SeasonLeagueTeam`` rows instead of an
+empty form. Copying is idempotent - running it twice creates nothing new and reports
 the already-configured leagues as skipped.
 
-There is deliberately no database uniqueness constraint on
-``(season, league)``: duplicates are prevented in the form/service layer (see
-``gamedays.forms.SeasonLeagueTeamForm`` and ``copy_league_teams``) and existing
-historic duplicates are reported by the
-``report_duplicate_season_league_teams`` management command.
+``(season, league)`` is unique in the database (``unique_season_league_team``,
+R2-1, which merged the historic duplicates). ``copy_league_teams`` inserts each
+league in a savepoint and skips it when the insert hits the constraint: the
+league is configured already, possibly by a concurrent request (double click).
+It does not read the row first: inside the outer transaction a plain read uses
+the transaction's snapshot (REPEATABLE READ on MySQL/MariaDB) and cannot see a
+row committed meanwhile, while the unique check of the insert always does.
 """
 
 from dataclasses import dataclass
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from gamedays.models import Season, SeasonLeagueTeam
 
@@ -45,11 +47,6 @@ def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary
     Leagues already configured for the target season are skipped, never
     overwritten - a staff member may have adjusted them by hand.
     """
-    existing_league_ids = set(
-        SeasonLeagueTeam.objects.filter(season=to_season).values_list(
-            "league_id", flat=True
-        )
-    )
     source_rows = (
         SeasonLeagueTeam.objects.filter(season=from_season)
         .select_related("league")
@@ -60,14 +57,18 @@ def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary
     created = 0
     skipped = 0
     for row in source_rows:
-        if row.league_id in existing_league_ids:
+        # Insert-or-skip, see the module docstring: a row that exists, also one
+        # a concurrent request committed after this transaction's snapshot,
+        # fails the unique check and is skipped (R2-1).
+        try:
+            with transaction.atomic():
+                assignment = SeasonLeagueTeam.objects.create(
+                    season=to_season, league=row.league
+                )
+        except IntegrityError:
             skipped += 1
             continue
-        assignment = SeasonLeagueTeam.objects.create(
-            season=to_season, league=row.league
-        )
         assignment.teams.set(row.teams.all())
-        existing_league_ids.add(row.league_id)
         created += 1
 
     return RolloverSummary(created=created, skipped=skipped)

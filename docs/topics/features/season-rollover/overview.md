@@ -40,12 +40,16 @@ Entry point: the **Saisons** button on the gameday list (staff only).
 - **Copy is idempotent**: leagues already configured for the target season are
   skipped and reported, never overwritten. The confirmation message states the
   created/skipped counts.
-- **Duplicates**: `SeasonLeagueTeam` has no database uniqueness constraint on
-  `(season, league)` and this flow does not add one. New duplicates are
-  prevented in the form (`SeasonLeagueTeamForm.clean`) and by the copy service;
-  existing ones are reported by
-  `python manage.py report_duplicate_season_league_teams` (read-only) so a
-  follow-up migration can be prepared safely.
+- **One row per season and league**: `(season, league)` is unique in the
+  database (`unique_season_league_team`, RBAC R2-1, decision D8). Migration
+  `gamedays/0050` merged the historic duplicates into their lowest pk, keeping
+  the union of their teams; its reverse drops the constraint but does not split
+  merged rows. The form (`SeasonLeagueTeamForm.clean`) reports a duplicate as a
+  form error, the assign view reads an existing row back (`get_or_create`), and
+  the copy inserts each league in a savepoint and skips it on the conflict, so
+  a double click never ends in an error page.
+  `python manage.py report_duplicate_season_league_teams` (read-only) still
+  lists duplicates; after the migration it reports none.
 - **Deleting a season** is deliberately not offered: `Season` cascades to
   `Gameday`, so a delete affordance would need an explicit confirmation naming
   the affected gamedays and teams.

@@ -143,7 +143,9 @@ class TestMode(RolloutBase):
         w = self.w
         from gamedays.models import SeasonLeagueTeam
 
-        SeasonLeagueTeam.objects.create(season=w.season, league=w.b).teams.add(w.x)
+        SeasonLeagueTeam.objects.get_or_create(season=w.season, league=w.b)[
+            0
+        ].teams.add(w.x)
         set_rollout(league=w.a, area="rosters", mode=ON)
         assert rollout.rollout_mode_for(Actor(), "roster.edit", w.x, None) == OFF
         set_rollout(league=w.b, area="rosters", mode=SHADOW)

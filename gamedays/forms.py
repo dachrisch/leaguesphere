@@ -540,9 +540,8 @@ class SeasonLeagueTeamForm(forms.ModelForm):
     def clean(self):
         """Duplicate (season, league) rows cannot be created through the UI.
 
-        There is deliberately no database constraint: existing duplicates are
-        reported by ``report_duplicate_season_league_teams`` instead, so a
-        follow-up migration can be prepared safely.
+        The database refuses them too (``unique_season_league_team``, R2-1);
+        this check turns that into a form error instead of a 500.
         """
         cleaned_data = super().clean()
         season = cleaned_data.get("season") or getattr(self.instance, "season", None)

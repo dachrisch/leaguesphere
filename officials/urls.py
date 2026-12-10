@@ -1,6 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
+from officials.account_link import LINK_ACCOUNT_URL_NAME, LinkAccountView
 from officials.constants import OFFICIALS_STATISTICS, OFFICIALS_STATISTICS_FOR_SEASON
 from officials.views import (
     AllTeamsCardListView,
@@ -219,6 +220,11 @@ urlpatterns = [
         name=OFFICIALS_ASSOCIATION_LIST,
     ),
     path("login/", MoodleLoginView.as_view(), name=OFFICIALS_MOODLE_LOGIN),
+    path(
+        "login/link-account/",
+        LinkAccountView.as_view(),
+        name=LINK_ACCOUNT_URL_NAME,
+    ),
     # Old links/bookmarks keep working: redirect to the canonical path while
     # carrying the ``?next=`` query string over (RedirectView appends it raw).
     path(

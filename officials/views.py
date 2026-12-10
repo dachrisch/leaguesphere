@@ -53,7 +53,12 @@ from officials.service.signup_service import (
     SignupLicenseError,
 )
 from officials.service.remember_me import RememberMeService, REMEMBER_ME_MAX_AGE
-from officials.identity import sign_in_official, sign_out_official
+from officials import account_link
+from officials.identity import (
+    moodle_official_id,
+    sign_in_official,
+    sign_out_official,
+)
 from officials.selfservice import (
     ADD_ASSIGNMENT_URL_NAME,
     CLAIM_URL_NAME,
@@ -220,7 +225,9 @@ class GameOfficialListView(View):
 
     def _render(self, request, **kwargs):
         restored = restore_moodle_session(request)
-        if restored.official_id is not None:
+        # R2-2: only a Moodle sign-in slides the session; an account acting
+        # through its Official.user link keeps its Django session expiry.
+        if restored.official_id is not None and moodle_official_id(request):
             # Sliding ~2h session on the self-service pages.
             request.session.set_expiry(7200)
             request.session.modified = True
@@ -628,7 +635,8 @@ class OfficialProfileGamelistView(View):
 
     def get(self, request, *args, **kwargs):
         restored = restore_moodle_session(request)
-        if restored.official_id is not None:
+        # R2-2: not for an account acting through its Official.user link
+        if restored.official_id is not None and moodle_official_id(request):
             request.session.set_expiry(7200)
             request.session.modified = True
         year = datetime.today().year
@@ -744,7 +752,10 @@ class MoodleLoginView(View):
                 # fixated anonymous session cannot become this logged-in one.
                 sign_in_official(request, official_id)
 
-                response = redirect(safe_next(request))
+                # R2-2: offer to link a logged-in Django account (flag-gated).
+                response = redirect(
+                    account_link.offer_url(request) or safe_next(request)
+                )
                 if form.cleaned_data.get("remember_me"):
                     _set_remember_cookie(response, RememberMeService.issue(official_id))
                 return response
@@ -782,7 +793,11 @@ class OfficialSignUpListView(View):
                 if restored.matched:
                     _delete_remember_cookie(response)
                 return response
-        if settings.DEBUG:
+        # R2-2: the short expiry guards the Moodle sign-in; an account acting
+        # through its Official.user link keeps its Django session expiry.
+        if moodle_official_id(request) is None:
+            pass
+        elif settings.DEBUG:
             request.session.set_expiry(600000)
         else:
             request.session.set_expiry(600)

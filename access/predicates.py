@@ -102,7 +102,10 @@ def is_signed_up_official(actor: Actor, game: Any) -> bool:
     game or a gameday. One query: the licence is part of the signup lookup.
     """
     gameday = gameday_of(game)
-    if gameday is None or actor.official_id is None:
+    from access.policy import linked_official_id  # R2-2: Official.user, flag-gated
+
+    official_id = actor.official_id or linked_official_id(actor)
+    if gameday is None or official_id is None:
         return False
     key = ("signed_up", gameday.pk)
     signed_up = actor.cache.get(key)
@@ -123,7 +126,7 @@ def is_signed_up_official(actor: Actor, game: Any) -> bool:
         signed_up = (
             OfficialGamedaySignup.objects.filter(
                 gameday_id=gameday.pk,
-                official_id=actor.official_id,
+                official_id=official_id,
                 created_at__lt=end_of_day,
             )
             .filter(Exists(licensed))

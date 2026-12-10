@@ -87,6 +87,15 @@ class SeasonLeagueTeam(models.Model):
     league = models.ForeignKey(League, on_delete=models.CASCADE)
     teams = models.ManyToManyField(Team)
 
+    class Meta:
+        # One assignment per (season, league) (D8). Migration 0050 merged the
+        # historic duplicates into the lowest pk before adding this.
+        constraints = [
+            models.UniqueConstraint(
+                fields=["season", "league"], name="unique_season_league_team"
+            )
+        ]
+
     def __str__(self):
         return f"{self.season.name} {self.league} -> {self.teams.count()} Teams"
 
@@ -458,6 +467,18 @@ class Person(models.Model):
     last_name = models.CharField(max_length=50)
     sex = models.IntegerField(choices=SEX_CHOICES, null=True, blank=True, default=None)
     year_of_birth = models.PositiveIntegerField(null=True, blank=True, default=None)
+    # The player's own Django account (R7, D11: derives PLAYER). Links come only
+    # from the reviewed identity audit (R2-6), never from a name or username.
+    user = models.OneToOneField(
+        User,
+        null=True,
+        blank=True,
+        default=None,
+        # not offered in the admin or model forms: no hand-made links
+        editable=False,
+        on_delete=models.SET_NULL,
+        related_name="person",
+    )
 
     objects: QuerySet["Person"] = models.Manager()
 
