@@ -710,46 +710,9 @@ def check(root: Path, allowlist_text: str, base_entries: dict | None) -> list:
     for key in sorted(views):
         view = views[key]
         where = f"{key} (line {view.lineno})"
-        if view.misplaced_mixin:
-            errors.append(
-                f"{where}: CanRequiredMixin must come before the view base, "
-                "else its dispatch never runs"
-            )
-            continue
-        if view.public_read and view.flag == UNKNOWN:
-            errors.append(
-                f"{where}: public_read on a function view whose methods are "
-                "not declared; add @require_safe or @require_GET"
-            )
-            continue
-        if view.public_read and view.flag:
-            errors.append(
-                f"{where}: public_read on a view with unsafe methods; name a "
-                "CanPermission/CanRequiredMixin action"
-            )
-            continue
-        if view.public_read and not view.has_docstring:
-            errors.append(
-                f"{where}: public_read needs a docstring naming the public contract"
-            )
-            continue
-        if view.self_service and view.public_read:
-            errors.append(
-                f"{where}: public_read and self_service together; a view that "
-                "changes the user's own context is not a public read"
-            )
-            continue
-        if view.self_service and view.flag == UNKNOWN:
-            errors.append(
-                f"{where}: self_service on a function view whose methods are "
-                "not declared; add @require_POST or @require_http_methods"
-            )
-            continue
-        if view.self_service and not view.has_docstring:
-            errors.append(
-                f"{where}: self_service needs a docstring saying whose context "
-                "it changes and where membership or ownership is checked"
-            )
+        problem = _form_problem(view, where)
+        if problem:
+            errors.append(problem)
             continue
         declared = view.declares or view.public_read or view.self_service
         if declared and key in listed:
@@ -777,6 +740,43 @@ def check(root: Path, allowlist_text: str, base_entries: dict | None) -> list:
                     "may not start writing (declare its action instead)"
                 )
     return errors
+
+
+def _form_problem(view: Finding, where: str) -> str | None:
+    """What is wrong with the way a view declares itself, if anything."""
+    if view.misplaced_mixin:
+        return (
+            f"{where}: CanRequiredMixin must come before the view base, "
+            "else its dispatch never runs"
+        )
+    if view.public_read and view.flag == UNKNOWN:
+        return (
+            f"{where}: public_read on a function view whose methods are "
+            "not declared; add @require_safe or @require_GET"
+        )
+    if view.public_read and view.flag:
+        return (
+            f"{where}: public_read on a view with unsafe methods; name a "
+            "CanPermission/CanRequiredMixin action"
+        )
+    if view.public_read and not view.has_docstring:
+        return f"{where}: public_read needs a docstring naming the public contract"
+    if view.self_service and view.public_read:
+        return (
+            f"{where}: public_read and self_service together; a view that "
+            "changes the user's own context is not a public read"
+        )
+    if view.self_service and view.flag == UNKNOWN:
+        return (
+            f"{where}: self_service on a function view whose methods are "
+            "not declared; add @require_POST or @require_http_methods"
+        )
+    if view.self_service and not view.has_docstring:
+        return (
+            f"{where}: self_service needs a docstring saying whose context "
+            "it changes and where membership or ownership is checked"
+        )
+    return None
 
 
 def _undeclared(view: Finding) -> str:
