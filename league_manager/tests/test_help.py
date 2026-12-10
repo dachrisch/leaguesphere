@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.html import escape
 
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from league_manager.help.registry import HELP_TOPICS
 
 
@@ -307,5 +308,8 @@ class TestStaffOnlyHelpTopic(TestCase):
 
 class TestHelpQueryBudget(TestCase):
     def test_an_anonymous_topic_page_costs_one_query(self):
+        # The DB-guard (10 s) and maintenance (30 s) caches are process-global;
+        # without pinning them the count depends on test order and CI timing.
+        pin_request_path_caches()
         with self.assertNumQueries(1):
             self.client.get(reverse("help-topic", kwargs={"slug": "getting-started"}))
