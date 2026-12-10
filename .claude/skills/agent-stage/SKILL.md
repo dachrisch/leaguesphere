@@ -243,6 +243,23 @@ with transaction.atomic():
 
 Then re-run the noise floor (ref vs ref) - it must still be zero.
 
+## Keeping a wave fast
+
+Measured on a W3 wave (2026-12-10): one lane cycle is ~20 min - build ~25%,
+cand pickup ~12%, harness run ~55%, report ~5%. The cuts that lose no evidence:
+
+- **Skip a lane with no HTTP surface.** If the diff only adds a management
+  command (or docs/tests), it cannot change any probed response; say so in the
+  report instead of running.
+- **Reuse the running candidate when the head has not changed** since the last
+  run, and the noise floor is already proven for that host/version.
+- **Trigger the updater after a build** instead of waiting up to 5 min for the
+  timer: `ssh <stage> systemctl start ls-agent-cand-update`.
+- **One noise floor per host and ref version**, not per run.
+- **Never re-run for an OOM**: check the caps first. `/api/snapshot/` needs
+  ~450 MB in the backend worker.
+- Builds are cached: a build on an unchanged base is ~3.5 min, a cold one ~7.5.
+
 ## Authoritative docs (read before improvising)
 
 - `dachrisch/servyy-container`: `ansible/plays/roles/ls_agent_stage/` (role,
