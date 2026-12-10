@@ -15,13 +15,14 @@ decision is made (``TestDecisionBudget``) and the request tests are exempt.
 from http import HTTPStatus
 
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from access import shadow
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import OFF, ON, SHADOW, register_shadow
+from core.authz.sources import HEADER, SESSION_KEY
 from gameevents.models import GameEvent
 from gameevents.service.reconcile import rebuild_game
 from gamedays.api.game_views import GameScoreAPIView
@@ -698,3 +699,169 @@ class TestCrewKeepsRealNames(ScoreBase):
             )
         )
         assert names == {"Referee": "R Ef", "Line Judge": "Gast Name"}
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class TestActiveLeagueDoesNotChangeTheDecision(ScoreBase):
+    """R58, with R3-2's rollout fix: the game decides the league. An active
+    league (the session's, or a token request's header) other than the game's
+    neither turns the check back to the legacy rule nor widens a grant."""
+
+    def setUp(self):
+        super().setUp()
+        self.scoring(ON)
+
+    def with_session_league(self, user, league):
+        client = Client()
+        client.force_login(user)
+        session = client.session
+        session[SESSION_KEY] = league.pk
+        session.save()
+        return client
+
+    def with_token_league(self, user, league):
+        from knox.models import AuthToken
+
+        client = APIClient()
+        token = AuthToken.objects.create(user)[1]
+        client.credentials(HTTP_AUTHORIZATION=f"Token {token}", **{HEADER: league.slug})
+        return client
+
+    def score(self, client, client_id):
+        return client.post(
+            f"/api/game/{self.w.g1.pk}/events",
+            envelope(client_id=client_id),
+            content_type="application/json",
+        )
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_another_session_league_does_not_admit_a_stranger(self):
+        response = self.score(self.with_session_league(self.la_b, self.w.b), "s-1")
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.json() == {"detail": REFUSED}
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_another_token_league_does_not_admit_a_stranger(self):
+        response = self.score(self.with_token_league(self.la_b, self.w.b), "t-1")
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.json() == {"detail": REFUSED}
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_another_active_league_keeps_the_officiating_team_in(self):
+        for client, client_id in (
+            (self.with_session_league(self.tm_x, self.w.b), "s-2"),
+            (self.with_token_league(self.tm_x, self.w.b), "t-2"),
+        ):
+            assert self.score(client, client_id).status_code == HTTPStatus.CREATED
+
+
+class TestSystemAdminWritesAreAudited(ScoreBase):
+    """D5: every game write a system admin makes in a league whose
+    ``scoring`` is on writes an ``AuditEvent``, in the write's transaction."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.sa = cls.w.user_with("sa", preset="SYSTEM_ADMIN").user
+
+    def audited(self):
+        from access.models import AuditEvent
+
+        return list(
+            AuditEvent.objects.order_by("pk").values_list("action", "scope_key")
+        )
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_on_each_system_admin_write_is_recorded_once(self):
+        self.scoring(ON)
+        client = self.as_user(self.sa)
+        game = self.w.g1
+        GameSetup.objects.create(gameinfo=game, device_id="phone-a")
+        league = f"league:{self.w.a.pk}"
+        writes = (
+            ("post", f"/api/game/{game.pk}/events", envelope(), "game.score"),
+            (
+                "put",
+                f"/api/game/{game.pk}/score",
+                {"half": 1, "home": 6, "away": 0},
+                "game.score",
+            ),
+            (
+                "put",
+                f"/api/game/{game.pk}/officials",
+                [{"position": "Referee", "name": "Someone"}],
+                "game.score",
+            ),
+            ("delete", f"/api/game/{game.pk}/device", None, "game.release_lock"),
+        )
+        for method, url, body, action in writes:
+            before = len(self.audited())
+            response = getattr(client, method)(url, body, format="json")
+            assert response.status_code < 300, (url, response.content)
+            assert self.audited()[before:] == [(action, league)], url
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_a_league_admin_and_an_off_league_write_none(self):
+        self.scoring(ON)
+        assert self.post_events(self.as_user(self.la_a), self.w.g1).status_code == 201
+        set_rollout(league="all", area="scoring", mode=OFF)
+        response = self.post_events(
+            self.as_user(self.sa), self.w.g1, envelope(client_id="c-2")
+        )
+        assert response.status_code == HTTPStatus.CREATED
+        assert self.audited() == []
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_a_refused_write_records_nothing(self):
+        self.scoring(ON)
+        response = self.as_user(self.sa).put(
+            f"/api/game/{self.w.g1.pk}/score", {"half": 3}, format="json"
+        )
+        assert response.status_code == HTTPStatus.BAD_REQUEST
+        assert self.audited() == []
+
+
+class TestAConcurrentReplayIsNotAudited(ScoreBase):
+    """A submission another request applied first writes nothing here, so it
+    is no write to audit (D5) on either endpoint."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.sa = cls.w.user_with("sa", preset="SYSTEM_ADMIN").user
+
+    def audited(self):
+        from access.models import AuditEvent
+
+        return AuditEvent.objects.count()
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_neither_endpoint_records_a_write_that_applied_nothing(self):
+        from unittest import mock
+
+        from gameevents.service.append import AppendOutcome
+        from gameevents.service.projector import GameStateValue
+        from gamedays.service.game_service import GameService
+
+        self.scoring(ON)
+        client = self.as_user(self.sa)
+        game = self.w.g1
+        log = GameService(game.pk).get_gamelog()
+        with mock.patch.object(
+            GameService, "create_gamelog_once", return_value=(log, False)
+        ):
+            response = client.post(
+                f"/api/gamelog/{game.pk}",
+                {
+                    "gameId": game.pk,
+                    "team": "Y",
+                    "event": [{"name": "Touchdown"}],
+                    "half": 1,
+                },
+                format="json",
+            )
+        assert response.status_code == HTTPStatus.OK
+        outcome = AppendOutcome(state=GameStateValue(), applied=False, last_seq=0)
+        with mock.patch("gameevents.api.views.append_submission", return_value=outcome):
+            assert self.post_events(client, game).status_code == HTTPStatus.OK
+        assert self.audited() == 0
