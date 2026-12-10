@@ -11,6 +11,7 @@ current or a past season.
 """
 
 from contextlib import nullcontext
+from functools import lru_cache
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -39,7 +40,7 @@ from .constants import (
 from .permissions import audited_write, authz_actor
 from .forms import SeasonForm, SeasonLeagueTeamAssignForm
 from .models import League, Season, SeasonLeagueTeam, Team
-from .service.season import current_league_ids, current_season
+from .service.season import current_league_ids
 from .service.season_rollover_service import copy_league_teams, previous_season
 
 
@@ -102,6 +103,35 @@ class LeagueSetupMixin(LoginRequiredMixin, CanRequiredMixin):
             "league.configure",
             league,
             legacy=lambda: self.request.user.is_staff,
+        )
+
+    def may_add(self, team, league, held=frozenset()) -> bool:
+        """D31: may ``team`` go into ``league``'s row?
+
+        A team whose current league (D32) is another league needs
+        ``team.manage`` on that team (its league's admin, a system admin);
+        a team already in the row, a team of this league and a team never
+        assigned are judged by the page's own ``league.configure``. The
+        object is built lazily: with ``gamedays`` off nowhere is a team looked
+        up. While the team's league is off, ``is_staff`` decides for a team of
+        another league, as today.
+        """
+
+        @lru_cache(maxsize=None)
+        def foreign():
+            if team.pk in held:
+                return None  # already in this row: nothing is pulled in
+            leagues = current_league_ids(team)
+            return team if leagues and league.pk not in leagues else None
+
+        staff = self.request.user.is_staff
+        return decide(
+            authz_actor(self.request),
+            "team.manage",
+            SimpleLazyObject(foreign),
+            # staff never look the team up; anyone else may add a team that
+            # is not another league's (the page's league.configure decided)
+            legacy=lambda: staff or foreign() is None,
         )
 
     @cached_property
@@ -273,6 +303,8 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
             actor, "platform.configure", legacy=lambda: request.user.is_staff
         )
         leagues = self.all_leagues if whole else self.configurable_leagues
+        if not whole and not self.copies_no_foreign_team(source, leagues):
+            raise PermissionDenied(REFUSED_DETAIL)  # nothing written yet
         audited = write_audit_applies(actor, "league.configure")
         # the copy and its audit rows (D5) commit together; while nothing can
         # be audited the copy runs on its own transaction, as before
@@ -282,13 +314,24 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
             )
             if audited:
                 for league in leagues:
-                    audit_write(actor, "league.configure", league)
+                    if league.pk in summary.created_leagues:
+                        audit_write(actor, "league.configure", league)
         messages.success(
             request,
             f"{summary.created} Zuordnung(en) übernommen, "
             f"{summary.skipped} übersprungen. (aus {source.name})",
         )
         return redirect(reverse(LEAGUE_SEASON_LEAGUE_SETUP, kwargs={"pk": season.pk}))
+
+    def copies_no_foreign_team(self, source, leagues) -> bool:
+        """D31 for a league admin's copy: no source team that plays in another
+        league now may come along (one query for the source rows)."""
+        rows = SeasonLeagueTeam.objects.filter(
+            season=source, league__in=leagues
+        ).prefetch_related("teams")
+        return all(
+            self.may_add(team, row.league) for row in rows for team in row.teams.all()
+        )
 
 
 class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
@@ -310,6 +353,8 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
         season = get_object_or_404(Season, pk=self.kwargs["pk"])
         league = get_object_or_404(League, pk=self.kwargs["league_pk"])
         setup_url = reverse(LEAGUE_SEASON_LEAGUE_SETUP, kwargs={"pk": season.pk})
+        if league not in self.configurable_leagues:
+            raise PermissionDenied(REFUSED_DETAIL)
 
         form = SeasonLeagueTeamAssignForm(request.POST)
         if not form.is_valid():
@@ -319,56 +364,44 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
             )
             return redirect(setup_url)
 
-        if league not in self.configurable_leagues:
-            raise PermissionDenied(REFUSED_DETAIL)
         teams = list(form.cleaned_data["teams"])
         if not self.d31_allows(season, league, teams):
             raise PermissionDenied(REFUSED_DETAIL)  # nothing written yet
 
-        with audited_write(request, "league.configure", league):
+        with audited_write(request, "league.configure", league) as write:
             # get_or_create: a concurrent request (double click) that created
             # the row first is read back instead of hitting the unique
             # constraint (R2-1).
-            assignment, _ = SeasonLeagueTeam.objects.get_or_create(
-                season=season, league=league
-            )
+            rows = SeasonLeagueTeam.objects
+            if write.atomic:
+                # inside the audit's transaction the read-back after a
+                # lost insert must see the committed row, not the snapshot
+                # (REPEATABLE READ): a locking read does
+                rows = rows.select_for_update()
+            assignment, _ = rows.get_or_create(season=season, league=league)
             assignment.teams.set(teams)
         messages.success(request, f"Teams für {league.name} gespeichert.")
         return redirect(setup_url)
 
     def d31_allows(self, season, league, teams) -> bool:
-        """The cross-league guards (D31); each decides ``True`` while off.
+        """The cross-league guards (D31), each ``is_staff`` while its switch is off.
 
-        A team is judged on its own current league (D32): ``team.manage`` gets
-        the team only when it plays in another league now and is not in this
-        row yet; otherwise it gets nothing (no league, so the legacy ``True``
-        stands). The object is built lazily, so with ``gamedays`` off
-        everywhere no team is looked up.
+        Every team must be ``may_add``-able. Taking teams out of the row needs
+        ``platform.configure``: an existing row is always the league's current
+        season or an older one (the newest season with a row *is* the current
+        one, D10), whose rows only a system admin may shrink.
         """
-        actor = authz_actor(self.request)
         held = set(  # the row's teams now, without loading the row (1 query)
             SeasonLeagueTeam.teams.through.objects.filter(
                 seasonleagueteam__season=season, seasonleagueteam__league=league
             ).values_list("team_id", flat=True)
         )
-
-        def foreign(team):
-            if team.pk in held:
-                return None  # already in this row: nothing is pulled in
-            leagues = current_league_ids(team)
-            return team if leagues and league.pk not in leagues else None
-
-        for team in teams:
-            target = SimpleLazyObject(lambda team=team: foreign(team))
-            if not decide(actor, "team.manage", target, legacy=lambda: True):
-                return False
-        removed = held - {team.pk for team in teams}
-        if removed and self.is_current_or_past(season, league):
-            return decide(actor, "platform.configure", legacy=lambda: True)
+        if not all(self.may_add(team, league, held) for team in teams):
+            return False
+        if held - {team.pk for team in teams}:
+            return decide(
+                authz_actor(self.request),
+                "platform.configure",
+                legacy=lambda: self.request.user.is_staff,
+            )
         return True
-
-    @staticmethod
-    def is_current_or_past(season, league) -> bool:
-        """The season is the league's current one (D10) or older."""
-        current = current_season(league)
-        return current is not None and season.slug <= current.slug

@@ -132,7 +132,8 @@ def audited_write(request, action, obj=None, *, league=None):
     """
     actor = authz_actor(request)
     before = copy(obj) if obj is not None else None
-    write = SimpleNamespace(obj=obj)
+    # ``write.atomic``: the block runs in the transaction opened for the audit
+    write = SimpleNamespace(obj=obj, atomic=False)
     applies = (obj is not None and write_audit_applies(actor, action, obj)) or (
         league is not None and write_audit_applies(actor, action, None, league)
     )
@@ -140,6 +141,7 @@ def audited_write(request, action, obj=None, *, league=None):
         yield write
         return
     with transaction.atomic():
+        write.atomic = True
         yield write
         if before is not None:
             audit_write(actor, action, before)
