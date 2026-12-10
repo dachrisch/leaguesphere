@@ -42,6 +42,7 @@ REUSE\.toml
 \.env_template
 # Vaultwarden resolution config for the deploy bundle; not built or tested.
 \.vwsecret\.yml
+service\.yml
 container/spinup_test_db\.sh
 container/start_dev_server\.sh
 container/deploy\.sh
