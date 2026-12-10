@@ -35,6 +35,7 @@ from gamedays.api.write_guards import (
     device_conflict,
     device_lock_response,
     finished_game_response,
+    game_write_refused,
     requested_device,
     validate_gamelog_payload,
 )
@@ -391,7 +392,10 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
                 # because existing databases may already hold duplicates).
                 # Locking the Gameinfo row keeps the device check, the
                 # transition and the row creation one-after-another.
-                Gameinfo.objects.select_for_update().get(pk=pk)
+                game = Gameinfo.objects.select_for_update().get(pk=pk)
+                refused = game_write_refused(request, game.pk)
+                if refused is not None:
+                    return refused
                 game_setup = (
                     GameSetup.objects.filter(gameinfo_id=pk).order_by("pk").first()
                 )

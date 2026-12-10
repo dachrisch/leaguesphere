@@ -170,7 +170,7 @@ class TeamRosterTests(DataAccessBase):
 
     def test_roster_query_count_does_not_scale_with_rows(self):
         self.make_player(self.team, 1)
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             data_access.team_roster(self.user)
         for jersey in range(2, 26):
             self.make_player(self.team, jersey)
@@ -251,7 +251,7 @@ class NextGamedayTests(DataAccessBase):
         today = date(2026, 5, 1)
         small_gameday = self.make_gameday(day=today + timedelta(days=1))
         self.add_match(self.make_game(small_gameday), self.team, self.other_team)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             data_access.next_gameday(self.user, today=today)
 
         large_gameday = self.make_gameday(day=today + timedelta(days=2))
@@ -343,7 +343,7 @@ class GamesAndResultsTests(DataAccessBase):
         today = date(2026, 5, 1)
         first = self.make_gameday(day=today)
         self.add_match(self.make_game(first, field=1), self.team, self.other_team)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             data_access.games_and_results(self.user, today=today)
 
         second = self.make_gameday(day=today + timedelta(days=1))
@@ -474,7 +474,7 @@ class StandingsTests(DataAccessBase):
         assert len(data["rows"]) == data_access.MAX_ROWS
 
     def test_standings_query_count_does_not_scale_with_teams(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             data_access.standings(self.user)
 
         for index in range(25):

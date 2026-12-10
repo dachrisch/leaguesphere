@@ -16,7 +16,7 @@ from access import policy, shadow
 from access.management.commands import report_authz_disagreements as report
 from access.service.rollout import set_rollout
 from access.tests.world import World
-from core.authz import SHADOW, Actor, decide
+from core.authz import ON, SHADOW, Actor, decide
 from core.authz import port
 
 
@@ -326,3 +326,55 @@ class TestReport(SimpleTestCase):
         decisions, disagreements = report.parse(WEEKEND)
         assert decisions["scoring"] == 150
         assert len(disagreements) == 2
+
+
+class TestLiveAreas(ShadowBase):
+    """The *off* fast path of ``rollout_mode_for`` (R2-5, refining R1-8)."""
+
+    def setUp(self):
+        shadow.flush()  # every area stays off unless a test switches it
+
+    def test_off_costs_the_rows_query_only(self):
+        from gamedays.models import Team
+
+        team = Team.objects.get(pk=self.w.x.pk)
+        actor = Actor()
+        with self.assertNumQueries(1):  # no current-leagues lookup for the team
+            assert decide(actor, "roster.read", team, legacy=lambda: True) is True
+
+    def test_a_switch_takes_effect_on_the_next_request(self):
+        from access.service.rollout import live_areas
+
+        first = Actor()
+        with self.assertNumQueries(1):
+            assert live_areas(first) == frozenset()
+        set_rollout(league=self.w.a, area="scoring", mode=SHADOW)
+        with self.assertNumQueries(0):
+            assert live_areas(first) == frozenset()  # cached for this request
+        with self.assertNumQueries(1):
+            assert live_areas(Actor()) == frozenset({"scoring"})
+
+    def test_platform_rows_count(self):
+        from access.service.rollout import live_areas
+
+        set_rollout(league="platform", area="misc", mode=SHADOW)
+        with self.assertNumQueries(1):
+            assert live_areas(Actor()) == frozenset({"misc"})
+
+    def test_a_failing_lookup_still_fails_open(self):
+        with mock.patch(
+            "access.service.rollout.modes_for", side_effect=RuntimeError("db gone")
+        ):
+            with self.assertNumQueries(0):
+                with self.assertLogs("authz.shadow", "ERROR") as logs:
+                    assert decide(Actor(), "game.score", self.w.g1, legacy=lambda: True)
+        assert "rollout lookup failed" in logs.output[0]
+
+    def test_shadow_and_on_keep_their_budget(self):
+        set_rollout(league=self.w.a, area="scoring", mode=SHADOW)
+        sa = self.w.user_with("sa", preset="SYSTEM_ADMIN")
+        with self.assertNumQueries(2):  # rows + grants
+            decide(sa, "game.score", self.w.g1, legacy=lambda: True)
+        set_rollout(league=self.w.a, area="scoring", mode=ON)
+        with self.assertNumQueries(2):
+            decide(self.w.fresh(sa), "game.score", self.w.g1, legacy=lambda: True)

@@ -139,7 +139,7 @@ class DeviceViewCharacterization(TestCase):
 
     def test_halftime_rejects_illegal_transition(self):
         """A planned game cannot go to halftime: real status, real 409."""
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             response = GameHalftimeAPIView().put(self._request(), pk=self.game.pk)
         assert response.status_code == HTTPStatus.CONFLICT
         assert response.data["detail"] == "Dieser Spielstatus erlaubt keine Halbzeit."
@@ -149,7 +149,7 @@ class DeviceViewCharacterization(TestCase):
     def test_device_conflict_short_circuits_both_views(self):
         GameSetup.objects.create(gameinfo=self.game, device_id="stored-a")
         request = self._request(device="other")
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             halftime = GameHalftimeAPIView().put(request, pk=self.game.pk)
         assert halftime.status_code == HTTPStatus.CONFLICT
         assert halftime.data["device_id"] == "stored-a"
@@ -161,12 +161,12 @@ class DeviceViewCharacterization(TestCase):
     def test_halftime_and_finalize_apply_real_transitions(self):
         self.game.status = STATUS_FIRST_HALF
         self.game.save(update_fields=["status"])
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = GameHalftimeAPIView().put(self._request(), pk=self.game.pk)
         assert response.status_code == HTTPStatus.OK
         self.game.refresh_from_db()
         assert self.game.status == STATUS_HALFTIME
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(18):
             finalized = GameFinalizeUpdateView().update(
                 self._request(), pk=self.game.pk
             )

@@ -9,7 +9,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.functional import cached_property
+from django.utils.functional import SimpleLazyObject, cached_property
 from django.views import View
 from django.views.generic import (
     DetailView,
@@ -20,6 +20,8 @@ from django.views.generic import (
     TemplateView,
 )
 from formtools.wizard.views import SessionWizardView
+
+from core.authz import decide
 
 from gamedays.service import detail_context, league_table_hooks, liveticker_hooks
 from .constants import (
@@ -57,6 +59,7 @@ from .models import (
 )
 from .service.gameday_form_service import GamedayFormService
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
+from .permissions import authz_actor
 from .service.draft_visibility import hide_drafts
 from .service.gameday_settings import ID
 from .service.league_statistics_service import LeagueStatisticsService
@@ -68,6 +71,28 @@ from .wizard import (
     WizardStepHandler,
     WIZARD_STEP_HANDLER_MAP,
 )
+
+
+def staff_gameday_test(view) -> bool:
+    """The staff pages' gate (R2-5): ``is_staff`` decides until ``gamedays`` is on.
+
+    The URL's gameday (``pk``) names the league whose switch applies and is
+    the object of ``gameday.edit``; without one (create) it is
+    ``gameday.create``, which no league switch reaches yet. The gameday is
+    loaded lazily: with ``gamedays`` *off* everywhere it is never read.
+    """
+    pk = view.kwargs.get("pk")
+    if pk is None:
+        action, gameday = "gameday.create", None
+    else:
+        action = "gameday.edit"
+        gameday = SimpleLazyObject(lambda: Gameday.objects.filter(pk=pk).first())
+    return decide(
+        authz_actor(view.request),
+        action,
+        gameday,
+        legacy=lambda: view.request.user.is_staff,
+    )
 
 
 class GamedayListView(View):
@@ -335,7 +360,7 @@ class GamedayCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         return reverse(url_name, kwargs=kwargs)
 
     def test_func(self):
-        return self.request.user.is_staff
+        return staff_gameday_test(self)
 
 
 class GamedayUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -394,7 +419,7 @@ class GamedayUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return reverse("league-gameday-detail", kwargs={"pk": self.object.pk})
 
     def test_func(self):
-        return self.request.user.is_staff
+        return staff_gameday_test(self)
 
     # noinspection PyMethodMayBeStatic
     def _format_array(self, data):
@@ -641,7 +666,7 @@ class GameinfoWizard(LoginRequiredMixin, UserPassesTestMixin, SessionWizardView)
         return redirect(reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday_id}))
 
     def test_func(self):
-        return self.request.user.is_staff
+        return staff_gameday_test(self)
 
 
 class GameinfoUpdateView(LoginRequiredMixin, UserPassesTestMixin, FormView):
@@ -723,7 +748,7 @@ class GameinfoUpdateView(LoginRequiredMixin, UserPassesTestMixin, FormView):
         return redirect(reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}))
 
     def test_func(self):
-        return self.request.user.is_staff
+        return staff_gameday_test(self)
 
 
 class StaffDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
@@ -736,7 +761,7 @@ class StaffDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     template_name = None
 
     def test_func(self):
-        return self.request.user.is_staff
+        return staff_gameday_test(self)
 
 
 class GamedayDeleteView(StaffDeleteView):

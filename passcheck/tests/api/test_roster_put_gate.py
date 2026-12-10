@@ -57,30 +57,30 @@ class TestRosterPutGate(TestCase):
         assert PasscheckVerification.objects.count() == 0
 
     def test_a_team_that_is_not_on_the_gameday_gets_403_and_the_db_is_unchanged(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.put(self.users["OutsiderTeam"])
         assert response.status_code == 403
         assert PasscheckVerification.objects.count() == 0
 
     def test_a_playing_team_may_write(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.put(self.users["HomeTeam"])
         assert response.status_code == 200
         assert PasscheckVerification.objects.count() == 1
 
     def test_the_officiating_team_may_write_the_opponents_roster(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.put(self.users["OfficialsTeam"], team=self.away)
         assert response.status_code == 200
         assert PasscheckVerification.objects.filter(team=self.away).count() == 1
 
     def test_the_gameday_author_may_write(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.put(self.author)
         assert response.status_code == 200
 
     def test_staff_may_write(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.put(self.staff)
         assert response.status_code == 200
 
@@ -96,7 +96,7 @@ class TestRosterPutGate(TestCase):
         other_day = GamedayFactory(author=self.author)
         game = GameinfoFactory(gameday=other_day, officials=self.officials)
         GameresultFactory(gameinfo=game, team=self.outsider, isHome=True)
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.put(self.users["OutsiderTeam"])
         assert response.status_code == 403
         assert PasscheckVerification.objects.count() == 0

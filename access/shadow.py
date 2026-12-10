@@ -105,7 +105,8 @@ def object_ref(obj: Any) -> str:
     """``Type:pk``: ids only, never ``str(obj)``."""
     if obj is None:
         return NONE
-    return f"{type(obj).__name__}:{getattr(obj, 'pk', None)}"
+    # ``__class__``, not ``type()``: a lazily loaded object names its model
+    return f"{obj.__class__.__name__}:{getattr(obj, 'pk', None)}"
 
 
 # --- per-request counts ------------------------------------------------------
