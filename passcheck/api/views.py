@@ -35,16 +35,17 @@ logger = logging.getLogger(__name__)
 
 
 class _PasscheckAPIView(APIView):
-    """The pass-check routes decide through the kernel (R3-5, D35).
-
-    Authentication admits a Moodle-only referee too (an official actor, D16);
-    ``CanPermission`` with ``per_object`` refuses only the anonymous here, as
-    ``IsAuthenticated`` did, and the view decides on its games itself: one
-    ``decide()`` per game, with today's rule as the legacy answer. Wherever
-    today's rule answers, an official without a Django user gets today's 401.
-    """
+    # The pass-check routes decide through the kernel (R3-5, D35).
+    #
+    # Authentication admits a Moodle-only referee too (an official actor, D16);
+    # ``CanPermission`` with ``per_object`` refuses only the anonymous here, as
+    # ``IsAuthenticated`` did, and the view decides on its games itself: one
+    # ``decide()`` per game, with today's rule as the legacy answer. Wherever
+    # today's rule answers, an official without a Django user gets today's 401.
+    #
 
     authentication_classes = [*api_settings.DEFAULT_AUTHENTICATION_CLASSES]
+
     def get_permissions(self):
         return [
             CanPermission("passcheck.run", per_object=True, legacy=LEGACY_PERMISSION)
@@ -124,15 +125,15 @@ class PasscheckGamesStatusAPIView(_PasscheckAPIView):
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class PasscheckRosterAPIView(_PasscheckAPIView):
-    """A team's roster on a gameday: read (GET) and write with the verification (PUT).
-
-    GET is ``passcheck.read`` on the gameday's game (see ``passcheck.api.authz``)
-    or ``roster.read`` on the team itself (its team manager); today any login
-    reads it (the known gap of R0-5, Q27), and the date rule exempts staff.
-    With the area on the date rule exempts the league admin and the system
-    admin: the holders of ``roster.edit`` on the gameday. PUT is
-    ``passcheck.run`` on the game; today R0-5's gate (D28).
-    """
+    # A team's roster on a gameday: read (GET) and write with the verification (PUT).
+    #
+    # GET is ``passcheck.read`` on the gameday's game (see ``passcheck.api.authz``)
+    # or ``roster.read`` on the team itself (its team manager); today any login
+    # reads it (the known gap of R0-5, Q27), and the date rule exempts staff.
+    # With the area on the date rule exempts the league admin and the system
+    # admin: the holders of ``roster.edit`` on the gameday. PUT is
+    # ``passcheck.run`` on the game; today R0-5's gate (D28).
+    #
 
     def get_permissions(self):
         if self.request.method == "GET":
@@ -170,20 +171,21 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
             raise PermissionDenied(
                 detail=f"Permission denied for Gameday: {gameday_id}"
             )
+        # The date rule exempts ``is_staff``: today staff; with the area on the
+        # league admin and the system admin, the holders of ``roster.edit`` on
+        # the gameday (R3-5). The flag only feeds the date rule here: the
+        # roster is unmasked for every reader of this route (``is_user``).
+        user_permission.is_staff = decide(
+            actor,
+            "roster.edit",
+            lazy_gameday(gameday_id),
+            league,
+            legacy=lambda: user_permission.is_staff,
+        )
         passcheck = PasscheckService(user_permission)
         try:
             return Response(
-                passcheck.get_roster_with_validation(
-                    int(team_id),
-                    int(gameday_id),
-                    date_exempt=lambda: decide(
-                        actor,
-                        "roster.edit",
-                        lazy_gameday(gameday_id),
-                        league,
-                        legacy=lambda: user_permission.is_staff,
-                    ),
-                ),
+                passcheck.get_roster_with_validation(int(team_id), int(gameday_id)),
                 status=HTTPStatus.OK,
             )
         except PasscheckException:

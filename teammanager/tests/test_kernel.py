@@ -58,6 +58,7 @@ class TestOn(_Case):
         response = self.send(self.legacy_tm, "createuser", {"team_id": self.w.x.pk}, 7)
         assert response.status_code == 403
 
+    # query-assertion-exempt: the request's count is asserted in send()
     def test_team_manager_grant_deletes_a_player_by_post(self):
         response = self.send(
             self.tm_x, "deleteuser", {"user_id": self.player.pk}, 10, "post"
@@ -74,6 +75,7 @@ class TestOn(_Case):
 class TestOff(_Case):
     mode = OFF
 
+    # query-assertion-exempt: the request's count is asserted in send()
     def test_a_refused_edit_redirects_to_the_login_as_today(self):
         other = UserProfile.objects.create(team=self.w.y, firstname="Q")
         response = self.send(self.legacy_tm, "edituser", {"user_id": other.pk}, 9)
@@ -84,6 +86,7 @@ class TestOff(_Case):
         response = self.send(self.legacy_tm, "editteam", {"team_id": self.w.x.pk}, 11)
         assert response.status_code == 200
 
+    # query-assertion-exempt: the request's count is asserted in send()
     def test_a_refused_delete_returns_to_the_team_and_keeps_the_player(self):
         other = UserProfile.objects.create(team=self.w.y, firstname="Q")
         response = self.send(
@@ -95,6 +98,7 @@ class TestOff(_Case):
         )
         assert UserProfile.objects.filter(pk=other.pk).exists()
 
+    # query-assertion-exempt: the request's count is asserted in send()
     def test_delete_is_post_only(self):
         response = self.send(
             self.legacy_tm, "deleteuser", {"user_id": self.player.pk}, 0
@@ -105,3 +109,78 @@ class TestOff(_Case):
     def test_anonymous_goes_to_the_login_as_today(self):
         response = self.send(None, "createuser", {"team_id": self.w.x.pk}, 1)
         assert response["Location"] == reverse("login")
+
+
+class TestOffForms(_Case):
+    """Today's form handling behind the decision (area *off*)."""
+
+    mode = OFF
+
+    # query-assertion-exempt: the call's count is asserted in send()
+    def test_superuser_opens_the_create_form(self):
+        admin = User.objects.create_superuser("admin")
+        response = self.send(admin, "createuser", {"team_id": self.w.x.pk}, 4)
+        assert response.status_code == 200
+
+    # query-assertion-exempt: the call's count is asserted in send()
+    def test_create_with_a_valid_form_adds_the_player(self):
+        response = self.send(
+            self.legacy_tm,
+            "createuser",
+            {"team_id": self.w.x.pk},
+            9,
+            "post",
+            {"firstname": "New", "lastname": "L", "playernumber": 7},
+        )
+        assert response.status_code == 302
+        assert UserProfile.objects.filter(firstname="New", team=self.w.x).exists()
+
+    def test_create_with_an_invalid_form_shows_an_empty_form(self):
+        response = self.send(
+            self.legacy_tm,
+            "createuser",
+            {"team_id": self.w.x.pk},
+            8,
+            "post",
+            {"playernumber": "x"},
+        )
+        assert response.status_code == 200
+
+    def test_edit_team_with_an_invalid_form_shows_the_team(self):
+        response = self.send(
+            self.legacy_tm, "editteam", {"team_id": self.w.x.pk}, 11, "post", {}
+        )
+        assert response.status_code == 200
+
+    def test_edit_player_saves_a_valid_form(self):
+        response = self.send(
+            self.legacy_tm,
+            "edituser",
+            {"user_id": self.player.pk},
+            11,
+            "post",
+            {"firstname": "Renamed", "lastname": "L", "playernumber": 7},
+        )
+        assert response.status_code == 302
+        self.player.refresh_from_db()
+        assert self.player.firstname == "Renamed"
+
+    def test_edit_player_with_an_invalid_form_shows_the_player(self):
+        response = self.send(
+            self.legacy_tm,
+            "edituser",
+            {"user_id": self.player.pk},
+            11,
+            "post",
+            {"playernumber": "x"},
+        )
+        assert response.status_code == 200
+
+    def test_anonymous_goes_to_the_login_everywhere(self):
+        for name, kwargs, method in (
+            ("editteam", {"team_id": self.w.x.pk}, "get"),
+            ("edituser", {"user_id": self.player.pk}, "get"),
+            ("deleteuser", {"user_id": self.player.pk}, "post"),
+        ):
+            response = self.send(None, name, kwargs, 1, method)
+            assert response["Location"] == reverse("login")

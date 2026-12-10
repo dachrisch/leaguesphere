@@ -836,7 +836,7 @@ def test_can_required_declares_a_function_view(root):
     assert sorted(errors(root)) == [
         "app/views.py::bare (line 16): function view declares no action; "
         'add @can_required("<action>", legacy=...) from core.authz.views',
-        "app/views.py::typo (line 12): unknown action 'gameday.scoer' "
+        "app/views.py::typo (line 13): unknown action 'gameday.scoer' "
         "(not in access/actions.py)",
     ]
 
