@@ -1,0 +1,35 @@
+---
+- name: Ensure proxy network exists
+  community.docker.docker_network:
+    name: proxy
+
+- name: Pull pre-built Docker images for demo
+  community.docker.docker_image:
+    name: "{{ item }}"
+    source: pull
+    force_source: yes
+  loop:
+    - "leaguesphere/backend:demo"
+    - "leaguesphere/frontend:demo"
+
+- name: Ensure demo Docker Compose is up
+  community.docker.docker_compose_v2:
+    project_src: "{{ (container_dir, demo_config.container_dir) | path_join }}"
+    project_name: "{{ demo_config.app_name }}"
+    files:
+      - "{{ demo_config.compose_file }}"
+    env_files:
+      - "{{ (container_dir, demo_config.container_dir, '.env.demo') | path_join }}"
+    state: present
+
+- name: Restart demo if needed
+  community.docker.docker_compose_v2:
+    project_src: "{{ (container_dir, demo_config.container_dir) | path_join }}"
+    project_name: "{{ demo_config.app_name }}"
+    files:
+      - "{{ demo_config.compose_file }}"
+    env_files:
+      - "{{ (container_dir, demo_config.container_dir, '.env.demo') | path_join }}"
+    state: present
+    restarted: yes
+  when: demo_restart | default(false)

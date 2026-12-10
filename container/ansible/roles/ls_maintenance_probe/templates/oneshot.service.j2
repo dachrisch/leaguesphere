@@ -1,0 +1,15 @@
+[Unit]
+Description={{ service.description }}
+{% if service.depends is defined %}
+Requires={{ service.depends }}.service
+{% endif %}
+
+[Service]
+Type=oneshot
+{% if service.timeout_start is defined %}
+TimeoutStartSec={{ service.timeout_start }}
+{% endif %}
+ExecStart={{ service.command }}
+
+[Install]
+WantedBy=default.target

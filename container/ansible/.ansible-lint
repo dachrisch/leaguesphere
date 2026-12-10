@@ -1,0 +1,52 @@
+---
+profile: production  # Use production profile for stricter checks
+
+# Exclude external roles, encrypted roles, and generated files
+exclude_paths:
+  - .backup/
+  - .cache/
+  - roles/geerlingguy.*/
+  - roles/sebthebert.*/
+  - roles/ls_*/
+  - leaguesphere.yml
+  - vars/secrets.yml
+  - vars/secret_*.yaml
+  - vars/ssh_jail.yaml
+  - roles/user/defaults/
+  - roles/testing/defaults/
+  - __pycache__/
+
+# Skip rules that don't apply to this infrastructure
+skip_list:
+  - yaml[line-length]  # Allow longer lines for readability
+  - yaml[octal-values]  # Allow octal file permissions (0644, 0755, etc)
+  - name[casing]       # Don't enforce strict name casing
+  - name[missing]      # Allow tasks without names (import_tasks, blocks)
+  - name[play]         # Allow unnamed import_playbook entries
+  - name[template]     # Allow Jinja templates anywhere in task names
+  # git CLI state checks (rev-parse/reset --hard/update-index/submodule), mount of
+  # cifs/sshfs shares and `systemctl is-active` probes have no drop-in module
+  # equivalent; replacing them would change what is verified, and several live in
+  # molecule fixtures that assert git's own URL-rewriting behaviour.
+  - command-instead-of-module
+  - command-instead-of-shell  # shell is sometimes necessary
+  # Package upgrades here are a deliberate part of the host refresh, not drift.
+  - package-latest
+  - fqcn[action-core]  # FQCN for builtin actions - existing code uses short names
+  - fqcn[action]       # Don't require FQCN for all actions
+  - yaml[truthy]       # Allow 'yes'/'no' in existing code
+  - var-naming[no-role-prefix]  # Allow simple names in verify/test files
+  - var-naming[pattern]  # Allow variable naming patterns like filesFound
+  - key-order[task]    # Don't enforce strict task key ordering
+  - jinja[spacing]     # Don't enforce strict Jinja spacing
+  - jinja[invalid]     # Skip jinja template syntax errors (false positives)
+  - partial-become[task]  # Allow become_user without become (inherited from play)
+
+# Treat warnings as errors
+warn_list: []
+
+# Enable offline mode (don't fetch Galaxy roles during linting)
+offline: true
+
+# Set verbosity
+verbosity: 1

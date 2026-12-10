@@ -1,0 +1,7 @@
+# CI-only stub for the infra-owned tasks/db_version_guard.yml.
+#
+# The play statically imports the real guard from the infra checkout, which
+# Ansible resolves at parse time. CI has no infra checkout, so syntax-check
+# passes -e ls_infra_vars_dir=<abs>/container/ansible/tests/infra-stub/vars
+# to make this file the import target. Intentionally empty: it must never be
+# used for a real run.

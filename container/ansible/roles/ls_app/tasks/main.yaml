@@ -1,0 +1,40 @@
+- meta: flush_handlers
+- name: Load ls_app variables
+  include_vars: "{{ ls_vars_file | default('secret_main.yaml') }}"
+  # Not `always`: a narrowly filtered deploy (e.g. system.security_audit.scripts)
+  # must not require the operator-local secret_main.yaml / secret_stage.yaml.
+  # Enumerate every tag the role can run under so no LeagueSphere entry point
+  # skips the variable load. See ansible/tests/ls_app_env/test_secret_vars_tag.py.
+  tags:
+    - ls
+    - ls.app
+    - ls.app.current
+    - ls.app.deploy
+    - ls.app.deploy.compose
+    - ls.app.deploy.db
+    - ls.app.deploy.network
+    - ls.app.deploy.pull
+    - ls.app.deploy.verify
+    - ls.app.env
+    - ls.app.env.docker
+    - ls.app.env.ls
+    - ls.app.jail
+    - ls.app.prod
+    - ls.app.pull
+    - ls.app.pull.modes
+    - ls.app.stage
+
+- import_tasks: pull.yaml
+  tags:
+    - ls.app.pull
+
+- import_tasks: env.yaml
+  tags:
+    - ls.app.env
+
+- import_tasks: deploy.yaml
+  when:
+    - app.compose_file is defined
+    - deploy_containers | default(true)
+  tags:
+    - ls.app.deploy

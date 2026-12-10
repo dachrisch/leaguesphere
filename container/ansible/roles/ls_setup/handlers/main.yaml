@@ -1,0 +1,10 @@
+- name: Reload systemd
+  command: systemctl daemon-reload
+  listen: "Enable and start the mount unit"
+
+- name: Enable and start the mount unit
+  systemd:
+    name: var-jail-var-run-docker.sock.mount
+    enabled: yes
+    state: started
+    daemon_reload: yes

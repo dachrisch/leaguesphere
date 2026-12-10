@@ -43,9 +43,11 @@ jobs:
       # collecting it in the same session makes `scripts/equivalence/tests/
       # test_runner.py` unimportable ("import file mismatch"). CircleCI always
       # ran it as its own `--confcutdir` session; the next step does the same.
+      # The deploy bundle under container/ansible carries Ansible-side tests
+      # that need an Ansible checkout, so they are excluded here too.
       # scripts/tests/test_gha_pytest_scope.py pins both halves.
       - name: 🚀🧪 Run Tests
-        run: uv run pytest --ignore=scripts/equivalence/frontend --cov --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
+        run: uv run pytest --ignore=scripts/equivalence/frontend --ignore=container/ansible --cov --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
         env:
           MYSQL_HOST: 0.0.0.0
           SECRET_KEY: 123456-TEST

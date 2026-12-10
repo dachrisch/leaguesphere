@@ -1,0 +1,157 @@
+- name: Ensure proxy network exists
+  community.docker.docker_network:
+    name: proxy
+  tags:
+    - ls.app.deploy.network
+
+- name: Determine DB container name for this app
+  set_fact:
+    ls_db_container: "{{ (app.name ~ '.db') if app.name == 'leaguesphere' else (app.name ~ '.mysql') }}"
+    # Only the HIGH tier still runs its own database in this stack. Stage moved
+    # to db-nonprod.mariadb in WP-4 (its `mysql:` service is gone from
+    # deployed/docker-compose.staging.yaml), so every DB-only task below —
+    # existence probe, volume cleanup, "wait for MySQL", "was the database
+    # created" — must skip for it. Keeping stage in this list made the first
+    # post-cutover stage deploy fail at "Wait for MySQL to be ready" with
+    # `container: null`, after the compose step had already run.
+    ls_runs_own_db: "{{ app.name == 'leaguesphere' }}"
+    ls_db_volume: "{{ (app.name ~ '_mysql-data') }}"
+  tags:
+    - ls.app.deploy
+
+- name: Pull Docker images for staging
+  community.docker.docker_image:
+    name: "{{ item }}"
+    source: pull
+    force_source: yes
+  loop:
+    - "leaguesphere/backend:staging"
+    - "leaguesphere/frontend:staging"
+  when: app.name == 'leaguesphere_stage'
+  tags:
+    - ls.app.deploy.pull
+
+- name: Check if staging database exists
+  community.docker.docker_container_exec:
+    container: "{{ ls_db_container }}"
+    command: mariadb -h localhost -u root -p'{{ app.db_root_password }}' -e 'SHOW DATABASES LIKE "{{ app.db_name }}";'
+  register: db_check
+  when: ls_runs_own_db | bool
+  failed_when: false
+  changed_when: false
+  tags:
+    - ls.app.deploy.db
+
+- name: Stop containers before volume cleanup
+  community.docker.docker_compose_v2:
+    project_src: "{{ (container_dir, app.container_dir) | path_join }}"
+    project_name: "{{ app.name }}"
+    files:
+      - "{{ app.compose_file }}"
+    env_files:
+      - "{{ (container_dir, app.container_dir, docker_env_file | default('.env' ~ (app.env_suffix | default('')))) | path_join }}"
+    state: stopped
+  when:
+    - ls_runs_own_db | bool
+    - db_check.rc is defined
+    - db_check.rc != 0 or (db_check.stdout is defined and app.db_name not in db_check.stdout)
+  tags:
+    - ls.app.deploy.db
+
+- name: Remove MySQL volume to trigger init scripts
+  community.docker.docker_volume:
+    name: "{{ ls_db_volume }}"
+    state: absent
+  when:
+    - ls_runs_own_db | bool
+    - db_check.rc is defined
+    - db_check.rc != 0 or (db_check.stdout is defined and app.db_name not in db_check.stdout)
+  tags:
+    - ls.app.deploy.db
+
+- name: Start/restart {{ app.name }} containers
+  community.docker.docker_compose_v2:
+    project_src: "{{ (container_dir, app.container_dir) | path_join }}"
+    project_name: "{{ app.name }}"
+    files:
+      - "{{ app.compose_file }}"
+    env_files:
+      - "{{ (container_dir, app.container_dir, docker_env_file | default('.env' ~ (app.env_suffix | default('')))) | path_join }}"
+    # `app_compose_pull` lets a rehearsal run use an image that was built and
+    # loaded locally instead of pulling the tagged one (e.g. a PR branch image
+    # that CI has not published yet): pass `-e app_compose_pull=never` together
+    # with `--skip-tags ls.app.deploy.pull`. Defaults to the production
+    # behaviour.
+    pull: "{{ app_compose_pull | default('always') }}"
+    state: present
+    recreate: auto
+    # Orphan removal is a convenience, not a requirement, and it DELETED the
+    # retired stage mysql container during the WP-4 cutover — the plan requires
+    # a cutover to STOP the old server and keep it as the one-week rollback. A
+    # cutover invocation therefore sets app_compose_remove_orphans: false (see
+    # the stage deployment in plays/leaguesphere.yml); every other stack keeps
+    # the old behaviour.
+    remove_orphans: "{{ app_compose_remove_orphans | default(true) | bool }}"
+  tags:
+    - ls.app.deploy.compose
+
+- name: Wait for MySQL to be ready
+  community.docker.docker_container_info:
+    name: "{{ ls_db_container }}"
+  register: mysql_info
+  until: mysql_info.container.State.Health.Status is defined and mysql_info.container.State.Health.Status == 'healthy'
+  retries: 30
+  delay: 2
+  when: ls_runs_own_db | bool
+  tags:
+    - ls.app.deploy.verify
+
+- name: Check if database was created
+  community.docker.docker_container_exec:
+    container: "{{ ls_db_container }}"
+    command: mariadb -h localhost -u root -p'{{ app.db_root_password }}' -e 'SHOW DATABASES LIKE "{{ app.db_name }}";'
+  register: db_exists_check
+  when: ls_runs_own_db | bool
+  failed_when: false
+  changed_when: false
+  tags:
+    - ls.app.deploy.db
+
+- name: Run init script manually if database doesn't exist
+  community.docker.docker_container_exec:
+    container: "{{ ls_db_container }}"
+    command: /docker-entrypoint-initdb.d/01-create-staging-db.sh
+  when:
+    - ls_runs_own_db | bool
+    - db_exists_check.stdout is defined
+    - app.db_name not in db_exists_check.stdout
+  tags:
+    - ls.app.deploy.db
+
+- name: Restart backend after database initialization
+  community.docker.docker_container:
+    name: "{{ (app.name ~ '.staging-app') if app.name == 'leaguesphere_stage' else (app.name ~ '.app') }}"
+    state: started
+    restart: yes
+  when:
+    - ls_runs_own_db | bool
+    - db_exists_check.stdout is defined
+    - app.db_name not in db_exists_check.stdout
+  tags:
+    - ls.app.deploy.db
+
+- name: Wait for backend container to be healthy
+  community.docker.docker_container_info:
+    name: "{{ (app.name ~ '.staging-app') if app.name == 'leaguesphere_stage' else (app.name ~ '.app') }}"
+  register: container_info
+  until: container_info.container.State.Health.Status is defined and container_info.container.State.Health.Status == 'healthy'
+  retries: 30
+  delay: 2
+  tags:
+    - ls.app.deploy.verify
+
+- name: Display deployment status
+  debug:
+    msg: "{{ app.name }} deployed successfully. Containers are healthy."
+  tags:
+    - ls.app.deploy.verify

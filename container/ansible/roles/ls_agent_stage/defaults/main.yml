@@ -1,0 +1,104 @@
+---
+# Defaults for the Phase 0c agent stage (leaguesphere#2536).
+#
+# Two app containers share one stage database:
+#   ref  - the master image the phase started from (no watchtower label)
+#   cand - leaguesphere/backend:agent-candidate (watchtower-dev, scope=dev)
+# Both sit behind one basic-auth proxy; opentunnel publishes the two loopback
+# ports. The role is host-agnostic: it runs on any test host (see
+# `ls_agent_stage_standalone`) and is selected per host by
+# `services_enabled.agent_stage`, applied with `--tags ls.agent.stage`.
+
+# Host paths (the agent stack lives in the jail next to an optional stage stack).
+ls_agent_stage_dir: "{{ (ssh_chroot_jail_path, 'home', ls.user, 'container-agent-stage') | path_join }}"
+ls_agent_stage_stage_dir: "{{ (ssh_chroot_jail_path, 'home', ls.user, 'container-stage') | path_join }}"
+ls_agent_stage_stage_env_file: "{{ (ls_agent_stage_stage_dir, 'deployed', 'ls.env.staging') | path_join }}"
+ls_agent_stage_stage_container: "{{ (stage_app.app.name ~ '.staging-app') if stage_app.app.name == 'leaguesphere_stage' else (stage_app.app.name ~ '.app') }}"
+
+# standalone: true -> the role owns everything it needs: it renders its own env
+# file from the ls_app stage secret, runs its own MariaDB in the project, uses a
+# project-local media volume and defines no external networks. No stage stack
+# has to exist on the host. standalone: false keeps the original shape (borrow
+# the stage stack's env file, its `db_nonprod_backend` network and its media
+# volume), which is what servyy-test runs today.
+ls_agent_stage_standalone: false
+# One env-file name for the template: the role's own when standalone, the
+# borrowed stage-stack file otherwise.
+ls_agent_stage_env_file: >-
+  {{ (ls_agent_stage_dir, 'stage.env') | path_join if ls_agent_stage_standalone
+     else ls_agent_stage_stage_env_file }}
+
+# Stage database, standalone shape only. The container name MUST equal
+# ls_db_sync_target_container so `--tags ls.db.sync` restores into the database
+# these containers read.
+ls_agent_stage_db_service: db-nonprod.mariadb
+ls_agent_stage_db_image: mariadb:11.4
+ls_agent_stage_db_volume: "{{ ls_agent_stage_project }}_db"
+ls_agent_stage_db_buffer_pool: 256M
+ls_agent_stage_db_mem: 384m
+# Host the comparison containers dial (standalone shape).
+ls_agent_stage_db_host: "{{ ls_agent_stage_db_service }}"
+
+# Resource shape, overridable per host (a 2 GB host runs smaller caps).
+ls_agent_stage_ref_mem: 512m
+ls_agent_stage_cand_mem: 512m
+ls_agent_stage_stream_enabled: true
+ls_agent_stage_stream_mem: 192m
+
+# Container the harness users are created in: the standalone shape has the app
+# in `ref`; otherwise the stage app container owns the database.
+ls_agent_stage_users_container: >-
+  {{ (ls_agent_stage_project ~ '.ref') if ls_agent_stage_standalone
+     else ls_agent_stage_stage_container }}
+
+ls_agent_stage_project: ls_agent_stage
+
+# `ref` is the phase baseline. It is a commit-pinned build (`agent-ref`,
+# pushed from the stack's BASE commit by the leaguesphere deploy workflow), not
+# a release tag: Renovate keeps moving master, so a release tag would always lag
+# the stack base. It has no auto-update timer; it changes only when someone
+# deliberately rebuilds `agent-ref` for a new phase and re-applies this role.
+ls_agent_stage_ref_image: leaguesphere/backend:agent-ref
+ls_agent_stage_cand_image: leaguesphere/backend:agent-candidate
+ls_agent_stage_proxy_image: nginx:1.29.3-alpine
+
+# Phase 3 (#2539): the backend images above have no `/static/` bundles - every
+# asset request 404'd on the agent stage. These two static-only nginx images
+# are built from the SAME commits as their backend counterparts by the
+# leaguesphere `agent-image` job. They carry no DB settings and run no app.
+ls_agent_stage_www_ref_image: leaguesphere/frontend:agent-ref
+ls_agent_stage_www_cand_image: leaguesphere/frontend:agent-candidate
+
+# Loopback ports the proxy publishes; opentunnel routes point at these.
+ls_agent_stage_ref_port: 18081
+ls_agent_stage_cand_port: 18082
+
+# opentunnel: one long-lived route per deployment. The CLI keeps its own
+# encrypted bridge/service, so the role installs it and adds the two routes;
+# it does not render a systemd unit. `route add` prints the public URL.
+ls_agent_stage_opentunnel_install_url: https://opentunnel.xyz/install
+ls_agent_stage_opentunnel_bin: "{{ (remote_user_home, '.local', 'bin', 'opentunnel') | path_join }}"
+
+# servyy-test has no watchtower, so this system timer (running as the stack
+# owner) pulls agent-candidate and restarts only `cand` when the image id
+# changed (health-gated).
+ls_agent_stage_cand_update_interval: 5min
+
+# Guard against schema drift: after the stack is up, both app containers run
+# `manage.py migrate --check` against the shared stage database. A base/head
+# with migrations the stage deploy has not applied fails the apply instead of
+# serving a half-broken comparison. Set false only for a deliberate exception,
+# e.g. a phase that provides its own second DB copy.
+#
+# In the standalone shape nothing else migrates: after `--tags ls.db.sync`
+# restores a prod dump that is older than the images, apply them explicitly
+#   docker exec <project>.ref python manage.py migrate
+# and re-apply the tag; the check above then passes.
+ls_agent_stage_schema_check: true
+
+# Phase 2 flag-on validation. A Compose `environment:` entry overrides the
+# inherited `SCORECARD_EVENT_FEED=false` from the stage env file. Keep this
+# empty except during an agent-stage validation: the coordinator sets
+# `{SCORECARD_EVENT_FEED: "true"}` to turn the flag on for `cand` ONLY, then
+# empties it again before any flag-off comparison. `ref` is never affected.
+ls_agent_stage_cand_env: {}

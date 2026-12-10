@@ -1,0 +1,73 @@
+import os
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "league_manager.settings.stage")
+
+from django.contrib.auth import get_user_model  # noqa: E402
+
+User = get_user_model()
+
+# The three original harness roles. They own no team and no profile: the
+# equivalence scenarios assume a plain account (staff) and a team account that
+# is only a Django user (team manager, matched by `team.name == username`).
+accounts = [
+    ("{{ agent_stage.staff.username }}", "{{ agent_stage.staff.password }}", {"is_staff": True}),
+    ("{{ agent_stage.team_manager.username }}", "{{ agent_stage.team_manager.password }}", {}),
+    ("{{ agent_stage.official.username }}", "{{ agent_stage.official.password }}", {}),
+]
+
+for username, password, extra in accounts:
+    user, created = User.objects.get_or_create(username=username)
+    user.set_password(password)
+    user.is_active = True
+    for field, value in extra.items():
+        setattr(user, field, value)
+    user.save()
+    print(f"{username}: {'created' if created else 'updated'}")
+
+# M1-era roles (leaguesphere#2868 C-8). They must exist in the database itself,
+# not just in a chat: a fresh prod clone (ls.db.sync) starts without them.
+#
+# team_member: a Django user whose profile names a team but who has NO
+# Teammanager permission row — R0-2 hides the manager buttons from them.
+# official_unlicensed: an `Official` with no licence history at all, so D47's
+# licence rule has a subject. The Django user is not needed for that check (the
+# sign-up flow is Moodle-session gated and cannot be reached with a Django
+# login), so no account is created here.
+# The team-member role is optional: its credentials live in the Vaultwarden
+# cache (secrets.yml -> agent_stage.team_member). A host whose cache predates
+# that item still provisions the three base roles instead of failing the apply.
+from gamedays.models import Team, UserProfile  # noqa: E402
+
+TEAM_MEMBER = {
+    "username": "{{ (agent_stage.team_member | default({})).username | default('') }}",
+    "password": "{{ (agent_stage.team_member | default({})).password | default('') }}",
+    "team": "{{ (agent_stage.team_member | default({})).team | default('') }}",
+}
+
+if not TEAM_MEMBER["username"]:
+    print("team_member: no credentials in the secrets cache, skipped")
+else:
+    member_team = Team.objects.filter(name=TEAM_MEMBER["team"]).first()
+    if member_team is None:
+        print(f"team_member: team {TEAM_MEMBER['team']} not found, skipped")
+    else:
+        member, created = User.objects.get_or_create(username=TEAM_MEMBER["username"])
+        member.set_password(TEAM_MEMBER["password"])
+        member.is_active = True
+        member.save()
+        profile, _ = UserProfile.objects.get_or_create(user=member)
+        profile.team = member_team
+        profile.save()
+        print(f"{TEAM_MEMBER['username']}: {'created' if created else 'updated'} (team {member_team.name})")
+
+from officials.models import Official  # noqa: E402
+
+if not Official.objects.filter(first_name="Agent", last_name="Unlicensed").exists():
+    team = Team.objects.filter(name=TEAM_MEMBER["team"]).first()
+    if team is not None:
+        Official.objects.create(first_name="Agent", last_name="Unlicensed", team=team)
+        print("official_unlicensed: created")
+    else:
+        print("official_unlicensed: no team available, skipped")
+else:
+    print("official_unlicensed: present")

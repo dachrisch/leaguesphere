@@ -1,0 +1,89 @@
+- name: Adding ls user '{{ ls.user }}' to group docker
+  user:
+    name: '{{ ls.user }}'
+    groups: docker
+    append: yes
+
+- name: Ensure /var/run exists
+  file:
+    path: "{{ ssh_chroot_jail_path }}/var/run/"
+    state: directory
+
+# systemd 257 auto-creates the What= bind-mount source as a directory when
+# it does not exist. This leaves /run/docker.sock as a directory, blocking
+# docker.socket. Detect and remove it before deploying the fixed mount unit.
+- name: Check if /run/docker.sock is incorrectly a directory on host
+  stat:
+    path: /run/docker.sock
+  register: host_docker_sock_stat
+
+- name: Stop docker.socket to clear broken /run/docker.sock directory
+  systemd:
+    name: docker.socket
+    state: stopped
+  when: host_docker_sock_stat.stat.exists and host_docker_sock_stat.stat.isdir
+  ignore_errors: true
+
+- name: Remove /run/docker.sock directory (broken state from boot race)
+  file:
+    path: /run/docker.sock
+    state: absent
+  when: host_docker_sock_stat.stat.exists and host_docker_sock_stat.stat.isdir
+
+# Ensure jail-side mount point is always a regular file, not a directory.
+# Previously used 'creates:' which skipped this when the path existed as a
+# directory, silently leaving the mount point in a broken state.
+- name: Check jail-side docker socket mount point
+  stat:
+    path: "{{ ssh_chroot_jail_path }}/var/run/docker.sock"
+  register: jail_docker_sock_stat
+
+- name: Remove directory at jail docker socket mount point
+  file:
+    path: "{{ ssh_chroot_jail_path }}/var/run/docker.sock"
+    state: absent
+  when: jail_docker_sock_stat.stat.exists and jail_docker_sock_stat.stat.isdir
+
+- name: Ensure docker socket mount point in jail is a regular file
+  file:
+    path: "{{ ssh_chroot_jail_path }}/var/run/docker.sock"
+    state: touch
+    modification_time: preserve
+    access_time: preserve
+
+- name: Copy systemd mount unit template
+  template:
+    src: templates/docker.mount.j2
+    dest: /etc/systemd/system/var-jail-var-run-docker.sock.mount
+    owner: root
+    group: root
+    mode: '0644'
+  register: mount_unit_template
+
+- name: Reload systemd if mount unit changed
+  systemd:
+    daemon_reload: yes
+  when: mount_unit_template.changed
+
+# Reset failed state so subsequent systemctl start/enable succeeds.
+- name: Reset failed state on docker and mount units after cleanup
+  command: "systemctl reset-failed {{ item }}"
+  loop:
+    - docker.socket
+    - docker.service
+    - var-jail-var-run-docker.sock.mount
+  changed_when: false
+  ignore_errors: true
+  when: host_docker_sock_stat.stat.exists and host_docker_sock_stat.stat.isdir
+
+- name: Start docker.socket after directory cleanup
+  systemd:
+    name: docker.socket
+    state: started
+  when: host_docker_sock_stat.stat.exists and host_docker_sock_stat.stat.isdir
+
+- name: Ensure Docker socket mount is enabled and started
+  systemd:
+    name: var-jail-var-run-docker.sock.mount
+    enabled: yes
+    state: started

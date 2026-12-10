@@ -1,0 +1,194 @@
+- name: Setup League Sphere (Production & Staging)
+  hosts: all
+  strategy: free
+  become: true
+  remote_user: "{{ root_user | default('root') }}"
+  gather_facts: yes
+  vars:
+    # The infra controller passes the infra vars dir (and normally the cache
+    # path) at invocation. Default the cache to what bin/secrets writes so a
+    # direct run works when nothing overrides it.
+    ls_secrets_cache: "{{ lookup('env', 'HOME') }}/.cache/leaguesphere/secrets.yml"
+  vars_files:
+    # Infra-owned vars stay in the infra checkout; only the LeagueSphere
+    # specific files ship in this bundle.
+    - "{{ ls_infra_vars_dir }}/config.yml"
+    - "{{ ls_infra_vars_dir }}/default.yml"
+    - "{{ ls_infra_vars_dir }}/bootstrap.yml"
+    # Tenant inventory (WP-3): the database guard reads it, same as plays/user.yml.
+    - "{{ ls_infra_vars_dir }}/db_tenants.yml"
+    - vars/ssh_jail.yaml
+    - vars/secret_leaguesphere.yaml
+    # App secrets come from the Vaultwarden cache only. Never the infra
+    # secrets.yml: both define a top-level `leaguesphere:` map, and a later
+    # vars_files entry wins wholesale, so a stale app cache would be masked.
+    - "{{ ls_secrets_cache }}"
+  pre_tasks:
+    # Skip this play on hosts that do not run LeagueSphere. Without this
+    # guard the ssh-chroot-jail role (and all other ls_* roles) would run on
+    # hosts like codey.lehel.xyz that have no LeagueSphere service.
+    #
+    # end_host (not end_play) is used deliberately: this play targets a mixed
+    # host set (servy runs LeagueSphere, codey does not), and end_play would
+    # abort the play on the LeagueSphere host too. end_host only stops the
+    # current host, so servy continues while codey is skipped.
+    - name: End play if neither LeagueSphere nor the agent stage runs here
+      ansible.builtin.meta: end_host
+      when: not (leaguesphere_enabled | bool or agent_stage_enabled | bool)
+
+    # D8: this play applies the high tier's tag (leaguesphere.db) on its own, so
+    # a `--tags ls.app` run would otherwise restart it with no version check at
+    # all — which is exactly the ordering Phase 10 depends on. Same shared task
+    # as plays/user.yml, not a copy. After the enablement guard above, because
+    # this play targets a mixed host set (servy runs LeagueSphere, codey does
+    # not); the task itself also skips absent containers.
+    #
+    # import_tasks, NOT include_tasks: a dynamic include inherits `always` only
+    # on the include task, so under `--tags ls.app` every (untagged) task inside
+    # would be skipped and the guard would be a silent no-op. A static import
+    # applies `always` to each of its tasks (measured on ansible-core 2.20.1).
+    - name: Guard the database versions before any service task
+      ansible.builtin.import_tasks: "{{ ls_infra_vars_dir }}/../tasks/db_version_guard.yml"
+      tags:
+        - always
+  roles:
+    # Setup (shared, run once)
+    - role: ls_setup
+      tags:
+        - ls.setup
+    - role: geerlingguy.security
+      vars:
+        security_ssh_permit_root_login: "yes"
+        security_fail2ban_enabled: false
+      tags:
+        - ssh.security
+    - role: geerlingguy.ssh-chroot-jail
+      tags:
+        - ssh.jail
+    - ls_access
+
+    - role: ls_dbeaver_access
+      tags:
+        - ls.dbeaver
+
+    # Production deployment (jail)
+    - role: ls_app
+      vars:
+        container_dir: "{{ (ssh_chroot_jail_path, 'home', ls.user, 'container') | path_join }}"
+        ls_vars_file: "secret_main.yaml"
+        deploy_containers: true
+        docker_env_file: ".env"
+        # dbaccess is live on prod: pin it here so a routine `ls.app.prod` run
+        # without `-e dbeaver_dbaccess_enabled=true` does not render
+        # DBACCESS_ENABLED=false and switch the request surface off
+        # (happened 2026-11-20, see history/2026-11-20_ls-app-prod-dbaccess-pinned.md).
+        dbeaver_dbaccess_enabled: true
+      become_user: "{{ ls.user }}"
+      tags:
+        - ls.app
+        - ls.app.prod
+        - ls.app.jail
+
+    # Production deployment (dev)
+    - role: ls_app
+      vars:
+        container_dir: "{{ ('~', 'dev', ls.user) | path_join }}"
+        ls_vars_file: "secret_main.yaml"
+        deploy_containers: false
+        # Same as the jail entry above: keep the dev env copy in step with prod.
+        dbeaver_dbaccess_enabled: true
+      remote_user: "{{ create_user }}"
+      become_user: "{{ create_user }}"
+      tags:
+        - ls.app
+        - ls.app.prod
+        - ls.app.current
+
+    # Staging deployment (jail) - ALWAYS RUNS WITH PROD
+    #
+    # app_compose_remove_orphans: false — the WP-4 cutover removed stage's own
+    # `mysql:` service from its compose, and orphan removal DELETED that
+    # container instead of leaving it stopped. The retired container (or, once it
+    # is gone, its `deployed/mysql-data` bind mount) is the one-week rollback, so
+    # this stack must never have its orphans swept by a routine deploy.
+    - role: ls_app
+      vars:
+        container_dir: "{{ (ssh_chroot_jail_path, 'home', ls.user, 'container-stage') | path_join }}"
+        ls_vars_file: "secret_stage.yaml"
+        deploy_containers: true
+        app_compose_remove_orphans: false
+      become_user: "{{ ls.user }}"
+      tags:
+        - ls.app
+        - ls.app.stage
+
+    # Staging env files (dev)
+    - role: ls_app
+      vars:
+        container_dir: "{{ ('~', 'dev', ls.user) | path_join }}"
+        ls_vars_file: "secret_stage.yaml"
+        deploy_containers: false
+      remote_user: "{{ create_user }}"
+      become_user: "{{ create_user }}"
+      tags:
+        - ls.app.env
+        - ls.app.env.docker
+        - ls.app.env.ls
+
+    # Demo deployment (jail) - runs containers
+    - role: ls_demo
+      vars:
+        container_dir: "{{ (ssh_chroot_jail_path, 'home', ls.user, 'container-demo') | path_join }}"
+        deploy_containers: true
+      become_user: "{{ ls.user }}"
+      tags:
+        - ls.demo
+        - demo
+
+    # Demo deployment (dev) - env files only
+    - role: ls_demo
+      vars:
+        container_dir: "{{ ('~', 'dev', ls.user) | path_join }}"
+        deploy_containers: false
+      remote_user: "{{ create_user }}"
+      become_user: "{{ create_user }}"
+      tags:
+        - ls.demo
+        - ls.demo.env
+
+    # DB sync role - runs on staging deployment and on ls.db.sync
+    - role: ls_db_sync
+      tags:
+        - ls.db.sync
+        - ls.app.stage
+        - ls.app
+
+    # Phase 0c agent stage (leaguesphere#2536) - TEST HOST ONLY.
+    # Two app containers (ref/cand) share the stage database behind a
+    # basic-auth proxy; the equivalence harness compares them. Selected per host
+    # by `services_enabled.agent_stage`, applied with
+    # `./servyy-test.sh --limit <host> --tags ls.agent.stage`.
+    - role: ls_agent_stage
+      when:
+        - is_test_host | default(false) | bool
+        - agent_stage_enabled | bool
+      become_user: "{{ ls.user }}"
+      tags:
+        - ls.agent.stage
+
+    # Hourly maintenance-mode / active-games probe. Opt-in via
+    # ls_maintenance_probe_enabled (default false); the tag selects this role
+    # when the flag is enabled. Pushes metrics to Pushgateway; Grafana alerts on them.
+    - role: ls_maintenance_probe
+      when: ls_maintenance_probe_enabled | default(false) | bool
+      tags:
+        - ls.maintenance.probe
+
+    # DB restore to stage from a physical mariadb-backup. Opt-in via
+    # ls_stage_restore_enabled (default false); the tag selects this role when enabled.
+    - role: ls_stage_restore
+      when: ls_stage_restore_enabled | default(false) | bool
+      tags:
+        - ls.stage.restore
+  tags:
+    - ls

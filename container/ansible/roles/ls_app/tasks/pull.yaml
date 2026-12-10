@@ -1,0 +1,67 @@
+- name: Create [{{ container_dir }}]
+  file:
+    path: "{{ container_dir }}"
+    state: directory
+
+- name: prepare sparse git repository [{{ app.repo }}]
+  shell: |
+    git init
+    git config core.sparsecheckout true
+    git remote add origin {{ app.repo }}
+  args:
+    chdir: "{{ container_dir }}"
+    creates: "{{ (container_dir, '.git') | path_join }}"
+
+- name: configure sparse-checkout for [{{ app.container_dir }}] and container/
+  copy:
+    dest: "{{ (container_dir, '.git', 'info', 'sparse-checkout') | path_join }}"
+    content: |
+      {{ app.container_dir }}
+      container/
+
+- name: git pull origin [{{ app.branch }}] into [{{ app.container_dir }}]
+  git:
+    repo: "{{ app.repo }}"
+    dest: "{{ container_dir }}"
+    update: yes
+    version: "{{ app.branch }}"
+    force: yes
+
+- name: Verify that [{{ container_dir }}/{{ app.container_dir }}] directory exists after pull
+  stat:
+    path: "{{ (container_dir, app.container_dir) | path_join }}"
+  register: repo_stat
+  failed_when: not repo_stat.stat.exists
+
+- name: Check bind-mounted config directories
+  ansible.builtin.stat:
+    path: "{{ (container_dir, app.container_dir, item) | path_join }}"
+  loop: "{{ app_world_readable_dirs }}"
+  register: app_readable_dirs
+  tags:
+    - ls.app.pull.modes
+
+- name: Make bind-mounted config readable by container users
+  # See `app_world_readable_dirs` in defaults/main.yaml for why this is needed.
+  ansible.builtin.file:
+    path: "{{ item.stat.path }}"
+    mode: "u=rwX,go=rX"
+    recurse: true
+  loop: "{{ app_readable_dirs.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+  tags:
+    - ls.app.pull.modes
+
+- name: Set docker-compose file path
+  set_fact:
+    compose_file_path: "{{ (container_dir, app.container_dir, app.compose_file) | path_join }}"
+  when: app.compose_file is defined
+
+- name: Verify that compose file exists
+  stat:
+    path: "{{ compose_file_path }}"
+  register: compose_stat
+  failed_when: not compose_stat.stat.exists
+  when: app.compose_file is defined

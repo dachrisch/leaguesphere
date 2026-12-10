@@ -40,9 +40,12 @@ REUSE\.toml
 # --- local-only helpers, fixtures, and sample envs ---
 \.env\.demo
 \.env_template
+# Vaultwarden resolution config for the deploy bundle; not built or tested.
+\.vwsecret\.yml
 container/spinup_test_db\.sh
 container/start_dev_server\.sh
 container/deploy\.sh
+container/ansible/.*
 container/test_db_dump\.sql
 container/test_user\.sql
 deployed/mysql-init/.*

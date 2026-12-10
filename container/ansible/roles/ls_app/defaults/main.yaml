@@ -1,0 +1,11 @@
+---
+# Directories inside `app.container_dir` that a container bind-mounts and has
+# to be able to read. The git pull runs with the deploy account's umask (0027
+# on the league sphere hosts), so a freshly added config directory lands as
+# 0750 and the container cannot read it: mysqld runs as uid 999, and the
+# db-access sidecar drops ALL capabilities (including DAC_OVERRIDE), so even
+# root inside that container gets EACCES. Only these paths are widened -
+# ls.env and dba.env keep their 0600 and are written after this runs.
+app_world_readable_dirs:
+  - mysql-conf
+  - dba

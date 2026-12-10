@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ansible/ansible-lint/refs/heads/main/src/ansiblelint/schemas/ansible.json
+- name: Create ls group [{{ ls.group }}]
+  group:
+    name: "{{ ls.group }}"
+    state: present
+
+- name: Add [{{create_user}}] to [{{ ls.group }}]
+  user:
+    name: "{{ create_user }}"
+    groups: "{{ ls.group }}"
+    append: true
+
+- name: Ensure create_user is not in jail
+  block:
+    - name: Get [{{ create_user }}]s groups
+      command: "id -Gn {{ create_user }}"
+      register: current_groups
+      changed_when: false
+
+    - name: Filter out jail group
+      set_fact:
+        new_groups: "{{ current_groups.stdout.split() | difference([ssh_chroot_jail_group_name]) }}"
+
+    - name: Apply updated groups
+      user:
+        name: "{{ create_user }}"
+        groups: "{{ new_groups | join(',') }}"
+        append: no
