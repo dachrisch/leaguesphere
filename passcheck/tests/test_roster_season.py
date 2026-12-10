@@ -22,9 +22,12 @@ from passcheck.models import Playerlist
 from passcheck.service.roster_season_service import RosterSeasonService
 from passcheck.tests.setup_factories.factories_passcheck import PlayerlistFactory
 from passcheck.urls import (
+    PASSCHECK_PLAYER_LEAVE,
+    PASSCHECK_PLAYER_REACTIVATE,
     PASSCHECK_ROSTER_LIST,
     PASSCHECK_ROSTER_LIST_FOR_SEASON,
     PASSCHECK_ROSTER_LIST_FOR_YEAR,
+    PASSCHECK_ROSTER_UPDATE,
 )
 
 
@@ -240,12 +243,21 @@ class TestRosterListShowsTheCurrentSeason(TestCase):
         old = _season("Saison 2025", slug="2025")
         new = _season("Saison 2026", slug="2026")
         team, _ = _team_in(old, new)
-        PlayerlistFactory(
+        current = PlayerlistFactory(
             team=team,
             jersey_number=4,
             season=new,
             joined_on=date(2026, 3, 1),
             player__person__first_name="Current",
+        )
+        left = PlayerlistFactory(
+            team=team,
+            jersey_number=6,
+            season=new,
+            joined_on=date(2026, 3, 1),
+            left_on=date(2026, 4, 1),
+            left_reason="retired",
+            player__person__first_name="Gone",
         )
         PlayerlistFactory(
             team=team,
@@ -267,6 +279,18 @@ class TestRosterListShowsTheCurrentSeason(TestCase):
         assert "Current" in content
         assert "Past" not in content
         assert "Saison 2026" in content
+        # The season travels with the action, so leaving/editing/reactivating
+        # from this page returns here instead of to the current season.
+        for name in (PASSCHECK_ROSTER_UPDATE, PASSCHECK_PLAYER_LEAVE):
+            assert (
+                f"{reverse(name, kwargs={'pk': current.pk})}?season={new.pk}" in content
+            )
+        assert re.search(
+            rf'action="{reverse(PASSCHECK_PLAYER_REACTIVATE, kwargs={"pk": left.pk})}"'
+            rf'[^>]*>.*?name="season" value="{new.pk}"',
+            content,
+            re.S,
+        )
 
 
 class TestRosterListWithoutASeason(TestCase):
