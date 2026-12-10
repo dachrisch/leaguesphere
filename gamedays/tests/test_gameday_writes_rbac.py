@@ -21,7 +21,10 @@ from rest_framework.test import APIClient
 from access.models import SYSTEM, AuditEvent, Grant
 from access.service.rollout import set_rollout
 from access.tests.world import World
-from core.authz import ON
+from core.authz import ON, Actor
+from core.authz.adapters import check
+from core.authz.drf import CanPermission
+from core.authz.views import actor_for
 from gamedays.models import Gameday, Gameinfo, Gameresult
 from gamedays.permissions import (
     GamedayOwnerOrStaff,
@@ -32,7 +35,7 @@ from gamedays.permissions import (
 )
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from gamedays.tests.test_shadow_choke_points import drf_request
-from gamedays.views import GameinfoUpdateView
+from gamedays.views import GameinfoUpdateView, GamedayUpdateView
 
 
 class WritesBase(TestCase):
@@ -521,3 +524,48 @@ class TestScheduleForm(WritesBase):
         with self.assertNumQueries(2):  # the gameday, the rollout rows
             response = view.form_valid([unchanged])
         assert response.status_code == HTTPStatus.FOUND
+
+
+class TestActiveLeagueThroughTheAdapters(WritesBase):
+    """The rollout mode follows the object's league in both adapters (R3-2).
+
+    The adapters still hand the request's active league to ``decide()``; it
+    must not send an *on* league's gameday back to the legacy rule.
+    """
+
+    def setUp(self):
+        super().setUp()
+        set_rollout(league=self.w.a, area="gamedays", mode=ON)
+
+    def test_drf_another_active_league_does_not_bring_back_is_staff(self):
+        perm = CanPermission(
+            "gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff
+        )
+        request = drf_request(self.staff)
+        request._authz_drf_bound = (Actor(user=self.staff), self.w.b.pk)
+        with self.assertNumQueries(2):  # rows, grants
+            assert not perm.has_object_permission(request, None, self.w.gd)
+
+    def test_drf_an_object_less_check_takes_the_active_league(self):
+        perm = CanPermission("gameday.create", legacy=MayCreateGamedayLegacy)
+        on, off = drf_request(self.staff), drf_request(self.staff)
+        on._authz_drf_bound = (Actor(user=self.staff), self.w.a.pk)
+        off._authz_drf_bound = (Actor(user=self.staff), self.w.b.pk)
+        with self.assertNumQueries(2):  # rows, grants: the kernel refuses
+            assert not perm.has_permission(on, None)
+        with self.assertNumQueries(1):  # rows: B is off, staff may create
+            assert perm.has_permission(off, None)
+
+    def test_the_page_adapter_ignores_another_active_league(self):
+        view = GamedayUpdateView()
+        request = RequestFactory().get("/")
+        request.user = self.staff
+        request._authz_view_bound = (Actor(user=self.staff), self.w.b.pk)
+        view.setup(request, pk=self.w.gd.pk)
+        actor, league = actor_for(request)
+        assert league == self.w.b.pk
+        with self.assertNumQueries(3):  # rows, the gameday, grants
+            allowed = check(
+                actor, view.can_action, view.get_can_object(), league, view.legacy_check
+            )
+        assert allowed is False
