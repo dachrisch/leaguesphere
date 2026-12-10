@@ -120,7 +120,11 @@ class TestPlayerlistLeaveView(TestCase):
         leave_url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
         self.client.post(leave_url, {"reason": "retired"})
         roster_url = reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk})
-        with self.assertNumQueries(9):
+        # 10, not 9: Phase 2 adds exactly one query for the season selector
+        # (the team has no season here, so the roster falls back to the
+        # calendar year). The count stays flat with the number of rows --
+        # see passcheck/tests/test_roster_season.py.
+        with self.assertNumQueries(10):
             response = self.client.get(roster_url)
         assert response.status_code == HTTPStatus.OK
         assert "Hat aufgehört zu spielen".encode() in response.content

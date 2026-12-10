@@ -15,7 +15,7 @@ from django.views.generic import (
     ListView,
 )
 
-from gamedays.models import Team
+from gamedays.models import Season, Team
 from gamedays.service.team_repository_service import TeamRepositoryService
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from core.serializer_utils import Obfuscator
@@ -30,31 +30,70 @@ from .models import Playerlist, PlayerlistTransfer
 from .service.history_service import RosterHistoryService
 from .service.passcheck_service import PasscheckService
 from .service.roster_authz import roster_edit_allowed, roster_read_allowed
+from .service.roster_season_service import RosterSeasonService
 
 
 class RosterView(View):
+    """The roster of a team's current season (plan Phase 2).
+
+    A team without any season keeps the legacy "current calendar year" roster
+    and renders without a season selector, so old data never disappears.
+    """
+
     template_name = "passcheck/roster_list.html"
 
     @get_user_request_permission
     def get(self, request, **kwargs):
-        team_id = kwargs.get("pk")
-        year = kwargs.get("season", datetime.today().year)
-        user_permission = kwargs.get("user_permission")
-        passcheck_service = PasscheckService(user_permission=user_permission)
-        from passcheck.urls import PASSCHECK_ROSTER_LIST_FOR_YEAR
+        return self.render_roster(request, kwargs, self.get_season(request, **kwargs))
 
+    def get_season(self, request, **kwargs):
+        return None
+
+    def render_roster(self, request, kwargs, season):
+        team_id = kwargs.get("pk")
+        passcheck_service = PasscheckService(
+            user_permission=kwargs.get("user_permission")
+        )
         try:
-            roster_context = passcheck_service.get_roster(team_id, year)
+            roster_context = passcheck_service.get_roster(team_id, season)
         except ValueError:
             raise Http404(f"Team {team_id} not found")
+        return render(request, self.template_name, {"pk": team_id, **roster_context})
 
-        context = {
-            "season": year,
-            "url_pattern": PASSCHECK_ROSTER_LIST_FOR_YEAR,
-            "pk": team_id,
-            **roster_context,
-        }
-        return render(request, self.template_name, context)
+
+class RosterSeasonView(RosterView):
+    """The roster of one explicit season: ``team/<pk>/list/season/<id>/``."""
+
+    def get_season(self, request, **kwargs):
+        return get_object_or_404(Season, pk=kwargs["season_id"])
+
+
+class RosterYearRedirectView(View):
+    """Legacy ``team/<pk>/list/<year>/``: a year is no longer a roster scope.
+
+    The year resolves to a ``Season`` by ``slug``; an unknown year falls back to
+    the team's current season, and a team without any season goes to the plain
+    roster URL. A valid team never 404s here.
+    """
+
+    def get(self, request, **kwargs):
+        from passcheck.urls import (
+            PASSCHECK_ROSTER_LIST,
+            PASSCHECK_ROSTER_LIST_FOR_SEASON,
+        )
+
+        team = get_object_or_404(Team, pk=kwargs["pk"])
+        season = Season.objects.filter(slug=str(kwargs["season"])).first()
+        if season is None:
+            season = RosterSeasonService.current_season(team)
+        if season is None:
+            return redirect(reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk}))
+        return redirect(
+            reverse(
+                PASSCHECK_ROSTER_LIST_FOR_SEASON,
+                kwargs={"pk": team.pk, "season_id": season.pk},
+            )
+        )
 
 
 def build_message(action_msg, form):

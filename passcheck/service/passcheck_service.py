@@ -22,6 +22,7 @@ from passcheck.models import (
     EligibilityRule,
 )
 from passcheck.service.eligibility_validation import EligibilityValidator
+from passcheck.service.roster_season_service import RosterSeasonService
 
 
 class PasscheckException(Exception):
@@ -119,35 +120,57 @@ class PasscheckService:
         except Team.DoesNotExist:
             return None
 
-    def get_roster(self, team_id: int, year: int, gameday_id: int = None):
+    def get_roster(self, team_id: int, season=None):
+        """The roster of one season (plan Phase 2, §5).
+
+        ``season`` is a ``Season`` or ``None``; ``None`` keeps the legacy
+        "current calendar year" behaviour so a team without any season (and
+        every caller that predates seasons) still renders. The rows stay one
+        query: the season scope is a filter, not a Python merge.
+        """
         team = self._get_team(team_id)
         if team is None:
             raise ValueError(f"Team {team_id} not found")
+        seasons = list(RosterSeasonService.seasons_for_team(team))
+        selected = season if season is not None else (seasons[0] if seasons else None)
+        year = None if selected is not None else datetime.date.today().year
         years = (
             Playerlist.objects.filter(team=team)
             .exclude(gamedays__league__name=None)
             .values_list("gamedays__date__year", flat=True)
             .distinct()
         )
+        if selected is None:
+            league_scope = Q(gamedays__date__year=year)
+            all_leagues = (
+                Playerlist.objects.filter(team=team, joined_on__year__lte=year)
+                .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
+                .filter(gamedays__date__year=year)
+            )
+        else:
+            league_scope = Q(gamedays__season=selected)
+            all_leagues = RosterSeasonService.roster_for(team, selected)
         all_leagues = (
-            Playerlist.objects.filter(team=team, joined_on__year__lte=year)
-            .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
-            .filter(gamedays__date__year=year)
-            .exclude(gamedays__league__name=None)
+            all_leagues.exclude(gamedays__league__name=None)
             .distinct()
             .values("gamedays__league", "gamedays__league__name")
         )
         league_annotations = {
             f'{league["gamedays__league"]}': Count(
                 "gamedays__league",
-                filter=(
-                    Q(gamedays__league=league["gamedays__league"])
-                    & Q(gamedays__date__year=year)
-                ),
+                filter=(Q(gamedays__league=league["gamedays__league"]) & league_scope),
             )
             for league in all_leagues
         }
-        roster = self._get_roster(team, gameday_id, league_annotations, year).values(
+        if selected is None:
+            roster = self._get_roster(team, None, league_annotations, year)
+        else:
+            roster = self._annotate_roster(
+                RosterSeasonService.roster_for(team, selected),
+                None,
+                league_annotations,
+            )
+        roster = roster.values(
             *RosterSerializer.ALL_FIELD_VALUES, *list(league_annotations.keys())
         )
         team_data = TeamData(
@@ -171,6 +194,9 @@ class PasscheckService:
                 )
             ),
             "years": sorted(years, reverse=True),
+            "seasons": seasons,
+            "season": selected,
+            "season_year": year,
         }
 
     def get_roster_with_validation(self, team_id: int, gameday_id: int):
@@ -281,17 +307,22 @@ class PasscheckService:
     def _get_roster(self, team, gameday_id, league_annotations, year: int = None):
         if year is None:
             year = datetime.date.today().year
+        return self._annotate_roster(
+            Playerlist.objects.filter(team=team, joined_on__year__lte=year).filter(
+                Q(left_on__isnull=True) | Q(left_on__year__gte=year)
+            ),
+            gameday_id,
+            league_annotations,
+        )
+
+    def _annotate_roster(self, queryset, gameday_id, league_annotations):
         is_selected_query = self._is_selected_query(gameday_id)
         gameday_jersey = self._get_gameday_jersey_query(gameday_id)
 
-        return (
-            Playerlist.objects.filter(team=team, joined_on__year__lte=year)
-            .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
-            .annotate(
-                **league_annotations,
-                is_selected=is_selected_query,
-                gameday_jersey=gameday_jersey,
-            )
+        return queryset.annotate(
+            **league_annotations,
+            is_selected=is_selected_query,
+            gameday_jersey=gameday_jersey,
         )
 
     def _is_selected_query(self, gameday_id):

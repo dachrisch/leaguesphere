@@ -9,7 +9,9 @@ from .views import (
     PlayerlistHistoryView,
     PlayerlistLeaveView,
     PlayerlistReactivateView,
+    RosterSeasonView,
     RosterView,
+    RosterYearRedirectView,
     PasscheckView,
     PlayerlistUpdateView,
     PlayerlistTransferView,
@@ -21,6 +23,7 @@ PASSCHECK_APP = "passcheck-app-view"
 PASSCHECK_PLAYER_GAMES_LIST = "passcheck-player-games-list"
 PASSCHECK_PLAYER_CREATE = "passcheck-player-create"
 PASSCHECK_ROSTER_LIST = "passcheck-roster-list"
+PASSCHECK_ROSTER_LIST_FOR_SEASON = "passcheck-roster-list-for-season"
 PASSCHECK_ROSTER_LIST_FOR_YEAR = "passcheck-roster-list-for-year"
 PASSCHECK_ROSTER_UPDATE = "passcheck-player-update"
 PASSCHECK_ROSTER_DELETE = "passcheck-player-delete"
@@ -91,8 +94,13 @@ urlpatterns = [
     path("transfer/list/", TransferListView.as_view(), name=PASSCHECK_TRANSFER_LIST),
     path("team/<int:pk>/list/", RosterView.as_view(), name=PASSCHECK_ROSTER_LIST),
     path(
+        "team/<int:pk>/list/season/<int:season_id>/",
+        RosterSeasonView.as_view(),
+        name=PASSCHECK_ROSTER_LIST_FOR_SEASON,
+    ),
+    path(
         "team/<int:pk>/list/<int:season>/",
-        RosterView.as_view(),
+        RosterYearRedirectView.as_view(),
         name=PASSCHECK_ROSTER_LIST_FOR_YEAR,
     ),
 ]

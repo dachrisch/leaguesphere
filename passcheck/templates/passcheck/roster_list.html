@@ -22,8 +22,19 @@
             {% endfor %}
         </ul>
         {% endif %}
-        <h2>Ligajahr</h2>
-        {% include 'utils/year_filter.html' %}
+        <h2>Saison</h2>
+        {% if seasons %}
+        <ul class="nav nav-pills">
+            {% for current_season in seasons %}
+            <li class="nav-item">
+                <a class="nav-link {% if current_season.pk == season.pk %}active{% endif %}"
+                   href="{% url 'passcheck-roster-list-for-season' pk=pk season_id=current_season.pk %}">{{ current_season.name }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% elif season_year %}
+        <p class="text-muted">Ligajahr {{ season_year }} (noch keiner Saison zugeordnet)</p>
+        {% endif %}
         <br/>
         <h3>
             {{ team.roster | length }} Personen
