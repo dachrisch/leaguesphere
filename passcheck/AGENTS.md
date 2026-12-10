@@ -18,29 +18,47 @@ with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's AP
 ## Backend (Django)
 
 ### Key models (`models.py`)
-`Player`, `Playerlist` (with `left_on`/`left_reason` soft leave), `PlayerlistGameday`,
-`PlayerlistTransfer`, `PlayerHistoryEntry` (append-only roster audit trail),
-`PasscheckVerification` (+ `EmptyPasscheckVerification` null-object), `TeamRelationship`,
+`Player`, `Playerlist` (with `season`, and the `left_on`/`left_reason` soft leave),
+`PlayerlistGameday`, `PlayerlistTransfer`, `PlayerHistoryEntry` (append-only roster audit
+trail), `PasscheckVerification` (+ `EmptyPasscheckVerification` null-object), `TeamRelationship`,
 `EligibilityRule`.
+
+`Playerlist.season` is a nullable `FK` to `gamedays.Season` (migration `0011`, backfilled by
+`0012` from the `joined_on` year). It stays nullable forever: a row that matches no season is
+the **legacy fallback** and is still shown on a season whose slug is a plain four-digit year.
 
 ### Service layer (`service/`)
 - `eligibility_validation.py` — **the core rules engine**; change eligibility logic here.
-- `passcheck_service.py` — verification orchestration.
+- `passcheck_service.py` — verification orchestration; `get_roster(team_id, season=None)`
+  renders one season (`None` keeps the calendar-year fallback).
 - `transfer_service.py` — player transfer handling.
 - `history_service.py` — `RosterHistoryService.record`, the only way to append a
   `PlayerHistoryEntry`; create/update/leave/reactivate call it inside `transaction.atomic()`.
+  `record_many` is its batch twin (one INSERT) for flows that create many rows at once.
+- `roster_season_service.py` — `seasons_for_team`, `current_season` (delegates to
+  `gamedays.service.season`), `roster_for` (one queryset: the season's rows plus the legacy
+  year fallback).
+- `season_carryover_service.py` — `source_season`, `preview`, `apply`: the guided carry-over
+  of last season's active players into a season (idempotent, jersey collisions reported, not
+  renumbered).
 - `roster_authz.py` — the authorization touchpoint for roster reads/edits, transfers and
   passcheck runs (`core.authz.decide` with the legacy check as the thunk; built off).
+  `roster_team_edit_allowed` is the team-scope variant for writes that have no row yet.
 - `request_api_service.py`, `repositories/` — external calls + data access.
 
 ### API & routes
 - `api/` (`views.py`, `serializers.py`, `urls.py`).
-- `urls.py`: `''` (app home), `transfer/list/`, `team/<int:pk>/list/`,
-  `team/<int:pk>/list/<int:season>/`, `player/create/`, `player/<int:pk>/update/`,
-  `player/<int:pk>/leave/`, `player/<int:pk>/reactivate/`, `player/<int:pk>/history/`,
-  `player/<int:pk>/transfer/`, `player/<int:pk>/games/`. The legacy
+- `urls.py`: `''` (app home), `transfer/list/`, `team/<int:pk>/list/` (the team's current
+  season), `team/<int:pk>/list/season/<int:season_id>/`, `team/<int:pk>/list/<int:season>/`
+  (legacy year URL — a redirect onto the season URL, never a 404 for a valid team),
+  `team/<int:pk>/season/<int:season_id>/carryover/`, `player/create/`,
+  `player/<int:pk>/update/`, `player/<int:pk>/leave/`, `player/<int:pk>/reactivate/`,
+  `player/<int:pk>/history/`, `player/<int:pk>/transfer/`, `player/<int:pk>/games/list/` and
+  `player/<int:pk>/games/list/<int:year>/` (one view, two routes). The legacy
   `player/<int:pk>/delete/` stays routable but only redirects to the leave page — it never
   deletes.
+
+See [Roster management](../docs/topics/features/roster-management/overview.md).
 
 ---
 
