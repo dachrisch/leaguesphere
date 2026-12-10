@@ -139,7 +139,7 @@ class PasscheckService:
             raise ValueError(f"Team {team_id} not found")
         seasons = list(RosterSeasonService.seasons_for_team(team))
         selected = (
-            season if season is not None else RosterSeasonService.current_season(team)
+            season if season is not None else RosterSeasonService.current_of(seasons)
         )
         year = None if selected is not None else datetime.date.today().year
         if selected is None:

@@ -270,7 +270,7 @@ class TestRosterListShowsTheCurrentSeason(TestCase):
         user = DBSetup().create_new_user(team.name, is_staff=False)
         self.client.force_login(user)
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(9):
             response = self.client.get(
                 reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk})
             )
@@ -323,7 +323,7 @@ class TestRosterListWithoutASeason(TestCase):
         user = DBSetup().create_new_user(team.name, is_staff=False)
         self.client.force_login(user)
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(9):
             response = self.client.get(
                 reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk})
             )
@@ -369,7 +369,7 @@ class TestTheTeamSeasonIsTheSameOnEveryUrl(TestCase):
         )
 
     def test_the_plain_list_url_shows_the_teams_own_newest_season(self):
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(9):
             response = self.client.get(
                 reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": self.team.pk})
             )

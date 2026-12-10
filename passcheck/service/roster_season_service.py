@@ -64,7 +64,20 @@ class RosterSeasonService:
         legacy year URL alike. See the module docstring for why the answer is
         not ``gamedays.service.season``'s league-level rule.
         """
-        return RosterSeasonService.seasons_for_team(team).first()
+        return RosterSeasonService.current_of(
+            list(RosterSeasonService.seasons_for_team(team))
+        )
+
+    @staticmethod
+    def current_of(seasons):
+        """The current season of an evaluated :meth:`seasons_for_team` list.
+
+        That queryset is ordered newest ``slug`` first, so the current season is
+        simply its first row; ``None`` when the team appears in no season. The
+        rule is stated here once, so a caller that needs the selector list too
+        (the roster page) does not pay for the same query twice.
+        """
+        return seasons[0] if seasons else None
 
     @staticmethod
     def roster_for(team, season):
