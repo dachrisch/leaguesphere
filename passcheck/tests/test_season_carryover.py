@@ -7,6 +7,7 @@ instead of renumbered, one history entry per created row, and a summary the
 view renders in German.
 """
 
+import re
 from datetime import date
 from http import HTTPStatus
 
@@ -300,9 +301,10 @@ class TestApply(CarryoverTestBase):
         )
         anna = self._player("Anna", "Albers", 7)
 
-        result = SeasonCarryoverService.apply(
-            self.team, self.new, self._ids(anna), self.actor, date(2026, 3, 1)
-        )
+        with self.assertNumQueries(6):
+            result = SeasonCarryoverService.apply(
+                self.team, self.new, self._ids(anna), self.actor, date(2026, 3, 1)
+            )
 
         assert result["created"] == 0
         assert result["skipped_conflict"] == 1
@@ -312,9 +314,14 @@ class TestApply(CarryoverTestBase):
         first = self._player("Anna", "Albers", None)
         second = self._player("Berta", "Bauer", None)
 
-        result = SeasonCarryoverService.apply(
-            self.team, self.new, self._ids(first, second), self.actor, date(2026, 3, 1)
-        )
+        with self.assertNumQueries(9):
+            result = SeasonCarryoverService.apply(
+                self.team,
+                self.new,
+                self._ids(first, second),
+                self.actor,
+                date(2026, 3, 1),
+            )
 
         assert result["created"] == 2
         assert result["skipped_conflict"] == 0
@@ -329,9 +336,10 @@ class TestApply(CarryoverTestBase):
         )
         anna = self._player("Anna", "Albers", 7)
 
-        result = SeasonCarryoverService.apply(
-            self.team, self.new, self._ids(anna), self.actor, date(2026, 3, 1)
-        )
+        with self.assertNumQueries(9):
+            result = SeasonCarryoverService.apply(
+                self.team, self.new, self._ids(anna), self.actor, date(2026, 3, 1)
+            )
 
         assert result["created"] == 1
         assert result["skipped_conflict"] == 0
@@ -428,7 +436,17 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         assert "Saison 2026" in content
         assert 'value="{}"'.format(self.annA.pk) in content
         assert 'value="{}"'.format(self.bertA.pk) in content
-        assert content.count("checked") == 2
+        # Anchored to the player rows: `content.count("checked")` would also
+        # count any unrelated checkbox the page grows later.
+        assert content.count('name="player"') == 2
+        for candidate in (self.annA, self.bertA):
+            checkbox = re.search(
+                rf'<input[^>]*name="player"[^>]*value="{candidate.pk}"[^>]*>',
+                content,
+                re.S,
+            )
+            assert checkbox is not None
+            assert "checked" in checkbox.group(0)
         assert "2 von 2" in content
         assert "ausgewählt" in content
         assert "Spieler übernehmen" in content
@@ -472,10 +490,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         assert rows.count() == 2
         assert rows.filter(joined_on=date.today()).count() == 2
         follow = self.client.get(url)
-        assert (
-            "2 Spieler aus der Saison 2025 übernommen."
-            in follow.content.decode()
-        )
+        assert "2 Spieler aus der Saison 2025 übernommen." in follow.content.decode()
 
     def test_post_skips_the_players_that_were_not_ticked(self):
         self.client.force_login(self.actor)
@@ -495,10 +510,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         assert response.status_code == HTTPStatus.FOUND
         assert Playerlist.objects.filter(team=self.team, season=self.new).count() == 0
         follow = self.client.get(response.url)
-        assert (
-            "0 Spieler aus der Saison 2025 übernommen."
-            in follow.content.decode()
-        )
+        assert "0 Spieler aus der Saison 2025 übernommen." in follow.content.decode()
 
     def test_post_reports_collisions_and_already_present_players(self):
         present = self._player("Anna", "Albers", 7)
@@ -544,7 +556,9 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         # invent a source season name.
         first = _season("Saison 2019", slug="2019")
         team = TeamFactory(name="First Season Team")
-        SeasonLeagueTeam.objects.create(season=first, league=self.league).teams.add(team)
+        SeasonLeagueTeam.objects.create(season=first, league=self.league).teams.add(
+            team
+        )
         self.client.force_login(DBSetup().create_new_user(team.name, is_staff=False))
         url = reverse(
             PASSCHECK_ROSTER_CARRYOVER,

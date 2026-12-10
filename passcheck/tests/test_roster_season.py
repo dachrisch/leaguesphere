@@ -204,7 +204,11 @@ class TestGetRosterForASeason(TestCase):
         assert "Saison 2026" in content
         assert "Saison 2025" in content
         assert self._season_url(self.old) in content
-        assert "active" in content
+        # The active pill is the one linking to the season being shown; a bare
+        # "active" in the markup would be satisfied by any unrelated class.
+        active = re.search(r'class="nav-link active"[^>]*href="([^"]+)"', content, re.S)
+        assert active is not None
+        assert active.group(1) == self._season_url(self.new)
 
     def test_the_query_count_does_not_grow_with_the_roster(self):
         for index in range(2, 14):
@@ -228,7 +232,7 @@ class TestGetRosterForASeason(TestCase):
         assert response.status_code == HTTPStatus.NOT_FOUND
 
 
-class TestRosterListWithoutASeason(TestCase):
+class TestRosterListShowsTheCurrentSeason(TestCase):
     def setUp(self):
         pin_request_path_caches()
 
@@ -263,6 +267,11 @@ class TestRosterListWithoutASeason(TestCase):
         assert "Current" in content
         assert "Past" not in content
         assert "Saison 2026" in content
+
+
+class TestRosterListWithoutASeason(TestCase):
+    def setUp(self):
+        pin_request_path_caches()
 
     def test_a_team_without_any_season_falls_back_to_the_calendar_year(self):
         team = TeamFactory(name="Seasonless Team")
