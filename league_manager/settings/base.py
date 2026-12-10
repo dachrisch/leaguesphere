@@ -89,9 +89,13 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "access.middleware.AuthzContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+# RBAC request context (R1-7): the middleware above sets the core.authz actor and
+# active league only when this is on. Off = today's behaviour; removed in R7-2.
+AUTHZ_CONTEXT = os.environ.get("AUTHZ_CONTEXT", "false") == "true"
 
 CACHES = {
     "default": {
