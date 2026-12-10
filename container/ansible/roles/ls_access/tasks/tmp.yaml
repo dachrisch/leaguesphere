@@ -1,0 +1,4 @@
+- name: Make /tmp world writeable
+  file:
+    path: "{{ ssh_chroot_jail_path }}/tmp"
+    mode: 0777

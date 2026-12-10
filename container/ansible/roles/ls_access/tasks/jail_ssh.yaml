@@ -1,0 +1,15 @@
+- name: generate SSH key for  [{{ ls.user }}] at "{{ ls.ssh_key_filename }}"
+  openssh_keypair:
+    path: "~/.ssh/{{ ls.ssh_key_filename }}"
+    type: rsa
+    size: 4096
+    state: present
+    force: no
+  delegate_to: localhost
+  become_user: "{{ local_user }}"
+
+- name: Set authorized key for [{{ ls.user }}]
+  authorized_key:
+    user: "{{ ls.user }}"
+    state: present
+    key: "{{ lookup('file', '~/.ssh/' + ls.ssh_key_filename + '.pub') }}"

@@ -1,0 +1,38 @@
+---
+- name: Include demo configuration
+  include_vars: "secret_demo.yaml"
+  tags:
+    - ls.demo
+    - ls.demo.config
+
+- name: Pull latest code from repository
+  import_tasks: pull.yaml
+  tags:
+    - ls.demo
+    - ls.demo.pull
+
+- name: Setup environment files
+  import_tasks: env.yaml
+  tags:
+    - ls.demo
+    - ls.demo.env
+
+- name: Deploy demo with Docker Compose
+  import_tasks: deploy.yaml
+  when: deploy_containers | default(true)
+  tags:
+    - ls.demo
+    - ls.demo.deploy
+
+- name: Initialize demo database
+  import_tasks: init.yaml
+  when: deploy_containers | default(true)
+  tags:
+    - ls.demo
+    - ls.demo.init
+
+- name: Log successful demo deployment
+  debug:
+    msg: "✓ Demo environment deployed successfully at {{ demo_config.domain }}"
+  tags:
+    - ls.demo

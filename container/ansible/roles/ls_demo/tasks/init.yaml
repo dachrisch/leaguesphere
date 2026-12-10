@@ -1,0 +1,28 @@
+- name: Wait for backend container to be healthy
+  community.docker.docker_container_info:
+    name: "{{ demo_config.app_name }}.demo-app"
+  register: container_info
+  until: container_info.container.State.Health.Status is defined and container_info.container.State.Health.Status == 'healthy'
+  retries: 30
+  delay: 2
+  tags:
+    - ls.demo.init
+
+- name: Run Django migrations
+  shell: "docker exec {{ demo_config.app_name }}.demo-app python manage.py migrate --noinput"
+  tags:
+    - ls.demo.init
+
+- name: Seed demo data
+  shell: "docker exec {{ demo_config.app_name }}.demo-app python manage.py seed_demo_data"
+  register: seed_result
+  failed_when: false
+  tags:
+    - ls.demo.init
+
+- name: Create demo snapshot
+  shell: "docker exec {{ demo_config.app_name }}.demo-app bash -c 'mkdir -p /app/snapshots && mysqldump -h{{ demo_config.mysql.host }} -u{{ demo_config.mysql.user }} -p{{ demo_config.mysql.password }} --single-transaction --quick --lock-tables=false {{ demo_config.mysql.database }} > /app/snapshots/demo_snapshot.sql'"
+  register: snapshot_result
+  failed_when: false
+  tags:
+    - ls.demo.init

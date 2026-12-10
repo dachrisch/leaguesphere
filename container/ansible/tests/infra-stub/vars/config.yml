@@ -1,0 +1,4 @@
+# CI-only placeholder for the infra-owned vars/config.yml.
+# The real file lives in the servyy-container checkout; syntax-check points
+# ls_infra_vars_dir at this stub so the play parses without one.
+{}

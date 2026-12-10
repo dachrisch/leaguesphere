@@ -23,6 +23,8 @@ The invariants pinned here:
 - every pytest invocation in the GHA Python job either scopes the harness out
   with ``--ignore=scripts/equivalence/frontend`` or targets the harness tests
   explicitly;
+- the repository-wide invocation also scopes out the deploy bundle
+  (``--ignore=container/ansible``), whose tests need an Ansible checkout;
 - the harness invocation keeps ``--confcutdir``, so the repository-root
   conftest does not leak into that session;
 - at least one invocation targets the harness explicitly, so "ignore it
@@ -43,6 +45,7 @@ WORKFLOW = os.path.join(
 )
 HARNESS_DIR = "scripts/equivalence/frontend"
 HARNESS_TESTS = "scripts/equivalence/frontend/tests"
+DEPLOY_BUNDLE_DIR = "container/ansible"
 
 
 def workflow_text() -> str:
@@ -71,6 +74,17 @@ def test_no_invocation_collects_both_equivalence_suites():
             "a pytest run that does not target the frontend journey harness must "
             f"pass --ignore={HARNESS_DIR}, otherwise the two test_runner.py "
             f"modules collide on import: {command}"
+        )
+
+
+def test_repo_wide_invocation_ignores_the_deploy_bundle():
+    for command in pytest_invocations():
+        if HARNESS_TESTS in command:
+            continue
+        assert f"--ignore={DEPLOY_BUNDLE_DIR}" in command, (
+            "the repository-wide pytest run must pass "
+            f"--ignore={DEPLOY_BUNDLE_DIR}, otherwise it collects the Ansible "
+            f"tests that need an infra/Ansible checkout: {command}"
         )
 
 

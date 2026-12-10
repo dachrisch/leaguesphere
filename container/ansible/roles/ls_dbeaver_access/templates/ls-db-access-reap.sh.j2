@@ -1,0 +1,263 @@
+#!/bin/bash
+# Managed by Ansible (ls_dbeaver_access) - do not edit by hand.
+#
+# Reaps temporary MySQL accounts that have outlived the hard cap, that the app
+# says are not active, or that exist on a host pattern other than the expected
+# one. It never trusts expires_at: the clock is created_at plus the constant
+# below, so a buggy or compromised app can shorten a session but cannot extend
+# one.
+#
+# One entry per LeagueSphere stack running on this host, as
+#   container|database|host-pattern|cap-hours
+# A host can run two stacks (servy: prod and stage). Each is swept on its own
+# and a failure in one is reported without stopping the other - the safety net
+# for stage must not depend on prod's database being reachable, or vice versa.
+#
+# Root credentials come from the container's own environment, so no secret is
+# placed on a host command line.
+set -uo pipefail
+
+# container|database|host-pattern|cap-hours|admin-credential-file
+# The 5th field is empty for an app-owned stack (the SQL then runs as the
+# container's own root, from its env); a DB-tier stack names a 0600 file whose
+# DBADMIN_USER/DBADMIN_PASSWORD the reaper uses instead of the tier's root.
+STACKS=(
+{% for stack in dbeaver_stacks %}
+  "{{ stack.db_container }}|{{ stack.db_name }}|{{ stack.grant_host_pattern }}|{{ stack.ttl_cap_hours }}|{{ stack.admin_env_path | default('') }}"
+{% endfor %}
+)
+
+log() {
+  echo "ls-db-access-reap[${DB:-?}]: $*"
+}
+
+# Credentials for the stack being swept. Empty DBADMIN_USER means "app-owned
+# stack": the container's own root comes from its environment. For a DB-tier
+# stack provisioner.yml has rendered DBADMIN_USER/DBADMIN_PASSWORD into a 0600
+# file, and that scoped account is used instead of the tier's root.
+load_admin() {
+  DBADMIN_USER=""
+  DBADMIN_PASSWORD=""
+  if [ -n "${1:-}" ] && [ -r "$1" ]; then
+    # shellcheck disable=SC1090
+    . "$1"
+  fi
+}
+
+sql() {
+  # $1 = container; SQL on stdin
+  if [ -n "${DBADMIN_USER:-}" ]; then
+    # MYSQL_PWD is handed to the container through the docker CLI's ENVIRONMENT
+    # (pass-through by name), so the value never appears in a host argv.
+    MYSQL_PWD="$DBADMIN_PASSWORD" docker exec -i -e MYSQL_PWD "$1" \
+      mariadb -h 127.0.0.1 -u "$DBADMIN_USER" --batch --skip-column-names
+  else
+    docker exec -i "$1" sh -c \
+      'exec mariadb -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD" --batch --skip-column-names'
+  fi
+}
+
+sql_str() {
+  # Escape a value for a single-quoted SQL string. Hosts and users come from
+  # mysql.user, and the human-readable reason contains quotes ("host pattern
+  # '%' is not '172.26.%'"), which broke the ledger writes until this existed.
+  printf '%s' "$1" | sed "s/'/''/g"
+}
+
+# MariaDB has no connection-start column in processlist and performance_schema
+# is off here, so the audit log's CONNECT records are the only evidence of
+# when a session opened. They let us tell a connection from a revoked request
+# apart from one opened after the account was re-minted for a newer request.
+# Audit fields: 1=timestamp, 5=connection id, 7=operation. Read inside the
+# container: this script runs on the host and cannot see the DB's datadir.
+connect_time() {
+  # $1 = DB container, $2 = processlist id -> "YYYY-MM-DD HH:MM:SS" or nothing.
+  docker exec -i "$1" awk -F, -v pid="$2" \
+    '$5 == pid && $7 == "CONNECT" { print $1; exit }' \
+    /var/lib/mysql/server_audit.log 2>/dev/null
+}
+
+reap_one() {
+  local user="$1" host="$2" reason="$3" pid user_sql host_sql reason_sql
+
+  log "dropping ${user}@${host} (${reason})"
+
+  user_sql=$(sql_str "$user")
+  host_sql=$(sql_str "$host")
+  reason_sql=$(sql_str "$reason")
+
+  # Kill first: dropping a user does not disconnect it in MariaDB, so
+  # "revoked" would otherwise mean "until they close their client".
+  while read -r pid; do
+    case "$pid" in
+      ''|*[!0-9]*) continue ;;
+    esac
+    sql "$DB_CONTAINER" <<SQL || true
+KILL ${pid};
+SQL
+  done < <(sql "$DB_CONTAINER" <<SQL
+SELECT id FROM information_schema.processlist WHERE user='${user_sql}';
+SQL
+)
+
+  sql "$DB_CONTAINER" <<SQL || true
+DROP USER IF EXISTS '${user_sql}'@'${host_sql}';
+SQL
+
+  # The ledger only exists once the app migration has run. Before that there is
+  # nothing to record and writing anyway would print an ERROR into the journal
+  # every five minutes (the table does not exist yet).
+  if [ "${LEDGER:-0}" = "1" ]; then
+    sql "$DB_CONTAINER" <<SQL || true
+UPDATE \`${DB}\`.\`dbaccess_request\`
+   SET state='dropped', secret=NULL, dropped_at=NOW(), updated_at=NOW()
+ WHERE db_user='${user_sql}'
+   AND state IN ('approved','active','revoke_requested','expired');
+SQL
+
+    sql "$DB_CONTAINER" <<SQL || true
+INSERT INTO \`${DB}\`.\`dbaccess_event\` (request_id, at, actor, action, detail, from_ip)
+SELECT id, NOW(), 'reaper', 'dropped', '${reason_sql}', NULL
+  FROM \`${DB}\`.\`dbaccess_request\`
+ WHERE db_user='${user_sql}'
+ ORDER BY id DESC
+ LIMIT 1;
+SQL
+  fi
+}
+
+sweep() {
+  IFS='|' read -r DB_CONTAINER DB PATTERN CAP_H ADMIN_ENV <<< "$1"
+  load_admin "$ADMIN_ENV"
+  local has_ledger verdict user host pid LEDGER orphan live_since connected reason
+
+  # Fail the stack early (and loudly) if its database is not reachable, rather
+  # than reporting "nothing to reap" from an empty result set.
+  sql "$DB_CONTAINER" <<< 'SELECT 1;' >/dev/null
+
+  # The reaper is deployed before the app migration on a fresh host, and must not
+  # fail every five minutes in that window. No table means no accounts to judge;
+  # the host-pattern check below still runs.
+  has_ledger=$(
+    sql "$DB_CONTAINER" <<SQL || echo 0
+SELECT COUNT(*) FROM information_schema.tables
+ WHERE table_schema='${DB}' AND table_name='dbaccess_request';
+SQL
+  )
+
+  # reap_one and the session sweep both need this: the app migration creates the
+  # ledger, and the role runs before it.
+  LEDGER=0
+  if [ "$has_ledger" = "1" ]; then
+    LEDGER=1
+  fi
+
+  # Every dbeaver_prod_* account must be backed by an active request inside the
+  # cap. Anything else is dropped and logged with the reason.
+  while IFS=$'\t' read -r user host; do
+    [ -n "${user:-}" ] || continue
+
+    if [ "$host" != "$PATTERN" ]; then
+      reap_one "$user" "$host" "host pattern '$host' is not '$PATTERN'"
+      continue
+    fi
+
+    if [ "$has_ledger" = "0" ]; then
+      log "${DB}.dbaccess_request does not exist yet - pattern-only sweep"
+      continue
+    fi
+
+    # Only the row that currently backs the account may judge it. `db_user` is
+    # deterministic (`dbeaver_prod_<person>`) and stays on dropped rows, so the
+    # ledger keeps one person's whole history under that key. Reading
+    # MIN(created_at) over ALL of those rows measured the oldest session they
+    # ever had: measured 2026-11-20, a session created 08:00Z was dropped as
+    # 'past-cap' at 08:55Z - 3m50s after activation - because a 13.11. row was
+    # still in the table. 'approved' is live here too: it is the window between
+    # CREATE USER and the row update, which the session-kill pass below spares.
+    verdict=$(sql "$DB_CONTAINER" <<SQL
+SELECT CASE
+         WHEN COUNT(*) = 0 THEN 'no-request-row'
+         WHEN MIN(created_at) < NOW() - INTERVAL ${CAP_H} HOUR THEN 'past-cap'
+         ELSE 'ok'
+       END
+  FROM \`${DB}\`.\`dbaccess_request\`
+ WHERE db_user='${user}'
+   AND state IN ('approved','active','revoke_requested','expired');
+SQL
+)
+
+    if [ "$verdict" != "ok" ]; then
+      reap_one "$user" "$host" "$verdict"
+    fi
+  done < <(sql "$DB_CONTAINER" <<'SQL'
+SELECT user, host FROM mysql.user WHERE user LIKE 'dbeaver\_prod\_%';
+SQL
+)
+
+  # An open session outlives DROP USER in MariaDB, and the sidecar cannot kill
+  # it: KILL needs the global PROCESS privilege, which it deliberately does not
+  # have. So the kill happens here, where the reaper already talks to the
+  # database as root. Two sessions are killed:
+  #
+  #   1. any on an account with no live row (revoked, expired, dropped, failed,
+  #      or gone entirely) - decided by an existence test, never a join;
+  #   2. any on an account that DOES have a live row but which connected before
+  #      that row was activated - a leftover from an earlier request by the
+  #      same person. `db_user` is deterministic, so a re-mint reuses it and
+  #      the old sessions would otherwise inherit the new request's live
+  #      status and hold the account's 4 connection slots (2026-11-27).
+  #
+  # The existence test must not become a join: `db_user` stays on every
+  # historical row, so `LEFT JOIN ... ON r.db_user = p.user` fanned a live
+  # session out into one row per past request and an old `dropped` row matched
+  # the kill predicate (measured 2026-11-20: session opened 11:08Z killed at
+  # 11:10Z while its request was `active`). `approved` stays live because it is
+  # the CREATE USER -> row-update window.
+  if [ "$LEDGER" = "1" ]; then
+    while IFS=$'\t' read -r pid user orphan live_since; do
+      case "${pid:-}" in ''|*[!0-9]*) continue ;; esac
+      reason="no running request"
+      if [ "$orphan" != "1" ] && [ -n "$live_since" ]; then
+        # A newer request backs the account. Only a positive CONNECT timestamp
+        # before its activation justifies a kill; if the audit log is rotated
+        # or the plugin is off, leave the session alone.
+        connected=$(connect_time "$DB_CONTAINER" "$pid")
+        if [ -z "$connected" ]; then
+          log "no CONNECT record for ${user} (pid ${pid}); leaving session alone"
+          continue
+        fi
+        if [[ "$connected" < "${live_since%%.*}" ]]; then
+          reason="connected ${connected} before activation ${live_since}"
+        else
+          continue
+        fi
+      fi
+      log "killing session ${user} (pid ${pid}): ${reason}"
+      sql "$DB_CONTAINER" <<SQL || true
+KILL ${pid};
+SQL
+    done < <(sql "$DB_CONTAINER" <<SQL
+SELECT p.id, p.user,
+       NOT EXISTS (
+         SELECT 1 FROM \`${DB}\`.\`dbaccess_request\` r
+          WHERE r.db_user = p.user
+            AND r.state IN ('approved','active')
+       ) AS orphan,
+       (SELECT MIN(COALESCE(r.activated_at, r.created_at))
+          FROM \`${DB}\`.\`dbaccess_request\` r
+         WHERE r.db_user = p.user
+           AND r.state IN ('approved','active')) AS live_since
+  FROM information_schema.processlist p
+ WHERE p.user LIKE 'dbeaver\\_prod\\_%';
+SQL
+)
+  fi
+}
+
+fail=0
+for stack in "${STACKS[@]}"; do
+  ( set -e; sweep "$stack" ) || { echo "ls-db-access-reap: sweep failed for ${stack%%|*}"; fail=1; }
+done
+
+exit "$fail"

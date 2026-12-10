@@ -1,0 +1,56 @@
+- name: Make the jail home traversable by jailed users
+  # The ssh-chroot-jail role mkdir -p's the per-user home and leaves the parent
+  # directory at the controller's umask. On a fresh host that came out 0750
+  # root:root, so the jailed user could not enter its own home and every
+  # `become_user: leaguesphere` task failed with EACCES. 0755 is what the
+  # long-lived test host has.
+  ansible.builtin.file:
+    path: "{{ ssh_chroot_jail_path }}/home"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  tags:
+    - ls.setup
+    - ssh.jail
+
+- import_tasks: jail_group.yaml
+- import_tasks: add_to_docker.yaml
+  tags:
+    - ls.setup.docker
+- name: Extra ssh_chroot variables for ssh jail
+  debug:
+    msg:
+      extra_ssh_chroot_bins: "{{ extra_ssh_chroot_bins }}"
+      extra_ssh_chroot_jail_dirs: "{{ extra_ssh_chroot_jail_dirs }}"
+      extra_ssh_chroot_copy_extra_items: "{{ extra_ssh_chroot_copy_extra_items }}"
+      ansible_playbook_python: "{{ ansible_playbook_python }}"
+
+- name: Combine ssh_chroot variables for ssh jail
+  set_fact:
+    ssh_chroot_bins: "{{ lookup('vars', 'ssh_chroot_bins', default=[]) + (lookup('vars', 'extra_ssh_chroot_bins', default=[])) }}"
+    ssh_chroot_jail_dirs: "{{ lookup('vars', 'ssh_chroot_jail_dirs', default=[]) + (lookup('vars', 'extra_ssh_chroot_jail_dirs', default=[])) }}"
+    ssh_chroot_copy_extra_items: >-
+      {{ lookup('vars', 'ssh_chroot_copy_extra_items', default=[]) +
+      (lookup('vars', 'extra_ssh_chroot_copy_extra_items', default=[])) }}
+
+- name: Check which ssh_chroot binaries exist on the host
+  ansible.builtin.stat:
+    path: "{{ item.bin | default(item) }}"
+  loop: "{{ ssh_chroot_bins }}"
+  loop_control:
+    label: "{{ item.bin | default(item) }}"
+  register: ssh_chroot_bin_check
+
+# The geerlingguy.ssh-chroot-jail role copies every entry in ssh_chroot_bins
+# into the jail and aborts the deploy if one is missing on the host (e.g. the
+# optional /bin/ed editor). Drop entries that do not exist here so a missing
+# optional binary can never abort a deploy (defense in depth).
+- name: Restrict ssh_chroot_bins to binaries present on the host
+  ansible.builtin.set_fact:
+    ssh_chroot_bins: >-
+      {{ ssh_chroot_bin_check.results
+         | selectattr('stat.exists')
+         | map(attribute='item')
+         | list }}

@@ -1,0 +1,20 @@
+---
+- name: Clean git repository of untracked files before checkout
+  shell: "cd {{ container_dir }} && git clean -fd 2>/dev/null || true"
+  become: yes
+  become_user: "{{ deploy_user }}"
+  tags:
+    - ls.demo.pull
+
+- name: Clone or update leaguesphere repository
+  git:
+    repo: "{{ demo_config.git.repo }}"
+    dest: "{{ container_dir }}"
+    version: "{{ demo_config.git.branch }}"
+    update: yes
+    force: yes
+    single_branch: no
+  become: yes
+  become_user: "{{ deploy_user }}"
+  tags:
+    - ls.demo.pull

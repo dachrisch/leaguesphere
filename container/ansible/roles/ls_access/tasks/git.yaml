@@ -1,0 +1,43 @@
+- name: Retrieve installed Git version
+  shell: "apt policy git | awk '/Installed/ {print $2}'"
+  register: git_version
+  changed_when: false
+
+- name: Get the Git package [{{ git_version.stdout }}] download URL
+  shell: "apt download git={{ git_version.stdout }} --print-uris | awk '{print $1}' | tr -d \"'\""
+  register: git_deb_url
+  changed_when: false
+
+- name: Download the Git .deb package [{{ git_deb_url.stdout }}]
+  get_url:
+    url: "{{ git_deb_url.stdout }}"
+    dest: "/tmp/git.deb"
+    mode: '0644'
+
+- name: Extract the .deb package using ar
+  shell: "ar x /tmp/git.deb"
+  args:
+    chdir: /tmp
+    creates: /tmp/data.tar.zst
+
+- name: Decompress data.tar.zst
+  shell: "unzstd -d data.tar.zst"
+  args:
+    chdir: /tmp
+    creates: /tmp/data.tar
+
+- name: Create git directory if it does not exist
+  ansible.builtin.file:
+    path: "/tmp/git"
+    state: directory
+
+- name: Extract data.tar
+  shell: "tar -xf data.tar -C /tmp/git"
+  args:
+    chdir: /tmp
+    creates: /tmp/git/usr
+
+- name: Sync git [usr/] dir to [{{ ssh_chroot_jail_path }}]
+  command: rsync -a --itemize-changes /tmp/git/ {{ ssh_chroot_jail_path }}/
+  register: rsync_result
+  changed_when: rsync_result.stdout != ""

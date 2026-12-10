@@ -1,0 +1,4 @@
+---
+demo_restart: false
+deploy_user: "{{ ls.user | default('leaguesphere') }}"
+deploy_group: "{{ ls.group | default('leaguesphere') }}"

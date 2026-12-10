@@ -1,0 +1,28 @@
+# https://github.com/geerlingguy/ansible-role-ssh-chroot-jail
+ssh_chroot_jail_users:
+  - name: "{{ ls.user }}"
+    groups:
+      - "{{ ls.group }}"
+      - "{{ ssh_chroot_jail_group_name }}"
+    home: "/home/{{ ls.user }}"
+    shell: /bin/bash
+
+extra_ssh_chroot_bins:
+  - /usr/bin/docker
+  - /usr/bin/wget   # get git dep
+  - /usr/bin/ar     # extract deb package
+  - /usr/bin/tar    # extract tar
+  - /usr/bin/curl   # used by git
+  - /usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4 # git https validation
+
+extra_ssh_chroot_jail_dirs:
+  - lib/x86_64-linux-gnu
+  - usr/lib/x86_64-linux-gnu
+  - etc/ssl
+  - usr/libexec/docker
+  - tmp
+
+extra_ssh_chroot_copy_extra_items:
+  - /etc/resolv.conf      # url resolving
+  - /etc/ssl/certs/       # https cert validation
+  - /usr/libexec/docker/  # docker plugins
