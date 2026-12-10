@@ -1,6 +1,7 @@
 import datetime
 from datetime import date
 
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from django.db.models import (
@@ -24,6 +25,18 @@ class Official(models.Model):
     team: Team = models.ForeignKey(Team, on_delete=models.SET(OHNE_TEAM_ID))
     external_id = models.CharField(max_length=100, null=True, default=None, unique=True)
     association = models.ForeignKey(Association, on_delete=models.SET_NULL, null=True)
+    # The official's own Django account (R7, D16: derives REFEREE). Set only by
+    # the confirmed link after a Moodle sign-in (``officials.account_link``).
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        default=None,
+        # not offered in the admin or model forms: no hand-made links
+        editable=False,
+        on_delete=models.SET_NULL,
+        related_name="official",
+    )
 
     objects: QuerySet = models.Manager()
 

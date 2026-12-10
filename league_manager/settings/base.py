@@ -97,6 +97,10 @@ MIDDLEWARE = [
 # active league only when this is on. Off = today's behaviour; removed in R7-2.
 AUTHZ_CONTEXT = os.environ.get("AUTHZ_CONTEXT", "false") == "true"
 
+# RBAC R2-2: link a Django account to its official on Moodle sign-in and act as
+# that official without a Moodle session. Off by default; removed in R7-2.
+AUTHZ_OFFICIAL_LINK = os.environ.get("AUTHZ_OFFICIAL_LINK", "false") == "true"
+
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",

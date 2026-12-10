@@ -467,6 +467,18 @@ class Person(models.Model):
     last_name = models.CharField(max_length=50)
     sex = models.IntegerField(choices=SEX_CHOICES, null=True, blank=True, default=None)
     year_of_birth = models.PositiveIntegerField(null=True, blank=True, default=None)
+    # The player's own Django account (R7, D11: derives PLAYER). Links come only
+    # from the reviewed identity audit (R2-6), never from a name or username.
+    user = models.OneToOneField(
+        User,
+        null=True,
+        blank=True,
+        default=None,
+        # not offered in the admin or model forms: no hand-made links
+        editable=False,
+        on_delete=models.SET_NULL,
+        related_name="person",
+    )
 
     objects: QuerySet["Person"] = models.Manager()
 

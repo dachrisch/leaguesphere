@@ -53,6 +53,7 @@ from officials.service.signup_service import (
     SignupLicenseError,
 )
 from officials.service.remember_me import RememberMeService, REMEMBER_ME_MAX_AGE
+from officials import account_link
 from officials.identity import sign_in_official, sign_out_official
 from officials.selfservice import (
     ADD_ASSIGNMENT_URL_NAME,
@@ -744,7 +745,10 @@ class MoodleLoginView(View):
                 # fixated anonymous session cannot become this logged-in one.
                 sign_in_official(request, official_id)
 
-                response = redirect(safe_next(request))
+                # R2-2: offer to link a logged-in Django account (flag-gated).
+                response = redirect(
+                    account_link.offer_url(request) or safe_next(request)
+                )
                 if form.cleaned_data.get("remember_me"):
                     _set_remember_cookie(response, RememberMeService.issue(official_id))
                 return response

@@ -2,17 +2,52 @@
 
 Officials log in through Moodle, not Django: the only link between a visitor
 and an ``Official`` row is one session key. This module is the single owner
-of that key, so other apps (``home``) and the future RBAC identity link
-(``Official.user``, #2594) have one place to read and change it instead of
+of that key, so other apps (``home``) and the RBAC identity link
+(``Official.user``, R2-2) have one place to read and change it instead of
 importing a constant from a view module (architecture scan 2026-11-28, B12).
+
+With ``settings.AUTHZ_OFFICIAL_LINK`` on (off by default, removed in R7-2), a
+Django user whose account is linked to an official (``Official.user``) acts as
+that official without a Moodle session. The Moodle session wins when both exist.
 """
+
+from django.conf import settings
 
 from officials.constants import MOODLE_LOGGED_IN_USER
 
+_LINKED = "_linked_official_id"
+
 
 def acting_official_id(request) -> int | None:
-    """The Official the Moodle session is logged in as, if any."""
+    """The Official the Moodle session is logged in as, if any; with the link
+    flag on, else the official linked to the signed-in Django user."""
+    official_id = moodle_official_id(request)
+    if official_id is None and settings.AUTHZ_OFFICIAL_LINK:
+        official_id = _linked_official_id(request)
+    return official_id
+
+
+def moodle_official_id(request) -> int | None:
+    """The Official the Moodle session is logged in as, never the account link."""
     return request.session.get(MOODLE_LOGGED_IN_USER)
+
+
+def _linked_official_id(request) -> int | None:
+    """``Official.user``'s official for the request's user: one query, cached on
+    the request (``acting_official_id`` is asked several times per request)."""
+    if not hasattr(request, _LINKED):
+        official_id = None
+        user = getattr(request, "user", None)
+        if getattr(user, "is_authenticated", False):
+            from officials.models import Official
+
+            official_id = (
+                Official.objects.filter(user_id=user.pk)
+                .values_list("pk", flat=True)
+                .first()
+            )
+        setattr(request, _LINKED, official_id)
+    return getattr(request, _LINKED)
 
 
 def sign_in_official(request, official_id: int, rotate_session: bool = True) -> None:

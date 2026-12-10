@@ -100,7 +100,7 @@ class OfficialSerializer(ModelSerializer):
 
     class Meta:
         model = Official
-        exclude = ("external_id",)
+        exclude = ("external_id", "user")
 
     def __init__(self, is_staff=False, fetch_email=False, *args, **kwargs):
         super().__init__(*args, **kwargs)

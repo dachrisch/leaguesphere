@@ -21,6 +21,9 @@ a signup, a team's current leagues (D32), whether a team plays in a game.
 from dataclasses import dataclass
 from typing import Any, FrozenSet, Optional, Tuple
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
+
 from access import actions as catalogue
 from access import predicates
 from core.authz import Actor, Scopes
@@ -73,13 +76,17 @@ class Held:
 def grants_for(actor: Actor) -> Tuple[Held, ...]:
     """The actor's stored grants: one query, cached on the actor.
 
-    ``REFEREE`` is derived from ``actor.official_id`` and never stored (D11); the
-    ``Official.user`` and ``Person.user`` paths arrive with R2-2.
+    ``REFEREE`` and ``PLAYER`` are derived, never stored (D11): ``REFEREE`` from
+    ``actor.official_id`` and, with ``AUTHZ_OFFICIAL_LINK`` on, from
+    ``Official.user``; ``PLAYER`` from ``Person.user`` (R2-2). The links load in
+    the same query and are cached with the grants (see ``derived_roles``).
     """
     held = actor.cache.get("grants")
     if held is None:
         held = ()
-        if actor.user_id is not None:
+        if actor.user_id is not None and settings.AUTHZ_OFFICIAL_LINK:
+            held = _grants_and_links(actor)
+        elif actor.user_id is not None:
             from access.models import Grant
 
             rows = Grant.objects.filter(user_id=actor.user_id).values_list(
@@ -90,6 +97,49 @@ def grants_for(actor: Actor) -> Tuple[Held, ...]:
             )
         actor.cache["grants"] = held
     return held
+
+
+def _grants_and_links(actor: Actor) -> Tuple[Held, ...]:
+    """The grants plus the user's ``Official.user``/``Person.user`` links: one
+    query from the user (left joins), so a user without grants still gets a row."""
+    rows = (
+        get_user_model()
+        .objects.filter(pk=actor.user_id)
+        .values_list(
+            "official__pk",
+            "person__pk",
+            "grants__preset",
+            "grants__action",
+            "grants__league_id",
+            "grants__team_id",
+        )
+    )
+    held, official_id, person_id = [], None, None
+    for official_id, person_id, p, a, lg, tm in rows:
+        if p is not None or a is not None:
+            held.append(Held(catalogue.actions_of(p, a), lg, tm, p))
+    actor.cache["linked_official_id"] = official_id
+    actor.cache["linked_person_id"] = person_id
+    return tuple(held)
+
+
+def linked_official_id(actor: Actor) -> Optional[int]:
+    """The official linked to the actor's user (``Official.user``), if the link
+    flag is on; loaded with the grants, no query of its own."""
+    grants_for(actor)
+    return actor.cache.get("linked_official_id")
+
+
+def derived_roles(actor: Actor) -> FrozenSet[str]:
+    """``REFEREE`` and ``PLAYER`` as derived from the actor (D11). ``PLAYER``
+    grants no action yet (R3-5 decides own-roster reads)."""
+    grants_for(actor)
+    roles = set()
+    if actor.official_id is not None or linked_official_id(actor) is not None:
+        roles.add("REFEREE")
+    if actor.cache.get("linked_person_id") is not None:
+        roles.add("PLAYER")
+    return frozenset(roles)
 
 
 def _team_rule(
