@@ -164,6 +164,7 @@ guide in this repo; there are no platform-specific variants.
 - [matchreport/](matchreport/AGENTS.md) — per-game match report generation (service-only)
 - [journey/](journey/AGENTS.md) — Game Progress dashboard **backend** (read-only progress API)
 - [home/](home/AGENTS.md) — personal home page (`/home/`): next gameday, checks, staff readiness/nudge
+- [roster/](roster/AGENTS.md) — **roster domain**: players, per-season roster entries, participation, transfers, history (owns the roster tables; sibling of passcheck, port/API boundary)
 
 **Hybrid (Django app + co-located React app in the same folder)**
 - [passcheck/](passcheck/AGENTS.md) — player eligibility verification (TS, Context/hooks)

@@ -38,7 +38,10 @@ OWNERS = (
     (("gamedays", "league_table", "gameevents"), "python-gamedays"),
     (("officials", "teammanager", "accounts"), "python-officials"),
     (("liveticker", "scorecard", "scorecard_v2"), "python-live"),
-    (("passcheck", "gameday_designer", "journey", "matchreport"), "python-designer"),
+    (
+        ("passcheck", "roster", "gameday_designer", "journey", "matchreport"),
+        "python-designer",
+    ),
     (("league_manager", "core", "home", "dbaccess", "share", "access"), "python-core"),
     (("scripts", "tests"), "python-cross"),
 )
