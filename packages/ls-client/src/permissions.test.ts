@@ -372,6 +372,8 @@ describe('createPermissions: credentials and clear()', () => {
   it('NO_PERMISSIONS is frozen all the way down', () => {
     expect(Object.isFrozen(NO_PERMISSIONS.actions)).toBe(true);
     expect(Object.isFrozen(NO_PERMISSIONS.teams)).toBe(true);
+  });
+});
 
 describe('readLeagueBoot', () => {
   function page(payload?: string): Document {
