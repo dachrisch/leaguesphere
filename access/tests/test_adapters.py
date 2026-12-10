@@ -207,7 +207,8 @@ class TestCanRequiredMixin(AdapterBase):
     def test_refused_user_gets_403(self):
         self.client.force_login(self.tm)
         # session, gameday, user, grants, the 403 page's league menu
-        with self.assertNumQueries(5):
+        # + rollout rows: the header's switcher check (R6-2); this view never read them
+        with self.assertNumQueries(6):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
 
@@ -232,7 +233,9 @@ class TestCanRequiredMixin(AdapterBase):
 
     def test_signed_in_missing_object_is_404(self):
         self.client.force_login(self.la)
-        with self.assertNumQueries(4):  # session, lookup, user, the 404 page's menu
+        # session, lookup, user, the 404 page's menu
+        # + rollout rows: the header's switcher check (R6-2); this view never read them
+        with self.assertNumQueries(5):
             assert self.client.get("/pages/gamedays/999999/edit/").status_code == 404
 
     def test_official_actor_gets_403_not_the_login(self):

@@ -2,8 +2,10 @@ import { LsApiError } from './error';
 import {
   can,
   createPermissions,
+  LEAGUE_BOOT_ID,
   NO_PERMISSIONS,
   PERMISSIONS_PATH,
+  readLeagueBoot,
   type MePermissions,
 } from './permissions';
 
@@ -370,5 +372,48 @@ describe('createPermissions: credentials and clear()', () => {
   it('NO_PERMISSIONS is frozen all the way down', () => {
     expect(Object.isFrozen(NO_PERMISSIONS.actions)).toBe(true);
     expect(Object.isFrozen(NO_PERMISSIONS.teams)).toBe(true);
+
+describe('readLeagueBoot', () => {
+  function page(payload?: string): Document {
+    const doc = document.implementation.createHTMLDocument('boot');
+    if (payload !== undefined) {
+      const script = doc.createElement('script');
+      script.id = LEAGUE_BOOT_ID;
+      script.type = 'application/json';
+      script.textContent = payload;
+      doc.body.appendChild(script);
+    }
+    return doc;
+  }
+
+  it('reads the league and the user', () => {
+    expect(readLeagueBoot(page('{"league": "b", "user": 4}'))).toEqual({
+      league: 'b',
+      user: 4,
+    });
+  });
+
+  it.each([
+    ['no payload', undefined],
+    ['an empty payload', ''],
+    ['broken JSON', '{'],
+    ['null', 'null'],
+    ['wrong types', '{"league": 3, "user": "4"}'],
+    ['the payload while AUTHZ_CONTEXT is off', '{"league": null, "user": null}'],
+  ])('gives no league and no user for %s', (_, payload) => {
+    expect(readLeagueBoot(page(payload))).toEqual({ league: null, user: null });
+  });
+
+  it('reads the current document by default', () => {
+    const script = document.createElement('script');
+    script.id = LEAGUE_BOOT_ID;
+    script.type = 'application/json';
+    script.textContent = '{"league": "a", "user": 1}';
+    document.body.appendChild(script);
+    try {
+      expect(readLeagueBoot()).toEqual({ league: 'a', user: 1 });
+    } finally {
+      script.remove();
+    }
   });
 });

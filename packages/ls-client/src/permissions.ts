@@ -233,3 +233,35 @@ export function createPermissions(config: PermissionsConfig = {}) {
 }
 
 export type PermissionsCache = ReturnType<typeof createPermissions>;
+
+/** The id of the `json_script` that `includes/league_boot.html` writes (R6-2). */
+export const LEAGUE_BOOT_ID = 'ls-league-boot';
+
+/** The SPA's tenant and user from its boot payload (R59): never from data rows. */
+export interface LeagueBoot {
+  league: string | null;
+  user: number | null;
+}
+
+const NO_BOOT: LeagueBoot = Object.freeze({ league: null, user: null });
+
+/**
+ * Read the boot payload. A page without it, or with a broken one, has no
+ * active league and no user (the server-side default while `AUTHZ_CONTEXT` is
+ * off). Use the two values as the cache key of `createPermissions().get`.
+ */
+export function readLeagueBoot(doc: Document = document): LeagueBoot {
+  const text = doc.getElementById(LEAGUE_BOOT_ID)?.textContent;
+  if (!text) {
+    return NO_BOOT;
+  }
+  try {
+    const value = JSON.parse(text) as Partial<LeagueBoot> | null;
+    return {
+      league: typeof value?.league === 'string' ? value.league : null,
+      user: typeof value?.user === 'number' ? value.user : null,
+    };
+  } catch {
+    return NO_BOOT;
+  }
+}
