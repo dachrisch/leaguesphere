@@ -36,6 +36,15 @@
         <p class="text-muted">Ligajahr {{ season_year }} (noch keiner Saison zugeordnet)</p>
         {% endif %}
         <br/>
+        {% if carryover_source %}
+        <div class="alert alert-info">
+            Diese Saison hat noch keine Spieler.
+            <a class="btn btn-success"
+               href="{% url 'passcheck-roster-carryover' pk=pk season_id=season.pk %}">
+                <i class="bi bi-people-fill"></i> Spieler aus {{ carryover_source.name }} übernehmen
+            </a>
+        </div>
+        {% endif %}
         <h3>
             {{ team.roster | length }} Personen
             {% if is_user_or_staff %}

@@ -23,6 +23,7 @@ from passcheck.models import (
 )
 from passcheck.service.eligibility_validation import EligibilityValidator
 from passcheck.service.roster_season_service import RosterSeasonService
+from passcheck.service.season_carryover_service import SeasonCarryoverService
 
 
 class PasscheckException(Exception):
@@ -183,6 +184,14 @@ class PasscheckService:
             ).data,
             validator="",
         )
+        carryover_source = None
+        if (
+            selected is not None
+            and not team_data["roster"]
+            and self.user_permission.is_user_or_staff()
+            and SeasonCarryoverService.has_candidates(team, selected)
+        ):
+            carryover_source = SeasonCarryoverService.source_season(team, selected)
         return {
             "is_user_or_staff": self.user_permission.is_user_or_staff(),
             "all_leagues": list(all_leagues),
@@ -197,6 +206,7 @@ class PasscheckService:
             "seasons": seasons,
             "season": selected,
             "season_year": year,
+            "carryover_source": carryover_source,
         }
 
     def get_roster_with_validation(self, team_id: int, gameday_id: int):
@@ -307,22 +317,30 @@ class PasscheckService:
     def _get_roster(self, team, gameday_id, league_annotations, year: int = None):
         if year is None:
             year = datetime.date.today().year
-        return self._annotate_roster(
-            Playerlist.objects.filter(team=team, joined_on__year__lte=year).filter(
-                Q(left_on__isnull=True) | Q(left_on__year__gte=year)
-            ),
-            gameday_id,
-            league_annotations,
-        )
-
-    def _annotate_roster(self, queryset, gameday_id, league_annotations):
         is_selected_query = self._is_selected_query(gameday_id)
         gameday_jersey = self._get_gameday_jersey_query(gameday_id)
 
+        return (
+            Playerlist.objects.filter(team=team, joined_on__year__lte=year)
+            .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
+            .annotate(
+                **league_annotations,
+                is_selected=is_selected_query,
+                gameday_jersey=gameday_jersey,
+            )
+        )
+
+    def _annotate_roster(self, queryset, gameday_id, league_annotations):
+        """The per-league counters and the gameday selection flags.
+
+        The season branch of :meth:`get_roster` scopes rows by season instead
+        of by year, so it cannot go through :meth:`_get_roster`; the annotations
+        themselves are the same.
+        """
         return queryset.annotate(
             **league_annotations,
-            is_selected=is_selected_query,
-            gameday_jersey=gameday_jersey,
+            is_selected=self._is_selected_query(gameday_id),
+            gameday_jersey=self._get_gameday_jersey_query(gameday_id),
         )
 
     def _is_selected_query(self, gameday_id):

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block og_title %}Saison übernehmen: {{ team.description }}{% endblock %}
+{% block og_description %}Spieler aus der Vorsaison in die Saison {{ season.name }} übernehmen{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    {% include 'team/team_navigation.html' %}
+    <div class="media-body">
+        <h1>Saison übernehmen: {{ team.description }}</h1>
+        {% if source_season %}
+        <p>
+            Spieler aus der Saison <strong>{{ source_season.name }}</strong>
+            nach <strong>{{ season.name }}</strong> übernehmen. Abgewählte
+            Spieler bleiben in der alten Saison und werden nicht übernommen.
+        </p>
+        <form method="POST">
+            {% csrf_token %}
+            <p class="text-muted">{{ selected_count }} von {{ candidates|length }} Spielern ausgewählt</p>
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th scope="col">Übernehmen</th>
+                    <th scope="col">Trikot</th>
+                    <th scope="col">Vorname</th>
+                    <th scope="col">Nachname</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for candidate in candidates %}
+                <tr>
+                    <td>
+                        <input class="form-check-input" type="checkbox" name="player"
+                               id="player-{{ candidate.playerlist_id }}"
+                               value="{{ candidate.playerlist_id }}"
+                               {% if candidate.selected %}checked{% endif %}
+                               {% if candidate.note %}disabled{% endif %}>
+                    </td>
+                    <td>{% if candidate.jersey_number is None %}-{% else %}{{ candidate.jersey_number }}{% endif %}</td>
+                    <td>{{ candidate.first_name }}</td>
+                    <td>
+                        {{ candidate.last_name }}
+                        {% if candidate.note %}<span class="badge bg-secondary">{{ candidate.note }}</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <div class="d-flex align-items-center gap-2 mt-3">
+                <button type="submit" class="btn btn-success flex-grow-1">
+                    {{ selected_count }} Spieler übernehmen
+                </button>
+                <a class="btn btn-outline-danger"
+                   href="{% url 'passcheck-roster-list-for-season' pk=pk season_id=season.pk %}">Abbrechen</a>
+            </div>
+        </form>
+        {% else %}
+        <p>Keine frühere Saison mit Spielern gefunden — es gibt nichts zu übernehmen.</p>
+        <a class="btn btn-outline-danger"
+           href="{% url 'passcheck-roster-list-for-season' pk=pk season_id=season.pk %}">Zurück zum Roster</a>
+        {% endif %}
+    </div>
+</article>
+{% endblock content %}

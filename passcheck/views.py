@@ -29,8 +29,13 @@ from .forms import (
 from .models import Playerlist, PlayerlistTransfer
 from .service.history_service import RosterHistoryService
 from .service.passcheck_service import PasscheckService
-from .service.roster_authz import roster_edit_allowed, roster_read_allowed
+from .service.roster_authz import (
+    roster_edit_allowed,
+    roster_read_allowed,
+    roster_team_edit_allowed,
+)
 from .service.roster_season_service import RosterSeasonService
+from .service.season_carryover_service import SeasonCarryoverService
 
 
 class RosterView(View):
@@ -92,6 +97,77 @@ class RosterYearRedirectView(View):
             reverse(
                 PASSCHECK_ROSTER_LIST_FOR_SEASON,
                 kwargs={"pk": team.pk, "season_id": season.pk},
+            )
+        )
+
+
+def carryover_summary(result):
+    """The German summary the wizard reports after ``apply`` (plan §6)."""
+    source = result["source_season"]
+    parts = [
+        (
+            f"{result['created']} Spieler aus der Saison {source} übernommen"
+            if source is not None
+            else f"{result['created']} Spieler übernommen"
+        )
+    ]
+    if result["skipped_existing"]:
+        parts.append(f"{result['skipped_existing']} waren bereits in dieser Saison")
+    if result["skipped_conflict"]:
+        collisions = ", ".join(
+            f"#{number} {name}" for number, name in result["collisions"]
+        )
+        parts.append(
+            f"{result['skipped_conflict']} wegen doppelter Trikotnummer "
+            f"nicht übernommen ({collisions})"
+        )
+    return ". ".join(parts) + "."
+
+
+class SeasonCarryoverView(UserPassesTestMixin, View):
+    """The carry-over wizard: last season's active players into this season."""
+
+    template_name = "passcheck/season_carryover.html"
+
+    def test_func(self):
+        self.team = get_object_or_404(Team, pk=self.kwargs["pk"])
+        self.season = get_object_or_404(Season, pk=self.kwargs["season_id"])
+        return roster_team_edit_allowed(self.request, self.team)
+
+    def get(self, request, *args, **kwargs):
+        candidates = SeasonCarryoverService.preview(self.team, self.season)
+        return render(
+            request,
+            self.template_name,
+            {
+                "pk": self.team.pk,
+                "team": self.team,
+                "season": self.season,
+                "source_season": SeasonCarryoverService.source_season(
+                    self.team, self.season
+                ),
+                "candidates": candidates,
+                "selected_count": sum(
+                    1 for candidate in candidates if candidate.selected
+                ),
+            },
+        )
+
+    def post(self, request, *args, **kwargs):
+        from passcheck.urls import PASSCHECK_ROSTER_LIST_FOR_SEASON
+
+        result = SeasonCarryoverService.apply(
+            self.team,
+            self.season,
+            request.POST.getlist("player"),
+            request.user,
+            date.today(),
+        )
+        messages.success(request, carryover_summary(result))
+        return redirect(
+            reverse(
+                PASSCHECK_ROSTER_LIST_FOR_SEASON,
+                kwargs={"pk": self.team.pk, "season_id": self.season.pk},
             )
         )
 
