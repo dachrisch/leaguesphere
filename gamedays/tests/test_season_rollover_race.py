@@ -135,9 +135,9 @@ class CopyRaceOnTwoConnectionsTest(TransactionTestCase):
             return real_create(**kwargs)
 
         with mock.patch.object(SeasonLeagueTeam.objects, "create", create):
-            # sources, teams, savepoint, refused insert, rollback to and
-            # release of the savepoint
-            with self.assertNumQueries(6):
+            # begin, sources, teams, savepoint, refused insert, rollback to and
+            # release of the savepoint, commit
+            with self.assertNumQueries(8):
                 summary = copy_league_teams(self.previous, self.season)
 
         assert (summary.created, summary.skipped) == (0, 1)
