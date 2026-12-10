@@ -14,6 +14,7 @@ session's official too, see ``core.authz.drf``).
 from dataclasses import dataclass
 
 from django.contrib.auth.models import AnonymousUser
+from drf_spectacular.authentication import SessionScheme
 from rest_framework.authentication import SessionAuthentication
 
 from officials.identity import acting_official_id
@@ -41,3 +42,10 @@ class OfficialSessionAuthentication(SessionAuthentication):
             return None
         self.enforce_csrf(request)
         return AnonymousUser(), OfficialCredential(official_id)
+
+
+class OfficialSessionScheme(SessionScheme):
+    """OpenAPI: the same session cookie as ``SessionAuthentication``."""
+
+    target_class = OfficialSessionAuthentication
+    name = "officialSessionCookie"
