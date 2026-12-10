@@ -16,6 +16,8 @@ checker = importlib.util.module_from_spec(spec)
 sys.modules["check_view_actions"] = checker
 spec.loader.exec_module(checker)
 
+SAVE = "class Save(APIView):\n    def post(self, request):\n        pass\n"
+
 
 def write(root: Path, rel: str, text: str) -> None:
     path = root / rel
@@ -27,57 +29,69 @@ def errors(root: Path, allowlist: str = "", base=None) -> list[str]:
     return checker.check(root, allowlist, base)
 
 
+def keys(found: list[str]) -> list[str]:
+    return [e.split(" ")[0] for e in found]
+
+
 @pytest.fixture
 def root(tmp_path):
     return tmp_path / "tree"
 
 
+# --- class views ------------------------------------------------------------
+
+
 def test_an_undeclared_write_view_fails(root):
-    write(
-        root,
-        "app/views.py",
-        "class Save(APIView):\n    def post(self, request):\n        pass\n",
-    )
+    write(root, "app/views.py", SAVE)
     [error] = errors(root)
     assert "app/views.py::Save (line 1)" in error
     assert "with unsafe methods declares no action" in error
     assert "public_read" not in error
 
 
-def test_can_permission_declares_the_action(root):
-    write(
-        root,
-        "app/views.py",
-        "class Save(APIView):\n"
-        '    permission_classes = [CanPermission("game.score", legacy=X)]\n'
-        "    def post(self, request):\n        pass\n",
-    )
-    assert errors(root) == []
-
-
-def test_can_permission_in_get_permissions_counts(root):
-    write(
-        root,
-        "app/views.py",
-        "class Save(ModelViewSet):\n"
+@pytest.mark.parametrize(
+    "decl",
+    [
+        '    permission_classes = [CanPermission("game.score", legacy=X)]\n',
+        '    permission_classes = [CanPermission(action="game.score")]\n',
         "    def get_permissions(self):\n"
-        '        return [CanPermission("gameday.edit")]\n',
+        "        if self.x:\n"
+        '            return [CanPermission("gameday.edit")]\n'
+        "        return []\n",
+    ],
+)
+def test_can_permission_declares_the_action(root, decl):
+    write(root, "app/views.py", SAVE + decl)
+    assert errors(root) == []
+
+
+def test_an_aliased_can_permission_counts(root):
+    write(
+        root,
+        "app/views.py",
+        "from core.authz.drf import CanPermission as Can\n"
+        + SAVE
+        + '    permission_classes = [Can("x.y")]\n',
     )
     assert errors(root) == []
 
 
-def test_an_empty_or_computed_action_does_not_count(root):
-    write(
-        root,
-        "app/views.py",
-        "class A(UpdateView):\n"
-        '    permission_classes = [CanPermission("")]\n'
-        "class B(UpdateView):\n"
-        "    permission_classes = [CanPermission(NAME)]\n"
-        "class C(CanRequiredMixin, UpdateView):\n"
-        "    can_action = NAME\n",
-    )
-    assert len(errors(root)) == 3
+@pytest.mark.parametrize(
+    "decl",
+    [
+        '    permission_classes = [CanPermission("")]\n',
+        "    permission_classes = [CanPermission(NAME)]\n",
+        "    permission_classes = [AllowAny]\n"
+        "    def _never(self):\n"
+        '        return CanPermission("x.y")\n',
+        "    permission_classes = [AllowAny]\n"
+        "    class Meta:\n"
+        '        p = CanPermission("x.y")\n',
+    ],
+)
+def test_a_declaration_that_never_runs_does_not_count(root, decl):
+    write(root, "app/views.py", SAVE + decl)
+    assert keys(errors(root)) == ["app/views.py::Save"]
 
 
 def test_can_required_mixin_needs_an_action(root):
@@ -87,10 +101,24 @@ def test_can_required_mixin_needs_an_action(root):
         "class Page(CanRequiredMixin, FormView):\n"
         '    can_action = "officials.manage"\n'
         "class Blank(CanRequiredMixin, FormView):\n"
-        '    can_action = ""\n',
+        '    can_action = ""\n'
+        "class Computed(CanRequiredMixin, UpdateView):\n"
+        "    can_action = NAME\n",
     )
-    [error] = errors(root)
-    assert "Blank" in error
+    assert keys(errors(root)) == ["app/views.py::Blank", "app/views.py::Computed"]
+
+
+def test_the_mixin_after_the_view_base_never_runs(root):
+    write(
+        root,
+        "app/views.py",
+        "class Save(UpdateView, CanRequiredMixin):\n"
+        '    can_action = "x.y"\n'
+        "class Child(Save):\n    pass\n",
+    )
+    found = errors(root)
+    assert len(found) == 2
+    assert all("CanRequiredMixin must come before the view base" in e for e in found)
 
 
 def test_declarations_are_inherited_from_local_bases(root):
@@ -105,8 +133,12 @@ def test_declarations_are_inherited_from_local_bases(root):
     write(
         root,
         "app/views.py",
+        "from app.base import Staff\n"
+        "from .base import Writes as W\n"
+        "import app.base as b\n"
         "class Page(Staff):\n    pass\n"
-        "class Api(Writes):\n    def put(self, request):\n        pass\n",
+        "class Api(W):\n    def put(self, request):\n        pass\n"
+        "class Other(b.Writes):\n    def put(self, request):\n        pass\n",
     )
     assert errors(root) == []
 
@@ -119,17 +151,65 @@ def test_a_subclass_may_set_the_action_of_an_inherited_mixin(root):
         "class Page(Base):\n"
         '    can_action = "gameday.edit"\n',
     )
-    [error] = errors(root)
-    assert "app/views.py::Base" in error
+    assert keys(errors(root)) == ["app/views.py::Base"]
 
 
-def test_public_read_needs_a_docstring_and_no_writes(root):
+def test_a_base_of_one_name_in_two_files_resolves_through_the_import(root):
+    write(
+        root,
+        "app1/base.py",
+        "class Base(APIView):\n" '    permission_classes = [CanPermission("x.y")]\n',
+    )
+    write(root, "app2/base.py", "class Base:\n    pass\n")
+    write(
+        root,
+        "app3/views.py",
+        "from app2.base import Base\n"
+        "class Save(Base, APIView):\n    def post(self, r):\n        pass\n",
+    )
+    assert keys(errors(root)) == ["app3/views.py::Save"]
+
+
+def test_an_aliased_outside_view_is_a_view(root):
+    write(
+        root,
+        "app/views.py",
+        "from rest_framework.views import APIView as Base\n"
+        "from rest_framework.authtoken.views import ObtainAuthToken\n"
+        "class Save(Base):\n    def post(self, r):\n        pass\n"
+        "class Login(ObtainAuthToken):\n    pass\n",
+    )
+    assert keys(errors(root)) == ["app/views.py::Login", "app/views.py::Save"]
+
+
+def test_two_classes_of_one_name_in_a_file_fail(root):
+    write(
+        root,
+        "app/views.py",
+        "class Show(DetailView):\n    pass\n" + SAVE.replace("Save", "Show"),
+    )
+    found = errors(root, "app/views.py::Show writes\n")
+    assert "a second class of this name in the file" in found[0]
+
+
+def test_nested_classes_are_not_views(root):
+    write(
+        root,
+        "app/views.py",
+        "class Outer:\n    class Show(DetailView):\n        pass\n",
+    )
+    assert errors(root) == []
+
+
+def test_public_read_rules(root):
     write(
         root,
         "app/views.py",
         "class Open(ListView):\n"
         '    """Public gameday list: published gamedays only."""\n'
         "    public_read = True\n"
+        "class OpenChild(Open):\n"
+        '    """Also public."""\n'
         "class Bare(ListView):\n"
         "    public_read = True\n"
         "class Writes(CreateView):\n"
@@ -138,8 +218,8 @@ def test_public_read_needs_a_docstring_and_no_writes(root):
     )
     found = errors(root)
     assert len(found) == 2
-    assert "Bare (line 4): public_read needs a docstring" in found[0]
-    assert "Writes (line 6): public_read on a view with unsafe methods" in found[1]
+    assert "Bare (line 6): public_read needs a docstring" in found[0]
+    assert "Writes (line 8): public_read on a view with unsafe methods" in found[1]
 
 
 def test_a_read_view_is_told_about_public_read(root):
@@ -154,6 +234,8 @@ def test_a_read_view_is_told_about_public_read(root):
         "    def create(self, request):\n        pass\n",
         "    @action(detail=True, methods=['post'])\n    def go(self, r, pk):\n"
         "        pass\n",
+        "    @go.mapping.delete\n    def stop(self, r, pk):\n        pass\n",
+        "    def get(self, r):\n        pass\n    post = get\n",
         "    http_method_names = ['get', 'delete']\n",
     ],
 )
@@ -161,6 +243,21 @@ def test_unsafe_methods_are_found(root, body):
     write(root, "app/views.py", "class V(ViewSet):\n    name = 'x'\n" + body)
     [error] = errors(root)
     assert "with unsafe methods" in error
+
+
+@pytest.mark.parametrize("base", ["SessionWizardView", "RedirectView", "ModelViewSet"])
+def test_writing_bases_are_unsafe(root, base):
+    write(root, "app/views.py", f"class V({base}):\n    pass\n")
+    assert "with unsafe methods" in errors(root)[0]
+
+
+def test_http_method_names_can_make_a_writing_base_read_only(root):
+    write(
+        root,
+        "app/views.py",
+        "class V(ModelViewSet):\n    http_method_names = ['get', 'head']\n",
+    )
+    assert "with unsafe methods" not in errors(root)[0]
 
 
 def test_a_read_action_is_not_unsafe(root):
@@ -171,26 +268,30 @@ def test_a_read_action_is_not_unsafe(root):
         "    @action(detail=False, methods=['get'])\n"
         "    def recent(self, r):\n        pass\n"
         "    @action(detail=False)\n"
-        "    def other(self, r):\n        pass\n",
+        "    def other(self, r):\n        pass\n"
+        "    @other.mapping\n"
+        "    def odd(self, r):\n        pass\n"
+        "    @staticmethod\n"
+        "    def helper():\n        pass\n",
     )
     [error] = errors(root)
     assert "with unsafe methods" not in error
 
 
-def test_generic_and_dotted_bases_are_followed(root):
+def test_generic_and_computed_bases(root):
     write(
         root,
         "app/views.py",
+        "from rest_framework import generics\n"
         "class A(generics.ListAPIView):\n    pass\n"
         "class B(GenericViewSet[Thing]):\n    pass\n"
         "class C(make_base()):\n    pass\n",
     )
-    found = errors(root)
-    assert [e.split(" ")[0] for e in found] == ["app/views.py::A", "app/views.py::B"]
+    assert keys(errors(root)) == ["app/views.py::A", "app/views.py::B"]
 
 
 def test_non_views_and_skipped_dirs_are_ignored(root):
-    write(root, "app/models.py", "class Gameday(Model):\n    pass\n")
+    write(root, "app/models.py", "class Gameday(Model):\n    x: int = 1\n")
     write(root, "app/tests/test_x.py", "class Fake(APIView):\n    pass\n")
     write(root, "app/migrations/0001.py", "class Fake(APIView):\n    pass\n")
     write(root, "app/broken.py", "class (:\n")
@@ -198,9 +299,125 @@ def test_non_views_and_skipped_dirs_are_ignored(root):
 
 
 def test_a_cycle_between_bases_terminates(root):
-    write(root, "app/views.py", "class A(B, View):\n    pass\nclass B(A):\n    pass\n")
-    # a real cycle cannot be written in Python; a name collision can fake one
-    assert "app/views.py::A (line 1)" in errors(root)[0]
+    write(root, "app/a.py", "from app.b import B\nclass A(B, View):\n    pass\n")
+    write(root, "app/b.py", "from app.a import A\nclass B(A):\n    pass\n")
+    assert "app/a.py::A (line 2)" in errors(root)[0]
+
+
+# --- function views ---------------------------------------------------------
+
+URLS = (
+    "from django.urls import include, path\n"
+    "from django.contrib.auth.decorators import login_required\n"
+    "from django.contrib.auth import views as auth_views\n"
+    "from . import views\n"
+    "from .views import edit as edit_view\n"
+    "from app.views import Page\n"
+    "urlpatterns = [\n"
+    "    path('a/', views.delete_team),\n"
+    "    path('b/', login_required(edit_view), name='b'),\n"
+    "    path('c/', view=views.show),\n"
+    "    path('d/', Page.as_view()),\n"
+    "    path('e/', include('app.other')),\n"
+    "    path('f/', auth_views.logout_then_login),\n"
+    "    path('g/', views.readonly),\n"
+    "    path('h/', views.put_only),\n"
+    "    path('i/', views.safe),\n"
+    "    path('j/'),\n"
+    "    path('k/', name='k'),\n"
+    "    path('l/', 'app.views.old'),\n"
+    "    path('m/', local),\n"
+    "]\n"
+    "def local(request):\n"
+    "    pass\n"
+)
+VIEWS = (
+    "from django.views.decorators.http import require_POST, require_http_methods\n"
+    "@require_POST\ndef delete_team(request):\n    pass\n"
+    "@csrf_exempt\ndef edit(request):\n    pass\n"
+    "@require_http_methods(METHODS)\ndef show(request):\n    pass\n"
+    "@require_http_methods(['GET'])\ndef readonly(request):\n    pass\n"
+    "@require_http_methods(['GET', 'PUT'])\ndef put_only(request):\n    pass\n"
+    "@require_safe\ndef safe(request):\n    pass\n"
+    "class Page(CanRequiredMixin, View):\n    can_action = 'x.y'\n"
+)
+
+
+def test_routed_function_views_are_found_and_flagged(root):
+    write(root, "app/urls.py", URLS)
+    write(root, "app/views.py", VIEWS)
+    write(root, "app/__init__.py", "")
+    views, problems = checker.views_of(root)
+    assert problems == []
+    flags = {k: v.flag for k, v in views.items() if v.kind == "function"}
+    assert flags == {
+        "app/views.py::delete_team": "writes",
+        "app/views.py::edit": "unknown",
+        "app/views.py::show": "unknown",
+        "app/views.py::readonly": "",
+        "app/views.py::put_only": "writes",
+        "app/views.py::safe": "",
+        "app/urls.py::local": "unknown",
+    }
+    found = errors(root)
+    assert len(found) == 7
+    assert all("function view declares no action" in e for e in found)
+    listed = "".join(f"{k} {f}".strip() + "\n" for k, f in flags.items())
+    assert errors(root, listed) == []
+
+
+def test_a_function_entry_must_carry_its_flag(root):
+    write(
+        root,
+        "app/urls.py",
+        "from app import views\nurlpatterns = [path('a/', views.edit)]\n",
+    )
+    write(root, "app/views.py", "def edit(request):\n    pass\n")
+    [error] = errors(root, "app/views.py::edit\n")
+    assert "is marked read-only; it should carry unknown" in error
+
+
+def test_a_route_to_nothing_in_the_tree_fails_closed(root):
+    write(
+        root,
+        "app/urls.py",
+        "from app import views\nfrom app.gone import thing\nimport app.nothing\n"
+        "urlpatterns: list = [path('a/', views.missing), path('b/', thing),\n"
+        "    path('c/', app.nothing.view)]\n",
+    )
+    write(root, "app/views.py", "def edit(request):\n    pass\n")
+    found = errors(root)
+    assert "route to views.missing names nothing in the tree" in found[0]
+    assert "route to thing names nothing in the tree" in found[1]
+    assert "route to app.nothing.view names nothing in the tree" in found[2]
+
+
+def test_routes_through_reexports_and_submodules(root):
+    write(root, "app/__init__.py", "from app.inner.views import edit\n")
+    write(root, "app/inner/__init__.py", "")
+    write(root, "app/inner/views.py", "def edit(request):\n    pass\n")
+    write(
+        root,
+        "app/urls.py",
+        "import app\nimport app.inner.views\nfrom app import inner\n"
+        "from app.inner import views as iv\nfrom . import inner as again\n"
+        "urlpatterns = [path('a/', app.edit), path('b/', app.inner.views.edit),\n"
+        "    path('c/', app.edit.__wrapped__), path('d/', lambda r: None),\n"
+        "    path('e/', inner.views.edit), path('f/', iv.edit),\n"
+        "    path('g/', again.views.edit), path('h/', os.path.join),\n"
+        "    path('i/', print), path('j/', handler()[0])]\n",
+    )
+    views, problems = checker.views_of(root)
+    assert problems == []
+    assert list(views) == ["app/inner/views.py::edit"]
+
+
+def test_a_module_without_urlpatterns_is_no_url_conf(root):
+    write(root, "app/other.py", "path('a/', missing)\nx = 1\n")
+    assert errors(root) == []
+
+
+# --- the allowlist ----------------------------------------------------------
 
 
 def test_the_allowlist_admits_and_must_shrink(root):
@@ -221,10 +438,22 @@ def test_a_declared_view_leaves_the_allowlist(root):
     assert "declares its action now; remove it" in error
 
 
+def test_a_listed_read_view_that_starts_writing_fails(root):
+    write(root, "app/views.py", SAVE)
+    [error] = errors(root, "app/views.py::Save\n")
+    assert "is marked read-only; it should carry writes" in error
+    [error] = errors(root, "app/views.py::Save writes\n", {"app/views.py::Save": ""})
+    assert "gained the flag writes" in error
+
+
 def test_malformed_and_duplicate_lines_fail(root):
     write(root, "app/views.py", "class Show(DetailView):\n    pass\n")
-    found = errors(root, "app/views.py::Show\napp/views.py::Show\njunk line\n")
+    found = errors(
+        root,
+        "app/views.py::Show\napp/views.py::Show\njunk line\napp/views.py::Show odd\n",
+    )
     assert "allowlist: malformed line 'junk line'" in found
+    assert "allowlist: malformed line 'app/views.py::Show odd'" in found
     assert "allowlist: duplicate entry app/views.py::Show" in found
 
 
@@ -235,44 +464,52 @@ def test_with_a_base_a_new_entry_fails(root):
         "class Show(DetailView):\n    pass\nclass New(DetailView):\n    pass\n",
     )
     text = "app/views.py::Show\napp/views.py::New\n"
-    [error] = errors(root, text, {"app/views.py::Show"})
+    [error] = errors(root, text, {"app/views.py::Show": ""})
     assert "app/views.py::New is new; the list may only shrink" in error
     assert errors(root, text, None) == []
 
 
+# --- the base ---------------------------------------------------------------
+
+
 def git(cwd, *args):
-    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-c", "user.email=t@t", "-c", "user.name=t", *args],
+        cwd=cwd,
+        check=True,
+        capture_output=True,
+    )
 
 
-def test_base_allowlist_reads_git_and_is_none_when_new(tmp_path):
-    git(tmp_path, "init", "-q")
-    git(
-        tmp_path,
-        "-c",
-        "user.email=t@t",
-        "-c",
-        "user.name=t",
-        "commit",
-        "-q",
-        "--allow-empty",
-        "-m",
-        "empty",
-    )
-    assert checker.base_allowlist(tmp_path, "HEAD") is None
-    write(tmp_path, checker.ALLOWLIST_REL, "a.py::A  # x\n")
-    git(tmp_path, "add", ".")
-    git(
-        tmp_path,
-        "-c",
-        "user.email=t@t",
-        "-c",
-        "user.name=t",
-        "commit",
-        "-q",
-        "-m",
-        "list",
-    )
-    assert checker.base_allowlist(tmp_path, "HEAD") == {"a.py::A"}
+@pytest.fixture
+def repo(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "empty")
+    return tmp_path
+
+
+def test_a_base_without_the_list_is_the_first_run(repo):
+    assert checker.base_allowlist(repo, "HEAD") is None
+
+
+def test_an_unreadable_base_fails(repo):
+    with pytest.raises(checker.BaseError):
+        checker.base_allowlist(repo, "origin/missing")
+
+
+def test_the_base_is_the_merge_base(repo):
+    write(repo, checker.ALLOWLIST_REL, "a.py::A writes\na.py::B\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "list")
+    git(repo, "checkout", "-q", "-b", "pr")
+    write(repo, "x.txt", "pr work\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "pr")
+    git(repo, "checkout", "-q", "main")
+    write(repo, checker.ALLOWLIST_REL, "a.py::A writes\n")  # B flipped on main
+    git(repo, "commit", "-q", "-am", "flip B")
+    git(repo, "checkout", "-q", "pr")
+    assert checker.base_allowlist(repo, "main") == {"a.py::A": "writes", "a.py::B": ""}
 
 
 def test_main_reports_and_exits(root, tmp_path, capsys):
@@ -286,16 +523,20 @@ def test_main_reports_and_exits(root, tmp_path, capsys):
     assert "FAILED: 1 problem(s)" in capsys.readouterr().out
 
 
-def test_main_with_base_on_a_tree_without_git(root, tmp_path):
+def test_main_fails_when_the_base_cannot_be_read(root, tmp_path, capsys):
     write(root, "app/views.py", "class Show(DetailView):\n    pass\n")
     listed = tmp_path / "allow.txt"
     listed.write_text("app/views.py::Show\n", encoding="utf-8")
-    argv = ["--root", str(root), "--allowlist", str(listed), "--base", "HEAD"]
-    assert checker.main(argv) == 0
+    argv = ["--root", str(root), "--allowlist", str(listed), "--base", "nope/ref"]
+    assert checker.main(argv) == 1
+    assert "--base nope/ref: not a commit here" in capsys.readouterr().out
 
 
 def test_the_repo_is_green_with_its_allowlist():
-    assert checker.check(REPO, checker.DEFAULT_ALLOWLIST.read_text("utf-8"), None) == []
+    views, problems = checker.views_of(REPO)
+    assert problems == []
+    text = checker.DEFAULT_ALLOWLIST.read_text("utf-8")
+    assert checker.check(REPO, text, None) == []
 
 
 def test_the_script_runs_as_a_program(root, tmp_path):

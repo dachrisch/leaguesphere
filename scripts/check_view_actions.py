@@ -10,29 +10,42 @@ Rules:
 
 - Walk every `*.py` under the root, skipping `tests/`, `migrations/`,
   `scripts/`, `docs/`, `node_modules/` and virtualenvs. Parse with `ast`.
-- A *view* is a class with a base whose name ends in `View`, `ViewSet` or
-  `APIView` (Django's `View` and its generics, DRF's `APIView`, generics and
-  viewsets), directly or through another view class in the scanned tree.
-- A view *declares its action* when its class body, or a base class in the
-  tree, holds `CanPermission("<action>", ...)` (in `permission_classes` or
-  `get_permissions`), or it derives from `CanRequiredMixin` and sets a
-  non-empty `can_action = "<action>"`.
-- A view without unsafe methods may instead say `public_read = True` and carry
-  a docstring that names the public contract. A view *has unsafe methods* when
-  it (or a base in the tree) defines `post`/`put`/`patch`/`delete` (or a
-  viewset's `create`/`update`/`partial_update`/`destroy`), has an `@action`
-  with an unsafe method, or derives from a Django/DRF class that writes
-  (`CreateView`, `UpdateAPIView`, `ModelViewSet`, the write mixins, ...).
-- Fails: an undeclared view not on the allowlist; `public_read = True` on a
-  view with unsafe methods or without a docstring; an allowlist entry for a
-  view that is declared now or no longer exists (stale: remove it); a
-  duplicate entry; and, with `--base`, an entry that the base's allowlist did
-  not have (the list may only shrink).
-- Allowlist line: `path/to/file.py::ClassName`, optionally `# reason`. An
-  app's entries leave the list when the app flips to the kernel (R3-x).
-- Known limits: only classes are seen (the tree has no `@api_view` functions);
-  a base imported under another name, or declared through a helper that
-  builds `permission_classes` at runtime, is not followed.
+  Names are resolved through each module's imports (aliases included) to the
+  class or function they name in the tree.
+- A *class view* is a top-level class with a base that is a view: a class in
+  the tree that is one, or an outside class whose name ends in `View`,
+  `ViewSet` or `APIView` (or is a known DRF view such as `ObtainAuthToken`).
+- A *function view* is a top-level function that a URL conf (a module with
+  `urlpatterns`) routes through `path()`/`re_path()`, unwrapped from
+  decorators applied in the URL conf (`login_required(views.x)`). A route
+  that names a function or class in the tree that cannot be found fails the
+  check (fail closed). Function views have no declaration form yet: it comes
+  with the first R3 PR that converts one, so today they all sit on the list.
+- A class view *declares its action* when `permission_classes`, or a
+  `return` of `get_permissions`, holds `CanPermission("<action>")` (or
+  `action="<action>"`), or it derives from `CanRequiredMixin` (placed before
+  the view base, else its `dispatch` never runs) with a non-empty
+  `can_action`. Declarations are inherited from bases in the tree.
+- A class view without unsafe methods may instead say `public_read = True`
+  and carry a docstring that names the public contract.
+- *Unsafe methods*: a `post`/`put`/`patch`/`delete` method (or a viewset's
+  `create`/`update`/`partial_update`/`destroy`), also as an assignment
+  (`post = get`); an `@action` or `@x.mapping.<method>` with an unsafe
+  method; a writing Django/DRF/formtools base (`CreateView`, `UpdateAPIView`,
+  `ModelViewSet`, `RedirectView`, `SessionWizardView`, ...). An explicit
+  `http_method_names` decides on its own.
+- Allowlist line: `path/to/file.py::Name [writes|unknown]  # note`. The flag
+  is checked: `writes` for a view with unsafe methods (a function view with
+  `require_POST`/`require_http_methods` naming one), `unknown` for a function
+  view without such a decorator, none for a read-only view.
+- Fails: an undeclared view not on the list; a misplaced `CanRequiredMixin`;
+  `public_read` on a view with unsafe methods or without a docstring; an entry
+  whose view declares its action now or no longer exists, or whose flag is
+  wrong; a duplicate entry; two top-level classes of one name in a file; and,
+  with `--base`, an entry the base's list did not have, or one that gained a
+  flag (the list may only shrink). The base is the merge-base with `--base`;
+  an unreadable base fails, and only a base without the list (its first run)
+  skips the shrink check.
 
 Stdlib only (the always-on `scope_coverage` CircleCI job has no project deps).
 
@@ -64,14 +77,16 @@ SKIP_DIRS = {
     "__pycache__",
 }
 VIEW_SUFFIXES = ("View", "ViewSet", "APIView")
+KNOWN_VIEWS = {"ObtainAuthToken"}
 UNSAFE_METHODS = {"post", "put", "patch", "delete"}
 UNSAFE_VIEWSET_METHODS = {"create", "update", "partial_update", "destroy"}
-# Django / DRF classes that answer unsafe methods themselves.
+# Django / DRF / formtools classes that answer unsafe methods themselves.
 WRITING_BASES = {
     "BaseCreateView",
     "BaseDeleteView",
     "BaseFormView",
     "BaseUpdateView",
+    "CookieWizardView",
     "CreateAPIView",
     "CreateModelMixin",
     "CreateView",
@@ -84,111 +99,94 @@ WRITING_BASES = {
     "LoginView",
     "LogoutView",
     "ModelViewSet",
+    "NamedUrlCookieWizardView",
+    "NamedUrlSessionWizardView",
+    "NamedUrlWizardView",
     "PasswordChangeView",
     "PasswordResetConfirmView",
     "PasswordResetView",
     "ProcessFormView",
+    "RedirectView",
     "RetrieveDestroyAPIView",
     "RetrieveUpdateAPIView",
     "RetrieveUpdateDestroyAPIView",
+    "SessionWizardView",
     "UpdateAPIView",
     "UpdateModelMixin",
     "UpdateView",
+    "WizardView",
 }
+ROUTE_CALLS = {"path", "re_path", "url"}
+WRITES, UNKNOWN = "writes", "unknown"
+FLAGS = {"", WRITES, UNKNOWN}
+
+
+class BaseError(Exception):
+    """The ``--base`` ref cannot be read."""
 
 
 @dataclass
-class ViewClass:
-    path: str
-    name: str
-    bases: list[str]
-    lineno: int
-    has_docstring: bool
+class Module:
+    rel: str
+    dotted: str
+    tree: ast.Module
+    imports: dict = field(default_factory=dict)  # local -> (module, name|None)
+    classes: dict = field(default_factory=dict)  # name -> ClassDef
+    funcs: dict = field(default_factory=dict)  # name -> FunctionDef
+    duplicates: list = field(default_factory=list)
+
+
+@dataclass
+class Facts:
+    is_view: bool = False
     declares: bool = False
-    can_action: str | None = None
-    mixin: bool = False
-    public_read: bool = False
     unsafe: bool = False
-    local_bases: list["ViewClass"] = field(default_factory=list)
+    mixin: bool = False
+    action: str | None = None
+    public_read: bool = False
+    misplaced_mixin: bool = False
 
-    @property
-    def key(self) -> str:
-        return f"{self.path}::{self.name}"
+
+@dataclass
+class Finding:
+    key: str
+    lineno: int
+    kind: str  # "class" or "function"
+    flag: str  # "", WRITES, UNKNOWN
+    declares: bool = False
+    public_read: bool = False
+    has_docstring: bool = False
+    misplaced_mixin: bool = False
 
 
-def base_name(node: ast.expr) -> str:
+def last_name(node: ast.expr) -> str:
     if isinstance(node, ast.Name):
         return node.id
     if isinstance(node, ast.Attribute):
         return node.attr
     if isinstance(node, ast.Subscript):
-        return base_name(node.value)
+        return last_name(node.value)
     return ""
 
 
-def _is_can_permission(node: ast.AST) -> bool:
-    return (
-        isinstance(node, ast.Call)
-        and base_name(node.func) == "CanPermission"
-        and bool(node.args)
-        and isinstance(node.args[0], ast.Constant)
-        and isinstance(node.args[0].value, str)
-        and bool(node.args[0].value)
-    )
+def dotted(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        head = dotted(node.value)
+        return f"{head}.{node.attr}" if head else None
+    if isinstance(node, ast.Subscript):
+        return dotted(node.value)
+    return None
 
 
-def _const_str(node: ast.AST) -> str | None:
+def const_str(node: ast.AST | None) -> str | None:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     return None
 
 
-def _unsafe_action(deco: ast.expr) -> bool:
-    """``@action(methods=["post"])`` and friends."""
-    if not (isinstance(deco, ast.Call) and base_name(deco.func) == "action"):
-        return False
-    for kw in deco.keywords:
-        if kw.arg == "methods" and isinstance(kw.value, (ast.List, ast.Tuple)):
-            names = {(_const_str(e) or "").lower() for e in kw.value.elts}
-            return bool(names & UNSAFE_METHODS)
-    return False
-
-
-def read_class(path: str, node: ast.ClassDef) -> ViewClass:
-    view = ViewClass(
-        path=path,
-        name=node.name,
-        bases=[base_name(b) for b in node.bases],
-        lineno=node.lineno,
-        has_docstring=ast.get_docstring(node) is not None,
-    )
-    view.declares = any(_is_can_permission(n) for n in ast.walk(node))
-    for stmt in node.body:
-        if isinstance(stmt, (ast.Assign, ast.AnnAssign)):
-            targets = stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
-            for target in targets:
-                if not isinstance(target, ast.Name) or stmt.value is None:
-                    continue
-                if target.id == "can_action":
-                    view.can_action = _const_str(stmt.value) or ""
-                elif target.id == "public_read":
-                    view.public_read = (
-                        isinstance(stmt.value, ast.Constant)
-                        and stmt.value.value is True
-                    )
-                elif target.id == "http_method_names" and isinstance(
-                    stmt.value, (ast.List, ast.Tuple)
-                ):
-                    names = {(_const_str(e) or "").lower() for e in stmt.value.elts}
-                    view.unsafe |= bool(names & UNSAFE_METHODS)
-        elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if stmt.name in UNSAFE_METHODS or stmt.name in UNSAFE_VIEWSET_METHODS:
-                view.unsafe = True
-            if any(_unsafe_action(d) for d in stmt.decorator_list):
-                view.unsafe = True
-    view.mixin = "CanRequiredMixin" in view.bases
-    view.unsafe |= bool(set(view.bases) & WRITING_BASES)
-    return view
+# --- the tree ---------------------------------------------------------------
 
 
 def walk_tree(root: Path):
@@ -199,141 +197,460 @@ def walk_tree(root: Path):
         yield rel.as_posix(), path
 
 
-def collect(root: Path) -> dict[str, list[ViewClass]]:
-    """Every class in the tree, by name (a name can repeat across files)."""
-    classes: dict[str, list[ViewClass]] = {}
+def module_name(rel: str) -> str:
+    parts = rel[:-3].split("/")
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts)
+
+
+def read_imports(mod: Module) -> None:
+    package = mod.dotted.split(".")
+    if not mod.rel.endswith("__init__.py"):
+        package = package[:-1]
+    for node in mod.tree.body:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    mod.imports[alias.asname] = (alias.name, None)
+                else:
+                    head = alias.name.split(".")[0]
+                    mod.imports[head] = (head, None)
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                anchor = package[: len(package) - (node.level - 1)]
+                base = ".".join(anchor + ([base] if base else []))
+            for alias in node.names:
+                mod.imports[alias.asname or alias.name] = (base, alias.name)
+
+
+def collect(root: Path) -> tuple[dict, list]:
+    """Every module in the tree, by dotted name; parse problems."""
+    modules, problems = {}, []
     for rel, path in walk_tree(root):
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
         except (SyntaxError, UnicodeDecodeError) as err:
             print(f"{rel}: cannot parse ({err})")
             continue
-        for node in ast.walk(tree):
+        mod = Module(rel=rel, dotted=module_name(rel), tree=tree)
+        read_imports(mod)
+        for node in tree.body:
             if isinstance(node, ast.ClassDef):
-                view = read_class(rel, node)
-                classes.setdefault(view.name, []).append(view)
-    return classes
+                if node.name in mod.classes:
+                    mod.duplicates.append(node)
+                mod.classes[node.name] = node
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                mod.funcs[node.name] = node
+        modules[mod.dotted] = mod
+    return modules, problems
 
 
-def resolve(classes: dict[str, list[ViewClass]]) -> list[ViewClass]:
-    """Link local bases and fold inherited facts; return the view classes."""
-    for group in classes.values():
-        for cls in group:
-            for name in cls.bases:
-                candidates = classes.get(name, [])
-                same_file = [c for c in candidates if c.path == cls.path]
-                cls.local_bases.extend(same_file or candidates[:1])
+class Resolver:
+    def __init__(self, root: Path, modules: dict):
+        self.root = root
+        self.modules = modules
+        self.tops = {m.split(".")[0] for m in modules}
 
-    memo: dict[int, tuple[bool, bool, bool, bool, str | None]] = {}
+    def in_tree(self, dotted_name: str) -> bool:
+        return dotted_name.split(".")[0] in self.tops
 
-    def facts(cls: ViewClass, seen=()):
-        if id(cls) in memo:
-            return memo[id(cls)]
-        is_view = any(b.endswith(VIEW_SUFFIXES) for b in cls.bases)
-        declares, unsafe, mixin, action = (
-            cls.declares,
-            cls.unsafe,
-            cls.mixin,
-            cls.can_action,
+    def lookup(self, module: str, name: str, depth=0):
+        """("class"|"func", Module, node), ("module", Module, None),
+        ("external", name), or None when the tree should have it."""
+        mod = self.modules.get(module)
+        if mod is None:
+            sub = self.modules.get(f"{module}.{name}") if module else None
+            if sub is not None:
+                return ("module", sub, None)
+            return None if self.in_tree(module) else ("external", name)
+        if name in mod.classes:
+            return ("class", mod, mod.classes[name])
+        if name in mod.funcs:
+            return ("func", mod, mod.funcs[name])
+        sub = self.modules.get(f"{module}.{name}")
+        if sub is not None:
+            return ("module", sub, None)
+        if name in mod.imports and depth < 8:
+            return self.resolve_local(mod, name, depth + 1)
+        return None
+
+    def resolve_local(self, mod: Module, name: str, depth=0):
+        if name in mod.classes:
+            return ("class", mod, mod.classes[name])
+        if name in mod.funcs:
+            return ("func", mod, mod.funcs[name])
+        if name not in mod.imports:
+            return ("external", name)  # a builtin or a star import
+        module, orig = mod.imports[name]
+        if orig is None:
+            target = self.modules.get(module)
+            if target is not None:
+                return ("module", target, None)
+            return None if self.in_tree(module) else ("external", name)
+        return self.lookup(module, orig, depth)
+
+    def resolve(self, mod: Module, node: ast.expr):
+        name = dotted(node)
+        if name is None:
+            return ("external", last_name(node))
+        head, *rest = name.split(".")
+        found = self.resolve_local(mod, head)
+        for part in rest:
+            if found is None or found[0] == "external":
+                return ("external", part) if found else None
+            if found[0] != "module":
+                return ("external", part)  # an attribute of a class or func
+            found = self.lookup(found[1].dotted, part)
+        return found
+
+
+# --- class views ------------------------------------------------------------
+
+
+def _is_can_permission(node: ast.AST, mod: Module) -> bool:
+    if not isinstance(node, ast.Call):
+        return False
+    name = last_name(node.func)
+    if isinstance(node.func, ast.Name) and name in mod.imports:
+        name = mod.imports[name][1] or name
+    if name != "CanPermission":
+        return False
+    action = const_str(node.args[0]) if node.args else None
+    for kw in node.keywords:
+        if kw.arg == "action":
+            action = const_str(kw.value)
+    return bool(action)
+
+
+def _unsafe_decorator(deco: ast.expr) -> bool:
+    """``@action(methods=["post"])`` and ``@x.mapping.delete``."""
+    if isinstance(deco, ast.Attribute):
+        return (
+            isinstance(deco.value, ast.Attribute)
+            and deco.value.attr == "mapping"
+            and deco.attr in UNSAFE_METHODS
         )
-        for base in cls.local_bases:
-            if base is cls or id(base) in seen:
+    if not (isinstance(deco, ast.Call) and last_name(deco.func) == "action"):
+        return False
+    for kw in deco.keywords:
+        if kw.arg == "methods" and isinstance(kw.value, (ast.List, ast.Tuple)):
+            names = {(const_str(e) or "").lower() for e in kw.value.elts}
+            return bool(names & UNSAFE_METHODS)
+    return False
+
+
+def own_facts(node: ast.ClassDef, mod: Module):
+    """What the class body says by itself; ``methods`` is the explicit
+    ``http_method_names`` (or None)."""
+    facts = Facts()
+    methods = None
+    for stmt in node.body:
+        if isinstance(stmt, (ast.Assign, ast.AnnAssign)):
+            targets = stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
+            for target in targets:
+                if not isinstance(target, ast.Name) or stmt.value is None:
+                    continue
+                if target.id in UNSAFE_METHODS | UNSAFE_VIEWSET_METHODS:
+                    facts.unsafe = True
+                elif target.id == "permission_classes":
+                    facts.declares |= any(
+                        _is_can_permission(n, mod) for n in ast.walk(stmt.value)
+                    )
+                elif target.id == "can_action":
+                    facts.action = const_str(stmt.value) or ""
+                elif target.id == "public_read":
+                    facts.public_read = (
+                        isinstance(stmt.value, ast.Constant)
+                        and stmt.value.value is True
+                    )
+                elif target.id == "http_method_names" and isinstance(
+                    stmt.value, (ast.List, ast.Tuple)
+                ):
+                    methods = {(const_str(e) or "").lower() for e in stmt.value.elts}
+        elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if stmt.name in UNSAFE_METHODS | UNSAFE_VIEWSET_METHODS:
+                facts.unsafe = True
+            if any(_unsafe_decorator(d) for d in stmt.decorator_list):
+                facts.unsafe = True
+            if stmt.name == "get_permissions":
+                for ret in ast.walk(stmt):
+                    if isinstance(ret, ast.Return) and ret.value is not None:
+                        facts.declares |= any(
+                            _is_can_permission(n, mod) for n in ast.walk(ret.value)
+                        )
+    return facts, methods
+
+
+class ClassFacts:
+    def __init__(self, resolver: Resolver):
+        self.resolver = resolver
+        self.memo: dict = {}
+        self.active: set = set()
+
+    def base(self, mod: Module, expr: ast.expr) -> Facts:
+        found = self.resolver.resolve(mod, expr)
+        if found is not None and found[0] == "class":
+            return self.of(found[1], found[2])
+        name = found[1] if found and found[0] == "external" else last_name(expr)
+        return Facts(
+            is_view=name.endswith(VIEW_SUFFIXES) or name in KNOWN_VIEWS,
+            unsafe=name in WRITING_BASES,
+            mixin=name == "CanRequiredMixin",
+        )
+
+    def of(self, mod: Module, node: ast.ClassDef) -> Facts:
+        key = (mod.rel, node.name, node.lineno)
+        if key in self.memo:
+            return self.memo[key]
+        if key in self.active:
+            return Facts()  # a cycle through a name collision
+        self.active.add(key)
+        facts, methods = own_facts(node, mod)
+        first_view = None
+        mixin_at = None
+        for index, expr in enumerate(node.bases):
+            b = self.base(mod, expr)
+            if b.mixin and mixin_at is None:
+                mixin_at = index
+            if b.is_view and first_view is None and not b.mixin:
+                first_view = index
+            facts.is_view |= b.is_view
+            facts.declares |= b.declares
+            facts.unsafe |= b.unsafe
+            facts.mixin |= b.mixin
+            facts.public_read |= b.public_read
+            facts.misplaced_mixin |= b.misplaced_mixin
+            if facts.action is None:
+                facts.action = b.action
+        if mixin_at is not None and first_view is not None and first_view < mixin_at:
+            facts.misplaced_mixin = True
+        if methods is not None:
+            facts.unsafe = bool(methods & UNSAFE_METHODS)
+        self.active.discard(key)
+        self.memo[key] = facts
+        return facts
+
+
+# --- function views ---------------------------------------------------------
+
+
+def _route_target(call: ast.Call) -> ast.expr | None:
+    if len(call.args) >= 2:
+        return call.args[1]
+    for kw in call.keywords:
+        if kw.arg == "view":
+            return kw.value
+    return None
+
+
+def function_flag(node: ast.FunctionDef) -> str:
+    for deco in node.decorator_list:
+        name = last_name(deco.func if isinstance(deco, ast.Call) else deco)
+        if name == "require_POST":
+            return WRITES
+        if name in ("require_GET", "require_safe"):
+            return ""
+        if name == "require_http_methods" and isinstance(deco, ast.Call):
+            arg = deco.args[0] if deco.args else None
+            if isinstance(arg, (ast.List, ast.Tuple)):
+                names = {(const_str(e) or "").lower() for e in arg.elts}
+                return WRITES if names & UNSAFE_METHODS else ""
+    return UNKNOWN
+
+
+def function_views(resolver: Resolver, problems: list) -> dict:
+    """Routed function views by key; route problems go to ``problems``."""
+    found = {}
+    for mod in resolver.modules.values():
+        if not any(
+            isinstance(s, (ast.Assign, ast.AnnAssign))
+            and any(
+                isinstance(t, ast.Name) and t.id == "urlpatterns"
+                for t in (s.targets if isinstance(s, ast.Assign) else [s.target])
+            )
+            for s in mod.tree.body
+        ):
+            continue
+        for call in ast.walk(mod.tree):
+            if not (isinstance(call, ast.Call) and last_name(call.func) in ROUTE_CALLS):
                 continue
-            b_view, b_decl, b_unsafe, b_mixin, b_action = facts(base, seen + (id(cls),))
-            is_view |= b_view
-            declares |= b_decl
-            unsafe |= b_unsafe
-            mixin |= b_mixin
-            if action is None:
-                action = b_action
-        result = (is_view, declares, unsafe, mixin, action)
-        memo[id(cls)] = result
-        return result
+            target = _route_target(call)
+            while (
+                isinstance(target, ast.Call)
+                and last_name(target.func) not in ("as_view", "include")
+                and target.args
+            ):
+                target = target.args[0]  # login_required(views.x)
+            if target is None or isinstance(target, (ast.Call, ast.Lambda)):
+                continue  # as_view(), include() or a computed view
+            if isinstance(target, (ast.List, ast.Tuple, ast.Constant)):
+                continue  # include()'s tuple form, a string
+            ref = resolver.resolve(mod, target)
+            if ref is None:
+                problems.append(
+                    f"{mod.rel} (line {call.lineno}): route to "
+                    f"{dotted(target) or '?'} names nothing in the tree"
+                )
+            elif ref[0] == "func":
+                node = ref[2]
+                key = f"{ref[1].rel}::{node.name}"
+                found[key] = Finding(
+                    key=key,
+                    lineno=node.lineno,
+                    kind="function",
+                    flag=function_flag(node),
+                )
+    return found
 
-    views = []
-    for group in classes.values():
-        for cls in group:
-            is_view, declares, unsafe, mixin, action = facts(cls)
-            if not is_view:
+
+# --- the check --------------------------------------------------------------
+
+
+def views_of(root: Path) -> tuple[dict, list]:
+    modules, problems = collect(root)
+    resolver = Resolver(root, modules)
+    facts = ClassFacts(resolver)
+    found = {}
+    for mod in modules.values():
+        for node in mod.duplicates:
+            problems.append(
+                f"{mod.rel}::{node.name} (line {node.lineno}): a second class "
+                "of this name in the file; rename one"
+            )
+        for node in mod.classes.values():
+            f = facts.of(mod, node)
+            if not f.is_view:
                 continue
-            cls.unsafe = unsafe
-            cls.declares = declares or (mixin and bool(action))
-            views.append(cls)
-    return sorted(views, key=lambda v: v.key)
+            key = f"{mod.rel}::{node.name}"
+            declares = f.declares or (
+                f.mixin and bool(f.action) and not f.misplaced_mixin
+            )
+            found[key] = Finding(
+                key=key,
+                lineno=node.lineno,
+                kind="class",
+                flag=WRITES if f.unsafe else "",
+                declares=declares,
+                public_read=f.public_read,
+                has_docstring=ast.get_docstring(node) is not None,
+                misplaced_mixin=f.misplaced_mixin and f.mixin and bool(f.action),
+            )
+    found.update(function_views(resolver, problems))
+    return found, problems
 
 
-def read_allowlist(text: str) -> tuple[list[str], list[str]]:
-    """Return (entries in order, malformed lines)."""
+def read_allowlist(text: str) -> tuple[list, list]:
+    """Return ([(key, flag)] in order, malformed lines)."""
     entries, bad = [], []
     for raw in text.splitlines():
         line = raw.split("#", 1)[0].strip()
         if not line:
             continue
-        if "::" not in line or not line.split("::", 1)[0].endswith(".py"):
+        key, _, flag = line.partition(" ")
+        flag = flag.strip()
+        if "::" not in key or not key.split("::", 1)[0].endswith(".py"):
             bad.append(raw)
-            continue
-        entries.append(line)
+        elif flag not in FLAGS:
+            bad.append(raw)
+        else:
+            entries.append((key, flag))
     return entries, bad
 
 
-def base_allowlist(root: Path, base: str) -> set[str] | None:
-    result = subprocess.run(
-        ["git", "show", f"{base}:{ALLOWLIST_REL}"],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
+def git(root: Path, *args: str):
+    return subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, text=True, check=False
     )
-    if result.returncode != 0:
+
+
+def base_allowlist(root: Path, base: str) -> dict | None:
+    """The merge-base's list ({key: flag}), None when it has none yet.
+
+    Raises ``BaseError`` when the ref cannot be read: a shrink-only rule that
+    switches itself off on a missing ref would be no rule.
+    """
+    if git(root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}").returncode:
+        raise BaseError(f"--base {base}: not a commit here (fetch it?)")
+    merge = git(root, "merge-base", base, "HEAD")
+    ref = merge.stdout.strip() if merge.returncode == 0 else base
+    if git(root, "cat-file", "-e", f"{ref}:{ALLOWLIST_REL}").returncode:
         return None  # the list is new on this branch
-    return set(read_allowlist(result.stdout)[0])
+    shown = git(root, "show", f"{ref}:{ALLOWLIST_REL}")
+    return dict(read_allowlist(shown.stdout)[0])
 
 
-def check(root: Path, allowlist_text: str, base_entries: set[str] | None) -> list:
-    errors = []
-    views = resolve(collect(root))
-    by_key = {v.key: v for v in views}
+def check(root: Path, allowlist_text: str, base_entries: dict | None) -> list:
+    views, errors = views_of(root)
     entries, bad = read_allowlist(allowlist_text)
     errors += [f"allowlist: malformed line {line!r}" for line in bad]
-    seen = set()
-    for entry in entries:
-        if entry in seen:
-            errors.append(f"allowlist: duplicate entry {entry}")
-        seen.add(entry)
-    listed = set(entries)
+    listed = {}
+    for key, flag in entries:
+        if key in listed:
+            errors.append(f"allowlist: duplicate entry {key}")
+        listed[key] = flag
 
-    for view in views:
-        if view.public_read and view.unsafe:
+    for key in sorted(views):
+        view = views[key]
+        where = f"{key} (line {view.lineno})"
+        if view.misplaced_mixin:
             errors.append(
-                f"{view.key} (line {view.lineno}): public_read on a view with "
-                "unsafe methods; name a CanPermission/CanRequiredMixin action"
+                f"{where}: CanRequiredMixin must come before the view base, "
+                "else its dispatch never runs"
+            )
+            continue
+        if view.public_read and view.flag:
+            errors.append(
+                f"{where}: public_read on a view with unsafe methods; name a "
+                "CanPermission/CanRequiredMixin action"
             )
             continue
         if view.public_read and not view.has_docstring:
             errors.append(
-                f"{view.key} (line {view.lineno}): public_read needs a docstring "
-                "naming the public contract"
+                f"{where}: public_read needs a docstring naming the public contract"
             )
             continue
         declared = view.declares or view.public_read
-        if declared and view.key in listed:
-            errors.append(f"allowlist: {view.key} declares its action now; remove it")
-        elif not declared and view.key not in listed:
-            kind = "with unsafe methods " if view.unsafe else ""
+        if declared and key in listed:
+            errors.append(f"allowlist: {key} declares its action now; remove it")
+        elif not declared and key not in listed:
+            errors.append(f"{where}: {_undeclared(view)}")
+        elif not declared and listed[key] != view.flag:
+            want = view.flag or "no flag"
             errors.append(
-                f"{view.key} (line {view.lineno}): view {kind}declares no action; "
-                'add CanPermission("<action>") or CanRequiredMixin with can_action'
-                + ("" if view.unsafe else ", or public_read = True with a docstring")
+                f"allowlist: {key} is marked {listed[key] or 'read-only'}; "
+                f"it should carry {want}"
             )
-    for entry in sorted(listed - set(by_key)):
-        errors.append(f"allowlist: {entry} is not a view any more; remove it")
+    for key in sorted(set(listed) - set(views)):
+        errors.append(f"allowlist: {key} is not a view any more; remove it")
     if base_entries is not None:
-        for entry in sorted(listed - base_entries):
-            errors.append(
-                f"allowlist: {entry} is new; the list may only shrink "
-                "(declare the view's action instead)"
-            )
+        for key, flag in sorted(listed.items()):
+            if key not in base_entries:
+                errors.append(
+                    f"allowlist: {key} is new; the list may only shrink "
+                    "(declare the view's action instead)"
+                )
+            elif flag and not base_entries[key]:
+                errors.append(
+                    f"allowlist: {key} gained the flag {flag}; a listed view "
+                    "may not start writing (declare its action instead)"
+                )
     return errors
+
+
+def _undeclared(view: Finding) -> str:
+    if view.kind == "function":
+        return (
+            "function view declares no action (no declaration form yet: make "
+            "it a class view with CanPermission/CanRequiredMixin)"
+        )
+    kind = "with unsafe methods " if view.flag else ""
+    return (
+        f"view {kind}declares no action; "
+        'add CanPermission("<action>") or CanRequiredMixin with can_action'
+        + ("" if view.flag else ", or public_read = True with a docstring")
+    )
 
 
 def main(argv=None) -> int:
@@ -341,12 +658,16 @@ def main(argv=None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST)
     parser.add_argument(
-        "--base", help="git ref whose allowlist this one may only shrink from"
+        "--base", help="git ref whose list (at the merge-base) this one may only shrink"
     )
     args = parser.parse_args(argv)
     root = args.root.resolve()
     text = args.allowlist.read_text(encoding="utf-8")
-    base_entries = base_allowlist(root, args.base) if args.base else None
+    try:
+        base_entries = base_allowlist(root, args.base) if args.base else None
+    except BaseError as err:
+        print(f"check_view_actions FAILED: {err}")
+        return 1
     errors = check(root, text, base_entries)
     for error in errors:
         print(error)
@@ -355,7 +676,7 @@ def main(argv=None) -> int:
         print(f"check_view_actions FAILED: {len(errors)} problem(s)")
         return 1
     print(
-        f"check_view_actions OK: every view declares its action or is one of "
+        "check_view_actions OK: every view declares its action or is one of "
         f"{entries} allowlisted views"
     )
     return 0
