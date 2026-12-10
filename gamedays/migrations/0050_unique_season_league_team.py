@@ -11,6 +11,10 @@ team sat on which of the deleted rows is not recorded anywhere, and the merged
 row answers every query the duplicates answered (the union of their teams).
 ``report_duplicate_season_league_teams`` lists the groups before the migration
 runs and returns 0 after it.
+
+If a duplicate is written between the merge and ``AddConstraint`` (the app is
+live during ``migrate``), adding the constraint fails and the migration is not
+recorded; running ``migrate`` again merges that row and succeeds.
 """
 
 from django.db import migrations, models, transaction
@@ -19,9 +23,9 @@ from django.db import migrations, models, transaction
 def merge_duplicate_season_league_teams(apps, schema_editor):
     """Merge each duplicate ``(season, league)`` group into its lowest pk.
 
-    Runs in a fixed number of queries, whatever the number of duplicates, and
-    writes in one transaction: MySQL runs migrations without one (no
-    transactional DDL), and a half-merged group must not be left behind.
+    Runs in a fixed number of queries, whatever the number of duplicates. The
+    writes share one transaction (a savepoint inside the migration's own), so a
+    half-merged group is never left behind.
     """
     season_league_team = apps.get_model("gamedays", "SeasonLeagueTeam")
     link = season_league_team.teams.through
