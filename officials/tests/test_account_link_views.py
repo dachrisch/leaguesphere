@@ -7,6 +7,8 @@ through its ``Official.user`` link.
 - The team list hides the officiated-games section from a Moodle-signed-in
   official; a linked account acting as its official sees the same.
 With the flag off, both pages behave exactly as before.
+
+The counts include the rollout read every request makes (R2-5).
 """
 
 from datetime import date
@@ -77,13 +79,13 @@ class FlagOnTest(LinkedAccountPagesBase):
 
     def test_profile_gamelist_slides_a_moodle_session_only(self):
         pin_request_path_caches()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             assert self._profile_gamelist().status_code == 200
         assert EXPIRY not in self.client.session
 
         self._moodle_sign_in()
         pin_request_path_caches()
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             assert self._profile_gamelist().status_code == 200
         assert self.client.session[EXPIRY] == 7200
 
@@ -98,11 +100,11 @@ class FlagOnTest(LinkedAccountPagesBase):
 
     def test_team_list_hides_officiated_games_like_for_a_moodle_official(self):
         pin_request_path_caches()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             linked = self._team_list().context["show_officiated_games"]
         self._moodle_sign_in()
         pin_request_path_caches()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             moodle = self._team_list().context["show_officiated_games"]
 
         assert linked is False
@@ -142,13 +144,13 @@ class FlagOffTest(LinkedAccountPagesBase):
 
     def test_profile_gamelist_slides_a_moodle_session_only(self):
         pin_request_path_caches()
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             assert self._profile_gamelist().status_code == 200
         assert EXPIRY not in self.client.session
 
         self._moodle_sign_in()
         pin_request_path_caches()
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             assert self._profile_gamelist().status_code == 200
         assert self.client.session[EXPIRY] == 7200
 
@@ -158,7 +160,7 @@ class FlagOffTest(LinkedAccountPagesBase):
         self.client.cookies[MOODLE_REMEMBER_COOKIE] = cookie
 
         pin_request_path_caches()
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(20):
             response = self._profile_gamelist()
 
         assert response.cookies[MOODLE_REMEMBER_COOKIE].value != cookie
@@ -167,7 +169,7 @@ class FlagOffTest(LinkedAccountPagesBase):
 
     def test_team_list_shows_officiated_games_to_the_linked_account(self):
         pin_request_path_caches()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response = self._team_list()
 
         assert response.context["show_officiated_games"] is True
