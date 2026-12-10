@@ -792,7 +792,22 @@ class StaffDeleteView(StaffGamedayPageMixin, DeleteView):
 
 
 class GamedayDeleteView(StaffDeleteView):
+    """Delete a gameday. Like the API, a published gameday is not the author's
+    to delete (D36 covers drafts): once ``gamedays`` is on, deleting one also
+    needs ``league.configure`` there (its league admin, a system admin)."""
+
     model = Gameday
+
+    def form_valid(self, form):
+        gameday = self.object
+        if gameday.status != Gameday.STATUS_DRAFT and not decide(
+            authz_actor(self.request),
+            "league.configure",
+            gameday,
+            legacy=lambda: True,  # the page's own check applied the old rule
+        ):
+            raise PermissionDenied(REFUSED_DETAIL)
+        return super().form_valid(form)
 
     def get_success_url(self):
         from django.contrib import messages

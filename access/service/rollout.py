@@ -65,6 +65,10 @@ def rollout_mode_for(actor: Actor, action: str, obj: Any, league: Any) -> str:
     platform row. A league area follows the object's own league (a game its
     gameday's, a team its current leagues); when an object spans several leagues
     the lowest mode wins; an object with no league, or a missing row, is *off*.
+    With an object, only the object's own leagues count: the active league
+    (``league``) is ignored, so switching it can never send an *on* league's
+    object back to the legacy rule (R3-2). The active league names the league
+    of an object-less check only; ``can()`` still narrows by it (D19).
     """
     area = catalogue.ACTION_AREA[action]
     if area is None:
@@ -74,7 +78,7 @@ def rollout_mode_for(actor: Actor, action: str, obj: Any, league: Any) -> str:
         return modes.get(("sys", area), OFF)
     if area not in live_areas(actor):
         return OFF  # every row of the area is off: no need to find the leagues
-    leagues = predicates.league_ids_of(actor, obj, league)
+    leagues = predicates.league_ids_of(actor, obj, league if obj is None else None)
     if not leagues:
         return OFF
     return min(

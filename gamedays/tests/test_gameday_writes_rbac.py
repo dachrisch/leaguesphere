@@ -423,6 +423,32 @@ class TestStaffPages(WritesBase):
         assert row.scope_key == f"league:{self.w.b.pk}"
 
     # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_the_author_deletes_a_draft_but_not_a_published_gameday(self):
+        self.on()
+        self.client.force_login(self.w.author)
+        published = reverse("league-gameday-delete", kwargs={"pk": self.w.gd.pk})
+        assert self.client.post(published).status_code == HTTPStatus.FORBIDDEN
+        assert Gameday.objects.filter(pk=self.w.gd.pk).exists()
+        draft = reverse("league-gameday-delete", kwargs={"pk": self.w.draft.pk})
+        assert self.client.post(draft).status_code == HTTPStatus.FOUND
+        assert not Gameday.objects.filter(pk=self.w.draft.pk).exists()
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_the_league_admin_deletes_a_published_gameday(self):
+        self.on()
+        self.client.force_login(self.la)
+        url = reverse("league-gameday-delete", kwargs={"pk": self.w.gd.pk})
+        assert self.client.post(url).status_code == HTTPStatus.FOUND
+        assert not Gameday.objects.filter(pk=self.w.gd.pk).exists()
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_off_staff_still_delete_a_published_gameday(self):
+        self.client.force_login(self.staff)
+        url = reverse("league-gameday-delete", kwargs={"pk": self.w.gd.pk})
+        assert self.client.post(url).status_code == HTTPStatus.FOUND
+        assert not Gameday.objects.filter(pk=self.w.gd.pk).exists()
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
     def test_the_schedule_delete_is_refused_in_another_league(self):
         self.on()
         self.client.force_login(self.la)
