@@ -79,10 +79,10 @@
                 {% if is_user_or_staff  %}
                     {% if player.left_on is None %}
                     <td>
-                        <a href="{% url 'passcheck-player-update' pk=player.id %}" role="button" class="btn btn-primary"
+                        <a href="{% url 'passcheck-player-update' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-primary"
                            title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
                             class="bi bi-pencil"></i></a>
-                        <a href="{% url 'passcheck-player-leave' pk=player.id %}" role="button" class="btn btn-danger"
+                        <a href="{% url 'passcheck-player-leave' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-danger"
                            title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
                             class="bi bi-person-dash"></i></a>
                         <a href="{% url 'passcheck-player-history' pk=player.id %}" role="button" class="btn btn-secondary"
@@ -92,6 +92,7 @@
                     <td>
                         <form method="POST" action="{% url 'passcheck-player-reactivate' pk=player.id %}" class="d-inline">
                             {% csrf_token %}
+                            {% if season %}<input type="hidden" name="season" value="{{ season.pk }}">{% endif %}
                             <button type="submit" class="btn btn-success" title="Reaktivieren">
                                 <i class="bi bi-person-up"></i>
                             </button>

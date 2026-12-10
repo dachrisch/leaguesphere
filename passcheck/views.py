@@ -181,6 +181,39 @@ def build_message(action_msg, form):
     return msg
 
 
+def _requested_season_id(request):
+    """The season a roster action was taken in: ``?season=<pk>`` or a hidden field."""
+    raw = request.POST.get("season") or request.GET.get("season")
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def roster_url(request, team_id, season_id=None):
+    """The roster URL the action came from (plan Phase 2).
+
+    Acting on a player in an older season used to land on the team's *current*
+    season. The season the row was shown in travels with the request — a
+    ``?season=`` link or the reactivate form's hidden field — and falls back to
+    the row's own season; a row without either still gets the plain roster URL.
+    """
+    from passcheck.urls import PASSCHECK_ROSTER_LIST, PASSCHECK_ROSTER_LIST_FOR_SEASON
+
+    season_id = _requested_season_id(request) or season_id
+    if not season_id:
+        return reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team_id})
+    return reverse(
+        PASSCHECK_ROSTER_LIST_FOR_SEASON,
+        kwargs={"pk": team_id, "season_id": season_id},
+    )
+
+
+def roster_redirect(request, team_id, season_id=None):
+    """A redirect to :func:`roster_url` — leave and reactivate answer with it."""
+    return redirect(roster_url(request, team_id, season_id))
+
+
 class PlayerlistCommonMixin(LoginRequiredMixin):
     template_name = "passcheck/forms/playerlist_form.html"
     model = Playerlist
@@ -294,9 +327,7 @@ class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateVie
         return response
 
     def get_success_url(self):
-        from passcheck.urls import PASSCHECK_ROSTER_LIST
-
-        return reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": self.object.team_id})
+        return roster_url(self.request, self.object.team_id, self.object.season_id)
 
     def test_func(self):
         try:
@@ -335,14 +366,10 @@ class PlayerlistLeaveView(UserPassesTestMixin, View):
     def post(self, request, *args, **kwargs):
         playerlist = self.playerlist
 
-        from passcheck.urls import PASSCHECK_ROSTER_LIST
-
         if playerlist.left_on is not None:
             # Already left: a retried/double-clicked POST must not re-date the
             # leave or append a second "Ausgetreten" entry.
-            return redirect(
-                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
-            )
+            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
         form = PlayerlistLeaveForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
@@ -357,9 +384,7 @@ class PlayerlistLeaveView(UserPassesTestMixin, View):
                 )
             messages.success(request, f"{playerlist} hat das Team verlassen")
 
-            return redirect(
-                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
-            )
+            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
         return render(
             request,
             self.template_name,
@@ -377,14 +402,10 @@ class PlayerlistReactivateView(UserPassesTestMixin, View):
     def post(self, request, *args, **kwargs):
         playerlist = self.playerlist
 
-        from passcheck.urls import PASSCHECK_ROSTER_LIST
-
         if playerlist.left_on is None:
             # Already active: a retried/double-clicked POST must not append a
             # second "Zurückgekehrt" entry.
-            return redirect(
-                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
-            )
+            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
         with transaction.atomic():
             playerlist.left_on = None
             playerlist.left_reason = ""
@@ -397,9 +418,7 @@ class PlayerlistReactivateView(UserPassesTestMixin, View):
             )
         messages.success(request, f"{playerlist} wurde reaktiviert")
 
-        return redirect(
-            reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
-        )
+        return roster_redirect(request, playerlist.team_id, playerlist.season_id)
 
 
 class PlayerlistHistoryView(UserPassesTestMixin, View):

@@ -7,6 +7,7 @@ from unittest import mock
 from django.test import TestCase
 from django.urls import reverse
 
+from gamedays.models import Season
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from passcheck.models import PlayerHistoryEntry, Playerlist, PlayerlistGameday
@@ -16,6 +17,8 @@ from passcheck.urls import (
     PASSCHECK_PLAYER_REACTIVATE,
     PASSCHECK_ROSTER_DELETE,
     PASSCHECK_ROSTER_LIST,
+    PASSCHECK_ROSTER_LIST_FOR_SEASON,
+    PASSCHECK_ROSTER_UPDATE,
 )
 
 
@@ -213,6 +216,100 @@ class TestPlayerlistReactivateView(TestCase):
         with self.assertNumQueries(5):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
+
+
+class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
+    """Leave/update/reactivate return to the season the action was taken in.
+
+    They used to redirect to ``passcheck-roster-list``, the team's *current*
+    season, so acting on a player in the 2025 view landed the user in 2026. The
+    season travels with the request (a ``?season=`` link, the reactivate form's
+    hidden field) and falls back to the row's own season.
+    """
+
+    def setUp(self):
+        pin_request_path_caches()
+        self.team, self.playerlist, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        self.season = Season(name="Saison 2025", slug="2025")
+        self.season.save()
+        user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(user)
+
+    def _season_url(self):
+        return reverse(
+            PASSCHECK_ROSTER_LIST_FOR_SEASON,
+            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
+        )
+
+    def test_leaving_a_row_from_a_season_roster_returns_to_that_season(self):
+        url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
+
+        with self.assertNumQueries(12):
+            response = self.client.post(
+                f"{url}?season={self.season.pk}", {"reason": "retired"}
+            )
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url == self._season_url()
+
+    def test_reactivating_returns_to_the_posted_season(self):
+        self.playerlist.left_on = date(2026, 1, 1)
+        self.playerlist.left_reason = "retired"
+        self.playerlist.save(update_fields=["left_on", "left_reason"])
+        url = reverse(PASSCHECK_PLAYER_REACTIVATE, kwargs={"pk": self.playerlist.pk})
+
+        with self.assertNumQueries(12):
+            response = self.client.post(url, {"season": str(self.season.pk)})
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url == self._season_url()
+
+    def test_updating_a_seasoned_row_returns_to_its_season(self):
+        self.playerlist.season = self.season
+        self.playerlist.save(update_fields=["season"])
+        person = self.playerlist.player.person
+        url = reverse(PASSCHECK_ROSTER_UPDATE, kwargs={"pk": self.playerlist.pk})
+
+        with self.assertNumQueries(19):
+            response = self.client.post(
+                url,
+                {
+                    "first_name": person.first_name,
+                    "last_name": person.last_name,
+                    "year_of_birth": person.year_of_birth,
+                    "sex": person.sex,
+                    "pass_number": self.playerlist.player.pass_number,
+                    "team": self.team.pk,
+                    "jersey_number": self.playerlist.jersey_number or 7,
+                },
+            )
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url == self._season_url()
+
+    def test_a_junk_season_parameter_falls_back_to_the_rows_season(self):
+        self.playerlist.season = self.season
+        self.playerlist.save(update_fields=["season"])
+        url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
+
+        with self.assertNumQueries(12):
+            response = self.client.post(
+                f"{url}?season=keine-saison", {"reason": "retired"}
+            )
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url == self._season_url()
+
+    def test_a_row_without_any_season_returns_to_the_plain_roster(self):
+        url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
+
+        with self.assertNumQueries(12):
+            response = self.client.post(url, {"reason": "retired"})
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url == reverse(
+            PASSCHECK_ROSTER_LIST, kwargs={"pk": self.team.pk}
+        )
 
 
 class TestEditPageLeaveEntryPoint(TestCase):
