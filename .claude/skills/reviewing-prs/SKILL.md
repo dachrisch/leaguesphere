@@ -12,6 +12,13 @@ style. Work through every section; skip only a rule that cannot apply.
 
 ## 1. Mindset
 
+- [ ] **On a free model, widen with parallel agents.** A free or small
+      model misses too much in one pass, so do not review alone: spin up
+      several subagents, each with a different angle, and merge their
+      findings before the verdict. Give each one its own lens rather than
+      the same prompt.
+      Example: one agent verifies each claimed fix, one sweeps the docs for
+      drift, one executes the query on a fixture database.
 - [ ] **Verify every claim in code** at the PR's head *and* its own base.
       For a stacked PR the base is the PR below, not `master`. Post only
       findings you reproduced or traced in code, and cite `file:line`.
