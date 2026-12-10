@@ -90,8 +90,17 @@ def offer_url(request) -> str | None:
 
 
 class LinkAccountView(View):
-    """Confirm (or skip) linking the Django account to the signed-in official."""
+    """Confirm (or skip) linking the Django account to the signed-in official.
 
+    Links only the signed-in user's own account to the official they just
+    signed in as through Moodle; confirmed by POST with a one-shot marker;
+    refused for team accounts. Ownership is checked in ``_signed_in_pair`` (the
+    session's Moodle official and Django user, matching the offer marker) and
+    in ``refusal``.
+    """
+
+    # R3-1 view check: changes only the signed-in user's own account link.
+    self_service = True
     template_name = "officials/signup/link_account.html"
 
     def _pair_or_404(self, request):
