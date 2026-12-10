@@ -150,9 +150,6 @@ class GameDeviceLockAPIView(APIView):
             authorize_game_write(request, pk)
         except PermissionDenied:
             raise PermissionDenied(detail=LOCK_RELEASE_DETAIL)
-        except Gameinfo.DoesNotExist:
-            # the kernel looked at the game (scoring on) and there is none
-            raise NotFound(detail=f"No game found for gameId {pk}")
         try:
             game = Gameinfo.objects.get(pk=pk)
         except Gameinfo.DoesNotExist:

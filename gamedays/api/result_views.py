@@ -113,11 +113,30 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
             )
             serializer = GameOfficialSerializer(instance=official, data=item)
             if serializer.is_valid():
-                serializer.save()
+                _unmask_linked_name(serializer.save())
                 response_data.append(serializer.data)
             else:
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         return Response(response_data, status=status.HTTP_200_OK)
+
+
+# What ``core.serializer_utils.Obfuscator`` leaves of a name ("R****").
+MASK = "****"
+
+
+def _unmask_linked_name(row: GameOfficial) -> None:
+    """Store a linked official's real name, never the masked one (R38).
+
+    A scorer without ``officials.read_unmasked`` picks people from a masked
+    list, and the scorecard sends the name it showed. The link names the
+    person, so a masked name is replaced by theirs instead of being stored
+    for good. Names are only masked once the ``officials`` area is on.
+    """
+    if row.official_id is None or MASK not in (row.name or ""):
+        return
+    person = row.official
+    row.name = " ".join(part for part in (person.first_name, person.last_name) if part)
+    row.save(update_fields=["name"])
 
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=GameInfoSerializer)

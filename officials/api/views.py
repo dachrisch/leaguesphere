@@ -238,11 +238,9 @@ class CrewPositionsForGameAPIView(CrewPickerMixin, APIView):
 
     def get(self, request: Request, **kwargs):
         game_id = kwargs.get("pk")
-        try:
-            self.check_object_permissions(request, game_object(game_id))
-        except Gameinfo.DoesNotExist:
-            # the kernel looked at the game (scoring live) and there is none
-            raise NotFound(f"Spiel {game_id} wurde nicht gefunden") from None
+        # an unknown game: the lazy object fails the rollout lookup, which
+        # answers *off*, and the lookup below answers 404
+        self.check_object_permissions(request, game_object(game_id))
         try:
             positions = crew_positions_for_game(game_id)
         except Gameinfo.DoesNotExist:
