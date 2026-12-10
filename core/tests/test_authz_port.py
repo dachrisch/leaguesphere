@@ -25,10 +25,11 @@ from core.authz import port
 
 class TestPort(SimpleTestCase):
     def setUp(self):
-        saved = (port._can, port._scopes_for, port._rollout)
+        saved = (port._can, port._scopes_for, port._rollout, port._shadow)
         self.addCleanup(lambda: setattr(port, "_can", saved[0]))
         self.addCleanup(lambda: setattr(port, "_scopes_for", saved[1]))
         self.addCleanup(lambda: setattr(port, "_rollout", saved[2]))
+        self.addCleanup(lambda: setattr(port, "_shadow", saved[3]))
         unregister_policy()
 
     def test_can_without_policy_raises(self):
@@ -80,10 +81,11 @@ class TestRefusedDetail(SimpleTestCase):
 
 class TestDecide(SimpleTestCase):
     def setUp(self):
-        saved = (port._can, port._scopes_for, port._rollout)
+        saved = (port._can, port._scopes_for, port._rollout, port._shadow)
         self.addCleanup(lambda: setattr(port, "_can", saved[0]))
         self.addCleanup(lambda: setattr(port, "_scopes_for", saved[1]))
         self.addCleanup(lambda: setattr(port, "_rollout", saved[2]))
+        self.addCleanup(lambda: setattr(port, "_shadow", saved[3]))
         unregister_policy()
         self.legacy_calls = 0
 
