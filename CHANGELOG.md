@@ -1,5 +1,19 @@
 # Changelog
 
+## [6.12.1](https://github.com/dachrisch/leaguesphere/compare/v6.12.0...v6.12.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **agent-stage:** the candidate updater must follow the stream switch ([#2913](https://github.com/dachrisch/leaguesphere/issues/2913)) ([59ea832](https://github.com/dachrisch/leaguesphere/commit/59ea832f831b90c85577a376444450840c66746b))
+
+
+### Documentation
+
+* **agent-stage:** how to keep an equivalence wave fast ([#2918](https://github.com/dachrisch/leaguesphere/issues/2918)) ([c100204](https://github.com/dachrisch/leaguesphere/commit/c100204512c784ca3cce07cdf04940345066179a))
+* **roles:** give every LeagueSphere role an AGENTS.md ([#2912](https://github.com/dachrisch/leaguesphere/issues/2912)) ([6ca0cd8](https://github.com/dachrisch/leaguesphere/commit/6ca0cd8e4cfab401fe9d3015a10c23e8b980093e))
+* **skills:** a progress format for agent-stage run waves ([#2916](https://github.com/dachrisch/leaguesphere/issues/2916)) ([96ccdfe](https://github.com/dachrisch/leaguesphere/commit/96ccdfeb795c9030e5ff038b54e611510809add2))
+
 ## [6.12.0](https://github.com/dachrisch/leaguesphere/compare/v6.11.1...v6.12.0) (2026-12-10)
 
 
