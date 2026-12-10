@@ -45,7 +45,8 @@ class TestForgedClientPermission(TestCase):
 
     def test_a_forged_claim_on_a_session_request_is_403(self):
         self.client.force_login(self.user)
-        with self.assertNumQueries(3):  # session, user, the gameday
+        # session, user, the gameday, the rollout rows (R2-5's lookup at the choke point)
+        with self.assertNumQueries(4):
             response = self.client.patch(
                 self.url,
                 {"name": "forged", "permissions": FORGED},
@@ -57,9 +58,8 @@ class TestForgedClientPermission(TestCase):
 
     def test_a_forged_claim_on_a_token_request_is_403(self):
         _, token = AuthToken.objects.create(self.user)
-        with self.assertNumQueries(
-            3
-        ):  # token with its user, knox expiry cleanup, gameday
+        # token with its user, knox expiry cleanup, gameday, the rollout rows (R2-5)
+        with self.assertNumQueries(4):
             response = self.client.patch(
                 self.url,
                 {"name": "forged", "permissions": FORGED},
@@ -73,8 +73,9 @@ class TestForgedClientPermission(TestCase):
 
     def test_control_the_same_request_from_the_author_goes_through(self):
         self.client.force_login(self.w.author)
-        # session, user, gameday, the update in a savepoint, its resource urls
-        with self.assertNumQueries(7):
+        # session, user, gameday, the rollout rows (R2-5), the update in a
+        # savepoint, its resource urls
+        with self.assertNumQueries(8):
             response = self.client.patch(
                 self.url,
                 {"name": "renamed", "permissions": FORGED},
