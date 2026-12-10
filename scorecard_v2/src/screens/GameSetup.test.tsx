@@ -64,7 +64,7 @@ const getDeviceIdMock = getDeviceId as unknown as Mock;
 const CREW_PATH = "/api/game/42/officials";
 const SETUP_PATH = "/api/game/42/setup";
 const EVENTS_PATH = "/api/game/42/events";
-const TEAM_PATH = "/api/officials/team/7/list";
+const TEAM_PATH = "/api/officials/team/7/list?game=42";
 const LOG_PATH = "/api/gamelog/42";
 const POSITIONS_PATH = "/api/officials/crew-positions/game/42";
 

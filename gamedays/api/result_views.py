@@ -11,12 +11,16 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import RetrieveUpdateAPIView
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.authz.drf import CanPermission
 from gamedays.api.serializers import GameOfficialSerializer, GameinfoSerializer
-from gamedays.api.write_guards import game_write_refused
+from gamedays.api.write_guards import (
+    GAME_WRITE_AUTHENTICATION,
+    authorize_game_write,
+)
 from gamedays.models import Gameinfo, GameOfficial
 from gamedays.permissions import (
     INLINE_REFUSAL,
@@ -36,11 +40,17 @@ from gamedays.service.draft_visibility import (
     raise_if_game_hidden,
 )
 from gamedays.service import result_update_service
+from gamedays.service.game_status import release_lock_if_planned
+from core.authz.drf import CanPermission
 
 
 class GameinfoUpdateAPIView(ActorDependentMixin, RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
     serializer_class = GameinfoSerializer
+
+    def perform_update(self, serializer):
+        # a game put back to "Geplant" is free for every device again (R3-4)
+        release_lock_if_planned(serializer.save())
 
     def get_queryset(self):
         queryset = Gameinfo.objects.prefetch_related("gameresult_set")
@@ -50,12 +60,18 @@ class GameinfoUpdateAPIView(ActorDependentMixin, RetrieveUpdateAPIView):
 
 
 class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
-    # Deliberately no staff/gameday-author gate here (unlike other mutating
-    # views in this module): officials are assigned on-site by whichever
-    # team/crew is running the scorecard for that specific game, not
-    # necessarily the gameday's staff or author. Bare IsAuthenticatedOrReadOnly
-    # (the DRF default) matches the sibling GameSetupCreateOrUpdateView, which
-    # sets gameStarted via the same "Spiel starten" submit — see #1634.
+    # The crew is written by whoever scores the game, not by the gameday's
+    # staff or author: the scorecard PUTs it on "Spiel starten" right before
+    # the setup PUT and aborts on failure (#1634). So the write is decided by
+    # ``game.score`` on the game, like the setup (R3-4); a crew row gives no
+    # rights (D30), so this widens nothing. ``game.score`` covers every holder
+    # of ``game.assign_officials`` on an open game; a finished game's crew is
+    # the league admin's. While ``scoring`` is off the legacy class (the DRF
+    # default ``IsAuthenticatedOrReadOnly``) still decides.
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticatedOrReadOnly)
+    ]
     serializer_class = GameOfficialSerializer
     queryset = GameOfficial.objects.all()
 
@@ -88,9 +104,7 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
     def update(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
         game = get_object_or_404(Gameinfo.objects.select_related("gameday"), pk=pk)
-        refused = game_write_refused(request, game)
-        if refused is not None:
-            return refused
+        authorize_game_write(request, game)
 
         response_data = []
         for item in request.data:

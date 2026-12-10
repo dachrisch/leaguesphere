@@ -9,11 +9,14 @@ class AccessConfig(AppConfig):
     def ready(self):
         from access import audit, policy, shadow
         from access.service import rollout
+        from access.authentication import OfficialSessionAuthentication
         from core.authz import register_policy, register_rollout
+        from core.authz.drf import register_official_authentication
         from gamedays.models import League
 
         register_policy(policy.can, policy.scopes_for)
         register_rollout(rollout.rollout_mode_for)
+        register_official_authentication(OfficialSessionAuthentication)
         shadow.install()
         audit.install()
         post_save.connect(

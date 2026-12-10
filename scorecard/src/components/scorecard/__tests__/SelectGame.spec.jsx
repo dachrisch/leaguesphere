@@ -84,7 +84,8 @@ describe('SelectGame component', () => {
     expect(apiGet.mock.calls[3][0])
         .toBe(`/api/game/${TWO_GAMES.games[0].id}/setup`);
     expect(apiGet.mock.calls[4][0])
-        .toBe(`/api/officials/team/${TWO_GAMES.games[0].officialsId}/list`);
+        .toBe(`/api/officials/team/${TWO_GAMES.games[0].officialsId}/list` +
+            `?game=${TWO_GAMES.games[0].id}`);
     const selectedGameStateInStore = store.getState().gamesReducer.selectedGame;
     expect(selectedGameStateInStore).toEqual(TWO_GAMES.games[0]);
     expect(screen.getByText(pageText)).toBeInTheDocument();

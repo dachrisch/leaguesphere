@@ -152,7 +152,7 @@ function routeGet(path: string): unknown {
         { position: "Field Judge", label: "Field Judge", order: 4, required: true },
         { position: "Side Judge", label: "Side Judge", order: 5, required: true },
       ];
-    case "/api/officials/team/7/list":
+    case "/api/officials/team/7/list?game=42":
       return [];
     case "/api/game/42/setup":
       return {};

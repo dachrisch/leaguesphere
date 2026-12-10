@@ -421,12 +421,20 @@ def rebuild_game(game, *, author=None) -> RebuildResult:
                     f"game {game.pk} has no {row.side} team result; the "
                     "projection cannot be re-created without it"
                 )
+            official_id = (
+                row.official_id if row.official_id and not row.author_id else None
+            )
             try:
-                author_id = authors.resolve(
-                    row.author_id,
-                    previous[index].author_id if index < len(previous) else None,
-                    override,
-                    authors.game_author_id(),
+                # a Moodle-only referee's row stays theirs (R3-4)
+                author_id = (
+                    None
+                    if official_id
+                    else authors.resolve(
+                        row.author_id,
+                        previous[index].author_id if index < len(previous) else None,
+                        override,
+                        authors.game_author_id(),
+                    )
                 )
             except MissingAuthor as error:
                 raise RebuildError(str(error)) from None
@@ -442,6 +450,7 @@ def rebuild_game(game, *, author=None) -> RebuildResult:
                 "half": row.half,
                 "isDeleted": row.isDeleted,
                 "author_id": author_id,
+                "official_id": official_id,
             }
             if index < len(previous):
                 # Keep the tick's timestamp: a rebuild must not reshuffle the
