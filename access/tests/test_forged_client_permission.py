@@ -16,6 +16,7 @@ from knox.models import AuthToken
 from access.models import SYSTEM, Grant
 from access.tests.world import World
 from gamedays.models import Gameday
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 PERMISSIONS = "/api/me/permissions/"
 FORGED = {"league": "a", "actions": ["gameday.edit"], "teams": []}
@@ -30,6 +31,7 @@ class TestForgedClientPermission(TestCase):
 
     def setUp(self):
         self.client.get(PERMISSIONS)  # warm the db-guard and maintenance caches
+        pin_request_path_caches()  # fresh for the counted request, whatever ran before
         self.url = f"/api/gameday/{self.w.gd.pk}/"
 
     def assert_unchanged(self):

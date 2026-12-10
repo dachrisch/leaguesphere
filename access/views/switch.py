@@ -93,8 +93,15 @@ def _next_url(request) -> str:
 
 
 class SwitchLeagueView(LoginRequiredMixin, View):
-    """Set or clear the session's active league; POST only."""
+    """Set or clear the session's active league; POST only.
 
+    Self-service (R3-1's check): it changes only the signed-in user's own
+    active league, among the leagues they already belong to; membership is
+    checked here, in ``post()``, as ``/api/me/leagues/`` counts it. No right is
+    granted for that, so it names no catalogue action.
+    """
+
+    self_service = True
     http_method_names = ["post"]
     raise_exception = True  # a signed-out POST is a 403, not a login redirect
 

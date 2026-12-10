@@ -38,6 +38,15 @@ Rules:
   limited to safe methods (`@require_safe` / `@require_GET`). Either needs a
   docstring that names the public contract. Health checks and error pages
   leave the list this way: they need no action.
+- A view that only changes the signed-in user's own context (their active
+  league, the link of their own account) may instead be *self-service*: a
+  class says `self_service = True` (inherited, and ended by an explicit
+  `False`), a function view says `f.self_service = True` next to its
+  definition and names its methods (`@require_POST` /
+  `@require_http_methods`). It may write: no right is granted for acting on
+  one's own context, so no catalogue action fits. It needs a docstring that
+  says whose context it changes and where the membership or ownership is
+  checked. A view cannot be both a public read and self-service.
 - *Unsafe methods*: a `post`/`put`/`patch`/`delete` method (or a viewset's
   `create`/`update`/`partial_update`/`destroy`), also as an assignment
   (`post = get`); an `@action` or `@x.mapping.<method>` with an unsafe
@@ -49,7 +58,9 @@ Rules:
   `require_POST`/`require_http_methods` naming one), `unknown` for a function
   view without such a decorator, none for a read-only view.
 - Fails: an undeclared view not on the list; a misplaced `CanRequiredMixin`;
-  `public_read` on a view with unsafe methods or without a docstring; an entry
+  `public_read` on a view with unsafe methods or without a docstring;
+  `self_service` without a docstring, on a function view that names no
+  methods, or together with `public_read`; an entry
   whose view declares its action now or no longer exists, or whose flag is
   wrong; a duplicate entry; two top-level classes of one name in a file; and,
   with `--base`, an entry the base's list did not have, or one that gained a
@@ -146,6 +157,7 @@ class Module:
     funcs: dict = field(default_factory=dict)  # name -> FunctionDef
     duplicates: list = field(default_factory=list)
     public_funcs: set = field(default_factory=set)  # f.public_read = True
+    self_service_funcs: set = field(default_factory=set)  # f.self_service = True
 
 
 @dataclass
@@ -156,10 +168,12 @@ class Facts:
     mixin: bool = False
     action: str | None = None
     public_read: bool = False
+    self_service: bool = False
     misplaced_mixin: bool = False
     # the class body's own say, never inherited
     sets_permissions: bool = False  # assigns permission_classes / get_permissions
     sets_public_read: bool = False
+    sets_self_service: bool = False
     named: set = field(default_factory=set)  # actions it names
 
 
@@ -171,6 +185,7 @@ class Finding:
     flag: str  # "", WRITES, UNKNOWN
     declares: bool = False
     public_read: bool = False
+    self_service: bool = False
     has_docstring: bool = False
     misplaced_mixin: bool = False
 
@@ -275,12 +290,13 @@ def collect(root: Path) -> tuple[dict, list]:
                 and node.value.value is True
             ):
                 for target in node.targets:
-                    if (
-                        isinstance(target, ast.Attribute)
-                        and target.attr == "public_read"
-                        and isinstance(target.value, ast.Name)
+                    if isinstance(target, ast.Attribute) and isinstance(
+                        target.value, ast.Name
                     ):
-                        mod.public_funcs.add(target.value.id)
+                        if target.attr == "public_read":
+                            mod.public_funcs.add(target.value.id)
+                        elif target.attr == "self_service":
+                            mod.self_service_funcs.add(target.value.id)
         modules[mod.dotted] = mod
     return modules, problems
 
@@ -409,6 +425,12 @@ def own_facts(node: ast.ClassDef, mod: Module):
                         isinstance(stmt.value, ast.Constant)
                         and stmt.value.value is True
                     )
+                elif target.id == "self_service":
+                    facts.sets_self_service = True
+                    facts.self_service = (
+                        isinstance(stmt.value, ast.Constant)
+                        and stmt.value.value is True
+                    )
                 elif target.id == "http_method_names" and isinstance(
                     stmt.value, (ast.List, ast.Tuple)
                 ):
@@ -452,7 +474,7 @@ class ClassFacts:
             return Facts()  # a cycle through a name collision
         self.active.add(key)
         facts, methods = own_facts(node, mod)
-        inherited_declares = inherited_public = False
+        inherited_declares = inherited_public = inherited_self = False
         first_view = None
         mixin_at = None
         for index, expr in enumerate(node.bases):
@@ -466,6 +488,7 @@ class ClassFacts:
             facts.unsafe |= b.unsafe
             facts.mixin |= b.mixin
             inherited_public |= b.public_read
+            inherited_self |= b.self_service
             facts.misplaced_mixin |= b.misplaced_mixin
             if facts.action is None:
                 facts.action = b.action
@@ -475,6 +498,8 @@ class ClassFacts:
             facts.declares |= inherited_declares
         if not facts.sets_public_read:
             facts.public_read |= inherited_public
+        if not facts.sets_self_service:
+            facts.self_service |= inherited_self
         if mixin_at is not None and first_view is not None and first_view < mixin_at:
             facts.misplaced_mixin = True
         if methods is not None:
@@ -559,6 +584,7 @@ def function_views(resolver: Resolver, problems: list) -> dict:
                     kind="function",
                     flag=function_flag(node),
                     public_read=node.name in ref[1].public_funcs,
+                    self_service=node.name in ref[1].self_service_funcs,
                     has_docstring=ast.get_docstring(node) is not None,
                 )
     return found
@@ -623,6 +649,7 @@ def views_of(root: Path) -> tuple[dict, list]:
                 flag=WRITES if f.unsafe else "",
                 declares=declares,
                 public_read=f.public_read,
+                self_service=f.self_service,
                 has_docstring=ast.get_docstring(node) is not None,
                 misplaced_mixin=f.misplaced_mixin and f.mixin and bool(f.action),
             )
@@ -706,7 +733,25 @@ def check(root: Path, allowlist_text: str, base_entries: dict | None) -> list:
                 f"{where}: public_read needs a docstring naming the public contract"
             )
             continue
-        declared = view.declares or view.public_read
+        if view.self_service and view.public_read:
+            errors.append(
+                f"{where}: public_read and self_service together; a view that "
+                "changes the user's own context is not a public read"
+            )
+            continue
+        if view.self_service and view.flag == UNKNOWN:
+            errors.append(
+                f"{where}: self_service on a function view whose methods are "
+                "not declared; add @require_POST or @require_http_methods"
+            )
+            continue
+        if view.self_service and not view.has_docstring:
+            errors.append(
+                f"{where}: self_service needs a docstring saying whose context "
+                "it changes and where membership or ownership is checked"
+            )
+            continue
+        declared = view.declares or view.public_read or view.self_service
         if declared and key in listed:
             errors.append(f"allowlist: {key} declares its action now; remove it")
         elif not declared and key not in listed:
@@ -744,7 +789,12 @@ def _undeclared(view: Finding) -> str:
     return (
         f"view {kind}declares no action; "
         'add CanPermission("<action>") or CanRequiredMixin with can_action'
-        + ("" if view.flag else ", or public_read = True with a docstring")
+        + (
+            ", or self_service = True with a docstring if it only changes the "
+            "user's own context"
+            if view.flag
+            else ", or public_read = True with a docstring"
+        )
     )
 
 
