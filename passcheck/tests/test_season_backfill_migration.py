@@ -93,4 +93,5 @@ class TestSeasonBackfill(TestCase):
     def test_the_field_is_nullable_so_legacy_rows_keep_working(self):
         row = self._row(date(2019, 4, 1))
         assert row.season_id is None
-        assert Playerlist.objects.filter(pk=row.pk).exists() is True
+        with self.assertNumQueries(1):
+            assert Playerlist.objects.filter(pk=row.pk).exists() is True

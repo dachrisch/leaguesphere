@@ -179,9 +179,14 @@ class TestApply(CarryoverTestBase):
         first = self._player("Anna", "Albers", 7)
         second = self._player("Berta", "Bauer", 9)
 
-        SeasonCarryoverService.apply(
-            self.team, self.new, self._ids(first, second), self.actor, date(2026, 3, 1)
-        )
+        with self.assertNumQueries(8):
+            SeasonCarryoverService.apply(
+                self.team,
+                self.new,
+                self._ids(first, second),
+                self.actor,
+                date(2026, 3, 1),
+            )
 
         entries = PlayerHistoryEntry.objects.filter(action="season_carried_over")
         assert entries.count() == 2
@@ -446,7 +451,8 @@ class TestSeasonCarryoverView(CarryoverTestBase):
     def test_post_skips_the_players_that_were_not_ticked(self):
         self.client.force_login(self.actor)
 
-        self.client.post(self.url, {"player": [str(self.annA.pk)]})
+        with self.assertNumQueries(15):
+            self.client.post(self.url, {"player": [str(self.annA.pk)]})
 
         rows = Playerlist.objects.filter(team=self.team, season=self.new)
         assert [row.player_id for row in rows] == [self.annA.player_id]
@@ -454,7 +460,8 @@ class TestSeasonCarryoverView(CarryoverTestBase):
     def test_post_without_a_selection_reports_zero(self):
         self.client.force_login(self.actor)
 
-        response = self.client.post(self.url, {})
+        with self.assertNumQueries(12):
+            response = self.client.post(self.url, {})
 
         assert response.status_code == HTTPStatus.FOUND
         assert Playerlist.objects.filter(team=self.team, season=self.new).count() == 0
@@ -477,23 +484,25 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         third = self._player("Carla", "Claus", 9)
         self.client.force_login(self.actor)
 
-        self.client.post(
-            self.url,
-            {
-                "player": [
-                    str(present.pk),
-                    str(second.pk),
-                    str(third.pk),
-                ]
-            },
-        )
-
-        follow = self.client.get(
-            reverse(
-                PASSCHECK_ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": self.team.pk, "season_id": self.new.pk},
+        with self.assertNumQueries(15):
+            self.client.post(
+                self.url,
+                {
+                    "player": [
+                        str(present.pk),
+                        str(second.pk),
+                        str(third.pk),
+                    ]
+                },
             )
-        )
+
+        with self.assertNumQueries(11):
+            follow = self.client.get(
+                reverse(
+                    PASSCHECK_ROSTER_LIST_FOR_SEASON,
+                    kwargs={"pk": self.team.pk, "season_id": self.new.pk},
+                )
+            )
         content = follow.content.decode()
         assert "1 Spieler aus der Saison Saison 2025 übernommen" in content
         assert "1 waren bereits in dieser Saison" in content
@@ -525,7 +534,10 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         staff = DBSetup().create_new_user("carryover-staff", is_staff=True)
         self.client.force_login(staff)
 
-        assert self.client.get(self.url).status_code == HTTPStatus.OK
+        with self.assertNumQueries(11):
+            response = self.client.get(self.url)
+
+        assert response.status_code == HTTPStatus.OK
 
 
 class TestRosterBanner(CarryoverTestBase):
