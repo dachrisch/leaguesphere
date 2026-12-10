@@ -83,23 +83,39 @@ def grants_for(actor: Actor) -> Tuple[Held, ...]:
     """
     held = actor.cache.get("grants")
     if held is None:
-        held = ()
-        if actor.user_id is not None and settings.AUTHZ_OFFICIAL_LINK:
-            held = _grants_and_links(actor)
-        elif actor.user_id is not None:
-            from access.models import Grant
-
-            rows = Grant.objects.filter(user_id=actor.user_id).values_list(
-                "preset", "action", "league_id", "team_id"
-            )
-            held = tuple(
-                Held(catalogue.actions_of(p, a), lg, tm, p) for p, a, lg, tm in rows
-            )
-        actor.cache["grants"] = held
+        held, _links = _load(actor)
     return held
 
 
-def _grants_and_links(actor: Actor) -> Tuple[Held, ...]:
+def _identity_links(actor: Actor) -> Tuple[Optional[int], Optional[int]]:
+    """``(linked official id, linked person id)``, loaded with the grants."""
+    links = actor.cache.get("identity_links")
+    if links is None:
+        _held, links = _load(actor)
+    return links
+
+
+def _load(actor: Actor) -> Tuple[Tuple[Held, ...], Tuple[Optional[int], ...]]:
+    """Load and cache the grants and the identity links: one query, none for an
+    actor without a user. Returns what it computed (``_NoCache`` keeps nothing)."""
+    held, links = (), (None, None)
+    if actor.user_id is not None and settings.AUTHZ_OFFICIAL_LINK:
+        held, links = _grants_and_links(actor)
+    elif actor.user_id is not None:
+        from access.models import Grant
+
+        rows = Grant.objects.filter(user_id=actor.user_id).values_list(
+            "preset", "action", "league_id", "team_id"
+        )
+        held = tuple(
+            Held(catalogue.actions_of(p, a), lg, tm, p) for p, a, lg, tm in rows
+        )
+    actor.cache["grants"] = held
+    actor.cache["identity_links"] = links
+    return held, links
+
+
+def _grants_and_links(actor: Actor):
     """The grants plus the user's ``Official.user``/``Person.user`` links: one
     query from the user (left joins), so a user without grants still gets a row."""
     rows = (
@@ -118,26 +134,24 @@ def _grants_and_links(actor: Actor) -> Tuple[Held, ...]:
     for official_id, person_id, p, a, lg, tm in rows:
         if p is not None or a is not None:
             held.append(Held(catalogue.actions_of(p, a), lg, tm, p))
-    actor.cache["linked_official_id"] = official_id
-    actor.cache["linked_person_id"] = person_id
-    return tuple(held)
+    return tuple(held), (official_id, person_id)
 
 
 def linked_official_id(actor: Actor) -> Optional[int]:
     """The official linked to the actor's user (``Official.user``), if the link
     flag is on; loaded with the grants, no query of its own."""
-    grants_for(actor)
-    return actor.cache.get("linked_official_id")
+    return _identity_links(actor)[0]
 
 
 def derived_roles(actor: Actor) -> FrozenSet[str]:
     """``REFEREE`` and ``PLAYER`` as derived from the actor (D11). ``PLAYER``
-    grants no action yet (R3-5 decides own-roster reads)."""
-    grants_for(actor)
+    grants no action yet (R3-5 decides own-roster reads). Both links follow
+    ``AUTHZ_OFFICIAL_LINK``."""
+    official_id, person_id = _identity_links(actor)
     roles = set()
-    if actor.official_id is not None or linked_official_id(actor) is not None:
+    if actor.official_id is not None or official_id is not None:
         roles.add("REFEREE")
-    if actor.cache.get("linked_person_id") is not None:
+    if person_id is not None:
         roles.add("PLAYER")
     return frozenset(roles)
 

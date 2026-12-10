@@ -11,6 +11,7 @@ from access.models import SYSTEM, Grant
 from access.policy import can, derived_roles, grants_for, linked_official_id
 from access.tests.world import World
 from core.authz import Actor
+from core.authz.actor import _NoCache
 from gamedays.models import Person
 
 
@@ -59,6 +60,16 @@ class IdentityLinksTest(TestCase):
         with self.assertNumQueries(1):
             assert linked_official_id(actor) is None
             assert derived_roles(actor) == frozenset()
+
+    @override_settings(AUTHZ_OFFICIAL_LINK=True)
+    def test_an_actor_whose_cache_keeps_nothing_still_derives_its_roles(self):
+        # the _NoCache contract: callers use what was computed, never read back
+        self._link_official()
+        actor = Actor(user=self.user, cache=_NoCache())
+
+        with self.assertNumQueries(2):
+            assert linked_official_id(actor) == self.w.official.pk
+            assert derived_roles(actor) == {"REFEREE"}
 
     @override_settings(AUTHZ_OFFICIAL_LINK=False)
     def test_a_moodle_session_official_is_a_referee_without_a_query(self):

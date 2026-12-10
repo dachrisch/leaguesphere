@@ -14,6 +14,7 @@ from django.db import IntegrityError
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
+from gamedays.models import Team
 from gamedays.tests.setup_factories.factories import TeamFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.account_link import (
@@ -24,7 +25,7 @@ from officials.account_link import (
     LinkAccountView,
 )
 from officials.constants import MOODLE_LOGGED_IN_USER
-from officials.identity import acting_official_id
+from officials.identity import acting_official_id, sign_in_official, sign_out_official
 from officials.models import Official
 from officials.service.moodle.moodle_service import MoodleService
 from officials.urls import OFFICIALS_MOODLE_LOGIN, OFFICIALS_SIGN_UP_LIST
@@ -157,7 +158,7 @@ class ConfirmTest(AccountLinkTestBase):
 
     def test_confirming_links_the_account(self):
         pin_request_path_caches()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             response = self.client.post(LINK_URL, {"confirm": "1", "next": NEXT})
 
         assert response.status_code == 302
@@ -166,7 +167,7 @@ class ConfirmTest(AccountLinkTestBase):
 
     def test_skipping_links_nothing(self):
         pin_request_path_caches()
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(6):
             response = self.client.post(LINK_URL, {"skip": "1", "next": NEXT})
 
         assert response.url == NEXT
@@ -174,30 +175,46 @@ class ConfirmTest(AccountLinkTestBase):
 
     def test_an_outside_next_falls_back_to_the_sign_up_list(self):
         pin_request_path_caches()
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(6):
             response = self.client.post(LINK_URL, {"skip": "1", "next": "//evil"})
 
         assert response.url == reverse(OFFICIALS_SIGN_UP_LIST)
 
-    def test_confirming_as_a_shared_team_account_is_refused(self):
-        team_account = User.objects.create_user(self.team.name)
-        self.client.force_login(team_account)
-        self._moodle_sign_in()
+    def test_a_team_named_like_the_account_after_the_offer_is_refused(self):
+        Team.objects.filter(pk=self.team.pk).update(name=self.user.username)
 
         pin_request_path_caches()
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(8):
             response = self.client.post(LINK_URL, {"confirm": "1", "next": NEXT})
 
         assert response.status_code == 200
         assert SHARED_TEAM_ACCOUNT in response.content.decode()
         assert self._linked_user_id() is None
 
+    def test_the_offer_is_answered_once(self):
+        self.client.post(LINK_URL, {"skip": "1", "next": NEXT})
+
+        pin_request_path_caches()
+        with self.assertNumQueries(3):
+            response = self.client.post(LINK_URL, {"confirm": "1", "next": NEXT})
+
+        assert response.status_code == 404
+        assert self._linked_user_id() is None
+
+    def test_another_django_login_after_the_moodle_sign_in_gets_no_page(self):
+        # Shared device: A signed in to Moodle, B logs in to Django later.
+        self.client.force_login(User.objects.create_user("someone.else"))
+
+        pin_request_path_caches()
+        with self.assertNumQueries(3):
+            assert self.client.get(LINK_URL).status_code == 404
+
     def test_an_official_taken_meanwhile_is_reported(self):
         other = User.objects.create_user("someone.else")
         Official.objects.filter(pk=self.official.pk).update(user=other)
 
         pin_request_path_caches()
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(9):
             response = self.client.post(LINK_URL, {"confirm": "1", "next": NEXT})
 
         assert OFFICIAL_TAKEN in response.content.decode()
@@ -206,6 +223,20 @@ class ConfirmTest(AccountLinkTestBase):
     def test_a_link_needs_the_moodle_sign_in(self):
         session = self.client.session
         session.pop(MOODLE_LOGGED_IN_USER, None)
+        session.save()
+
+        pin_request_path_caches()
+        with self.assertNumQueries(3):
+            assert self.client.get(LINK_URL).status_code == 404
+
+
+@override_settings(AUTHZ_OFFICIAL_LINK=True)
+class NoOfferWithoutPasswordSignInTest(AccountLinkTestBase):
+    def test_a_restored_moodle_session_gets_no_page(self):
+        # what the remember-me restore leaves: the official, no offer marker
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[MOODLE_LOGGED_IN_USER] = self.official.pk
         session.save()
 
         pin_request_path_caches()
@@ -225,13 +256,14 @@ class LinkRaceTest(AccountLinkTestBase):
             assert LinkAccountView._link(self.user, self.official) == OFFICIAL_TAKEN
 
     def test_user_linked_between_check_and_update(self):
-        with (
-            patch.object(
-                Official.objects.__class__, "filter", side_effect=IntegrityError
-            ),
-            self.assertNumQueries(3),
-        ):
+        other = Official.objects.create(first_name="O", last_name="X", team=self.team)
+        Official.objects.filter(pk=other.pk).update(user=self.user)
+
+        # savepoint, the refused update, rollback to and release of the savepoint
+        with self.assertNumQueries(4):
             assert LinkAccountView._link(self.user, self.official) == ALREADY_LINKED
+
+        assert self._linked_user_id() is None
 
 
 class IdentityFallbackTest(AccountLinkTestBase):
@@ -265,6 +297,18 @@ class IdentityFallbackTest(AccountLinkTestBase):
 
         with self.assertNumQueries(0):
             assert acting_official_id(self._request(user=AnonymousUser())) is None
+
+    @override_settings(AUTHZ_OFFICIAL_LINK=True)
+    def test_signing_out_ends_the_link_until_the_next_sign_in(self):
+        Official.objects.filter(pk=self.official.pk).update(user=self.user)
+        request = self._request()
+
+        with self.assertNumQueries(1):
+            sign_out_official(request)
+            assert acting_official_id(request) is None
+            sign_in_official(request, self.official.pk, rotate_session=False)
+            request.session.pop(MOODLE_LOGGED_IN_USER)
+            assert acting_official_id(request) == self.official.pk
 
     @override_settings(AUTHZ_OFFICIAL_LINK=False)
     def test_with_the_flag_off_the_link_is_ignored(self):

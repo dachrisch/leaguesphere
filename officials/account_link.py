@@ -10,6 +10,12 @@ Refused for shared team accounts (``username == Team.name``, the accounts the
 role seed (R2-4) gives team grants): a field device logged in as the team would
 otherwise hand the referee's rights to everyone using it.
 
+The confirm page only works right after a password sign-in on the Moodle login
+form by a user who was already logged in to Django: that sign-in leaves a
+one-shot marker (official and user) in the session, which the page requires and
+consumes. A session restored from the remember-me cookie, or a Django login on a
+device where someone else signed in to Moodle earlier, has no marker.
+
 The whole flow is behind ``settings.AUTHZ_OFFICIAL_LINK`` (removed in R7-2):
 with the flag off the sign-in behaves as before and the confirm page is 404.
 """
@@ -29,6 +35,8 @@ from officials.models import Official
 from officials.selfservice.navigation import safe_next
 
 LINK_ACCOUNT_URL_NAME = "view-officials-link-account"
+# One-shot proof that this user just signed in as this official (see above).
+_OFFER = "officials_link_offer"
 
 SHARED_TEAM_ACCOUNT = (
     "Ein gemeinsames Team-Konto kann nicht mit einem Official verknüpft werden."
@@ -48,24 +56,34 @@ def refusal(user, official: Official) -> str | None:
     return None
 
 
-def _signed_in_pair(request):
-    """The Django user and the Moodle official of this session, or ``None``."""
+def _signed_in_pair(request, require_offer: bool):
+    """The Django user and the Moodle official of this session, or ``None``.
+
+    ``require_offer``: only if the session carries the marker of a sign-in by
+    exactly this user as exactly this official (the confirm page).
+    """
     if not settings.AUTHZ_OFFICIAL_LINK or not request.user.is_authenticated:
         return None
     official_id = moodle_official_id(request)
     if official_id is None:
+        return None
+    offer = {"official": official_id, "user": request.user.pk}
+    if require_offer and request.session.get(_OFFER) != offer:
         return None
     official = Official.objects.filter(pk=official_id).first()
     return None if official is None else (request.user, official)
 
 
 def offer_url(request) -> str | None:
-    """Where the Moodle sign-in goes instead of ``next`` to offer the link, or
-    ``None`` when there is nothing to offer (flag off, no Django login, already
-    linked, refused)."""
-    pair = _signed_in_pair(request)
+    """Where the Moodle password sign-in goes instead of ``next`` to offer the
+    link, or ``None`` when there is nothing to offer (flag off, no Django login,
+    already linked, refused). Leaves the one-shot marker the confirm page needs.
+    """
+    pair = _signed_in_pair(request, require_offer=False)
     if pair is None or refusal(*pair) is not None:
         return None
+    user, official = pair
+    request.session[_OFFER] = {"official": official.pk, "user": user.pk}
     query = urlencode({"next": safe_next(request)})
     return f"{reverse(LINK_ACCOUNT_URL_NAME)}?{query}"
 
@@ -76,7 +94,7 @@ class LinkAccountView(View):
     template_name = "officials/signup/link_account.html"
 
     def _pair_or_404(self, request):
-        pair = _signed_in_pair(request)
+        pair = _signed_in_pair(request, require_offer=True)
         if pair is None:
             raise Http404
         return pair
@@ -87,6 +105,7 @@ class LinkAccountView(View):
 
     def post(self, request, *args, **kwargs):
         user, official = self._pair_or_404(request)
+        request.session.pop(_OFFER)  # one answer per sign-in
         if "confirm" not in request.POST:
             return redirect(safe_next(request))
         reason = refusal(user, official)

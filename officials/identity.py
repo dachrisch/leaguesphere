@@ -8,7 +8,8 @@ importing a constant from a view module (architecture scan 2026-11-28, B12).
 
 With ``settings.AUTHZ_OFFICIAL_LINK`` on (off by default, removed in R7-2), a
 Django user whose account is linked to an official (``Official.user``) acts as
-that official without a Moodle session. The Moodle session wins when both exist.
+that official without a Moodle session. The Moodle session wins when both exist,
+and signing out as the official also ends the fallback until the next sign-in.
 """
 
 from django.conf import settings
@@ -16,13 +17,19 @@ from django.conf import settings
 from officials.constants import MOODLE_LOGGED_IN_USER
 
 _LINKED = "_linked_official_id"
+# Set by ``sign_out_official``: the linked account stops acting as its official.
+_SIGNED_OUT = "officials_signed_out"
 
 
 def acting_official_id(request) -> int | None:
     """The Official the Moodle session is logged in as, if any; with the link
     flag on, else the official linked to the signed-in Django user."""
     official_id = moodle_official_id(request)
-    if official_id is None and settings.AUTHZ_OFFICIAL_LINK:
+    if (
+        official_id is None
+        and settings.AUTHZ_OFFICIAL_LINK
+        and not request.session.get(_SIGNED_OUT)
+    ):
         official_id = _linked_official_id(request)
     return official_id
 
@@ -59,7 +66,10 @@ def sign_in_official(request, official_id: int, rotate_session: bool = True) -> 
     if rotate_session:
         request.session.cycle_key()
     request.session[MOODLE_LOGGED_IN_USER] = official_id
+    request.session.pop(_SIGNED_OUT, None)
 
 
 def sign_out_official(request) -> None:
     request.session.pop(MOODLE_LOGGED_IN_USER, None)
+    if settings.AUTHZ_OFFICIAL_LINK:
+        request.session[_SIGNED_OUT] = True
