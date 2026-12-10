@@ -1,0 +1,176 @@
+/**
+ * The actions the signed-in user holds in one league (R1-6 → R6-1; R60, R61).
+ *
+ * Reads `GET /api/me/permissions/?league=<slug>` once per (user, league) and
+ * keeps the answer. `refresh` revalidates with the response's ETag (a 304 keeps
+ * the cached answer), `clear` drops everything: the league switcher calls it,
+ * because the active league is part of what an answer means (R62).
+ *
+ * The answer is a hint for the UI and nothing more: guards that read it only
+ * hide or disable (R60). The server decides every request on its own grants,
+ * so a forged answer here still gets a 403 there. This module never sends a
+ * permission to the server.
+ *
+ * An anonymous visitor gets 200 with no actions from the endpoint; that is
+ * "no permissions", not an error. A failed request throws `LsApiError` and is
+ * not cached, so the next `get` asks again.
+ */
+import { LsApiError } from './error';
+import type { components } from './generated/api';
+import type { Fetcher } from './types';
+
+/** `MePermissionsSerializer`: league and platform actions plus per-team ones. */
+export type MePermissions = components['schemas']['MePermissions'];
+/** One action from the catalogue (`access/actions.py`). */
+export type PermissionAction = MePermissions['actions'][number];
+
+/** Who the answer belongs to: the user id, or `null` for a visitor. */
+export type PermissionUser = number | string | null;
+
+export interface PermissionsConfig {
+  /** Prefix for the endpoint, e.g. an absolute origin; default same-origin. */
+  baseURL?: string;
+  /** Already-formatted Authorization value (`Token abc`), for token apps. */
+  authorization?: string;
+  credentials?: RequestCredentials;
+  fetcher?: Fetcher;
+}
+
+/** What a visitor (or a user with no grant) holds: nothing. */
+export const NO_PERMISSIONS: MePermissions = Object.freeze({
+  league: null,
+  actions: Object.freeze([]) as unknown as PermissionAction[],
+  teams: Object.freeze([]) as unknown as MePermissions['teams'],
+});
+
+export const PERMISSIONS_PATH = '/api/me/permissions/';
+
+interface Entry {
+  value: MePermissions;
+  etag: string | null;
+}
+
+/** `league` null or omitted: the request's active league, as the server sees it. */
+function keyOf(user: PermissionUser, league?: string | null): string {
+  return JSON.stringify([user, league ?? null]);
+}
+
+/**
+ * True when the answer holds `action` in its league (or platform-wide), or,
+ * with `teamId`, for that team. Cosmetic only (R60).
+ */
+export function can(
+  permissions: MePermissions,
+  action: PermissionAction,
+  teamId?: number
+): boolean {
+  if (permissions.actions.includes(action)) {
+    return true;
+  }
+  if (teamId === undefined) {
+    return false;
+  }
+  return permissions.teams.some(
+    (team) => team.id === teamId && team.actions.includes(action)
+  );
+}
+
+export function createPermissions(config: PermissionsConfig = {}) {
+  const fetcher: Fetcher =
+    config.fetcher ?? ((input, init) => fetch(input, init));
+  const cache = new Map<string, Entry>();
+  const pending = new Map<string, Promise<MePermissions>>();
+  // Bumped by clear(): a response that started before it must not refill the cache.
+  let generation = 0;
+
+  async function load(
+    user: PermissionUser,
+    league: string | null | undefined,
+    key: string
+  ): Promise<MePermissions> {
+    const started = generation;
+    const cached = cache.get(key);
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (config.authorization !== undefined) {
+      headers.Authorization = config.authorization;
+    }
+    if (cached?.etag) {
+      headers['If-None-Match'] = cached.etag;
+    }
+    const init: RequestInit = { headers };
+    if (config.credentials !== undefined) {
+      init.credentials = config.credentials;
+    }
+    const query = league ? `?league=${encodeURIComponent(league)}` : '';
+    const url = `${config.baseURL ?? ''}${PERMISSIONS_PATH}${query}`;
+
+    let response: Response;
+    try {
+      response = await fetcher(url, init);
+    } catch (error) {
+      throw new LsApiError(
+        0,
+        error instanceof Error ? error.message : String(error)
+      );
+    }
+    if (response.status === 304 && cached) {
+      return cached.value;
+    }
+    if (!response.ok) {
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch {
+        body = undefined;
+      }
+      throw new LsApiError(response.status, `HTTP ${response.status}`, body);
+    }
+    const value = (await response.json()) as MePermissions;
+    if (started === generation) {
+      cache.set(key, { value, etag: response.headers.get('ETag') });
+    }
+    return value;
+  }
+
+  function request(
+    user: PermissionUser,
+    league: string | null | undefined
+  ): Promise<MePermissions> {
+    const key = keyOf(user, league);
+    const inFlight = pending.get(key);
+    if (inFlight) {
+      return inFlight;
+    }
+    const promise = load(user, league, key).finally(() => {
+      if (pending.get(key) === promise) {
+        pending.delete(key);
+      }
+    });
+    pending.set(key, promise);
+    return promise;
+  }
+
+  return {
+    /** The cached answer for (user, league), fetched once. */
+    get(user: PermissionUser, league?: string | null): Promise<MePermissions> {
+      const cached = cache.get(keyOf(user, league));
+      return cached ? Promise.resolve(cached.value) : request(user, league);
+    },
+    /** Revalidate with the ETag: a 304 keeps the answer, a 200 replaces it. */
+    refresh(user: PermissionUser, league?: string | null): Promise<MePermissions> {
+      return request(user, league);
+    },
+    /** The answer already cached, without a request; undefined when none. */
+    peek(user: PermissionUser, league?: string | null): MePermissions | undefined {
+      return cache.get(keyOf(user, league))?.value;
+    },
+    /** Drop every answer: on a league switch, a sign-in or a sign-out (R62). */
+    clear(): void {
+      generation += 1;
+      cache.clear();
+      pending.clear();
+    },
+  };
+}
+
+export type PermissionsCache = ReturnType<typeof createPermissions>;

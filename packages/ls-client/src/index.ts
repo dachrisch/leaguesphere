@@ -22,6 +22,19 @@ export type {
   RequestOptions,
   TokenStorage,
 } from './types';
+export {
+  can,
+  createPermissions,
+  NO_PERMISSIONS,
+  PERMISSIONS_PATH,
+} from './permissions';
+export type {
+  MePermissions,
+  PermissionAction,
+  PermissionsCache,
+  PermissionsConfig,
+  PermissionUser,
+} from './permissions';
 export { createTrackEvent, selectTrackEvent } from './trackEvent';
 export type {
   TrackEvent,
