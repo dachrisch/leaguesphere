@@ -3,14 +3,24 @@
 Both write paths used to check for an existing ``(season, league)`` row and
 then ``create``. Under the unique constraint a second request that passed the
 check before the first one committed would hit ``IntegrityError`` (a 500).
-They now use ``get_or_create``, which reads the row back after the conflict.
-The race is replayed by letting the first lookup miss a row that exists.
+
+- The assign view runs in autocommit and uses ``get_or_create``, which reads
+  the row back after the conflict; the race is replayed by letting the first
+  lookup miss a row that exists.
+- The copy runs in one transaction, whose reads use its snapshot (REPEATABLE
+  READ on MySQL/MariaDB), so a read-back cannot see a row another request
+  committed meanwhile. It inserts in a savepoint and skips on the conflict
+  instead. ``CopyRaceOnTwoConnectionsTest`` commits the row from a second
+  connection after the copy took its snapshot (MySQL/MariaDB only: SQLite
+  serialises writers, so the second connection would wait for the lock).
 """
 
-from unittest import mock
+import threading
+from unittest import mock, skipUnless
 
 from django.db.models import QuerySet
-from django.test import TestCase
+from django.db import connection, connections
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
 from gamedays.constants import LEAGUE_SEASON_LEAGUE_ASSIGN
@@ -68,7 +78,7 @@ class RolloverRaceTest(TestCase):
         assert [row.pk for row in rows] == [existing.pk]
         assert set(existing.teams.all()) == {self.wolves}
 
-    def test_copy_skips_the_row_a_concurrent_request_created(self):
+    def test_copy_skips_a_league_the_target_season_has(self):
         previous = SeasonFactory(name="2025/2026")
         SeasonLeagueTeamFactory(
             season=previous, league=self.league, teams=[self.wolves]
@@ -77,10 +87,64 @@ class RolloverRaceTest(TestCase):
             season=self.season, league=self.league, teams=[self.dragons]
         )
 
-        with _first_lookup_misses(), self.assertNumQueries(9):
+        # outer savepoint, sources, teams, savepoint, refused insert, rollback
+        # to and release of the savepoint, release of the outer savepoint
+        with self.assertNumQueries(8):
             summary = copy_league_teams(previous, self.season)
 
         assert (summary.created, summary.skipped) == (0, 1)
         rows = SeasonLeagueTeam.objects.filter(season=self.season, league=self.league)
         assert [row.pk for row in rows] == [existing.pk]
         assert set(existing.teams.all()) == {self.dragons}
+
+
+@skipUnless(connection.vendor == "mysql", "needs a second connection writing")
+class CopyRaceOnTwoConnectionsTest(TransactionTestCase):
+    def setUp(self):
+        self.previous = SeasonFactory(name="2025/2026")
+        self.season = SeasonFactory(name="2026/2027")
+        self.league = LeagueFactory(name="Premier Division")
+        self.wolves = TeamFactory(name="wolves", description="Quantum Wolves")
+        SeasonLeagueTeamFactory(
+            season=self.previous, league=self.league, teams=[self.wolves]
+        )
+
+    def _commit_from_another_connection(self):
+        """The double click's other request: creates the row and commits."""
+        created = []
+
+        def other_request():
+            try:
+                created.append(
+                    SeasonLeagueTeam.objects.create(
+                        season=self.season, league=self.league
+                    ).pk
+                )
+            finally:
+                connections.close_all()
+
+        thread = threading.Thread(target=other_request)
+        thread.start()
+        thread.join()
+        return created[0]
+
+    def test_copy_skips_a_row_committed_after_its_snapshot(self):
+        real_create = SeasonLeagueTeam.objects.create
+        committed = []
+
+        def create(**kwargs):
+            # the copy has read its sources (snapshot taken); now the other
+            # request commits the same league before this insert
+            if not committed:
+                committed.append(self._commit_from_another_connection())
+            return real_create(**kwargs)
+
+        with mock.patch.object(SeasonLeagueTeam.objects, "create", create):
+            # sources, teams, savepoint, refused insert, rollback to and
+            # release of the savepoint
+            with self.assertNumQueries(6):
+                summary = copy_league_teams(self.previous, self.season)
+
+        assert (summary.created, summary.skipped) == (0, 1)
+        rows = SeasonLeagueTeam.objects.filter(season=self.season, league=self.league)
+        assert [row.pk for row in rows] == committed

@@ -6,13 +6,17 @@ empty form. Copying is idempotent - running it twice creates nothing new and rep
 the already-configured leagues as skipped.
 
 ``(season, league)`` is unique in the database (``unique_season_league_team``,
-R2-1, which merged the historic duplicates). ``copy_league_teams`` skips the
-leagues the target season already has, so it never hits the constraint.
+R2-1, which merged the historic duplicates). ``copy_league_teams`` inserts each
+league in a savepoint and skips it when the insert hits the constraint: the
+league is configured already, possibly by a concurrent request (double click).
+It does not read the row first: inside the outer transaction a plain read uses
+the transaction's snapshot (REPEATABLE READ on MySQL/MariaDB) and cannot see a
+row committed meanwhile, while the unique check of the insert always does.
 """
 
 from dataclasses import dataclass
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from gamedays.models import Season, SeasonLeagueTeam
 
@@ -53,13 +57,15 @@ def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary
     created = 0
     skipped = 0
     for row in source_rows:
-        # get_or_create: a row that exists, also one a concurrent request (double
-        # click) created meanwhile, is skipped instead of hitting the unique
-        # constraint (R2-1).
-        assignment, is_new = SeasonLeagueTeam.objects.get_or_create(
-            season=to_season, league=row.league
-        )
-        if not is_new:
+        # Insert-or-skip, see the module docstring: a row that exists, also one
+        # a concurrent request committed after this transaction's snapshot,
+        # fails the unique check and is skipped (R2-1).
+        try:
+            with transaction.atomic():
+                assignment = SeasonLeagueTeam.objects.create(
+                    season=to_season, league=row.league
+                )
+        except IntegrityError:
             skipped += 1
             continue
         assignment.teams.set(row.teams.all())

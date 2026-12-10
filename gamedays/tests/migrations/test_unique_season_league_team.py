@@ -97,6 +97,32 @@ class MergeDuplicateSeasonLeagueTeamsTest(TransactionTestCase):
         assert "Keine Duplikate" in _report()
         self._add_constraint()
 
+    def test_merge_of_the_production_case(self):
+        # Pre-check B1 (#2868 C-24): one duplicate group, rows 324 and 398 with
+        # the same 26 teams; 398 also holds one more team.
+        season = SeasonFactory(name="2026")
+        league = LeagueFactory(name="First League")
+        shared = [TeamFactory(name=f"team-{n:02}") for n in range(1, 27)]
+        extra = TeamFactory(name="team-extra")
+        first = SeasonLeagueTeam.objects.create(pk=324, season=season, league=league)
+        first.teams.set(shared)
+        second = SeasonLeagueTeam.objects.create(pk=398, season=season, league=league)
+        second.teams.set([*shared, extra])
+
+        # rows, links, savepoint, insert of the one moved link, collect, delete
+        # links, delete rows, release
+        with transaction.atomic(), self.assertNumQueries(8):
+            self._merge()
+
+        rows = list(SeasonLeagueTeam.objects.filter(season=season, league=league))
+        assert [row.pk for row in rows] == [324]
+        assert _team_ids(first) == {team.pk for team in [*shared, extra]}
+        assert len(_team_ids(first)) == 27
+        assert not SeasonLeagueTeam.teams.through.objects.filter(
+            seasonleagueteam_id=398
+        ).exists()
+        self._add_constraint()
+
     def test_merge_leaves_other_seasons_and_leagues_alone(self):
         season, other_season = SeasonFactory(name="2025"), SeasonFactory(name="2026")
         league, other_league = LeagueFactory(name="Nord"), LeagueFactory(name="Süd")
