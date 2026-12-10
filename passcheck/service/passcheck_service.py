@@ -169,7 +169,6 @@ class PasscheckService:
         else:
             roster = self._annotate_roster(
                 RosterSeasonService.roster_for(team, selected),
-                None,
                 league_annotations,
             )
         roster = roster.values(
@@ -330,17 +329,23 @@ class PasscheckService:
             )
         )
 
-    def _annotate_roster(self, queryset, gameday_id, league_annotations):
+    def _annotate_roster(self, queryset, league_annotations):
         """The per-league counters and the gameday selection flags.
 
         The season branch of :meth:`get_roster` scopes rows by season instead
         of by year, so it cannot go through :meth:`_get_roster`; the annotations
-        themselves are the same.
+        themselves are the same. The asymmetry is deliberate: the annotations
+        are identical, but only the fallback path keeps the year filters
+        (``joined_on__year__lte`` / ``left_on__year__gte``) — a season row is
+        selected by its ``season`` foreign key, and re-applying calendar-year
+        bounds on top of it would hide a row that legitimately belongs to the
+        season. There is no gameday here either: season rows carry no
+        per-gameday selection, so the flags answer ``False``/``NULL``.
         """
         return queryset.annotate(
             **league_annotations,
-            is_selected=self._is_selected_query(gameday_id),
-            gameday_jersey=self._get_gameday_jersey_query(gameday_id),
+            is_selected=self._is_selected_query(None),
+            gameday_jersey=self._get_gameday_jersey_query(None),
         )
 
     def _is_selected_query(self, gameday_id):

@@ -19,7 +19,6 @@ from django.db import transaction
 from gamedays.models import Season
 from passcheck.models import Playerlist
 from passcheck.service.history_service import RosterHistoryService
-from passcheck.service.roster_season_service import RosterSeasonService
 
 
 def _pk(obj):
@@ -108,11 +107,6 @@ class SeasonCarryoverService:
                 )
             )
         return source, candidates, used_numbers
-
-    @staticmethod
-    def preview(team, target) -> List[CarryoverCandidate]:
-        """One candidate per active source-season player, preselected."""
-        return SeasonCarryoverService._candidates(team, target)[1]
 
     @staticmethod
     def preview(team, target) -> List[CarryoverCandidate]:
