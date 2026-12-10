@@ -5,6 +5,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from gamedays.models import Gameinfo, GameOfficial
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     GameinfoFactory,
@@ -52,6 +53,7 @@ class SelfServiceTestBase(TestCase):
 
 
 class TestClaimAssignment(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_claim_confirm_shows_name_and_game(self):
         gameinfo, row = _game_with_row()
         self.login_moodle()
@@ -64,6 +66,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert "Spieltag Einsätze" in content
         assert "Referee" in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_claim_unmapped_row(self):
         gameinfo, row = _game_with_row()
         self.login_moodle()
@@ -77,6 +80,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert row.official == self.official
         assert row.name == "Max Mustermann"
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_claim_already_mapped_fails(self):
         # A mapped row whose typed name is somebody else's must not be stolen.
         gameinfo, row = _game_with_row(official=self.other, name="Jemand Anders")
@@ -90,6 +94,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert row.official == self.other
         assert any("anderen Person" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_claim_conditional_update_has_single_winner(self):
         # Simulate another actor claiming the row after our SELECT but before
         # our conditional UPDATE. Our stale snapshot still says "unmapped",
@@ -122,6 +127,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert row.official == self.other
         assert any("bereits zugeordnet" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_confirm_hides_another_officials_typed_name(self):
         gameinfo, row = _game_with_row(official=self.other, name="Erika Musterfrau")
         self.login_moodle()  # Max Mustermann, whose name does not match
@@ -133,6 +139,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert ">E****M****<" in content
         assert ">Erika Musterfrau<" not in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_confirm_without_results_does_not_duplicate_game_id(self):
         gameinfo, row = _game_with_row()
         self.login_moodle()
@@ -144,6 +151,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert f"Spiel #{gameinfo.pk}" in content
         assert f"Spiel #{gameinfo.pk} (#{gameinfo.pk})" not in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_moodle_cannot_claim_a_foreign_unmapped_row(self):
         # An unassigned row is not a free-for-all: the typed scorecard name
         # must contain the Moodle official's full name, just like a takeover
@@ -160,6 +168,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert row.official is None
         assert any("passt nicht" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_moodle_cannot_claim_unmapped_row_with_partial_name(self):
         for typed_name in ("Max", "Mustermann"):
             with self.subTest(typed_name=typed_name):
@@ -171,6 +180,7 @@ class TestClaimAssignment(SelfServiceTestBase):
                 row.refresh_from_db()
                 assert row.official is None
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_confirm_hides_form_for_a_foreign_unmapped_row(self):
         gameinfo, row = _game_with_row(name="Someone Else")
         self.login_moodle()
@@ -184,6 +194,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         # No name enumeration through the confirm page either.
         assert ">Someone Else<" not in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_anonymous_claim_redirects(self):
         gameinfo, row = _game_with_row()
 
@@ -208,6 +219,7 @@ class TestClaimAssignment(SelfServiceTestBase):
         assert row.official is None
         assert any("Offizielle" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_claim_assigns_posted_official(self):
         gameinfo, row = _game_with_row()
         client = Client()
@@ -237,6 +249,7 @@ class TestAddAssignmentRejectsFutureGames(SelfServiceTestBase):
             "position": "Referee",
         }
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_future_gameday_hidden_from_official_but_visible_to_staff(self):
         self.login_moodle()
         official_content = self.client.get(
@@ -249,6 +262,7 @@ class TestAddAssignmentRejectsFutureGames(SelfServiceTestBase):
         staff_content = staff.get(reverse(ASSIGNMENT_URL_NAME)).content.decode()
         assert "Zukünftiger Spieltag" in staff_content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_official_cannot_post_a_future_game(self):
         self.login_moodle()
 
@@ -262,6 +276,7 @@ class TestAddAssignmentRejectsFutureGames(SelfServiceTestBase):
         # of defence for crafted posts that slip past choice validation.
         assert self.messages(response)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_server_side_date_check_catches_a_well_formed_forged_post(self):
         from unittest.mock import patch
 
@@ -286,6 +301,7 @@ class TestAddAssignmentRejectsFutureGames(SelfServiceTestBase):
         assert not GameOfficial.objects.filter(gameinfo=self.future_game).exists()
         assert any("zukünftigen Spieltag" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_can_post_a_future_game(self):
         staff = Client()
         staff.force_login(_staff_user())
@@ -307,6 +323,7 @@ def _staff_user():
 
 
 class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_mine_filter(self):
         gameinfo, own_row = _game_with_row(official=self.official)
         gameinfo, other_row = _game_with_row(official=self.other, name=None)
@@ -322,6 +339,7 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
         assert f'<th scope="row">{other_row.pk}</th>' not in content
         assert f'<th scope="row">{foreign_open.pk}</th>' not in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_null_name_row_renders_for_anonymous(self):
         GameOfficial.objects.create(
             gameinfo=_game_with_row()[0],
@@ -334,6 +352,7 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
 
         assert response.status_code == 200
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_own_rows_are_highlighted_and_reveal_the_name(self):
         gameinfo, own_row = _game_with_row(official=self.official)
         self.login_moodle()
@@ -348,6 +367,7 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
             "Max Mustermann</a>"
         ) in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_unmapped_name_match_is_highlighted_with_claim_link(self):
         gameinfo, row = _game_with_row(name="Max Mustermann")
         self.login_moodle()
@@ -357,6 +377,7 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
         assert "Mir zuordnen" in content
         assert reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}) in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_list_offers_claim_only_on_matching_unmapped_rows(self):
         gameinfo, own = _game_with_row(name="Max Mustermann")
         gameinfo, foreign = _game_with_row(name="Someone Else")
@@ -378,20 +399,25 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
 
         # Capture the baseline once, then assert it both before and after
         # growing the result set - the count must not scale with row count.
+        # pinned: otherwise the baseline pays the cold request caches
+        pin_request_path_caches()
         with CaptureQueriesContext(connection) as baseline:
             self.client.get(url)
         expected = len(baseline.captured_queries)
 
+        pin_request_path_caches()
         with self.assertNumQueries(expected):
             self.client.get(url)
 
         for _ in range(5):
             _game_with_row(official=self.official)
+        pin_request_path_caches()
         with self.assertNumQueries(expected):
             self.client.get(url)
 
 
 class TestNameMatcher(TestCase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_matches_own_name_in_any_case_and_with_punctuation(self):
         from officials.selfservice import name_matches_official
 
@@ -403,6 +429,7 @@ class TestNameMatcher(TestCase):
         assert name_matches_official("Mustermann, Max", official) is True
         assert name_matches_official("Max", official) is True
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_does_not_match_a_different_person(self):
         from officials.selfservice import name_matches_official
 
@@ -437,6 +464,7 @@ class TestAddAssignment(SelfServiceTestBase):
         payload.update(data)
         return client.post(reverse(ASSIGNMENT_URL_NAME), payload, follow=True)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_add_assignment_creates_row(self):
         self.login_moodle()
 
@@ -447,6 +475,7 @@ class TestAddAssignment(SelfServiceTestBase):
         assert row.official == self.official
         assert row.position == "Referee"
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_add_blocked_when_official_already_on_game(self):
         GameOfficialFactory(
             gameinfo=self.gameinfo, official=self.official, position="Side Judge"
@@ -458,6 +487,7 @@ class TestAddAssignment(SelfServiceTestBase):
         assert GameOfficial.objects.filter(gameinfo=self.gameinfo).count() == 1
         assert any("bereits" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_add_blocked_when_position_occupied(self):
         GameOfficialFactory(gameinfo=self.gameinfo, official=None, position="Referee")
         self.login_moodle()
@@ -467,6 +497,7 @@ class TestAddAssignment(SelfServiceTestBase):
         assert GameOfficial.objects.filter(gameinfo=self.gameinfo).count() == 1
         assert any("besetzt" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_add_requires_official_picker(self):
         client = Client()
         client.force_login(_staff_user())
@@ -476,6 +507,7 @@ class TestAddAssignment(SelfServiceTestBase):
         assert GameOfficial.objects.filter(gameinfo=self.gameinfo).count() == 0
         assert any("Offizielle" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_add_uses_posted_official(self):
         client = Client()
         client.force_login(_staff_user())
@@ -485,6 +517,7 @@ class TestAddAssignment(SelfServiceTestBase):
         row = GameOfficial.objects.get(gameinfo=self.gameinfo)
         assert row.official == self.other
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_moodle_add_ignores_posted_official(self):
         self.login_moodle()
 
@@ -493,6 +526,7 @@ class TestAddAssignment(SelfServiceTestBase):
         row = GameOfficial.objects.get(gameinfo=self.gameinfo)
         assert row.official == self.official
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_position_choices_exclude_scorecard_judge(self):
         self.login_moodle()
 
@@ -503,6 +537,7 @@ class TestAddAssignment(SelfServiceTestBase):
         assert "Referee" in content
         assert "Scorecard Judge" not in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_unknown_position_is_rejected(self):
         self.login_moodle()
 
@@ -511,6 +546,7 @@ class TestAddAssignment(SelfServiceTestBase):
         assert GameOfficial.objects.filter(gameinfo=self.gameinfo).count() == 0
         assert any("Position" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_add_locks_the_game_before_creating(self):
         from unittest import mock
 
@@ -525,6 +561,7 @@ class TestAddAssignment(SelfServiceTestBase):
         assert select_for_update.called
         assert GameOfficial.objects.filter(gameinfo=self.gameinfo).count() == 1
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_cancel_link_forwards_validated_next(self):
         from html import unescape
 
@@ -540,6 +577,7 @@ class TestAddAssignment(SelfServiceTestBase):
 
         assert f'href="{target}"' in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_cancel_link_keeps_season_when_no_next(self):
         self.login_moodle()
 
@@ -556,6 +594,7 @@ class TestAddAssignment(SelfServiceTestBase):
 
 
 class TestUnassign(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_unassign_staff_only(self):
         gameinfo, row = _game_with_row(official=self.other)
         client = Client()
@@ -567,6 +606,7 @@ class TestUnassign(SelfServiceTestBase):
         assert row.official is None
         assert row.name == "Max Mustermann"
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_moodle_user_cannot_unassign(self):
         gameinfo, row = _game_with_row(official=self.official)
         self.login_moodle()
@@ -579,6 +619,7 @@ class TestUnassign(SelfServiceTestBase):
         assert row.official == self.official
         assert response.status_code == 200
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_anonymous_unassign_redirects_to_login(self):
         gameinfo, row = _game_with_row(official=self.other)
 
@@ -587,6 +628,7 @@ class TestUnassign(SelfServiceTestBase):
         assert response.status_code == 302
         assert response.url.startswith(reverse("view-officials-moodle-login"))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_confirm_without_results_does_not_duplicate_game_id(self):
         gameinfo, row = _game_with_row(official=self.other)
         client = Client()
@@ -648,6 +690,7 @@ class TestExternalGameEdit(SelfServiceTestBase):
         DbSetupOfficials.create_production_associations()
         self.entry = _external_entry(self.official)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_owner_edits_external_entry(self):
         self.login_moodle()
 
@@ -665,6 +708,7 @@ class TestExternalGameEdit(SelfServiceTestBase):
         assert self.entry.comment == "geändert"
         assert self.entry.is_international is False
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_other_official_cannot_edit(self):
         self.login_moodle(self.other)
 
@@ -677,6 +721,7 @@ class TestExternalGameEdit(SelfServiceTestBase):
         assert response.status_code == 403
         assert self.entry.number_games == 2
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_anonymous_redirects(self):
         response = self.client.get(
             reverse(EXTERNAL_EDIT_URL_NAME, kwargs={"pk": self.entry.pk})
@@ -685,6 +730,7 @@ class TestExternalGameEdit(SelfServiceTestBase):
         assert response.status_code == 302
         assert response.url.startswith(reverse("view-officials-moodle-login"))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_edits_any(self):
         client = Client()
         client.force_login(_staff_user())
@@ -697,6 +743,7 @@ class TestExternalGameEdit(SelfServiceTestBase):
         self.entry.refresh_from_db()
         assert self.entry.number_games == 3
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_can_reassign_official(self):
         client = Client()
         client.force_login(_staff_user())
@@ -709,6 +756,7 @@ class TestExternalGameEdit(SelfServiceTestBase):
         self.entry.refresh_from_db()
         assert self.entry.official == self.other
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_owner_form_hides_staff_fields(self):
         self.login_moodle()
 
@@ -729,6 +777,7 @@ class TestExternalGameEdit(SelfServiceTestBase):
 
         assert isinstance(field, forms.ModelChoiceField)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_free_text_association_is_rejected(self):
         self.login_moodle()
 
@@ -749,6 +798,7 @@ class TestExternalGameDelete(SelfServiceTestBase):
         DbSetupOfficials.create_production_associations()
         self.entry = _external_entry(self.official)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_delete_owner(self):
         self.login_moodle()
 
@@ -766,6 +816,7 @@ class TestExternalGameDelete(SelfServiceTestBase):
 
         assert not OfficialExternalGames.objects.filter(pk=self.entry.pk).exists()
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_delete_other_forbidden(self):
         self.login_moodle(self.other)
 
@@ -778,6 +829,7 @@ class TestExternalGameDelete(SelfServiceTestBase):
         assert response.status_code == 403
         assert OfficialExternalGames.objects.filter(pk=self.entry.pk).exists()
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_delete_staff(self):
         client = Client()
         client.force_login(_staff_user())
@@ -793,6 +845,7 @@ DFFL_DELETE_URL_NAME = "view-officials-selfservice-dffl-delete"
 
 
 class TestDfflGameDelete(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_owner_deletes_dffl_entry(self):
         gameinfo, row = _game_with_row(official=self.official)
         self.login_moodle()
@@ -809,6 +862,7 @@ class TestDfflGameDelete(SelfServiceTestBase):
         assert row.gameinfo_id == gameinfo.pk
         assert Gameinfo.objects.filter(pk=gameinfo.pk).exists()
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_concurrent_reassignment_loses_the_clear(self):
         from unittest.mock import patch
 
@@ -835,6 +889,7 @@ class TestDfflGameDelete(SelfServiceTestBase):
         assert row.official == self.other
         assert any("bereits zugeordnet" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_other_official_forbidden(self):
         gameinfo, row = _game_with_row(official=self.other)
         self.login_moodle()
@@ -846,6 +901,7 @@ class TestDfflGameDelete(SelfServiceTestBase):
         assert response.status_code == 403
         assert GameOfficial.objects.filter(pk=row.pk).exists()
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_anonymous_redirects(self):
         gameinfo, row = _game_with_row(official=self.official)
 
@@ -854,6 +910,7 @@ class TestDfflGameDelete(SelfServiceTestBase):
         assert response.status_code == 302
         assert response.url.startswith(reverse("view-officials-moodle-login"))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_deletes_any(self):
         gameinfo, row = _game_with_row(official=self.other)
         client = Client()
@@ -866,6 +923,7 @@ class TestDfflGameDelete(SelfServiceTestBase):
         assert row.name == "Max Mustermann"
         assert row.gameinfo_id == gameinfo.pk
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_unassign_confirm_states_the_row_is_kept_for_past_and_future_games(self):
         future_gameday = GamedayFactory(date="2027-05-01", name="Zukunftsspieltag")
         future_game = GameinfoFactory(gameday=future_gameday)
@@ -889,6 +947,7 @@ class TestDfflGameDelete(SelfServiceTestBase):
         assert "Der Eintrag bleibt" in past_content
         assert "kann für diese Position wieder ein leerer Eintrag" not in future_content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_confirm_without_results_does_not_duplicate_game_id(self):
         gameinfo, row = _game_with_row(official=self.official)
         self.login_moodle()
@@ -935,6 +994,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         super().setUp()
         DbSetupOfficials.create_production_associations()
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_duplicate_rows_in_one_submission_are_rejected(self):
         from officials.models import OfficialExternalGames
 
@@ -948,6 +1008,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert OfficialExternalGames.objects.count() == 0
         assert "identisch" in response.content.decode()
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_duplicate_of_an_existing_entry_is_rejected(self):
         from officials.models import OfficialExternalGames
 
@@ -960,6 +1021,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert OfficialExternalGames.objects.count() == 1
         assert "existiert bereits" in response.content.decode()
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_id_survives_add_row_and_add_row_skips_validation(self):
         staff = Client()
         staff.force_login(_staff_user())
@@ -972,6 +1034,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert f'value="{self.other.pk}"' in content
         assert "formnovalidate" in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_multi_add_three_rows_atomic(self):
         self.login_moodle()
 
@@ -998,6 +1061,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert all(entry.notification_date == date.today() for entry in entries)
         assert all(entry.reporter_name == "Max Mustermann" for entry in entries)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_invalid_row_rolls_back_all(self):
         self.login_moodle()
 
@@ -1014,6 +1078,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert OfficialExternalGames.objects.count() == 0
         assert response.context["formset"].errors
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_add_row_grows_formset(self):
         self.login_moodle()
 
@@ -1029,6 +1094,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert response.context["formset"].forms[0]["number_games"].value() == "7"
         assert OfficialExternalGames.objects.count() == 0
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_requires_official_picker(self):
         client = Client()
         client.force_login(_staff_user())
@@ -1042,6 +1108,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert OfficialExternalGames.objects.count() == 0
         assert any("Offizielle" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_uses_posted_official(self):
         client = Client()
         client.force_login(_staff_user())
@@ -1057,6 +1124,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert entry.official == self.other
         assert entry.reporter_name == "staff"
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_moodle_target_fixed_to_self(self):
         self.login_moodle()
 
@@ -1069,6 +1137,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
 
         assert OfficialExternalGames.objects.get().official == self.official
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_association_dropdown_in_every_row(self):
         self.login_moodle()
 
@@ -1077,6 +1146,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert content.count('name="form-0-association"') == 1
         assert "<select" in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_atomic_block_rolls_back_all_rows_when_a_save_fails(self):
         from unittest.mock import patch
 
@@ -1107,6 +1177,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
         assert calls == 2
         assert OfficialExternalGames.objects.count() == 0
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_cancel_link_forwards_validated_next(self):
         from html import unescape
 
@@ -1123,6 +1194,7 @@ class TestExternalGameMultiAdd(SelfServiceTestBase):
 
 
 class TestStaffExternalFormValues(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_form_shows_the_current_values(self):
         DbSetupOfficials.create_production_associations()
         entry = _external_entry(self.official)
@@ -1142,6 +1214,7 @@ class TestStaffExternalFormValues(SelfServiceTestBase):
 
 
 class TestStaffExternalFieldsAreSaved(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_edit_saves_notification_date_and_reporter_name(self):
         DbSetupOfficials.create_production_associations()
         entry = _external_entry(self.official)
@@ -1159,6 +1232,7 @@ class TestStaffExternalFieldsAreSaved(SelfServiceTestBase):
         assert str(entry.notification_date) == "2026-06-03"
         assert entry.reporter_name == "Staff Melder"
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_unknown_staff_official_id_is_a_form_error_without_a_write(self):
         DbSetupOfficials.create_production_associations()
         entry = _external_entry(self.official)
@@ -1203,6 +1277,7 @@ class TestNamelessOfficialCannotClaim(SelfServiceTestBase):
 
 
 class TestOwnOpenRowHighlight(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_only_the_matching_open_row_is_highlighted(self):
         gameinfo, matching = _game_with_row(name="Max Mustermann")
         gameinfo, foreign = _game_with_row(name="Jemand Anders")
@@ -1218,6 +1293,7 @@ class TestOwnOpenRowHighlight(SelfServiceTestBase):
 
 
 class TestRememberCookieRotationOnWriteViews(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_write_view_rotates_the_remember_cookie(self):
         from officials.service.remember_me import RememberMeService
 
@@ -1233,6 +1309,7 @@ class TestRememberCookieRotationOnWriteViews(SelfServiceTestBase):
         assert rotated.value
         assert rotated["path"] == "/officials/"
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_logout_revokes_legacy_and_current_remember_tokens(self):
         from officials.constants import (
             LEGACY_REMEMBER_COOKIE_PATH,
@@ -1267,6 +1344,7 @@ class TestRememberCookieRotationOnWriteViews(SelfServiceTestBase):
             MOODLE_REMEMBER_COOKIE,
         ]
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_remember_me_restore_rotates_the_session_key(self):
         from officials.service.remember_me import RememberMeService
 
@@ -1288,6 +1366,7 @@ class TestRememberCookieRotationOnWriteViews(SelfServiceTestBase):
 
 
 class TestAddAssignmentInputRobustness(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_unknown_gameday_parameter_does_not_crash(self):
         self.login_moodle()
 
@@ -1297,6 +1376,7 @@ class TestAddAssignmentInputRobustness(SelfServiceTestBase):
 
 
 class TestSelfServiceButtons(SelfServiceTestBase):
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_claim_button_fills_width_and_cancel_is_outline_danger(self):
         DbSetupOfficials.create_production_associations()
         gameinfo, row = _game_with_row()
@@ -1313,6 +1393,7 @@ class TestSelfServiceButtons(SelfServiceTestBase):
         )
         assert "Abbrechen" in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_cancel_links_use_outline_danger(self):
         DbSetupOfficials.create_production_associations()
         client = Client()
@@ -1334,6 +1415,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         self.official.save()
         return _game_with_row(official=mapped_to, name=typed_name)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_official_reclaims_mapped_row_with_matching_typed_name(self):
         gameinfo, row = self._mapped_row_for("Bastian Danz", self.other)
         self.login_moodle()
@@ -1346,6 +1428,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         assert row.official == self.official
         assert any("zugeordnet" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_official_cannot_reclaim_a_row_of_someone_else(self):
         gameinfo, row = self._mapped_row_for("Jemand Anders", self.other)
         self.login_moodle()
@@ -1358,6 +1441,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         assert row.official == self.other
         assert any("anderen Person" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_partial_typed_name_cannot_reclaim_a_mapped_row(self):
         # "Bastian" or "Danz" alone are not enough to take over a row typed
         # with the full name; only the complete official name authorizes it.
@@ -1374,6 +1458,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
                 assert row.official == self.other
                 assert any("anderen Person" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_superset_typed_name_does_not_steal_a_correctly_mapped_row(self):
         # "Max Mustermann" must not take over "Max Mustermann-Schmidt" when
         # that row is already mapped to Max Schmidt: the typed name fits the
@@ -1392,6 +1477,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         assert row.official == owner
         assert any("anderen Person" in m for m in self.messages(response))
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_homonym_does_not_take_over_another_officials_row(self):
         twin = OfficialFactory(
             first_name=self.official.first_name,
@@ -1406,6 +1492,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         row.refresh_from_db()
         assert row.official == twin
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_partial_typed_name_is_not_revealed_on_confirm_page(self):
         gameinfo, row = self._mapped_row_for("Danz", self.other)
         self.login_moodle()
@@ -1417,6 +1504,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         assert ">D****<" in content
         assert ">Danz<" not in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_staff_can_reassign_a_mapped_row(self):
         gameinfo, row = self._mapped_row_for("Jemand Anders", self.other)
         client = Client()
@@ -1430,6 +1518,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         row.refresh_from_db()
         assert row.official == self.official
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_confirm_page_offers_the_form_for_a_matching_mapped_row(self):
         gameinfo, row = self._mapped_row_for("Bastian Danz", self.other)
         self.login_moodle()
@@ -1441,6 +1530,7 @@ class TestReclaimMappedAssignment(SelfServiceTestBase):
         assert "Einsatz übernehmen" in content
         assert "nicht überschrieben" not in content
 
+    # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_list_offers_reclaim_only_for_matching_mapped_rows(self):
         gameinfo, own = self._mapped_row_for("Bastian Danz", self.other)
         gameinfo, foreign = _game_with_row(official=self.other, name="Jemand Anders")
