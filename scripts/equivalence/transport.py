@@ -16,7 +16,7 @@ import json as jsonlib
 import urllib.error
 import urllib.parse
 import urllib.request
-from http.cookiejar import CookieJar
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 
 @dataclass
@@ -29,6 +29,32 @@ class Response:
 
     def json(self):
         return jsonlib.loads(self.body)
+
+
+class AlwaysSecurePolicy(DefaultCookiePolicy):
+    """Send Secure cookies back over a loopback http connection.
+
+    Host-side runs talk to the stage proxy on ``http://127.0.0.1:1808x`` (the
+    tunnel's TLS relay fails intermittently for urllib) while Django, seeing
+    ``X-Forwarded-Proto: https``, marks ``sessionid``/``csrftoken`` Secure. The
+    default policy refuses those over http and every login looks broken.
+    Used only for loopback http base URLs; everywhere else keeps the default.
+    """
+
+    def return_ok_secure(self, cookie, request):
+        return True
+
+
+def _cookie_jar(base_url: str) -> CookieJar:
+    parsed = urllib.parse.urlsplit(base_url)
+    loopback = parsed.scheme == "http" and parsed.hostname in (
+        "127.0.0.1",
+        "localhost",
+        "::1",
+    )
+    if loopback:
+        return CookieJar(policy=AlwaysSecurePolicy())
+    return CookieJar()
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -52,6 +78,7 @@ class Session:
 
     def __post_init__(self):
         self.base_url = self.base_url.rstrip("/")
+        self._cookies = _cookie_jar(self.base_url)
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self._cookies)
         )

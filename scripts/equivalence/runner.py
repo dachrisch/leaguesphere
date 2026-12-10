@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import fcntl
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -39,6 +41,40 @@ import scenarios as scenario_mod  # noqa: E402
 import scenarios_m1 as m1_scenarios  # noqa: E402
 from diff import TYPE, VALUE, Diff, diff_json, diff_text  # noqa: E402
 from transport import build_sessions  # noqa: E402
+
+DEFAULT_LOCK = "/tmp/ls-equivalence.lock"
+
+
+def acquire_lock(path=DEFAULT_LOCK):
+    """Take the one-run-at-a-time lock, or return None when another run holds it.
+
+    Two overlapping runs write Equivalence gamedays into the one shared stage
+    database while the other run reads its probes, which surfaces as bogus
+    list/count diffs. flock is advisory and kernel-held: a run that is killed
+    (OOM, dropped SSH) releases it automatically. The holder's pid and start
+    time are written into the file so a human can see who has it.
+    """
+    handle = open(path, "a+", encoding="utf-8")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        return None
+    handle.seek(0)
+    handle.truncate()
+    handle.write(
+        f"{os.getpid()} {datetime.datetime.now().isoformat(timespec='seconds')}\n"
+    )
+    handle.flush()
+    return handle
+
+
+def lock_holder(path=DEFAULT_LOCK):
+    """The pid and start time of the current holder, for the error message."""
+    try:
+        return Path(path).read_text(encoding="utf-8").strip() or "unknown"
+    except OSError:
+        return "unknown"
 
 
 def scenario_context(gamedays):
@@ -85,6 +121,16 @@ def baked_sha(session):
 
 
 def run(args):
+    lock = None
+    if not args.no_lock:
+        lock = acquire_lock(args.lock_file)
+        if lock is None:
+            print(
+                f"another equivalence run holds {args.lock_file} "
+                f"(pid, started: {lock_holder(args.lock_file)}) - refusing to overlap",
+                file=sys.stderr,
+            )
+            return 2
     manifest = probe_mod.load_manifest(args.manifest)
     errors = []
     run_id = args.run_id or datetime.datetime.now().strftime("eq-%Y%m%d-%H%M%S")
@@ -240,6 +286,16 @@ def main(argv=None):
         "--intended",
         default=None,
         help="JSON file declaring intended diffs: {probe: [path, ...]}",
+    )
+    parser.add_argument(
+        "--lock-file",
+        default=DEFAULT_LOCK,
+        help="one-run-at-a-time lock (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--no-lock",
+        action="store_true",
+        help="do not take the run lock (only for a deliberately isolated run)",
     )
     args = parser.parse_args(argv)
     return run(args)
