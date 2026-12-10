@@ -23,6 +23,7 @@ from officials.urls import (
     OFFICIALS_GAME_OFFICIALS_APPEARANCE,
     OFFICIALS_LIST_FOR_TEAM,
     OFFICIALS_MOODLE_LOGIN,
+    OFFICIALS_PROFILE_GAMELIST,
     OFFICIALS_SIGN_UP_LIST,
 )
 
@@ -42,6 +43,14 @@ class LinkedAccountPagesBase(TestCase):
         session = self.client.session
         session[MOODLE_LOGGED_IN_USER] = self.official.pk
         session.save()
+
+    def _profile_gamelist(self):
+        return self.client.get(
+            reverse(
+                OFFICIALS_PROFILE_GAMELIST,
+                kwargs={"pk": self.official.pk, "season": date.today().year},
+            )
+        )
 
     def _team_list(self):
         return self.client.get(reverse(OFFICIALS_LIST_FOR_TEAM, args=[self.team.pk]))
@@ -64,6 +73,18 @@ class FlagOnTest(LinkedAccountPagesBase):
 
         assert response.status_code == 200
         assert EXPIRY not in self.client.session
+
+    def test_profile_gamelist_slides_a_moodle_session_only(self):
+        pin_request_path_caches()
+        with self.assertNumQueries(13):
+            assert self._profile_gamelist().status_code == 200
+        assert EXPIRY not in self.client.session
+
+        self._moodle_sign_in()
+        pin_request_path_caches()
+        with self.assertNumQueries(15):
+            assert self._profile_gamelist().status_code == 200
+        assert self.client.session[EXPIRY] == 7200
 
     def test_a_moodle_sign_in_still_gets_the_short_expiry(self):
         self._moodle_sign_in()
@@ -116,6 +137,18 @@ class FlagOffTest(LinkedAccountPagesBase):
         pin_request_path_caches()
         with self.assertNumQueries(10):
             self.client.get(reverse(OFFICIALS_GAME_OFFICIALS_APPEARANCE))
+        assert self.client.session[EXPIRY] == 7200
+
+    def test_profile_gamelist_slides_a_moodle_session_only(self):
+        pin_request_path_caches()
+        with self.assertNumQueries(11):
+            assert self._profile_gamelist().status_code == 200
+        assert EXPIRY not in self.client.session
+
+        self._moodle_sign_in()
+        pin_request_path_caches()
+        with self.assertNumQueries(15):
+            assert self._profile_gamelist().status_code == 200
         assert self.client.session[EXPIRY] == 7200
 
     def test_team_list_shows_officiated_games_to_the_linked_account(self):
