@@ -63,13 +63,6 @@ gamedays/api/gameday_views.py::TeamViewSet
 gamedays/api/result_views.py::GameOfficialCreateOrUpdateView writes
 gamedays/api/result_views.py::GameinfoUpdateAPIView writes
 gamedays/api/snapshot.py::SnapshotAPIView
-gamedays/season_rollover_views.py::GamedayCreateChooserView
-gamedays/season_rollover_views.py::SeasonCreateView writes
-gamedays/season_rollover_views.py::SeasonLeagueTeamAssignView writes
-gamedays/season_rollover_views.py::SeasonLeagueTeamCopyView writes
-gamedays/season_rollover_views.py::SeasonLeagueTeamSetupView
-gamedays/season_rollover_views.py::SeasonListView
-gamedays/season_rollover_views.py::SeasonUpdateView writes
 gamedays/views.py::GamedayDetailView
 gamedays/views.py::GamedayGameDetailView
 gamedays/views.py::GamedayLeagueStatisticView

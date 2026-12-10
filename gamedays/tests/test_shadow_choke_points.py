@@ -31,7 +31,7 @@ from gamedays.permissions import (
 )
 
 
-from gamedays.season_rollover_views import SeasonListView
+from gamedays.season_rollover_views import SeasonCreateView
 from gamedays.service.team_permission import PermissionHelper
 from core.authz.adapters import check
 from core.authz.views import actor_for
@@ -271,9 +271,9 @@ class TestStaffPages(ChokeBase):
 
     def test_season_pages_compare_platform_configure(self):
         self.shadow_all()
-        view = self.view(SeasonListView, self.staff)
+        view = self.view(SeasonCreateView, self.staff)
         with self.assertNumQueries(2):  # rows, grants
-            allowed, line = self.disagreement(view.test_func)
+            allowed, line = self.disagreement(lambda: staff_gameday_test(view))
         assert allowed is True
         assert "league=sys area=admin action=platform.configure" in line
 

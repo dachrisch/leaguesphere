@@ -41,15 +41,21 @@ def previous_season(target: Season) -> Season | None:
 
 
 @transaction.atomic
-def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary:
+def copy_league_teams(
+    from_season: Season, to_season: Season, leagues=None
+) -> RolloverSummary:
     """Copy ``SeasonLeagueTeam`` rows (and their teams) to ``to_season``.
 
     Leagues already configured for the target season are skipped, never
-    overwritten - a staff member may have adjusted them by hand.
+    overwritten - a staff member may have adjusted them by hand. ``leagues``
+    limits the copy to those leagues (a league admin's, R3-3); ``None`` copies
+    every league.
     """
+    rows = SeasonLeagueTeam.objects.filter(season=from_season)
+    if leagues is not None:
+        rows = rows.filter(league__in=leagues)
     source_rows = (
-        SeasonLeagueTeam.objects.filter(season=from_season)
-        .select_related("league")
+        rows.select_related("league")
         .prefetch_related("teams")
         .order_by("league__name", "pk")
     )
