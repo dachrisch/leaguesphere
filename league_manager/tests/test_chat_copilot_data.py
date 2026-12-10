@@ -29,7 +29,7 @@ from league_table.models import (
     LeagueSeasonConfig,
     TieBreakStep,
 )
-from passcheck.models import Player, Playerlist
+from roster.models import Player, Playerlist
 import pytest
 
 User = get_user_model()

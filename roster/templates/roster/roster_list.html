@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block og_title %}Roster {{ team.name }}{% endblock %}
+{% block og_description %}Roster übersicht der {{ team.name }}{% endblock %}
+
+{% load custom_filters %}
+{% block content %}
+<article class="media content-section">
+    {% include 'team/team_navigation.html' %}
+    <div class="media-body">
+        <h1>Roster {{ team.name }}</h1>
+        {% if related_teams|length > 0 %}
+        dazugehörige Teams:
+        <ul class="nav nav-pills">
+            {% for current_team in related_teams %}
+            <li class="nav-item">
+                <a class="nav-link"
+                   href="{% url 'roster-list' pk=current_team.team__id %}">
+                    {{ current_team.team__description }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <h2>Saison</h2>
+        {% if seasons %}
+        <ul class="nav nav-pills">
+            {% for current_season in seasons %}
+            <li class="nav-item">
+                <a class="nav-link {% if current_season.pk == season.pk %}active{% endif %}"
+                   href="{% url 'roster-list-for-season' pk=pk season_id=current_season.pk %}">{{ current_season.name }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% elif season_year %}
+        <p class="text-muted">Ligajahr {{ season_year }} (noch keiner Saison zugeordnet)</p>
+        {% endif %}
+        <br/>
+        {% if carryover_source %}
+        <div class="alert alert-info">
+            Diese Saison hat noch keine Spieler.
+            <a class="btn btn-success"
+               href="{% url 'roster-carryover' pk=pk season_id=season.pk %}">
+                <i class="bi bi-people-fill"></i> Spieler aus {{ carryover_source.name }} übernehmen
+            </a>
+        </div>
+        {% endif %}
+        <h3>
+            {{ team.roster | length }} Personen
+            {% if is_user_or_staff %}
+            <a class="btn btn-primary" href="{% url 'roster-player-create' %}" role="button"><i
+                    class="bi bi-person-plus-fill"></i> Person hinzufügen</a>
+            {% endif %}
+        </h3>
+
+        <table class="table table-hover align-middle">
+            <thead>
+            <tr>
+                {% if is_user_or_staff %}
+                <th><a href="{% url 'roster-player-create' %}" class="btn btn-primary" role="button" title="Neue Person zum Roster hinzufügen"><i
+                        class="bi bi-person-plus-fill"></i></a></th>
+                {% endif %}
+                <th scope="col">Trikot</th>
+                <th scope="col">Vorname</th>
+                <th scope="col">Nachname</th>
+                {% if is_user_or_staff %}
+                <th scope="col">Passnummer</th>
+                {% endif %}
+                <th scope="col">Gestartet am</th>
+                <th scope="col">Gegangen am</th>
+                {% for league in all_leagues %}
+                <th scope="col">#{{league.gamedays__league__name}}</th>
+                {% endfor %}
+            </tr>
+            </thead>
+            <tbody>
+            {% for player in team.roster %}
+            <tr>
+                {% if is_user_or_staff  %}
+                    {% if player.left_on is None %}
+                    <td>
+                        <a href="{% url 'roster-player-update' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-primary"
+                           title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
+                            class="bi bi-pencil"></i></a>
+                        <a href="{% url 'roster-player-leave' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-danger"
+                           title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
+                            class="bi bi-person-dash"></i></a>
+                        <a href="{% url 'roster-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
+                           title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                    </td>
+                    {% else %}
+                    <td>
+                        <form method="POST" action="{% url 'roster-player-reactivate' pk=player.id %}" class="d-inline">
+                            {% csrf_token %}
+                            {% if season %}<input type="hidden" name="season" value="{{ season.pk }}">{% endif %}
+                            <button type="submit" class="btn btn-success" title="Reaktivieren">
+                                <i class="bi bi-person-up"></i>
+                            </button>
+                        </form>
+                        <a href="{% url 'roster-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
+                           title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                    </td>
+                    {% endif %}
+                {% endif %}
+                <td>{% if player.jersey_number is None %}-{% else %}{{player.jersey_number}}{% endif %}</td>
+                <td>{{player.first_name}}</td>
+                <td>{{player.last_name}}</td>
+                {% if is_user_or_staff %}
+                <td>{{player.pass_number}}</td>
+                {% endif %}
+                <td>{{player.joined_on}}</td>
+                <td>{% if player.left_on is not None %}{{player.left_on}}{% if player.left_reason_display %} ({{player.left_reason_display}}){% endif %}{% endif %}</td>
+                {% for league in all_leagues %}
+                {% with field_name=league.gamedays__league %}
+                <td>
+                    <a href="{% url 'roster-player-games-list' pk=player.id %}">
+                        {{ player.gamedays_counter|get_item:field_name }}
+                    </a>
+                </td>
+                {% endwith %}
+                {% endfor %}
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</article>
+{% endblock content %}

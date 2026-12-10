@@ -2,9 +2,9 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from gamedays.models import Team
-from passcheck.models import Playerlist
-from passcheck.service.repositories.playerlist_repository import PlayerlistRepository
-from passcheck.service.repositories.transfer_repository import TransferRepository
+from roster.models import Playerlist
+from roster.service.repositories.playerlist_repository import PlayerlistRepository
+from roster.service.repositories.transfer_repository import TransferRepository
 
 
 class TransferService:

@@ -36,6 +36,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Spieltage](https://leaguesphere.app/help/gamedays/): Spielpläne, Ergebnisse und der Tagesstatus eines Spieltags.
 - [Ligatabellen](https://leaguesphere.app/help/league-tables/): Platzierungen je Liga und Saison, automatisch berechnet.
 - [Teams & Offizielle](https://leaguesphere.app/help/teams-officials/): Kader, Pässe und Schiedsrichter-Einsätze.
+- [Roster](https://leaguesphere.app/help/roster/): Spieler:innen im Kader pflegen: Trikotnummer, Saison, Austritt, Verlauf und Transfers.
 - [Ergebnisse erfassen](https://leaguesphere.app/help/recording-results/): Auf dem Platz Ergebnisse eintragen: Offizielle, Spielzüge, Halbzeit und Abschluss.
 - [Scorecard v2](https://leaguesphere.app/help/scorecard-v2/): Beta: die neue Erfassung am Feld – vom Spieltag über die Vorbereitung bis zum Ergebnis, auch offline.
 - [Offizielle: Übersicht & Statistik](https://leaguesphere.app/help/officials-stats/): Wer welche Spiele geleitet hat – Übersicht, Bestenliste und alle Einsätze.

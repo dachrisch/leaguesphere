@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block og_title %}Roster{% endblock %}
+{% block og_description %}Rosterverwaltung der Teams: Spieler, Saisons, Transfers und Verlauf{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    <div class="media-body">
+        <h1>Roster</h1>
+        <p>
+            Spieler, Saisons, Transfers und Verlauf der Teamroster. Die
+            Spielberechtigungsprüfung am Spieltag bleibt der
+            <a href="{% url 'passcheck-app-view' %}">Passcheck</a>.
+        </p>
+        <a class="btn btn-primary" href="{% url 'roster-list-for-all-teams' %}" role="button">
+            <i class="bi bi-people-fill"></i> Team auswählen
+        </a>
+    </div>
+</article>
+{% endblock content %}

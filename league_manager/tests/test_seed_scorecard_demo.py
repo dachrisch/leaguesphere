@@ -14,12 +14,8 @@ from gamedays.models import (
     League,
     Team,
 )
-from passcheck.models import (
-    EligibilityRule,
-    PasscheckVerification,
-    Playerlist,
-    PlayerlistGameday,
-)
+from passcheck.models import EligibilityRule, PasscheckVerification
+from roster.models import Playerlist, PlayerlistGameday
 
 
 class SeedScorecardDemoTest(TestCase):
@@ -29,6 +25,7 @@ class SeedScorecardDemoTest(TestCase):
         call_command("seed_scorecard_demo", **options)
         return out.getvalue()
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_seeds_a_today_gameday_with_rosters_and_both_passcheck_states(self):
         self._seed()
 
@@ -65,6 +62,7 @@ class SeedScorecardDemoTest(TestCase):
         )
         assert set(verified.values_list("team__name", flat=True)) == first_game_teams
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_is_idempotent_for_the_same_date(self):
         day = date(2026, 10, 28)
         self._seed(date=day)
@@ -84,6 +82,7 @@ class SeedScorecardDemoTest(TestCase):
             PasscheckVerification.objects.filter(gameday__date=day).count(),
         )
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_sets_the_demo_user_password_and_staff_flag(self):
         self._seed(date=date(2026, 10, 28))
 
@@ -91,6 +90,7 @@ class SeedScorecardDemoTest(TestCase):
         assert user.is_staff is True
         assert user.check_password("ScorecardV2!2026") is True
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_custom_date_and_username(self):
         self._seed(date=date(2026, 10, 29), username="custom-crew")
 
@@ -98,11 +98,13 @@ class SeedScorecardDemoTest(TestCase):
         assert gameday.author.username == "custom-crew"
         assert Gameinfo.objects.filter(gameday=gameday).count() == 4
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_creates_playerlist_rows_for_each_team(self):
         self._seed(date=date(2026, 10, 28))
 
         assert Playerlist.objects.filter(team__name__startswith="Demo ").count() == 56
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_creates_the_passcheck_eligibility_rule_for_the_demo_league(self):
         self._seed(date=date(2026, 10, 28))
 
@@ -114,6 +116,7 @@ class SeedScorecardDemoTest(TestCase):
         assert rule.maximum_player_strength == -1
         assert rule.max_subs_in_other_leagues is None
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_reuses_the_eligibility_rule_when_reseeded(self):
         day = date(2026, 10, 28)
         self._seed(date=day)

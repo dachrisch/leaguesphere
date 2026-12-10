@@ -43,7 +43,7 @@ from gamedays.service.gameday_settings import (
 )
 from gamedays.service.stage_category import StageCategory
 from gamedays.service.placeholder_service import GamedayPlaceholderService
-from gamedays.service import league_table_hooks, passcheck_hooks, registry
+from gamedays.service import league_table_hooks, passcheck_hooks, registry, roster_hooks
 
 
 class DfflPoints(object):
@@ -212,7 +212,7 @@ class GamedayModelWrapper:
         )
 
     def _get_passcheck_player_jersey_number(self):
-        return passcheck_hooks.player_jersey_names(self.gameday)
+        return roster_hooks.player_jersey_names(self.gameday)
 
     def get_offense_player_statistics_table(self):
         scoring_events = [TOUCHDOWN, PAT1, PAT2]

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="content-section">
+    {% include 'team/team_navigation.html' %}
+    <form method="POST">
+        {% csrf_token %}
+        {% if requested_season_id %}<input type="hidden" name="season" value="{{ requested_season_id }}">{% endif %}
+        <fieldset class="form-group">
+            <legend class="border-bottom mb-4">
+                {{ object.player.person.first_name }} {{ object.player.person.last_name }} verlässt das Team
+            </legend>
+            {{ form|crispy }}
+        </fieldset>
+        <div class="form-group">
+            <div class="row">
+                <div class="col-5">
+                    <button class="btn btn-danger w-100" type="submit">
+                        Als ausgetreten markieren
+                    </button>
+                </div>
+                <div class="col-5">
+                    <a href="{{ cancel_url }}" class="btn btn-outline-danger w-100">
+                        Abbrechen
+                    </a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock content %}
