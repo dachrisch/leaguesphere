@@ -10,6 +10,9 @@ here, never from the view modules (architecture scan 2026-11-28, B2).
 
 from http import HTTPStatus
 
+from contextlib import contextmanager
+
+from django.db import transaction
 from django.utils.functional import SimpleLazyObject
 from knox.auth import TokenAuthentication
 from rest_framework.authentication import SessionAuthentication
@@ -17,7 +20,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from core.authz.drf import OfficialAuthentication
+from core.authz import audit_write, write_audit_applies
+from core.authz.drf import CanPermission, OfficialAuthentication
 from gameevents.constants import MAX_CHALLENGE_TEXT
 from gameevents.service.vocabulary import CHALLENGE
 from gamedays.models import Gameinfo
@@ -126,7 +130,45 @@ def authorize_game_write(request: Request, game) -> None:
     view = (getattr(request, "parser_context", None) or {}).get("view")
     if view is None:
         raise RuntimeError("a game write is authorized inside its view only")
-    view.check_object_permissions(request, game_object(game))
+    game = game_object(game)
+    view.check_object_permissions(request, game)
+    action = next(
+        perm.action
+        for perm in view.get_permissions()
+        if isinstance(perm, CanPermission)
+    )
+    actor = authz_actor(request)
+    if write_audit_applies(actor, action, game):
+        request._game_write_audit = (actor, action, game)
+
+
+@contextmanager
+def audited_game_write(request: Request):
+    """``with audited_game_write(request):`` around a game write that has no
+    transaction of its own; inside, ``record_game_write(request)`` after the
+    write succeeded (D5).
+
+    The write and its audit row commit together. A transaction is opened only
+    when ``authorize_game_write`` found the write auditable (a system admin
+    writing in a league whose ``scoring`` is on), so while the area is off the
+    write runs exactly as before.
+    """
+    if getattr(request, "_game_write_audit", None) is None:
+        yield
+        return
+    with transaction.atomic():
+        yield
+
+
+def record_game_write(request: Request) -> None:
+    """Hand an allowed, completed game write to the write audit (D5, R48).
+
+    Call it inside the write's transaction, after the write. Nothing happens
+    unless ``authorize_game_write`` found the write auditable.
+    """
+    pending = getattr(request, "_game_write_audit", None)
+    if pending is not None:
+        audit_write(*pending)
 
 
 def recorder(request: Request):

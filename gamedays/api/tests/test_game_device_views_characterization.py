@@ -26,6 +26,7 @@ from gamedays.api.game_device_views import (
     _client_id,
     _submission_already_applied,
 )
+from core.authz.drf import CanPermission
 from gamedays.api.write_guards import (
     device_conflict,
     device_lock_response,
@@ -68,7 +69,10 @@ class DeviceHelperCharacterization(TestCase):
         """A real stored device must short-circuit both views (no mock)."""
         game = GameinfoFactory()
         # the view's game.score check is the view tests' business: allow here
-        view = SimpleNamespace(check_object_permissions=lambda request, obj: None)
+        view = SimpleNamespace(
+            check_object_permissions=lambda request, obj: None,
+            get_permissions=lambda: [CanPermission("game.score")],
+        )
         request = Request(
             APIRequestFactory().post("/", HTTP_X_SCORECARD_DEVICE="other"),
             parser_context={"view": view},

@@ -331,16 +331,19 @@ class GameEventsAPIView(APIView):
             return conflict
 
         try:
-            values = self._values(game, parsed)
-            values = offline_claim(values, parsed.offline_recorded_by, request.user)
-            outcome = append_submission(
-                game,
-                values,
-                client_id=parsed.client_id,
-                source=GameEvent.Source.V2,
-                write_rows=True,
-                author=write_guards.recorder(request),
-            )
+            with write_guards.audited_game_write(request):
+                values = self._values(game, parsed)
+                values = offline_claim(values, parsed.offline_recorded_by, request.user)
+                outcome = append_submission(
+                    game,
+                    values,
+                    client_id=parsed.client_id,
+                    source=GameEvent.Source.V2,
+                    write_rows=True,
+                    author=write_guards.recorder(request),
+                )
+                if outcome.applied:
+                    write_guards.record_game_write(request)
         except SequenceConflict as error:
             return Response(
                 {"expected_next": error.expected_next},

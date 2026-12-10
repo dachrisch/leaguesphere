@@ -16,8 +16,10 @@ from gamedays.api.serializers import GameFinalizer
 from core.authz.drf import CanPermission
 from gamedays.api.write_guards import (
     GAME_WRITE_AUTHENTICATION,
+    audited_game_write,
     authorize_game_write,
     device_lock_response,
+    record_game_write,
     recorder,
 )
 from gamedays.models import Gameinfo, GameSetup, GameLogSubmission
@@ -77,7 +79,9 @@ class GameHalftimeAPIView(APIView):
         if conflict is not None:
             return conflict
         try:
-            game_service.update_halftime(recorder(request))
+            with audited_game_write(request):
+                game_service.update_halftime(recorder(request))
+                record_game_write(request)
         except IllegalGameTransition as e:
             logger.warning(
                 "Rejected halftime transition for game %s: %s", kwargs.get("pk"), e
@@ -106,24 +110,27 @@ class GameFinalizeUpdateView(UpdateAPIView):
         conflict = device_lock_response(request, pk)
         if conflict is not None:
             return conflict
-        try:
-            game_service.update_game_finished(recorder(request))
-        except IllegalGameTransition as e:
-            logger.warning("Rejected finalize for game %s: %s", pk, e)
-            return Response(
-                {"detail": "Dieser Spielstatus erlaubt kein Spielende."},
-                status=HTTPStatus.CONFLICT,
-            )
-        # Historic duplicate setup rows must not raise MultipleObjectsReturned.
-        game_setup = GameSetup.objects.filter(gameinfo_id=pk).order_by("pk").first()
-        if game_setup is None:
-            game_setup = GameSetup.objects.create(gameinfo_id=pk)
-        serializer = GameFinalizer(instance=game_setup, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=HTTPStatus.OK)
-        else:
-            return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
+        with audited_game_write(request):
+            try:
+                game_service.update_game_finished(recorder(request))
+            except IllegalGameTransition as e:
+                logger.warning("Rejected finalize for game %s: %s", pk, e)
+                return Response(
+                    {"detail": "Dieser Spielstatus erlaubt kein Spielende."},
+                    status=HTTPStatus.CONFLICT,
+                )
+            # the game is finished: that is the write the audit records (D5)
+            record_game_write(request)
+            # Historic duplicate setup rows must not raise MultipleObjectsReturned.
+            game_setup = GameSetup.objects.filter(gameinfo_id=pk).order_by("pk").first()
+            if game_setup is None:
+                game_setup = GameSetup.objects.create(gameinfo_id=pk)
+            serializer = GameFinalizer(instance=game_setup, data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=HTTPStatus.OK)
+            else:
+                return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
 
 
 LOCK_RELEASE_DETAIL = "Nur die Turnierleitung kann die Gerätesperre aufheben."
@@ -157,7 +164,9 @@ class GameDeviceLockAPIView(APIView):
         game_setup = GameSetup.objects.filter(gameinfo=game).order_by("pk").first()
         if game_setup is None:
             raise NotFound(detail=f"No game setup found for gameId {pk}")
-        release_device_lock(pk)
+        with audited_game_write(request):
+            release_device_lock(pk)
+            record_game_write(request)
         return Response(status=HTTPStatus.NO_CONTENT)
 
 

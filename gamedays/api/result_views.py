@@ -19,7 +19,9 @@ from core.authz.drf import CanPermission
 from gamedays.api.serializers import GameOfficialSerializer, GameinfoSerializer
 from gamedays.api.write_guards import (
     GAME_WRITE_AUTHENTICATION,
+    audited_game_write,
     authorize_game_write,
+    record_game_write,
 )
 from gamedays.models import Gameinfo, GameOfficial
 from gamedays.permissions import (
@@ -107,16 +109,20 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
         authorize_game_write(request, game)
 
         response_data = []
-        for item in request.data:
-            official, _ = GameOfficial.objects.get_or_create(
-                gameinfo_id=pk, position=item["position"]
-            )
-            serializer = GameOfficialSerializer(instance=official, data=item)
-            if serializer.is_valid():
-                _unmask_linked_name(serializer.save())
-                response_data.append(serializer.data)
-            else:
-                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        with audited_game_write(request):
+            for item in request.data:
+                official, _ = GameOfficial.objects.get_or_create(
+                    gameinfo_id=pk, position=item["position"]
+                )
+                serializer = GameOfficialSerializer(instance=official, data=item)
+                if serializer.is_valid():
+                    _unmask_linked_name(serializer.save())
+                    response_data.append(serializer.data)
+                else:
+                    return Response(
+                        serializer.errors, status=status.HTTP_400_BAD_REQUEST
+                    )
+            record_game_write(request)
         return Response(response_data, status=status.HTTP_200_OK)
 
 

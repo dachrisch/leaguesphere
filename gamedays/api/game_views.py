@@ -36,11 +36,13 @@ from core.authz import decide
 from core.authz.drf import CanPermission
 from gamedays.api.write_guards import (
     GAME_WRITE_AUTHENTICATION,
+    audited_game_write,
     authorize_game_write,
     device_conflict,
     device_lock_response,
     finished_game_response,
     game_object,
+    record_game_write,
     recorder,
     requested_device,
     validate_gamelog_payload,
@@ -250,6 +252,8 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     data.get("half"),
                     client_id=client_id,
                 )
+                if applied:
+                    record_game_write(request)
             # Serialize the log after the write: ``GameLog`` builds its
             # ``events`` list lazily, so the answer a client gets for its own
             # write is complete. Do not move this call inside the block above.
@@ -323,6 +327,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     )
                 gamelog = game_service.delete_gamelog_entry(row.pk)
                 record_legacy_undo(game, team_log_id=row.pk, author=who)
+                record_game_write(request)
             else:
                 if not self._can_delete_log_entry(who, game, sequence):
                     raise PermissionDenied(
@@ -332,6 +337,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 # The rows are deleted; the log must say so too, or GameState
                 # keeps a score the rows no longer have.
                 record_legacy_undo(game, sequence=sequence, author=who)
+                record_game_write(request)
         return Response(
             json.loads(gamelog.as_json(), object_pairs_hook=OrderedDict),
             status=HTTPStatus.OK,
@@ -479,6 +485,7 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
                         # absent one) must never release the lock.
                         serializer.validated_data.pop("device_id", None)
                     serializer.save()
+                record_game_write(request)
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")
         except IllegalGameTransition as e:
@@ -759,13 +766,15 @@ class GameScoreAPIView(APIView):
         if conflict is not None:
             return conflict
         try:
-            answer = set_cumulative_score(
-                game,
-                half=request.data.get("half"),
-                home=request.data.get("home"),
-                away=request.data.get("away"),
-                author=recorder(request),
-            )
+            with audited_game_write(request):
+                answer = set_cumulative_score(
+                    game,
+                    half=request.data.get("half"),
+                    home=request.data.get("home"),
+                    away=request.data.get("away"),
+                    author=recorder(request),
+                )
+                record_game_write(request)
         except ScoreInputError as error:
             # The exception text is internal validation detail and must not
             # reach the client (CodeQL py/stack-trace-exposure). ``reason`` is
@@ -828,5 +837,7 @@ class GamePossessionAPIView(APIView):
             raise ValidationError(
                 {"team": f"must be one of the game's teams ({home.name}, {away.name})"}
             )
-        game_service.update_team_in_possesion(team)
+        with audited_game_write(request):
+            game_service.update_team_in_possesion(team)
+            record_game_write(request)
         return Response()
