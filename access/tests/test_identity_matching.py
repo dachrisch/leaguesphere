@@ -61,7 +61,13 @@ class SameNameTest(SimpleTestCase):
         self.assertFalse(same_name(LONG_FIRST[:19], LONG_FIRST, 20))
 
     def test_a_full_length_name_must_be_equal(self):
-        self.assertFalse(same_name("A" * 20, "A" * 20 + "B", 21))
+        self.assertTrue(same_name("A" * 20, "A" * 20 + "B", 20))
+        self.assertFalse(same_name("A" * 19, "A" * 20 + "B", 20))
+
+    def test_the_cut_counts_stored_characters(self):
+        # casefold() makes "ß" two characters; the profile was cut before that
+        for full in ("Großmann-Schützenberger", "Anna  Maria-Theresa-Sophie"):
+            self.assertTrue(same_name(full[:20], full, 20), full)
 
     def test_empty_names_never_match(self):
         self.assertFalse(same_name(None, "", 20))

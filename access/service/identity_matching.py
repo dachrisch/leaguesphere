@@ -87,12 +87,14 @@ def _normal(value: Optional[str]) -> str:
 
 def same_name(short: Optional[str], full: Optional[str], limit: int) -> bool:
     """``short`` (a ``UserProfile`` name, ``limit`` characters) names ``full``."""
-    short, full = _normal(short), _normal(full)
+    short = _normal(short)
     if not short:
         return False
-    if short == full:
+    if short == _normal(full):
         return True
-    return len(full) > limit and full[:limit].rstrip() == short
+    # cut before normalising: casefold() turns "ß" into "ss" and would shift the cut
+    stored = (full or "").strip()
+    return len(stored) > limit and _normal(stored[:limit]) == short
 
 
 def _teams(league):
