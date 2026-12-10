@@ -109,6 +109,16 @@ class OfferTest(AccountLinkTestBase):
 
         assert response.url == NEXT
 
+    def test_a_team_account_in_other_letter_case_is_not_offered_the_link(self):
+        team_account = User.objects.create_user(self.team.name.upper())
+        self.client.force_login(team_account)
+
+        pin_request_path_caches()
+        with self.assertNumQueries(13):
+            response = self._moodle_sign_in()
+
+        assert response.url == NEXT
+
     def test_without_a_django_login_there_is_no_offer(self):
         pin_request_path_caches()
         with self.assertNumQueries(7):

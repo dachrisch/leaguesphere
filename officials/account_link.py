@@ -47,7 +47,8 @@ OFFICIAL_TAKEN = "Dieser Official ist bereits mit einem anderen Konto verknüpft
 
 def refusal(user, official: Official) -> str | None:
     """Why ``user`` may not be linked to ``official``, or ``None`` if it may."""
-    if Team.objects.filter(name=user.username).exists():
+    # case-insensitive: the same on every collation (MySQL's *_ci, SQLite)
+    if Team.objects.filter(name__iexact=user.username).exists():
         return SHARED_TEAM_ACCOUNT
     if Official.objects.filter(user_id=user.pk).exists():
         return ALREADY_LINKED
