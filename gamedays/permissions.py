@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from copy import copy
 from types import SimpleNamespace
 
 from django.db import transaction
@@ -9,7 +10,7 @@ from rest_framework.request import Request
 from core.authz import Actor, audit_write, decide, write_audit_applies
 from core.authz.drf import request_actor
 from core.authz.views import actor_for
-from gamedays.models import Gameday
+from gamedays.models import Gameday, League
 from gamedays.service.draft_visibility import MayCreateGameday
 
 
@@ -116,24 +117,52 @@ def legacy_message(permission, message=PermissionDenied.default_detail):
 
 
 @contextmanager
-def audited_write(request, action, obj=None):
+def audited_write(request, action, obj=None, *, league=None):
     """``with audited_write(request, action, obj) as write:`` -- the write and
     its audit row (D5) commit together.
 
-    A write that creates its object passes none and sets ``write.obj`` inside
-    the block. The audit is handed over only when the block finishes without
-    an exception. While the write can never be audited (every area *off*, the
+    A write that creates its object passes ``league`` (where it goes) instead
+    of ``obj`` and sets ``write.obj`` inside the block. A write that moves the
+    object to another league passes that ``league`` too: it is recorded in the
+    league it leaves (a copy taken before the write) and the one it enters.
+    The audit is handed over only when the block finishes without an
+    exception. While the write can never be audited (its leagues *off*, the
     actor no ``SYSTEM_ADMIN``) no transaction is opened, so the write runs as
     before; asking costs no query in *off*.
     """
     actor = authz_actor(request)
+    before = copy(obj) if obj is not None else None
     write = SimpleNamespace(obj=obj)
-    if not write_audit_applies(actor, action, obj):
+    applies = (obj is not None and write_audit_applies(actor, action, obj)) or (
+        league is not None and write_audit_applies(actor, action, None, league)
+    )
+    if not applies:
         yield write
         return
     with transaction.atomic():
         yield write
-        audit_write(actor, action, write.obj)
+        if before is not None:
+            audit_write(actor, action, before)
+        if league is not None:
+            audit_write(actor, action, write.obj)
+
+
+def target_league_allowed(request, action, league_id, current_league_id=None):
+    """A write that puts a gameday into ``league_id`` (create, or a move away
+    from ``current_league_id``) also needs ``action`` there (R3-2).
+
+    Decided on the target league's own switch; the legacy answer is ``True``:
+    the request's own check already applied the old rule, which has no league.
+    Costs nothing while that league is *off* (the rollout rows are cached).
+    """
+    if league_id is None or league_id == current_league_id:
+        return True
+    return decide(
+        authz_actor(request),
+        action,
+        League(pk=league_id),
+        legacy=lambda: True,
+    )
 
 
 class IsAuthenticatedOrGamedayOwnerOrStaff(BasePermission):

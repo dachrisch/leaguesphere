@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import Max
 from django.db.models.functions import ExtractYear
 from django.shortcuts import render, get_object_or_404, redirect
@@ -22,7 +23,7 @@ from django.views.generic import (
 )
 from formtools.wizard.views import SessionWizardView
 
-from core.authz import decide
+from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin
 
 from gamedays.service import detail_context, league_table_hooks, liveticker_hooks
@@ -56,12 +57,18 @@ from .models import (
     Gameday,
     Gameinfo,
     Gameresult,
+    League,
     ResourceUrl,
     Tournament,
 )
 from .service.gameday_form_service import GamedayFormService
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
-from .permissions import audited_write, authz_actor, is_staff_or_author
+from .permissions import (
+    audited_write,
+    authz_actor,
+    is_staff_or_author,
+    target_league_allowed,
+)
 from .service.draft_visibility import hide_drafts
 from .service.gameday_settings import ID
 from .service.league_statistics_service import LeagueStatisticsService
@@ -350,7 +357,11 @@ class GamedayCreateView(StaffGamedayPageMixin, CreateView):
         return None
 
     def form_valid(self, form: GamedayForm, url_formset):
-        with audited_write(self.request, "gameday.create") as write:
+        league = getattr(form.cleaned_data.get("league"), "pk", None)
+        if not target_league_allowed(self.request, "gameday.create", league):
+            raise PermissionDenied(REFUSED_DETAIL)
+        target = League(pk=league) if league is not None else None
+        with audited_write(self.request, "gameday.create", league=target) as write:
             self.object = write.obj = form.save()
             url_formset.instance = self.object
             url_formset.save()
@@ -417,7 +428,16 @@ class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
         return self.form_invalid(form, url_formset)
 
     def form_valid(self, form, url_formset):
-        with audited_write(self.request, "gameday.edit", self.object):
+        # the form has already set the new values on the object: the league
+        # it is in now comes from the form's initial data
+        current = form.initial.get("league")
+        league = getattr(form.cleaned_data.get("league"), "pk", current)
+        if not target_league_allowed(self.request, "gameday.edit", league, current):
+            raise PermissionDenied(REFUSED_DETAIL)
+        before = copy(self.object)
+        before.league_id = current
+        moved_to = League(pk=league) if league != current else None
+        with audited_write(self.request, "gameday.edit", before, league=moved_to):
             response = super().form_valid(form)  # saves GamedayForm, sets self.object
             url_formset.save()
         return response

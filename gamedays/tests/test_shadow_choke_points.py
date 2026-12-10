@@ -31,14 +31,16 @@ from gamedays.permissions import (
 )
 
 
-def gameday_edit():
-    """The gameday write choke point since R3-2."""
-    return CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff)
 from gamedays.season_rollover_views import SeasonListView
 from gamedays.service.team_permission import PermissionHelper
 from core.authz.adapters import check
 from core.authz.views import actor_for
 from gamedays.views import GamedayCreateView, GamedayUpdateView
+
+
+def gameday_edit():
+    """The gameday write choke point since R3-2."""
+    return CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff)
 
 
 def staff_gameday_test(view) -> bool:

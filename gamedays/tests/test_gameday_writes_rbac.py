@@ -18,7 +18,7 @@ from django.urls import reverse
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APIClient
 
-from access.models import AuditEvent
+from access.models import SYSTEM, AuditEvent, Grant
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON
@@ -119,6 +119,105 @@ class TestUpdateOn(WritesBase):
         assert self.api().get(url).status_code == HTTPStatus.OK
 
 
+class TestLeagueMoves(WritesBase):
+    def move(self, user, gameday, league):
+        return self.api(user).patch(
+            reverse("gameday-detail", kwargs={"pk": gameday.pk}),
+            {"league": league.pk},
+            format="json",
+        )
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_league_admin_cannot_move_a_gameday_into_another_league(self):
+        self.on()
+        assert self.move(self.la, self.w.gd, self.w.b).status_code == 403
+        assert Gameday.objects.get(pk=self.w.gd.pk).league_id == self.w.a.pk
+        response = self.api(self.la).put(
+            reverse("api-gameday-retrieve-update", kwargs={"pk": self.w.gd.pk}),
+            {
+                **self.api(self.la)
+                .get(
+                    reverse("api-gameday-retrieve-update", kwargs={"pk": self.w.gd.pk})
+                )
+                .data,
+                "league": self.w.b.pk,
+            },
+            format="json",
+        )
+        assert response.status_code == 403
+        assert Gameday.objects.get(pk=self.w.gd.pk).league_id == self.w.a.pk
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_off_a_move_stays_as_before(self):
+        assert self.move(self.staff, self.w.gd, self.w.b).status_code == 200
+        assert Gameday.objects.get(pk=self.w.gd.pk).league_id == self.w.b.pk
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_system_admin_move_is_recorded_in_both_leagues(self):
+        self.on()
+        assert self.move(self.sa, self.w.gd, self.w.b).status_code == 200
+        keys = sorted(AuditEvent.objects.values_list("scope_key", flat=True))
+        assert keys == sorted([f"league:{self.w.a.pk}", f"league:{self.w.b.pk}"])
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_the_page_refuses_a_move_into_another_league(self):
+        self.on()
+        self.client.force_login(self.la)
+        url = reverse("league-gameday-update", kwargs={"pk": self.w.gd.pk})
+        data = {
+            "name": "moved",
+            "season": self.w.season.pk,
+            "league": self.w.b.pk,
+            "date": "2030-05-04",
+            "start": "10:00",
+            "address": "Field 1",
+            "urls-TOTAL_FORMS": 0,
+            "urls-INITIAL_FORMS": 0,
+        }
+        response = self.client.post(url, data)
+        assert response.status_code == 403
+        assert Gameday.objects.get(pk=self.w.gd.pk).league_id == self.w.a.pk
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_creating_in_another_league_is_refused(self):
+        self.on()
+        Grant.objects.grant(
+            self.author2, preset="LEAGUE_ADMIN", league=self.w.a, by=SYSTEM
+        )
+        payload = {
+            "name": "new",
+            "date": "2030-06-01",
+            "start": "10:00",
+            "season": self.w.season.pk,
+        }
+        client = self.api(self.author2)  # an author: the D15 gate lets them in
+        response = client.post("/api/gamedays/", {**payload, "league": self.w.b.pk})
+        assert response.status_code == 403
+        assert not Gameday.objects.filter(name="new").exists()
+        response = client.post("/api/gamedays/", {**payload, "league": self.w.a.pk})
+        assert response.status_code == 201
+
+
+class TestCreatePage(WritesBase):
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_the_create_page_needs_gameday_create_in_the_target_league(self):
+        self.on()
+        self.client.force_login(self.staff)  # passes the page (no league yet)
+        data = {
+            "name": "paged",
+            "season": self.w.season.pk,
+            "league": self.w.a.pk,
+            "date": "2030-05-04",
+            "start": "10:00",
+            "address": "Field 1",
+            "urls-TOTAL_FORMS": 0,
+            "urls-INITIAL_FORMS": 0,
+        }
+        url = reverse("league-gameday-create")
+        assert self.client.post(url, data).status_code == 403
+        assert not Gameday.objects.filter(name="paged").exists()
+
+
 class TestUpdateOff(WritesBase):
     # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
     def test_off_keeps_staff_or_author_and_its_refusal(self):
@@ -158,6 +257,29 @@ class TestViewSetWrites(WritesBase):
         assert response.data["detail"] == INLINE_REFUSAL  # off: as before
         self.on()
         assert self.api(self.la).post(url).status_code == HTTPStatus.OK
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_viewset_patch_and_designer_state_follow_the_gamedays_league(self):
+        self.on()
+        url = reverse("gameday-detail", kwargs={"pk": self.draft_b.pk})
+        response = self.api(self.la).patch(url, {"name": "x"}, format="json")
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        state = reverse("gameday-designer-state", kwargs={"pk": self.draft_b.pk})
+        response = self.api(self.la).put(state, {"state_data": {}}, format="json")
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert self.name_of(self.draft_b) == "gd"
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_system_admin_publish_and_result_are_recorded(self):
+        self.on()
+        assert self.publish(self.sa, self.draft_b).status_code == HTTPStatus.OK
+        url = reverse("api-game-result", kwargs={"pk": self.w.g_b.pk})
+        payload = {"halftime_score": {"home": 1, "away": 0}}
+        assert self.api(self.sa).patch(url, payload, format="json").status_code == 200
+        refs = sorted(AuditEvent.objects.values_list("object_ref", flat=True))
+        assert refs == sorted(
+            [f"Gameday:{self.draft_b.pk}", f"Gameday:{self.w.gd_b.pk}"]
+        )
 
     # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
     def test_delete_and_designer_state(self):

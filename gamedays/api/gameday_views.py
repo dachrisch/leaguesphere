@@ -19,6 +19,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import SearchFilter
 from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.pagination import PageNumberPagination
@@ -35,7 +36,7 @@ from gamedays.api.serializers import (
     TeamSerializer,
 )
 from gamedays.models import Gameday, Gameinfo, Gameresult, League, Season, Team
-from core.authz import decide
+from core.authz import REFUSED_DETAIL, decide
 from core.authz.drf import CanPermission
 from gamedays.permissions import (
     INLINE_REFUSAL,
@@ -45,6 +46,7 @@ from gamedays.permissions import (
     authz_actor,
     is_staff_or_author,
     legacy_message,
+    target_league_allowed,
 )
 from gamedays.serializers.game_results import GameInfoSerializer
 from gamedays.service.draft_visibility import (
@@ -82,6 +84,30 @@ from gamedays.service.gameday_settings import (
 # Keep the historical logger name: log-based checks and monitoring key on
 # ``gamedays.api.views``, which is where this view used to live.
 logger = logging.getLogger("gamedays.api.views")
+
+
+def target_league(serializer):
+    """The league id a gameday write puts the gameday into, if it names one."""
+    league = serializer.validated_data.get("league")
+    return getattr(league, "pk", None)
+
+
+def league_or_none(league_id):
+    return League(pk=league_id) if league_id is not None else None
+
+
+def save_gameday_update(request, serializer):
+    """Save a gameday update; moving it to another league also needs
+    ``gameday.edit`` there (R3-2), and is audited in both leagues (D5)."""
+    gameday = serializer.instance
+    league = target_league(serializer)
+    if not target_league_allowed(request, "gameday.edit", league, gameday.league_id):
+        raise PermissionDenied(REFUSED_DETAIL)
+    moved_to = league if league not in (None, gameday.league_id) else None
+    with audited_write(
+        request, "gameday.edit", gameday, league=league_or_none(moved_to)
+    ):
+        serializer.save()
 
 
 def generate_gameday_list_etag(request):
@@ -198,13 +224,24 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
+    def get_object(self):
+        # one object (and one object check, one decide()) per request: update
+        # and destroy look the gameday up before their super() does again
+        if getattr(self, "_gameday", None) is None:
+            self._gameday = super().get_object()
+        return self._gameday
+
     def perform_create(self, serializer):
-        with audited_write(self.request, "gameday.create") as write:
+        league = target_league(serializer)
+        if not target_league_allowed(self.request, "gameday.create", league):
+            raise PermissionDenied(REFUSED_DETAIL)
+        with audited_write(
+            self.request, "gameday.create", league=league_or_none(league)
+        ) as write:
             write.obj = serializer.save(author=self.request.user)
 
     def perform_update(self, serializer):
-        with audited_write(self.request, "gameday.edit", serializer.instance):
-            serializer.save()
+        save_gameday_update(self.request, serializer)
 
     def perform_destroy(self, instance):
         # a copy: the delete clears the instance's pk before the audit reads it
@@ -415,8 +452,7 @@ class GamedayRetrieveUpdate(ActorDependentMixin, RetrieveUpdateAPIView):
         ]
 
     def perform_update(self, serializer):
-        with audited_write(self.request, "gameday.edit", serializer.instance):
-            serializer.save()
+        save_gameday_update(self.request, serializer)
 
     def get_queryset(self):
         queryset = Gameday.objects.select_related("league", "season", "author")
