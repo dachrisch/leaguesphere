@@ -282,10 +282,10 @@ class AuditLeagueTest(TestCase):
             },
         )
 
-    def test_officials_are_unlinked_until_official_user_exists(self):
+    def test_officials_without_a_user_are_unlinked(self):
         with self.assertNumQueries(AUDIT_QUERIES):
             audit = self.audit()
-        self.assertFalse(audit.officials_linkable)
+        self.assertTrue(audit.officials_linkable)
         self.assertEqual(
             audit.officials_unlinked, (self.signed_up.pk, self.assigned.pk)
         )
@@ -337,8 +337,7 @@ class CommandTest(TestCase):
         self.assertEqual(
             out.strip(),
             f"league {self.seed.a.slug}: people matched=1 ambiguous=2 unmatched=1; "
-            "user profiles=2; officials linked=0 unlinked=1 "
-            "(Official.user not present yet)",
+            "user profiles=2; officials linked=0 unlinked=1",
         )
 
     def test_lists_ids_and_no_personal_data(self):

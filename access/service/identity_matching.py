@@ -25,8 +25,7 @@ two leagues is checked once per league; the one-to-one rule on ``Person.user``
 
 Officials cannot be matched (R7: ``external_id`` names a Moodle account, not a
 Django user); their links come from R2-2's sign-in flow, so the audit only
-counts them as linked or unlinked. Until ``Official.user`` exists (R2-2) every
-official counts as unlinked and ``officials_linkable`` is false.
+counts them as linked or unlinked by ``Official.user`` (added in R2-2).
 
 Nothing here writes; the result holds ids and counts only, no names.
 """
