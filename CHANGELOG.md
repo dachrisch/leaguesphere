@@ -1,5 +1,36 @@
 # Changelog
 
+## [6.12.0](https://github.com/dachrisch/leaguesphere/compare/v6.11.1...v6.12.0) (2026-12-10)
+
+
+### Features
+
+* **access:** /api/me/leagues and /api/me/permissions [W2 R1-6] ([a8f8815](https://github.com/dachrisch/leaguesphere/commit/a8f8815a1864ae5e3aa1fe81379a53900d0ced76))
+* **access:** /api/me/leagues and /api/me/permissions [W2 R1-6] ([3554993](https://github.com/dachrisch/leaguesphere/commit/3554993cc2c80f3e85d91a6c874c699219e338d0))
+* **access:** DRF, view and template adapters [W2 R1-5] ([9cbe9da](https://github.com/dachrisch/leaguesphere/commit/9cbe9daea5b75cfb768c726584f73f0bf1dc3b65))
+* **access:** DRF, view and template adapters [W2 R1-5] ([0b9e3a5](https://github.com/dachrisch/leaguesphere/commit/0b9e3a525f02d9ea0fc4338402531d72f498cdf6))
+* **access:** request actor and active league [W2 R1-7] ([ca6c9f6](https://github.com/dachrisch/leaguesphere/commit/ca6c9f621bd9eb79c7448f63859331d47da5f512))
+* **access:** request actor and active league [W2 R1-7] ([ac0e59d](https://github.com/dachrisch/leaguesphere/commit/ac0e59def773180e10ee4906295424a397395906))
+
+
+### Bug Fixes
+
+* **access:** /me/permissions agrees with the kernel on team actions [W2 R1-6] ([e6088d4](https://github.com/dachrisch/leaguesphere/commit/e6088d403034f4c85d67a9ebda25d6b877a49052))
+* **access:** adapters never fail open on legacy routes [W2 R1-5] ([5e9eadf](https://github.com/dachrisch/leaguesphere/commit/5e9eadf24f39a2b4b400db5f514104238b848dfb))
+* **access:** no legacy memo, collection actions, missing objects [W2 R1-5] ([dbf6c71](https://github.com/dachrisch/leaguesphere/commit/dbf6c713ec58003035c06fd57cc83b2e3ad2fd4a))
+* **access:** objectless by allowlist, every missing-object idiom [W2 R1-5] ([a1d6e4e](https://github.com/dachrisch/leaguesphere/commit/a1d6e4e250fe39aed1248e10f36b84977ed80db6))
+* **access:** official only from a CSRF-checked credential [W2 R1-7] ([8beea96](https://github.com/dachrisch/leaguesphere/commit/8beea96fa3d324039b9d665bbff61eb75d93371e))
+* **access:** pinned request caches, case-insensitive token keyword [W2 R1-7] ([7d4d9f6](https://github.com/dachrisch/leaguesphere/commit/7d4d9f6603c4e7b70bebfc18f4cdc05657779039))
+* **deps:** update dependency @testing-library/user-event to v14.6.15 ([#2905](https://github.com/dachrisch/leaguesphere/issues/2905)) ([8f6386b](https://github.com/dachrisch/leaguesphere/commit/8f6386b46902f4347247a654fe427060e1a3909c))
+* **deps:** update dependency @types/node to v26.6.12 ([dfa62fb](https://github.com/dachrisch/leaguesphere/commit/dfa62fb6af71e891428c1801119edb11eca3096c))
+* **deps:** update dependency @types/node to v26.6.12 ([d32e881](https://github.com/dachrisch/leaguesphere/commit/d32e881a78db97bb9ee03699c1204eec9c3a53c5))
+* **deps:** update js dev deps ([#2907](https://github.com/dachrisch/leaguesphere/issues/2907)) ([ffa785b](https://github.com/dachrisch/leaguesphere/commit/ffa785b1eced1a8f4d5ace0ae39113b7914094ca))
+
+
+### Documentation
+
+* **access:** /me contract notes from review C-18 [W2 R1-6] ([90196f0](https://github.com/dachrisch/leaguesphere/commit/90196f0429f79d5f4849419d01eb4fe23a410a4c))
+
 ## [6.11.1](https://github.com/dachrisch/leaguesphere/compare/v6.11.0...v6.11.1) (2026-12-10)
 
 
