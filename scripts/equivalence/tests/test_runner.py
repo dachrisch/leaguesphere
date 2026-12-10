@@ -588,3 +588,55 @@ def test_unsafe_requests_carry_the_csrf_cookie_and_referer(server_factory):
     # The proxy rewrites Host to localhost, so the Referer host must match it.
     assert sent["referer"] == "https://localhost/api/gamedays/"
     assert "origin" not in sent
+
+
+def test_runner_refuses_to_overlap_a_held_run(server_factory, tmp_path):
+    ref, ref_url = server_factory(routes_for("sha-ref"))
+    cand, cand_url = server_factory(routes_for("sha-cand"))
+    manifest = write_manifest(tmp_path, with_staff=False)
+    lock_path = tmp_path / "held.lock"
+    holder = runner.acquire_lock(str(lock_path))
+    try:
+        exit_code = runner.main(
+            [
+                "--ref",
+                ref_url,
+                "--cand",
+                cand_url,
+                "--manifest",
+                str(manifest),
+                "--skip-scenarios",
+                "--lock-file",
+                str(lock_path),
+            ]
+        )
+    finally:
+        holder.close()
+
+    assert exit_code == 2
+    assert not ref.requests
+
+
+def test_runner_no_lock_skips_taking_the_lock(server_factory, tmp_path):
+    ref, ref_url = server_factory(routes_for("sha-ref"))
+    cand, cand_url = server_factory(routes_for("sha-cand"))
+    manifest = write_manifest(tmp_path, with_staff=False)
+    report = tmp_path / "report.md"
+
+    exit_code = runner.main(
+        [
+            "--ref",
+            ref_url,
+            "--cand",
+            cand_url,
+            "--manifest",
+            str(manifest),
+            "--report",
+            str(report),
+            "--skip-scenarios",
+            "--no-lock",
+        ]
+    )
+
+    assert exit_code == 0
+    assert report.exists()
