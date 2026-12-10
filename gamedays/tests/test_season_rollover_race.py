@@ -15,11 +15,10 @@ check before the first one committed would hit ``IntegrityError`` (a 500).
   serialises writers, so the second connection would wait for the lock).
 """
 
-import threading
 from unittest import mock, skipUnless
 
 from django.db.models import QuerySet
-from django.db import connection, connections
+from django.db import DEFAULT_DB_ALIAS, connection, connections
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
@@ -110,23 +109,19 @@ class CopyRaceOnTwoConnectionsTest(TransactionTestCase):
         )
 
     def _commit_from_another_connection(self):
-        """The double click's other request: creates the row and commits."""
-        created = []
-
-        def other_request():
-            try:
-                created.append(
-                    SeasonLeagueTeam.objects.create(
-                        season=self.season, league=self.league
-                    ).pk
+        """The double click's other request: a second connection (autocommit)
+        inserts the same league and commits."""
+        other = connections.create_connection(DEFAULT_DB_ALIAS)
+        table = other.ops.quote_name(SeasonLeagueTeam._meta.db_table)
+        try:
+            with other.cursor() as cursor:
+                cursor.execute(
+                    f"INSERT INTO {table} (season_id, league_id) VALUES (%s, %s)",
+                    [self.season.pk, self.league.pk],
                 )
-            finally:
-                connections.close_all()
-
-        thread = threading.Thread(target=other_request)
-        thread.start()
-        thread.join()
-        return created[0]
+                return cursor.lastrowid
+        finally:
+            other.close()
 
     def test_copy_skips_a_row_committed_after_its_snapshot(self):
         real_create = SeasonLeagueTeam.objects.create
