@@ -2,7 +2,6 @@
 
 import logging
 
-from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -11,7 +10,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.authz.drf import CanPermission
 from gamedays.models import Gameday
+from gamedays.permissions import GamedayOwnerOrStaff, audited_write, legacy_message
+from gameday_designer.permissions import SWISS_DETAIL
 from gameday_designer.serializers import (
     SwissGenerateOverridesSerializer,
     SwissRoundTimesRequestSerializer,
@@ -59,17 +61,18 @@ def _flatten_errors(errors, default: str) -> str:
     return "; ".join(parts) or default
 
 
-def _get_swiss_write_gameday(request, gameday_id):
+def _get_swiss_write_gameday(view, request, gameday_id):
     """Fetch a gameday for a mutating Swiss endpoint, enforcing write access.
 
-    Mirrors ``GamedayViewSet``'s write gating (``IsAuthenticatedOrOwnerOrStaff``):
-    only the gameday's author or staff may mutate its tournament. APIView does
-    not run object-level permissions, so the check is explicit here. Missing
-    gamedays still surface as 404; unauthorized users get 403 (never 200).
+    A Swiss write is ``gameday.edit`` on the gameday (R3-8, the action R3-2
+    uses); while the area is off the legacy rule decides: only the gameday's
+    author or staff, as ``GamedayViewSet``'s write gating. APIView does not run
+    object-level permissions, so the view asks for them here. Missing gamedays
+    still surface as 404; unauthorized users get 403 (never 200).
     """
-    gameday = get_object_or_404(Gameday, pk=gameday_id)
-    if not (request.user.is_staff or gameday.author_id == request.user.id):
-        raise PermissionDenied("You do not have write access to this gameday.")
+    # the author joined: the legacy rule compares it without another query
+    gameday = get_object_or_404(Gameday.objects.select_related("author"), pk=gameday_id)
+    view.check_object_permissions(request, gameday)
     return gameday
 
 
@@ -87,10 +90,15 @@ class SwissSetupView(APIView):
         400: {error: str}
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            SWISS_DETAIL,
+        )
+    ]
 
     def post(self, request, gameday_id):
-        gameday = _get_swiss_write_gameday(request, gameday_id)
+        gameday = _get_swiss_write_gameday(self, request, gameday_id)
         if gameday.status != Gameday.STATUS_DRAFT:
             return Response(
                 {"error": "Swiss setup is only available in draft status"},
@@ -101,7 +109,10 @@ class SwissSetupView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            config = SwissTournamentService(gameday).setup(**serializer.validated_data)
+            with audited_write(request, "gameday.edit", gameday):
+                config = SwissTournamentService(gameday).setup(
+                    **serializer.validated_data
+                )
         except SwissTournamentError:
             logger.exception("Swiss setup failed for gameday %s", gameday.pk)
             return Response(
@@ -131,10 +142,15 @@ class SwissGenerateRoundView(APIView):
         400: {error: str}
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            SWISS_DETAIL,
+        )
+    ]
 
     def post(self, request, gameday_id):
-        gameday = _get_swiss_write_gameday(request, gameday_id)
+        gameday = _get_swiss_write_gameday(self, request, gameday_id)
         try:
             if request.query_params.get("dry_run") == "true":
                 preview = SwissTournamentService(gameday).preview_round()
@@ -152,9 +168,10 @@ class SwissGenerateRoundView(APIView):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 overrides = serializer.validated_data
-            generated = SwissTournamentService(gameday).generate_round(
-                overrides=overrides
-            )
+            with audited_write(request, "gameday.edit", gameday):
+                generated = SwissTournamentService(gameday).generate_round(
+                    overrides=overrides
+                )
         except SwissTournamentError:
             logger.exception("Swiss round generation failed for gameday %s", gameday.pk)
             return Response(
@@ -215,17 +232,23 @@ class SwissResetView(APIView):
         400: {error: str} (no Swiss setup on this gameday)
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            SWISS_DETAIL,
+        )
+    ]
 
     def post(self, request, gameday_id):
-        gameday = _get_swiss_write_gameday(request, gameday_id)
+        gameday = _get_swiss_write_gameday(self, request, gameday_id)
         if gameday.status != Gameday.STATUS_DRAFT:
             return Response(
                 {"error": "Swiss reset is only available in draft status"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            deleted_games = SwissTournamentService(gameday).reset()
+            with audited_write(request, "gameday.edit", gameday):
+                deleted_games = SwissTournamentService(gameday).reset()
         except SwissTournamentError:
             logger.exception("Swiss reset failed for gameday %s", gameday.pk)
             return Response(
@@ -249,10 +272,15 @@ class SwissRoundTimesView(APIView):
         400: {error: str} (no Swiss setup, unknown round, or bad time)
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            SWISS_DETAIL,
+        )
+    ]
 
     def post(self, request, gameday_id):
-        gameday = _get_swiss_write_gameday(request, gameday_id)
+        gameday = _get_swiss_write_gameday(self, request, gameday_id)
         if gameday.status != Gameday.STATUS_DRAFT:
             return Response(
                 {"error": "Swiss round times can only be changed in draft status"},
@@ -265,9 +293,10 @@ class SwissRoundTimesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            times = SwissTournamentService(gameday).update_round_times(
-                **serializer.validated_data
-            )
+            with audited_write(request, "gameday.edit", gameday):
+                times = SwissTournamentService(gameday).update_round_times(
+                    **serializer.validated_data
+                )
         except SwissTournamentError:
             logger.exception(
                 "Swiss round times update failed for gameday %s", gameday.pk

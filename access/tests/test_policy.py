@@ -23,6 +23,7 @@ def cases(w):
         "team.manage": dict(obj=w.x),
         "template.share": dict(league=w.a),
         "template.share_global": dict(),
+        "team.create_mock": dict(),
         "game.score": dict(obj=w.g1),
         "game.assign_officials": dict(obj=w.g1),
         "game.release_lock": dict(obj=w.g1),

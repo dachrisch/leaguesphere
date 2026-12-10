@@ -58,6 +58,12 @@ _ACTIONS = (
         "Share template globally",
         PLATFORM,
     ),
+    _a(
+        "team.create_mock",
+        "Platzhalter-Teams anlegen",
+        "Create placeholder teams",
+        PLATFORM,
+    ),
     # the field
     _a("game.score", "Spiel werten", "Score a game", LEAGUE, TEAM),
     _a(
@@ -227,6 +233,7 @@ ACTION_AREA = {
     "league.configure": "gamedays",
     "template.share": "templates",
     "template.share_global": "misc",
+    "team.create_mock": "misc",
     "game.score": "scoring",
     "game.assign_officials": "scoring",
     "game.release_lock": "scoring",

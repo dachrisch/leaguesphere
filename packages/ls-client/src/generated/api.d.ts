@@ -99,6 +99,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The designer's start-up config for the signed-in user.
+         *
+         *     ``permissions`` says which designer actions the user holds (R3-8), each
+         *     decided as the server decides the designer's own request: the sharing
+         *     actions as saving a new template with that sharing (no league and no
+         *     association yet), mock teams as creating one. While the areas are off that
+         *     is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
+         *     frontend reads ``permissions`` (R6-4).
+         */
         get: operations["designer_config_retrieve"];
         put?: never;
         post?: never;
@@ -2157,7 +2167,7 @@ export interface components {
         /** @description The actions the actor holds in one league (or only platform-wide). */
         MePermissions: {
             league: string | null;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
             teams: components["schemas"]["MeTeamActions"][];
         };
         MeTeam: {
@@ -2167,7 +2177,7 @@ export interface components {
         MeTeamActions: {
             id: number;
             name: string;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
         };
         OfficialTeamListScorecard: {
             team: string;

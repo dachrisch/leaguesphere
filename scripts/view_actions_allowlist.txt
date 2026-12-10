@@ -31,16 +31,9 @@ dbaccess/views.py::RequestListView
 dbaccess/views.py::RevealView writes
 dbaccess/views.py::RevokeView writes
 dbaccess/views.py::index unknown
-gameday_designer/views_swiss.py::SwissGenerateRoundView writes
-gameday_designer/views_swiss.py::SwissResetView writes
-gameday_designer/views_swiss.py::SwissRoundTimesView writes
-gameday_designer/views_swiss.py::SwissSetupView writes
 gameday_designer/views_swiss.py::SwissStandingsView
 gameday_designer/views_templates.py::ConfigView
 gameday_designer/views_templates.py::LeagueTeamsView
-gameday_designer/views_templates.py::ScheduleTemplateViewSet writes
-gameday_designer/views_templates.py::TeamBulkCreationView writes
-gameday_designer/views_templates.py::TeamCreationView writes
 gameday_designer/views_templates.py::index unknown
 gamedays/api/game_device_views.py::ConfigPenalties
 gamedays/api/game_device_views.py::ConfigRules

@@ -206,7 +206,10 @@ NOT_EXPORTED: Dict[str, str] = {
     "dbaccess.AccessEvent": _PLATFORM,
     "dbaccess.AccessRequest": _PLATFORM,
     "dbaccess.GrantableTable": _PLATFORM,
-    "gameday_designer.ScheduleTemplate": _SHARED,
+    # a nullable league since R3-8, but a template stays a shared read (D39)
+    # whose slots have no league: not exported with the league
+    "gameday_designer.ScheduleTemplate": "shared: a league's template is shared"
+    " across leagues by its sharing level; its league only picks the switch (R3-8)",
     "gameday_designer.TemplateSlot": _SHARED,
     "gameday_designer.TemplateUpdateRule": _SHARED,
     "gameday_designer.TemplateUpdateRuleTeam": _SHARED,

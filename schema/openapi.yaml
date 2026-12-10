@@ -118,6 +118,15 @@ paths:
   /api/designer/config/:
     get:
       operationId: designer_config_retrieve
+      description: |-
+        The designer's start-up config for the signed-in user.
+
+        ``permissions`` says which designer actions the user holds (R3-8), each
+        decided as the server decides the designer's own request: the sharing
+        actions as saving a new template with that sharing (no league and no
+        association yet), mock teams as creating one. While the areas are off that
+        is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
+        frontend reads ``permissions`` (R6-4).
       tags:
       - designer
       security:
@@ -4369,6 +4378,7 @@ components:
             - team.manage
             - template.share
             - template.share_global
+            - team.create_mock
             - game.score
             - game.assign_officials
             - game.release_lock
@@ -4392,6 +4402,7 @@ components:
               * `team.manage` - team.manage
               * `template.share` - template.share
               * `template.share_global` - template.share_global
+              * `team.create_mock` - team.create_mock
               * `game.score` - game.score
               * `game.assign_officials` - game.assign_officials
               * `game.release_lock` - game.release_lock
@@ -4407,7 +4418,7 @@ components:
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
-            x-spec-enum-id: 8739fd64941fd0c6
+            x-spec-enum-id: 2e925854c5743c7a
         teams:
           type: array
           items:
@@ -4443,6 +4454,7 @@ components:
             - team.manage
             - template.share
             - template.share_global
+            - team.create_mock
             - game.score
             - game.assign_officials
             - game.release_lock
@@ -4466,6 +4478,7 @@ components:
               * `team.manage` - team.manage
               * `template.share` - template.share
               * `template.share_global` - template.share_global
+              * `team.create_mock` - team.create_mock
               * `game.score` - game.score
               * `game.assign_officials` - game.assign_officials
               * `game.release_lock` - game.release_lock
@@ -4481,7 +4494,7 @@ components:
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
-            x-spec-enum-id: 8739fd64941fd0c6
+            x-spec-enum-id: 2e925854c5743c7a
       required:
       - actions
       - id

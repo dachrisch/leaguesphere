@@ -17,7 +17,17 @@ from rest_framework.views import APIView
 
 from gamedays.models import Gameday, Team
 from gameday_designer.models import ScheduleTemplate
-from gameday_designer.permissions import IsOwnerOrStaff, IsStaffOrReadOnly
+from core.authz import decide
+from core.authz.drf import CanPermission, bound
+from gamedays.permissions import audited_write, legacy_message
+from gameday_designer.permissions import (
+    IsStaffOrReadOnly,
+    StaffWrite,
+    TemplateWrite,
+    may_share,
+    request_may_share,
+    write_action,
+)
 from gameday_designer.serializers import (
     ApplyTemplateRequestSerializer,
     ScheduleTemplateDetailSerializer,
@@ -89,7 +99,21 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         if self.action in ("create", "save_from_designer", "clone"):
             return [IsAuthenticated()]
         if self.action in ("update", "partial_update", "destroy"):
-            return [IsOwnerOrStaff()]
+            # the owner, else the sharing level's action (D39, R3-8)
+            return [
+                TemplateWrite(
+                    share=legacy_message(
+                        CanPermission(
+                            "template.share", per_object=True, legacy=StaffWrite
+                        ),
+                    ),
+                    share_global=legacy_message(
+                        CanPermission(
+                            "template.share_global", per_object=True, legacy=StaffWrite
+                        ),
+                    ),
+                )
+            ]
         return [IsStaffOrReadOnly()]
 
     def get_serializer_class(self):
@@ -183,9 +207,17 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         """
         Update template, auto-populating updated_by.
 
-        Serializer handles this, but we ensure it's set.
+        Serializer handles this, but we ensure it's set. A system admin's
+        write in a league that is *on* is audited (D5).
         """
-        serializer.save()
+        template = serializer.instance
+        with audited_write(self.request, write_action(template), template):
+            serializer.save()
+
+    def perform_destroy(self, instance):
+        """Delete the template; a system admin's delete is audited (D5)."""
+        with audited_write(self.request, write_action(instance), instance):
+            instance.delete()
 
     @action(
         detail=True,
@@ -307,7 +339,11 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
             400: {error: str}
         """
         try:
-            template = save_template_from_designer(request.data, request.user)
+            template = save_template_from_designer(
+                request.data,
+                request.user,
+                may_share=lambda candidate: request_may_share(request, candidate),
+            )
         except TemplateActionError as exc:
             logger.exception(
                 "Saving template from designer failed for user %s", request.user.pk
@@ -366,7 +402,12 @@ class TeamCreationView(APIView):
         400: {"error": "..."} — validation error
     """
 
-    permission_classes = [IsStaffOrReadOnly]
+    # mock teams are a platform action of their own (R3-8)
+    permission_classes = [
+        legacy_message(
+            CanPermission("team.create_mock", legacy=IsStaffOrReadOnly),
+        )
+    ]
 
     def post(self, request):
         name = request.data.get("name", "").strip()
@@ -406,7 +447,12 @@ class TeamBulkCreationView(APIView):
         400: {"error": "..."} — validation error
     """
 
-    permission_classes = [IsStaffOrReadOnly]
+    # mock teams are a platform action of their own (R3-8)
+    permission_classes = [
+        legacy_message(
+            CanPermission("team.create_mock", legacy=IsStaffOrReadOnly),
+        )
+    ]
 
     def post(self, request):
         count = request.data.get("count")
@@ -510,6 +556,16 @@ class LeagueTeamsView(APIView):
 
 @extend_schema(responses=OpenApiTypes.OBJECT)
 class ConfigView(APIView):
+    """The designer's start-up config for the signed-in user.
+
+    ``permissions`` says which designer actions the user holds (R3-8), each
+    decided as the server decides the designer's own request: the sharing
+    actions as saving a new template with that sharing (no league and no
+    association yet), mock teams as creating one. While the areas are off that
+    is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
+    frontend reads ``permissions`` (R6-4).
+    """
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -524,10 +580,24 @@ class ConfigView(APIView):
         except UserProfile.DoesNotExist:
             pass
 
+        is_staff = bool(request.user and request.user.is_staff)
+        actor, league = bound(request)
+        sharing = {
+            "template.share": ScheduleTemplate.SHARING_ASSOCIATION,
+            "template.share_global": ScheduleTemplate.SHARING_GLOBAL,
+        }
+        permissions = {
+            action: may_share(actor, request.user, ScheduleTemplate(sharing=level))
+            for action, level in sharing.items()
+        }
+        permissions["team.create_mock"] = decide(
+            actor, "team.create_mock", None, league, legacy=lambda: is_staff
+        )
         return Response(
             {
                 "mock_teams": getattr(settings, "MOCK_TEAMS", False),
-                "is_staff": bool(request.user and request.user.is_staff),
+                "is_staff": is_staff,
+                "permissions": permissions,
                 "username": request.user.username,
                 "avatar_url": avatar_url,
             }

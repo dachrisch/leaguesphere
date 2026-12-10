@@ -10,7 +10,9 @@ wrongly. ``SeasonLeagueTeam`` is unique per ``(season, league)`` since R2-1.
 
 from typing import FrozenSet, Optional, Union
 
-from gamedays.models import League, Season, SeasonLeagueTeam, Team
+from django.db.models import Exists, OuterRef
+
+from gamedays.models import Association, League, Season, SeasonLeagueTeam, Team
 
 
 def _pk(obj: Union[int, League, Team, Season]) -> int:
@@ -53,3 +55,32 @@ def current_league_ids(team: Union[int, Team]) -> FrozenSet[int]:
         return frozenset()
     newest = max(slug for slug, _ in rows)
     return frozenset(league_id for slug, league_id in rows if slug == newest)
+
+
+def association_league_ids(
+    association: Optional[Union[int, Association]],
+) -> FrozenSet[int]:
+    """The leagues "in" an association (D39): leagues whose current season has a
+    team of that association (1 query, whatever the number of leagues).
+
+    "Current season" is exactly ``current_season(league)``: the newest season
+    (by ``slug``) with a ``SeasonLeagueTeam`` row for the league. The query reads
+    each ``(league, season)`` row once, with whether it holds a team of the
+    association; the newest slug per league is picked here, as
+    ``current_season`` picks it. Empty for no association.
+    """
+    if association is None:
+        return frozenset()
+    has_team = Exists(
+        SeasonLeagueTeam.teams.through.objects.filter(
+            seasonleagueteam_id=OuterRef("pk"),
+            team__association_id=_pk(association),
+        )
+    )
+    newest: dict = {}
+    for league_id, slug, hit in SeasonLeagueTeam.objects.values_list(
+        "league_id", "season__slug"
+    ).annotate(hit=has_team):
+        if league_id not in newest or slug > newest[league_id][0]:
+            newest[league_id] = (slug, hit)
+    return frozenset(league_id for league_id, (_, hit) in newest.items() if hit)
