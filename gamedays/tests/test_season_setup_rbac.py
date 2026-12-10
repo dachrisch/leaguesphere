@@ -165,6 +165,30 @@ class TestAssign(SetupBase):
         )
 
 
+class TestMixedRollout(SetupBase):
+    """A guard follows its own switch: while it is off, ``is_staff`` decides."""
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_team_of_a_league_that_is_off_needs_staff(self):
+        set_rollout(league=self.w.a, area="gamedays", mode=ON)  # B stays off
+        teams = [self.w.x, self.w.y, self.w.z]
+        assert self.assign(self.la, self.w.a, teams).status_code == 403
+        assert self.teams_of(self.w.a) == {self.w.x, self.w.y}
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_shrinking_a_row_while_admin_is_off_needs_staff(self):
+        set_rollout(league=self.w.a, area="gamedays", mode=ON)  # admin stays off
+        assert self.assign(self.la, self.w.a, [self.w.x]).status_code == 403
+        assert self.teams_of(self.w.a) == {self.w.x, self.w.y}
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_another_leagues_url_is_refused_before_the_form(self):
+        self.on()
+        url = reverse(LEAGUE_SEASON_LEAGUE_ASSIGN, args=[self.w.season.pk, self.w.b.pk])
+        response = self.as_user(self.la).post(url, {"teams": ["not-a-team"]})
+        assert response.status_code == HTTPStatus.FORBIDDEN
+
+
 class TestCopy(SetupBase):
     def copy(self, user, target):
         url = reverse(LEAGUE_SEASON_LEAGUE_COPY, args=[target.pk])
@@ -179,12 +203,27 @@ class TestCopy(SetupBase):
         assert [row.league for row in rows] == [self.w.a]
 
     # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_copy_cannot_bring_another_leagues_team_along(self):
+        self.on()
+        old = Season.objects.create(name="2020")
+        SeasonLeagueTeam.objects.create(season=old, league=self.w.a).teams.add(
+            self.w.z  # Z played in A once; its current league is B
+        )
+        target = Season.objects.create(name="2031")
+        url = reverse(LEAGUE_SEASON_LEAGUE_COPY, args=[target.pk])
+        response = self.as_user(self.la).post(url, {"from_season": old.pk})
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert not SeasonLeagueTeam.objects.filter(season=target).exists()
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
     def test_the_whole_season_copy_is_the_system_admins(self):
         self.on()
         target = Season.objects.create(name="2031")
         assert self.copy(self.sa, target).status_code == HTTPStatus.FOUND
         leagues = {row.league for row in SeasonLeagueTeam.objects.filter(season=target)}
         assert leagues == {self.w.a, self.w.b}
+        # a second copy creates nothing, so it records nothing more
+        assert self.copy(self.sa, target).status_code == HTTPStatus.FOUND
         assert set(AuditEvent.objects.values_list("scope_key", flat=True)) == {
             f"league:{self.w.a.pk}",
             f"league:{self.w.b.pk}",

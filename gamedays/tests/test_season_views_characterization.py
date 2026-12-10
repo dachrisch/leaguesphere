@@ -185,9 +185,8 @@ class SeasonRolloverCharacterization(TestCase):
         existing = SeasonLeagueTeamFactory(
             season=self.season, league=self.league, teams=[]
         )
-        # the factory's row holds a team: taking it out of the current season
-        # reads the league's current season (D31, R3-3)
-        with self.assertNumQueries(13):
+        # the leagues and the row's current teams (D31, R3-3)
+        with self.assertNumQueries(12):
             response = self.client.post(self.assign_url(), {"teams": [self.team.pk]})
         assert response.status_code == 302
         assert response.url == reverse(
