@@ -355,13 +355,25 @@ class PlayerlistLeaveView(UserPassesTestMixin, View):
         self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
         return roster_edit_allowed(self.request, self.playerlist)
 
-    def get(self, request, *args, **kwargs):
-        form = PlayerlistLeaveForm()
+    def _render(self, request, form):
+        playerlist = self.playerlist
         return render(
             request,
             self.template_name,
-            {"form": form, "object": self.playerlist},
+            {
+                "form": form,
+                "object": playerlist,
+                # The season the page was opened in, sanitised exactly like the
+                # POST path: a junk ``?season=`` must not be reversed into a URL.
+                "cancel_url": roster_url(
+                    request, playerlist.team_id, playerlist.season_id
+                ),
+                "requested_season_id": _requested_season_id(request),
+            },
         )
+
+    def get(self, request, *args, **kwargs):
+        return self._render(request, PlayerlistLeaveForm())
 
     def post(self, request, *args, **kwargs):
         playerlist = self.playerlist
@@ -385,11 +397,7 @@ class PlayerlistLeaveView(UserPassesTestMixin, View):
             messages.success(request, f"{playerlist} hat das Team verlassen")
 
             return roster_redirect(request, playerlist.team_id, playerlist.season_id)
-        return render(
-            request,
-            self.template_name,
-            {"form": form, "object": playerlist},
-        )
+        return self._render(request, form)
 
 
 class PlayerlistReactivateView(UserPassesTestMixin, View):

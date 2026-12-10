@@ -3,6 +3,7 @@
 from datetime import date
 from http import HTTPStatus
 from unittest import mock
+import re
 
 from django.test import TestCase
 from django.urls import reverse
@@ -310,6 +311,69 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         assert response.url == reverse(
             PASSCHECK_ROSTER_LIST, kwargs={"pk": self.team.pk}
         )
+
+
+class TestLeavePageSurvivesAnySeasonParameter(TestCase):
+    """A junk ``?season=`` must degrade like the POST path, never 500.
+
+    The cancel link reversed the raw query parameter, so
+    ``?season=keine-saison`` raised ``NoReverseMatch`` — the regression this
+    round fixes.
+    """
+
+    def setUp(self):
+        pin_request_path_caches()
+        self.team, self.playerlist, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        self.season = Season(name="Saison 2025", slug="2025")
+        self.season.save()
+        user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(user)
+        self.url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
+
+    def _season_url(self):
+        return reverse(
+            PASSCHECK_ROSTER_LIST_FOR_SEASON,
+            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
+        )
+
+    def _plain_url(self):
+        return reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": self.team.pk})
+
+    def _cancel_href(self, content):
+        match = re.search(r'<a href="([^"]+)" class="btn btn-outline-danger', content)
+        assert match is not None
+        return match.group(1)
+
+    def test_a_junk_season_parameter_still_renders_the_form(self):
+        with self.assertNumQueries(8):
+            response = self.client.get(f"{self.url}?season=keine-saison")
+
+        assert response.status_code == HTTPStatus.OK
+        assert self._cancel_href(response.content.decode()) == self._plain_url()
+
+    def test_a_valid_season_parameter_is_the_cancel_target(self):
+        with self.assertNumQueries(8):
+            response = self.client.get(f"{self.url}?season={self.season.pk}")
+
+        assert response.status_code == HTTPStatus.OK
+        assert self._cancel_href(response.content.decode()) == self._season_url()
+
+    def test_the_rows_own_season_is_the_cancel_target_without_a_parameter(self):
+        self.playerlist.season = self.season
+        self.playerlist.save(update_fields=["season"])
+
+        with self.assertNumQueries(8):
+            response = self.client.get(self.url)
+
+        assert response.status_code == HTTPStatus.OK
+        assert self._cancel_href(response.content.decode()) == self._season_url()
+
+    def test_without_any_season_the_cancel_target_is_the_plain_roster(self):
+        with self.assertNumQueries(8):
+            response = self.client.get(self.url)
+
+        assert response.status_code == HTTPStatus.OK
+        assert self._cancel_href(response.content.decode()) == self._plain_url()
 
 
 class TestEditPageLeaveEntryPoint(TestCase):
