@@ -92,7 +92,18 @@ class EmptyPasscheckVerification:
 class PasscheckVerification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    user = models.ForeignKey(User, on_delete=models.SET_DEFAULT, default=1)
+    # A Django user submits as ``user``, as before; a Moodle-only referee (an
+    # official actor without a user, D16/D30) as ``official`` (R3-5).
+    user = models.ForeignKey(
+        User, on_delete=models.SET_DEFAULT, default=1, null=True, blank=True
+    )
+    official = models.ForeignKey(
+        "officials.Official",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     official_name = models.CharField(max_length=100)
     team = models.ForeignKey(Team, on_delete=models.CASCADE)
     gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
