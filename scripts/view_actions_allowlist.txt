@@ -8,8 +8,11 @@
 # This list may only shrink: CI fails on an entry the merge-base's list does
 # not have, on one that gains a flag, and on one whose view declares its
 # action now or is gone. An app's entries leave the list in the R3-x PR that
-# flips that app to the kernel. Function views have no declaration form yet;
-# it comes with the first R3 PR that converts one.
+# flips that app to the kernel. Function views have no action declaration
+# form yet; it comes with the first R3 PR that converts one. Views that need
+# no action (health checks, error pages) leave as public reads: a class says
+# public_read = True, a function view says f.public_read = True with
+# @require_safe; both need a docstring naming the public contract.
 #
 # Format: path/to/file.py::Name [flag]  # note
 #   writes   the view answers unsafe methods (checked)

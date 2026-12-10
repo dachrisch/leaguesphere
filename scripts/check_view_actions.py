@@ -9,7 +9,8 @@ check makes the declaration visible in the code.
 Rules:
 
 - Walk every `*.py` under the root, skipping `tests/`, `migrations/`,
-  `scripts/`, `docs/`, `node_modules/` and virtualenvs. Parse with `ast`.
+  `scripts/`, `docs/`, `node_modules/`, virtualenvs and test modules
+  (`tests.py`, `test_*.py`, `*_test.py`, `conftest.py`). Parse with `ast`.
   Names are resolved through each module's imports (aliases included) to the
   class or function they name in the tree.
 - A *class view* is a top-level class with a base that is a view: a class in
@@ -19,15 +20,24 @@ Rules:
   `urlpatterns`) routes through `path()`/`re_path()`, unwrapped from
   decorators applied in the URL conf (`login_required(views.x)`). A route
   that names a function or class in the tree that cannot be found fails the
-  check (fail closed). Function views have no declaration form yet: it comes
-  with the first R3 PR that converts one, so today they all sit on the list.
+  check (fail closed), and so does a string-form route (`path("x/",
+  "app.views.f")`). Function views have no action declaration form yet: it
+  comes with the first R3 PR that converts one, so until then they sit on the
+  list, unless they are a public read (below).
 - A class view *declares its action* when `permission_classes`, or a
   `return` of `get_permissions`, holds `CanPermission("<action>")` (or
   `action="<action>"`), or it derives from `CanRequiredMixin` (placed before
   the view base, else its `dispatch` never runs) with a non-empty
-  `can_action`. Declarations are inherited from bases in the tree.
-- A class view without unsafe methods may instead say `public_read = True`
-  and carry a docstring that names the public contract.
+  `can_action`. Declarations are inherited from bases in the tree, unless
+  the class assigns its own `permission_classes` or defines its own
+  `get_permissions` (DRF uses those as they are). Every action named this
+  way, by any class, must be a key of the catalogue in `access/actions.py`.
+- A view without unsafe methods may instead be a *public read*: a class says
+  `public_read = True` (inherited, and ended by an explicit `False`), a
+  function view says `f.public_read = True` next to its definition and is
+  limited to safe methods (`@require_safe` / `@require_GET`). Either needs a
+  docstring that names the public contract. Health checks and error pages
+  leave the list this way: they need no action.
 - *Unsafe methods*: a `post`/`put`/`patch`/`delete` method (or a viewset's
   `create`/`update`/`partial_update`/`destroy`), also as an assignment
   (`post = get`); an `@action` or `@x.mapping.<method>` with an unsafe
@@ -117,6 +127,7 @@ WRITING_BASES = {
     "WizardView",
 }
 ROUTE_CALLS = {"path", "re_path", "url"}
+CATALOGUE = "access.actions"
 WRITES, UNKNOWN = "writes", "unknown"
 FLAGS = {"", WRITES, UNKNOWN}
 
@@ -134,6 +145,7 @@ class Module:
     classes: dict = field(default_factory=dict)  # name -> ClassDef
     funcs: dict = field(default_factory=dict)  # name -> FunctionDef
     duplicates: list = field(default_factory=list)
+    public_funcs: set = field(default_factory=set)  # f.public_read = True
 
 
 @dataclass
@@ -145,6 +157,10 @@ class Facts:
     action: str | None = None
     public_read: bool = False
     misplaced_mixin: bool = False
+    # the class body's own say, never inherited
+    sets_permissions: bool = False  # assigns permission_classes / get_permissions
+    sets_public_read: bool = False
+    named: set = field(default_factory=set)  # actions it names
 
 
 @dataclass
@@ -194,7 +210,17 @@ def walk_tree(root: Path):
         rel = path.relative_to(root)
         if any(part in SKIP_DIRS for part in rel.parts[:-1]):
             continue
+        if _is_test_module(rel.name):
+            continue
         yield rel.as_posix(), path
+
+
+def _is_test_module(name: str) -> bool:
+    return (
+        name in ("tests.py", "conftest.py")
+        or name.startswith("test_")
+        or name.endswith("_test.py")
+    )
 
 
 def module_name(rel: str) -> str:
@@ -243,6 +269,18 @@ def collect(root: Path) -> tuple[dict, list]:
                 mod.classes[node.name] = node
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 mod.funcs[node.name] = node
+            elif (
+                isinstance(node, ast.Assign)
+                and isinstance(node.value, ast.Constant)
+                and node.value.value is True
+            ):
+                for target in node.targets:
+                    if (
+                        isinstance(target, ast.Attribute)
+                        and target.attr == "public_read"
+                        and isinstance(target.value, ast.Name)
+                    ):
+                        mod.public_funcs.add(target.value.id)
         modules[mod.dotted] = mod
     return modules, problems
 
@@ -309,19 +347,25 @@ class Resolver:
 # --- class views ------------------------------------------------------------
 
 
-def _is_can_permission(node: ast.AST, mod: Module) -> bool:
+def _can_permission_action(node: ast.AST, mod: Module) -> str | None:
+    """The action a ``CanPermission(...)`` call names, else None."""
     if not isinstance(node, ast.Call):
-        return False
+        return None
     name = last_name(node.func)
     if isinstance(node.func, ast.Name) and name in mod.imports:
         name = mod.imports[name][1] or name
     if name != "CanPermission":
-        return False
+        return None
     action = const_str(node.args[0]) if node.args else None
     for kw in node.keywords:
         if kw.arg == "action":
             action = const_str(kw.value)
-    return bool(action)
+    return action or None
+
+
+def _named(tree: ast.AST, mod: Module) -> set:
+    found = (_can_permission_action(n, mod) for n in ast.walk(tree))
+    return {action for action in found if action}
 
 
 def _unsafe_decorator(deco: ast.expr) -> bool:
@@ -355,12 +399,12 @@ def own_facts(node: ast.ClassDef, mod: Module):
                 if target.id in UNSAFE_METHODS | UNSAFE_VIEWSET_METHODS:
                     facts.unsafe = True
                 elif target.id == "permission_classes":
-                    facts.declares |= any(
-                        _is_can_permission(n, mod) for n in ast.walk(stmt.value)
-                    )
+                    facts.sets_permissions = True
+                    facts.named |= _named(stmt.value, mod)
                 elif target.id == "can_action":
                     facts.action = const_str(stmt.value) or ""
                 elif target.id == "public_read":
+                    facts.sets_public_read = True
                     facts.public_read = (
                         isinstance(stmt.value, ast.Constant)
                         and stmt.value.value is True
@@ -375,11 +419,11 @@ def own_facts(node: ast.ClassDef, mod: Module):
             if any(_unsafe_decorator(d) for d in stmt.decorator_list):
                 facts.unsafe = True
             if stmt.name == "get_permissions":
+                facts.sets_permissions = True
                 for ret in ast.walk(stmt):
                     if isinstance(ret, ast.Return) and ret.value is not None:
-                        facts.declares |= any(
-                            _is_can_permission(n, mod) for n in ast.walk(ret.value)
-                        )
+                        facts.named |= _named(ret.value, mod)
+    facts.declares = bool(facts.named)
     return facts, methods
 
 
@@ -408,6 +452,7 @@ class ClassFacts:
             return Facts()  # a cycle through a name collision
         self.active.add(key)
         facts, methods = own_facts(node, mod)
+        inherited_declares = inherited_public = False
         first_view = None
         mixin_at = None
         for index, expr in enumerate(node.bases):
@@ -417,13 +462,19 @@ class ClassFacts:
             if b.is_view and first_view is None and not b.mixin:
                 first_view = index
             facts.is_view |= b.is_view
-            facts.declares |= b.declares
+            inherited_declares |= b.declares
             facts.unsafe |= b.unsafe
             facts.mixin |= b.mixin
-            facts.public_read |= b.public_read
+            inherited_public |= b.public_read
             facts.misplaced_mixin |= b.misplaced_mixin
             if facts.action is None:
                 facts.action = b.action
+        # DRF reads the subclass's own permission_classes / get_permissions as
+        # they are, and an explicit public_read = False ends an inherited True
+        if not facts.sets_permissions:
+            facts.declares |= inherited_declares
+        if not facts.sets_public_read:
+            facts.public_read |= inherited_public
         if mixin_at is not None and first_view is not None and first_view < mixin_at:
             facts.misplaced_mixin = True
         if methods is not None:
@@ -485,8 +536,14 @@ def function_views(resolver: Resolver, problems: list) -> dict:
                 target = target.args[0]  # login_required(views.x)
             if target is None or isinstance(target, (ast.Call, ast.Lambda)):
                 continue  # as_view(), include() or a computed view
-            if isinstance(target, (ast.List, ast.Tuple, ast.Constant)):
-                continue  # include()'s tuple form, a string
+            if isinstance(target, ast.Constant):
+                problems.append(
+                    f"{mod.rel} (line {call.lineno}): a string-form route "
+                    f"({target.value!r}) cannot be checked; route the view itself"
+                )
+                continue
+            if isinstance(target, (ast.List, ast.Tuple)):
+                continue  # include()'s tuple form
             ref = resolver.resolve(mod, target)
             if ref is None:
                 problems.append(
@@ -501,6 +558,8 @@ def function_views(resolver: Resolver, problems: list) -> dict:
                     lineno=node.lineno,
                     kind="function",
                     flag=function_flag(node),
+                    public_read=node.name in ref[1].public_funcs,
+                    has_docstring=ast.get_docstring(node) is not None,
                 )
     return found
 
@@ -508,10 +567,40 @@ def function_views(resolver: Resolver, problems: list) -> dict:
 # --- the check --------------------------------------------------------------
 
 
+def catalogue_keys(modules: dict) -> set | None:
+    """The action keys of ``access/actions.py`` (``_a("<key>", ...)``)."""
+    mod = modules.get(CATALOGUE)
+    if mod is None:
+        return None
+    return {
+        const_str(n.args[0])
+        for n in ast.walk(mod.tree)
+        if isinstance(n, ast.Call) and last_name(n.func) == "_a" and n.args
+    } - {None}
+
+
+def unknown_actions(modules: dict, keys: set | None) -> list:
+    """Every action a class names (a view or not) must be in the catalogue."""
+    if keys is None:
+        return []  # a tree without the catalogue (fixtures); the repo has it
+    problems = []
+    for mod in modules.values():
+        for node in mod.classes.values():
+            own, _ = own_facts(node, mod)
+            named = own.named | ({own.action} if own.action else set())
+            for action in sorted(named - keys):
+                problems.append(
+                    f"{mod.rel}::{node.name} (line {node.lineno}): unknown action "
+                    f"{action!r} (not in access/actions.py)"
+                )
+    return problems
+
+
 def views_of(root: Path) -> tuple[dict, list]:
     modules, problems = collect(root)
     resolver = Resolver(root, modules)
     facts = ClassFacts(resolver)
+    problems += unknown_actions(modules, catalogue_keys(modules))
     found = {}
     for mod in modules.values():
         for node in mod.duplicates:
@@ -598,6 +687,12 @@ def check(root: Path, allowlist_text: str, base_entries: dict | None) -> list:
             errors.append(
                 f"{where}: CanRequiredMixin must come before the view base, "
                 "else its dispatch never runs"
+            )
+            continue
+        if view.public_read and view.flag == UNKNOWN:
+            errors.append(
+                f"{where}: public_read on a function view whose methods are "
+                "not declared; add @require_safe or @require_GET"
             )
             continue
         if view.public_read and view.flag:

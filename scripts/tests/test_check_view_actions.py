@@ -325,8 +325,8 @@ URLS = (
     "    path('i/', views.safe),\n"
     "    path('j/'),\n"
     "    path('k/', name='k'),\n"
-    "    path('l/', 'app.views.old'),\n"
     "    path('m/', local),\n"
+    "    path('n/', ([], 'app', 'ns')),\n"
     "]\n"
     "def local(request):\n"
     "    pass\n"
@@ -550,3 +550,128 @@ def test_the_script_runs_as_a_program(root, tmp_path):
         check=False,
     )
     assert done.returncode == 0, done.stdout
+
+
+# --- review C-28 ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        "    permission_classes = [AllowAny]\n",
+        "    def get_permissions(self):\n        return [AllowAny()]\n",
+    ],
+)
+def test_an_own_permission_set_ends_the_inherited_declaration(root, override):
+    write(
+        root,
+        "app/views.py",
+        "class Base(APIView):\n"
+        '    permission_classes = [CanPermission("gameday.read")]\n'
+        "class Child(Base):\n" + override + "    def post(self, request):\n"
+        "        pass\n",
+    )
+    [error] = errors(root)
+    assert "app/views.py::Child (line 3): view with unsafe methods" in error
+
+
+def test_an_explicit_public_read_false_ends_the_inherited_true(root):
+    write(
+        root,
+        "app/views.py",
+        "class Open(ListView):\n"
+        '    """Public list."""\n'
+        "    public_read = True\n"
+        "class Closed(Open):\n"
+        '    """Not public."""\n'
+        "    public_read = False\n",
+    )
+    assert keys(errors(root)) == ["app/views.py::Closed"]
+
+
+def catalogue(root):
+    write(
+        root,
+        "access/actions.py",
+        "_ACTIONS = (\n"
+        '    _a("gameday.read", "de", "en", public_read=True),\n'
+        '    _a("gameday.edit", "de", "en"),\n'
+        "    _a(NAME),\n"
+        ")\n",
+    )
+
+
+def test_a_declared_action_must_be_in_the_catalogue(root):
+    catalogue(root)
+    write(
+        root,
+        "app/views.py",
+        "class Good(APIView):\n"
+        '    permission_classes = [CanPermission("gameday.edit")]\n'
+        "class Typo(APIView):\n"
+        '    permission_classes = [CanPermission("gameday.scoer")]\n'
+        "class Page(CanRequiredMixin, View):\n"
+        '    can_action = "gamday.edit"\n'
+        "class Helper:\n"
+        "    def get_permissions(self):\n"
+        '        return [CanPermission("nope.nope")]\n',
+    )
+    assert sorted(errors(root)) == [
+        "app/views.py::Helper (line 7): unknown action 'nope.nope' "
+        "(not in access/actions.py)",
+        "app/views.py::Page (line 5): unknown action 'gamday.edit' "
+        "(not in access/actions.py)",
+        "app/views.py::Typo (line 3): unknown action 'gameday.scoer' "
+        "(not in access/actions.py)",
+    ]
+
+
+def test_the_repo_catalogue_is_found():
+    modules, _ = checker.collect(REPO)
+    keys_ = checker.catalogue_keys(modules)
+    assert {"gameday.edit", "game.score", "roster.edit"} <= keys_
+
+
+@pytest.mark.parametrize("name", ["tests.py", "test_views.py", "views_test.py"])
+def test_test_modules_are_skipped(root, name):
+    write(root, f"app/{name}", "class FakeView(APIView):\n    pass\n")
+    write(root, "app/conftest.py", "class Fake(APIView):\n    pass\n")
+    assert errors(root) == []
+
+
+def test_a_string_form_route_fails(root):
+    write(root, "app/urls.py", "urlpatterns = [path('x/', 'app.views.secret')]\n")
+    [error] = errors(root)
+    assert "a string-form route ('app.views.secret') cannot be checked" in error
+
+
+def test_a_function_view_can_be_a_public_read(root):
+    write(
+        root,
+        "app/urls.py",
+        "from app import views\n"
+        "urlpatterns = [path('a/', views.health), path('b/', views.bare),\n"
+        "    path('c/', views.loose), path('d/', views.writes)]\n",
+    )
+    write(
+        root,
+        "app/views.py",
+        "@require_safe\ndef health(request):\n"
+        '    """Liveness probe: no data."""\n'
+        "health.public_read = True\n"
+        "@require_safe\ndef bare(request):\n    pass\n"
+        "bare.public_read = True\n"
+        "def loose(request):\n"
+        '    """Says public."""\n'
+        "loose.public_read = True\n"
+        "@require_POST\ndef writes(request):\n"
+        '    """Says public."""\n'
+        "writes.public_read = True\n"
+        "other = object()\n"
+        "other.flag = True\n",
+    )
+    found = errors(root)
+    assert len(found) == 3
+    assert "bare (line 6): public_read needs a docstring" in found[0]
+    assert "loose (line 9): public_read on a function view whose methods" in found[1]
+    assert "writes (line 13): public_read on a view with unsafe methods" in found[2]
