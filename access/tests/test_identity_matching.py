@@ -2,7 +2,6 @@
 
 import datetime
 from io import StringIO
-from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -11,7 +10,6 @@ from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 
-from access.service import identity_matching
 from access.service.identity_matching import (
     AMBIGUOUS,
     MATCHED,
@@ -20,7 +18,6 @@ from access.service.identity_matching import (
     same_name,
 )
 from gamedays.models import (
-    Association,
     Gameday,
     GameOfficial,
     Gameinfo,
@@ -285,19 +282,17 @@ class AuditLeagueTest(TestCase):
     def test_officials_without_a_user_are_unlinked(self):
         with self.assertNumQueries(AUDIT_QUERIES):
             audit = self.audit()
-        self.assertTrue(audit.officials_linkable)
+        self.assertEqual(audit.officials_linked, ())
         self.assertEqual(
             audit.officials_unlinked, (self.signed_up.pk, self.assigned.pk)
         )
 
-    def test_officials_are_counted_by_their_link_field(self):
+    def test_officials_with_a_user_are_linked(self):
         Official.objects.filter(pk=self.signed_up.pk).update(
-            association=Association.objects.create(abbr="X", name="X")
+            user=User.objects.create_user("referee")
         )
-        with mock.patch.object(identity_matching, "OFFICIAL_LINK_FIELD", "association"):
-            with self.assertNumQueries(AUDIT_QUERIES):
-                audit = self.audit()
-        self.assertTrue(audit.officials_linkable)
+        with self.assertNumQueries(AUDIT_QUERIES):
+            audit = self.audit()
         self.assertEqual(audit.officials_linked, (self.signed_up.pk,))
         self.assertEqual(audit.officials_unlinked, (self.assigned.pk,))
 
@@ -361,11 +356,10 @@ class CommandTest(TestCase):
 
     def test_lists_linked_officials(self):
         Official.objects.filter(pk=self.official.pk).update(
-            association=Association.objects.create(abbr="X", name="X")
+            user=User.objects.create_user("referee")
         )
-        with mock.patch.object(identity_matching, "OFFICIAL_LINK_FIELD", "association"):
-            with self.assertNumQueries(COMMAND_QUERIES):
-                out, _ = self.run_command("--list")
+        with self.assertNumQueries(COMMAND_QUERIES):
+            out, _ = self.run_command("--list")
         self.assertIn("officials linked=1 unlinked=0\n", out)
         self.assertIn(f"linked official={self.official.pk}", out)
 

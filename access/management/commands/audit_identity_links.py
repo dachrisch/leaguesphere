@@ -44,13 +44,12 @@ class Command(BaseCommand):
             raise CommandError(f"no league {league!r}")
         audit = audit_league(target)
         counts = audit.counts()
-        note = "" if audit.officials_linkable else " (Official.user not present yet)"
         self.stdout.write(
             f"league {target.slug}: people matched={counts[MATCHED]} "
             f"ambiguous={counts[AMBIGUOUS]} unmatched={counts[UNMATCHED]}; "
             f"user profiles={counts['profiles']}; "
             f"officials linked={counts['officials_linked']} "
-            f"unlinked={counts['officials_unlinked']}{note}"
+            f"unlinked={counts['officials_unlinked']}"
         )
         if not listing:
             return
