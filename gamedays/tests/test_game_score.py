@@ -636,3 +636,30 @@ class TestWriteGuards(ScoreBase):
             assert recorder(request(AnonymousUser(), 5)) == ActingOfficial(5)
             nobody = AnonymousUser()
             assert recorder(request(nobody)) is nobody
+
+
+class TestCrewKeepsRealNames(ScoreBase):
+    # query-assertion-exempt: a full request through the middleware (see module docstring)
+    def test_a_masked_pick_is_stored_with_the_real_name(self):
+        self.scoring(ON)
+        set_rollout(league="all", area="officials", mode=ON)
+        client = self.as_user(self.keeper_x)
+        response = client.put(
+            f"/api/game/{self.w.g1.pk}/officials",
+            [
+                {
+                    "position": "Referee",
+                    "name": "R**** E****",
+                    "official": self.w.official.pk,
+                },
+                {"position": "Line Judge", "name": "Gast Name"},
+            ],
+            format="json",
+        )
+        assert response.status_code == HTTPStatus.OK
+        names = dict(
+            GameOfficial.objects.filter(gameinfo=self.w.g1).values_list(
+                "position", "name"
+            )
+        )
+        assert names == {"Referee": "R Ef", "Line Judge": "Gast Name"}
