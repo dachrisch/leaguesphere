@@ -123,6 +123,7 @@ class TestGamesListOff(_KernelCase):
         response = self.games(self.tm_x, 5)
         assert response.status_code == 403
 
+    # query-assertion-exempt: the request's count is asserted in games()
     def test_the_team_account_gets_todays_first_games(self):
         account = User.objects.create_user(self.w.x.name)
         response = self.games(account, 9)
@@ -199,7 +200,10 @@ class TestRosterRead(_KernelCase):
         patcher = patch.object(
             PasscheckService,
             "get_roster_with_validation",
-            side_effect=lambda team, gd, date_exempt: {"exempt": date_exempt()},
+            autospec=True,
+            side_effect=lambda service, team, gd: {
+                "exempt": service.user_permission.is_staff
+            },
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -209,6 +213,7 @@ class TestRosterRead(_KernelCase):
         assert response.status_code == 200
         assert response.data == {"exempt": False}  # the date rule applies
 
+    # query-assertion-exempt: the request's count is asserted in roster()
     def test_a_partner_teams_roster_through_the_playing_team(self):
         partner = type(self.w.x).objects.create(name="P", description="P", location="x")
         relation = TeamRelationship.objects.create(team=self.w.y, league=self.w.a)
@@ -236,6 +241,7 @@ class TestRosterRead(_KernelCase):
 
 
 class TestRosterWrite(_KernelCase):
+    # query-assertion-exempt: the request's count is asserted in roster()
     def test_officiating_team_manager_writes_the_opponents_roster(self):
         response = self.roster(self.tm_x, self.w.y, self.w.gd, 14, method="put")
         assert response.status_code == 200
@@ -246,6 +252,7 @@ class TestRosterWrite(_KernelCase):
         response = self.roster(self.sk_x, self.w.z, self.w.gd, 14, method="put")
         assert response.status_code == 200
 
+    # query-assertion-exempt: the request's count is asserted in roster()
     def test_a_team_that_does_not_officiate_that_game_is_refused(self):
         response = self.roster(self.tm_x, self.w.y, self.w.gd_b, 5, method="put")
         assert response.status_code == 403

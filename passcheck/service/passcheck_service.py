@@ -154,8 +154,7 @@ class PasscheckService:
         """The games of ``gameday`` that ``decide_game`` allows, as a queryset.
 
         Where the decisions match today's list exactly, today's queryset
-        itself (same order, same errors); a list today refuses stays refused
-        while no decision allows a game.
+        itself (same order, same errors).
         """
         candidates = list(
             Gameinfo.objects.filter(gameday__in=gameday)
@@ -170,9 +169,8 @@ class PasscheckService:
             if decide_game(game, lambda game=game: legacy.allows(game.pk))
         ]
         if legacy.evaluated and set(allowed) == legacy.ids:
+            # today's list (or today's refusal: no game allowed, none listed)
             return legacy.queryset()
-        if not allowed and legacy.error is not None:
-            raise legacy.error
         return Gameinfo.objects.filter(pk__in=allowed).order_by("scheduled", "pk")
 
     def _get_team(self, team_id) -> Team:
@@ -239,19 +237,9 @@ class PasscheckService:
             "years": sorted(years, reverse=True),
         }
 
-    def get_roster_with_validation(
-        self, team_id: int, gameday_id: int, date_exempt=None
-    ):
-        """A team's roster on a gameday, validated for the pass check.
-
-        Only on the gameday's date, unless ``date_exempt`` (a thunk, decided
-        once; default: staff, today's rule). R3-5 passes the league admin's
-        and system admin's exemption through the kernel.
-        """
+    def get_roster_with_validation(self, team_id: int, gameday_id: int):
         gameday: Gameday = Gameday.objects.get(pk=gameday_id)
-        if date_exempt is None:
-            date_exempt = lambda: self.user_permission.is_staff
-        if not date_exempt():
+        if not self.user_permission.is_staff:
             today = datetime.date.today()
             if settings.DEBUG:
                 today = settings.DEBUG_DATE
