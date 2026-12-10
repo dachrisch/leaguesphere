@@ -11,7 +11,7 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 51 decisions are confirmed, eight of them to keep what works today
+on the same day (D33). 52 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
@@ -112,7 +112,7 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D52 | One rule for which team plays in which league and season, shared by RBAC and the roster app |
 | D53 | The roster app owns the roster and transfer pages; its switch-over happens before the test weekend or after go-live |
 
-## Technical, confirmed 2026-12-08 (7)
+## Technical, confirmed 2026-12-08 to 2026-12-10 (8)
 
 | D | Decision |
 |---|---|
@@ -123,6 +123,7 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D9 | Stay on MariaDB |
 | D23 | Defer nested URLs, error format, per-league throttles |
 | D24 | Refusals logged sparingly; kept 90 days, role changes 12 months |
+| D54 | A page that only changes your own settings (league switch, account link) declares itself as self-service for the view check |
 
 ## Holes found on today's master, closed first (R0)
 
