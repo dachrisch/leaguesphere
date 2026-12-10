@@ -85,7 +85,7 @@
                         <a href="{% url 'passcheck-player-leave' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-danger"
                            title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
                             class="bi bi-person-dash"></i></a>
-                        <a href="{% url 'passcheck-player-history' pk=player.id %}" role="button" class="btn btn-secondary"
+                        <a href="{% url 'passcheck-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
                            title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% else %}
@@ -97,7 +97,7 @@
                                 <i class="bi bi-person-up"></i>
                             </button>
                         </form>
-                        <a href="{% url 'passcheck-player-history' pk=player.id %}" role="button" class="btn btn-secondary"
+                        <a href="{% url 'passcheck-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
                            title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% endif %}

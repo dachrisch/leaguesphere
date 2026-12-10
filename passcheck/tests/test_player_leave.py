@@ -14,6 +14,7 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 from passcheck.models import PlayerHistoryEntry, Playerlist, PlayerlistGameday
 from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
 from passcheck.urls import (
+    PASSCHECK_PLAYER_HISTORY,
     PASSCHECK_PLAYER_LEAVE,
     PASSCHECK_PLAYER_REACTIVATE,
     PASSCHECK_ROSTER_DELETE,
@@ -311,6 +312,25 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         assert response.url == reverse(
             PASSCHECK_ROSTER_LIST, kwargs={"pk": self.team.pk}
         )
+
+    def test_the_history_back_link_keeps_the_season(self):
+        url = reverse(PASSCHECK_PLAYER_HISTORY, kwargs={"pk": self.playerlist.pk})
+
+        with self.assertNumQueries(10):
+            response = self.client.get(f"{url}?season={self.season.pk}")
+
+        assert response.status_code == HTTPStatus.OK
+        assert f'href="{self._season_url()}"' in response.content.decode()
+
+    def test_the_delete_redirect_keeps_the_season(self):
+        url = reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": self.playerlist.pk})
+
+        with self.assertNumQueries(3):
+            response = self.client.get(f"{url}?season={self.season.pk}")
+
+        assert response.status_code == HTTPStatus.FOUND
+        leave = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
+        assert response.url == f"{leave}?season={self.season.pk}"
 
 
 class TestLeavePageSurvivesAnySeasonParameter(TestCase):

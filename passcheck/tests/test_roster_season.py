@@ -22,6 +22,7 @@ from passcheck.models import Playerlist
 from passcheck.service.roster_season_service import RosterSeasonService
 from passcheck.tests.setup_factories.factories_passcheck import PlayerlistFactory
 from passcheck.urls import (
+    PASSCHECK_PLAYER_HISTORY,
     PASSCHECK_PLAYER_LEAVE,
     PASSCHECK_PLAYER_REACTIVATE,
     PASSCHECK_ROSTER_LIST,
@@ -281,7 +282,11 @@ class TestRosterListShowsTheCurrentSeason(TestCase):
         assert "Saison 2026" in content
         # The season travels with the action, so leaving/editing/reactivating
         # from this page returns here instead of to the current season.
-        for name in (PASSCHECK_ROSTER_UPDATE, PASSCHECK_PLAYER_LEAVE):
+        for name in (
+            PASSCHECK_ROSTER_UPDATE,
+            PASSCHECK_PLAYER_LEAVE,
+            PASSCHECK_PLAYER_HISTORY,
+        ):
             assert (
                 f"{reverse(name, kwargs={'pk': current.pk})}?season={new.pk}" in content
             )

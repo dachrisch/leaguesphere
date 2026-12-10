@@ -7,7 +7,7 @@
         <div class="row mb-2">
             <div class="col-4">Team:</div>
             <div class="col-8">
-                <a href="{% url 'passcheck-roster-list' pk=object.team_id %}">{{ object.team.description }}</a>
+                <a href="{{ roster_url }}">{{ object.team.description }}</a>
             </div>
         </div>
         <table class="table table-hover align-middle">

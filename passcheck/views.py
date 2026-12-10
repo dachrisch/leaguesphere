@@ -345,7 +345,14 @@ class PlayerlistDeleteView(LoginRequiredMixin, View):
 
         from passcheck.urls import PASSCHECK_PLAYER_LEAVE
 
-        return redirect(reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk}))
+        leave_url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
+        season_id = _requested_season_id(request)
+        if season_id is not None:
+            # Keep the return target: a legacy NULL-season row shown on an older
+            # season page has nothing but this parameter to say where it came
+            # from.
+            leave_url = f"{leave_url}?season={season_id}"
+        return redirect(leave_url)
 
 
 class PlayerlistLeaveView(UserPassesTestMixin, View):
@@ -442,7 +449,15 @@ class PlayerlistHistoryView(UserPassesTestMixin, View):
         return render(
             request,
             self.template_name,
-            {"object": playerlist, "entries": entries},
+            {
+                "object": playerlist,
+                "entries": entries,
+                # Back to the season the history was opened from, not to the
+                # team's current one.
+                "roster_url": roster_url(
+                    request, playerlist.team_id, playerlist.season_id
+                ),
+            },
         )
 
 
