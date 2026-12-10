@@ -1250,6 +1250,18 @@ jobs:
             # stdlib only.
             python3 scripts/check_tenancy_coverage.py --root .
       - run:
+          name: Check views declare their action
+          command: |
+            # Also always-on (RBAC R3-1, R31): every view (class views and
+            # routed function views) names a CanPermission/CanRequiredMixin
+            # action, or a read-only class view says public_read = True with a
+            # docstring. Undeclared views sit in
+            # scripts/view_actions_allowlist.txt, which may only shrink against
+            # the list at the merge-base with --base (an unreadable base fails;
+            # on master itself the shrink rule compares the list with itself,
+            # so it relies on every change arriving through a PR). Stdlib only.
+            python3 scripts/check_view_actions.py --root . --base origin/master
+      - run:
           name: Check app layer contracts (import-linter)
           command: |
             # Also always-on (architecture scan 2026-11-28, N2): the app

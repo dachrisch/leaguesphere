@@ -100,6 +100,9 @@ gameday_designer/templates/.* run-python-designer true
 # Tenancy matrix (RBAC R0-4): the check itself is always-on in scope_coverage;
 # editing it also runs the cross-cutting shard, which holds its fixture tests.
 scripts/(check_tenancy_coverage\.py|tenancy_matrix\.txt|tests/test_check_tenancy_coverage\.py) run-python-cross true
+# View actions (RBAC R3-1): always-on in scope_coverage; editing it runs the
+# cross-cutting shard, which holds its fixture tests.
+scripts/(check_view_actions\.py|view_actions_allowlist\.txt|tests/test_check_view_actions\.py) run-python-cross true
 (tests|scripts)/.* run-images true
 # N4 gate G (#2729): the props budget runs in the designer and scorecard_v2 JS jobs
 scripts/(check_props_budget\.mjs|props_budget_allowlist\.txt|tests/check_props_budget\.test\.mjs) run-designer true

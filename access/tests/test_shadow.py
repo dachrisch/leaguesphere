@@ -150,6 +150,23 @@ class TestRecorder(ShadowBase):
             f"authz shadow decisions league={w.b.pk} area=rosters n=1",
         ]
 
+    def test_lines_come_in_number_order_across_a_digit_width(self):
+        counts = shadow._counts()
+        for key in ("100", "99", shadow.ALL_LEAGUES, "-", "sys", "7"):
+            counts[(key, "rosters")] += 1
+        counts[("100", "gamedays")] += 1
+        with self.assertLogs("authz.shadow", "INFO") as logs:
+            shadow.flush()
+        assert [line.split("decisions ")[1] for line in logs.output] == [
+            "league=100 area=gamedays n=1",
+            "league=* area=rosters n=1",
+            "league=sys area=rosters n=1",
+            "league=7 area=rosters n=1",
+            "league=99 area=rosters n=1",
+            "league=100 area=rosters n=1",
+            "league=- area=rosters n=1",
+        ]
+
     def test_the_end_of_a_request_flushes_the_counts(self):
         w = self.w
         sa = w.user_with("sa", preset="SYSTEM_ADMIN")

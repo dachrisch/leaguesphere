@@ -163,9 +163,23 @@ def flush(**kwargs) -> None:
     Connected to ``request_finished``; a management command calls it itself.
     """
     counts = _counts()
-    for (key, area), n in sorted(counts.items()):
+    for (key, area), n in sorted(counts.items(), key=_line_order):
         logger.info(DECISIONS + " league=%s area=%s n=%d", key, area, n)
     counts.clear()
+
+
+def _line_order(item):
+    """``*`` first, then ``sys``, then league pks by number, then ``-``."""
+    (key, area), _ = item
+    if key == ALL_LEAGUES:
+        rank = (0, 0)
+    elif key == "sys":
+        rank = (1, 0)
+    elif key.isdigit():
+        rank = (2, int(key))
+    else:
+        rank = (3, 0)
+    return (area, rank)
 
 
 def install() -> None:
