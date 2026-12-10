@@ -29,7 +29,10 @@ from gamedays.constants import (
     LEAGUE_SEASON_LIST,
 )
 from gamedays.models import Season, SeasonLeagueTeam, Team
-from gamedays.season_rollover_views import SeasonLeagueTeamSetupView
+from gamedays.season_rollover_views import (
+    SeasonLeagueTeamAssignView,
+    SeasonLeagueTeamSetupView,
+)
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
@@ -146,8 +149,25 @@ class TestAssign(SetupBase):
         assert self.fresh_team in self.teams_of(self.w.a)
 
     # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
-    def test_emptying_the_current_season_is_the_system_admins(self):
+    def test_a_league_admin_takes_out_a_team_that_has_not_played(self):
         self.on()
+        row = SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a)
+        row.teams.add(self.fresh_team)  # copied in, withdrew before a game
+        assert self.assign(self.la, self.w.a, [self.w.x, self.w.y]).status_code == 302
+        assert self.teams_of(self.w.a) == {self.w.x, self.w.y}
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_emptying_a_row_is_the_system_admins(self):
+        self.on()
+        assert self.assign(self.la, self.w.a, []).status_code == 403
+        assert self.teams_of(self.w.a) == {self.w.x, self.w.y}
+        assert self.assign(self.sa, self.w.a, []).status_code == 302
+        assert self.teams_of(self.w.a) == set()
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_taking_out_a_team_that_has_played_is_the_system_admins(self):
+        self.on()
+        # Y plays and officiates on A's gameday
         assert self.assign(self.la, self.w.a, [self.w.x]).status_code == 403
         assert self.teams_of(self.w.a) == {self.w.x, self.w.y}
         assert self.assign(self.sa, self.w.a, [self.w.x]).status_code == 302
@@ -238,6 +258,13 @@ class TestCopy(SetupBase):
 
 
 class TestBudget(SetupBase):
+    def assign_view(self, user):
+        view = SeasonLeagueTeamAssignView()
+        request = RequestFactory().post("/")
+        request.user = user
+        view.setup(request, pk=self.w.season.pk, league_pk=self.w.a.pk)
+        return view
+
     def view(self, user):
         view = SeasonLeagueTeamSetupView()
         request = RequestFactory().get("/")
@@ -257,6 +284,21 @@ class TestBudget(SetupBase):
         with self.assertNumQueries(3):  # leagues, rows, grants
             assert view.configurable_leagues == [self.w.a]
             assert not view.configures_every_league
+
+    def test_taking_out_an_unplayed_team_costs_the_held_and_played_reads(self):
+        self.on()
+        SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a).teams.add(
+            self.fresh_team
+        )
+        view = self.assign_view(self.la)
+        # the row's teams, the rollout rows, the played check; no grants: the
+        # kept teams are this league's, decided by the page
+        with self.assertNumQueries(3):
+            assert view.d31_allows(self.w.season, self.w.a, [self.w.x, self.w.y])
+        view = self.assign_view(self.la)
+        # a played team out: the grants decide platform.configure
+        with self.assertNumQueries(4):
+            assert not view.d31_allows(self.w.season, self.w.a, [self.w.x])
 
     def test_no_league_at_all_falls_back_to_the_legacy_rule(self):
         view = self.view(self.staff)

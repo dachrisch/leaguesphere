@@ -39,7 +39,7 @@ from .constants import (
 )
 from .permissions import audited_write, authz_actor
 from .forms import SeasonForm, SeasonLeagueTeamAssignForm
-from .models import League, Season, SeasonLeagueTeam, Team
+from .models import Gameinfo, League, Season, SeasonLeagueTeam, Team
 from .service.season import current_league_ids
 from .service.season_rollover_service import copy_league_teams, previous_season
 
@@ -341,8 +341,9 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
     ``league.configure`` on the URL's league, plus the D31 guards once the
     switches are on: a team whose current league (D32) is another league
     needs ``team.manage`` on that team (its league's admin or a system
-    admin), and taking teams out of the current or a past season's row is
-    ``platform.configure``. A team that was never assigned is free."""
+    admin); emptying the row or taking out a team that has played is
+    ``platform.configure``. A team that was never assigned is free, and a
+    team without a game here yet may be taken out by the league admin."""
 
     def get(self, request, *args, **kwargs):
         return redirect(
@@ -386,10 +387,13 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
     def d31_allows(self, season, league, teams) -> bool:
         """The cross-league guards (D31), each ``is_staff`` while its switch is off.
 
-        Every team must be ``may_add``-able. Taking teams out of the row needs
-        ``platform.configure``: an existing row is always the league's current
-        season or an older one (the newest season with a row *is* the current
-        one, D10), whose rows only a system admin may shrink.
+        Every team must be ``may_add``-able. D31 keeps *deleting or emptying*
+        a row of the current or a past season for the system admin
+        (``platform.configure``), so the computed current season cannot be
+        rolled back. Taking one team out rewrites no history as long as that
+        team has no game in this league and season yet: the league admin may
+        (a team that withdrew right after the copy). Emptying the row, or
+        taking out a team that has played, stays ``platform.configure``.
         """
         held = set(  # the row's teams now, without loading the row (1 query)
             SeasonLeagueTeam.teams.through.objects.filter(
@@ -398,10 +402,22 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
         )
         if not all(self.may_add(team, league, held) for team in teams):
             return False
-        if held - {team.pk for team in teams}:
-            return decide(
-                authz_actor(self.request),
-                "platform.configure",
-                legacy=lambda: self.request.user.is_staff,
-            )
-        return True
+        removed = held - {team.pk for team in teams}
+        if not removed:
+            return True
+        if teams and not self.has_played(season, league, removed):
+            return True  # the page's league.configure decided
+        return decide(
+            authz_actor(self.request),
+            "platform.configure",
+            legacy=lambda: self.request.user.is_staff,
+        )
+
+    @staticmethod
+    def has_played(season, league, team_ids) -> bool:
+        """Any of the teams on a game of this league and season (1 query)."""
+        return (
+            Gameinfo.objects.filter(gameday__season=season, gameday__league=league)
+            .filter(Q(gameresult__team__in=team_ids) | Q(officials__in=team_ids))
+            .exists()
+        )
