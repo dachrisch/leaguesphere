@@ -76,7 +76,7 @@ def verdict_sql() -> str:
     match = VERDICT.search(render())
     if match is None:
         raise AssertionError(
-            "the verdict query is no longer a `sql \"$DB_CONTAINER\" <<SQL` "
+            'the verdict query is no longer a `sql "$DB_CONTAINER" <<SQL` '
             "heredoc - update this test together with the template"
         )
     return " ".join(match.group("sql").split())
@@ -194,7 +194,9 @@ class SessionKillQueryTest(unittest.TestCase):
         self.assertIsNotNone(update, "reap_one's ledger UPDATE is missing")
         sql = " ".join(update.group("sql").split())
         self.assertNotIn("state <> 'dropped'", sql)
-        self.assertIn("state IN ('approved','active','revoke_requested','expired')", sql)
+        self.assertIn(
+            "state IN ('approved','active','revoke_requested','expired')", sql
+        )
 
 
 class StaleSessionTest(unittest.TestCase):
@@ -230,7 +232,11 @@ class StaleSessionTest(unittest.TestCase):
         self.assertIn("NOT EXISTS", self.sql.upper())
         self.assertNotIn("JOIN", self.sql.upper())
         self.assertEqual(
-            tuple(re.findall(r"'([^']+)'", re.search(r"state IN \(([^)]*)\)", self.sql).group(1))),
+            tuple(
+                re.findall(
+                    r"'([^']+)'", re.search(r"state IN \(([^)]*)\)", self.sql).group(1)
+                )
+            ),
             LIVE_SESSION_STATES,
         )
 

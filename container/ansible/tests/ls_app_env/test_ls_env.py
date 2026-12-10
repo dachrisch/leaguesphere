@@ -16,10 +16,7 @@ from pathlib import Path
 
 import jinja2
 
-TEMPLATE = (
-    Path(__file__).resolve().parents[2]
-    / "roles/ls_app/templates/ls.env.j2"
-)
+TEMPLATE = Path(__file__).resolve().parents[2] / "roles/ls_app/templates/ls.env.j2"
 
 # Fixture values. These are deliberately fake; never read the encrypted vars.
 APP = dict(
@@ -111,18 +108,27 @@ class LsAppEnvTest(unittest.TestCase):
 
     # query-assertion-exempt: Ansible template test; no Django ORM or database access.
     def test_legacy_aliases_remain_for_old_consumers(self):
-        for app in (dict(APP), dict(APP, db_root_password="fixture-root",
-                                    db_backup_user="fixture-backup",
-                                    db_backup_password="fixture-backup-pw")):
+        for app in (
+            dict(APP),
+            dict(
+                APP,
+                db_root_password="fixture-root",
+                db_backup_user="fixture-backup",
+                db_backup_password="fixture-backup-pw",
+            ),
+        ):
             values = assignments(render(app))
             for key, expected in LEGACY.items():
                 self.assertEqual(values.get(key), expected, key)
 
     # query-assertion-exempt: Ansible template test; no Django ORM or database access.
     def test_conditional_keys_still_conditional(self):
-        app = dict(APP, db_root_password="fixture-root",
-                   db_backup_user="fixture-backup",
-                   db_backup_password="fixture-backup-pw")
+        app = dict(
+            APP,
+            db_root_password="fixture-root",
+            db_backup_user="fixture-backup",
+            db_backup_password="fixture-backup-pw",
+        )
         values = assignments(render(app))
         self.assertEqual(values["MYSQL_ROOT_PASSWORD"], "fixture-root")
         self.assertEqual(values["MYSQL_BACKUP_USER"], "fixture-backup")
