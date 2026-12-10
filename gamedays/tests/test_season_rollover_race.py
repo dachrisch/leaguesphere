@@ -69,7 +69,8 @@ class RolloverRaceTest(TestCase):
         )
 
         pin_request_path_caches()
-        with _first_lookup_misses(), self.assertNumQueries(13):
+        # includes the rollout read of the season pages (R2-5)
+        with _first_lookup_misses(), self.assertNumQueries(14):
             response = self.client.post(url, {"teams": [self.wolves.pk]})
 
         assert response.status_code == 302
