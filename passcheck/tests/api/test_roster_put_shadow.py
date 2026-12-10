@@ -1,4 +1,4 @@
-"""The roster PUT compares ``passcheck.run`` on the gameday (R2-5)."""
+"""The roster PUT compares ``passcheck.run`` on the team's game (R2-5, R3-5)."""
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -36,4 +36,5 @@ class TestRosterPutShadow(TestCase):
         assert response.status_code == 200  # the author may write today (R0-5)
         assert "kind=narrowing" in logs.output[0]
         assert "action=passcheck.run" in logs.output[0]
-        assert f"obj=Gameday:{self.w.gd.pk}" in logs.output[0]
+        # the game of the gameday in which X plays (R3-5: decided per game, D35)
+        assert f"obj=Gameinfo:{self.w.g2.pk}" in logs.output[0]

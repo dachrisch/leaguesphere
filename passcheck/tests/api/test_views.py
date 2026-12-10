@@ -62,7 +62,8 @@ def _roster_request():
 @pytest.mark.django_db
 @patch.object(PasscheckService, "get_roster_with_validation", return_value={"team": {}})
 def test_roster_returns_the_service_payload(mock_lookup, django_assert_num_queries):
-    with django_assert_num_queries(1):
+    # the team (legacy permission helper) and the rollout rows (R3-5's decide)
+    with django_assert_num_queries(2):
         response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
 
     assert response.status_code == status.HTTP_200_OK
@@ -85,7 +86,7 @@ def test_roster_requires_team_and_gameday(kwargs, django_assert_num_queries):
     side_effect=PasscheckException("not allowed today"),
 )
 def test_roster_permission_denied(mock_lookup, django_assert_num_queries):
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(2):
         response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -104,7 +105,7 @@ def test_roster_lookup_error_hides_the_cause_and_logs_it(
     mock_lookup, caplog, django_assert_num_queries
 ):
     with caplog.at_level(logging.ERROR, logger="passcheck.api.views"):
-        with django_assert_num_queries(1):
+        with django_assert_num_queries(2):
             response = PasscheckRosterAPIView.as_view()(
                 _roster_request(), pk=1, gameday=2
             )

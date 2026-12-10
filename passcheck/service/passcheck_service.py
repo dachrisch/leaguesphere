@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db.models import Count, Q, Value, OuterRef, Exists, Subquery, IntegerField
 
 from gamedays.api.serializers import GamedayInfoSerializer
-from gamedays.models import Team, Gameinfo, Gameday
+from gamedays.models import Team, Gameinfo, Gameday, Gameresult
 from gamedays.service.model_helper import GameresultHelper
 from gamedays.service.team_permission import UserRequestPermission
 from passcheck.api.serializers import (
@@ -28,6 +28,10 @@ class PasscheckException(Exception):
     pass
 
 
+def _no_gate():
+    return None
+
+
 class PasscheckService:
     def __init__(self, user_permission=UserRequestPermission()):
         self.user_permission = user_permission
@@ -35,6 +39,14 @@ class PasscheckService:
     def get_officiating_games(
         self, officials_team: Team, gameday, all_games_wanted=False
     ):
+        return self._serialize_games(
+            self._officiating_games_queryset(officials_team, gameday, all_games_wanted)
+        )
+
+    def _officiating_games_queryset(
+        self, officials_team: Team, gameday, all_games_wanted=False
+    ):
+        """Today's rule: the account's team officiates (staff: every game)."""
         if officials_team is None and self.user_permission.is_staff:
             gameinfo = Gameinfo.objects.filter(gameday__in=gameday).order_by(
                 "scheduled"
@@ -56,6 +68,10 @@ class PasscheckService:
                     "Ihr spielt heute nicht, deswegen gibt es keine Spiele für den Passcheck."
                 )
             gameinfo = gameinfo.filter(scheduled__lte=gameinfo.first().scheduled)
+        return gameinfo
+
+    @staticmethod
+    def _serialize_games(gameinfo):
         gameinfo = gameinfo.annotate(
             home_id=GameresultHelper.get_gameresult_team_subquery(
                 is_home=True, team_column="id"
@@ -86,7 +102,19 @@ class PasscheckService:
             gameinfo.values(*PasscheckGamesListSerializer.ALL_FIELD_VALUES), many=True
         ).data
 
-    def get_passcheck_games(self, team_id, gameday_id=None):
+    def get_passcheck_games(
+        self, team_id, gameday_id=None, decide_game=None, legacy_gate=_no_gate
+    ):
+        """The games to check, for today's gamedays or one gameday.
+
+        Without ``decide_game`` the account's team decides (today's rule).
+        With it every game on those gamedays is one decision (R3-5, D35):
+        ``decide_game(game, legacy)`` answers whether the caller may run the
+        pass check on it, where ``legacy()`` is today's answer for that game.
+        Where every answer is today's, the response is today's, errors included.
+        ``legacy_gate()`` runs before today's rule is evaluated and may raise
+        (the view's authentication check, so a refusal stays today's 401).
+        """
         team = self._get_team(team_id)
         date = datetime.datetime.today()
         if settings.DEBUG:
@@ -99,15 +127,53 @@ class PasscheckService:
             gameday = Gameday.objects.filter(id=gameday_id)
             all_games_wanted = True
 
+        if decide_game is None:
+            games = self.get_officiating_games(
+                officials_team=team, gameday=gameday, all_games_wanted=all_games_wanted
+            )
+        else:
+            legacy = _LegacyGames(
+                lambda: self._officiating_games_queryset(
+                    team, gameday, all_games_wanted
+                ),
+                legacy_gate,
+            )
+            games = self._serialize_games(
+                self._decided_games(gameday, legacy, decide_game)
+            )
         return {
             "officialsTeamName": team.description if team else team_id,
-            "games": self.get_officiating_games(
-                officials_team=team, gameday=gameday, all_games_wanted=all_games_wanted
-            ),
+            "games": games,
             "gamedays": GamedayInfoSerializer(
                 instance=today_gamedays.values("id", "name", "league__name"), many=True
             ).data,
         }
+
+    @staticmethod
+    def _decided_games(gameday, legacy, decide_game):
+        """The games of ``gameday`` that ``decide_game`` allows, as a queryset.
+
+        Where the decisions match today's list exactly, today's queryset
+        itself (same order, same errors); a list today refuses stays refused
+        while no decision allows a game.
+        """
+        candidates = list(
+            Gameinfo.objects.filter(gameday__in=gameday)
+            .select_related("gameday")
+            .order_by("scheduled", "pk")
+        )
+        if not candidates:
+            return legacy.queryset()
+        allowed = [
+            game.pk
+            for game in candidates
+            if decide_game(game, lambda game=game: legacy.allows(game.pk))
+        ]
+        if legacy.evaluated and set(allowed) == legacy.ids:
+            return legacy.queryset()
+        if not allowed and legacy.error is not None:
+            raise legacy.error
+        return Gameinfo.objects.filter(pk__in=allowed).order_by("scheduled", "pk")
 
     def _get_team(self, team_id) -> Team:
         try:
@@ -173,9 +239,19 @@ class PasscheckService:
             "years": sorted(years, reverse=True),
         }
 
-    def get_roster_with_validation(self, team_id: int, gameday_id: int):
+    def get_roster_with_validation(
+        self, team_id: int, gameday_id: int, date_exempt=None
+    ):
+        """A team's roster on a gameday, validated for the pass check.
+
+        Only on the gameday's date, unless ``date_exempt`` (a thunk, decided
+        once; default: staff, today's rule). R3-5 passes the league admin's
+        and system admin's exemption through the kernel.
+        """
         gameday: Gameday = Gameday.objects.get(pk=gameday_id)
-        if not self.user_permission.is_staff:
+        if date_exempt is None:
+            date_exempt = lambda: self.user_permission.is_staff
+        if not date_exempt():
             today = datetime.date.today()
             if settings.DEBUG:
                 today = settings.DEBUG_DATE
@@ -352,7 +428,57 @@ class PasscheckService:
             "entries": league_list,
         }
 
-    def get_passcheck_status(self, officials_team: str):
+    def get_passcheck_status(
+        self, officials_team: str, decide_game=None, legacy_gate=_no_gate
+    ):
+        """Is the pass check of the caller's next games complete?
+
+        Without ``decide_game``: today's rule (the account's team, its own
+        verifications). With it (R3-5) every game of today's gamedays is one
+        decision; while any answer is today's (``legacy`` ran) or there is no
+        game today, the answer is today's. Only when the kernel answered every
+        game does completion count per checked team, whoever submitted.
+        """
+        if decide_game is None:
+            return self._legacy_status(officials_team)
+        legacy = _LegacyGames(
+            lambda: self._legacy_status_games(officials_team), legacy_gate
+        )
+        candidates = list(
+            Gameinfo.objects.filter(gameday__date=self._today())
+            .select_related("gameday")
+            .order_by("scheduled", "pk")
+        )
+        allowed = [
+            game
+            for game in candidates
+            if decide_game(game, lambda game=game: legacy.allows(game.pk))
+        ]
+        if legacy.evaluated or not candidates:
+            legacy_gate()
+            return self._legacy_status(officials_team)
+        return {"completed": self._all_checked(allowed)}
+
+    @staticmethod
+    def _today():
+        if settings.DEBUG:
+            return settings.DEBUG_DATE
+        return datetime.datetime.today()
+
+    def _legacy_status_games(self, officials_team: str):
+        """The games today's status counts: the team's first games from today."""
+        team = self._get_team(officials_team)
+        if team is None:
+            return Gameinfo.objects.none()
+        gameinfo = Gameinfo.objects.filter(
+            officials_id=team, gameday__date__gte=self._today()
+        ).order_by("scheduled")
+        first = gameinfo.first()
+        if first is None:
+            return gameinfo
+        return gameinfo.filter(scheduled__lte=first.scheduled)
+
+    def _legacy_status(self, officials_team: str):
         team = self._get_team(officials_team)
         if team is None:
             return {"completed": False}
@@ -376,9 +502,76 @@ class PasscheckService:
             )
         }
 
+    @staticmethod
+    def _all_checked(games) -> bool:
+        """Every team of the first games is checked, by whoever (D35)."""
+        if not games:
+            return False
+        first = min(game.scheduled for game in games)
+        to_check = [game for game in games if game.scheduled <= first]
+        wanted = set(
+            Gameresult.objects.filter(gameinfo__in=to_check).values_list(
+                "team_id", "gameinfo__gameday_id"
+            )
+        )
+        if not wanted:
+            return False
+        checked = set(
+            PasscheckVerification.objects.filter(
+                gameday__in={game.gameday_id for game in to_check},
+                team__in={team for team, _ in wanted},
+            ).values_list("team_id", "gameday_id")
+        )
+        return wanted <= checked
+
+
+class _LegacyGames:
+    """Today's list of games, computed at most once and only when asked.
+
+    ``allows(pk)`` is the legacy answer for one game; a refusal of the whole
+    list (a ``PasscheckException`` or an authentication error) is kept and
+    answers every game with no.
+    """
+
+    def __init__(self, compute, gate=None):
+        self._compute = compute
+        self._gate = gate or _no_gate
+        self.evaluated = False
+        self.error = None
+        self._queryset = None
+        self.ids = frozenset()
+
+    def _run(self):
+        if self.evaluated:
+            return
+        self.evaluated = True
+        self._gate()
+        try:
+            self._queryset = self._compute()
+            self.ids = frozenset(self._queryset.values_list("pk", flat=True))
+        except PasscheckException as error:
+            self.error = error
+
+    def allows(self, pk) -> bool:
+        self._run()
+        return pk in self.ids
+
+    def queryset(self):
+        self._run()
+        if self.error is not None:
+            raise self.error
+        return self._queryset
+
 
 class PasscheckServicePlayers:
-    def create_roster_and_passcheck_verification(self, team_id, gameday_id, user, data):
+    def create_roster_and_passcheck_verification(
+        self, team_id, gameday_id, user, data, official_id=None
+    ):
+        """Write the gameday roster and the verification.
+
+        ``user`` is the Django user as before; a Moodle-only referee passes no
+        user (``None``) and its ``official_id`` instead (R3-5, D30).
+        """
         all_relevant_team_ids = list(
             Team.objects.get(pk=team_id)
             .relationship_additional_teams.all()
@@ -389,7 +582,12 @@ class PasscheckServicePlayers:
         ).delete()
         self._create_roster(gameday_id, data["roster"])
         self._create_passcheck_verification(
-            gameday_id, team_id, user, data.get("official_name"), data.get("note")
+            gameday_id,
+            team_id,
+            user,
+            data.get("official_name"),
+            data.get("note"),
+            official_id,
         )
 
     # noinspection PyMethodMayBeStatic
@@ -408,7 +606,7 @@ class PasscheckServicePlayers:
 
     # noinspection PyMethodMayBeStatic
     def _create_passcheck_verification(
-        self, gameday_id, team_id, user, official_name, note
+        self, gameday_id, team_id, user, official_name, note, official_id=None
     ):
         PasscheckVerification.objects.update_or_create(
             team_id=team_id,
@@ -416,6 +614,7 @@ class PasscheckServicePlayers:
             defaults={
                 "official_name": official_name,
                 "user": user,
+                "official_id": official_id,
                 "gameday_id": gameday_id,
                 "team_id": team_id,
                 "note": note,
