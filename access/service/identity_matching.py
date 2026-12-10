@@ -36,7 +36,6 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from django.apps import apps
-from django.core.exceptions import FieldDoesNotExist
 from django.db.models import Q
 
 MATCHED = "matched"
@@ -44,8 +43,6 @@ AMBIGUOUS = "ambiguous"
 UNMATCHED = "unmatched"
 STATUSES = (MATCHED, AMBIGUOUS, UNMATCHED)
 
-# The field R2-2 adds to ``Official``; read only if it exists.
-OFFICIAL_LINK_FIELD = "user"
 
 _SPACES = re.compile(r"\s+")
 
@@ -65,7 +62,6 @@ class IdentityAudit:
     league_id: int
     persons: Tuple[PersonMatch, ...]
     profiles: int  # UserProfiles with a user on the league's teams
-    officials_linkable: bool
     officials_linked: Tuple[int, ...]
     officials_unlinked: Tuple[int, ...]
 
@@ -180,19 +176,14 @@ def _classify(
     return PersonMatch(person, MATCHED, ids, user)
 
 
-def _official_links(league) -> Tuple[bool, Tuple[int, ...], Tuple[int, ...]]:
-    model = apps.get_model("officials", "Official")
-    try:
-        field = model._meta.get_field(OFFICIAL_LINK_FIELD)
-    except FieldDoesNotExist:
-        field = None
-    officials = model.objects.filter(_officials(league)).order_by("pk")
-    if field is None:
-        return False, (), tuple(officials.values_list("pk", flat=True))
-    rows = officials.values_list("pk", field.attname)
+def _official_links(league) -> Tuple[Tuple[int, ...], Tuple[int, ...]]:
+    officials = apps.get_model("officials", "Official").objects
+    rows = (
+        officials.filter(_officials(league)).order_by("pk").values_list("pk", "user_id")
+    )
     linked = tuple(pk for pk, user in rows if user is not None)
     unlinked = tuple(pk for pk, user in rows if user is None)
-    return True, linked, unlinked
+    return linked, unlinked
 
 
 def audit_league(league) -> IdentityAudit:
@@ -224,12 +215,11 @@ def audit_league(league) -> IdentityAudit:
         _classify(person, profiles_of[person], people_of, user_of, people_of_user)
         for person in everyone
     )
-    linkable, linked, unlinked = _official_links(league)
+    linked, unlinked = _official_links(league)
     return IdentityAudit(
         league_id=league.pk,
         persons=persons,
         profiles=len(profiles),
-        officials_linkable=linkable,
         officials_linked=linked,
         officials_unlinked=unlinked,
     )
