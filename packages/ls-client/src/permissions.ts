@@ -106,7 +106,6 @@ export function createPermissions(config: PermissionsConfig = {}) {
   let generation = 0;
 
   async function load(
-    user: PermissionUser,
     league: string | null | undefined,
     key: string
   ): Promise<MePermissions> {
@@ -175,7 +174,7 @@ export function createPermissions(config: PermissionsConfig = {}) {
     if (inFlight) {
       return inFlight;
     }
-    const promise = load(user, league, key).finally(() => {
+    const promise = load(league, key).finally(() => {
       if (pending.get(key) === promise) {
         pending.delete(key);
       }
