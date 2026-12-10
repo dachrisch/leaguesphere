@@ -17,7 +17,7 @@ from rest_framework.test import APIClient
 from access import shadow
 from access.service.rollout import set_rollout
 from access.tests.world import World
-from core.authz import OFF, ON, Actor, can, decide
+from core.authz import OFF, ON, SHADOW, Actor, can, decide
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from passcheck.api.urls import (
     API_PASSCHECK_GAMES_STATUS,
@@ -223,12 +223,12 @@ class TestRosterRead(_KernelCase):
 
     def test_team_manager_reads_their_own_roster(self):
         # Y plays g_b, officiated by Z: only roster.read on Y lets its TM in
-        response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 8)
+        response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 6)
         assert response.status_code == 200
 
     def test_the_opponents_roster_only_through_the_pass_check(self):
         # X plays against Y on g_b but does not officiate it
-        response = self.roster(self.tm_x, self.w.y, self.w.gd_b, 7)
+        response = self.roster(self.tm_x, self.w.y, self.w.gd_b, 5)
         assert response.status_code == 403
 
     def test_league_admin_is_exempt_from_the_date_rule(self):
@@ -236,7 +236,7 @@ class TestRosterRead(_KernelCase):
         assert response.data == {"exempt": True}
 
     def test_another_leagues_admin_is_refused(self):
-        response = self.roster(self.la_b, self.w.y, self.w.gd, 7)
+        response = self.roster(self.la_b, self.w.y, self.w.gd, 5)
         assert response.status_code == 403
 
 
@@ -279,3 +279,47 @@ class TestTransferApproveKernel(TestCase):
             assert not can(la_a, "transfer.approve", w.z)
             assert can(la_b, "transfer.approve", w.z)
             assert not can(la_b, "transfer.approve", w.x)
+
+
+class TestMixedRollout(_KernelCase):
+    """League A on, league B off: both have games that day (review B1)."""
+
+    mode = OFF
+
+    def setUp(self):
+        super().setUp()
+        set_rollout(league=self.w.a, area="rosters", mode=ON)
+
+    def test_games_list_shows_the_kernels_games_beside_todays_refusal(self):
+        # B's game answers with today's rule, which refuses the personal TM
+        response = self.games(self.tm_x, 8)
+        assert response.status_code == 200
+        assert ids(response) == sorted([self.w.g1.pk, self.w.g_other.pk])
+
+    def test_status_counts_whoever_submitted_while_another_league_is_off(self):
+        for gameday in (self.w.gd, self.w.other_gd):
+            for team in (self.w.y, self.w.z):
+                PasscheckVerification.objects.create(
+                    team=team, gameday=gameday, user=self.la_a, official_name="R"
+                )
+        client = self.client_for(self.tm_x)
+        with self.assertNumQueries(7):
+            response = client.get(reverse(API_PASSCHECK_GAMES_STATUS))
+        assert response.data == {"completed": True}
+
+
+class TestRosterReadShadow(_KernelCase):
+    """Shadow compares the action the kernel would use (review B2)."""
+
+    mode = SHADOW
+
+    def test_own_team_read_is_compared_as_roster_read(self):
+        with self.assertNoLogs("authz.shadow", "WARNING"):
+            response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 10)
+        assert response.status_code != 403  # 404: no eligibility rule in this world
+
+    def test_opponents_roster_is_compared_as_passcheck_read(self):
+        with self.assertLogs("authz.shadow", "WARNING") as logs:
+            self.roster(self.tm_x, self.w.y, self.w.gd_b, 10)
+        assert "action=passcheck.read" in logs.output[0]
+        assert "kind=narrowing" in logs.output[0]
