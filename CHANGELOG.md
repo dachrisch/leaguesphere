@@ -1,5 +1,45 @@
 # Changelog
 
+## [6.13.0](https://github.com/dachrisch/leaguesphere/compare/v6.12.1...v6.13.0) (2026-12-10)
+
+
+### Features
+
+* **access:** audit_identity_links --league [W3 R2-3] ([bc4e1fe](https://github.com/dachrisch/leaguesphere/commit/bc4e1fe0d4a8ae37a1a9818c901f209696087168))
+* **access:** league switcher and active league [W3 R6-2] ([a07c2c7](https://github.com/dachrisch/leaguesphere/commit/a07c2c7e4021f60c8d967b8a467db434af9862c6))
+* **access:** league switcher and active league [W3 R6-2] ([f71451d](https://github.com/dachrisch/leaguesphere/commit/f71451d30ad72bb9a6195dc2bd01c7e7714e9249))
+* **access:** shadow comparator at the choke points [W3 R2-5] ([26c566c](https://github.com/dachrisch/leaguesphere/commit/26c566c8c29cac5fe7969867eba4a9122b078ed7))
+* **gamedays,officials,access:** Person.user, Official.user and linking on Moodle sign-in [W3 R2-2] ([ad9eb1c](https://github.com/dachrisch/leaguesphere/commit/ad9eb1cc49b26af76a550f3bee2962ea13d17008))
+* **gamedays,officials,access:** Person.user, Official.user and linking on Moodle sign-in [W3 R2-2] ([4f7d74c](https://github.com/dachrisch/leaguesphere/commit/4f7d74cc583ae6768ba9cacf7a2accd283772bda))
+* **ls-client:** permissions module [W3 R6-1] ([30d9fac](https://github.com/dachrisch/leaguesphere/commit/30d9facdbcae32d400dfcded1c4903ae55903633))
+
+
+### Bug Fixes
+
+* **access:** count lines in league number order [W3 R3-1] ([b8eb198](https://github.com/dachrisch/leaguesphere/commit/b8eb1985ff46d9ada6ded66d12608eae38d8a6bd))
+* **access:** declare the league switch view; dbaccess count after W3 [W3 R6-2] ([ee46a36](https://github.com/dachrisch/leaguesphere/commit/ee46a368a6b03c3c935d1dbb62b2c3d7e323e5b1))
+* **access:** declare the league switch view; dbaccess count after W3 [W3 R6-2] ([3761a2f](https://github.com/dachrisch/leaguesphere/commit/3761a2f2c90bea1fe0c16f9e6024df22ff0e9e58))
+* **access:** league switcher review findings [W3 R6-2] ([5772c82](https://github.com/dachrisch/leaguesphere/commit/5772c822dd4c3a6497347cc0f07d26a1c21c6413))
+* **ci:** give the view check's pragma its reason marker [W3 R3-1] ([0f7e279](https://github.com/dachrisch/leaguesphere/commit/0f7e279ecff2dd284a1aac866046886214f8482d))
+* **ci:** view check covers function views and fails closed [W3 R3-1] ([590e4a1](https://github.com/dachrisch/leaguesphere/commit/590e4a15f5ba8bb661998f2053b3b5f84dc6a732))
+* **ci:** view check follows overrides and the catalogue [W3 R3-1] ([6df7002](https://github.com/dachrisch/leaguesphere/commit/6df70023c8ed8f64ed7d8d093d721557131b1c4c))
+* **deps:** update dependency playwright-core to v1.66.0 ([#2923](https://github.com/dachrisch/leaguesphere/issues/2923)) ([09f528a](https://github.com/dachrisch/leaguesphere/commit/09f528aeaa14b1acc2964d148bf5c54133522e54))
+* **gamedays:** rollover copy skips a league committed after its snapshot [W3 R2-1] ([1f63945](https://github.com/dachrisch/leaguesphere/commit/1f6394507301dcd28dd28059ff8c286b0c7770c1))
+* **gamedays:** season rollover writes are race-safe under the constraint [W3 R2-1] ([d2e853b](https://github.com/dachrisch/leaguesphere/commit/d2e853b3487001869ffa565e8b4cee1ae5f52bb9))
+* **gamedays:** unique SeasonLeagueTeam(season, league) [W3 R2-1] ([919ade4](https://github.com/dachrisch/leaguesphere/commit/919ade4cf23a0081437e61e88918c85cdd4955a1))
+* **officials,access:** R2-2 review: one-shot link offer, sign-out ends the link [W3 R2-2] ([f6b0263](https://github.com/dachrisch/leaguesphere/commit/f6b026334b4bad30c3a06720660498d6d0786020))
+* **officials:** a linked account keeps its Django session expiry [W3 R2-2] ([5906b12](https://github.com/dachrisch/leaguesphere/commit/5906b12f388e1f48c0c7009d488faab449b9a8bf))
+* **officials:** declare LinkAccountView self-service for the view check [W3 R2-2] ([252db5c](https://github.com/dachrisch/leaguesphere/commit/252db5cb52d44f976c8b5b77648d24b70e7d6473))
+* **officials:** refuse team accounts whatever the letter case [W3 R2-2] ([32ba2d6](https://github.com/dachrisch/leaguesphere/commit/32ba2d6ba6532a44e55a0b267427c41a1c9d63bc))
+
+
+### Documentation
+
+* **gamedays:** R2-1 review fixes: migration transaction note, exemption wording [W3 R2-1] ([4130000](https://github.com/dachrisch/leaguesphere/commit/4130000c9c31c40c593a5149c7522ae4cf468282))
+* **rbac:** overview lists D48-D53; R3-5 leaves transfers to the roster app ([1be0eff](https://github.com/dachrisch/leaguesphere/commit/1be0effcd07e400e78b11354fb26b27803004f98))
+* **rbac:** RBAC leads the roster feature (D51-D53) ([a4effaa](https://github.com/dachrisch/leaguesphere/commit/a4effaa6800672e0b10c0aa953b3ded309dafd11))
+* **rbac:** RBAC leads the roster feature (D51-D53) [W3 plan] ([02d4eef](https://github.com/dachrisch/leaguesphere/commit/02d4eefc47884743a31f9143a16e9bf97d9f1e28))
+
 ## [6.12.1](https://github.com/dachrisch/leaguesphere/compare/v6.12.0...v6.12.1) (2026-12-10)
 
 
