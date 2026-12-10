@@ -675,3 +675,95 @@ def test_a_function_view_can_be_a_public_read(root):
     assert "bare (line 6): public_read needs a docstring" in found[0]
     assert "loose (line 9): public_read on a function view whose methods" in found[1]
     assert "writes (line 13): public_read on a view with unsafe methods" in found[2]
+
+
+# --- self-service views -------------------------------------------------------
+
+
+def test_self_service_rules(root):
+    write(
+        root,
+        "app/views.py",
+        "class Switch(View):\n"
+        '    """Changes only the user\'s own active league; membership checked in post()."""\n'
+        "    self_service = True\n"
+        "    def post(self, request):\n"
+        "        pass\n"
+        "class SwitchChild(Switch):\n"
+        '    """Also the user\'s own league."""\n'
+        "class Bare(View):\n"
+        "    self_service = True\n"
+        "    def post(self, request):\n"
+        "        pass\n"
+        "class Both(ListView):\n"
+        '    """Says both."""\n'
+        "    public_read = True\n"
+        "    self_service = True\n",
+    )
+    found = errors(root)
+    assert len(found) == 2
+    assert "Bare (line 8): self_service needs a docstring" in found[0]
+    assert "Both (line 12): public_read and self_service together" in found[1]
+
+
+def test_an_explicit_self_service_false_ends_the_inherited_true(root):
+    write(
+        root,
+        "app/views.py",
+        "class Switch(View):\n"
+        '    """The user\'s own league; membership checked in post()."""\n'
+        "    self_service = True\n"
+        "    def post(self, request):\n"
+        "        pass\n"
+        "class Closed(Switch):\n"
+        '    """Not self-service any more."""\n'
+        "    self_service = False\n",
+    )
+    [error] = errors(root)
+    assert "app/views.py::Closed (line 6): view with unsafe methods" in error
+
+
+def test_a_write_view_is_told_about_self_service(root):
+    write(root, "app/views.py", SAVE)
+    [error] = errors(root)
+    assert "or self_service = True with a docstring" in error
+
+
+def test_a_self_service_view_on_the_list_must_leave_it(root):
+    write(
+        root,
+        "app/views.py",
+        "class Switch(View):\n"
+        '    """The user\'s own league; membership checked in post()."""\n'
+        "    self_service = True\n"
+        "    def post(self, request):\n"
+        "        pass\n",
+    )
+    [error] = errors(root, "app/views.py::Switch writes\n")
+    assert "app/views.py::Switch declares its action now; remove it" in error
+
+
+def test_a_function_view_can_be_self_service(root):
+    write(
+        root,
+        "app/urls.py",
+        "from app import views\n"
+        "urlpatterns = [path('a/', views.link), path('b/', views.bare),\n"
+        "    path('c/', views.loose)]\n",
+    )
+    write(
+        root,
+        "app/views.py",
+        "@require_POST\ndef link(request):\n"
+        '    """Links the user\'s own account; ownership checked here."""\n'
+        "link.self_service = True\n"
+        "@require_POST\ndef bare(request):\n    pass\n"
+        "bare.self_service = True\n"
+        "def loose(request):\n"
+        '    """Says self-service."""\n'
+        "loose.self_service = True\n",
+    )
+    found = errors(root)
+    assert len(found) == 2
+    assert "bare (line 6): self_service needs a docstring" in found[0]
+    assert "loose (line 9): self_service on a function view whose methods" in found[1]

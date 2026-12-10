@@ -17,6 +17,7 @@ from access.models import SYSTEM, Grant, LeagueRollout
 from access.tests.world import World
 from core.authz.sources import SESSION_KEY
 from gamedays.models import League
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 SWITCH = "/access/switch-league/"
 PERMISSIONS = "/api/me/permissions/"
@@ -56,6 +57,7 @@ class SwitchBase(TestCase):
 
     def setUp(self):
         Client().get(PERMISSIONS)  # warm the db-guard and maintenance caches
+        pin_request_path_caches()  # fresh for the counted request, whatever ran before
 
     def switch(self, queries, **data):
         with self.assertNumQueries(queries):
