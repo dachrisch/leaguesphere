@@ -143,7 +143,27 @@ class SeasonCarryoverService:
 
         Returns ``created``, ``skipped_existing``, ``skipped_conflict``,
         ``collisions`` (``(jersey_number, name)``) and ``source_season``.
+
+        A concurrent double POST is serialised by taking a row lock on the
+        target season first: ``select_for_update`` on the roster rows would lock
+        nothing while the target is still empty, so two in-flight POSTs would
+        both read an empty target and both insert. The second one waits for the
+        first to commit, then sees the rows it created and counts them as
+        already present. The lock is per target season, not across seasons.
+
+        Known limitation, carried into Phase 3: ``Playerlist`` declares
+        ``unique_team_jersey_number`` on ``(team, jersey_number)`` for active
+        rows — team-wide, not season-scoped — while this method deliberately
+        keeps the source season's rows active and copies their numbers into the
+        target season. MariaDB silently skips a conditional unique constraint
+        (``models.W036``), so the copy works there; a backend that enforces it
+        would reject the second row with a duplicated number. The intended
+        invariant is per-season; scoping the constraint is Phase 3.
         """
+        # First statement inside the atomic block, deliberately: the season row
+        # always exists, so this serialises concurrent carry-overs into the same
+        # target before anything is read.
+        Season.objects.select_for_update().get(pk=_pk(target))
         source, candidates, taken = SeasonCarryoverService._candidates(team, target)
         wanted = _wanted_ids(ids)
         skipped_existing = 0

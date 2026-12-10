@@ -10,7 +10,9 @@ view renders in German.
 from datetime import date
 from http import HTTPStatus
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from gamedays.models import Season, SeasonLeagueTeam
@@ -149,7 +151,7 @@ class TestApply(CarryoverTestBase):
         first = self._player("Anna", "Albers", 7)
         second = self._player("Berta", "Bauer", 9)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             result = SeasonCarryoverService.apply(
                 self.team,
                 self.new,
@@ -179,7 +181,7 @@ class TestApply(CarryoverTestBase):
         first = self._player("Anna", "Albers", 7)
         second = self._player("Berta", "Bauer", 9)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             SeasonCarryoverService.apply(
                 self.team,
                 self.new,
@@ -209,7 +211,7 @@ class TestApply(CarryoverTestBase):
         )
         new = self._player("Berta", "Bauer", 9)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             result = SeasonCarryoverService.apply(
                 self.team,
                 self.new,
@@ -232,7 +234,7 @@ class TestApply(CarryoverTestBase):
             self.team, self.new, ids, self.actor, date(2026, 3, 1)
         )
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             again = SeasonCarryoverService.apply(
                 self.team, self.new, ids, self.actor, date(2026, 3, 1)
             )
@@ -244,12 +246,37 @@ class TestApply(CarryoverTestBase):
             PlayerHistoryEntry.objects.filter(action="season_carried_over").count() == 1
         )
 
+    def test_apply_locks_the_target_season_before_it_reads_anything(self):
+        # Two in-flight POSTs for one target season would both see an empty
+        # target and both insert; a row lock on the target season serialises
+        # them, and ``select_for_update`` on an empty roster would lock nothing.
+        anna = self._player("Anna", "Albers", 7)
+
+        with CaptureQueriesContext(connection) as queries:
+            SeasonCarryoverService.apply(
+                self.team, self.new, self._ids(anna), self.actor, date(2026, 3, 1)
+            )
+
+        statements = [entry["sql"] for entry in queries.captured_queries]
+        locks = [
+            sql
+            for sql in statements
+            if "gamedays_season" in sql and "FOR UPDATE" in sql.upper()
+        ]
+        assert len(locks) == 1
+        first_roster_read = next(
+            index
+            for index, sql in enumerate(statements)
+            if "passcheck_playerlist" in sql
+        )
+        assert statements.index(locks[0]) < first_roster_read
+
     def test_apply_reports_a_jersey_collision_and_keeps_the_first_by_name(self):
         # Same number, and the preview order (by last name) puts "Albers" first.
         anna = self._player("Anna", "Albers", 7, player__person__sex=1)
         zoe = self._player("Zoe", "Zimmer", 7, player__person__sex=1)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             result = SeasonCarryoverService.apply(
                 self.team,
                 self.new,
@@ -315,7 +342,7 @@ class TestApply(CarryoverTestBase):
             team=TeamFactory(name="Other Team"), jersey_number=3
         )
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             result = SeasonCarryoverService.apply(
                 self.team,
                 self.new,
@@ -329,7 +356,7 @@ class TestApply(CarryoverTestBase):
         assert Playerlist.objects.filter(team=self.team, season=self.new).count() == 1
 
     def test_apply_without_a_source_season_creates_nothing(self):
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             result = SeasonCarryoverService.apply(
                 self.team, self.old, ["1"], self.actor, date(2026, 3, 1)
             )
@@ -340,7 +367,7 @@ class TestApply(CarryoverTestBase):
 
     def test_the_query_count_does_not_grow_with_the_number_of_selected_players(self):
         players = [self._player(f"P{index}", f"N{index}", index) for index in range(6)]
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             result = SeasonCarryoverService.apply(
                 self.team, self.new, self._ids(*players), self.actor, date(2026, 3, 1)
             )
@@ -434,7 +461,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
             PASSCHECK_ROSTER_LIST_FOR_SEASON,
             kwargs={"pk": self.team.pk, "season_id": self.new.pk},
         )
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self.client.post(
                 self.url, {"player": [str(self.annA.pk), str(self.bertA.pk)]}
             )
@@ -453,7 +480,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
     def test_post_skips_the_players_that_were_not_ticked(self):
         self.client.force_login(self.actor)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             self.client.post(self.url, {"player": [str(self.annA.pk)]})
 
         rows = Playerlist.objects.filter(team=self.team, season=self.new)
@@ -462,7 +489,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
     def test_post_without_a_selection_reports_zero(self):
         self.client.force_login(self.actor)
 
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.post(self.url, {})
 
         assert response.status_code == HTTPStatus.FOUND
@@ -486,7 +513,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         third = self._player("Carla", "Claus", 9)
         self.client.force_login(self.actor)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             self.client.post(
                 self.url,
                 {
