@@ -5,7 +5,7 @@ from django.core.validators import integer_validator
 from django.db import models
 from django.db.models import QuerySet, Q
 
-from gamedays.models import Gameday, Team, League, Person
+from gamedays.models import Gameday, Team, League, Person, Season
 
 
 class Player(models.Model):
@@ -30,6 +30,17 @@ class Playerlist(models.Model):
     left_on = models.DateField(null=True, blank=True, default=None)
     left_reason = models.CharField(
         max_length=20, blank=True, default="", choices=LEFT_REASON_CHOICES
+    )
+    # The roster belongs to a season (plan Phase 2). Nullable forever: rows
+    # that predate the backfill (and rows whose year matched no season) run on
+    # the legacy "current calendar year" fallback in
+    # ``RosterSeasonService.roster_for``.
+    season = models.ForeignKey(
+        Season,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="roster_entries",
     )
     gamedays = models.ManyToManyField(Gameday, through="PlayerlistGameday")
 
