@@ -18,18 +18,29 @@ with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's AP
 ## Backend (Django)
 
 ### Key models (`models.py`)
-`Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`, `PasscheckVerification`
-(+ `EmptyPasscheckVerification` null-object), `TeamRelationship`, `EligibilityRule`.
+`Player`, `Playerlist` (with `left_on`/`left_reason` soft leave), `PlayerlistGameday`,
+`PlayerlistTransfer`, `PlayerHistoryEntry` (append-only roster audit trail),
+`PasscheckVerification` (+ `EmptyPasscheckVerification` null-object), `TeamRelationship`,
+`EligibilityRule`.
 
 ### Service layer (`service/`)
 - `eligibility_validation.py` — **the core rules engine**; change eligibility logic here.
 - `passcheck_service.py` — verification orchestration.
 - `transfer_service.py` — player transfer handling.
+- `history_service.py` — `RosterHistoryService.record`, the only way to append a
+  `PlayerHistoryEntry`; create/update/leave/reactivate call it inside `transaction.atomic()`.
+- `roster_authz.py` — the authorization touchpoint for roster reads/edits, transfers and
+  passcheck runs (`core.authz.decide` with the legacy check as the thunk; built off).
 - `request_api_service.py`, `repositories/` — external calls + data access.
 
 ### API & routes
 - `api/` (`views.py`, `serializers.py`, `urls.py`).
-- `urls.py`: `''` (app home), `transfer/list/`, `team/<int:pk>/list/`.
+- `urls.py`: `''` (app home), `transfer/list/`, `team/<int:pk>/list/`,
+  `team/<int:pk>/list/<int:season>/`, `player/create/`, `player/<int:pk>/update/`,
+  `player/<int:pk>/leave/`, `player/<int:pk>/reactivate/`, `player/<int:pk>/history/`,
+  `player/<int:pk>/transfer/`, `player/<int:pk>/games/`. The legacy
+  `player/<int:pk>/delete/` stays routable but only redirects to the leave page — it never
+  deletes.
 
 ---
 
@@ -44,11 +55,15 @@ with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's AP
 ---
 
 ## Conventions & gotchas
-- Access is **strictly permissioned** — only authorized personnel may run checks; keep auth
-  guards intact on new endpoints/screens.
+- Access is **strictly permissioned** — only authorized personnel may run checks. Route new
+  roster/transfer/passcheck permission checks through `service/roster_authz.py` (which calls
+  `core.authz.decide`), not straight to `PermissionHelper`; keep the existing guards intact.
 - Eligibility is rules-driven via `EligibilityRule` + `eligibility_validation.py`; don't inline
   rule checks in views or components.
 - `Empty*` classes are null-objects — return them instead of `None`.
+- Roster rows are **soft-deleted**: leaving sets `left_on` + `left_reason` and appends history;
+  nothing is deleted. Reactivation clears the leave. Both are no-ops on a row already in that
+  state, and every roster write is `transaction.atomic()` with its history entry.
 
 ## Tests
 ```bash

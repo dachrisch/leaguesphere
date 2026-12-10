@@ -1,9 +1,11 @@
-"""The single authorization touchpoint for ``passcheck`` (plan rev2 §5).
+"""The authorization touchpoint for ``passcheck`` (plan rev2 §5).
 
-Every roster/transfer/passcheck choke point calls :func:`core.authz.decide`
-with today's legacy check as the ``legacy`` thunk. Built *off*: the legacy
-thunk decides today; the RBAC go-live switches ``decide`` to ``can()``.
-``passcheck`` imports ``core.authz`` only, never ``access``.
+Every roster/transfer/passcheck choke point will call :func:`core.authz.decide`
+with today's legacy check as the ``legacy`` thunk; the roster views and the
+roster edit gate do so today, the transfer flow and the passcheck API move over
+in their own phases. Built *off*: the legacy thunk decides now, the RBAC go-live
+switches ``decide`` to ``can()``. ``passcheck`` imports ``core.authz`` only,
+never ``access``.
 """
 
 from core.authz import Actor, decide

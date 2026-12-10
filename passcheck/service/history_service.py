@@ -4,12 +4,14 @@
 ``PlayerHistoryEntry``; the create/update/leave/reactivate choke points call it.
 """
 
-from passcheck.models import Player, Playerlist, PlayerHistoryEntry
+from passcheck.models import PlayerHistoryEntry
 
 
 class RosterHistoryService:
     @staticmethod
-    def record(actor, action, player, playerlist=None, changes=None, note=""):
+    def record(
+        actor, action, player, playerlist=None, changes=None, note=""
+    ) -> PlayerHistoryEntry:
         return PlayerHistoryEntry.objects.create(
             player=player,
             playerlist=playerlist,

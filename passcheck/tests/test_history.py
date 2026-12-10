@@ -1,13 +1,15 @@
 """Player history foundation (plan Phase 1)."""
 
 from http import HTTPStatus
+from unittest import mock
 
 from django.test import TestCase
 from django.urls import reverse
 
+from gamedays.models import Person
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
-from passcheck.models import PlayerHistoryEntry, Playerlist
+from passcheck.models import Player, PlayerHistoryEntry, Playerlist
 from passcheck.service.history_service import RosterHistoryService
 from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
 from passcheck.urls import PASSCHECK_PLAYER_HISTORY
@@ -108,7 +110,7 @@ class TestHistoryIsRecordedByViews(TestCase):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
         self.client.force_login(user)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(15):
             response = self.client.post(
                 reverse(PASSCHECK_PLAYER_CREATE),
                 {
@@ -127,6 +129,34 @@ class TestHistoryIsRecordedByViews(TestCase):
             player=playerlist.player, action="created"
         ).exists()
 
+    def test_create_rolls_back_when_history_fails(self):
+        from passcheck.urls import PASSCHECK_PLAYER_CREATE
+
+        user = DBSetup().create_new_user("RollbackTeam1", is_staff=False)
+        team = DBSetup().create_teams("RollbackTeam", 1)[0]
+        self.client.force_login(user)
+        with mock.patch(
+            "passcheck.views.RosterHistoryService.record",
+            side_effect=RuntimeError("history down"),
+        ):
+            with self.assertNumQueries(15):
+                with self.assertRaises(RuntimeError):
+                    self.client.post(
+                        reverse(PASSCHECK_PLAYER_CREATE),
+                        {
+                            "team": team.pk,
+                            "jersey_number": 5,
+                            "first_name": "Rolled",
+                            "last_name": "Back",
+                            "year_of_birth": 1990,
+                            "sex": 1,
+                            "pass_number": 7777777,
+                        },
+                    )
+        assert Playerlist.objects.filter(team=team).count() == 0
+        assert Person.objects.count() == 0
+        assert Player.objects.count() == 0
+
     def test_update_view_records_changed_fields_only(self):
         from passcheck.urls import PASSCHECK_ROSTER_UPDATE
 
@@ -135,7 +165,7 @@ class TestHistoryIsRecordedByViews(TestCase):
         DbSetupPasscheck.create_playerlist_for_team(team)
         playerlist = Playerlist.objects.filter(team=team).first()
         self.client.force_login(user)
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(21):
             response = self.client.post(
                 reverse(PASSCHECK_ROSTER_UPDATE, kwargs={"pk": playerlist.pk}),
                 {

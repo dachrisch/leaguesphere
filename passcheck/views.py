@@ -3,6 +3,7 @@ from datetime import date, datetime
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -88,14 +89,15 @@ class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateVie
     form_class = PlayerlistCreateForm
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        with transaction.atomic():
+            response = super().form_valid(form)
 
-        RosterHistoryService.record(
-            actor=self.request.user,
-            action="created",
-            player=self.object.player,
-            playerlist=self.object,
-        )
+            RosterHistoryService.record(
+                actor=self.request.user,
+                action="created",
+                player=self.object.player,
+                playerlist=self.object,
+            )
         msg = build_message("erstellt", form)
 
         messages.success(self.request, msg)
@@ -147,28 +149,29 @@ class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateVie
         return obj
 
     def form_valid(self, form):
-        response = super().form_valid(form)
-        obj = self.object
-        person = obj.player.person
-        post_save = {
-            "first_name": person.first_name,
-            "last_name": person.last_name,
-            "year_of_birth": person.year_of_birth,
-            "sex": person.sex,
-            "jersey_number": obj.jersey_number,
-        }
-        changes = {
-            field: {"old": self._pre_save[field], "new": post_save[field]}
-            for field in self.SNAPSHOT_FIELDS
-            if self._pre_save[field] != post_save[field]
-        }
-        RosterHistoryService.record(
-            actor=self.request.user,
-            action="updated",
-            player=obj.player,
-            playerlist=obj,
-            changes=changes,
-        )
+        with transaction.atomic():
+            response = super().form_valid(form)
+            obj = self.object
+            person = obj.player.person
+            post_save = {
+                "first_name": person.first_name,
+                "last_name": person.last_name,
+                "year_of_birth": person.year_of_birth,
+                "sex": person.sex,
+                "jersey_number": obj.jersey_number,
+            }
+            changes = {
+                field: {"old": self._pre_save[field], "new": post_save[field]}
+                for field in self.SNAPSHOT_FIELDS
+                if self._pre_save[field] != post_save[field]
+            }
+            RosterHistoryService.record(
+                actor=self.request.user,
+                action="updated",
+                player=obj.player,
+                playerlist=obj,
+                changes=changes,
+            )
 
         msg = build_message("aktualisiert", form)
 
@@ -188,7 +191,7 @@ class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateVie
         return roster_edit_allowed(self.request, player)
 
 
-class PlayerlistDeleteView(View):
+class PlayerlistDeleteView(LoginRequiredMixin, View):
     """Legacy delete URL: no longer deletes; redirects to the leave flow."""
 
     def get(self, request, *args, **kwargs):
@@ -216,20 +219,28 @@ class PlayerlistLeaveView(UserPassesTestMixin, View):
 
     def post(self, request, *args, **kwargs):
         playerlist = self.playerlist
+
+        from passcheck.urls import PASSCHECK_ROSTER_LIST
+
+        if playerlist.left_on is not None:
+            # Already left: a retried/double-clicked POST must not re-date the
+            # leave or append a second "Ausgetreten" entry.
+            return redirect(
+                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
+            )
         form = PlayerlistLeaveForm(request.POST)
         if form.is_valid():
-            playerlist.left_on = date.today()
-            playerlist.left_reason = form.cleaned_data["reason"]
-            playerlist.save(update_fields=["left_on", "left_reason"])
-            RosterHistoryService.record(
-                actor=request.user,
-                action="left",
-                player=playerlist.player,
-                playerlist=playerlist,
-            )
+            with transaction.atomic():
+                playerlist.left_on = date.today()
+                playerlist.left_reason = form.cleaned_data["reason"]
+                playerlist.save(update_fields=["left_on", "left_reason"])
+                RosterHistoryService.record(
+                    actor=request.user,
+                    action="left",
+                    player=playerlist.player,
+                    playerlist=playerlist,
+                )
             messages.success(request, f"{playerlist} hat das Team verlassen")
-
-            from passcheck.urls import PASSCHECK_ROSTER_LIST
 
             return redirect(
                 reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
@@ -238,7 +249,6 @@ class PlayerlistLeaveView(UserPassesTestMixin, View):
             request,
             self.template_name,
             {"form": form, "object": playerlist},
-            status=200,
         )
 
 
@@ -251,18 +261,26 @@ class PlayerlistReactivateView(UserPassesTestMixin, View):
 
     def post(self, request, *args, **kwargs):
         playerlist = self.playerlist
-        playerlist.left_on = None
-        playerlist.left_reason = ""
-        playerlist.save(update_fields=["left_on", "left_reason"])
-        RosterHistoryService.record(
-            actor=request.user,
-            action="reactivated",
-            player=playerlist.player,
-            playerlist=playerlist,
-        )
-        messages.success(request, f"{playerlist} wurde reaktiviert")
 
         from passcheck.urls import PASSCHECK_ROSTER_LIST
+
+        if playerlist.left_on is None:
+            # Already active: a retried/double-clicked POST must not append a
+            # second "Zurückgekehrt" entry.
+            return redirect(
+                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
+            )
+        with transaction.atomic():
+            playerlist.left_on = None
+            playerlist.left_reason = ""
+            playerlist.save(update_fields=["left_on", "left_reason"])
+            RosterHistoryService.record(
+                actor=request.user,
+                action="reactivated",
+                player=playerlist.player,
+                playerlist=playerlist,
+            )
+        messages.success(request, f"{playerlist} wurde reaktiviert")
 
         return redirect(
             reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})

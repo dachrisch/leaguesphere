@@ -2,6 +2,7 @@
 
 from datetime import date
 from http import HTTPStatus
+from unittest import mock
 
 from django.test import TestCase
 from django.urls import reverse
@@ -33,7 +34,7 @@ class TestPlayerlistLeaveView(TestCase):
         player_id = playerlist.player_id
         gameday_count = PlayerlistGameday.objects.filter(playerlist=playerlist).count()
         url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(12):
             response = self.client.post(url, {"reason": "retired"})
         assert response.status_code == HTTPStatus.FOUND
         playerlist.refresh_from_db()
@@ -82,6 +83,38 @@ class TestPlayerlistLeaveView(TestCase):
         assert playerlist.left_on is None
         assert PlayerHistoryEntry.objects.count() == 0
 
+    def test_leave_is_a_noop_for_an_already_left_row(self):
+        playerlist, team = self._setup()
+        playerlist.left_on = date(2026, 1, 1)
+        playerlist.left_reason = "retired"
+        playerlist.save(update_fields=["left_on", "left_reason"])
+        PlayerHistoryEntry.objects.create(
+            player=playerlist.player, playerlist=playerlist, action="left"
+        )
+        url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
+        with self.assertNumQueries(5):
+            response = self.client.post(url, {"reason": "other"})
+        assert response.status_code == HTTPStatus.FOUND
+        playerlist.refresh_from_db()
+        assert playerlist.left_on == date(2026, 1, 1)
+        assert playerlist.left_reason == "retired"
+        assert PlayerHistoryEntry.objects.filter(action="left").count() == 1
+
+    def test_leave_rolls_back_the_roster_change_when_history_fails(self):
+        playerlist, team = self._setup()
+        url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
+        with mock.patch(
+            "passcheck.views.RosterHistoryService.record",
+            side_effect=RuntimeError("history down"),
+        ):
+            with self.assertNumQueries(10):
+                with self.assertRaises(RuntimeError):
+                    self.client.post(url, {"reason": "retired"})
+        playerlist.refresh_from_db()
+        assert playerlist.left_on is None
+        assert playerlist.left_reason == ""
+        assert PlayerHistoryEntry.objects.count() == 0
+
     def test_roster_shows_the_left_reason(self):
         playerlist, team = self._setup()
         leave_url = reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
@@ -111,7 +144,7 @@ class TestPlayerlistReactivateView(TestCase):
         player_id = playerlist.player_id
         gameday_count = PlayerlistGameday.objects.filter(playerlist=playerlist).count()
         url = reverse(PASSCHECK_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(12):
             response = self.client.post(url)
         assert response.status_code == HTTPStatus.FOUND
         playerlist.refresh_from_db()
@@ -128,12 +161,80 @@ class TestPlayerlistReactivateView(TestCase):
             == 1
         )
 
+    def test_reactivate_is_a_noop_for_an_active_row(self):
+        team, playerlist, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        user = DBSetup().create_new_user(team.name, is_staff=False)
+        self.client.force_login(user)
+        url = reverse(PASSCHECK_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
+        with self.assertNumQueries(5):
+            response = self.client.post(url)
+        assert response.status_code == HTTPStatus.FOUND
+        playerlist.refresh_from_db()
+        assert playerlist.left_on is None
+        assert PlayerHistoryEntry.objects.count() == 0
+
+    def test_reactivate_denied_to_outsider(self):
+        team, playerlist, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        playerlist.left_on = date(2026, 1, 1)
+        playerlist.left_reason = "retired"
+        playerlist.save(update_fields=["left_on", "left_reason"])
+        outsider = DBSetup().create_new_user("reactivate-outsider", is_staff=False)
+        self.client.force_login(outsider)
+        url = reverse(PASSCHECK_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
+        with self.assertNumQueries(6):
+            response = self.client.post(url)
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        playerlist.refresh_from_db()
+        assert playerlist.left_on == date(2026, 1, 1)
+        assert PlayerHistoryEntry.objects.count() == 0
+
+    def test_reactivate_rolls_back_the_roster_change_when_history_fails(self):
+        playerlist, team = self._setup()
+        url = reverse(PASSCHECK_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
+        with mock.patch(
+            "passcheck.views.RosterHistoryService.record",
+            side_effect=RuntimeError("history down"),
+        ):
+            with self.assertNumQueries(10):
+                with self.assertRaises(RuntimeError):
+                    self.client.post(url)
+        playerlist.refresh_from_db()
+        assert playerlist.left_on == date(2026, 1, 1)
+        assert playerlist.left_reason == "retired"
+        assert PlayerHistoryEntry.objects.count() == 0
+
     def test_reactivate_rejects_get(self):
         playerlist, team = self._setup()
         url = reverse(PASSCHECK_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
         with self.assertNumQueries(5):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
+
+
+class TestEditPageLeaveEntryPoint(TestCase):
+    """The edit page must offer "leave", never a delete action."""
+
+    def setUp(self):
+        pin_request_path_caches()
+
+    def test_edit_page_links_to_leave_and_not_to_delete(self):
+        team, playerlist, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        user = DBSetup().create_new_user(team.name, is_staff=False)
+        self.client.force_login(user)
+        from passcheck.urls import PASSCHECK_ROSTER_UPDATE
+
+        url = reverse(PASSCHECK_ROSTER_UPDATE, kwargs={"pk": playerlist.pk})
+        with self.assertNumQueries(11):
+            response = self.client.get(url)
+        assert response.status_code == HTTPStatus.OK
+        content = response.content.decode()
+        assert reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk}) in content
+        assert (
+            reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": playerlist.pk})
+            not in content
+        )
+        assert "Austreten" in content
+        assert "Löschen" not in content
 
 
 class TestPlayerlistDeleteViewRedirects(TestCase):
@@ -145,10 +246,18 @@ class TestPlayerlistDeleteViewRedirects(TestCase):
         user = DBSetup().create_new_user(team.name, is_staff=False)
         self.client.force_login(user)
         url = reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(3):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.FOUND
         assert response.url == reverse(
             PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk}
         )
         assert Playerlist.objects.filter(pk=playerlist.pk).exists()
+
+    def test_delete_url_requires_login(self):
+        team, playerlist, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        url = reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": playerlist.pk})
+        with self.assertNumQueries(0):
+            response = self.client.get(url)
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url.startswith(reverse("login"))

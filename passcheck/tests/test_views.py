@@ -84,7 +84,7 @@ class TestPlayerlistDeleteView(WebTest):
         team, female, _, _ = DbSetupPasscheck.create_playerlist_for_team()
         from passcheck.urls import PASSCHECK_PLAYER_LEAVE, PASSCHECK_ROSTER_DELETE
 
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(3):
             response = self.client.get(
                 reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": female.pk})
             )

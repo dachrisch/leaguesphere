@@ -101,6 +101,8 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
         )
 
     def save(self, commit=True):
+        # Deliberately not super(): that is PlayerlistCreateForm.save, which
+        # creates a new Person/Player. An update must keep the existing identity.
         playerlist = forms.ModelForm.save(self, commit=False)
         person = playerlist.player.person
         person.first_name = self.cleaned_data.get("first_name")
