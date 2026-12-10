@@ -71,6 +71,7 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 | **D52** new: one season rule · **Decided 2026-12-10** | Team ↔ league ↔ season only from `gamedays/service/season.py`; the roster app may wrap it | Grants and visibility decide through it | R1-4, R2-1 | R5-2 |
 | **D53** new: roster ownership and timing · **Decided 2026-12-10** | The roster app owns the roster and transfer views; R3-5 keeps the pass-check API, the roster write path, the pass-check app (D35) and `teammanager/`; R5-2, R7-3 and R2-4 follow the roster tables; the roster switch-over is done before M2 or starts after M3 | No double rewiring; valid M2 evidence | R3-5 | R2-4, R3-5, R5-2, R7-3, M2 |
 | **D54** new: `self_service` views · **Decided 2026-12-10** (technical) | The view check accepts `self_service = True` with a docstring naming whose context changes and where ownership is checked | Own-context writes are no grantable right | R2-2, R3-1, R6-2 (it arrived with #2924, after R3-1, for R6-2 and R2-2) | R2-2, R6-2 |
+| **D55** new: hot first gameday · **Decided 2026-12-10** (Chris) | M2's silent test weekend becomes a pre-season shadow rehearsal on the stage (scripted flows per league and role up to the R43 floors) plus a dress rehearsal with everything *on*; go-live before the first gameday, which runs hot with standby and per-league rollback | No gamedays before the season | M2, M3 | M2, M3 |
 
 ---
 
@@ -165,7 +166,7 @@ Platform-wide areas (`league` = NULL): `admin` (the Django admin needs a `SYSTEM
 1. **Prepare** (pre-checks B and C, [§2.2](#22-pre-checks)). For every league, run `seed_roles --league <slug>` from its reviewed CSV (D7), which
    also names the `SYSTEM_ADMIN`s. Existing accounts get their grants this way; invitations for new
    people start at the go-live, when `people` is *on* (no early slice, Q26). Check that at least two `SYSTEM_ADMIN` grants are active.
-2. **Silent test weekend.** Every league and every area except `team-accounts` to *shadow* for one
+2. **Silent test weekend** (**replaced by D55:** a pre-season shadow rehearsal on the stage with scripted gameday flows per league and role, then a dress rehearsal with every area *on*; the gate below applies to the rehearsal's decisions). Every league and every area except `team-accounts` to *shadow* for one
    gameday weekend: the old rules decide, the new ones are compared and logged. Gate: **0 widening
    disagreements** across all leagues, every narrowing one on its reviewed list, **and a minimum
    number of decisions per area** (R43). Zero decisions produce zero disagreements, so an area below

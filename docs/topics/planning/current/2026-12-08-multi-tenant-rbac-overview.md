@@ -11,7 +11,7 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 52 decisions are confirmed, eight of them to keep what works today
+on the same day (D33). 53 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
@@ -39,7 +39,7 @@ on the same day (D33). 52 decisions are confirmed, eight of them to keep what wo
 The list is in the
 [agent execution plan §4.1](./2026-12-08-multi-tenant-rbac-agent-execution-plan.md#41-merge-points).
 
-**Gate before the go-live:** a test weekend with 0 wrongly widened rights in every league, and
+**Gate before the go-live (D55):** a pre-season rehearsal on the stage with 0 wrongly widened rights in every league, and
 every area above its minimum number of decisions (R43). Any league or area can be switched back
 alone.
 
@@ -63,7 +63,7 @@ or team, never to yourself. Single rights can be given for exceptions.
 Everyone who could give it may approve: team managers, then league admins, then platform admins.
 The first answer decides; no self-approval; a request stays open 14 days.
 
-## Decided with Chris (44)
+## Decided with Chris (45)
 
 | D | Decision |
 |---|---|
@@ -111,6 +111,7 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D51 | RBAC leads the roster feature: roster checks use the same permission path, actions and rules (including D26) |
 | D52 | One rule for which team plays in which league and season, shared by RBAC and the roster app |
 | D53 | The roster app owns the roster and transfer pages; its switch-over happens before the test weekend or after go-live |
+| D55 | Everything goes live before the season's first gameday; a stage rehearsal replaces the test weekend, and the first gameday runs hot with the team on standby |
 
 ## Technical, confirmed 2026-12-08 to 2026-12-10 (8)
 
