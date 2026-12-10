@@ -57,13 +57,27 @@
             {% for player in team.roster %}
             <tr>
                 {% if is_user_or_staff  %}
-                    {% if player.left_on is None%}
-                    <td><a href="{% url 'passcheck-player-update' pk=player.id %}" role="button" class="btn btn-primary"
+                    {% if player.left_on is None %}
+                    <td>
+                        <a href="{% url 'passcheck-player-update' pk=player.id %}" role="button" class="btn btn-primary"
                            title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
-                            class="bi bi-pencil"></i></a></td>
+                            class="bi bi-pencil"></i></a>
+                        <a href="{% url 'passcheck-player-leave' pk=player.id %}" role="button" class="btn btn-danger"
+                           title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
+                            class="bi bi-person-dash"></i></a>
+                        <a href="{% url 'passcheck-player-history' pk=player.id %}" role="button" class="btn btn-secondary"
+                           title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                    </td>
                     {% else %}
-                    <td><a href="{% url 'passcheck-transfer-list' %}" title="Person ist nicht mehr im Team">
-                        <i class="bi bi-person-up"></i></a>
+                    <td>
+                        <form method="POST" action="{% url 'passcheck-player-reactivate' pk=player.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success" title="Reaktivieren">
+                                <i class="bi bi-person-up"></i>
+                            </button>
+                        </form>
+                        <a href="{% url 'passcheck-player-history' pk=player.id %}" role="button" class="btn btn-secondary"
+                           title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% endif %}
                 {% endif %}
@@ -74,7 +88,7 @@
                 <td>{{player.pass_number}}</td>
                 {% endif %}
                 <td>{{player.joined_on}}</td>
-                <td>{% if player.left_on is not None %}{{player.left_on}}{% endif %}</td>
+                <td>{% if player.left_on is not None %}{{player.left_on}}{% if player.left_reason_display %} ({{player.left_reason_display}}){% endif %}{% endif %}</td>
                 {% for league in all_leagues %}
                 {% with field_name=league.gamedays__league %}
                 <td>

@@ -30,7 +30,7 @@
             <div class="row">
                 {% if object %}
                 <div class="col-5">
-                    <button class="btn btn-info w-100" type="submit">
+                    <button class="btn btn-success w-100" type="submit">
                         Aktualisieren
                     </button>
                 </div>
@@ -40,12 +40,13 @@
                     </a>
                 </div>
                 <div class="col-2">
-                    <a id="deletePlayer" href="{% url 'passcheck-player-delete' pk=object.pk %}" class="btn btn-danger w-100" role="button"
-                           title="Löschen"><i class="bi bi-trash"></i></a>
+                    <a id="leavePlayer" href="{% url 'passcheck-player-leave' pk=object.pk %}" class="btn btn-danger w-100"
+                       role="button"
+                           title="Austreten"><i class="bi bi-person-dash"></i></a>
                 </div>
                 {% else %}
                 <div class="col">
-                    <button class="btn btn-info w-100">
+                    <button class="btn btn-success w-100">
                         Erstellen
                     </button>
                 </div>
@@ -61,9 +62,9 @@
 <script type="text/javascript" src="{% static 'admin/js/vendor/jquery/jquery.js' %}"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    document.querySelectorAll("#deletePlayer").forEach(button => {
+    document.querySelectorAll("#leavePlayer").forEach(button => {
         button.addEventListener("click", function(event) {
-            if (!confirm("Bist du sicher, dass du diesen Spieler löschen möchtest?")) {
+            if (!confirm("Bist du sicher, dass dieser Spieler das Team verlässt?")) {
                 event.preventDefault(); // Stops the link from navigating
             }
         });

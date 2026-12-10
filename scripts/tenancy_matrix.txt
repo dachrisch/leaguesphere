@@ -90,6 +90,7 @@ passcheck.Player | derived:slt | non-public
 passcheck.Playerlist | derived:slt | non-public
 passcheck.PlayerlistGameday | gameday__league | non-public
 passcheck.PlayerlistTransfer | derived:slt | non-public
+passcheck.PlayerHistoryEntry | derived:slt | non-public
 passcheck.PasscheckVerification | gameday__league | non-public
 passcheck.TeamRelationship | league | non-public
 passcheck.EligibilityRule | league | non-public

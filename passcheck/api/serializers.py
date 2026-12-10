@@ -10,6 +10,7 @@ from rest_framework.serializers import Serializer
 
 from gamedays.service.placeholder_service import GamedayPlaceholderService
 from core.serializer_utils import ObfuscatorSerializer, ObfuscateField
+from passcheck.models import LEFT_REASON_CHOICES
 from passcheck.service.eligibility_validation import (
     EligibilityValidator,
     ValidationError,
@@ -36,6 +37,7 @@ class RosterSerializer(ObfuscatorSerializer):
         "is_selected",
         "joined_on",
         "left_on",
+        "left_reason",
     ]
     jersey_number = SerializerMethodField()
     id = IntegerField()
@@ -47,6 +49,11 @@ class RosterSerializer(ObfuscatorSerializer):
     isSelected = BooleanField(source="is_selected")
     joined_on = DateField(format="%d.%m.%Y")
     left_on = DateField(format="%d.%m.%Y")
+    left_reason = CharField(required=False, allow_blank=True)
+    left_reason_display = SerializerMethodField()
+
+    def get_left_reason_display(self, obj: dict):
+        return dict(LEFT_REASON_CHOICES).get(obj.get("left_reason"), "")
 
     def get_jersey_number(self, obj: dict):
         gameday_jersey = obj["gameday_jersey"]
@@ -82,7 +89,12 @@ class RosterValidationSerializer(RosterSerializer):
         data = super().to_representation(instance)
         if "validationError" in data and data["validationError"] is None:
             del data["validationError"]
-        ignore_fields = ["sex", "gamedays_counter"]
+        ignore_fields = [
+            "sex",
+            "gamedays_counter",
+            "left_reason",
+            "left_reason_display",
+        ]
         for field in ignore_fields:
             data.pop(field, None)
         return data

@@ -5,12 +5,15 @@ from .views import (
     AllTeamListView,
     PasscheckPlayerGamesList,
     PlayerlistCreateView,
+    PlayerlistDeleteView,
+    PlayerlistHistoryView,
+    PlayerlistLeaveView,
+    PlayerlistReactivateView,
     RosterView,
     PasscheckView,
     PlayerlistUpdateView,
     PlayerlistTransferView,
     TransferListView,
-    PlayerlistDeleteView,
 )
 
 PASSCHECK_APP = "passcheck-app-view"
@@ -21,6 +24,9 @@ PASSCHECK_ROSTER_LIST = "passcheck-roster-list"
 PASSCHECK_ROSTER_LIST_FOR_YEAR = "passcheck-roster-list-for-year"
 PASSCHECK_ROSTER_UPDATE = "passcheck-player-update"
 PASSCHECK_ROSTER_DELETE = "passcheck-player-delete"
+PASSCHECK_PLAYER_LEAVE = "passcheck-player-leave"
+PASSCHECK_PLAYER_REACTIVATE = "passcheck-player-reactivate"
+PASSCHECK_PLAYER_HISTORY = "passcheck-player-history"
 PASSCHECK_ROSTER_TRANSFER = "passcheck-player-transfer"
 PASSCHECK_TEAM_NOT_EXISTENT = "passcheck-team-not-existent"
 PASSCHECK_TRANSFER_LIST = "passcheck-transfer-list"
@@ -61,6 +67,21 @@ urlpatterns = [
         "player/<int:pk>/delete/",
         PlayerlistDeleteView.as_view(),
         name=PASSCHECK_ROSTER_DELETE,
+    ),
+    path(
+        "player/<int:pk>/leave/",
+        PlayerlistLeaveView.as_view(),
+        name=PASSCHECK_PLAYER_LEAVE,
+    ),
+    path(
+        "player/<int:pk>/reactivate/",
+        PlayerlistReactivateView.as_view(),
+        name=PASSCHECK_PLAYER_REACTIVATE,
+    ),
+    path(
+        "player/<int:pk>/history/",
+        PlayerlistHistoryView.as_view(),
+        name=PASSCHECK_PLAYER_HISTORY,
     ),
     path(
         "player/<int:pk>/transfer/",

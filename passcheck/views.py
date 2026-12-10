@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -12,7 +13,6 @@ from django.views.generic import (
     TemplateView,
     UpdateView,
     ListView,
-    DeleteView,
 )
 
 from gamedays.models import Team
@@ -20,9 +20,16 @@ from gamedays.service.team_repository_service import TeamRepositoryService
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from core.serializer_utils import Obfuscator
 from gamedays.service.team_permission import PermissionHelper
-from .forms import PlayerlistCreateForm, PlayerlistUpdateForm, PlayerlistTransferForm
+from .forms import (
+    PlayerlistCreateForm,
+    PlayerlistLeaveForm,
+    PlayerlistUpdateForm,
+    PlayerlistTransferForm,
+)
 from .models import Playerlist, PlayerlistTransfer
+from .service.history_service import RosterHistoryService
 from .service.passcheck_service import PasscheckService
+from .service.roster_authz import roster_edit_allowed, roster_read_allowed
 
 
 class RosterView(View):
@@ -77,18 +84,20 @@ class PlayerlistCommonMixin(LoginRequiredMixin):
         kwargs["initial"]["user"] = self.request.user
         return kwargs
 
-    def form_valid(self, form):
-        if not form.instance.pk:
-            form.instance = form.save()
-        return super().form_valid(form)
-
 
 class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateView):
     form_class = PlayerlistCreateForm
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        with transaction.atomic():
+            response = super().form_valid(form)
 
+            RosterHistoryService.record(
+                actor=self.request.user,
+                action="created",
+                player=self.object.player,
+                playerlist=self.object,
+            )
         msg = build_message("erstellt", form)
 
         messages.success(self.request, msg)
@@ -119,8 +128,50 @@ class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateVie
 class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateView):
     form_class = PlayerlistUpdateForm
 
+    SNAPSHOT_FIELDS = (
+        "first_name",
+        "last_name",
+        "year_of_birth",
+        "sex",
+        "jersey_number",
+    )
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset=queryset)
+        person = obj.player.person
+        self._pre_save = {
+            "first_name": person.first_name,
+            "last_name": person.last_name,
+            "year_of_birth": person.year_of_birth,
+            "sex": person.sex,
+            "jersey_number": obj.jersey_number,
+        }
+        return obj
+
     def form_valid(self, form):
-        response = super().form_valid(form)
+        with transaction.atomic():
+            response = super().form_valid(form)
+            obj = self.object
+            person = obj.player.person
+            post_save = {
+                "first_name": person.first_name,
+                "last_name": person.last_name,
+                "year_of_birth": person.year_of_birth,
+                "sex": person.sex,
+                "jersey_number": obj.jersey_number,
+            }
+            changes = {
+                field: {"old": self._pre_save[field], "new": post_save[field]}
+                for field in self.SNAPSHOT_FIELDS
+                if self._pre_save[field] != post_save[field]
+            }
+            RosterHistoryService.record(
+                actor=self.request.user,
+                action="updated",
+                player=obj.player,
+                playerlist=obj,
+                changes=changes,
+            )
 
         msg = build_message("aktualisiert", form)
 
@@ -137,34 +188,119 @@ class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateVie
             player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
         except Playerlist.DoesNotExist:
             return False
-        return PermissionHelper.has_staff_or_user_permission(
-            self.request, player.team_id
-        )
+        return roster_edit_allowed(self.request, player)
 
 
-class PlayerlistDeleteView(UserPassesTestMixin, View):
-    model = Playerlist
-
-    def get_object(self, pk) -> Playerlist:
-        return get_object_or_404(self.model, pk=pk)
+class PlayerlistDeleteView(LoginRequiredMixin, View):
+    """Legacy delete URL: no longer deletes; redirects to the leave flow."""
 
     def get(self, request, *args, **kwargs):
-        playerlist = self.get_object(kwargs.get("pk"))
+        playerlist = get_object_or_404(Playerlist, pk=kwargs.get("pk"))
 
-        msg = f"{playerlist} wurde erfolgreich gelöscht"
-        playerlist.player.person.delete()
-        messages.success(request, msg)
+        from passcheck.urls import PASSCHECK_PLAYER_LEAVE
+
+        return redirect(reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk}))
+
+
+class PlayerlistLeaveView(UserPassesTestMixin, View):
+    template_name = "passcheck/forms/playerlist_leave_form.html"
+
+    def test_func(self):
+        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        return roster_edit_allowed(self.request, self.playerlist)
+
+    def get(self, request, *args, **kwargs):
+        form = PlayerlistLeaveForm()
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "object": self.playerlist},
+        )
+
+    def post(self, request, *args, **kwargs):
+        playerlist = self.playerlist
 
         from passcheck.urls import PASSCHECK_ROSTER_LIST
 
-        return redirect(
-            reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
-        )  # Redirect to a safe URL
+        if playerlist.left_on is not None:
+            # Already left: a retried/double-clicked POST must not re-date the
+            # leave or append a second "Ausgetreten" entry.
+            return redirect(
+                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
+            )
+        form = PlayerlistLeaveForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                playerlist.left_on = date.today()
+                playerlist.left_reason = form.cleaned_data["reason"]
+                playerlist.save(update_fields=["left_on", "left_reason"])
+                RosterHistoryService.record(
+                    actor=request.user,
+                    action="left",
+                    player=playerlist.player,
+                    playerlist=playerlist,
+                )
+            messages.success(request, f"{playerlist} hat das Team verlassen")
+
+            return redirect(
+                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
+            )
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "object": playerlist},
+        )
+
+
+class PlayerlistReactivateView(UserPassesTestMixin, View):
+    http_method_names = ["post"]
 
     def test_func(self):
-        playerlist = self.get_object(pk=self.kwargs.get("pk"))
-        return PermissionHelper.has_staff_or_user_permission(
-            self.request, playerlist.team_id
+        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        return roster_edit_allowed(self.request, self.playerlist)
+
+    def post(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+
+        from passcheck.urls import PASSCHECK_ROSTER_LIST
+
+        if playerlist.left_on is None:
+            # Already active: a retried/double-clicked POST must not append a
+            # second "Zurückgekehrt" entry.
+            return redirect(
+                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
+            )
+        with transaction.atomic():
+            playerlist.left_on = None
+            playerlist.left_reason = ""
+            playerlist.save(update_fields=["left_on", "left_reason"])
+            RosterHistoryService.record(
+                actor=request.user,
+                action="reactivated",
+                player=playerlist.player,
+                playerlist=playerlist,
+            )
+        messages.success(request, f"{playerlist} wurde reaktiviert")
+
+        return redirect(
+            reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
+        )
+
+
+class PlayerlistHistoryView(UserPassesTestMixin, View):
+    template_name = "passcheck/player_history.html"
+
+    def test_func(self):
+        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        return roster_read_allowed(self.request, self.playerlist)
+
+    def get(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+        entries = playerlist.history.select_related("actor").all()
+        return render(
+            request,
+            self.template_name,
+            {"object": playerlist, "entries": entries},
         )
 
 
