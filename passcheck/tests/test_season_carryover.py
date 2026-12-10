@@ -38,6 +38,16 @@ def _season(name, slug=None):
     return season
 
 
+def _rendered_text(content):
+    """A page's visible text: tags stripped, whitespace collapsed.
+
+    Asserting on this instead of the markup is the only way to catch a phrase
+    the templates split with ``<strong>`` (the doubled "Saison Saison" hid
+    inside one).
+    """
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", content))
+
+
 class CarryoverTestBase(TestCase):
     def setUp(self):
         self.old = _season("Saison 2025", slug="2025")
@@ -434,6 +444,11 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         content = response.content.decode()
         assert "Saison 2025" in content
         assert "Saison 2026" in content
+        # The sentence users read, not the markup: "<strong>" splits the phrase
+        # that used to repeat the word "Saison".
+        text = _rendered_text(content)
+        assert "Spieler aus der Saison 2025 nach Saison 2026 übernehmen." in text
+        assert "Saison Saison" not in text
         assert 'value="{}"'.format(self.annA.pk) in content
         assert 'value="{}"'.format(self.bertA.pk) in content
         # Anchored to the player rows: `content.count("checked")` would also

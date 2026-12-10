@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block og_title %}Saison übernehmen: {{ team.description }}{% endblock %}
-{% block og_description %}Spieler aus der Vorsaison in die Saison {{ season.name }} übernehmen{% endblock %}
+{% block og_description %}Spieler aus der Vorsaison in die {{ season.name }} übernehmen{% endblock %}
 
 {% block content %}
 <article class="media content-section">
@@ -10,7 +10,7 @@
         <h1>Saison übernehmen: {{ team.description }}</h1>
         {% if source_season %}
         <p>
-            Spieler aus der Saison <strong>{{ source_season.name }}</strong>
+            Spieler aus der <strong>{{ source_season.name }}</strong>
             nach <strong>{{ season.name }}</strong> übernehmen. Abgewählte
             Spieler bleiben in der alten Saison und werden nicht übernommen.
         </p>
