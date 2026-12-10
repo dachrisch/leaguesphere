@@ -63,7 +63,11 @@ def backfill_seasons(apps, schema_editor):
 
 
 def clear_seasons(apps, schema_editor):
-    """The reverse: every row returns to the legacy ``NULL`` fallback."""
+    """The reverse: every row returns to the legacy ``NULL`` fallback.
+
+    That is exactly the pre-``0012`` state: ``0011`` had only just added the
+    column (nullable, default ``NULL``), so no row had a season yet.
+    """
     Playerlist = apps.get_model("passcheck", "Playerlist")
     Playerlist.objects.update(season=None)
 

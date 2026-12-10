@@ -17,7 +17,11 @@ its league/team assignments; this feature fills that season's roster.
   team appears in (`SeasonLeagueTeam`), newest first — newest is by `slug`, the
   only season ordering the codebase has (`gamedays/service/season.py`).
 - A team with **no season at all** keeps the old behaviour: the current calendar
-  year, rendered without a selector. Old data never disappears.
+  year, rendered without a selector. Legacy `NULL`-season rows keep rendering
+  too, but only through a fallback: on a season whose slug is a plain four-digit
+  year equal to their `joined_on` year, or on the calendar-year roster of a team
+  with no season. A `NULL`-season row that fits neither is reachable by no URL
+  (see "Not in this feature").
 - An **empty** season that has something to carry over shows a banner linking to
   the carry-over wizard.
 - Every row keeps its history link (`player/<pk>/history/`).
@@ -55,12 +59,31 @@ never 404s there.
   source season.
 - The whole apply runs in `transaction.atomic()`; writes are **one bulk
   statement per table**, so the cost does not grow with the number of players
-  (8 queries for any selection that creates rows: 3 to read, insert, re-read,
-  history insert, plus the savepoint pair).
+  (9 queries for any selection that creates rows: the target-season lock, 3 to
+  read, insert, re-read, history insert, plus the savepoint pair).
+- Concurrent carry-overs into the same target season serialise behind a row
+  lock on that season, so a double click cannot duplicate the rows; the lock is
+  per target season, not across seasons.
 
 The result is reported in German on the target season's roster, e.g.
 "2 Spieler aus der Saison 2025 übernommen. 1 waren bereits in dieser
 Saison." or "1 wegen doppelter Trikotnummer nicht übernommen (#9 Carla Claus)".
+
+### Jersey numbers: the intended invariant is per season
+
+The carry-over copies last season's numbers into the new season and deliberately
+leaves the source season's rows active, so the same number is active twice —
+once per season. That is the intended rule: **one active number per team per
+season**.
+
+`Playerlist` does not express it yet. Its constraint
+`unique_team_jersey_number` covers `(team, jersey_number)` where
+`left_on IS NULL` — **team-wide, not season-scoped**. MariaDB silently skips a
+conditional unique constraint (Django's `models.W036`), which is why the copy
+works today; a backend that enforces it would reject the second carried-over
+player with a duplicated number. Scoping the constraint by season needs its own
+migration, and the `0013+` migration numbers belong to Phase 3 — it is a
+follow-up carried into that phase, not fixed here.
 
 ## Leaving is still not deleting
 
@@ -98,3 +121,10 @@ An outsider gets a 403 and nothing is written.
 Transfers (their own phases), bans, sideline roles, the pass-number approval
 workflow and the import pipeline. The transfer flow still moves a single
 `Playerlist` row and ignores seasons.
+
+Two follow-ups belong to Phase 3:
+
+- `player/create/` does not set `season` yet, so a newly created row starts on
+  the legacy calendar-year fallback instead of the season it was created in.
+- The team-wide conditional jersey-number constraint (above) needs to become
+  season-scoped, which takes a migration of its own.
