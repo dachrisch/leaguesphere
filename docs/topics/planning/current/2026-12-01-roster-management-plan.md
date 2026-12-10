@@ -1,784 +1,386 @@
-# Roster Management Implementation Plan (rev2, 2026-12-10)
+# Roster Management Implementation Plan (rev3, 2026-12-10)
 
-> **Status:** Approved. rev2 aligns the 2026-12-01 plan with master `51f1f2be6`
-> (RBAC `access`/`core.authz`, `gamedays/service/season.py`, R0-5 roster PUT gate,
-> CI gates 8b–8i) and adopts **D26 two-sided transfer approval** (user decision
-> 2026-12-10: option A).
-> **Baseline:** `master` at `51f1f2be6` (2026-12-10). Branch `feat/roster-management`
-> rebased onto it (`c54255c24` carries the rev1 plan; this rev2 supersedes it).
+> **Status:** Approved direction. rev3 switches from "evolve passcheck in place" (rev2) to
+> **a new `roster` domain app that OWNS the roster tables**, via a non-destructive
+> expand → migrate → alpha → contract. User decision 2026-12-10: "go for the hard part:
+> roster to own the tables … leave the tables in passcheck for now … migration without
+> deleting … after an alpha phase … we delete the tables."
+> **Baseline:** master `51f1f2be6`. Implemented phases 1–2 live on `feat/roster-phase-1`
+> (`c39925f94`) and `feat/roster-phase-2` (`2db9b7a40`, worktree
+> `.local/worktrees/roster-management`) — they are the SOURCE for relocation, not a permanent
+> passcheck change.
 > **Origin:** https://github.com/dachrisch/leaguesphere.git
-> **Rule book:** AFVD rules as quoted by the user (§16, §55, §57, §59, §60a, §60b, §62).
-> **Source of the rules:** https://docs.google.com/document/d/1Jd5vgchp9M3cpBwhDND_OMcybw1mxgl-e3QiLNPWNQk
-> **Companion plans (do not duplicate):** `2026-12-08-multi-tenant-rbac-overview.md`
-> and the RBAC implementation/agent-execution plans. This plan builds the roster
-> *feature*; RBAC builds the *permission substrate*. They meet at `core.authz.decide`.
+> **Supersedes:** rev2 (`.opencode/plan` + repo `c54255c24`/`d93daee6a`). On agent switch,
+> replace `docs/topics/planning/current/2026-12-01-roster-management-plan.md` with this file.
+> **Companion:** RBAC plans (`2026-12-08-multi-tenant-rbac-overview.md`). roster consumes
+> `core.authz`/`access.actions`; it does not re-implement RBAC R3/R5 wiring.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: use `superpowers:subagent-driven-development`
-> (recommended) or `superpowers:executing-plans`. Steps use checkbox (`- [ ]`) syntax.
-> One `gh stack` layer per phase. This rev2 file lives in `.opencode/plan`; on agent
-> switch, replace `docs/topics/planning/current/2026-12-01-roster-management-plan.md`
-> with it and re-link the planning README.
+> **For agentic workers:** REQUIRED SUB-SKILL `superpowers:subagent-driven-development`
+> (or `executing-plans`). Checkbox steps. One `gh stack` layer per phase. The implementing
+> agent is paused awaiting phase-2 approval; rev3 redirects it — do NOT merge phases 1–2 into
+> passcheck permanently; relocate them into `roster` (Phase R2).
 
-**Goal:** Turn the calendar-year player list into a season-scoped roster with a guided
-season carry-over, a **two-sided** staff/manager-approved transfer workflow with
-on-the-fly Wechselsperren (§59/§60a/§60b), historicized player data, pass-number
-approval, Sidelinepässe for non-players, and passcheck enforcement of bans and sideline
-presence — all wired through the RBAC authorization port, built switched *off*.
+**Goal:** A `roster` domain app that owns the roster tables (players, roster entries,
+participation, transfers, history, bans, sideline, pass-number, notifications) and the whole
+management UI, exchanging objects with `passcheck` (verification) through a defined API/port.
+passcheck's old roster tables stay frozen during an alpha phase for rollback and are dropped
+only after the user signs off.
 
-**Architecture:** Evolve `passcheck` in place. `Playerlist` stays the roster row and gains
-`season`, `left_reason`, `sideline_role`. New workflow models live in `passcheck`.
-League settings go on `league_table.LeagueSeasonConfig`. Every permission choke point
-calls `core.authz.decide(actor, action, obj, league, legacy=…)` with today's
-`PermissionHelper` as the legacy thunk, so behaviour is unchanged until the RBAC
-go-live switch. Season resolution delegates to `gamedays.service.season`. Eligibility
-enforcement reuses the `validationError` contract the passcheck React app honours.
-Layer law (`.importlinter`): `passcheck` may import `league_table`, `gamedays` and `core`
-(downward) but **never `access`** (a higher sibling); authorization goes through
-`core.authz` only.
+**Architecture (expand → migrate → alpha → contract):**
+1. **Expand** — create `roster` with its own models/tables mirroring the roster domain.
+2. **Migrate** — copy passcheck's roster data into roster's tables, PK-preserving,
+   non-destructive (passcheck tables untouched).
+3. **Alpha** — roster is the system of record; passcheck verification reads roster through a
+   `core` port + REST API; passcheck's old tables are a frozen rollback snapshot; a parity
+   harness compares the two.
+4. **Contract** — after user alpha sign-off, drop passcheck's old roster models/tables.
 
-**Tech Stack:** Django (pin in `pyproject.toml`), Django templates + crispy forms,
-React/TypeScript (`passcheck/`, Context/hooks, `ls-client` with **generated** API types),
-pytest with query assertions, vitest.
+**Layer law (`.importlinter`):** `roster` is a **sibling of `passcheck`** (`passcheck | roster |
+officials`). Neither imports the other. Both import `gamedays`, `league_table`, `core`
+(downward). The cross-app boundary is a **`core` port** (roster registers, passcheck calls) plus
+roster's **REST API** — the same sanctioned pattern as `core.authz`. In-process port beats
+self-HTTP in a monolith; the REST API serves the React app and is the object-exchange contract.
 
-**Spec:** this document. §2 decisions are the contract.
-
----
-
-## 1. Why, and what exists today
-
-The roster page (`/passcheck/team/<id>/list/`) lists `Playerlist` rows whose
-`joined_on`/`left_on` brackets the URL year — calendar-year based, not season based.
-`Season` has name + slug only. Staff have a league/team season-rollover flow
-(`gamedays/season_rollover_views.py`) and now a canonical season service
-(`gamedays/service/season.py`), but nothing carries rosters over. Transfers are a stub.
-Bans do not exist. RBAC now provides the action catalogue and the authorization port.
-
-**Confirmed defects at baseline (fix in Phase 1):**
-
-1. `PlayerlistUpdateForm` inherits `PlayerlistCreateForm.save()`, which always creates a new
-   `Person` + `Player` on every save — every edit orphans the old identity.
-2. `PlayerlistCommonMixin.form_valid` saves, then `CreateView` saves again — duplicate
-   `Person`/`Player` on create.
-3. `PlayerlistDeleteView` hard-deletes `Person`, cascading away `Player`, `Playerlist` and
-   every `PlayerlistGameday` row.
-4. `PlayerlistTransferView.test_func` refuses any player with an *approved* transfer —
-   no second transfer ever.
-5. A second "Transfer starten" POST while one is pending creates a duplicate pending row.
-
-**What the system already gives us (reuse):**
-
-- `validationError` disables selection in the passcheck React app (`PlayerModal.tsx`,
-  `RosterTable.tsx`) — the ban enforcement hook.
-- `PlayerlistGameday` = participation history keyed by the `Playerlist` row.
-- Scorecard v2 / `gameevents` store the player as a **jersey number per game side** — no FK
-  to `Player`; a transfer keeping `Person`/`Player` cannot lose those stats.
-- `TeamRelationship` = club grouping (agreed).
-- `EligibilityRule` encodes league direction: `(league=X, eligible_in=Y)` ⇒ Y is higher.
-- **`core.authz`**: `Actor`, `decide`, `can`, `scopes_for`, `current_actor`, `active_league`.
-- **`access.actions`**: `roster.read`, `roster.edit`, `transfer.approve`, `passcheck.read`,
-  `passcheck.run` (scopes LEAGUE/TEAM); presets LEAGUE_ADMIN and TEAM_MANAGER hold them;
-  rollout area `rosters`.
-- **`gamedays.service.season`**: `current_season(league)` (slug-ordered),
-  `current_league_ids(team)`, `teams_for(league, season)`.
-- **R0-5 PUT gate** `PasscheckRosterAPIView._may_write_roster` (D28): staff, gameday author,
-  or a playing/officiating team account may PUT; the comment marks it as the legacy thunk
-  that `can()` replaces in R3-5.
-- Permission helpers: `gamedays.service.team_permission.PermissionHelper`,
-  `gamedays.service.team_permission_decorators.get_user_request_permission`.
+**Tech Stack:** Django, templates + crispy forms, React/TS (`passcheck/` React app stays;
+`ls-client` generated types), pytest + query assertions, vitest.
 
 ---
 
-## 2. Decisions (agreed; rev2 updates marked)
+## 1. Why a separate app that owns the tables
 
-1. **Approach A:** evolve `passcheck` in place; no new `roster` app, no big-bang migration.
-2. **Season is an explicit FK** on `Playerlist`, backfilled from the year logic (reversible).
-3. **(rev2)** Season resolution **delegates to `gamedays.service.season`**; seasons rank by
-   **slug** (not name). `RosterSeasonService` is a thin team-facing wrapper.
-4. **`TeamRelationship` = Verein** for "no transfer within the same club".
-5. **Upward within the club is not a transfer** (§59) via `EligibilityRule` direction;
-   unknown/downward/same-league = transfer with ban.
-6. **§16 Nr. 2** only for youth teams whose club has no adult team; automatic age-class
-   detection deferred; staff override covers it. **(rev2)** D27: youth leagues are separate
-   leagues — a league-name/`EligibilityRule` heuristic may assist later, not required v1.
-7. **Ban counting = Spieltage of the receiving team**; config empty = §60a default (next
-   Spieltag); explicit value floored at 1, 3 for adult males (male, age ≥ 19 by year
-   difference); optional youth value, never below 1.
-8. **§57 tackle/flag** out of scope (one discipline).
-9. **§55 upward-play** stays in `EligibilityRule` — untouched.
-10. **Wechselschluss (§60b)** included (Phase 8): nullable deadline (empty → 31 May), staff
-    hardship override + mandatory note.
-11. **Ban reference date = transfer initiation** (`created_at`, §62).
-12. **Ban computed on the fly**, never batched. A `PlayerBan` link row is created at
-    completion; effective end derived from schedule + config unless `end_date` is set.
-13. **Email is an interface only** (`NotificationService` + recorded notifications);
-    recipient on `LeagueSeasonConfig.staff_notification_email`.
-14. **Import is an interface only** (adapter + preview/confirm; stub until access exists).
-15. **Sidelinepässe** = `Playerlist` rows with `sideline_role != null`; no jersey; pass number
-    stays; staff-managed `SidelineRole` list (Option A) seeded with common roles + Sonstiges.
-16. **Sideline scope v1:** add/edit/leave/carry-over + presence; no sideline transfer workflow;
-    disciplinary bans are person-level so they cover sideline too.
-17. **History:** field-level old→new diffs + workflow events, actor + timestamp, visible to
-    staff and the team user.
-18. **(rev2 — replaces old #18)** **Permissions go through `core.authz.decide`.** Every roster/
-    transfer/passcheck choke point calls
-    `decide(Actor(user=request.user), action, obj, league, legacy=<today's PermissionHelper check>)`.
-    Built **off**: the legacy thunk decides today; the RBAC go-live switches it to `can()`.
-    `passcheck` imports `core.authz` only, never `access`. Role mapping (RBAC presets):
-    Liga-Admin = league-scope `roster.edit`/`transfer.approve`; Teammanager = team-scope
-    `roster.edit`/`transfer.approve`; Scorekeeper = `passcheck.run`. "Staff" in the UI copy
-    means Liga-Admin (or platform admin) once switched on.
-19. **(rev2 — NEW, user decision A)** **Two-sided transfer approval (D26).** The sending
-    Teammanager initiates and confirms the release (Landesverband text); the receiving
-    Teammanager accepts; a Liga-Admin may approve/override at league scope. The player moves
-    only when the receiving side accepts or a Liga-Admin completes it. Notifications go to
-    the receiving managers and the Liga-Admin.
+RBAC R3-5/R5-2 edit `passcheck/views.py`, `passcheck/service/*`, `passcheck/api/*` in parallel.
+Evolving the roster feature in those same files collides PR-for-PR. A `roster` app moves all
+feature code out of passcheck's blast radius. Owning the tables (not just the views) makes
+roster the true system of record and lets passcheck shrink to verification. The non-destructive
+migration + alpha + contract gives a rollback net while the cutover is proven.
+
+**Implemented phases 1–2 (relocation source, all currently in passcheck):**
+- Models/migrations 0010–0012: `Playerlist.left_reason`, `Playerlist.season` (+backfill),
+  `PlayerHistoryEntry`.
+- Services: `history_service`, `roster_authz` (all `decide()` wrappers), `roster_season_service`
+  (team-rows season rule — keep it), `season_carryover_service`.
+- Views/forms/templates/urls/tests: `RosterView`, `RosterSeasonView`, `RosterYearRedirectView`,
+  `SeasonCarryoverView`, `PlayerlistCreate/Update/Delete/Leave/Reactivate/History/Transfer`,
+  `TransferListView`, `PasscheckPlayerGamesList` (+~2,400 test lines).
+- Docs `features/roster-management/overview.md`; tenancy matrix entry.
 
 ---
 
-## 3. Rule mapping
+## 2. Decisions (rev3)
 
-| Rule | Behavior | Phase |
-|---|---|---|
-| §59 | Same club (TeamRelationship) + upward (EligibilityRule) → no transfer; else transfer. | 4 |
-| §60a | After season start + prior roster eligibility this season → ban N Spieltage of receiving team (config/floor/youth). Not additive. | 4 |
-| §60b | After league deadline (empty → 31 May): no eligibility for rest of season for prior-eligible players; hardship override + note. | 8 |
-| §62 | Reference date = transfer `created_at`. | 4 |
-| §16 Nr.1/2 | Same-club youth→adult covered by §59; Nr.2 via staff override in v1. | 4 |
-| §57 / §55 | Out of scope. | — |
-| §147 (manual) | Staff disciplinary ban, mandatory note, free-text rule reference, person-level, date range. | 7 |
-| **D26 (RBAC)** | **Two-sided transfer approval.** | 3 |
+1–17 carry over from rev2 (two-sided transfers D26, on-the-fly bans §59/§60a/§60b/§62,
+sideline, history, email/import interfaces, out-of-scope list). rev3 changes:
+18. **Permissions** via `core.authz.decide` (unchanged); the authz touchpoint splits — roster
+    owns `roster.*`/`transfer.*`, passcheck keeps `passcheck.run` + `_may_write_roster`.
+19. **Two-sided transfers** (D26, unchanged).
+20. **(NEW) roster OWNS the roster tables.** New app `roster`, sibling of passcheck. Domain
+    models duplicated into roster with their own tables; data copied PK-preserving;
+    passcheck tables frozen during alpha, dropped at contract.
+21. **(NEW) Non-destructive cutover.** Expand → migrate (copy, no drop) → alpha (parity +
+    rollback) → contract (drop passcheck old tables) gated on user sign-off.
+22. **(NEW) Boundary = core port + REST API.** `core/roster_port.py` defines the read interface
+    passcheck needs; roster registers its implementation in `AppConfig.ready()`; passcheck calls
+    the port. roster also exposes REST (`/api/roster/…`) for the React app / object exchange.
+    No self-HTTP for backend-to-backend.
+23. **(NEW) Season rule** = the implemented team-rows rule (`roster_season_service`), superseding
+    rev2 #3's league-level delegation.
+24. **(NEW) URL continuity.** Management moves to `/roster/…`; old `/passcheck/team/…`,
+    `/passcheck/player/…` management paths redirect. passcheck's React app + verification API
+    stay at `/passcheck/…`.
 
 ---
 
-## 4. Data model
+## 3. Target model ownership
 
-### 4.1 `passcheck.models`
+### `roster.models` (NEW tables, mirror + extend the domain)
 
 ```python
-class Playerlist(models.Model):
-    # existing: team, player, jersey_number, joined_on, left_on, gamedays
-    season = models.ForeignKey("gamedays.Season", on_delete=models.PROTECT,
-                               null=True, blank=True, related_name="roster_entries")
-    left_reason = models.CharField(max_length=20, blank=True, default="", choices=[
-        ("retired", "Hat aufgehört zu spielen"),
-        ("team_change", "Hat das Team gewechselt"),
-        ("other", "Sonstiges")])
-    sideline_role = models.ForeignKey("SidelineRole", on_delete=models.PROTECT,
-                                      null=True, blank=True, related_name="roster_entries")
+class Player(models.Model):            # roster_player
+    person = FK(gamedays.Person, CASCADE)
+    pass_number = CharField(20, validators=[integer_validator])
+
+class Playerlist(models.Model):        # roster_playerlist
+    team = FK(gamedays.Team, DO_NOTHING)
+    player = FK(Player, CASCADE)
+    jersey_number = IntegerField(null=True)
+    joined_on = DateField(default=date.today)
+    left_on = DateField(null=True, blank=True)
+    left_reason = CharField(20, choices=LEFT_REASON_CHOICES, blank=True, default="")
+    season = FK(gamedays.Season, PROTECT, null=True, blank=True, related_name="roster_entries")
+    sideline_role = FK("SidelineRole", PROTECT, null=True, blank=True, related_name="roster_entries")
+    gamedays = M2M(gamedays.Gameday, through="PlayerlistGameday")
+    # constraints: unique_team_jersey_number (left_on null, jersey not null), jersey 0..99
+
+class PlayerlistGameday(models.Model): # roster_playerlist_gamedays
+    playerlist = FK(Playerlist, CASCADE); gameday = FK(gamedays.Gameday, CASCADE)
+    gameday_jersey = IntegerField()    # check 0..99
+
+class PlayerlistTransfer(models.Model):# roster_playerlisttransfer  (two-sided, rev2 §4.1)
+    created_at, current_team=FK(Playerlist), new_team=FK(gamedays.Team),
+    approved_by, approval_date, status, note,
+    season, initiated_by, team_confirmed_at, release_note,
+    accepted_by, accepted_at, acceptance_note, hardship_note
+
+class PlayerHistoryEntry(models.Model):# roster_playerhistoryentry  (rev2 §4.1, append-only)
+    player=FK(Player), playerlist=FK(Playerlist, SET_NULL null), actor=FK(User, SET_NULL null),
+    action, changes=JSON, note, created_at; ordering -created_at
+
+class PlayerBan(models.Model): ...           # rev2 §4.1
+class SidelineRole(models.Model): ...         # rev2 §4.1 (managed list + seed)
+class SidelinePresence(models.Model): ...     # rev2 §4.1
+class PassNumberChangeRequest(models.Model): ...  # rev2 §4.1
+class NotificationRecord(models.Model): ...   # rev2 §4.1
 ```
+
+### `passcheck` during alpha (frozen counterparts)
+
+Keeps its existing `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
+`PlayerHistoryEntry` models + tables **unchanged and frozen** (no new writes). Keeps
+`PasscheckVerification`, `EligibilityRule`, `TeamRelationship`, the eligibility engine, the React
+app, and `PasscheckRosterAPIView`. Verification reads roster data through the **core port**.
+At contract these old roster models/tables are removed.
+
+### `core/roster_port.py` (NEW — the boundary)
 
 ```python
-class PlayerlistTransfer(models.Model):
-    # existing: created_at, current_team, new_team, approved_by, approval_date, status, note
-    season = models.ForeignKey("gamedays.Season", on_delete=models.PROTECT,
-                               null=True, blank=True, related_name="transfers")
-    # sending side (release)
-    initiated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True,
-                                     related_name="initiated_transfers")
-    team_confirmed_at = models.DateTimeField(null=True, blank=True)
-    release_note = models.TextField(blank=True, default="")
-    # receiving side (acceptance) — D26 two-sided
-    accepted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
-                                    related_name="accepted_transfers")
-    accepted_at = models.DateTimeField(null=True, blank=True)
-    acceptance_note = models.TextField(blank=True, default="")
-    # final completing actor = receiving manager OR liga-admin override (existing
-    # approved_by/approval_date/note record the decision; rejection uses them too)
-    hardship_note = models.TextField(blank=True, default="")  # §60b override (Phase 8)
+# Lower layers (passcheck) ask without importing roster. roster registers in ready().
+def register_roster_reader(reader) -> None: ...
+def roster_for_gameday(team_id: int, gameday_id: int) -> list[dict]: ...   # rows + validation inputs
+def active_bans(team_id: int, on_date: date, player_ids=None) -> dict[int, str]: ...
+def sideline_for_gameday(team_id: int, gameday_id: int) -> list[dict]: ...
+def set_sideline_presence(team_id, gameday_id, entries, actor) -> None: ...
+def player_gamedays(player_id: int) -> dict: ...
+# raises RosterPortNotRegistered if unwired (fail loud, like core.authz)
 ```
 
-Completion rule: `status="approved"` and the player moves when **`accepted_by` is set**
-(receiving acceptance) **or** a Liga-Admin completes it (`approved_by` set at league scope
-without `accepted_by`). `status="rejected"` records the decider in `approved_by` + `note`.
-
-```python
-class PlayerBan(models.Model):
-    BAN_TYPES = [("transfer", "Wechselsperre"), ("disciplinary", "Sperre")]
-    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="bans")
-    ban_type = models.CharField(max_length=20, choices=BAN_TYPES)
-    transfer = models.ForeignKey(PlayerlistTransfer, on_delete=models.SET_NULL,
-                                 null=True, blank=True, related_name="transfers_ban")
-    start_date = models.DateField()
-    end_date = models.DateField(null=True, blank=True)   # override / manual end
-    note = models.TextField(blank=True, default="")
-    rule_reference = models.CharField(max_length=255, blank=True, default="")
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    lifted_at = models.DateTimeField(null=True, blank=True)
-```
-
-```python
-class PlayerHistoryEntry(models.Model):
-    ACTIONS = [
-        ("created", "Angelegt"), ("updated", "Bearbeitet"),
-        ("left", "Ausgetreten"), ("reactivated", "Zurückgekehrt"),
-        ("transfer_release_confirmed", "Transfer freigegeben"),
-        ("transfer_accepted", "Transfer angenommen"),
-        ("transferred", "Transferiert"),
-        ("pass_number_requested", "Passnummer beantragt"),
-        ("pass_number_approved", "Passnummer genehmigt"),
-        ("pass_number_rejected", "Passnummer abgelehnt"),
-        ("ban_set", "Sperre verhängt"),
-        ("ban_overridden", "Sperre angepasst"),
-        ("ban_lifted", "Sperre aufgehoben"),
-        ("imported", "Importiert"),
-        ("season_carried_over", "Saison übernommen"),
-    ]
-    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="history")
-    playerlist = models.ForeignKey(Playerlist, on_delete=models.SET_NULL,
-                                   null=True, blank=True, related_name="history")
-    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-    action = models.CharField(max_length=40, choices=ACTIONS)
-    changes = models.JSONField(default=dict)   # {"field": {"old": ..., "new": ...}}
-    note = models.TextField(blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["-created_at"]
-
-
-class PassNumberChangeRequest(models.Model):
-    STATUS = [("pending", "Ausstehend"), ("approved", "Genehmigt"), ("rejected", "Abgelehnt")]
-    playerlist = models.ForeignKey(Playerlist, on_delete=models.CASCADE,
-                                   related_name="pass_number_requests")
-    old_number = models.CharField(max_length=20)
-    new_number = models.CharField(max_length=20)
-    status = models.CharField(max_length=20, choices=STATUS, default="pending")
-    requested_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True,
-                                     related_name="pass_number_requests")
-    decided_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
-                                   related_name="decided_pass_number_requests")
-    note = models.TextField(blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
-    decided_at = models.DateTimeField(null=True, blank=True)
-
-
-class SidelineRole(models.Model):
-    name = models.CharField(max_length=50, unique=True)
-    sort_order = models.PositiveSmallIntegerField(default=0)
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        ordering = ["sort_order", "name"]
-
-
-class SidelinePresence(models.Model):
-    playerlist = models.ForeignKey(Playerlist, on_delete=models.CASCADE,
-                                   related_name="sideline_presence")
-    gameday = models.ForeignKey("gamedays.Gameday", on_delete=models.CASCADE)
-    present = models.BooleanField(default=True)
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["playerlist", "gameday"],
-                                               name="unique_sideline_presence_per_gameday")]
-
-
-class NotificationRecord(models.Model):
-    kind = models.CharField(max_length=40)            # "transfer_initiated", ...
-    recipient = models.EmailField(blank=True, default="")
-    subject = models.CharField(max_length=255)
-    body = models.TextField()
-    status = models.CharField(max_length=20, default="recorded")  # recorded|no_recipient
-    created_at = models.DateTimeField(auto_now_add=True)
-```
-
-### 4.2 `league_table.LeagueSeasonConfig` additions
-
-`staff_notification_email` (EmailField, blank, default ""),
-`transfer_ban_gamedays` (PositiveSmallIntegerField, null, blank, default None),
-`transfer_ban_gamedays_youth` (PositiveSmallIntegerField, null, blank, default None),
-`transfer_deadline` (DateField, null, blank, default None).
-Help texts: email = "Empfänger für Transfer-/Passnummer-Benachrichtigungen";
-ban gamedays = "Wechselsperre in Spieltagen. Leer = nächster Spieltag (§60a). Mindestens 1,
-bei männlichen Erwachsenen mindestens 3."; youth = "Verkürzte Wechselsperre für Jugendspieler
-(§60a). Leer = wie oben."; deadline = "Wechselschluss (§60b). Leer = 31. Mai."
-
-### 4.3 Migrations (sequential)
-
-| App | Migration | Content |
-|---|---|---|
-| passcheck | 0010 | `left_reason`, `PlayerHistoryEntry` |
-| passcheck | 0011 | `Playerlist.season` |
-| passcheck | 0012 | backfill season (reversible; slug-year match, else NULL legacy) |
-| passcheck | 0013 | transfer two-sided fields (`initiated_by`, `team_confirmed_at`, `release_note`, `accepted_by`, `accepted_at`, `acceptance_note`, `season`) |
-| passcheck | 0014 | `NotificationRecord` |
-| passcheck | 0015 | `PlayerBan` |
-| passcheck | 0016 | `SidelineRole`, `Playerlist.sideline_role`, `SidelinePresence`, seed |
-| passcheck | 0017 | `PassNumberChangeRequest` |
-| passcheck | 0018 | `PlayerlistTransfer.hardship_note` |
-| league_table | next | email (P3), ban fields (P4), deadline (P8) |
-
-Backfill: match `Season.slug`/name containing `joined_on.year`; ties → greatest slug; none →
-NULL (legacy year fallback). Reverse → NULL.
+roster's REST API (`/api/roster/…`) mirrors these for the React app; the port's default adapter
+calls roster's services in-process.
 
 ---
 
-## 5. Service interfaces (locked names)
+## 4. Phases
 
-```python
-# passcheck/service/roster_authz.py  (NEW rev2 — the only place passcheck touches authz)
-from core.authz import Actor, decide
-def roster_edit_allowed(request, playerlist, league=None) -> bool:
-    return decide(Actor(user=request.user), "roster.edit", obj=playerlist, league=league,
-                  legacy=lambda: PermissionHelper.has_staff_or_user_permission(
-                      request, playerlist.team_id))
-def transfer_release_allowed(request, playerlist, league=None) -> bool: ...   # transfer.approve, sending team
-def transfer_accept_allowed(request, new_team, league=None) -> bool: ...      # transfer.approve, receiving team
-def transfer_league_allowed(request, league) -> bool: ...                     # transfer.approve, league scope
-def passcheck_run_allowed(request, gameday, league=None) -> bool: ...         # passcheck.run; legacy=_may_write_roster
+### Phase R1 — Expand: roster app + owned tables + non-destructive data migration
 
-# passcheck/service/history_service.py
-class RosterHistoryService:
-    @staticmethod
-    def record(actor, action, player, playerlist=None, changes=None, note="") -> PlayerHistoryEntry: ...
+**Files:** create `roster/` (apps.py, models.py, migrations/0001_initial.py,
+migrations/0002_copy_from_passcheck.py, management/commands/sync_roster_from_passcheck.py,
+admin.py, AGENTS.md); modify `league_manager/settings/base.py` (INSTALLED_APPS),
+`.importlinter` (roster sibling of passcheck), `league_manager/urls.py` (mount roster),
+`.circleci/scope-mapping.txt`, `scripts/tenancy_matrix.txt`.
+**Tests:** `roster/tests/test_models.py`, `roster/tests/test_data_migration.py`.
 
-# passcheck/service/roster_season_service.py  (rev2: delegates to gamedays.service.season)
-class RosterSeasonService:
-    @staticmethod
-    def seasons_for_team(team) -> QuerySet[Season]: ...   # SeasonLeagueTeam, order_by("-slug")
-    @staticmethod
-    def current_season(team) -> Season | None: ...        # newest slug season the team appears in
-    @staticmethod
-    def roster_for(team, season) -> QuerySet[Playerlist]: ...
+- [ ] Failing test: roster tables exist and mirror the domain (fields/constraints).
+- [ ] Create the app + models + `0001_initial` (own tables; do NOT touch passcheck).
+- [ ] Failing test: `0002_copy_from_passcheck` copies Player/Playerlist/PlayerlistGameday/
+      PlayerlistTransfer/PlayerHistoryEntry **preserving PKs and FKs**; passcheck tables
+      unchanged; idempotent (re-run yields same rows); reverse truncates roster only.
+- [ ] Implement the copy as a `RunPython` (ORM bulk_create with explicit pks, batched) shared
+      with the `sync_roster_from_passcheck` command (truncate-roster + recopy in a transaction).
+      Reset MySQL AUTO_INCREMENT past max(pk) (`connection.vendor == "mysql"`); sqlite needs none.
+- [ ] Wire settings/urls/importlinter/scope/tenancy. `lint-imports` green (roster ∦ passcheck).
+- [ ] Verify (§5) + commit `feat(roster): own the roster tables with a non-destructive copy`.
 
-# passcheck/service/season_carryover_service.py
-class SeasonCarryoverService:
-    @staticmethod
-    def source_season(team, target) -> Season | None: ...
-    @staticmethod
-    def preview(team, target) -> list[CarryoverCandidate]: ...
-    @staticmethod
-    def apply(team, target, ids, actor, joined_on) -> dict: ...
+**Acceptance:** `migrate` creates roster tables and copies data; passcheck row counts unchanged;
+re-running the sync command is idempotent; reverse leaves passcheck intact.
 
-# passcheck/service/transfer_service.py  (rev2: two-sided)
-class TransferService:
-    def __init__(self, playerlist, new_team, user, note=None): ...
-    def initiate(self, confirmed: bool) -> PlayerlistTransfer: ...   # sending release
-    def accept(self, note: str = "") -> PlayerlistTransfer: ...      # receiving acceptance -> moves player
-    def league_approve(self, note: str = "") -> PlayerlistTransfer: ...  # liga-admin override -> moves player
-    def reject(self, note: str) -> PlayerlistTransfer: ...
+### Phase R2 — Relocate the implemented management surface into roster
 
-# passcheck/service/transfer_ban_service.py
-class TransferClassifier:
-    @staticmethod
-    def classify(playerlist, new_team) -> tuple[bool, str]: ...
-class TransferBanService:
-    def __init__(self, transfer): ...
-    def quote(self) -> BanQuote: ...   # config league via current_league_ids(new_team) ∩ transfer.season
-class BanQuery:
-    @staticmethod
-    def active_bans(team, on_date, player_ids=None) -> dict[int, str]: ...
+**Files:** move from passcheck → roster (source: `feat/roster-phase-2` worktree): the management
+views, forms, `history_service`, `roster_season_service`, `season_carryover_service`, the
+roster/transfer parts of `roster_authz`, templates, urls, tests. Switch them to `roster.models`.
+Split `roster_authz`: roster keeps `roster_read/edit/team_edit`, `transfer_release/accept/league`;
+passcheck keeps `passcheck_run_allowed` + `_may_write_roster`. Create `core/roster_port.py` +
+roster registration + REST API; point passcheck verification reads at the port.
+**Tests:** the relocated tests (adapted to roster models) + `roster/tests/test_relocation.py`,
+`passcheck/tests/test_roster_port.py`.
 
-# passcheck/service/transfer_deadline_service.py
-class TransferDeadlineService:
-    @staticmethod
-    def deadline_for(league, season) -> date: ...
-    @staticmethod
-    def check(league, season, on_date) -> DeadlineCheck: ...
+- [ ] Failing test: `/roster/team/<id>/list/` renders the season roster from roster tables;
+      old `/passcheck/team/<id>/list/` redirects to it.
+- [ ] Move the management code; repoint imports to `roster.models`; keep the team-rows season
+      rule and atomic-write-with-history behaviour. Move tests; keep them green.
+- [ ] Implement `core/roster_port.py` + roster `ready()` registration + REST endpoints;
+      passcheck `PasscheckRosterAPIView`/eligibility read via the port (legacy fallback to its
+      frozen tables only if the port is unwired, logged).
+- [ ] Failing test: passcheck verification returns the same roster via the port as roster's API.
+- [ ] Remove the relocated management views/urls/templates from passcheck (keep verification).
+- [ ] Help topic + docs update (`add-help-topic`); verify + commit
+      `refactor(roster): relocate roster management out of passcheck behind a core port`.
 
-# passcheck/service/notification_service.py  (interface only)
-class NotificationService:
-    @staticmethod
-    def transfer_initiated(transfer) -> NotificationRecord | None: ...   # to receiving managers + liga-admin
-    @staticmethod
-    def transfer_decided(transfer) -> NotificationRecord | None: ...
-    @staticmethod
-    def pass_number_decided(request) -> NotificationRecord | None: ...
+**Acceptance:** management UI works at `/roster/…` on roster tables; old paths redirect;
+passcheck React verification still works, reading roster via the port; passcheck old tables
+untouched (frozen).
 
-# passcheck/service/import_service.py  (interface only)
-class RosterImportAdapter(Protocol):
-    def fetch_candidates(self, team, season) -> list[ImportCandidate]: ...
-class RosterImportService:
-    def __init__(self, adapter): ...
-    def preview(self, team, season) -> dict: ...
-    def apply(self, team, season, candidates, actor, joined_on) -> dict: ...
-```
+### Phase R3 — Alpha parity harness + consumer audit
 
-```python
-@dataclass
-class BanQuote:
-    is_transfer: bool
-    ban_gamedays: int
-    ban_end: date | None
-    first_eligible_gameday: date | None
-    rule_reference: str
-    reason: str
-    overridden: bool
+**Files:** create `roster/management/commands/roster_parity_check.py`,
+`roster/tests/test_parity.py`; audit doc `docs/topics/features/roster-management/cutover.md`.
 
-@dataclass
-class CarryoverCandidate:
-    playerlist: Playerlist
-    preselected: bool
+- [ ] Parity command: compare roster vs passcheck frozen tables row-for-row (players, entries,
+      participation, transfers, history) and report diffs; exit non-zero on drift.
+- [ ] Consumer audit: grep every app for imports of `passcheck.Player/Playerlist/…` and string
+      FKs `"passcheck.*"`; list each consumer and its migration target (roster model or port).
+      Record in cutover.md. (gamedays/teammanager/league_table/journey/snapshot are candidates.)
+- [ ] Document the rollback: flip passcheck reads back to its frozen tables; roster writes pause.
+- [ ] Verify + commit `test(roster): alpha parity harness and consumer audit`.
 
-@dataclass
-class DeadlineCheck:
-    is_open: bool
-    deadline: date
-    rule_reference: str
+**ALPHA GATE (user):** run the full management + verification flow on roster; parity clean;
+rollback proven. The user signs off before any contract step. Feature phases 3–10 proceed during
+alpha; the contract (Phase C) waits for sign-off.
 
-@dataclass
-class ImportCandidate:
-    first_name: str
-    last_name: str
-    year_of_birth: int
-    sex: int
-    pass_number: str
-    sideline_role: str | None = None
-```
+### Phase 3 — Two-sided transfer workflow (roster, no bans yet)
 
----
+As rev2 Phase 3, but in `roster` on `roster.PlayerlistTransfer`. `TransferService.initiate/accept/
+league_approve/reject`; `select_for_update`; notifications via `NotificationService` (recorded);
+delete the old `passcheck/service/repositories/` and `transfer_service.py` once relocated.
+History aggregates across roster rows. Tests in `roster/tests/`.
+**Acceptance:** sending manager releases → receiving accepts → player moves on roster tables;
+liga-admin override; second transfer allowed; stats/history intact.
 
-## 6. UI/UX map
+### Phase 4 — On-the-fly Wechselsperren + transparency (roster)
 
-### Roster page — `/passcheck/team/<pk>/list/` (season-scoped)
+As rev2 Phase 4 in `roster`: `TransferClassifier`, `TransferBanService.quote`, `BanQuery`,
+`PlayerBan`, override + note, roster badges + forecast. Config league via
+`gamedays.service.season.current_league_ids(new_team)` ∩ transfer season. `LeagueSeasonConfig`
+ban fields (league_table migration). Ban data exposed through the core port + REST.
+**Acceptance:** ban with rule + forecast on both rosters; override; schedule shift moves the end.
 
-Season selector replaces the year filter; carry-over banner when the current season has no
-rows. Tabs **Spieler / Sideline**; "Ausgetretene anzeigen" toggle. Ban badge expandable with
-rule reference, reason, end, first eligible gameday. Every row links to history.
+### Phase 5 — Ban enforcement in passcheck (via the port)
 
-### Transfer — two-sided (D26)
+passcheck `get_roster_with_validation` calls `core.roster_port.active_bans(...)`; serializer
+returns the ban `validationError` **before** the exemption path; React disables selection.
+No roster import in passcheck. Tests: `passcheck/tests/test_ban_enforcement.py` (port mocked /
+roster registered), frontend `PlayerModal` test.
+**Acceptance:** banned player (incl. youth/female) can't be selected; after end, selectable.
 
-```
-Sending Teammanager:  Transfer → Neues Team [Team B ▾]
-  ☐ Hiermit bestätige ich, dass mein Landesverband über den Transfer informiert ist …
-  [Transfer freigeben]      → status "Freigegeben – wartet auf Annahme durch Team B"
+### Phase 6 — Sidelinepässe + presence (roster + passcheck via port/API)
 
-Receiving Teammanager inbox:  Max Mustermann (#9, Pass 12345) von Team A
-  Freigegeben am … von …   Sperre-Vorschau: 2 Spieltage bis 12.04. (§60a)
-  [Annehmen]  [Ablehnen]  + Notiz
+As rev2 Phase 6 in `roster`: `SidelineRole` (+seed), `Playerlist.sideline_role`,
+`SidelinePresence`; roster UI tabs; carry-over includes sideline. Presence write goes through
+roster's API/port and **inherits the passcheck R0-5 PUT gate** (`passcheck_run_allowed` /
+`_may_write_roster` stays in passcheck; roster's presence endpoint is called by passcheck's PUT,
+which keeps the gate). passcheck React `SidelinePanel` reads sideline via the port/REST.
+**Acceptance:** physio added (no jersey), not counted as player; presence ticked/saved per
+gameday; outsider PUT 403; banned sideline can't be ticked.
 
-Liga-Admin:  kann jederzeit genehmigen/ablehnen (Override), sieht beide Seiten.
-```
+### Phase 7 — Manual disciplinary bans (roster)
 
-Roster rows show "Transfer freigegeben → Team B" (sending) and "Transfer-Eingang von Team A"
-(receiving). Both sides see status, dates, notes, ban preview.
+As rev2 Phase 7 in `roster`; enforcement reaches passcheck via the port (Phase 5 path).
+**Acceptance:** staff ban + note blocks passcheck; lift restores; history.
 
-### Passcheck — sideline panel (Phase 6)
+### Phase 8 — Wechselschluss §60b (roster)
 
-Presence checkboxes per gameday, "x von y anwesend", saved with the roster PUT (inherits the
-R0-5 gate). Banned sideline people show the ban message and can't be ticked.
+As rev2 Phase 8 in `roster`; `TransferDeadlineService`; `LeagueSeasonConfig.transfer_deadline`;
+hardship override + note.
+**Acceptance:** past deadline blocks prior-eligible; hardship override allows.
+
+### Phase 9 — Pass-number approval (roster)
+
+As rev2 Phase 9 in `roster`; `PassNumberChangeRequest`; team request vs privileged direct edit;
+inbox + notification + history.
+**Acceptance:** request pending → approval changes number; direct edit bypasses.
+
+### Phase 10 — Import pipeline (roster, interface only)
+
+As rev2 Phase 10 in `roster`; adapter protocol + preview/confirm + stub.
+**Acceptance:** fake adapter preview/apply with history; production stub message.
+
+### Phase C — Contract: drop passcheck's old roster tables (AFTER alpha sign-off)
+
+**Precondition:** user alpha sign-off; parity clean; every consumer from the R3 audit migrated
+to roster models or the port; passcheck verification fully on the port (no frozen-table reads).
+
+- [ ] Failing test: no app imports `passcheck.Player/Playerlist/PlayerlistGameday/
+      PlayerlistTransfer/PlayerHistoryEntry` (audit grep empty); passcheck verification uses the port.
+- [ ] Migrate remaining consumers (string FKs `"passcheck.*"` → `"roster.*"`; imports → roster
+      or port). Re-run parity + full suite.
+- [ ] Migration removing passcheck's old roster models (state) + dropping their tables
+      (database). Keep `PasscheckVerification`/`EligibilityRule`/`TeamRelationship`.
+- [ ] Remove frozen counterparts / legacy fallbacks; update tenancy matrix, scope mapping, docs.
+- [ ] Verify + commit `refactor(passcheck)!: drop the legacy roster tables after roster cutover`.
+
+**Acceptance:** passcheck no longer owns roster tables; all roster data lives in roster;
+verification + management work end-to-end; full suite green.
 
 ---
 
-## 7. Phases
-
-Each phase = one `gh stack` layer / PR group, independently testable. "Phase acceptance" is
-the staging demo script.
-
-### Phase 1 — Identity fix, soft delete, history foundation
-
-**Files:** modify `passcheck/forms.py`, `passcheck/views.py`, `passcheck/models.py`,
-roster + playerlist templates; create `passcheck/service/history_service.py`,
-`passcheck/service/roster_authz.py`, leave form + history templates; migration 0010.
-New view code goes in focused modules if `views.py` would cross 900 lines
-(`scripts/check_source_size_budget.py`).
-**Tests:** `test_player_identity.py`, `test_player_leave.py`, `test_history.py`; extend
-`test_forms_save_contract.py`.
-
-- [ ] Failing test: update keeps `person.pk`/`player.pk`; one Person after update.
-- [ ] Run → fail.
-- [ ] Implement `PlayerlistUpdateForm.save` (write existing person/player; ignore pass_number
-      until Phase 9); remove the duplicate save in `PlayerlistCommonMixin.form_valid`.
-- [ ] Failing test: create writes exactly one Person/Player/Playerlist (counts + assertNumQueries).
-- [ ] Run → implement → pass.
-- [ ] Failing tests: leave sets `left_on`+`left_reason` without deleting; reason required;
-      reactivate clears leave and keeps `PlayerlistGameday`.
-- [ ] Implement `PlayerlistLeaveView`/`PlayerlistReactivateView` (POST), routes
-      `player/<pk>/leave/`, `player/<pk>/reactivate/`; old delete URL redirects to leave.
-      Permission via `roster_authz.roster_edit_allowed`.
-- [ ] Implement `PlayerHistoryEntry` + `RosterHistoryService.record`; hook create/update/
-      leave/reactivate; history page visible to the team user and staff.
-- [ ] Verify (gates §9) + commit `feat(passcheck): keep player identity, soft-delete roster entries`.
-
-**Acceptance:** edit twice → same identity, stats intact; delete → row stays with date+reason;
-reactivate → active, old gameday history listed.
-
-### Phase 2 — Season-scoped roster + carry-over wizard
-
-**Files:** modify models, `passcheck_service.py`, `views.py`, `urls.py`, roster template;
-create `roster_season_service.py`, `season_carryover_service.py`, carry-over template;
-migrations 0011/0012; docs `features/roster-management/overview.md`.
-**Tests:** `test_roster_season.py`, `test_season_carryover.py`.
-
-- [ ] Failing tests: current season via `gamedays.service.season` (slug order); roster excludes
-      other seasons; legacy NULL-season row uses year fallback.
-- [ ] Implement `RosterSeasonService` delegating to `gamedays.service.season`;
-      `PasscheckService.get_roster(team_id, season=None)`; new route
-      `team/<pk>/list/season/<season_id>/`; legacy year URL redirects.
-- [ ] Failing tests: preview preselects active source-season players; apply creates target rows
-      copying jersey; skips existing; reports jersey collision; writes history; source = latest
-      prior season.
-- [ ] Implement `SeasonCarryoverService` (idempotent apply, `joined_on`=POST date).
-- [ ] View + template: banner + wizard (checkboxes, count summary, confirm). Route
-      `team/<pk>/season/<season_id>/carryover/`. Permission `roster.edit`.
-- [ ] Docs + verify + commit `feat(passcheck): season-scoped rosters with guided carry-over`.
-
-**Acceptance:** create season 2027 via rollover → banner → wizard 23/25 preselected → deselect
-one → 2027 has 22; 2026 unchanged and browsable.
-
-### Phase 3 — Two-sided transfer workflow (no bans yet)
-
-**Files:** modify models (transfer fields), `forms.py`, `views.py`, transfer form + inbox
-templates, `passcheck_service.py` (history aggregation), `league_table` models/forms (email);
-create `notification_service.py`, `roster_authz` transfer helpers; migrations 0013/0014 +
-league_table email; **delete** `passcheck/service/repositories/`.
-**Tests:** rewrite `test_transfer_service.py`; add `test_transfer_workflow.py`,
-`test_notification_service.py`, `test_player_history_across_rows.py`,
-`test_transfer_authz.py`.
-
-- [ ] Failing tests — release: `initiate(confirmed=False)` raises; sets `initiated_by`,
-      `team_confirmed_at`, `season`; duplicate pending rejected; notification recorded for the
-      receiving league's `staff_notification_email`.
-- [ ] Implement `TransferService.initiate` (no repositories); permission
-      `transfer_release_allowed`; notify receiving managers + liga-admin.
-- [ ] Failing tests — acceptance: `accept` sets `accepted_by/at`, status approved, moves player
-      (same `Player`, target season), `left_on` on source; `league_approve` completes without
-      acceptance; `reject` records decider+note; second transfer allowed after first approved;
-      view blocks duplicate pending.
-- [ ] Implement `accept`/`league_approve`/`reject` with `select_for_update` + status re-check;
-      permissions `transfer_accept_allowed` / `transfer_league_allowed`. Remove the
-      approved-transfer `test_func` block.
-- [ ] Failing test: `get_player_gamedays` aggregates across roster rows (3 old + 1 new = 4).
-- [ ] Implement aggregation by `player_id`; history page shows every row with team/season.
-- [ ] Form + templates: Landesverband checkbox (`confirm_landesverband`, required on release);
-      keep N1 `commit=False` contract test green; inbox shows release + acceptance + override,
-      dates, notes, status tabs.
-- [ ] Notification interface: `RecordingBackend` writes `NotificationRecord`; recipient from
-      receiving league+season config (empty → `no_recipient`); no SMTP import.
-- [ ] Help topic (`add-help-topic` skill) for the two-sided flow + screenshot.
-- [ ] Verify + commit `feat(passcheck): two-sided transfer workflow with notification interface`.
-
-**Acceptance:** sending manager releases (checkbox required) → receiving manager sees inbox +
-recorded email → accepts → player moves, both rosters keep stats/history → later second
-transfer works; liga-admin can override.
-
-### Phase 4 — On-the-fly ban calculation + transparency
-
-**Files:** modify `league_table` models/forms, passcheck models/views/forms/urls,
-`transfer_service.py` (create ban on completion), roster + inbox + transfer templates;
-create `transfer_ban_service.py`, ban override template; migrations 0015 + league_table bans.
-**Tests:** `test_transfer_classification.py`, `test_transfer_ban.py`, `test_ban_override.py`.
-
-- [ ] Failing tests — §59 classification (same-club upward no transfer; downward/other club
-      transfer; no relationship → transfer).
-- [ ] Implement `TransferClassifier` (club group via TeamRelationship; upward via EligibilityRule).
-- [ ] Failing tests — §60a quote (default next gameday; explicit value; floor 3 adult male;
-      youth value; no prior roster → none; no scheduled gameday → open end; first eligible =
-      next after ban; awarded gameday counts; schedule change moves end).
-- [ ] Implement `TransferBanService.quote`: reference `created_at`; season started = first
-      gameday date ≤ reference; prior eligibility = earlier roster/gameday this season;
-      receiving gamedays = `Gameday.objects.filter(gameinfo__gameresult__team=new_team,
-      date__gte=reference).distinct().order_by("date")`; config league via
-      `current_league_ids(new_team)` ∩ `transfer.season`; N floored; missing config → default.
-- [ ] Failing tests — ban row created on completion; override sets `end_date` + mandatory note;
-      override reflected in quote + history; lift clears.
-- [ ] Implement `PlayerBan` creation in `accept`/`league_approve`; `BanOverrideForm` (staff/
-      liga-admin via `roster.edit` league scope) at `ban/<pk>/override/`; lift `ban/<pk>/lift/`.
-- [ ] Transparency UI: roster badge both teams, expandable rule/reason/end/forecast; inbox ban
-      preview. Flat query counts (precompute quotes in one pass).
-- [ ] Verify + commit `feat(passcheck): compute Wechselsperren on the fly with staff override`.
-
-**Acceptance:** prior-eligible transfer → receiving roster "Gesperrt bis <Spieltag>" + rule +
-forecast; same-club upward → no ban; override with note changes end, visible to both; reschedule
-moves the end with no data change.
-
-### Phase 5 — Ban enforcement in passcheck
-
-**Files:** modify `passcheck_service.py` (ban map), `api/serializers.py`
-(`RosterValidationSerializer`), `src/common/types.ts` (alias generated ls-client types),
-`PlayerModal.tsx`, `RosterTable.tsx`.
-**Tests:** `test_ban_enforcement.py`; extend `PlayerModal.test.tsx`.
-
-- [ ] Failing backend tests: banned player gets `validationError` on the gameday; ban applies to
-      youth/female (exemption-proof); expired ban not reported.
-- [ ] Implement: `BanQuery.active_bans(team, gameday.date, playerlist_ids)` once in
-      `get_roster_with_validation`; serializer returns ban message **before** the validator
-      chain; `RosterSerializer.ALL_FIELD_VALUES` gains `player__id`. Copy:
-      `"Gesperrt bis {date} ({rule}). Erster spielberechtigter Spieltag: {date}."`
-- [ ] Failing frontend test: ban `validationError` → disabled select + message.
-- [ ] Implement (reuse existing error box; no hand-written API types — alias/Pick ls-client).
-- [ ] Verify backend + frontend gates + commit `feat(passcheck): block banned players in the passcheck`.
-
-**Acceptance:** banned player (also youth/female) can't be selected; after ban end, selectable.
-
-### Phase 6 — Sidelinepässe + presence
-
-**Files:** modify models/forms/views/urls, `passcheck_service.py`, `season_carryover_service.py`,
-`api/views.py` + `api/serializers.py`, roster + playerlist templates; create sideline form
-template, migration 0016; frontend `SidelinePanel.tsx` + types + tests.
-**Tests:** `test_sideline_roster.py`, `test_sideline_presence.py`.
-
-- [ ] Failing tests: sideline entry without jersey; not counted in player strength; passcheck
-      player list excludes sideline; roster splits players/sideline.
-- [ ] Implement `SidelineRole` + seed (Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader,
-      Social-Media, Sonstiges), `Playerlist.sideline_role`; strength/eligibility filter
-      `sideline_role__isnull=True`.
-- [ ] Failing tests: PUT persists sideline presence per gameday, replaced on PUT; banned sideline
-      shows ban message. **The PUT inherits the R0-5 `_may_write_roster` gate** — wrap it with
-      `passcheck_run_allowed` (legacy = `_may_write_roster`); add tests mirroring
-      `test_roster_put_gate.py` for the sideline payload.
-- [ ] Implement `SidelinePresence` + API GET/PUT extension.
-- [ ] Frontend `SidelinePanel` (checkboxes, "x von y anwesend"), saved with roster PUT; generated
-      types; tests + eslint.
-- [ ] Carry-over includes sideline entries (extend Phase 2 tests).
-- [ ] Help topic + docs; verify + commit `feat(passcheck): Sidelinepässe with gameday presence check`.
-
-**Acceptance:** add physio (no jersey) → under Sideline, not in strength; passcheck tick 3/5,
-save, reopen shows 3/5; banned sideline can't be ticked; outsider PUT still 403.
-
-### Phase 7 — Manual disciplinary bans
-
-**Files:** modify forms/views/urls, roster + history templates; create ban form template.
-**Tests:** `test_manual_ban.py`.
-
-- [ ] Failing tests: staff/liga-admin ban with note+end; team user cannot; note required; blocks
-      passcheck with note; lift ends it.
-- [ ] Implement staff-only (`roster.edit` league scope) `player/<pk>/ban/` (start default today,
-      end required, note required, free-text rule reference); `PlayerBan` + history; lift.
-- [ ] Verify + commit `feat(passcheck): staff disciplinary bans with mandatory note`.
-
-**Acceptance:** ban for unsportsmanlike conduct → badge+note, passcheck blocked until end; lift →
-playable; history shows set/lift.
-
-### Phase 8 — Wechselschluss (§60b)
-
-**Files:** modify `league_table` models/forms, `transfer_service.py`, `transfer_ban_service.py`,
-forms + transfer templates; create `transfer_deadline_service.py`; league_table deadline
-migration; passcheck 0018 (`hardship_note`).
-**Tests:** `test_transfer_deadline.py`.
-
-- [ ] Failing tests: empty config → 31 May; after deadline blocks prior-eligible; before-first-
-      roster allowed; hardship override requires note + allows; ban and deadline independent.
-- [ ] Implement `TransferDeadlineService`; block in `initiate`/`accept`/`league_approve` with §60b
-      message; liga-admin hardship checkbox + mandatory note (`hardship_note`) + history.
-- [ ] UI: deadline + blocked state in transfer form; override visible in inbox.
-- [ ] Verify + commit `feat(passcheck): enforce Wechselschluss with staff hardship override`.
-
-**Acceptance:** past deadline → prior-eligible blocked with §60b reason; new player passes;
-hardship override with note allows, visible in inbox.
-
-### Phase 9 — Pass-number approval
-
-**Files:** modify forms/views/urls, playerlist + roster templates; create requests inbox
-template; migration 0017.
-**Tests:** `test_pass_number_workflow.py`.
-
-- [ ] Failing tests: team user change → pending request, stored number unchanged; staff/liga-admin
-      direct edit changes number; approval updates player+request; rejection keeps old + note;
-      duplicate pending rejected.
-- [ ] Implement: non-staff differing `pass_number` → keep stored + create request (UI "Änderung
-      beantragt: alt → neu"); privileged direct edit; inbox approve/reject + note + history +
-      notification. Permission `roster.edit` (team request / league decision).
-- [ ] Roster "Passnummer-Änderung offen" marker.
-- [ ] Verify + commit `feat(passcheck): staff-approved pass number changes`.
-
-**Acceptance:** team edits → pending, old number shown; liga-admin approves → new number,
-history both; direct edit → no request.
-
-### Phase 10 — Import pipeline (interface only)
-
-**Files:** create `import_service.py`, preview template; modify views/urls/roster template/forms.
-**Tests:** `test_import_service.py`, `test_import_view.py`; docs import section.
-
-- [ ] Failing tests (fake adapter): preview marks existing pass numbers + new; apply creates
-      Person/Player/Playerlist + history; sideline role creates sideline entry; null adapter
-      raises `ImportNotConfigured`; apply idempotent on pass number.
-- [ ] Implement protocol + dataclass + service (dedupe by pass number; transaction; no buggy forms).
-- [ ] View + template: "Spieler importieren" (roster.edit), preview checkboxes, apply; null adapter
-      → friendly "Import noch nicht verfügbar".
-- [ ] Verify + commit `feat(passcheck): roster import pipeline with swappable adapter`.
-
-**Acceptance:** fake adapter → 2 existing + 3 new preview → import 3 with history; production
-wiring shows the friendly stub message.
-
----
-
-## 8. Review focus
-
-1. **Concurrent transfer decisions** — two actors accepting/overriding the same pending transfer
-   must not double-move; `select_for_update` + status re-check in `accept`/`league_approve`.
-2. **Missing `LeagueSeasonConfig`** — defaults (ban 1 Spieltag, no recipient, deadline 31 May),
-   never raise.
-3. **Legacy NULL-season rows** — year fallback; carry-over must not drop them.
-4. **Crafted POSTs** — disabled transfer fields / readonly pass number enforced server-side.
-5. **Jersey collisions** — reactivation/carry-over report, not crash (NULL exempt).
-6. **(rev2) Authorization off/shadow/on** — every choke point uses `decide` with a correct legacy
-   thunk; a missing policy registration must fail loudly, not silently allow.
-7. **(rev2) PUT gate** — sideline presence writes inherit `_may_write_roster`; an outsider or a
-   team playing on another gameday gets 403 with no DB change.
-
----
-
-## 9. Verification gates per phase
+## 5. Verification gates per phase
 
 ```bash
-pytest passcheck league_table gamedays -v
+pytest roster passcheck league_table gamedays -v
 black .
 python3 scripts/check_scope_coverage.py
 python3 scripts/check_app_boundaries.py --root .
-pip install import-linter==2.17 && lint-imports
+pip install import-linter==2.17 && lint-imports        # roster ∦ passcheck; both → core/gamedays
 python3 scripts/check_branch_coverage.py --coverage coverage.json --base origin/master --shard <shard>
-python3 scripts/check_query_assertions.py --base origin/master            # 8b (diff-scoped)
-python3 scripts/check_source_size_budget.py --base origin/master          # 8c (new files <=900)
-pip install radon==6.0.1 && python3 scripts/check_complexity_budget.py --base origin/master  # 8d
-python3 scripts/check_frontend_boundaries.py --base origin/master         # 8f
-python3 scripts/check_event_literals.py                                   # 8g
-uv run python scripts/check_openapi_schema.py                             # 8i (regenerate --update if needed)
-python3 scripts/check_generated_types.py                                  # 8i
-cd passcheck && npm run verify                                            # tests + eslint + diff branch gate (8a/8e/8h)
+python3 scripts/check_query_assertions.py --base origin/master
+python3 scripts/check_source_size_budget.py --base origin/master   # new files <=900
+pip install radon==6.0.1 && python3 scripts/check_complexity_budget.py --base origin/master
+python3 scripts/check_frontend_boundaries.py --base origin/master
+python3 scripts/check_event_literals.py
+uv run python scripts/check_openapi_schema.py            # roster REST added to the contract
+python3 scripts/check_generated_types.py                 # regenerate ls-client types --update
+cd passcheck && npm run verify
 ```
 
-Frontend: alias/Pick `ls-client` generated API types (no hand-written interfaces under generated
-names — ESLint `noHandWrittenApiTypes`); event names from the vocabulary. Staging via
-`./container/deploy.sh stage`; walk the phase acceptance script. No manual prod edits.
+Data-migration tests must assert PK/FK preservation, idempotency, passcheck-unchanged, and
+reverse-safety. Staging verification each phase; no manual prod edits. The contract migration
+is destructive — run only after alpha sign-off, on a prod-clone stage first.
 
 ---
 
-## 10. Delivery workflow
+## 6. Review focus
 
-Per the roadmap §5: refine each phase if it grows; implement in a worktree as a `gh stack`
-(one layer per phase); signed conventional commits (`git commit -s`); PRs ready for review;
-CI green incl. the gates above; staging verification; the agent never merges. Completed plans
-move to `docs/topics/planning/history/`. **Coordinate with the RBAC stack:** this plan consumes
-`core.authz`/`access.actions` (already merged) and must not re-implement permission wiring that
-RBAC R3/R5 owns; build off, switch on with the RBAC go-live.
+1. **PK/FK preservation in the copy** — history/participation must line up; AUTO_INCREMENT reset
+   on MySQL so new roster writes don't collide with copied pks.
+2. **Idempotent + reversible migration** — re-run safe; reverse truncates roster only, never
+   passcheck.
+3. **Frozen passcheck tables** — no writes during alpha; parity harness catches drift.
+4. **Port wiring** — `RosterPortNotRegistered` fails loud; passcheck never imports roster.
+5. **Consumer audit completeness** — every `passcheck.*` roster consumer migrated before contract.
+6. **PUT gate inheritance** — sideline presence keeps the R0-5 gate.
+7. **Concurrent transfer decisions** — `select_for_update` + status re-check.
+8. **Missing config / legacy NULL-season rows / crafted POSTs / jersey collisions** — as rev2.
 
 ---
 
-## 11. Out of scope (agreed)
+## 7. Delivery workflow
+
+Per roadmap §5: one `gh stack` layer per phase; signed conventional commits; PRs ready for
+review; CI green incl. gates; staging verification; agent never merges. **Phase C is gated on
+explicit user alpha sign-off.** Coordinate with the RBAC stack: roster owns the feature files;
+passcheck verification wiring stays minimal so RBAC R3/R5 and this stack rarely share a file
+(shared files: `.importlinter`, settings, root urls, scope-mapping, tenancy matrix — small,
+append-only edits).
+
+---
+
+## 8. Out of scope
 
 §57; §55; automatic §16 youth detection; real SMTP; concrete import connector; sideline transfer
-workflow; per-league staff scoping beyond the RBAC substrate; season date ranges; re-implementing
-RBAC R3/R5 permission wiring (consume `decide`, don't duplicate).
+workflow; re-implementing RBAC R3/R5; season date ranges. Dropping passcheck tables before alpha
+sign-off is forbidden.
 
 ---
 
-## 12. Requirement traceability
+## 9. Requirement traceability
 
 | Requirement | Phase |
 |---|---|
-| Current roster per season (entity) | 2 |
-| Guided carry-over, preselected, deselectable | 2 |
-| Delete = mark left + date; return keeps stats | 1 |
-| Leave reasons | 1 |
-| Pass number via approval; privileged direct edit | 9 |
-| Transfer confirmation (Landesverband) | 3 |
-| **Two-sided approval (D26)** | 3 |
-| Transfer bug fixed; no stats loss | 1 + 3 |
-| On-the-fly Wechselsperre + floor | 4 |
-| Editable ban + mandatory note + rule reference | 4 |
-| Ban transparent to receiving team | 4 |
-| First-eligible-gameday forecast | 4 |
-| Email interface + config field | 3 |
-| Decider sees home/receiving team, dates, notes | 3 |
-| Historicized changes (field-level) | 1 + all |
-| Scorecard v2 stats survive transfers | 3 |
-| Manual disciplinary bans | 7 |
-| Ban implications in passcheck | 5 |
-| Clean up transfer repositories | 3 |
-| Sidelinepässe + managed roles | 6 |
-| Sideline presence in passcheck | 6 |
+| roster owns the tables (hard path) | R1 |
+| Non-destructive migration, keep passcheck tables | R1 |
+| Alpha verification then delete | R3 + alpha gate + C |
+| Relocate implemented phases 1–2 | R2 |
+| passcheck↔roster exchange via API/port | R2 (port+REST), 5/6 |
+| Season roster + carry-over | R2 (relocated) |
+| Soft delete + reasons + history | R2 (relocated) |
+| Two-sided transfers (D26) | 3 |
+| On-the-fly bans + override + forecast | 4 |
+| Ban enforcement in passcheck | 5 |
+| Sidelinepässe + presence | 6 |
+| Manual bans | 7 |
+| Wechselschluss | 8 |
+| Pass-number approval | 9 |
 | Import interface | 10 |
-| **RBAC authorization port wiring (off)** | all (roster_authz) |
-| **Season service delegation** | 2 |
-| **Roster PUT gate inheritance** | 6 |
+| RBAC authz port (off) | R2 + all |
+| URL continuity (redirects) | R2 |
+| Drop legacy tables after sign-off | C |
