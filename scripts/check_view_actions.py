@@ -684,5 +684,5 @@ def main(argv=None) -> int:
 
 if (
     __name__ == "__main__"
-):  # pragma: no cover - run as a program in test_the_script_runs_as_a_program
+):  # pragma: no cover -- run as a program in test_the_script_runs_as_a_program
     sys.exit(main())
