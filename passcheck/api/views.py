@@ -45,11 +45,9 @@ class _PasscheckAPIView(APIView):
     """
 
     authentication_classes = [*api_settings.DEFAULT_AUTHENTICATION_CLASSES]
-    can_action = "passcheck.run"
-
     def get_permissions(self):
         return [
-            CanPermission(self.can_action, per_object=True, legacy=LEGACY_PERMISSION)
+            CanPermission("passcheck.run", per_object=True, legacy=LEGACY_PERMISSION)
         ]
 
     def decide_game(self, request):
@@ -61,7 +59,7 @@ class _PasscheckAPIView(APIView):
             return legacy()
 
         return lambda game, legacy: decide(
-            actor, self.can_action, game, league, legacy=lambda: gated(legacy)
+            actor, "passcheck.run", game, league, legacy=lambda: gated(legacy)
         )
 
 
@@ -137,8 +135,13 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
     """
 
     def get_permissions(self):
-        action = "passcheck.read" if self.request.method == "GET" else "passcheck.run"
-        return [CanPermission(action, per_object=True, legacy=LEGACY_PERMISSION)]
+        if self.request.method == "GET":
+            return [
+                CanPermission(
+                    "passcheck.read", per_object=True, legacy=LEGACY_PERMISSION
+                )
+            ]
+        return super().get_permissions()
 
     @get_user_request_permission
     def get(self, request, **kwargs):

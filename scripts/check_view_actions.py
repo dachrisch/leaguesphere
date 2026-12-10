@@ -21,9 +21,9 @@ Rules:
   decorators applied in the URL conf (`login_required(views.x)`). A route
   that names a function or class in the tree that cannot be found fails the
   check (fail closed), and so does a string-form route (`path("x/",
-  "app.views.f")`). Function views have no action declaration form yet: it
-  comes with the first R3 PR that converts one, so until then they sit on the
-  list, unless they are a public read (below).
+  "app.views.f")`). A function view *declares its action* with the
+  `@can_required("<action>", ...)` decorator (`core.authz.views`, R3-5),
+  which also enforces it; the action must be a key of the catalogue.
 - A class view *declares its action* when `permission_classes`, or a
   `return` of `get_permissions`, holds `CanPermission("<action>")` (or
   `action="<action>"`), or it derives from `CanRequiredMixin` (placed before
@@ -526,6 +526,24 @@ def _route_target(call: ast.Call) -> ast.expr | None:
     return None
 
 
+def can_required_action(node: ast.FunctionDef, mod: Module) -> str | None:
+    """The action a ``@can_required("<action>", ...)`` decorator names, else None."""
+    for deco in node.decorator_list:
+        if not isinstance(deco, ast.Call):
+            continue
+        name = last_name(deco.func)
+        if isinstance(deco.func, ast.Name) and name in mod.imports:
+            name = mod.imports[name][1] or name
+        if name != "can_required":
+            continue
+        action = const_str(deco.args[0]) if deco.args else None
+        for kw in deco.keywords:
+            if kw.arg == "action":
+                action = const_str(kw.value)
+        return action or None
+    return None
+
+
 def function_flag(node: ast.FunctionDef) -> str:
     for deco in node.decorator_list:
         name = last_name(deco.func if isinstance(deco, ast.Call) else deco)
@@ -541,8 +559,12 @@ def function_flag(node: ast.FunctionDef) -> str:
     return UNKNOWN
 
 
-def function_views(resolver: Resolver, problems: list) -> dict:
-    """Routed function views by key; route problems go to ``problems``."""
+def function_views(resolver: Resolver, problems: list, keys: set | None = None) -> dict:
+    """Routed function views by key; route problems go to ``problems``.
+
+    ``keys`` is the catalogue: a ``@can_required`` action outside it is a
+    problem (``None``: a tree without the catalogue, as in the fixtures).
+    """
     found = {}
     for mod in resolver.modules.values():
         if not any(
@@ -583,11 +605,18 @@ def function_views(resolver: Resolver, problems: list) -> dict:
             elif ref[0] == "func":
                 node = ref[2]
                 key = f"{ref[1].rel}::{node.name}"
+                action = can_required_action(node, ref[1])
+                if action and keys is not None and action not in keys:
+                    problems.append(
+                        f"{key} (line {node.lineno}): unknown action "
+                        f"{action!r} (not in access/actions.py)"
+                    )
                 found[key] = Finding(
                     key=key,
                     lineno=node.lineno,
                     kind="function",
                     flag=function_flag(node),
+                    declares=bool(action),
                     public_read=node.name in ref[1].public_funcs,
                     self_service=node.name in ref[1].self_service_funcs,
                     has_docstring=ast.get_docstring(node) is not None,
@@ -631,7 +660,8 @@ def views_of(root: Path) -> tuple[dict, list]:
     modules, problems = collect(root)
     resolver = Resolver(root, modules)
     facts = ClassFacts(resolver)
-    problems += unknown_actions(modules, catalogue_keys(modules))
+    keys = catalogue_keys(modules)
+    problems += unknown_actions(modules, keys)
     found = {}
     for mod in modules.values():
         for node in mod.duplicates:
@@ -658,7 +688,7 @@ def views_of(root: Path) -> tuple[dict, list]:
                 has_docstring=ast.get_docstring(node) is not None,
                 misplaced_mixin=f.misplaced_mixin and f.mixin and bool(f.action),
             )
-    found.update(function_views(resolver, problems))
+    found.update(function_views(resolver, problems, keys))
     return found, problems
 
 
@@ -787,8 +817,8 @@ def _form_problem(view: Finding, where: str) -> str | None:
 def _undeclared(view: Finding) -> str:
     if view.kind == "function":
         return (
-            "function view declares no action (no declaration form yet: make "
-            "it a class view with CanPermission/CanRequiredMixin)"
+            'function view declares no action; add @can_required("<action>", '
+            "legacy=...) from core.authz.views"
         )
     kind = "with unsafe methods " if view.flag else ""
     return (

@@ -135,9 +135,6 @@ officials/views.py::OfficialSignUpView writes
 officials/views.py::OfficialsStatisticsView
 officials/views.py::OfficialsTeamListView
 passcheck/api/views.py::PasscheckApprovalUrlAPIView
-passcheck/api/views.py::PasscheckGamesAPIView
-passcheck/api/views.py::PasscheckGamesStatusAPIView
-passcheck/api/views.py::PasscheckRosterAPIView writes
 passcheck/views.py::AllTeamListView
 passcheck/views.py::PasscheckPlayerGamesList
 passcheck/views.py::PasscheckView
@@ -154,11 +151,7 @@ share/views.py::FrameableTemplateView
 share/views.py::ShareGeneratorView
 share/views.py::ShareWidgetView
 teammanager/views.py::createteam unknown
-teammanager/views.py::createuser unknown
 teammanager/views.py::deleteteam unknown
-teammanager/views.py::deleteuser unknown
-teammanager/views.py::editteam unknown
-teammanager/views.py::edituser unknown
 teammanager/views.py::playerdetail unknown
 teammanager/views.py::showachievements unknown
 teammanager/views.py::showteams unknown
