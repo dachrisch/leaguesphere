@@ -68,6 +68,7 @@ from gameevents.service.projector import (
     project_submission,
 )
 from gameevents.service.replay import Replay, replay_events, resolve_correction
+from gamedays.service.recorder import official_id_of
 from gamedays.models import Gameresult, Gameinfo, TeamLog
 from gamedays.service.game_service import GameService
 from gamedays.service.wrapper.gameinfo_wrapper import (
@@ -189,6 +190,7 @@ def values_from_rows(rows: Iterable[GameEvent]) -> list[GameEventValue]:
             client_id=row.client_id,
             legacy_sequence=row.legacy_sequence,
             author_id=row.author_id,
+            official_id=row.official_id,
         )
         if row.undo_of_id is not None:
             target_row = by_pk.get(row.undo_of_id)
@@ -288,12 +290,23 @@ def _write_rows(
             "cop": row.cop,
             "half": row.half,
             "isDeleted": row.isDeleted,
-            "author_id": authors.resolve(row.author_id, authors.game_author_id()),
+            **_row_recorder(row, authors),
         }
         team_log = TeamLog.objects.create(**values)
         if row.source_seq is not None:
             created[row.source_seq] = team_log.pk
     return created
+
+
+def _row_recorder(row, authors: "AuthorResolver") -> dict:
+    """``author_id``/``official_id`` of a projected row.
+
+    A Moodle-only referee's row keeps no author: it names the official
+    (R3-4), never the game's author in the referee's place.
+    """
+    if row.official_id is not None and row.author_id is None:
+        return {"author_id": None, "official_id": row.official_id}
+    return {"author_id": authors.resolve(row.author_id, authors.game_author_id())}
 
 
 def _row_flag_events(game, projection: Projection) -> dict:
@@ -538,8 +551,13 @@ def append_submission(
             replace(value, seq=expected_next + offset)
             for offset, value in enumerate(values)
         ]
-    # The actor travels with the events into the rows they project.
-    assigned = [replace(value, author_id=actor_id) for value in assigned]
+    # The actor travels with the events into the rows they project: the user,
+    # or for a Moodle-only referee the official (``ActingOfficial``, R3-4).
+    official_id = official_id_of(author)
+    assigned = [
+        replace(value, author_id=actor_id, official_id=official_id)
+        for value in assigned
+    ]
 
     stored_rows = list(GameEvent.objects.filter(game=game).order_by("seq"))
     stored_values = values_from_rows(stored_rows)
@@ -576,6 +594,7 @@ def append_submission(
             source=source,
             client_at=now,
             author_id=value.author_id,
+            official_id=value.official_id,
         )
     if write_rows:
         _record_rows(game, projection, authors)

@@ -52,9 +52,11 @@ from django.http import HttpResponseNotModified
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.authz.drf import CanPermission
 from gamedays.api import write_guards
 from gameevents.api.serializers import parse_event_request
 from gameevents.models import GameEvent
@@ -131,6 +133,7 @@ def device_lock_response(request, game_id, data=None):
     The lock (``GameSetup.device_id`` + ``X-Scorecard-Device``) belongs to the
     scorecard's write surface; this endpoint is its second caller. Resolved
     through the module at call time so both endpoints always share one lock.
+    It also runs the view's one ``game.score`` decision (R3-4).
     """
     return write_guards.device_lock_response(request, game_id, data)
 
@@ -275,6 +278,19 @@ def v1_owned_response(game):
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class GameEventsAPIView(APIView):
+    """``POST /api/game/<id>/events``: written under ``game.score`` (R3-4).
+
+    The decision runs on the game inside ``device_lock_response``, after the
+    replay answers (a replay writes nothing) and the finished-game refusal,
+    in the order the gamelog view uses. A Moodle-only referee's events store
+    ``official`` instead of ``author``.
+    """
+
+    authentication_classes = write_guards.GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticatedOrReadOnly)
+    ]
+
     def post(self, request, game_id):
         try:
             game = Gameinfo.objects.get(pk=game_id)
@@ -323,7 +339,7 @@ class GameEventsAPIView(APIView):
                 client_id=parsed.client_id,
                 source=GameEvent.Source.V2,
                 write_rows=True,
-                author=request.user,
+                author=write_guards.recorder(request),
             )
         except SequenceConflict as error:
             return Response(

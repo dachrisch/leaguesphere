@@ -354,7 +354,20 @@ class TeamLog(BumpUpdatedAtOnSaveMixin, models.Model):
     half = models.PositiveSmallIntegerField()
     isDeleted = models.BooleanField(default=False)
     created_time = models.TimeField(default=timezone.now)
-    author = models.ForeignKey(User, on_delete=models.SET_DEFAULT, default=1)
+    # Who recorded the row. The log outlives its users (R3-4): deleting a user
+    # leaves their rows authorless instead of rewriting them to user 1, as
+    # ``GameEvent.author`` does. ``None`` with ``official`` set is a Moodle-only
+    # referee's row: ``author`` is a ``User`` FK and cannot hold one.
+    author = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, default=None
+    )
+    official = models.ForeignKey(
+        "officials.Official",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     objects: QuerySet["TeamLog"] = models.Manager()

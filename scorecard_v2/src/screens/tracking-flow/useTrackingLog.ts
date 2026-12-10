@@ -339,8 +339,8 @@ export function useTrackingLog({
         `/api/game/${game.id}/officials`,
       ).catch(() => null),
       cachedGet<TeamOfficial[]>(
-        `official-directory:${game.officialsId}`,
-        `/api/officials/team/${game.officialsId}/list`,
+        `official-directory:${game.officialsId}:${game.id}`,
+        `/api/officials/team/${game.officialsId}/list?game=${game.id}`,
       ).catch(() => []),
     ]).then(([crew, directory]) => {
       if (active) {

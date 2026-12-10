@@ -662,6 +662,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * @description ``POST /api/game/<id>/events``: written under ``game.score`` (R3-4).
+         *
+         *     The decision runs on the game inside ``device_lock_response``, after the
+         *     replay answers (a replay writes nothing) and the finished-game refusal,
+         *     in the order the gamelog view uses. A Moodle-only referee's events store
+         *     ``official`` instead of ``author``.
+         */
         post: operations["game_events_create"];
         delete?: never;
         options?: never;
@@ -703,9 +711,13 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * @description Release the device lock of a game (staff only).
+         * @description Release the device lock of a game: ``game.release_lock``.
          *
-         *     Without this a lost or replaced phone would lock the game for good.
+         *     Without this a lost or replaced phone would lock the game for good. The
+         *     league admin of the game's league may release it (R3-4); while
+         *     ``scoring`` is off, staff only, as before. The check runs before the game
+         *     is looked up, as the staff check did, so a refused caller learns nothing
+         *     about which games exist.
          */
         delete: operations["game_device_destroy"];
         options?: never;
@@ -845,12 +857,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description A game's setup: read by anyone, written ("Spiel starten") under
+         *     ``game.score``; ``can_release_lock`` answers ``game.release_lock``.
+         */
         get: operations["game_setup_retrieve"];
+        /**
+         * @description A game's setup: read by anyone, written ("Spiel starten") under
+         *     ``game.score``; ``can_release_lock`` answers ``game.release_lock``.
+         */
         put: operations["game_setup_update"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * @description A game's setup: read by anyone, written ("Spiel starten") under
+         *     ``game.score``; ``can_release_lock`` answers ``game.release_lock``.
+         */
         patch: operations["game_setup_partial_update"];
         trace?: never;
     };
@@ -940,6 +964,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The open games of a gameday for the v1 game picker.
+         *
+         *     ``team`` ``*`` lists every open game (the picker's "alle Spiele"). Any
+         *     other value is the old app's own games: today the games whose officiating
+         *     team's name contains it (the picker sends the team account's username).
+         *     Once ``scoring`` is on, the kernel decides instead (R3-4): the actor may
+         *     score every open game of the gameday or none of them, because the teams
+         *     playing that gameday (D46), its signed-up referees (D30) and the league
+         *     admin hold ``game.score`` on all its games alike. So the answer is one
+         *     decision on one open game of the gameday, not one per game.
+         *
+         *     Public read: the open games of a published gameday are public (the
+         *     schedule and the liveticker show them to anyone), so the route answers
+         *     everyone as before; the kernel only chooses which of them the picker
+         *     offers first.
+         */
         get: operations["gameday_officials_retrieve"];
         put?: never;
         post?: never;
@@ -1118,12 +1159,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description A game's setup: read by anyone, written ("Spiel starten") under
+         *     ``game.score``; ``can_release_lock`` answers ``game.release_lock``.
+         */
         get: operations["gamedays_game_setup_retrieve"];
+        /**
+         * @description A game's setup: read by anyone, written ("Spiel starten") under
+         *     ``game.score``; ``can_release_lock`` answers ``game.release_lock``.
+         */
         put: operations["gamedays_game_setup_update"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * @description A game's setup: read by anyone, written ("Spiel starten") under
+         *     ``game.score``; ``can_release_lock`` answers ``game.release_lock``.
+         */
         patch: operations["gamedays_game_setup_partial_update"];
         trace?: never;
     };
@@ -1182,9 +1235,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description A game's log: read by anyone, written and undone under ``game.score``. */
         get: operations["gamelog_retrieve"];
         put?: never;
+        /** @description A game's log: read by anyone, written and undone under ``game.score``. */
         post: operations["gamelog_create"];
+        /** @description A game's log: read by anyone, written and undone under ``game.score``. */
         delete: operations["gamelog_destroy"];
         options?: never;
         head?: never;
@@ -1571,7 +1627,7 @@ export interface paths {
          *     server-side (game → gameday → league). Serving it here rather than on the
          *     game endpoint keeps the scorecard's own surface in the officials app, and a
          *     league without configuration answers the built-in defaults — same shape
-         *     either way, never an empty list.
+         *     either way, never an empty list. Decided on the game in the URL (R3-4).
          */
         get: operations["officials_crew_positions_game_retrieve"];
         put?: never;
@@ -1589,6 +1645,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The crew picker of "Spiel starten" (R3-4): who may load it, and names.
+         *
+         *     The picker serves the people of one game's crew, so both questions are
+         *     asked on that game: ``game.score`` to load it at all (the officiating
+         *     team, the teams playing that gameday, signed-up referees, the league
+         *     admin) and ``officials.read_unmasked`` for the names (R38: masked for
+         *     everyone else). The clients name the game with ``?game=<id>``; without
+         *     it the team in the URL (or ``team``) stands in, on which only the league
+         *     admin holds ``game.score``; with neither there is no object and the
+         *     legacy answer stands until R7 removes it. The names follow the
+         *     ``officials`` area, the access the ``scoring`` area. The official actor of
+         *     a Moodle-only referee is admitted (``GAME_WRITE_AUTHENTICATION``). While
+         *     ``scoring`` is off: any signed-in user, names unmasked, as before.
+         */
         get: operations["officials_search_exclude_team_list_retrieve"];
         put?: never;
         post?: never;
@@ -1634,6 +1705,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The crew picker of "Spiel starten" (R3-4): who may load it, and names.
+         *
+         *     The picker serves the people of one game's crew, so both questions are
+         *     asked on that game: ``game.score`` to load it at all (the officiating
+         *     team, the teams playing that gameday, signed-up referees, the league
+         *     admin) and ``officials.read_unmasked`` for the names (R38: masked for
+         *     everyone else). The clients name the game with ``?game=<id>``; without
+         *     it the team in the URL (or ``team``) stands in, on which only the league
+         *     admin holds ``game.score``; with neither there is no object and the
+         *     legacy answer stands until R7 removes it. The names follow the
+         *     ``officials`` area, the access the ``scoring`` area. The official actor of
+         *     a Moodle-only referee is admitted (``GAME_WRITE_AUTHENTICATION``). While
+         *     ``scoring`` is off: any signed-in user, names unmasked, as before.
+         */
         get: operations["officials_team_list_retrieve"];
         put?: never;
         post?: never;

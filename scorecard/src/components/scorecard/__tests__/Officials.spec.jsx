@@ -291,7 +291,7 @@ describe('Officials component', () => {
     await user.click(within(input.closest('.row')).getByTestId('searchButton'));
     expect(apiGet).toHaveBeenCalledWith(
         `/api/officials/search/exclude/team/${selectedGame.officialsId}` +
-        '/list?name=Marcel%20Borutta',
+        `/list?name=Marcel%20Borutta&game=${selectedGame.id}`,
         OFFICIALS_SEARCH_FOR_OFFICIALS,
     );
     const row = within(input.closest('.row'));

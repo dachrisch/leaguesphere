@@ -83,7 +83,7 @@ export default function GameSetupScreen({
   const { id, officialsId, home, away, field, scheduled } = game;
   const crewPath = `/api/game/${id}/officials`;
   const setupPath = `/api/game/${id}/setup`;
-  const teamPath = `/api/officials/team/${officialsId}/list`;
+  const teamPath = `/api/officials/team/${officialsId}/list?game=${id}`;
   const positionsPath = `/api/officials/crew-positions/game/${id}`;
   const eventsPath = `/api/game/${id}/events`;
   const logPath = `/api/gamelog/${id}`;
@@ -566,6 +566,7 @@ export default function GameSetupScreen({
                         {editable ? (
                           <PersonPicker
                             disabled={readOnly || finished}
+                            gameId={id}
                             label={slot.label}
                             onClear={() => clearSlot(index)}
                             onFreeText={(freeText) =>

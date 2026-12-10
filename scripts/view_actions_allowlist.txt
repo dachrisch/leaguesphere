@@ -31,23 +31,14 @@ gameday_designer/views_templates.py::LeagueTeamsView
 gameday_designer/views_templates.py::index unknown
 gamedays/api/game_device_views.py::ConfigPenalties
 gamedays/api/game_device_views.py::ConfigRules
-gamedays/api/game_device_views.py::GameDeviceLockAPIView writes
-gamedays/api/game_device_views.py::GameFinalizeUpdateView writes
-gamedays/api/game_device_views.py::GameHalftimeAPIView writes
-gamedays/api/game_views.py::GameLogAPIView writes
-gamedays/api/game_views.py::GamePossessionAPIView writes
 gamedays/api/game_views.py::GameRosterAPIView
-gamedays/api/game_views.py::GameScoreAPIView writes
-gamedays/api/game_views.py::GameSetupCreateOrUpdateView writes
 gamedays/api/game_views.py::GameSummaryAPIView
-gamedays/api/game_views.py::GamesToWhistleAPIView
 gamedays/api/gameday_views.py::GameResultsListView
 gamedays/api/gameday_views.py::GamedayListAPIView
 gamedays/api/gameday_views.py::GamedayScheduleView
 gamedays/api/gameday_views.py::LeagueViewSet
 gamedays/api/gameday_views.py::SeasonViewSet
 gamedays/api/gameday_views.py::TeamViewSet
-gamedays/api/result_views.py::GameOfficialCreateOrUpdateView writes
 gamedays/api/result_views.py::GameinfoUpdateAPIView writes
 gamedays/api/snapshot.py::SnapshotAPIView
 gamedays/views.py::GamedayDetailView
@@ -55,7 +46,6 @@ gamedays/views.py::GamedayGameDetailView
 gamedays/views.py::GamedayLeagueStatisticView
 gamedays/views.py::GamedayListView
 gamedays/views.py::TournamentDetailView
-gameevents/api/views.py::GameEventsAPIView writes
 gameevents/api/views.py::GameFeedAPIView
 home/views.py::HomeView
 journey/api/creation_stats.py::GameCreationStatsViewSet
@@ -91,10 +81,6 @@ liveticker/views.py::LivetickerV2View
 liveticker/views.py::LivetickerView
 liveticker/views.py::SwissStandingsPublicView
 liveticker/views.py::liveticker_status
-officials/api/views.py::CrewPositionsForGameAPIView
-officials/api/views.py::OfficialsSearchList
-officials/api/views.py::OfficialsSearchName
-officials/api/views.py::OfficialsTeamListAPIView
 passcheck/api/views.py::PasscheckApprovalUrlAPIView
 passcheck/api/views.py::PasscheckGamesAPIView
 passcheck/api/views.py::PasscheckGamesStatusAPIView
