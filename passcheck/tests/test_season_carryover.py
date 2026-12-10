@@ -194,7 +194,7 @@ class TestApply(CarryoverTestBase):
             first.player_id,
             second.player_id,
         }
-        assert {entry.note for entry in entries} == {"Saison Saison 2025 übernommen"}
+        assert {entry.note for entry in entries} == {"Saison 2025 übernommen"}
         assert {entry.actor_id for entry in entries} == {self.actor.pk}
         assert all(entry.playerlist.season_id == self.new.pk for entry in entries)
 
@@ -446,7 +446,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         assert rows.filter(joined_on=date.today()).count() == 2
         follow = self.client.get(url)
         assert (
-            "2 Spieler aus der Saison Saison 2025 übernommen."
+            "2 Spieler aus der Saison 2025 übernommen."
             in follow.content.decode()
         )
 
@@ -469,7 +469,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         assert Playerlist.objects.filter(team=self.team, season=self.new).count() == 0
         follow = self.client.get(response.url)
         assert (
-            "0 Spieler aus der Saison Saison 2025 übernommen."
+            "0 Spieler aus der Saison 2025 übernommen."
             in follow.content.decode()
         )
 
@@ -506,7 +506,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
                 )
             )
         content = follow.content.decode()
-        assert "1 Spieler aus der Saison Saison 2025 übernommen" in content
+        assert "1 Spieler aus der Saison 2025 übernommen" in content
         assert "1 waren bereits in dieser Saison" in content
         assert "1 wegen doppelter Trikotnummer nicht übernommen" in content
         assert "#9 Carla Claus" in content

@@ -59,7 +59,7 @@ never 404s there.
   history insert, plus the savepoint pair).
 
 The result is reported in German on the target season's roster, e.g.
-"2 Spieler aus der Saison Saison 2025 übernommen. 1 waren bereits in dieser
+"2 Spieler aus der Saison 2025 übernommen. 1 waren bereits in dieser
 Saison." or "1 wegen doppelter Trikotnummer nicht übernommen (#9 Carla Claus)".
 
 ## Leaving is still not deleting

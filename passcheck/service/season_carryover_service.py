@@ -189,7 +189,7 @@ class SeasonCarryoverService:
                 actor=actor,
                 action="season_carried_over",
                 playerlists=created_rows,
-                note=f"Saison {source.name} übernommen",
+                note=f"{source.name} übernommen",
             )
         return {
             "created": len(created_rows),

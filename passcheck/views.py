@@ -106,7 +106,7 @@ def carryover_summary(result):
     source = result["source_season"]
     parts = [
         (
-            f"{result['created']} Spieler aus der Saison {source} übernommen"
+            f"{result['created']} Spieler aus der {source.name} übernommen"
             if source is not None
             else f"{result['created']} Spieler übernommen"
         )
