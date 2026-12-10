@@ -403,6 +403,8 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         assert 'value="{}"'.format(self.bertA.pk) in content
         assert content.count("checked") == 2
         assert "2 von 2" in content
+        assert "ausgewählt" in content
+        assert "Spieler übernehmen" in content
         assert "btn-success" in content
         assert "Abbrechen" in content
 
@@ -558,6 +560,7 @@ class TestRosterBanner(CarryoverTestBase):
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
         assert "noch keine Spieler" in content
+        assert "Spieler aus Saison 2025 übernehmen" in content
         assert (
             reverse(
                 PASSCHECK_ROSTER_CARRYOVER,
