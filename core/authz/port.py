@@ -70,9 +70,14 @@ def register_shadow(recorder: Optional[ShadowFn]) -> None:
 
 
 def unregister_policy() -> None:
-    """Remove the policy, the rollout lookup and the shadow comparator (tests)."""
-    global _can, _scopes_for, _rollout, _shadow
-    _can = _scopes_for = _rollout = _shadow = None
+    """Remove the policy and the rollout lookup (tests); the comparator stays."""
+    global _can, _scopes_for, _rollout
+    _can = _scopes_for = _rollout = None
+
+
+def unregister_shadow() -> None:
+    """Remove the shadow comparator (tests); the policy stays."""
+    register_shadow(None)
 
 
 def policy_registered() -> bool:

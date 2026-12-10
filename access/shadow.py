@@ -10,12 +10,16 @@ object type and pk, league id), never names.
   allows what legacy refuses, ``narrowing`` = the reverse) and ``intended``,
   the reviewed reason a widening is wanted (see ``INTENDED``) or ``-``.
 - One INFO line per request and (league, area) with the number of compared
-  decisions, agreements included: the R43 floor counts these. Agreements are
-  counted, never recorded one by one.
+  decisions, agreements included, for visibility per league; and one per area
+  with ``league=*``, where every decision counts once however many leagues it
+  touches: the R43 floor counts these. Agreements are counted, never recorded
+  one by one.
 
-``report_authz_disagreements`` reads these lines back. Query budget: none of
-its own. The kernel's inputs (grants, predicates) are cached on the actor, and
-the widening classification reuses them: ``can()`` has just loaded them.
+``report_authz_disagreements`` reads these lines back. Query budget: the
+kernel's inputs (grants, predicates) are cached on the actor, and the widening
+classification reuses them. Naming the leagues a decision counts in can cost
+one cached query of its own (a team's current leagues) where ``can()`` did not
+need them: constant per request, never one per item.
 """
 
 import logging
@@ -34,6 +38,7 @@ logger = logging.getLogger("authz.shadow")
 WIDENING, NARROWING = "widening", "narrowing"
 DISAGREEMENT = "authz shadow disagreement"
 DECISIONS = "authz shadow decisions"
+ALL_LEAGUES = "*"  # the per-area total line: what the R43 floor counts
 NONE = "-"
 
 # The kernel rule that allowed a widening -> the decision that makes it
@@ -128,6 +133,7 @@ def record(
     area = catalogue.ACTION_AREA[action]
     leagues = league_keys(actor, action, obj, league)
     counts = _counts()
+    counts[(ALL_LEAGUES, area)] += 1
     for key in leagues:
         counts[(key, area)] += 1
     if new == legacy:

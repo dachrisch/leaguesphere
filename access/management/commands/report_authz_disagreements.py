@@ -2,10 +2,13 @@
 
 Reads the lines ``access.shadow`` writes (a log export: files, or stdin with
 ``-``; a prefix such as a timestamp or container name is ignored) and prints,
-per area across all leagues: the compared decisions against the area's floor,
+per area: the compared decisions (each counted once, from the ``league=*``
+lines) against the area's floor,
 the widening disagreements split into intended and unintended, and the
 narrowing ones. An area below its floor is *not exercised*, never green.
-Exits 1 when any widening is unintended: that fails the go-live gate.
+Exits 1 when any widening is unintended: that fails the go-live gate. With
+``--strict`` it exits 2 when no widening is unintended but an area with an R43
+floor is not exercised, so a pipeline can enforce the floor too.
 
     manage.py report_authz_disagreements weekend.log
     docker logs web 2>&1 | manage.py report_authz_disagreements -
@@ -18,7 +21,14 @@ from collections import Counter, defaultdict
 from django.core.management.base import BaseCommand, CommandError
 
 from access import actions as catalogue
-from access.shadow import DECISIONS, DISAGREEMENT, NARROWING, NONE, WIDENING
+from access.shadow import (
+    ALL_LEAGUES,
+    DECISIONS,
+    DISAGREEMENT,
+    NARROWING,
+    NONE,
+    WIDENING,
+)
 
 # R43: at least 100 decisions per weekend in these areas; every other compared
 # area must have at least one, or it is not exercised either.
@@ -37,6 +47,8 @@ def parse(lines):
     for line in lines:
         if DECISIONS in line:
             fields = dict(_FIELD.findall(line.split(DECISIONS, 1)[1]))
+            if fields.get("league") != ALL_LEAGUES:
+                continue  # per-league lines are for visibility only
             try:
                 decisions[fields["area"]] += int(fields["n"])
             except (KeyError, ValueError):
@@ -95,6 +107,11 @@ class Command(BaseCommand):
             metavar="AREA=N",
             help="override an area's minimum decision count",
         )
+        parser.add_argument(
+            "--strict",
+            action="store_true",
+            help="exit 2 when an area with an R43 floor is not exercised",
+        )
 
     def handle(self, *args, **options):
         floors = dict(FLOORS)
@@ -118,6 +135,10 @@ class Command(BaseCommand):
         self._print(rows, disagreements)
         if any(row["unintended"] for row in rows):
             sys.exit(1)
+        if options["strict"] and any(
+            row["status"] == "not exercised" and row["area"] in FLOORS for row in rows
+        ):
+            sys.exit(2)
 
     def _print(self, rows, disagreements):
         out = self.stdout

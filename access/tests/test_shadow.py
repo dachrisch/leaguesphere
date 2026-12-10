@@ -53,7 +53,8 @@ class TestRecorder(ShadowBase):
                 assert decide(sa, "game.score", w.g1, legacy=lambda: True) is True
                 assert decide(sa, "game.score", w.g2, legacy=lambda: True) is True
         assert self.counted() == [
-            f"authz shadow decisions league={w.a.pk} area=scoring n=2"
+            "authz shadow decisions league=* area=scoring n=2",
+            f"authz shadow decisions league={w.a.pk} area=scoring n=2",
         ]
         with self.assertNoLogs("authz.shadow", "INFO"):
             shadow.flush()  # reset after a flush
@@ -131,10 +132,11 @@ class TestRecorder(ShadowBase):
         with self.assertNumQueries(2):
             decide(oc, "officials.manage", None, legacy=lambda: True)
         assert self.counted() == [
-            "authz shadow decisions league=sys area=officials-dept n=1"
+            "authz shadow decisions league=* area=officials-dept n=1",
+            "authz shadow decisions league=sys area=officials-dept n=1",
         ]
 
-    def test_a_team_counts_in_each_current_league(self):
+    def test_a_team_counts_in_each_current_league_and_once_for_the_floor(self):
         w = self.w
         from gamedays.models import SeasonLeagueTeam
 
@@ -143,6 +145,7 @@ class TestRecorder(ShadowBase):
         with self.assertNumQueries(3):  # rows, current leagues, grants
             decide(sa, "roster.read", w.x, legacy=lambda: True)
         assert self.counted() == [
+            "authz shadow decisions league=* area=rosters n=1",
             f"authz shadow decisions league={w.a.pk} area=rosters n=1",
             f"authz shadow decisions league={w.b.pk} area=rosters n=1",
         ]
@@ -161,7 +164,8 @@ class TestRecorder(ShadowBase):
         finally:
             request_finished.connect(close_old_connections)
         assert logs.output == [
-            f"INFO:authz.shadow:authz shadow decisions league={w.a.pk} area=scoring n=1"
+            "INFO:authz.shadow:authz shadow decisions league=* area=scoring n=1",
+            f"INFO:authz.shadow:authz shadow decisions league={w.a.pk} area=scoring n=1",
         ]
 
     def test_off_records_nothing(self):
@@ -254,12 +258,16 @@ class TestLoggingConfig(SimpleTestCase):
 # --- report_authz_disagreements ----------------------------------------------
 
 WEEKEND = [
+    # per-league lines are visibility only: 60 + 60 here, but 100 decisions
     "2030-05-04T10:00 web INFO authz shadow decisions league=1 area=gamedays n=60",
-    "2030-05-04T10:00 web INFO authz shadow decisions league=2 area=gamedays n=40",
-    "INFO:authz.shadow:authz shadow decisions league=1 area=scoring n=150",
+    "2030-05-04T10:00 web INFO authz shadow decisions league=2 area=gamedays n=60",
+    "2030-05-04T10:00 web INFO authz shadow decisions league=* area=gamedays n=60",
+    "2030-05-04T10:00 web INFO authz shadow decisions league=* area=gamedays n=40",
+    "INFO:authz.shadow:authz shadow decisions league=* area=scoring n=150",
     "authz shadow decisions league=1 area=rosters n=99",
-    "authz shadow decisions league=sys area=officials-dept n=3",
-    "authz shadow decisions league=1 area=scoring n=oops",
+    "authz shadow decisions league=* area=rosters n=99",
+    "authz shadow decisions league=* area=officials-dept n=3",
+    "authz shadow decisions league=* area=scoring n=oops",
     "unrelated line",
     "authz shadow disagreement kind=widening intended=D30 rule=referee league=1"
     " area=scoring action=game.score legacy=False new=True user=- official=4"
@@ -290,6 +298,16 @@ class TestReport(SimpleTestCase):
         assert self.row(out, "officials-dept")[1:4] == ["3", "1", "ok"]
         assert "people" not in out
         assert "unintended widenings" not in out
+
+    def test_strict_exits_2_when_a_floored_area_is_not_exercised(self):
+        with pytest.raises(SystemExit) as exit_:
+            self.run_report(WEEKEND, "--strict")
+        assert exit_.value.code == 2
+        full = WEEKEND + [
+            "authz shadow decisions league=* area=rosters n=1",
+            "authz shadow decisions league=* area=officials n=100",
+        ]
+        self.run_report(full, "--strict")  # every floor met: exits 0
 
     def test_a_floor_can_be_overridden(self):
         out = self.run_report(WEEKEND, "--floor", "rosters=50")

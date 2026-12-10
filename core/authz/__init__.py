@@ -18,6 +18,7 @@ from core.authz.port import (
     register_shadow,
     scopes_for,
     unregister_policy,
+    unregister_shadow,
 )
 
 __all__ = [
@@ -42,4 +43,5 @@ __all__ = [
     "register_policy",
     "scopes_for",
     "unregister_policy",
+    "unregister_shadow",
 ]
