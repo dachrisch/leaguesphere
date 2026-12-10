@@ -175,7 +175,7 @@ describe('createPermissions', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it('clear() drops every answer, so a switch fetches again (R62)', async () => {
+  it('clear() drops every answer, so a switch fetches again', async () => {
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce(reply(200, LA, '"a"'))
@@ -255,5 +255,67 @@ describe('createPermissions', () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+  it('keys 1 and "1" as one user, and "" as the active league', async () => {
+    const fetcher = vi.fn(async () => reply(200, LA));
+    const perms = createPermissions({ fetcher });
+    await perms.get(1, '');
+    expect(perms.peek('1', null)).toEqual(LA);
+    expect(perms.peek(1)).toEqual(LA);
+    expect(fetcher).toHaveBeenCalledWith(PERMISSIONS_PATH, {
+      headers: { Accept: 'application/json' },
+    });
+  });
+
+  it('drops the cached answer when a refresh gets 401 or 404, keeps it on 500', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(reply(200, LA, '"a"'))
+      .mockResolvedValueOnce(reply(500))
+      .mockResolvedValueOnce(reply(401))
+      .mockResolvedValueOnce(reply(200, OTHER, '"b"'))
+      .mockResolvedValueOnce(reply(404, { detail: 'unknown league' }));
+    const perms = createPermissions({ fetcher });
+    await perms.get(1, 'bundesliga');
+    await expect(perms.refresh(1, 'bundesliga')).rejects.toMatchObject({ status: 500 });
+    expect(perms.peek(1, 'bundesliga')).toEqual(LA);
+    await expect(perms.refresh(1, 'bundesliga')).rejects.toMatchObject({ status: 401 });
+    expect(perms.peek(1, 'bundesliga')).toBeUndefined();
+    await perms.get(1, 'bundesliga');
+    await expect(perms.refresh(1, 'bundesliga')).rejects.toMatchObject({ status: 404 });
+    expect(perms.peek(1, 'bundesliga')).toBeUndefined();
+  });
+
+  it('a 401 that started before clear() does not drop the newer answer', async () => {
+    let resolveOld!: (r: Response) => void;
+    const fetcher = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise<Response>((r) => (resolveOld = r))
+      )
+      .mockResolvedValueOnce(reply(200, OTHER));
+    const perms = createPermissions({ fetcher });
+    const old = perms.get(1);
+    perms.clear();
+    await perms.get(1);
+    resolveOld(reply(401));
+    await expect(old).rejects.toMatchObject({ status: 401 });
+    expect(perms.peek(1)).toEqual(OTHER);
+  });
+
+  it.each([
+    ['a body that is not JSON', undefined],
+    ['null', null],
+    ['a string', 'login page'],
+    ['no actions', { league: null, teams: [] }],
+    ['no teams', { league: null, actions: [] }],
+    ['a team without actions', { league: null, actions: [], teams: [{ id: 1 }] }],
+    ['a null team', { league: null, actions: [], teams: [null] }],
+  ])('rejects a 200 with %s as LsApiError and caches nothing', async (_, body) => {
+    const perms = createPermissions({ fetcher: async () => reply(200, body) });
+    const error = await perms.get(1).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(LsApiError);
+    expect(error).toMatchObject({ status: 200, message: 'invalid permissions response' });
+    expect(perms.peek(1)).toBeUndefined();
   });
 });

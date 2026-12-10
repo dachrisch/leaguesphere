@@ -11,9 +11,15 @@
  * so a forged answer here still gets a 403 there. This module never sends a
  * permission to the server.
  *
+ * `get` never revalidates on its own: a guard calls `refresh` when it wants a
+ * fresh answer (R60's ETag invalidation) and `clear` on a switch, sign-in or
+ * sign-out. A lookup without a league means the server's active league, so it
+ * is only right until the next switch; `clear` is what keeps it right.
+ *
  * An anonymous visitor gets 200 with no actions from the endpoint; that is
  * "no permissions", not an error. A failed request throws `LsApiError` and is
- * not cached, so the next `get` asks again.
+ * not cached, so the next `get` asks again; a 401 or 404 on a `refresh` also
+ * drops the cached answer (the token or the league is gone).
  */
 import { LsApiError } from './error';
 import type { components } from './generated/api';
@@ -52,7 +58,23 @@ interface Entry {
 
 /** `league` null or omitted: the request's active league, as the server sees it. */
 function keyOf(user: PermissionUser, league?: string | null): string {
-  return JSON.stringify([user, league ?? null]);
+  // `1` and `"1"` are one user; `""` asks for the active league, like null
+  return JSON.stringify([user === null ? null : String(user), league || null]);
+}
+
+/** Statuses that mean the cached answer no longer applies at all. */
+const GONE = new Set([401, 404]);
+
+function isPermissions(value: unknown): value is MePermissions {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+  const v = value as Partial<MePermissions>;
+  return (
+    Array.isArray(v.actions) &&
+    Array.isArray(v.teams) &&
+    v.teams.every((team) => Array.isArray(team?.actions))
+  );
 }
 
 /**
@@ -117,6 +139,9 @@ export function createPermissions(config: PermissionsConfig = {}) {
       return cached.value;
     }
     if (!response.ok) {
+      if (GONE.has(response.status) && started === generation) {
+        cache.delete(key);
+      }
       let body: unknown;
       try {
         body = await response.json();
@@ -125,7 +150,16 @@ export function createPermissions(config: PermissionsConfig = {}) {
       }
       throw new LsApiError(response.status, `HTTP ${response.status}`, body);
     }
-    const value = (await response.json()) as MePermissions;
+    let value: unknown;
+    try {
+      value = await response.json();
+    } catch {
+      value = undefined;
+    }
+    if (!isPermissions(value)) {
+      // a login page or a proxy error with status 200: not an answer
+      throw new LsApiError(response.status, 'invalid permissions response', value);
+    }
     if (started === generation) {
       cache.set(key, { value, etag: response.headers.get('ETag') });
     }

@@ -1,9 +1,12 @@
 """R6-1 (R60): the client's permission data is cosmetic; the server decides.
 
 ``packages/ls-client/src/permissions.ts`` reads ``/api/me/permissions/`` and
-lets a UI hide what the user lacks. A client that forges that answer (claims
-``gameday.edit`` it does not hold, in a header, the body or a token request's
-league header) must still be refused by the endpoint itself.
+lets a UI hide what the user lacks. The module sends no permission to the
+server (vitest pins that); this shows the other half: a client that believes it
+holds ``gameday.edit`` (a forged answer, also sent along in a header and the
+body) is refused by the endpoint itself, while the same request from someone
+the server does allow goes through, so the 403 is the server's decision and not
+a broken request.
 """
 
 from django.contrib.auth.models import User
@@ -67,3 +70,16 @@ class TestForgedClientPermission(TestCase):
             )
         assert response.status_code == 403
         self.assert_unchanged()
+
+    def test_control_the_same_request_from_the_author_goes_through(self):
+        self.client.force_login(self.w.author)
+        # session, user, gameday, the update in a savepoint, its resource urls
+        with self.assertNumQueries(7):
+            response = self.client.patch(
+                self.url,
+                {"name": "renamed", "permissions": FORGED},
+                content_type="application/json",
+                HTTP_X_LEAGUESPHERE_PERMISSIONS="gameday.edit",
+            )
+        assert response.status_code == 200, response.content
+        assert Gameday.objects.get(pk=self.w.gd.pk).name == "renamed"
