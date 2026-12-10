@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Every decision confirmed (last ones 2026-12-09); nothing open |
+| **Status** | Every decision confirmed (last ones 2026-12-10); nothing open |
 | **Date** | 2026-12-08 |
 | **Extract of** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) §4, [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [plan review](./2026-12-05-multi-tenant-rbac-plan-review.md), [regression check](./2026-12-08-multi-tenant-rbac-regression-check.md). If this page and those docs disagree, the docs win |
 
@@ -11,7 +11,7 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 48 decisions are confirmed, eight of them to keep what works today
+on the same day (D33). 51 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
