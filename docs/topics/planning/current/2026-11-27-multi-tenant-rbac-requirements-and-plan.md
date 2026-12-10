@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Planning. Decisions: [decision log](#decision-log) (confirmed) and [technical decisions](#technical-decisions) (confirmed 2026-12-08). Phases, PRs and gates: [plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (R0–R7, 52 PRs, then one go-live switch); §6 and §9 below are the v1 state |
+| **Status** | Planning. Decisions: [decision log](#decision-log) (confirmed) and [technical decisions](#technical-decisions) (confirmed 2026-12-08; D54, logged in the decision log, is technical too, 2026-12-10). Phases, PRs and gates: [plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (R0–R7, 52 PRs, then one go-live switch); §6 and §9 below are the v1 state |
 | **Date** | 2026-11-27 |
 | **Origin** | [2026-02-25 Multi-Tenant RBAC Implementation Proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md) — the response to Niklas Just's bachelor thesis *"Entwurf und Implementierung eines multimandantenfähigen Rechtemanagementsystems"* |
 | **Thesis basis** | Bachelorarbeit, Niklas Just (2123394), Feb 2026 — actor/role definitions, tenant grain, library survey, sport-agnostic requirement and Model 3 decision (§3–4); chapters 5–7 contain no implementation or conclusion text, so the detailed requirements below come from the response document |
@@ -259,7 +259,7 @@ deliberate deviation and the single most important architectural correction in t
 | **R28** | **Deferred (D23).** Error envelopes SHALL be machine-readable: `{"error": {"code": "tenant_forbidden", "message": "...", "request_id": "..."}}`. `request_id` SHALL appear in the server log line for the same request. | API tests; log-correlation test |
 | **R29** | `/api/snapshot/` SHALL remain byte-identical in shape and semantics for v1 and SHALL NOT require a tenant. It SHALL be the reference implementation of `unscoped()`. | Existing snapshot tests unchanged; ETag parity check |
 | **R30** | **Sunset part deferred (D23).** The API surface SHALL NOT be split into `/api/v2/` for tenancy alone. Tenancy is a routing/authorization change, not a payload change; only a genuinely breaking payload change justifies a new version. | ADR review |
-| **R31** | **Changed (D12):** every view with unsafe methods declares its action (`CanPermission`/`CanRequiredMixin`), and a public read declares `public_read = True` with a docstring (plan R3-1). Every DRF `ViewSet`/`APIView` SHALL declare its tenant behaviour explicitly: `tenant_scoped = True` (default) or `is_global = True` with a docstring naming the public contract. | New check that scans view classes for the attribute |
+| **R31** | **Changed (D12, D54):** every view with unsafe methods declares its action (`CanPermission`/`CanRequiredMixin`), and a public read declares `public_read = True` with a docstring (plan R3-1); a view that changes only the user's own context declares `self_service = True` with a docstring naming whose context and where ownership is checked (D54). Every DRF `ViewSet`/`APIView` SHALL declare its tenant behaviour explicitly: `tenant_scoped = True` (default) or `is_global = True` with a docstring naming the public contract. | New check that scans view classes for the attribute |
 
 ### 3.4 Roles and the permission matrix
 

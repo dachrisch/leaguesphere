@@ -234,7 +234,7 @@ writes); their results go into the per-league review, never into git, because th
 | **E2** | The first R4-4 | Invitations can reach people | A production mail backend, or Chris accepts the risk in writing | Either one recorded | No team account retires |
 | **E3** | A league's R4-4 | The new rules carry the load | That league's `scoring`, `rosters` and platform `misc` are *on* | All three *on* | R4-4 refuses |
 
-**Queries** (read-only, `python manage.py shell` on the prod clone; `latest` is the newest season):
+**Queries** (read-only, `python manage.py shell` on the prod clone; `latest` is the newest season with a finished game, see below):
 
 ```python
 from django.contrib.auth.models import User
@@ -244,9 +244,10 @@ from gamedays.models import (Association, Gameday, Gameinfo, Gameresult, Season,
 from gameevents.models import GameEvent
 from passcheck.models import PasscheckVerification, PlayerlistTransfer
 
-# "latest" = the newest season that has played games. The newest slug can be a season that has
+# "latest" = the newest season with a finished game (`gameFinished` set; `Gameresult` rows
+# exist from scheduling on, with NULL scores, so they do not mean "played"). The newest slug can be a season that has
 # only just been created (2027 on 2026-12-10: 2 gamedays, 0 results), which makes q1 and q3 empty.
-latest = (Season.objects.filter(gameday__gameinfo__gameresult__isnull=False)
+latest = (Season.objects.filter(gameday__gameinfo__gameFinished__isnull=False)
           .distinct().order_by("-slug").first())
 
 # q1: teams that played or officiated in the latest season but have no SLT row in it
