@@ -42,7 +42,6 @@ import scenarios_m1 as m1_scenarios  # noqa: E402
 from diff import TYPE, VALUE, Diff, diff_json, diff_text  # noqa: E402
 from transport import build_sessions  # noqa: E402
 
-
 DEFAULT_LOCK = "/tmp/ls-equivalence.lock"
 
 
