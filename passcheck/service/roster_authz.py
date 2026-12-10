@@ -36,6 +36,21 @@ def roster_edit_allowed(request, playerlist, league=None) -> bool:
     )
 
 
+def roster_team_edit_allowed(request, team, league=None) -> bool:
+    """``roster.edit`` at team scope, for writes that have no roster row yet.
+
+    The season carry-over is the case: it creates rows, so there is no
+    ``Playerlist`` to decide on.
+    """
+    return decide(
+        Actor(user=request.user),
+        "roster.edit",
+        obj=team,
+        league=league,
+        legacy=lambda: PermissionHelper.has_staff_or_user_permission(request, team.pk),
+    )
+
+
 def transfer_release_allowed(request, playerlist, league=None) -> bool:
     return decide(
         Actor(user=request.user),

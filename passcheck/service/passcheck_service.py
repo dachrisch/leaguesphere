@@ -22,6 +22,8 @@ from passcheck.models import (
     EligibilityRule,
 )
 from passcheck.service.eligibility_validation import EligibilityValidator
+from passcheck.service.roster_season_service import RosterSeasonService
+from passcheck.service.season_carryover_service import SeasonCarryoverService
 
 
 class PasscheckException(Exception):
@@ -119,35 +121,57 @@ class PasscheckService:
         except Team.DoesNotExist:
             return None
 
-    def get_roster(self, team_id: int, year: int, gameday_id: int = None):
+    def get_roster(self, team_id: int, season=None):
+        """The roster of one season (plan Phase 2, §5).
+
+        ``season`` is a ``Season`` or ``None``. ``None`` means *the team's
+        current season* — ``RosterSeasonService.current_season(team)``, the
+        newest season the team appears in, the same method the legacy year URL
+        redirects through. Only a team without any season at all falls back to
+        the legacy "current calendar year" roster, and then renders without a
+        season selector.
+
+        The rows stay one query: the season scope is a filter, not a Python
+        merge.
+        """
         team = self._get_team(team_id)
         if team is None:
             raise ValueError(f"Team {team_id} not found")
-        years = (
-            Playerlist.objects.filter(team=team)
-            .exclude(gamedays__league__name=None)
-            .values_list("gamedays__date__year", flat=True)
-            .distinct()
+        seasons = list(RosterSeasonService.seasons_for_team(team))
+        selected = (
+            season if season is not None else RosterSeasonService.current_of(seasons)
         )
+        year = None if selected is not None else datetime.date.today().year
+        if selected is None:
+            league_scope = Q(gamedays__date__year=year)
+            all_leagues = (
+                Playerlist.objects.filter(team=team, joined_on__year__lte=year)
+                .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
+                .filter(gamedays__date__year=year)
+            )
+        else:
+            league_scope = Q(gamedays__season=selected)
+            all_leagues = RosterSeasonService.roster_for(team, selected)
         all_leagues = (
-            Playerlist.objects.filter(team=team, joined_on__year__lte=year)
-            .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
-            .filter(gamedays__date__year=year)
-            .exclude(gamedays__league__name=None)
+            all_leagues.exclude(gamedays__league__name=None)
             .distinct()
             .values("gamedays__league", "gamedays__league__name")
         )
         league_annotations = {
             f'{league["gamedays__league"]}': Count(
                 "gamedays__league",
-                filter=(
-                    Q(gamedays__league=league["gamedays__league"])
-                    & Q(gamedays__date__year=year)
-                ),
+                filter=(Q(gamedays__league=league["gamedays__league"]) & league_scope),
             )
             for league in all_leagues
         }
-        roster = self._get_roster(team, gameday_id, league_annotations, year).values(
+        if selected is None:
+            roster = self._get_roster(team, None, league_annotations, year)
+        else:
+            roster = self._annotate_roster(
+                RosterSeasonService.roster_for(team, selected),
+                league_annotations,
+            )
+        roster = roster.values(
             *RosterSerializer.ALL_FIELD_VALUES, *list(league_annotations.keys())
         )
         team_data = TeamData(
@@ -160,6 +184,14 @@ class PasscheckService:
             ).data,
             validator="",
         )
+        carryover_source = None
+        if (
+            selected is not None
+            and not team_data["roster"]
+            and self.user_permission.is_user_or_staff()
+            and SeasonCarryoverService.has_candidates(team, selected)
+        ):
+            carryover_source = SeasonCarryoverService.source_season(team, selected)
         return {
             "is_user_or_staff": self.user_permission.is_user_or_staff(),
             "all_leagues": list(all_leagues),
@@ -170,7 +202,10 @@ class PasscheckService:
                     "team__description", "team__id"
                 )
             ),
-            "years": sorted(years, reverse=True),
+            "seasons": seasons,
+            "season": selected,
+            "season_year": year,
+            "carryover_source": carryover_source,
         }
 
     def get_roster_with_validation(self, team_id: int, gameday_id: int):
@@ -292,6 +327,25 @@ class PasscheckService:
                 is_selected=is_selected_query,
                 gameday_jersey=gameday_jersey,
             )
+        )
+
+    def _annotate_roster(self, queryset, league_annotations):
+        """The per-league counters and the gameday selection flags.
+
+        The season branch of :meth:`get_roster` scopes rows by season instead
+        of by year, so it cannot go through :meth:`_get_roster`; the annotations
+        themselves are the same. The asymmetry is deliberate: the annotations
+        are identical, but only the fallback path keeps the year filters
+        (``joined_on__year__lte`` / ``left_on__year__gte``) — a season row is
+        selected by its ``season`` foreign key, and re-applying calendar-year
+        bounds on top of it would hide a row that legitimately belongs to the
+        season. There is no gameday here either: season rows carry no
+        per-gameday selection, so the flags answer ``False``/``NULL``.
+        """
+        return queryset.annotate(
+            **league_annotations,
+            is_selected=self._is_selected_query(None),
+            gameday_jersey=self._get_gameday_jersey_query(None),
         )
 
     def _is_selected_query(self, gameday_id):

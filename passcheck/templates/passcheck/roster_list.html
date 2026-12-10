@@ -22,9 +22,29 @@
             {% endfor %}
         </ul>
         {% endif %}
-        <h2>Ligajahr</h2>
-        {% include 'utils/year_filter.html' %}
+        <h2>Saison</h2>
+        {% if seasons %}
+        <ul class="nav nav-pills">
+            {% for current_season in seasons %}
+            <li class="nav-item">
+                <a class="nav-link {% if current_season.pk == season.pk %}active{% endif %}"
+                   href="{% url 'passcheck-roster-list-for-season' pk=pk season_id=current_season.pk %}">{{ current_season.name }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% elif season_year %}
+        <p class="text-muted">Ligajahr {{ season_year }} (noch keiner Saison zugeordnet)</p>
+        {% endif %}
         <br/>
+        {% if carryover_source %}
+        <div class="alert alert-info">
+            Diese Saison hat noch keine Spieler.
+            <a class="btn btn-success"
+               href="{% url 'passcheck-roster-carryover' pk=pk season_id=season.pk %}">
+                <i class="bi bi-people-fill"></i> Spieler aus {{ carryover_source.name }} übernehmen
+            </a>
+        </div>
+        {% endif %}
         <h3>
             {{ team.roster | length }} Personen
             {% if is_user_or_staff %}
@@ -59,24 +79,25 @@
                 {% if is_user_or_staff  %}
                     {% if player.left_on is None %}
                     <td>
-                        <a href="{% url 'passcheck-player-update' pk=player.id %}" role="button" class="btn btn-primary"
+                        <a href="{% url 'passcheck-player-update' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-primary"
                            title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
                             class="bi bi-pencil"></i></a>
-                        <a href="{% url 'passcheck-player-leave' pk=player.id %}" role="button" class="btn btn-danger"
+                        <a href="{% url 'passcheck-player-leave' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-danger"
                            title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
                             class="bi bi-person-dash"></i></a>
-                        <a href="{% url 'passcheck-player-history' pk=player.id %}" role="button" class="btn btn-secondary"
+                        <a href="{% url 'passcheck-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
                            title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% else %}
                     <td>
                         <form method="POST" action="{% url 'passcheck-player-reactivate' pk=player.id %}" class="d-inline">
                             {% csrf_token %}
+                            {% if season %}<input type="hidden" name="season" value="{{ season.pk }}">{% endif %}
                             <button type="submit" class="btn btn-success" title="Reaktivieren">
                                 <i class="bi bi-person-up"></i>
                             </button>
                         </form>
-                        <a href="{% url 'passcheck-player-history' pk=player.id %}" role="button" class="btn btn-secondary"
+                        <a href="{% url 'passcheck-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
                            title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% endif %}

@@ -5,6 +5,7 @@
     {% include 'team/team_navigation.html' %}
     <form method="POST">
         {% csrf_token %}
+        {% if requested_season_id %}<input type="hidden" name="season" value="{{ requested_season_id }}">{% endif %}
         <fieldset class="form-group">
             <legend class="border-bottom mb-4">
                 {{ object.player.person.first_name }} {{ object.player.person.last_name }} verlässt das Team
@@ -19,7 +20,7 @@
                     </button>
                 </div>
                 <div class="col-5">
-                    <a href="{% url 'passcheck-roster-list' pk=object.team_id %}" class="btn btn-outline-danger w-100">
+                    <a href="{{ cancel_url }}" class="btn btn-outline-danger w-100">
                         Abbrechen
                     </a>
                 </div>
