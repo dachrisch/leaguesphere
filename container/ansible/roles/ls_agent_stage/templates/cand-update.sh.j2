@@ -13,8 +13,11 @@ COMPOSE_DIR="{{ ls_agent_stage_dir }}"
 PROJECT="{{ ls_agent_stage_project }}"
 FILE="docker-compose.agent-stage.yaml"
 # stream-cand runs the same backend image as cand (the liveticker SSE worker),
-# so it must move with it or the stream would serve a stale candidate.
-SERVICES="cand stream-cand www-cand"
+# so it must move with it or the stream would serve a stale candidate. A host
+# with the SSE workers disabled (ls_agent_stage_stream_enabled: false, the 2 GB
+# stage) has no stream-cand service - `docker compose pull` then fails with
+# "no such service" and the candidate never moves.
+SERVICES="cand www-cand{% if ls_agent_stage_stream_enabled %} stream-cand{% endif %}"
 
 cd "$COMPOSE_DIR"
 
