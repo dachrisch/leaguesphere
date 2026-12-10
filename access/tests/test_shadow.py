@@ -9,6 +9,7 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.core.signals import request_finished
+from django.db import close_old_connections
 from django.test import SimpleTestCase, TestCase
 
 from access import actions as catalogue
@@ -151,8 +152,14 @@ class TestRecorder(ShadowBase):
         sa = w.user_with("sa", preset="SYSTEM_ADMIN")
         with self.assertNumQueries(2):
             decide(sa, "game.score", w.g1, legacy=lambda: True)
-        with self.assertLogs("authz.shadow", "INFO") as logs:
-            request_finished.send(sender=self.__class__)
+        # Django's close_old_connections also listens: it would close the test
+        # connection on MariaDB (the test client disconnects it the same way)
+        request_finished.disconnect(close_old_connections)
+        try:
+            with self.assertLogs("authz.shadow", "INFO") as logs:
+                request_finished.send(sender=self.__class__)
+        finally:
+            request_finished.connect(close_old_connections)
         assert logs.output == [
             f"INFO:authz.shadow:authz shadow decisions league={w.a.pk} area=scoring n=1"
         ]
