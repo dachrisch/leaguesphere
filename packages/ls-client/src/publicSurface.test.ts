@@ -10,6 +10,7 @@ import * as client from './index';
 const RUNTIME_EXPORTS = [
   'EVENTS',
   'EVENT_CODES',
+  'LEAGUE_BOOT_ID',
   'LsApiError',
   'NO_PERMISSIONS',
   'PERMISSIONS_PATH',
@@ -22,6 +23,7 @@ const RUNTIME_EXPORTS = [
   'createTrackEvent',
   'labelOf',
   'parseRetryAfter',
+  'readLeagueBoot',
   'readToken',
   'selectTrackEvent',
   'snapshotUrl',

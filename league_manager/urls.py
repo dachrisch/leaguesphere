@@ -86,6 +86,7 @@ from league_manager.views import (
     HelpTopicView,
 )
 from journey.progress_view import GameProgressPageView
+from access.views.switch import SwitchLeagueView
 from liveticker.stream.views import liveticker_stream_health
 from league_manager.sitemaps import (
     StaticViewSitemap,
@@ -183,6 +184,7 @@ urlpatterns = [
     ),
     # ToDo: fix gameday urls
     path("api/me/", include("access.api.urls")),
+    path("access/switch-league/", SwitchLeagueView.as_view(), name="switch-league"),
     path("api/chat/", include("league_manager.chat_agent.urls")),
     path("api/", include("gameevents.api.urls")),
     path("api/", include("gamedays.api.urls")),

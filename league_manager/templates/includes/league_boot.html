@@ -1,0 +1,7 @@
+{% load league_switch %}{% comment %}
+SPA boot payload (R6-2, R59): {"league": <active league slug or null>, "user": <user id or null>}
+as <script id="ls-league-boot" type="application/json">. An SPA reads its tenant from here,
+never from the first row it receives, and keys its caches by both values (R61); after a
+switch the page reloads with the new league. Empty while AUTHZ_CONTEXT is off. A host
+template includes it when its SPA starts reading it (R6-4, R6-5, R6-7).
+{% endcomment %}{% league_boot as boot %}{{ boot|json_script:"ls-league-boot" }}
