@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Every decision confirmed (last ones 2026-12-09); nothing open |
+| **Status** | Every decision confirmed (last ones 2026-12-10); nothing open |
 | **Date** | 2026-12-08 |
 | **Extract of** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) §4, [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [plan review](./2026-12-05-multi-tenant-rbac-plan-review.md), [regression check](./2026-12-08-multi-tenant-rbac-regression-check.md). If this page and those docs disagree, the docs win |
 
@@ -11,7 +11,7 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 48 decisions are confirmed, eight of them to keep what works today
+on the same day (D33). 51 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
@@ -63,7 +63,7 @@ or team, never to yourself. Single rights can be given for exceptions.
 Everyone who could give it may approve: team managers, then league admins, then platform admins.
 The first answer decides; no self-approval; a request stays open 14 days.
 
-## Decided with Chris (38)
+## Decided with Chris (44)
 
 | D | Decision |
 |---|---|
@@ -105,6 +105,12 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D45 | Team join link / QR code: a newcomer creates an account and asks to join the team; no right until approved |
 | D46 | Every team playing on the gameday can score its games (teams swap at the field); a finished game only by the league admin |
 | D47 | Referees need an officials record and a licence valid on the gameday (coaches also use Moodle) |
+| D48 | A scoring check may cost two cached queries; lists filter in the database |
+| D49 | The new request handling is switched on by a setting (`AUTHZ_CONTEXT`), off until just before the test weekend |
+| D50 | A league export includes the player records its players reference, marked as personal data |
+| D51 | RBAC leads the roster feature: roster checks use the same permission path, actions and rules (including D26) |
+| D52 | One rule for which team plays in which league and season, shared by RBAC and the roster app |
+| D53 | The roster app owns the roster and transfer pages; its switch-over happens before the test weekend or after go-live |
 
 ## Technical, confirmed 2026-12-08 (7)
 
