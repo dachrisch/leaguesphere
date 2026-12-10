@@ -1,0 +1,48 @@
+# ls_app — the LeagueSphere stacks
+
+The workhorse: sparse-checkouts the app repo into the jail, renders the env files
+and brings the compose stack up. It is invoked four times by the play — prod jail,
+prod dev copy, stage jail, stage dev env copy — differing only in
+`container_dir`, `ls_vars_file` and `deploy_containers`.
+
+## When it runs
+
+`--tags ls.app` (all four), or narrower: `ls.app.prod`, `ls.app.stage`,
+`ls.app.env` / `ls.app.env.docker` / `ls.app.env.ls`, `ls.app.jail`,
+`ls.app.current`.
+
+## Inputs
+
+- `vars/secret_main.yaml` / `vars/secret_stage.yaml` (tracked; config plus
+  `{{ leaguesphere.* }}` refs from the Vaultwarden cache).
+- The app repo itself: sparse checkout of `deployed/` + `container/`, branch from
+  the vars file (`master`).
+
+## What it changes
+
+- `<container_dir>/.env`, `ls.env` (and `.staging` variants) rendered from
+  `templates/docker.env.j2` / `templates/ls.env.j2`.
+- `docker compose` up for `leaguesphere` (prod) or `leaguesphere_stage` (stage),
+  with `pull: always` unless `-e app_compose_pull=never`.
+- Prod only: the DB-volume guard — if the database named in the vars is missing
+  from `leaguesphere.db`, the stack is stopped, the `leaguesphere_mysql-data`
+  volume is removed and the init script recreates it. Stage has no DB of its own
+  (db-nonprod), so every DB task is gated on `ls_runs_own_db`.
+
+## Verify
+
+```bash
+ssh <host> 'docker ps --format "{{.Names}}\t{{.Status}}" | grep leaguesphere'
+ssh <host> 'curl -s -o /dev/null -w "%{http_code}\n" https://leaguesphere.app'
+ssh <host> 'md5sum /var/jail/home/leaguesphere/container/deployed/.env'   # compare, never print
+```
+
+## Pitfalls
+
+- `app_compose_remove_orphans: false` is set for stage on purpose: orphan removal
+  once deleted the retired stage mysql container that was the rollback.
+- `ls.env` is also the `db` service's `env_file`. Never add
+  `MARIADB_AUTO_UPGRADE` there (2026-11-18 outage) — see `tests/ls_app_env`.
+- Bind-mounted config dirs (`mysql-conf`, `dba`) are widened to `u=rwX,go=rX`
+  because the pull runs with a `0027` umask and the containers drop
+  `DAC_OVERRIDE`.
