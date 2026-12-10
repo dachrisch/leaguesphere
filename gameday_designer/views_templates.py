@@ -36,6 +36,23 @@ from gameday_designer.service.template_actions import (
 )
 from gameday_designer.service.template_application_service import ApplicationError
 
+logger = logging.getLogger(__name__)
+
+# Fixed client-facing messages per TemplateActionError.reason. The exception's
+# own text stays in the server log (CodeQL py/stack-trace-exposure).
+_TEMPLATE_ACTION_ERRORS = {
+    "missing:name": "Missing required field: name",
+    "missing:num_teams": "Missing required field: num_teams",
+    "missing:num_fields": "Missing required field: num_fields",
+    "missing:num_groups": "Missing required field: num_groups",
+    "missing:slots": "Missing required field: slots",
+    "num-teams": "num_teams must be a positive integer",
+    "num-fields": "num_fields must be a positive integer",
+    "game-duration": "game_duration must be an integer between 30 and 120",
+    "sharing-staff": "Only staff can save templates as association or global.",
+}
+_TEMPLATE_ACTION_FALLBACK_ERROR = "The template could not be saved."
+
 
 class TemplatePagination(PageNumberPagination):
     page_size = 1000
@@ -292,7 +309,17 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         try:
             template = save_template_from_designer(request.data, request.user)
         except TemplateActionError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            logger.exception(
+                "Saving template from designer failed for user %s", request.user.pk
+            )
+            return Response(
+                {
+                    "error": _TEMPLATE_ACTION_ERRORS.get(
+                        exc.reason, _TEMPLATE_ACTION_FALLBACK_ERROR
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         serializer = ScheduleTemplateDetailSerializer(
             template, context={"request": request}

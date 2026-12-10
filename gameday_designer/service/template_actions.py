@@ -25,7 +25,16 @@ SHARING_CHOICES = (
 
 
 class TemplateActionError(Exception):
-    """A request-shaped error the action turns into a 400 with this message."""
+    """A request-shaped error the action turns into a 400.
+
+    ``reason`` is a stable code the view maps to a fixed client-facing
+    message, so the exception's own text never reaches the response
+    (CodeQL py/stack-trace-exposure).
+    """
+
+    def __init__(self, message: str, *, reason: str = "invalid") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 def apply_template(
@@ -141,26 +150,35 @@ def save_template_from_designer(data, user) -> ScheduleTemplate:
     """
     for field in REQUIRED_SAVE_FIELDS:
         if field not in data:
-            raise TemplateActionError(f"Missing required field: {field}")
+            raise TemplateActionError(
+                f"Missing required field: {field}", reason=f"missing:{field}"
+            )
 
     num_teams = data["num_teams"]
     num_fields = data["num_fields"]
     game_duration = data.get("game_duration", 70)
 
     if isinstance(num_teams, bool) or not isinstance(num_teams, int) or num_teams < 1:
-        raise TemplateActionError("num_teams must be a positive integer")
+        raise TemplateActionError(
+            "num_teams must be a positive integer", reason="num-teams"
+        )
     if (
         isinstance(num_fields, bool)
         or not isinstance(num_fields, int)
         or num_fields < 1
     ):
-        raise TemplateActionError("num_fields must be a positive integer")
+        raise TemplateActionError(
+            "num_fields must be a positive integer", reason="num-fields"
+        )
     if (
         isinstance(game_duration, bool)
         or not isinstance(game_duration, int)
         or not (30 <= game_duration <= 120)
     ):
-        raise TemplateActionError("game_duration must be an integer between 30 and 120")
+        raise TemplateActionError(
+            "game_duration must be an integer between 30 and 120",
+            reason="game-duration",
+        )
 
     sharing = data.get("sharing", ScheduleTemplate.SHARING_PRIVATE)
     if sharing not in SHARING_CHOICES:
@@ -168,7 +186,8 @@ def save_template_from_designer(data, user) -> ScheduleTemplate:
 
     if sharing != ScheduleTemplate.SHARING_PRIVATE and not user.is_staff:
         raise TemplateActionError(
-            "Only staff can save templates as association or global."
+            "Only staff can save templates as association or global.",
+            reason="sharing-staff",
         )
 
     template = ScheduleTemplate.objects.create(

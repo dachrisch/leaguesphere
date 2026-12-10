@@ -288,9 +288,18 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
                 state_data = save_designer_state(
                     gameday, request.data.get("state_data", {}), request.user
                 )
-            except DesignerStateLocked as error:
+            except DesignerStateLocked:
+                # The exception text stays in the server log; the response
+                # carries the fixed reason (CodeQL py/stack-trace-exposure).
+                logger.exception(
+                    "Designer state update rejected for gameday %s", gameday.pk
+                )
                 return Response(
-                    {"detail": str(error)}, status=status.HTTP_403_FORBIDDEN
+                    {
+                        "detail": "Designer state can only be edited while the "
+                        "gameday is in draft status."
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
                 )
             return Response({"state_data": state_data})
 
@@ -315,10 +324,28 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
 
         try:
             plan = build_migration_plan(gameday)
-        except AlreadyMigrated as error:
-            return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
-        except GamedayMigrationError as e:
-            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except AlreadyMigrated:
+            # Fixed details; the exception text only goes to the server log
+            # (CodeQL py/stack-trace-exposure).
+            logger.exception(
+                "Migration plan requested for migrated gameday %s", gameday.pk
+            )
+            return Response(
+                {
+                    "detail": "This gameday already has a Designer state; it has "
+                    "already been migrated."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except GamedayMigrationError:
+            logger.exception("Migration plan failed for gameday %s", gameday.pk)
+            return Response(
+                {
+                    "detail": "The migration plan could not be built from this "
+                    "gameday's schedule."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         return Response(plan, status=status.HTTP_200_OK)
 

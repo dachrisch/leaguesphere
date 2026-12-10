@@ -1,5 +1,7 @@
 """Swiss tournament API views for the gameday designer."""
 
+import logging
+
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
@@ -19,6 +21,24 @@ from gameday_designer.service.swiss_tournament_service import (
     SwissTournamentError,
     SwissTournamentService,
 )
+
+logger = logging.getLogger(__name__)
+
+# Fixed client-facing error details. The service's own message is internal
+# detail that stays in the server log, so it cannot leak through the API
+# (CodeQL py/stack-trace-exposure).
+_SWISS_SETUP_ERROR = (
+    "Swiss setup failed: check the team selection, rounds, fields and game " "duration."
+)
+_SWISS_GENERATE_ERROR = (
+    "The next round could not be generated: check the Swiss setup and confirm "
+    "that all games of the previous round are completed."
+)
+_SWISS_STANDINGS_ERROR = (
+    "Standings are unavailable: this gameday has no Swiss tournament setup."
+)
+_SWISS_RESET_ERROR = "The Swiss tournament could not be reset."
+_SWISS_ROUND_TIMES_ERROR = "The round times could not be updated."
 
 
 def _flatten_errors(errors, default: str) -> str:
@@ -82,8 +102,11 @@ class SwissSetupView(APIView):
 
         try:
             config = SwissTournamentService(gameday).setup(**serializer.validated_data)
-        except SwissTournamentError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except SwissTournamentError:
+            logger.exception("Swiss setup failed for gameday %s", gameday.pk)
+            return Response(
+                {"error": _SWISS_SETUP_ERROR}, status=status.HTTP_400_BAD_REQUEST
+            )
         return Response({"success": True, "config": config})
 
 
@@ -132,8 +155,11 @@ class SwissGenerateRoundView(APIView):
             generated = SwissTournamentService(gameday).generate_round(
                 overrides=overrides
             )
-        except SwissTournamentError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except SwissTournamentError:
+            logger.exception("Swiss round generation failed for gameday %s", gameday.pk)
+            return Response(
+                {"error": _SWISS_GENERATE_ERROR}, status=status.HTTP_400_BAD_REQUEST
+            )
         return Response({"success": True, **generated})
 
 
@@ -159,8 +185,12 @@ class SwissStandingsView(APIView):
         try:
             standings = service.standings()
             config = service.get_config()
-        except SwissTournamentError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except SwissTournamentError:
+            logger.exception("Swiss standings failed for gameday %s", gameday.pk)
+            return Response(
+                {"error": _SWISS_STANDINGS_ERROR},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response(
             {
                 "standings": standings,
@@ -196,8 +226,11 @@ class SwissResetView(APIView):
             )
         try:
             deleted_games = SwissTournamentService(gameday).reset()
-        except SwissTournamentError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except SwissTournamentError:
+            logger.exception("Swiss reset failed for gameday %s", gameday.pk)
+            return Response(
+                {"error": _SWISS_RESET_ERROR}, status=status.HTTP_400_BAD_REQUEST
+            )
         return Response({"success": True, "deleted_games": deleted_games})
 
 
@@ -235,6 +268,12 @@ class SwissRoundTimesView(APIView):
             times = SwissTournamentService(gameday).update_round_times(
                 **serializer.validated_data
             )
-        except SwissTournamentError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except SwissTournamentError:
+            logger.exception(
+                "Swiss round times update failed for gameday %s", gameday.pk
+            )
+            return Response(
+                {"error": _SWISS_ROUND_TIMES_ERROR},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response({"success": True, "roundStartTimes": times})
