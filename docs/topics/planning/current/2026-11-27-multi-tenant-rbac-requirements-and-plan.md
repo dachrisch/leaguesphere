@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Planning. Decisions: [decision log](#decision-log) (confirmed) and [technical decisions](#technical-decisions) (confirmed 2026-12-08; D54, logged in the decision log, is technical too, 2026-12-10). Phases, PRs and gates: [plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (R0–R7, 52 PRs, then one go-live switch); §6 and §9 below are the v1 state |
+| **Status** | Planning. Decisions: [decision log](#decision-log) (confirmed) and [technical decisions](#technical-decisions) (confirmed 2026-12-08; D54, logged in the decision log, is technical too, 2026-12-10). Phases, PRs and gates: [plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (R0–R7, 55 PRs, then one go-live switch); §6 and §9 below are the v1 state |
 | **Date** | 2026-11-27 |
 | **Origin** | [2026-02-25 Multi-Tenant RBAC Implementation Proposal](../history/2026-02-25-multi-tenant-rbac-thesis-implementation-proposal.md) — the response to Niklas Just's bachelor thesis *"Entwurf und Implementierung eines multimandantenfähigen Rechtemanagementsystems"* |
 | **Thesis basis** | Bachelorarbeit, Niklas Just (2123394), Feb 2026 — actor/role definitions, tenant grain, library survey, sport-agnostic requirement and Model 3 decision (§3–4); chapters 5–7 contain no implementation or conclusion text, so the detailed requirements below come from the response document |
