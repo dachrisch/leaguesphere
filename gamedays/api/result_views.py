@@ -14,11 +14,17 @@ from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from gamedays.api.gameday_views import _check_gameday_mutation_permission
+from core.authz.drf import CanPermission
 from gamedays.api.serializers import GameOfficialSerializer, GameinfoSerializer
 from gamedays.api.write_guards import game_write_refused
 from gamedays.models import Gameinfo, GameOfficial
-from gamedays.permissions import IsAuthenticatedOrGamedayOwnerOrStaff
+from gamedays.permissions import (
+    INLINE_REFUSAL,
+    GamedayOwnerOrStaff,
+    IsAuthenticatedOrGamedayOwnerOrStaff,
+    audited_write,
+    legacy_message,
+)
 from gamedays.serializers.game_results import (
     GameInfoSerializer,
     GameResultsUpdateSerializer,
@@ -102,7 +108,12 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=GameInfoSerializer)
 class GameResultUpdateAPIView(APIView):
-    permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            INLINE_REFUSAL,
+        )
+    ]
 
     def patch(self, request, *args, **kwargs):
         # Resolved on ``gamedays.api.views`` because the cross-app projection
@@ -111,21 +122,18 @@ class GameResultUpdateAPIView(APIView):
 
         pk = kwargs.get("pk")
         game = get_object_or_404(Gameinfo, pk=pk)
-
-        if not _check_gameday_mutation_permission(request, game.gameday):
-            return Response(
-                {"detail": "You do not have permission to perform this action."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        # a result edit is ``gameday.edit`` on the game's gameday (D36)
+        self.check_object_permissions(request, game.gameday)
 
         try:
-            game = result_update_service.update_game_result(
-                game,
-                halftime_score=request.data.get("halftime_score"),
-                final_score=request.data.get("final_score"),
-                author=request.user,
-                record_correction=views_module.record_result_correction,
-            )
+            with audited_write(request, "gameday.edit", game.gameday):
+                game = result_update_service.update_game_result(
+                    game,
+                    halftime_score=request.data.get("halftime_score"),
+                    final_score=request.data.get("final_score"),
+                    author=request.user,
+                    record_correction=views_module.record_result_correction,
+                )
         except result_update_service.ResultUpdateError as error:
             return Response(
                 {"detail": error.detail}, status=status.HTTP_400_BAD_REQUEST
@@ -138,7 +146,12 @@ class GameResultUpdateAPIView(APIView):
 class GameResultsUpdateView(APIView):
     """Update game results for a specific game"""
 
-    permission_classes = [IsAuthenticatedOrGamedayOwnerOrStaff]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            INLINE_REFUSAL,
+        )
+    ]
 
     def post(self, request, gameday_pk=None, game_pk=None):
         """POST /api/gamedays/{gameday_id}/games/{game_id}/results/"""
@@ -149,14 +162,11 @@ class GameResultsUpdateView(APIView):
                 {"error": "Game not found"}, status=status.HTTP_404_NOT_FOUND
             )
 
-        if not _check_gameday_mutation_permission(request, game.gameday):
-            return Response(
-                {"detail": "You do not have permission to perform this action."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        self.check_object_permissions(request, game.gameday)
 
         serializer = GameResultsUpdateSerializer(game, data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            with audited_write(request, "gameday.edit", game.gameday):
+                serializer.save()
             return Response(status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

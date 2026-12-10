@@ -38,11 +38,17 @@ ScopesFn = Callable[[Actor, str], Scopes]
 RolloutFn = Callable[[Actor, str, Any, Optional[Any]], str]
 # (actor, action, obj, league, legacy result, kernel result) -> None
 ShadowFn = Callable[[Actor, str, Any, Optional[Any], bool, bool], None]
+# (actor, action, obj, league) -> None: records a write (D5)
+WriteAuditFn = Callable[[Actor, str, Any, Optional[Any]], None]
+# (actor, action, obj, league) -> bool: may that write be recorded?
+WriteAuditAppliesFn = Callable[[Actor, str, Any, Optional[Any]], bool]
 
 _can: Optional[CanFn] = None
 _scopes_for: Optional[ScopesFn] = None
 _rollout: Optional[RolloutFn] = None
 _shadow: Optional[ShadowFn] = None
+_write_audit: Optional[WriteAuditFn] = None
+_write_audit_applies: Optional[WriteAuditAppliesFn] = None
 
 
 def register_policy(can: CanFn, scopes_for: ScopesFn) -> None:
@@ -67,6 +73,48 @@ def register_shadow(recorder: Optional[ShadowFn]) -> None:
     """
     global _shadow
     _shadow = recorder
+
+
+def register_write_audit(
+    recorder: Optional[WriteAuditFn],
+    applies: Optional[WriteAuditAppliesFn] = None,
+) -> None:
+    """Install the write audit (D5), or ``None`` to remove it.
+
+    ``access`` registers one that writes an ``AuditEvent`` when a
+    ``SYSTEM_ADMIN`` writes in a league whose area is *on*. ``applies`` answers
+    before the write whether ``recorder`` may record it, from what is cached on
+    the actor, so a write that can never be audited opens no transaction for it.
+    """
+    global _write_audit, _write_audit_applies
+    _write_audit, _write_audit_applies = recorder, applies
+
+
+def write_audit_applies(
+    actor: Actor, action: str, obj: Any = None, league: Optional[Any] = None
+) -> bool:
+    """May a write of ``action`` on ``obj`` be recorded? ``obj`` may be ``None``
+    for a write that creates it. False without a recorder."""
+    if _write_audit is None:
+        return False
+    if _write_audit_applies is None:
+        return True
+    return bool(_write_audit_applies(actor, action, obj, league))
+
+
+def audit_write(
+    actor: Actor, action: str, obj: Any = None, league: Optional[Any] = None
+) -> None:
+    """Hand a write that was allowed to the write audit (D5, R48).
+
+    A write choke point calls it after the write, inside the write's
+    ``transaction.atomic``, so a write is never committed without its audit
+    row; it opens that transaction when ``write_audit_applies`` says so.
+    Without a registered recorder it does nothing. Unlike the shadow
+    comparator, a failure is not swallowed: the transaction rolls back.
+    """
+    if _write_audit is not None:
+        _write_audit(actor, action, obj, league)
 
 
 def unregister_policy() -> None:

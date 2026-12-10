@@ -71,3 +71,39 @@ class RolloutAudit(models.Model):
 
     def __str__(self):
         return f"{self.scope_key} {self.area}: {self.old_mode} -> {self.new_mode}"
+
+
+class AuditEvent(models.Model):
+    """A write a ``SYSTEM_ADMIN`` made in a league whose area is *on* (D5, R48).
+
+    Written only by ``access.audit.record_write`` (the ``core.authz.audit_write``
+    hook), in the write's transaction. One row per league the object belongs
+    to. Ids only: the object is ``Type:pk``, never its name. Kept 12 months
+    (D24; the retention command comes with R4-5).
+    """
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    # "user:<id>", kept when the actor FK is nulled (a deleted user)
+    actor_label = models.CharField(max_length=40)
+    action = models.CharField(max_length=64)
+    scope_key = models.CharField(max_length=32)  # league:<id>
+    object_ref = models.CharField(max_length=80)  # Type:pk
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+        indexes = [models.Index(fields=["scope_key", "-at"])]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ValueError("AuditEvent rows are append-only")
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.actor_label} {self.action} {self.object_ref} {self.scope_key}"

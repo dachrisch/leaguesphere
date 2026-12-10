@@ -360,7 +360,8 @@ class TestMigrationPlanCharacterization:
 
         GamedayDesignerState.objects.get_or_create(gameday=gameday)
 
-        with django_assert_num_queries(1):
+        # the gameday, and the rollout rows ``gameday.edit`` reads (R3-2)
+        with django_assert_num_queries(2):
             response = client.get(
                 reverse("gameday-migration-plan", kwargs={"pk": gameday.pk})
             )

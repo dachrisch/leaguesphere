@@ -30,7 +30,17 @@ from gamedays.permissions import (
 )
 from gamedays.season_rollover_views import SeasonListView
 from gamedays.service.team_permission import PermissionHelper
-from gamedays.views import GamedayCreateView, GamedayUpdateView, staff_gameday_test
+from core.authz.adapters import check
+from core.authz.views import actor_for
+from gamedays.views import GamedayCreateView, GamedayUpdateView
+
+
+def staff_gameday_test(view) -> bool:
+    """What the staff pages' ``CanRequiredMixin`` decides (R3-2)."""
+    actor, league = actor_for(view.request)
+    return check(
+        actor, view.can_action, view.get_can_object(), league, view.legacy_check
+    )
 
 
 def drf_request(user, method="put"):
