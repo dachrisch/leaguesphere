@@ -18,7 +18,9 @@ tunnels' `/health/version/`, and `gh run view` for image builds.
    `**Now** - <the single step this turn is about>`
 2. **One counted progress bar** for the whole wave.
 3. **The timeline** - one line per step, in plan order, result inline.
-4. **Next 3 moves** (only when the wave is not finished).
+
+No tables, no separate move list: the timeline's unmarked lines *are* the next
+moves, so repeating them as "next steps" would duplicate it.
 
 No tables anywhere.
 
@@ -66,11 +68,6 @@ Marks: `✅` finished and reported · `🟡` in flight · `⬜` not started ·
 - If a turn changed nothing, keep the same bar and write `no change` on the
   `Now` line.
 
-## Next 3 moves
-
-Numbered, dependency-ordered, each naming its issue or PR. Skip the section
-entirely when the wave is done.
-
 ## Worked example
 
 **Wave** - W3 runs: four lanes plus a first shadow run, zero diffs expected.
@@ -91,8 +88,3 @@ cleanup       ⬜
 reports       ⬜
 C-33 done     ⬜
 ```
-
-**Next 3 moves**
-1. Read run 4's report, post it on #2896.
-2. Move cand to `905066ada`, apply the migration, capture its output, run 2, post on #2898.
-3. Reset areas to off, `AUTHZ_CONTEXT` off, cand to master; `C-33 done` on #2868, close #2914.
