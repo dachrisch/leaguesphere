@@ -424,33 +424,40 @@ class TestDeviceLock(ScoreBase):
 
 
 class TestResetReleasesTheLock(ScoreBase):
+    """A reset to Geplant frees the game where ``scoring`` is on (D33: off
+    keeps today's behaviour, staff release locks)."""
+
     def setUp(self):
         super().setUp()
         Gameinfo.objects.filter(pk=self.w.g1.pk).update(status="1. Halbzeit")
         GameSetup.objects.create(gameinfo=self.w.g1, device_id="phone-a")
+        self.staff = User.objects.create_user("staff", is_staff=True)
 
-    # query-assertion-exempt: a full request through the middleware (see module docstring)
-    def test_the_game_api_reset_releases_the_lock(self):
-        staff = User.objects.create_user("staff", is_staff=True)
-        response = self.as_user(staff).patch(
-            f"/api/gameinfo/{self.w.g1.pk}/", {"status": "Geplant"}, format="json"
+    def reset(self, status="Geplant"):
+        response = self.as_user(self.staff).patch(
+            f"/api/gameinfo/{self.w.g1.pk}/", {"status": status}, format="json"
         )
         assert response.status_code == HTTPStatus.OK, response.content
-        assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == ""
+        return GameSetup.objects.get(gameinfo=self.w.g1).device_id
 
     # query-assertion-exempt: a full request through the middleware (see module docstring)
-    def test_another_status_keeps_the_lock(self):
-        staff = User.objects.create_user("staff", is_staff=True)
-        response = self.as_user(staff).patch(
-            f"/api/gameinfo/{self.w.g1.pk}/", {"status": "2. Halbzeit"}, format="json"
-        )
-        assert response.status_code == HTTPStatus.OK
-        assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == "phone-a"
+    def test_on_the_game_api_reset_releases_the_lock(self):
+        self.scoring(ON)
+        assert self.reset() == ""
 
-    def test_the_schedule_form_reset_releases_the_lock(self):
-        game = Gameinfo.objects.get(pk=self.w.g1.pk)
-        game.status = "Geplant"
-        form = {
+    # query-assertion-exempt: a full request through the middleware (see module docstring)
+    def test_on_another_status_keeps_the_lock(self):
+        self.scoring(ON)
+        assert self.reset("2. Halbzeit") == "phone-a"
+
+    # query-assertion-exempt: a full request through the middleware (see module docstring)
+    def test_off_and_shadow_a_reset_keeps_the_lock(self):
+        assert self.reset() == "phone-a"
+        self.scoring(SHADOW)
+        assert self.reset() == "phone-a"
+
+    def form(self, game):
+        return {
             "DELETE": False,
             "standing": "A",
             "home": self.w.y,
@@ -466,9 +473,37 @@ class TestResetReleasesTheLock(ScoreBase):
             "fh_away": None,
             "sh_away": None,
         }
-        with self.assertNumQueries(11):
-            GamedayFormService(self.w.gd).handle_gameinfo_and_gameresult(form, game)
+
+    def test_the_schedule_form_reset_releases_the_lock_where_on(self):
+        game = Gameinfo.objects.select_related("gameday").get(pk=self.w.g1.pk)
+        game.status = "Geplant"
+        with self.assertNumQueries(12):  # off: + the rollout rows
+            GamedayFormService(self.w.gd).handle_gameinfo_and_gameresult(
+                self.form(game), game
+            )
+        assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == "phone-a"
+        self.scoring(ON)
+        with self.assertNumQueries(13):  # on: + the release
+            GamedayFormService(self.w.gd).handle_gameinfo_and_gameresult(
+                self.form(game), game
+            )
         assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == ""
+
+
+class TestFinishedGameCrew(ScoreBase):
+    """Accepted narrowing (coordinator, 2026-12-11): the crew PUT is
+    ``game.score``, so a finished game's crew is the league admin's."""
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_a_tm_cannot_write_a_finished_games_crew_the_la_can(self):
+        self.scoring(ON)
+        self.w.finish(self.w.g1)
+        url = f"/api/game/{self.w.g1.pk}/officials"
+        body = [{"position": "Referee", "name": "Someone"}]
+        refused = self.as_user(self.tm_x).put(url, body, format="json")
+        assert refused.status_code == HTTPStatus.FORBIDDEN
+        allowed = self.as_user(self.la_a).put(url, body, format="json")
+        assert allowed.status_code == HTTPStatus.OK
 
 
 class TestAuthorOutlivesUsers(ScoreBase):
