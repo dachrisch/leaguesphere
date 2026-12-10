@@ -33,6 +33,7 @@ export type {
   PermissionAction,
   PermissionsCache,
   PermissionsConfig,
+  PermissionsView,
   PermissionUser,
 } from './permissions';
 export { createTrackEvent, selectTrackEvent } from './trackEvent';

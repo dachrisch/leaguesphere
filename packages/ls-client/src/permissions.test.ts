@@ -311,11 +311,64 @@ describe('createPermissions', () => {
     ['no teams', { league: null, actions: [] }],
     ['a team without actions', { league: null, actions: [], teams: [{ id: 1 }] }],
     ['a null team', { league: null, actions: [], teams: [null] }],
+    ['no league', { actions: [], teams: [] }],
+    ['a league that is no slug', { league: 3, actions: [], teams: [] }],
   ])('rejects a 200 with %s as LsApiError and caches nothing', async (_, body) => {
     const perms = createPermissions({ fetcher: async () => reply(200, body) });
     const error = await perms.get(1).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(LsApiError);
     expect(error).toMatchObject({ status: 200, message: 'invalid permissions response' });
     expect(perms.peek(1)).toBeUndefined();
+  });
+});
+
+describe('createPermissions: credentials and clear()', () => {
+  it('reads an authorization getter on every request, so clear() after a sign-in sends the new token', async () => {
+    let token: string | null = 'Token old';
+    const fetcher = vi.fn(async () => reply(200, LA));
+    const perms = createPermissions({ fetcher, authorization: () => token });
+
+    await perms.get(1);
+    token = 'Token new';
+    perms.clear();
+    await perms.get(2);
+    token = null; // signed out: no header at all
+    perms.clear();
+    await perms.get(null);
+
+    const sent = fetcher.mock.calls.map(
+      (call) => (call as unknown as [string, RequestInit])[1].headers
+    );
+    expect(sent).toEqual([
+      { Accept: 'application/json', Authorization: 'Token old' },
+      { Accept: 'application/json', Authorization: 'Token new' },
+      { Accept: 'application/json' },
+    ]);
+  });
+
+  it('a 304 that answers a request from before clear() asks again', async () => {
+    let resolveOld!: (r: Response) => void;
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(reply(200, LA, '"a"'))
+      .mockImplementationOnce(
+        () => new Promise<Response>((r) => (resolveOld = r))
+      )
+      .mockResolvedValueOnce(reply(200, OTHER, '"b"'));
+    const perms = createPermissions({ fetcher });
+    await perms.get(1);
+    const revalidating = perms.refresh(1);
+    perms.clear();
+    resolveOld(reply(304, undefined, '"a"'));
+    // not the pre-clear answer: a fresh request without the old ETag
+    await expect(revalidating).resolves.toEqual(OTHER);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(fetcher.mock.calls[2][1].headers['If-None-Match']).toBeUndefined();
+    expect(perms.peek(1)).toEqual(OTHER);
+  });
+
+  it('NO_PERMISSIONS is frozen all the way down', () => {
+    expect(Object.isFrozen(NO_PERMISSIONS.actions)).toBe(true);
+    expect(Object.isFrozen(NO_PERMISSIONS.teams)).toBe(true);
   });
 });

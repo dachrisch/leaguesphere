@@ -36,17 +36,31 @@ export type PermissionUser = number | string | null;
 export interface PermissionsConfig {
   /** Prefix for the endpoint, e.g. an absolute origin; default same-origin. */
   baseURL?: string;
-  /** Already-formatted Authorization value (`Token abc`), for token apps. */
-  authorization?: string;
+  /**
+   * Already-formatted Authorization value (`Token abc`), for token apps: a
+   * string, or a function read on every request, so a sign-out and sign-in
+   * (followed by `clear()`) sends the new token without a new instance.
+   */
+  authorization?: string | (() => string | null | undefined);
   credentials?: RequestCredentials;
   fetcher?: Fetcher;
 }
 
+/** A permissions answer as a guard reads it: `MePermissions`, read-only. */
+export interface PermissionsView {
+  readonly league: string | null;
+  readonly actions: readonly PermissionAction[];
+  readonly teams: readonly {
+    readonly id: number;
+    readonly actions: readonly PermissionAction[];
+  }[];
+}
+
 /** What a visitor (or a user with no grant) holds: nothing. */
-export const NO_PERMISSIONS: MePermissions = Object.freeze({
+export const NO_PERMISSIONS: PermissionsView = Object.freeze({
   league: null,
-  actions: Object.freeze([]) as unknown as PermissionAction[],
-  teams: Object.freeze([]) as unknown as MePermissions['teams'],
+  actions: Object.freeze([]),
+  teams: Object.freeze([]),
 });
 
 export const PERMISSIONS_PATH = '/api/me/permissions/';
@@ -71,6 +85,7 @@ function isPermissions(value: unknown): value is MePermissions {
   }
   const v = value as Partial<MePermissions>;
   return (
+    (v.league === null || typeof v.league === 'string') &&
     Array.isArray(v.actions) &&
     Array.isArray(v.teams) &&
     v.teams.every((team) => Array.isArray(team?.actions))
@@ -82,7 +97,7 @@ function isPermissions(value: unknown): value is MePermissions {
  * with `teamId`, for that team. Cosmetic only (R60).
  */
 export function can(
-  permissions: MePermissions,
+  permissions: PermissionsView,
   action: PermissionAction,
   teamId?: number
 ): boolean {
@@ -112,8 +127,12 @@ export function createPermissions(config: PermissionsConfig = {}) {
     const started = generation;
     const cached = cache.get(key);
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (config.authorization !== undefined) {
-      headers.Authorization = config.authorization;
+    const authorization =
+      typeof config.authorization === 'function'
+        ? config.authorization()
+        : config.authorization;
+    if (authorization) {
+      headers.Authorization = authorization;
     }
     if (cached?.etag) {
       headers['If-None-Match'] = cached.etag;
@@ -135,7 +154,8 @@ export function createPermissions(config: PermissionsConfig = {}) {
       );
     }
     if (response.status === 304 && cached) {
-      return cached.value;
+      // a clear() since the request started voids the old answer: ask again
+      return started === generation ? cached.value : requestKey(league, key);
     }
     if (!response.ok) {
       if (GONE.has(response.status) && started === generation) {
@@ -169,7 +189,13 @@ export function createPermissions(config: PermissionsConfig = {}) {
     user: PermissionUser,
     league: string | null | undefined
   ): Promise<MePermissions> {
-    const key = keyOf(user, league);
+    return requestKey(league, keyOf(user, league));
+  }
+
+  function requestKey(
+    league: string | null | undefined,
+    key: string
+  ): Promise<MePermissions> {
     const inFlight = pending.get(key);
     if (inFlight) {
       return inFlight;
