@@ -6,6 +6,7 @@ from django_webtest import WebTest, DjangoWebtestResponse
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import TeamFactory
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from passcheck.models import Playerlist, PlayerlistTransfer
 from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
 from passcheck.urls import (
@@ -74,19 +75,22 @@ class TestRosterView(WebTest):
 
 
 class TestPlayerlistDeleteView(WebTest):
-    # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
-    def test_display_team_roster(self):
-        user = DBSetup().create_new_user("some staff user", is_staff=True)
-        self.app.set_user(user)
-        team, female, _, _ = DbSetupPasscheck.create_playerlist_for_team()
-        from passcheck.urls import PASSCHECK_ROSTER_DELETE
+    def setUp(self):
+        pin_request_path_caches()
 
-        response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": female.pk})
-        )
+    def test_delete_url_redirects_to_leave_without_deleting(self):
+        user = DBSetup().create_new_user("some staff user", is_staff=True)
+        self.client.force_login(user)
+        team, female, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        from passcheck.urls import PASSCHECK_PLAYER_LEAVE, PASSCHECK_ROSTER_DELETE
+
+        with self.assertNumQueries(1):
+            response = self.client.get(
+                reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": female.pk})
+            )
         assert response.status_code == HTTPStatus.FOUND
-        assert response.url == f"/passcheck/team/{team.pk}/list/"
-        assert Playerlist.objects.filter(pk=female.pk).exists() is False
+        assert response.url == reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": female.pk})
+        assert Playerlist.objects.filter(pk=female.pk).exists() is True
 
 
 class TestPlayerlistCreateView(WebTest):

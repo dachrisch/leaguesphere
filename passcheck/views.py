@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -12,7 +12,6 @@ from django.views.generic import (
     TemplateView,
     UpdateView,
     ListView,
-    DeleteView,
 )
 
 from gamedays.models import Team
@@ -20,9 +19,16 @@ from gamedays.service.team_repository_service import TeamRepositoryService
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from core.serializer_utils import Obfuscator
 from gamedays.service.team_permission import PermissionHelper
-from .forms import PlayerlistCreateForm, PlayerlistUpdateForm, PlayerlistTransferForm
+from .forms import (
+    PlayerlistCreateForm,
+    PlayerlistLeaveForm,
+    PlayerlistUpdateForm,
+    PlayerlistTransferForm,
+)
 from .models import Playerlist, PlayerlistTransfer
+from .service.history_service import RosterHistoryService
 from .service.passcheck_service import PasscheckService
+from .service.roster_authz import roster_edit_allowed, roster_read_allowed
 
 
 class RosterView(View):
@@ -77,11 +83,6 @@ class PlayerlistCommonMixin(LoginRequiredMixin):
         kwargs["initial"]["user"] = self.request.user
         return kwargs
 
-    def form_valid(self, form):
-        if not form.instance.pk:
-            form.instance = form.save()
-        return super().form_valid(form)
-
 
 class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateView):
     form_class = PlayerlistCreateForm
@@ -89,6 +90,12 @@ class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateVie
     def form_valid(self, form):
         response = super().form_valid(form)
 
+        RosterHistoryService.record(
+            actor=self.request.user,
+            action="created",
+            player=self.object.player,
+            playerlist=self.object,
+        )
         msg = build_message("erstellt", form)
 
         messages.success(self.request, msg)
@@ -119,8 +126,49 @@ class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateVie
 class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateView):
     form_class = PlayerlistUpdateForm
 
+    SNAPSHOT_FIELDS = (
+        "first_name",
+        "last_name",
+        "year_of_birth",
+        "sex",
+        "jersey_number",
+    )
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset=queryset)
+        person = obj.player.person
+        self._pre_save = {
+            "first_name": person.first_name,
+            "last_name": person.last_name,
+            "year_of_birth": person.year_of_birth,
+            "sex": person.sex,
+            "jersey_number": obj.jersey_number,
+        }
+        return obj
+
     def form_valid(self, form):
         response = super().form_valid(form)
+        obj = self.object
+        person = obj.player.person
+        post_save = {
+            "first_name": person.first_name,
+            "last_name": person.last_name,
+            "year_of_birth": person.year_of_birth,
+            "sex": person.sex,
+            "jersey_number": obj.jersey_number,
+        }
+        changes = {
+            field: {"old": self._pre_save[field], "new": post_save[field]}
+            for field in self.SNAPSHOT_FIELDS
+            if self._pre_save[field] != post_save[field]
+        }
+        RosterHistoryService.record(
+            actor=self.request.user,
+            action="updated",
+            player=obj.player,
+            playerlist=obj,
+            changes=changes,
+        )
 
         msg = build_message("aktualisiert", form)
 
@@ -137,34 +185,104 @@ class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateVie
             player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
         except Playerlist.DoesNotExist:
             return False
-        return PermissionHelper.has_staff_or_user_permission(
-            self.request, player.team_id
+        return roster_edit_allowed(self.request, player)
+
+
+class PlayerlistDeleteView(View):
+    """Legacy delete URL: no longer deletes; redirects to the leave flow."""
+
+    def get(self, request, *args, **kwargs):
+        playerlist = get_object_or_404(Playerlist, pk=kwargs.get("pk"))
+
+        from passcheck.urls import PASSCHECK_PLAYER_LEAVE
+
+        return redirect(reverse(PASSCHECK_PLAYER_LEAVE, kwargs={"pk": playerlist.pk}))
+
+
+class PlayerlistLeaveView(UserPassesTestMixin, View):
+    template_name = "passcheck/forms/playerlist_leave_form.html"
+
+    def test_func(self):
+        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        return roster_edit_allowed(self.request, self.playerlist)
+
+    def get(self, request, *args, **kwargs):
+        form = PlayerlistLeaveForm()
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "object": self.playerlist},
+        )
+
+    def post(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+        form = PlayerlistLeaveForm(request.POST)
+        if form.is_valid():
+            playerlist.left_on = date.today()
+            playerlist.left_reason = form.cleaned_data["reason"]
+            playerlist.save(update_fields=["left_on", "left_reason"])
+            RosterHistoryService.record(
+                actor=request.user,
+                action="left",
+                player=playerlist.player,
+                playerlist=playerlist,
+            )
+            messages.success(request, f"{playerlist} hat das Team verlassen")
+
+            from passcheck.urls import PASSCHECK_ROSTER_LIST
+
+            return redirect(
+                reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
+            )
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "object": playerlist},
+            status=200,
         )
 
 
-class PlayerlistDeleteView(UserPassesTestMixin, View):
-    model = Playerlist
+class PlayerlistReactivateView(UserPassesTestMixin, View):
+    http_method_names = ["post"]
 
-    def get_object(self, pk) -> Playerlist:
-        return get_object_or_404(self.model, pk=pk)
+    def test_func(self):
+        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        return roster_edit_allowed(self.request, self.playerlist)
 
-    def get(self, request, *args, **kwargs):
-        playerlist = self.get_object(kwargs.get("pk"))
-
-        msg = f"{playerlist} wurde erfolgreich gelöscht"
-        playerlist.player.person.delete()
-        messages.success(request, msg)
+    def post(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+        playerlist.left_on = None
+        playerlist.left_reason = ""
+        playerlist.save(update_fields=["left_on", "left_reason"])
+        RosterHistoryService.record(
+            actor=request.user,
+            action="reactivated",
+            player=playerlist.player,
+            playerlist=playerlist,
+        )
+        messages.success(request, f"{playerlist} wurde reaktiviert")
 
         from passcheck.urls import PASSCHECK_ROSTER_LIST
 
         return redirect(
             reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": playerlist.team_id})
-        )  # Redirect to a safe URL
+        )
+
+
+class PlayerlistHistoryView(UserPassesTestMixin, View):
+    template_name = "passcheck/player_history.html"
 
     def test_func(self):
-        playerlist = self.get_object(pk=self.kwargs.get("pk"))
-        return PermissionHelper.has_staff_or_user_permission(
-            self.request, playerlist.team_id
+        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        return roster_read_allowed(self.request, self.playerlist)
+
+    def get(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+        entries = playerlist.history.select_related("actor").all()
+        return render(
+            request,
+            self.template_name,
+            {"object": playerlist, "entries": entries},
         )
 
 

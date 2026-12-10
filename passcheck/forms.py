@@ -4,8 +4,17 @@ from dal import autocomplete
 from django import forms
 
 from gamedays.models import Team, Person
-from passcheck.models import Playerlist, Player, PlayerlistTransfer
+from passcheck.models import (
+    LEFT_REASON_CHOICES,
+    Playerlist,
+    Player,
+    PlayerlistTransfer,
+)
 from passcheck.service.transfer_service import TransferService
+
+
+class PlayerlistLeaveForm(forms.Form):
+    reason = forms.ChoiceField(choices=LEFT_REASON_CHOICES, label="Grund")
 
 
 class PlayerlistCreateForm(forms.ModelForm):
@@ -14,7 +23,9 @@ class PlayerlistCreateForm(forms.ModelForm):
     year_of_birth = forms.IntegerField(
         label="Geburtsjahr", min_value=1900, max_value=2100
     )
-    sex = forms.ChoiceField(label="Geschlecht", choices=Person.SEX_CHOICES)
+    sex = forms.TypedChoiceField(
+        label="Geschlecht", choices=Person.SEX_CHOICES, coerce=int
+    )
     pass_number = forms.IntegerField(label="Passnummer")
 
     class Meta:
@@ -57,25 +68,19 @@ class PlayerlistCreateForm(forms.ModelForm):
             self.fields["team"].label_from_instance = lambda obj: obj.description
 
     def save(self, commit=True):
-        first_name = self.cleaned_data.get("first_name")
-        last_name = self.cleaned_data.get("last_name")
-        year_of_birth = self.cleaned_data.get("year_of_birth")
-        sex = self.cleaned_data.get("sex")
-        pass_number = self.cleaned_data.get("pass_number")
-
-        person = Person.objects.create(
-            first_name=first_name,
-            last_name=last_name,
-            year_of_birth=year_of_birth,
-            sex=sex,
+        person = Person(
+            first_name=self.cleaned_data.get("first_name"),
+            last_name=self.cleaned_data.get("last_name"),
+            year_of_birth=self.cleaned_data.get("year_of_birth"),
+            sex=self.cleaned_data.get("sex"),
         )
-
-        player = Player.objects.create(person=person, pass_number=pass_number)
-
+        player = Player(person=person, pass_number=self.cleaned_data.get("pass_number"))
         playerlist = super().save(commit=False)
         playerlist.player = player
 
         if commit:
+            person.save()
+            player.save()
             playerlist.save()
             self.save_m2m()
 
@@ -94,6 +99,23 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
             "Wenn diese nicht stimmen sollte, "
             "dann schicke bitte eine entsprechende Mail an deine Ligaorganisation."
         )
+
+    def save(self, commit=True):
+        playerlist = forms.ModelForm.save(self, commit=False)
+        person = playerlist.player.person
+        person.first_name = self.cleaned_data.get("first_name")
+        person.last_name = self.cleaned_data.get("last_name")
+        person.year_of_birth = self.cleaned_data.get("year_of_birth")
+        person.sex = self.cleaned_data.get("sex")
+
+        if commit:
+            person.save(
+                update_fields=["first_name", "last_name", "year_of_birth", "sex"]
+            )
+            playerlist.save()
+            self.save_m2m()
+
+        return playerlist
 
 
 class PlayerlistTransferForm(PlayerlistCreateForm):

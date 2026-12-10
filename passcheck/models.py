@@ -15,12 +15,22 @@ class Player(models.Model):
     objects: QuerySet = models.Manager()
 
 
+LEFT_REASON_CHOICES = [
+    ("retired", "Hat aufgehört zu spielen"),
+    ("team_change", "Hat das Team gewechselt"),
+    ("other", "Sonstiges"),
+]
+
+
 class Playerlist(models.Model):
     team = models.ForeignKey(Team, on_delete=models.DO_NOTHING)
     player = models.ForeignKey(Player, on_delete=models.CASCADE)
     jersey_number = models.IntegerField(null=True)
     joined_on = models.DateField(default=date.today)
     left_on = models.DateField(null=True, blank=True, default=None)
+    left_reason = models.CharField(
+        max_length=20, blank=True, default="", choices=LEFT_REASON_CHOICES
+    )
     gamedays = models.ManyToManyField(Gameday, through="PlayerlistGameday")
 
     objects: QuerySet = models.Manager()
@@ -82,6 +92,42 @@ class PlayerlistTransfer(models.Model):
 
     def __str__(self):
         return f"{self.current_team} -> {self.new_team} ({self.status})"
+
+
+class PlayerHistoryEntry(models.Model):
+    ACTIONS = [
+        ("created", "Angelegt"),
+        ("updated", "Bearbeitet"),
+        ("left", "Ausgetreten"),
+        ("reactivated", "Zurückgekehrt"),
+        ("transfer_release_confirmed", "Transfer freigegeben"),
+        ("transfer_accepted", "Transfer angenommen"),
+        ("transferred", "Transferiert"),
+        ("pass_number_requested", "Passnummer beantragt"),
+        ("pass_number_approved", "Passnummer genehmigt"),
+        ("pass_number_rejected", "Passnummer abgelehnt"),
+        ("ban_set", "Sperre verhängt"),
+        ("ban_overridden", "Sperre angepasst"),
+        ("ban_lifted", "Sperre aufgehoben"),
+        ("imported", "Importiert"),
+        ("season_carried_over", "Saison übernommen"),
+    ]
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="history")
+    playerlist = models.ForeignKey(
+        Playerlist,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="history",
+    )
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    action = models.CharField(max_length=40, choices=ACTIONS)
+    changes = models.JSONField(default=dict)
+    note = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
 
 
 class EmptyPasscheckVerification:
