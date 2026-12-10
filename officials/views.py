@@ -4,20 +4,17 @@ from datetime import datetime, timedelta
 from types import SimpleNamespace
 from urllib.parse import urlencode
 
-from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.mixins import UserPassesTestMixin, LoginRequiredMixin
 from django.core.cache import cache
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.db.models import Subquery, OuterRef, Q
-from django.http import Http404, HttpResponse
-from django.shortcuts import render, redirect
+from django.http import Http404
+from django.shortcuts import render
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.views import View
 from django.views.decorators.cache import cache_page
 
-from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import Team, Gameinfo, GameOfficial, Gameresult
 from core.serializer_utils import Obfuscator
 from gamedays.service.team_permission import PermissionHelper
@@ -30,34 +27,19 @@ from officials.api.serializers import (
 from officials.constants import (
     MOODLE_REMEMBER_COOKIE,
     OFFICIALS_STATISTICS_FOR_SEASON,
-    REMEMBER_COOKIE_PATH,
 )
 from officials.forms import (
     AddExternalGameOfficialEntryForm,
     AddInternalGameOfficialEntryForm,
-    MoodleLoginForm,
 )
 from officials.models import Official, OfficialLicenseHistory
 from officials.service.association_resolution import UnknownAssociationError
 from officials.service.boff_license_calculation import LicenseStrategy
-from officials.service.moodle.moodle_api import MoodleApiException
 from officials.service.moodle.moodle_service import MoodleService
-from requests import RequestException
 from officials.service.official_service import OfficialService
 from officials.service.officials_repository_service import OfficialsRepositoryService
-from officials.service.signup_service import (
-    OfficialSignupService,
-    DuplicateSignupError,
-    MaxSignupError,
-    SignupClosedError,
-    SignupLicenseError,
-)
-from officials.service.remember_me import RememberMeService, REMEMBER_ME_MAX_AGE
-from officials import account_link
 from officials.identity import (
     moodle_official_id,
-    sign_in_official,
-    sign_out_official,
 )
 from officials.selfservice import (
     ADD_ASSIGNMENT_URL_NAME,
@@ -69,18 +51,16 @@ from officials.selfservice import (
     delete_remember_cookie,
     name_matches_official,
     restore_moodle_session,
-    safe_next,
     selfservice_banner_context,
     set_remember_cookie,
 )
-
-logger = logging.getLogger(__name__)
-
-NO_OFFICIAL_FOR_MOODLE_USER = (
-    "Für diesen Moodle-Account ist kein Official hinterlegt. "
-    "Bitte wende dich an die Turnierleitung."
+from officials.selfservice.policy import (
+    OfficialsDeptMixin,
+    OfficialsManageMixin,
+    is_officials_staff,
 )
 
+logger = logging.getLogger(__name__)
 
 _set_remember_cookie = set_remember_cookie
 _delete_remember_cookie = delete_remember_cookie
@@ -185,7 +165,7 @@ class OfficialsTeamListView(View):
             context["officiated_games"] = team_officiated_games(
                 team_id,
                 year,
-                include_official_actions=request.user.is_staff,
+                include_official_actions=is_officials_staff(request),
                 next_path=request.path,
             )
 
@@ -296,6 +276,8 @@ class GameOfficialListView(View):
         game_officials = game_officials.order_by("gameinfo__gameday__date")
         is_staff = request.user.is_staff
         team_name = request.user.username
+        # claim/unassign actions: the self-service gate's answer (R3-6)
+        acts_for_others = is_officials_staff(request)
 
         paginator = Paginator(game_officials, 1000)
         page = request.GET.get("page")
@@ -353,6 +335,7 @@ class GameOfficialListView(View):
                 game_officials_object_list,
                 team_name=team_name,
                 is_staff=is_staff,
+                acts_for_others=acts_for_others,
                 acting_official=acting_official,
             ),
             "mine_filter": mine,
@@ -370,7 +353,12 @@ class GameOfficialListView(View):
 
     @staticmethod
     def _rows_with_flags(
-        game_officials_object_list, *, team_name, is_staff, acting_official
+        game_officials_object_list,
+        *,
+        team_name,
+        is_staff,
+        acting_official,
+        acts_for_others,
     ):
         raw_rows = list(
             game_officials_object_list.values(
@@ -408,7 +396,7 @@ class GameOfficialListView(View):
                 if row_official_id is not None
                 else None
             )
-            row["can_reclaim"] = is_staff or (
+            row["can_reclaim"] = acts_for_others or (
                 acting_official is not None
                 and can_take_over_typed_name(
                     raw["name"], acting_official, current_owner
@@ -431,7 +419,7 @@ class GameOfficialListView(View):
         )
 
 
-class AddInternalGameOfficialUpdateView(LoginRequiredMixin, UserPassesTestMixin, View):
+class AddInternalGameOfficialUpdateView(OfficialsManageMixin, View):
     form_class = AddInternalGameOfficialEntryForm
     template_name = "officials/internal_gameofficial_form.html"
 
@@ -481,9 +469,6 @@ class AddInternalGameOfficialUpdateView(LoginRequiredMixin, UserPassesTestMixin,
         form.data = data
         return render(request, self.template_name, {"form": form})
 
-    def test_func(self):
-        return self.request.user.is_staff
-
 
 EXTERNAL_MANUAL_ENTRY_FIELDS = (
     "official_id",
@@ -495,7 +480,7 @@ EXTERNAL_MANUAL_ENTRY_FIELDS = (
 )
 
 
-class AddExternalGameOfficialUpdateView(LoginRequiredMixin, UserPassesTestMixin, View):
+class AddExternalGameOfficialUpdateView(OfficialsManageMixin, View):
     """Manual, no-upload fallback for the "außerhalb DFFL" branch -
     mirrors AddInternalGameOfficialUpdateView's line-per-entry, per-line
     error handling exactly. Builds a dict (not a positional tuple) since
@@ -504,9 +489,6 @@ class AddExternalGameOfficialUpdateView(LoginRequiredMixin, UserPassesTestMixin,
 
     form_class = AddExternalGameOfficialEntryForm
     template_name = "officials/external_gameofficial_form.html"
-
-    def test_func(self):
-        return self.request.user.is_staff
 
     def get(self, request):
         return render(request, self.template_name, {"form": self.form_class()})
@@ -573,7 +555,7 @@ from .import_views import (  # noqa: F401
 )
 
 
-class LicenseCheckForOfficials(LoginRequiredMixin, UserPassesTestMixin, View):
+class LicenseCheckForOfficials(OfficialsDeptMixin, View):
     template_name = "officials/license_check.html"
 
     def get(self, request, *args, **kwargs):
@@ -593,11 +575,8 @@ class LicenseCheckForOfficials(LoginRequiredMixin, UserPassesTestMixin, View):
         }
         return render(request, self.template_name, context)
 
-    def test_func(self):
-        return self.request.user.is_staff or self.request.user.username == "offd"
 
-
-class MoodleReportView(LoginRequiredMixin, UserPassesTestMixin, View):
+class MoodleReportView(OfficialsDeptMixin, View):
     template_name = "officials/moodle_report.html"
 
     def get(self, request, *args, **kwargs):
@@ -608,9 +587,6 @@ class MoodleReportView(LoginRequiredMixin, UserPassesTestMixin, View):
         result = moodle_service.update_licenses(course_ids, ignore_year)
         context = {"time": result[1], "result": json.dumps(result[0], indent=4)}
         return render(request, self.template_name, context)
-
-    def test_func(self):
-        return self.request.user.is_staff or self.request.user.username == "offd"
 
 
 class OfficialProfileLicenseView(View):
@@ -729,167 +705,15 @@ class OfficialAssociationListView(View):
         return self.request.user.username == association
 
 
-class MoodleLoginView(View):
-    template_name = "officials/signup/moodle_login.html"
-    form_class = MoodleLoginForm
-
-    def get(self, request, *args, **kwargs):
-        return render(
-            request,
-            self.template_name,
-            {"form": MoodleLoginForm(initial={"next": request.GET.get("next", "")})},
-        )
-
-    def post(self, request, *args, **kwargs):
-        form = MoodleLoginForm(request.POST)
-        try:
-            if form.is_valid():
-                username = form.cleaned_data["username"]
-                password = form.cleaned_data["password"]
-                moodle_service = MoodleService()
-                official_id = moodle_service.login(username, password)
-                # Privilege boundary: drop the pre-auth session key so a
-                # fixated anonymous session cannot become this logged-in one.
-                sign_in_official(request, official_id)
-
-                # R2-2: offer to link a logged-in Django account (flag-gated).
-                response = redirect(
-                    account_link.offer_url(request) or safe_next(request)
-                )
-                if form.cleaned_data.get("remember_me"):
-                    _set_remember_cookie(response, RememberMeService.issue(official_id))
-                return response
-        except MoodleApiException as error:
-            form.add_error("", f"{error}")
-        except Official.DoesNotExist:
-            form.add_error("", NO_OFFICIAL_FOR_MOODLE_USER)
-        except RequestException as error:
-            # A stale/missing MOODLE_URL (or an unreachable offd.de) used to
-            # raise e.g. MissingSchema out of requests and 500 the login page.
-            logger.warning("Moodle login could not be reached: %s", error)
-            form.add_error(
-                "",
-                "Die Anmeldung über offd.de ist derzeit nicht möglich. "
-                "Bitte versuche es später erneut.",
-            )
-        return render(request, self.template_name, {"form": form})
-
-
-class OfficialSignUpListView(View):
-    template_name = "officials/signup/sign_up_list.html"
-
-    def get(self, request, *args, **kwargs):
-        from officials.urls import OFFICIALS_MOODLE_LOGIN
-
-        official_id = acting_official_id(request)
-        restored_cookie = None
-        if official_id is None:
-            restored = restore_moodle_session(request)
-            if restored.official_id is not None:
-                official_id = restored.official_id
-                restored_cookie = restored.cookie_value
-            else:
-                response = redirect(reverse(OFFICIALS_MOODLE_LOGIN))
-                if restored.matched:
-                    _delete_remember_cookie(response)
-                return response
-        # R2-2: the short expiry guards the Moodle sign-in; an account acting
-        # through its Official.user link keeps its Django session expiry.
-        if moodle_official_id(request) is None:
-            pass
-        elif settings.DEBUG:
-            request.session.set_expiry(600000)
-        else:
-            request.session.set_expiry(600)
-        league = request.GET.get("league")
-        from officials.urls import (
-            OFFICIALS_SIGN_UP_FOR_GAMEDAY,
-            OFFICIALS_PROFILE_LICENSE,
-            OFFICIALS_SIGN_UP_LIST,
-            OFFICIALS_SIGN_UP_CANCEL_FOR_GAMEDAY,
-        )
-
-        context = {
-            **OfficialSignupService.get_signup_data(official_id, league),
-            "official_id": official_id,
-            "url_pattern_gameday": LEAGUE_GAMEDAY_DETAIL,
-            "url_pattern_signup": OFFICIALS_SIGN_UP_FOR_GAMEDAY,
-            "url_pattern_signup_list": OFFICIALS_SIGN_UP_LIST,
-            "url_pattern_official": OFFICIALS_PROFILE_LICENSE,
-            "url_pattern_signup_cancel": OFFICIALS_SIGN_UP_CANCEL_FOR_GAMEDAY,
-        }
-        response = render(request, self.template_name, context)
-        if restored_cookie:
-            _set_remember_cookie(response, restored_cookie)
-        return response
-
-
-class OfficialSignOutView(View):
-    def get(self, request, *args, **kwargs):
-        # Revoke every selector in the raw header: legacy cookies at the old
-        # path survive alongside the current one and would silently restore
-        # the session after logout.
-        RememberMeService.revoke_all_from_cookie_header(request.META.get("HTTP_COOKIE"))
-        sign_out_official(request)
-        messages.success(request, "Du wurdest abgemeldet.")
-
-        from officials.urls import OFFICIALS_MOODLE_LOGIN
-
-        response = redirect(reverse(OFFICIALS_MOODLE_LOGIN))
-        _delete_remember_cookie(response)
-        return response
-
-
-class CheckMoodleSessionMixin:
-    def get_official_id(self, request):
-        official_id = acting_official_id(request)
-        if official_id is None:
-            messages.error(
-                request,
-                "Die Session der Moodle-Anmeldung ist ausgelaufen. Bitte erneut anmelden.",
-            )
-            from officials.urls import OFFICIALS_MOODLE_LOGIN
-
-            return redirect(reverse(OFFICIALS_MOODLE_LOGIN))
-        return official_id
-
-
-class OfficialSignUpView(CheckMoodleSessionMixin, View):
-    def post(self, request, **kwargs):
-        gameday_id = kwargs.get("gameday")
-        official_id = self.get_official_id(request)
-        if isinstance(official_id, HttpResponse):
-            # redirect to login page
-            return official_id
-        try:
-            OfficialSignupService.create_signup(
-                gameday_id=gameday_id, official_id=official_id
-            )
-        except DuplicateSignupError as exception:
-            messages.error(
-                request, f"Du bist bereits für den Spieltag gemeldet: {exception}"
-            )
-        except (
-            MaxSignupError,
-            SignupClosedError,
-            SignupLicenseError,
-        ) as exception:
-            messages.error(request, f"{exception}")
-        from officials.urls import OFFICIALS_SIGN_UP_LIST
-
-        return redirect(reverse(OFFICIALS_SIGN_UP_LIST))
-
-
-class OfficialSignUpCancelView(CheckMoodleSessionMixin, View):
-    def post(self, request, **kwargs):
-        gameday_id = kwargs.get("gameday")
-        official_id = self.get_official_id(request)
-        if isinstance(official_id, HttpResponse):
-            # redirect to login page
-            return official_id
-        OfficialSignupService.cancel_signup(
-            gameday_id=gameday_id, official_id=official_id
-        )
-        from officials.urls import OFFICIALS_SIGN_UP_LIST
-
-        return redirect(reverse(OFFICIALS_SIGN_UP_LIST))
+# The Moodle sign-in and the gameday signups live with the self-service; the
+# names stay importable from here for ``officials/urls.py`` and callers.
+from officials.selfservice.views.signup import (  # noqa: E402,F401
+    NO_OFFICIAL_FOR_MOODLE_USER,
+    CheckMoodleSessionMixin,
+    MoodleLoginView,
+    OfficialSignOutView,
+    OfficialSignUpCancelView,
+    OfficialSignUpListView,
+    OfficialSignUpView,
+    OfficialSignupRemoveView,
+)

@@ -20,6 +20,7 @@ from officials.views import (
     MoodleLoginView,
     OfficialSignUpView,
     OfficialSignUpCancelView,
+    OfficialSignupRemoveView,
     OfficialSignOutView,
     LicenseCheckForOfficials,
 )
@@ -64,6 +65,7 @@ OFFICIALS_MOODLE_LOGIN = "view-officials-moodle-login"
 OFFICIALS_SIGN_UP_LIST = "view-officials-sign-up-list"
 OFFICIALS_SIGN_UP_FOR_GAMEDAY = "view-officials-sign-up-for-gameday"
 OFFICIALS_SIGN_UP_CANCEL_FOR_GAMEDAY = "view-officials-sign-up-cancel-for-gameday"
+OFFICIALS_SIGN_UP_REMOVE = "view-officials-sign-up-remove"
 OFFICIALS_SIGN_OUT = "view-officials-sign-out"
 OFFICIALS_SELF_SERVICE_CLAIM = "view-officials-selfservice-claim"
 OFFICIALS_SELF_SERVICE_ADD_ASSIGNMENT = "view-officials-selfservice-add-assignment"
@@ -249,6 +251,11 @@ urlpatterns = [
         "gameday/sign-up/<int:gameday>/cancel/",
         OfficialSignUpCancelView.as_view(),
         name=OFFICIALS_SIGN_UP_CANCEL_FOR_GAMEDAY,
+    ),
+    path(
+        "gameday/sign-up/<int:gameday>/remove/<int:official>/",
+        OfficialSignupRemoveView.as_view(),
+        name=OFFICIALS_SIGN_UP_REMOVE,
     ),
     path(
         "gameday/sign-up/logout/",

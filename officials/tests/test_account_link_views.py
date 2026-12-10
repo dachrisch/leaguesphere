@@ -71,7 +71,8 @@ class FlagOnTest(LinkedAccountPagesBase):
 
     def test_game_officials_list_keeps_the_linked_accounts_session_expiry(self):
         pin_request_path_caches()
-        with self.assertNumQueries(8):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(9):
             response = self.client.get(reverse(OFFICIALS_GAME_OFFICIALS_APPEARANCE))
 
         assert response.status_code == 200
@@ -132,13 +133,15 @@ class FlagOffTest(LinkedAccountPagesBase):
 
     def test_game_officials_list_slides_a_moodle_session_only(self):
         pin_request_path_caches()
-        with self.assertNumQueries(5):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(6):
             self.client.get(reverse(OFFICIALS_GAME_OFFICIALS_APPEARANCE))
         assert EXPIRY not in self.client.session
 
         self._moodle_sign_in()
         pin_request_path_caches()
-        with self.assertNumQueries(10):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(11):
             self.client.get(reverse(OFFICIALS_GAME_OFFICIALS_APPEARANCE))
         assert self.client.session[EXPIRY] == 7200
 

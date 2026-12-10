@@ -9,16 +9,29 @@ from gamedays.models import GameOfficial
 
 from ..lookup import get_object_or_404
 from ..navigation import dffl_return_url, selfservice_banner_context
-from ..policy import RECLAIM_ERROR, SelfServiceWriteMixin, can_edit_official
+from ..policy import (
+    RECLAIM_ERROR,
+    GameOfficialRowMixin,
+    SelfServiceWriteMixin,
+    can_edit_game_official,
+)
 
 
-class DfflGameDeleteView(SelfServiceWriteMixin, View):
+class DfflGameDeleteView(GameOfficialRowMixin, SelfServiceWriteMixin, View):
     """Remove the official from one of their own DFFL assignments.
 
     The scorecard row itself is kept: only ``official`` is cleared, so name,
     position and game stay 1:1 and a later scorecard save cannot silently
     create a duplicate slot.
+
+    Self-service (D54): a referee clears only their own assignment, checked in
+    ``_get_row`` (``can_edit_game_official``: the mapped official). Clearing
+    someone else's is ``game.assign_officials`` on the row's game or
+    ``officials.manage``.
     """
+
+    # R3-1 view check: a referee clears only their own assignment.
+    self_service = True
 
     template_name = "officials/selfservice/delete_confirm.html"
 
@@ -63,12 +76,13 @@ class DfflGameDeleteView(SelfServiceWriteMixin, View):
             messages.error(request, RECLAIM_ERROR)
         return redirect(dffl_return_url(request, official, season))
 
-    @staticmethod
-    def _get_row(request, pk) -> GameOfficial:
+    def _get_row(self, request, pk) -> GameOfficial:
         row = get_object_or_404(
             GameOfficial.objects.select_related("gameinfo__gameday", "official"),
             pk=pk,
         )
-        if not can_edit_official(request, row.official_id):
+        if not can_edit_game_official(
+            request, row, acts_for_others=self.acts_for_others(request)
+        ):
             raise PermissionDenied("Dieser Eintrag gehört einer anderen Person.")
         return row
