@@ -1,0 +1,156 @@
+# Views that do not declare their action yet (RBAC R3-1, R31).
+#
+# scripts/check_view_actions.py fails on any view that names no
+# CanPermission("<action>") / CanRequiredMixin can_action (or, for a read-only
+# view, public_read = True with a docstring), unless it is listed here.
+# Seeded with every view on 2026-12-10, so master stays green.
+#
+# This list may only shrink: CI fails on a new entry (--base) and on an entry
+# whose view declares its action now or is gone. An app's entries leave the
+# list in the R3-x PR that flips that app to the kernel.
+#
+# Format: path/to/file.py::ClassName  # writes = the view answers unsafe methods
+access/api/views.py::MyLeaguesView
+access/api/views.py::MyPermissionsView
+access/api/views.py::_MeView
+accounts/api.py::LoginAPI  # writes
+accounts/api.py::RegisterAPI  # writes
+accounts/api.py::UserAPI
+dbaccess/views.py::DecideView  # writes
+dbaccess/views.py::RequestCreateView  # writes
+dbaccess/views.py::RequestDetailView
+dbaccess/views.py::RequestListView
+dbaccess/views.py::RevealView  # writes
+dbaccess/views.py::RevokeView  # writes
+gameday_designer/views_swiss.py::SwissGenerateRoundView  # writes
+gameday_designer/views_swiss.py::SwissResetView  # writes
+gameday_designer/views_swiss.py::SwissRoundTimesView  # writes
+gameday_designer/views_swiss.py::SwissSetupView  # writes
+gameday_designer/views_swiss.py::SwissStandingsView
+gameday_designer/views_templates.py::ConfigView
+gameday_designer/views_templates.py::LeagueTeamsView
+gameday_designer/views_templates.py::ScheduleTemplateViewSet  # writes
+gameday_designer/views_templates.py::TeamBulkCreationView  # writes
+gameday_designer/views_templates.py::TeamCreationView  # writes
+gamedays/api/game_device_views.py::ConfigPenalties
+gamedays/api/game_device_views.py::ConfigRules
+gamedays/api/game_device_views.py::GameDeviceLockAPIView  # writes
+gamedays/api/game_device_views.py::GameFinalizeUpdateView  # writes
+gamedays/api/game_device_views.py::GameHalftimeAPIView  # writes
+gamedays/api/game_views.py::GameLogAPIView  # writes
+gamedays/api/game_views.py::GamePossessionAPIView  # writes
+gamedays/api/game_views.py::GameRosterAPIView
+gamedays/api/game_views.py::GameScoreAPIView  # writes
+gamedays/api/game_views.py::GameSetupCreateOrUpdateView  # writes
+gamedays/api/game_views.py::GameSummaryAPIView
+gamedays/api/game_views.py::GamesToWhistleAPIView
+gamedays/api/gameday_views.py::AutoAssignOfficialsView  # writes
+gamedays/api/gameday_views.py::GameResultsListView
+gamedays/api/gameday_views.py::GamedayListAPIView
+gamedays/api/gameday_views.py::GamedayPublishAPIView  # writes
+gamedays/api/gameday_views.py::GamedayRetrieveUpdate  # writes
+gamedays/api/gameday_views.py::GamedayScheduleView
+gamedays/api/gameday_views.py::GamedayViewSet  # writes
+gamedays/api/gameday_views.py::LeagueViewSet
+gamedays/api/gameday_views.py::SeasonViewSet
+gamedays/api/gameday_views.py::TeamViewSet
+gamedays/api/result_views.py::GameOfficialCreateOrUpdateView  # writes
+gamedays/api/result_views.py::GameResultUpdateAPIView  # writes
+gamedays/api/result_views.py::GameResultsUpdateView  # writes
+gamedays/api/result_views.py::GameinfoUpdateAPIView  # writes
+gamedays/api/snapshot.py::SnapshotAPIView
+gamedays/season_rollover_views.py::GamedayCreateChooserView
+gamedays/season_rollover_views.py::SeasonCreateView  # writes
+gamedays/season_rollover_views.py::SeasonLeagueTeamAssignView  # writes
+gamedays/season_rollover_views.py::SeasonLeagueTeamCopyView  # writes
+gamedays/season_rollover_views.py::SeasonLeagueTeamSetupView
+gamedays/season_rollover_views.py::SeasonListView
+gamedays/season_rollover_views.py::SeasonUpdateView  # writes
+gamedays/views.py::GamedayCreateView  # writes
+gamedays/views.py::GamedayDeleteView  # writes
+gamedays/views.py::GamedayDetailView
+gamedays/views.py::GamedayGameDetailView
+gamedays/views.py::GamedayLeagueStatisticView
+gamedays/views.py::GamedayListView
+gamedays/views.py::GamedayUpdateView  # writes
+gamedays/views.py::GameinfoDeleteView  # writes
+gamedays/views.py::GameinfoUpdateView  # writes
+gamedays/views.py::GameinfoWizard
+gamedays/views.py::StaffDeleteView  # writes
+gamedays/views.py::TournamentDetailView
+gameevents/api/views.py::GameEventsAPIView  # writes
+gameevents/api/views.py::GameFeedAPIView
+home/views.py::HomeView
+journey/api/creation_stats.py::GameCreationStatsViewSet
+journey/api/progress_views.py::GameProgressViewSet
+journey/progress_view.py::GameProgressPageView
+journey/views.py::JourneyDashboardView
+journey/views.py::JourneyEventViewSet  # writes
+journey/views.py::JourneyViewSet  # writes
+league_manager/dal/views.py::TeamAutocompleteView
+league_manager/urls.py::HealthCheckView
+league_manager/urls.py::HealthVersionView
+league_manager/views.py::ClearCacheView
+league_manager/views.py::DemoInfoView
+league_manager/views.py::HelpIndexView
+league_manager/views.py::HelpTopicView
+league_table/api/views.py::LeagueTableAPIView
+league_table/views.py::LeagueScheduleView
+league_table/views.py::LeagueTableView
+liveticker/api/views.py::LivetickerAPIView
+liveticker/views.py::LivetickerV2View
+liveticker/views.py::LivetickerView
+liveticker/views.py::SwissStandingsPublicView
+matchreport/views.py::MatchreportGamedayDetailView
+matchreport/views.py::MatchreportGamedayListCsvDownloadView
+matchreport/views.py::MatchreportGamedayListView
+matchreport/views.py::MatchreportGamedayPasscheckDownloadView
+officials/api/views.py::CrewPositionsForGameAPIView
+officials/api/views.py::OfficialsSearchList
+officials/api/views.py::OfficialsSearchName
+officials/api/views.py::OfficialsTeamListAPIView
+officials/import_views.py::GameOfficialImportConfirmView  # writes
+officials/import_views.py::GameOfficialImportUploadView  # writes
+officials/selfservice/views/assignment.py::AddAssignmentView  # writes
+officials/selfservice/views/assignment.py::MyAssignmentsView
+officials/selfservice/views/assignment.py::UnassignGameOfficialView  # writes
+officials/selfservice/views/claim.py::ClaimGameOfficialView  # writes
+officials/selfservice/views/dffl.py::DfflGameDeleteView  # writes
+officials/selfservice/views/external.py::ExternalGameDeleteView  # writes
+officials/selfservice/views/external.py::ExternalGameEditView  # writes
+officials/selfservice/views/external.py::ExternalGameMultiAddView  # writes
+officials/views.py::AddExternalGameOfficialUpdateView  # writes
+officials/views.py::AddInternalGameOfficialUpdateView  # writes
+officials/views.py::AllTeamsCardListView
+officials/views.py::GameOfficialListView
+officials/views.py::LicenseCheckForOfficials
+officials/views.py::MoodleLoginView  # writes
+officials/views.py::MoodleReportView
+officials/views.py::OfficialAssociationListView
+officials/views.py::OfficialProfileGamelistView
+officials/views.py::OfficialProfileLicenseView
+officials/views.py::OfficialSignOutView
+officials/views.py::OfficialSignUpCancelView  # writes
+officials/views.py::OfficialSignUpListView
+officials/views.py::OfficialSignUpView  # writes
+officials/views.py::OfficialsStatisticsView
+officials/views.py::OfficialsTeamListView
+passcheck/api/views.py::PasscheckApprovalUrlAPIView
+passcheck/api/views.py::PasscheckGamesAPIView
+passcheck/api/views.py::PasscheckGamesStatusAPIView
+passcheck/api/views.py::PasscheckRosterAPIView  # writes
+passcheck/views.py::AllTeamListView
+passcheck/views.py::PasscheckPlayerGamesList
+passcheck/views.py::PasscheckView
+passcheck/views.py::PlayerlistCreateView  # writes
+passcheck/views.py::PlayerlistDeleteView
+passcheck/views.py::PlayerlistTransferView  # writes
+passcheck/views.py::PlayerlistUpdateView  # writes
+passcheck/views.py::RosterView
+passcheck/views.py::TransferListView
+scorecard/views.py::ScorecardView
+scorecard_v2/views.py::ScorecardV2View
+scorecard_v2/views.py::ServiceWorkerView
+share/views.py::FrameableTemplateView
+share/views.py::ShareGeneratorView
+share/views.py::ShareWidgetView
