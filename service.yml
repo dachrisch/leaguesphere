@@ -1,0 +1,17 @@
+# Deploy-unit manifest for cda/servyy-container.
+#
+# The infra repo pins this repository with `kind: ansible`
+# (ansible/plays/services.d/leaguesphere.yml) and scripts/service-sources.sh
+# reads this block to know which play to run and which roles to expose on the
+# controller. Nothing here is secret: the credentials come from Vaultwarden via
+# .vwsecret.yml and container/ansible/bin/secrets.
+deploy:
+  kind: ansible
+  roles_path: container/ansible/roles
+  play: container/ansible/leaguesphere.yml
+  # Infra-owned role the bundle includes (ls_dbeaver_access backs tunnel keys up
+  # through it); the loader fails if it cannot be resolved.
+  requires_roles:
+    - vaultwarden
+  # Optional; defaults to the same path container/ansible/bin/secrets writes.
+  secrets_cache: ~/.cache/leaguesphere/secrets.yml
