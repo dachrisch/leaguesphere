@@ -31,13 +31,8 @@ from gamedays.models import (
 )
 from league_table.models import LeagueGroup
 from officials.models import Official, OfficialLicense, OfficialLicenseHistory
-from passcheck.models import (
-    EligibilityRule,
-    PasscheckVerification,
-    Player,
-    Playerlist,
-    PlayerlistGameday,
-)
+from passcheck.models import EligibilityRule, PasscheckVerification
+from roster.models import Player, Playerlist, PlayerlistGameday
 
 DEFAULT_TEAMS = (
     "Demo Ravens",

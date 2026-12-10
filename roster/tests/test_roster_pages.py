@@ -5,17 +5,17 @@ from django.test import TestCase
 from django_webtest import WebTest, DjangoWebtestResponse
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
-from gamedays.tests.setup_factories.factories import TeamFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
-from passcheck.models import Playerlist, PlayerlistTransfer
-from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
-from passcheck.urls import (
-    PASSCHECK_PLAYER_GAMES_LIST,
-    PASSCHECK_ROSTER_LIST,
-    PASSCHECK_PLAYER_CREATE,
-    PASSCHECK_ROSTER_UPDATE,
-    PASSCHECK_ROSTER_TRANSFER,
-    PASSCHECK_TRANSFER_LIST,
+from gamedays.tests.setup_factories.factories import TeamFactory
+from roster.models import Playerlist, PlayerlistTransfer
+from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+from roster.constants import (
+    ROSTER_PLAYER_GAMES_LIST,
+    ROSTER_LIST,
+    ROSTER_PLAYER_CREATE,
+    ROSTER_PLAYER_UPDATE,
+    ROSTER_PLAYER_TRANSFER,
+    ROSTER_TRANSFER_LIST,
 )
 
 
@@ -24,10 +24,10 @@ class TestPasscheckPlayerGamesList(WebTest):
     def test_display_all_participated_games(self):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
-        DbSetupPasscheck.create_playerlist_for_team()
+        DbSetupRoster.create_playerlist_for_team()
         playerlist = Playerlist.objects.first()
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_PLAYER_GAMES_LIST, kwargs={"pk": playerlist.pk})
+            reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": playerlist.pk})
         )
         assert response.status_code == HTTPStatus.OK
 
@@ -36,9 +36,9 @@ class TestRosterView(WebTest):
     def test_display_team_roster(self):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
-        team, _, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        team, _, _, _ = DbSetupRoster.create_playerlist_for_team()
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk})
+            reverse(ROSTER_LIST, kwargs={"pk": team.pk})
         )
         assert response.status_code == HTTPStatus.OK
 
@@ -46,15 +46,15 @@ class TestRosterView(WebTest):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": 513}),
+            reverse(ROSTER_LIST, kwargs={"pk": 513}),
             expect_errors=True,
         )
         assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_anonymous_visitor_does_not_see_pass_numbers(self):
-        team, _, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        team, _, _, _ = DbSetupRoster.create_playerlist_for_team()
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk})
+            reverse(ROSTER_LIST, kwargs={"pk": team.pk})
         )
         assert response.status_code == HTTPStatus.OK
         content = response.text
@@ -64,9 +64,9 @@ class TestRosterView(WebTest):
     def test_staff_user_sees_pass_numbers(self):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
-        team, _, _, _ = DbSetupPasscheck.create_playerlist_for_team()
+        team, _, _, _ = DbSetupRoster.create_playerlist_for_team()
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk})
+            reverse(ROSTER_LIST, kwargs={"pk": team.pk})
         )
         assert response.status_code == HTTPStatus.OK
         content = response.text
@@ -79,15 +79,17 @@ class TestPlayerlistDeleteView(WebTest):
     def test_display_team_roster(self):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
-        team, female, _, _ = DbSetupPasscheck.create_playerlist_for_team()
-        from passcheck.urls import PASSCHECK_ROSTER_DELETE
+        team, female, _, _ = DbSetupRoster.create_playerlist_for_team()
+        from roster.constants import ROSTER_PLAYER_DELETE
 
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_DELETE, kwargs={"pk": female.pk})
+            reverse(ROSTER_PLAYER_DELETE, kwargs={"pk": female.pk})
         )
         assert response.status_code == HTTPStatus.FOUND
-        assert response.url == f"/passcheck/team/{team.pk}/list/"
-        assert Playerlist.objects.filter(pk=female.pk).exists() is False
+        # Delete is a soft delete now: it hands over to the leave flow instead
+        # of deleting the player (plan Phase 1, kept by the R2 move).
+        assert response.url == f"/roster/player/{female.pk}/leave/"
+        assert Playerlist.objects.filter(pk=female.pk).exists() is True
 
 
 class TestPlayerlistCreateView(WebTest):
@@ -97,7 +99,7 @@ class TestPlayerlistCreateView(WebTest):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
         self.app.set_user(user)
-        response: DjangoWebtestResponse = self.app.get(reverse(PASSCHECK_PLAYER_CREATE))
+        response: DjangoWebtestResponse = self.app.get(reverse(ROSTER_PLAYER_CREATE))
         assert response.status_code == HTTPStatus.OK
         form = response.forms[1]
         form["first_name"] = "Created First"
@@ -108,7 +110,7 @@ class TestPlayerlistCreateView(WebTest):
         form["sex"] = 1
         response: DjangoWebtestResponse = form.submit().follow()
         assert response.status_code == HTTPStatus.OK
-        assert response.request.path == reverse(PASSCHECK_PLAYER_CREATE)
+        assert response.request.path == reverse(ROSTER_PLAYER_CREATE)
         assert Playerlist.objects.filter(team=team).count() == 1
 
 
@@ -117,11 +119,11 @@ class TestPlayerlistUpdateView(WebTest):
     def test_update_player(self):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
-        DbSetupPasscheck.create_playerlist_for_team(team)
+        DbSetupRoster.create_playerlist_for_team(team)
         player = Playerlist.objects.first()
         self.app.set_user(user)
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_UPDATE, kwargs={"pk": player.pk})
+            reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": player.pk})
         )
         assert response.status_code == HTTPStatus.OK
         form = response.forms[1]
@@ -132,9 +134,7 @@ class TestPlayerlistUpdateView(WebTest):
         form["sex"] = 1
         response: DjangoWebtestResponse = form.submit().follow()
         assert response.status_code == HTTPStatus.OK
-        assert response.request.path == reverse(
-            PASSCHECK_ROSTER_LIST, kwargs={"pk": team.pk}
-        )
+        assert response.request.path == reverse(ROSTER_LIST, kwargs={"pk": team.pk})
         first_player = Playerlist.objects.filter(team=team).first()
         assert first_player.player.person.first_name == "First Created"
         assert first_player.pk == player.pk
@@ -148,11 +148,11 @@ class TestPlayerlistTransferView(WebTest):
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
         receiving_team = TeamFactory(name="Receiving Team")
 
-        DbSetupPasscheck.create_playerlist_for_team(team)
+        DbSetupRoster.create_playerlist_for_team(team)
         player = Playerlist.objects.first()
         self.app.set_user(user)
         response: DjangoWebtestResponse = self.app.get(
-            reverse(PASSCHECK_ROSTER_TRANSFER, kwargs={"pk": player.pk})
+            reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": player.pk})
         )
         assert response.status_code == HTTPStatus.OK
         form = response.forms[1]
@@ -162,7 +162,7 @@ class TestPlayerlistTransferView(WebTest):
             "action_type", value="pending"
         ).follow()
         assert response.status_code == HTTPStatus.OK
-        assert response.request.path == reverse(PASSCHECK_TRANSFER_LIST)
+        assert response.request.path == reverse(ROSTER_TRANSFER_LIST)
         transfer_entry = PlayerlistTransfer.objects.filter(new_team=receiving_team.pk)
         assert transfer_entry.count() == 1
 
@@ -174,9 +174,9 @@ class TestTransferApprovalGate(TestCase):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
         receiving_team = TeamFactory(name="Receiving Team")
-        DbSetupPasscheck.create_playerlist_for_team(team)
+        DbSetupRoster.create_playerlist_for_team(team)
         player = Playerlist.objects.first()
-        url = reverse(PASSCHECK_ROSTER_TRANSFER, kwargs={"pk": player.pk})
+        url = reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": player.pk})
         return user, receiving_team, player, url
 
     def test_a_team_account_cannot_approve_its_own_transfer(self):
@@ -207,8 +207,8 @@ class TestTransferApprovalGate(TestCase):
 
 class TestTransferListView(WebTest):
     def test_display_pending_transfers(self):
-        playerlist_transfer = DbSetupPasscheck.create_player_transfer(2)
-        response: DjangoWebtestResponse = self.app.get(reverse(PASSCHECK_TRANSFER_LIST))
+        playerlist_transfer = DbSetupRoster.create_player_transfer(2)
+        response: DjangoWebtestResponse = self.app.get(reverse(ROSTER_TRANSFER_LIST))
         assert response.status_code == HTTPStatus.OK
         assert len(response.context["object_list"]) == 2
         assert response.context["object_list"].first().pk == playerlist_transfer[0].pk

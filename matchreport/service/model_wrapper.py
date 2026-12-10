@@ -20,7 +20,8 @@ from gamedays.models import (
 from gameevents.service.vocabulary import PENALTY
 from officials.models import OfficialLicenseHistory
 from officials.service.license_validity import validity_lower_bound
-from passcheck.models import PasscheckVerification, PlayerlistGameday
+from passcheck.models import PasscheckVerification
+from roster.models import PlayerlistGameday
 
 # Global (unnamespaced) self-service URL names - the claim/unassign views
 # themselves live in officials/selfservice.py; this report only links to them.

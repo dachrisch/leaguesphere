@@ -1,0 +1,257 @@
+"""Reading the roster: the management page, the games list, and the core port.
+
+Moved out of ``passcheck`` in Phase R2. Three readers live here, all over
+roster's own tables:
+
+- :meth:`RosterService.get_roster` builds the roster page context for one season;
+- :meth:`RosterService.player_gamedays` builds the "games this player played"
+  page;
+- :meth:`RosterService.roster_for_gameday` answers the ``core.roster_port``
+  question passcheck's verification asks. Its row shape is the *transitional*
+  contract documented in :mod:`core.roster_port`, so the verification wire
+  format did not change when ownership moved.
+
+Every method costs a fixed number of queries, so a page never grows a query with
+the number of rows.
+"""
+
+import datetime
+
+from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery, Value
+
+from gamedays.models import Gameday, Team
+from gamedays.service.team_permission import UserRequestPermission
+from roster.models import Playerlist, PlayerlistGameday
+from roster.serializers import ROW_FIELDS, RosterRowSerializer
+from roster.service.roster_season_service import RosterSeasonService
+from roster.service.season_carryover_service import SeasonCarryoverService
+
+PLAYER_GAMEDAY_FIELDS = ("gameday__date", "gameday__name", "id")
+
+
+class TeamData(dict):
+    def __init__(self, name, roster, validator):
+        roster = sorted(
+            roster,
+            key=lambda x: (
+                x.get("jersey_number") is None,
+                x.get("jersey_number", 100),
+            ),
+        )
+        super().__init__(name=name, roster=roster, validator=validator)
+
+
+def _get_team(team_id):
+    """A team by primary key or by name (the account name), or ``None``."""
+    try:
+        if isinstance(team_id, str):
+            return Team.objects.get(name=team_id)
+        return Team.objects.get(pk=team_id)
+    except Team.DoesNotExist:
+        return None
+
+
+def _is_selected(gameday_id):
+    if gameday_id is None:
+        return Value(False)
+    return Exists(
+        PlayerlistGameday.objects.filter(playerlist=OuterRef("id"), gameday=gameday_id)
+    )
+
+
+def _gameday_jersey(gameday_id):
+    return Subquery(
+        PlayerlistGameday.objects.filter(
+            playerlist=OuterRef("id"), gameday=gameday_id
+        ).values("gameday_jersey")
+    )
+
+
+class RosterService:
+    def __init__(self, user_permission=None):
+        self.user_permission = user_permission or UserRequestPermission()
+
+    # -- management page ---------------------------------------------------
+
+    def get_roster(self, team_id, season=None):
+        """The roster of one season (plan Phase 2, §5).
+
+        ``season`` is a ``Season`` or ``None``. ``None`` means *the team's
+        current season* — ``RosterSeasonService.current_season(team)``, the
+        newest season the team appears in, the same method the legacy year URL
+        redirects through. Only a team without any season at all falls back to
+        the legacy "current calendar year" roster, and then renders without a
+        season selector.
+
+        The rows stay one query: the season scope is a filter, not a Python
+        merge.
+        """
+        team = _get_team(team_id)
+        if team is None:
+            raise ValueError(f"Team {team_id} not found")
+        seasons = list(RosterSeasonService.seasons_for_team(team))
+        selected = (
+            season if season is not None else RosterSeasonService.current_of(seasons)
+        )
+        year = None if selected is not None else datetime.date.today().year
+        if selected is None:
+            league_scope = Q(gamedays__date__year=year)
+            rows = Playerlist.objects.filter(
+                team=team, joined_on__year__lte=year
+            ).filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
+            # The league columns are the leagues the team *played* this year;
+            # the roster itself keeps a row that has no gameday yet.
+            league_rows = rows.filter(gamedays__date__year=year)
+        else:
+            league_scope = Q(gamedays__season=selected)
+            rows = RosterSeasonService.roster_for(team, selected)
+            league_rows = rows
+        all_leagues = (
+            league_rows.exclude(gamedays__league__name=None)
+            .distinct()
+            .values("gamedays__league", "gamedays__league__name")
+        )
+        league_annotations = {
+            f'{league["gamedays__league"]}': Count(
+                "gamedays__league",
+                filter=(Q(gamedays__league=league["gamedays__league"]) & league_scope),
+            )
+            for league in all_leagues
+        }
+        roster = rows.annotate(
+            **league_annotations,
+            is_selected=_is_selected(None),
+            gameday_jersey=_gameday_jersey(None),
+        ).values(*ROW_FIELDS, *list(league_annotations.keys()))
+        team_data = TeamData(
+            name=team.description,
+            roster=RosterRowSerializer(
+                instance=roster,
+                is_staff=self.user_permission.is_user_or_staff(),
+                context={"all_leagues": list(all_leagues)},
+                many=True,
+            ).data,
+            validator="",
+        )
+        carryover_source = None
+        if (
+            selected is not None
+            and not team_data["roster"]
+            and self.user_permission.is_user_or_staff()
+            and SeasonCarryoverService.has_candidates(team, selected)
+        ):
+            carryover_source = SeasonCarryoverService.source_season(team, selected)
+        return {
+            "is_user_or_staff": self.user_permission.is_user_or_staff(),
+            "all_leagues": list(all_leagues),
+            "team": team_data,
+            "team_id": team_id,
+            "related_teams": list(
+                team.relationship_additional_teams.all().values(
+                    "team__description", "team__id"
+                )
+            ),
+            "seasons": seasons,
+            "season": selected,
+            "season_year": year,
+            "carryover_source": carryover_source,
+        }
+
+    # -- games list --------------------------------------------------------
+
+    def player_gamedays(self, player_id):
+        """Every gameday of one roster entry, grouped by league."""
+        player = Playerlist.objects.filter(id=player_id)
+        all_gamedays = PlayerlistGameday.objects.filter(playerlist__in=player)
+        all_leagues = all_gamedays.values_list(
+            "gameday__league__name", flat=True
+        ).distinct()
+        all_years = all_gamedays.values_list(
+            "gameday__date__year", flat=True
+        ).distinct()
+        all_gamedays = all_gamedays.order_by("gameday__league", "gameday__date")
+        league_list = []
+        for current_league in all_leagues:
+            league_rows = all_gamedays.filter(
+                gameday__league__name=current_league
+            ).select_related("gameday")
+            league_list.append(
+                {
+                    "league_name": current_league,
+                    "gamedays": [
+                        {
+                            "id": link.id,
+                            "name": link.gameday.name,
+                            "date": link.gameday.date.strftime("%d.%m.%Y"),
+                        }
+                        for link in league_rows
+                    ],
+                }
+            )
+        player_values = player.annotate(
+            gameday_jersey=Value(None, output_field=IntegerField()),
+            is_selected=Value(False),
+        ).values(*ROW_FIELDS)
+        team = player.first().team
+        return {
+            "years": all_years,
+            "team": team.description,
+            "team_id": team.id,
+            "player": RosterRowSerializer(
+                instance=player_values,
+                is_staff=self.user_permission.is_user_or_staff(),
+                many=True,
+            ).data[0],
+            "entries": league_list,
+        }
+
+    # -- the core port -----------------------------------------------------
+
+    def roster_for_gameday(self, team_id, gameday_id, count_league_ids=()):
+        """The players available on a gameday, with the verification inputs.
+
+        The filters are verification's, not the page's: a player must have joined
+        by the gameday and must not have left before it. ``count_league_ids``
+        adds that league's gameday count per player (the gameday itself
+        excluded), which is what the verification API reports per league.
+        """
+        gameday = Gameday.objects.get(pk=gameday_id)
+        annotations = {
+            str(league_id): Count(
+                "gamedays__league",
+                filter=(Q(gamedays__league=league_id) & ~Q(gamedays=gameday_id)),
+            )
+            for league_id in count_league_ids
+        }
+        rows = (
+            Playerlist.objects.filter(team_id=team_id, joined_on__lte=gameday.date)
+            .filter(Q(left_on__isnull=True) | Q(left_on__gt=gameday.date))
+            .annotate(
+                **annotations,
+                is_selected=_is_selected(gameday_id),
+                gameday_jersey=_gameday_jersey(gameday_id),
+            )
+            .values(*ROW_FIELDS, *list(annotations.keys()))
+        )
+        return list(rows)
+
+    def set_gameday_selection(self, team_ids, gameday_id, selections, actor=None):
+        """Replace the participation rows of ``team_ids`` on one gameday.
+
+        Every selected player gets one ``PlayerlistGameday`` row carrying the
+        jersey worn that day. Clearing first is what makes a re-submitted
+        selection idempotent (the verification PUT replaces, it never appends).
+        """
+        PlayerlistGameday.objects.filter(
+            playerlist__team_id__in=team_ids, gameday_id=gameday_id
+        ).delete()
+        PlayerlistGameday.objects.bulk_create(
+            [
+                PlayerlistGameday(
+                    playerlist_id=selection["id"],
+                    gameday_id=gameday_id,
+                    gameday_jersey=selection["jersey_number"],
+                )
+                for selection in selections
+            ]
+        )

@@ -1,5 +1,6 @@
 """The roster write gates compare their own action, not ``roster.read`` (R2-5).
 
+Moved from ``passcheck/tests`` in Phase R2 with the views it tests.
 ``PermissionHelper.has_staff_or_user_permission`` answers with the legacy rule
 (staff or the team account) at all three, and *shadow* compares the write the
 view guards: with ``rosters`` *on*, a ``roster.read`` grant must not pass them.
@@ -12,9 +13,9 @@ from access import shadow
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import SHADOW
-from passcheck.models import PlayerlistTransfer
-from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
-from passcheck.views import (
+from roster.models import PlayerlistTransfer
+from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+from roster.views import (
     PlayerlistDeleteView,
     PlayerlistTransferView,
     PlayerlistUpdateView,
@@ -26,7 +27,7 @@ class TestRosterWriteGates(TestCase):
     def setUpTestData(cls):
         cls.w = World()
         cls.staff = User.objects.create_user("staff", is_staff=True)
-        _, cls.player, _, _ = DbSetupPasscheck.create_playerlist_for_team(cls.w.x)
+        _, cls.player, _, _ = DbSetupRoster.create_playerlist_for_team(cls.w.x)
 
     def setUp(self):
         shadow.flush()

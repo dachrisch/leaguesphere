@@ -72,7 +72,7 @@ from gamedays.service.score_service import (
     ScoreInputError,
     set_cumulative_score,
 )
-from gamedays.service import passcheck_hooks
+from gamedays.service import passcheck_hooks, roster_hooks
 
 logger = logging.getLogger(__name__)
 
@@ -687,7 +687,7 @@ class GameRosterAPIView(ActorDependentMixin, APIView):
         # players it lists.
         verified = passcheck_hooks.verified_team_ids(game.gameday_id, sides)
 
-        rows = passcheck_hooks.roster_rows(game.gameday_id, sides, game.gameday.date)
+        rows = roster_hooks.roster_rows(game.gameday_id, sides, game.gameday.date)
         return Response(
             [
                 {

@@ -204,6 +204,17 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/Ek3yec2hqK0",
     ),
     HelpTopic(
+        slug="roster",
+        group="funktionen",
+        title={"de": "Roster", "en": "Roster"},
+        summary={
+            "de": "Spieler:innen im Kader pflegen: Trikotnummer, Saison, Austritt, Verlauf und Transfers.",
+            "en": "Maintain a team's roster: jersey, season, leaving, history and transfers.",
+        },
+        icon="bi-people-fill",
+        order=25,
+    ),
+    HelpTopic(
         slug="recording-results",
         group="spielbetrieb",
         title={"de": "Ergebnisse erfassen", "en": "Recording results"},

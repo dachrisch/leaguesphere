@@ -1,12 +1,14 @@
+from core.base_menu import MenuDivider, MenuItem, BaseMenu
 from gamedays.menu import GamedaysMenuAdmin
-from core.base_menu import BaseMenu, MenuItem, MenuDivider
 from liveticker.constants import LIVETICKER_V2_HOME
-from passcheck.urls import (
-    PASSCHECK_PLAYER_CREATE,
-    PASSCHECK_TRANSFER_LIST,
-    PASSCHECK_APP,
-    PASSCHECK_LIST_FOR_ALL_TEAMS,
-)
+from passcheck.urls import PASSCHECK_APP
+
+# Roster management moved to ``roster`` in Phase R2. The names are plain
+# strings on purpose: passcheck must not import roster (they are siblings), and
+# MenuItem.create() reverses a name anyway.
+ROSTER_LIST_FOR_ALL_TEAMS = "roster-list-for-all-teams"
+ROSTER_TRANSFER_LIST = "roster-transfer-list"
+ROSTER_PLAYER_CREATE = "roster-player-create"
 
 
 class PasscheckMenu(BaseMenu):
@@ -17,16 +19,16 @@ class PasscheckMenu(BaseMenu):
         default_menu = [
             MenuItem.create(
                 name="Übersicht",
-                url=PASSCHECK_LIST_FOR_ALL_TEAMS,
+                url=ROSTER_LIST_FOR_ALL_TEAMS,
             ),
             MenuItem.create(
                 name="offene Transfers",
-                url=PASSCHECK_TRANSFER_LIST,
+                url=ROSTER_TRANSFER_LIST,
             ),
         ]
         if request.user.is_authenticated:
             default_menu.append(
-                MenuItem.create(name="Player erstellen", url=PASSCHECK_PLAYER_CREATE)
+                MenuItem.create(name="Player erstellen", url=ROSTER_PLAYER_CREATE)
             )
         default_menu.extend(
             [
@@ -61,6 +63,6 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
         return [
             MenuItem.create(
                 name="offene Transfers",
-                url=PASSCHECK_TRANSFER_LIST,
+                url=ROSTER_TRANSFER_LIST,
             ),
         ]

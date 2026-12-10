@@ -194,6 +194,7 @@ urlpatterns = [
     path("api/liveticker/", include("liveticker.api.urls")),
     path("api/officials/", include("officials.api.urls")),
     path("api/passcheck/", include("passcheck.api.urls")),
+    path("api/roster/", include("roster.api.urls")),
     path("api/journey/", include("journey.urls")),
     path("share/", include("share.urls")),
     path("home/", include("home.urls")),

@@ -1809,6 +1809,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/roster/player/{id}/gamedays/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every gameday one roster entry played, grouped by league. */
+        get: operations["roster_player_gamedays_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roster/team/{team_id}/gameday/{gameday_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The players available for a team on a gameday. */
+        get: operations["roster_team_gameday_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/seasons/": {
         parameters: {
             query?: never;
@@ -2331,6 +2365,24 @@ export interface components {
             season: number;
             league: number;
         };
+        /** @description One player available on a gameday, with the verification inputs. */
+        GamedayRosterRow: {
+            id: number;
+            first_name: string;
+            last_name: string;
+            pass_number: string;
+            sex: number;
+            year_of_birth: number;
+            /** @description The jersey worn on this gameday, else the roster number. */
+            readonly jersey_number: number | null;
+            gameday_jersey: number | null;
+            is_selected: boolean;
+            /** Format: date */
+            joined_on: string;
+            /** Format: date */
+            left_on: string | null;
+            left_reason: string;
+        };
         Gameinfo: {
             status?: string;
             /** Format: time */
@@ -2583,6 +2635,15 @@ export interface components {
              */
             sharing?: "PRIVATE" | "ASSOCIATION" | "GLOBAL";
             association?: number | null;
+        };
+        PlayerGameday: {
+            id: number;
+            name: string;
+            date: string;
+        };
+        PlayerGamedayLeague: {
+            league_name: string;
+            gamedays: components["schemas"]["PlayerGameday"][];
         };
         Register: {
             readonly id: number;
@@ -5600,6 +5661,49 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    roster_player_gamedays_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerGamedayLeague"][];
+                };
+            };
+        };
+    };
+    roster_team_gameday_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameday_id: number;
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamedayRosterRow"][];
                 };
             };
         };
