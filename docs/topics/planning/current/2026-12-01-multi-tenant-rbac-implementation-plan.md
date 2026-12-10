@@ -70,6 +70,7 @@ are in the requirements' [decision log](./2026-11-27-multi-tenant-rbac-requireme
 | **D51** new: RBAC leads the roster feature · **Decided 2026-12-10** (roster plan #2908) | Roster choke points use `decide()` with the request's actor and catalogue actions only; missing actions come from RBAC first; views declare, tables get tenancy rows and export paths; D26 binds the transfer override; on a file conflict RBAC merges first | One authorization path for the shadow evidence and the rollout | R3-1, R3-5, R5-2, R7-3 | R3-5, R5-2, R7-3 |
 | **D52** new: one season rule · **Decided 2026-12-10** | Team ↔ league ↔ season only from `gamedays/service/season.py`; the roster app may wrap it | Grants and visibility decide through it | R1-4, R2-1 | R5-2 |
 | **D53** new: roster ownership and timing · **Decided 2026-12-10** | The roster app owns the roster and transfer views; R3-5 keeps the pass-check API, the roster write path, the pass-check app (D35) and `teammanager/`; R5-2, R7-3 and R2-4 follow the roster tables; the roster switch-over is done before M2 or starts after M3 | No double rewiring; valid M2 evidence | R3-5 | R2-4, R3-5, R5-2, R7-3, M2 |
+| **D54** new: `self_service` views · **Decided 2026-12-10** (technical) | The view check accepts `self_service = True` with a docstring naming whose context changes and where ownership is checked | Own-context writes are no grantable right | R3-1 | R2-2, R6-2 |
 
 ---
 
@@ -214,7 +215,7 @@ writes); their results go into the per-league review, never into git, because th
 | **A1** | R0 starts | Facts are current | Rebase #2601 and this PR on master; re-run C1–C22 (§6) with the commands stated there | §6 updated; no PR row cites a moved line | Fix the rows before R0-1 |
 | **A2** | R0-2…R0-5, R0-7 | Baselines on the pre-R0 commit | R0-6: k6 run and golden public responses; record the commit hash | Both stored; golden test green | R0-2…R0-5 wait |
 | **B1** | R2 exit | No duplicate league entries (D8) | `manage.py report_duplicate_season_league_teams` | 0 after the merge migration | Merge first; the kernel takes the union meanwhile |
-| **B2** | R2 exit | Every active team has a league (D32, R66) | Query `q1` | Every listed team gets an SLT row or a written verdict | No TM grant possible for that team; it cannot score or run the pass check after go-live |
+| **B2** | R2 exit | Every active team has a league (D32, R66) | Query `q1` | Every listed team gets an SLT row or a written verdict; **the verdicts are written by each league's admin in the B7 review** (Chris, 2026-12-10) | No TM grant possible for that team; it cannot score or run the pass check after go-live |
 | **B3** | R2 exit | Identities resolve (R2-3) | `audit_identity_links --league <slug>` (R2-3) for every league | 0 ambiguous; unmatched list accepted | Resolve by hand |
 | **B4** | R2 exit | Staff are known | Query `q2`: every `is_staff` and `is_superuser` user, with their activity per league | Every one has a verdict per league in the CSV (role or nothing); at least **two** `SYSTEM_ADMIN`s named; user 1 not proposed | Seed waits |
 | **B5** | R2 exit | Nobody who does league work today is left out (regression check §3) | Query `q3`: authors of gamedays, game logs and events, transfer approvers (mapped to a league through SLT of the named season) and pass-check submitters per league. **Run it after B2's verdicts** — a transfer whose destination team has no SLT row in the named season is silently dropped from the mapping, and B2 exists because such teams exist — and **before R3-4 merges**: R3-4 makes `TeamLog.author` `SET_NULL`, so later deletions erase who scored. `PlayerlistTransfer.current_team` is a `Playerlist`, not a `Team`, so only the destination league is recoverable; a transfer *out* of a league is invisible here | Each person is on the league's CSV or has a verdict; the result is stored with the league reviews | Seed waits |
@@ -243,7 +244,10 @@ from gamedays.models import (Association, Gameday, Gameinfo, Gameresult, Season,
 from gameevents.models import GameEvent
 from passcheck.models import PasscheckVerification, PlayerlistTransfer
 
-latest = Season.objects.order_by("-slug").first()
+# "latest" = the newest season that has played games. The newest slug can be a season that has
+# only just been created (2027 on 2026-12-10: 2 gamedays, 0 results), which makes q1 and q3 empty.
+latest = (Season.objects.filter(gameday__gameinfo__gameresult__isnull=False)
+          .distinct().order_by("-slug").first())
 
 # q1: teams that played or officiated in the latest season but have no SLT row in it
 played = set(Gameresult.objects.filter(gameinfo__gameday__season=latest).values_list("team", flat=True))
