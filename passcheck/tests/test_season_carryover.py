@@ -538,6 +538,27 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         assert "1 wegen doppelter Trikotnummer nicht übernommen" in content
         assert "#9 Carla Claus" in content
 
+    def test_post_without_a_source_season_reports_a_plain_zero(self):
+        # The no-source branch of ``carryover_summary``: a team whose season has
+        # no prior season has nothing to carry over, and the summary must not
+        # invent a source season name.
+        first = _season("Saison 2019", slug="2019")
+        team = TeamFactory(name="First Season Team")
+        SeasonLeagueTeam.objects.create(season=first, league=self.league).teams.add(team)
+        self.client.force_login(DBSetup().create_new_user(team.name, is_staff=False))
+        url = reverse(
+            PASSCHECK_ROSTER_CARRYOVER,
+            kwargs={"pk": team.pk, "season_id": first.pk},
+        )
+
+        with self.assertNumQueries(11):
+            response = self.client.post(url, {})
+
+        assert response.status_code == HTTPStatus.FOUND
+        content = self.client.get(response.url).content.decode()
+        assert "0 Spieler übernommen." in content
+        assert "aus der Saison" not in content
+
     def test_the_wizard_is_denied_to_an_outsider(self):
         outsider = DBSetup().create_new_user("carryover-outsider", is_staff=False)
         self.client.force_login(outsider)
