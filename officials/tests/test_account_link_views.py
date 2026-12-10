@@ -17,8 +17,9 @@ from django.urls import reverse
 
 from gamedays.tests.setup_factories.factories import TeamFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
-from officials.constants import MOODLE_LOGGED_IN_USER
+from officials.constants import MOODLE_LOGGED_IN_USER, MOODLE_REMEMBER_COOKIE
 from officials.models import Official
+from officials.service.remember_me import RememberMeService
 from officials.urls import (
     OFFICIALS_GAME_OFFICIALS_APPEARANCE,
     OFFICIALS_LIST_FOR_TEAM,
@@ -149,6 +150,19 @@ class FlagOffTest(LinkedAccountPagesBase):
         pin_request_path_caches()
         with self.assertNumQueries(15):
             assert self._profile_gamelist().status_code == 200
+        assert self.client.session[EXPIRY] == 7200
+
+    def test_profile_gamelist_restores_a_remembered_sign_in(self):
+        self.client.logout()
+        cookie = RememberMeService.issue(self.official.pk)
+        self.client.cookies[MOODLE_REMEMBER_COOKIE] = cookie
+
+        pin_request_path_caches()
+        with self.assertNumQueries(19):
+            response = self._profile_gamelist()
+
+        assert response.cookies[MOODLE_REMEMBER_COOKIE].value != cookie
+        assert self.client.session[MOODLE_LOGGED_IN_USER] == self.official.pk
         assert self.client.session[EXPIRY] == 7200
 
     def test_team_list_shows_officiated_games_to_the_linked_account(self):
