@@ -18,8 +18,8 @@ from rest_framework.views import APIView
 from gamedays.models import Gameday, Team
 from gameday_designer.models import ScheduleTemplate
 from core.authz import decide
-from core.authz.drf import CanPermission, bound
-from gamedays.permissions import audited_write, legacy_message
+from core.authz.drf import CanPermission
+from gamedays.permissions import audited_write, authz_actor, legacy_message
 from gameday_designer.permissions import (
     IsStaffOrReadOnly,
     StaffWrite,
@@ -581,7 +581,9 @@ class ConfigView(APIView):
             pass
 
         is_staff = bool(request.user and request.user.is_staff)
-        actor, league = bound(request)
+        # no league: the three actions are decided without one (the platform
+        # switch, or a template with none), so the league header is not read
+        actor = authz_actor(request)
         sharing = {
             "template.share": ScheduleTemplate.SHARING_ASSOCIATION,
             "template.share_global": ScheduleTemplate.SHARING_GLOBAL,
@@ -591,7 +593,7 @@ class ConfigView(APIView):
             for action, level in sharing.items()
         }
         permissions["team.create_mock"] = decide(
-            actor, "team.create_mock", None, league, legacy=lambda: is_staff
+            actor, "team.create_mock", legacy=lambda: is_staff
         )
         return Response(
             {

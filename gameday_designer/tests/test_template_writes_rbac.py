@@ -126,6 +126,9 @@ class TestTemplateWritesOn(Base):
         with self.assertNumQueries(2):
             response = self.rename(self.la, self.private_a)
         assert response.status_code == HTTPStatus.NOT_FOUND
+        # a non-staff system admin too: the kernel would allow it, the
+        # visibility queryset (R5-3) does not show it yet
+        assert self.rename(self.sa, self.private_a).status_code == 404
 
     def test_a_system_admins_write_and_delete_are_audited(self):
         self.on()
@@ -317,6 +320,30 @@ class TestSwiss(Base):
         response = self.times(self.la_b)
         assert response.status_code == HTTPStatus.FORBIDDEN
         assert response.data["detail"] == SWISS_DETAIL
+
+    def test_on_a_system_admins_swiss_write_is_audited(self):
+        from gameday_designer.tests.test_swiss_tournament_service import make_teams
+
+        teams = make_teams(4, prefix="S")
+        self.on()
+        payload = {
+            "seed_team_ids": [t.pk for t in teams],
+            "rounds": 3,
+            "fields": 2,
+            "game_duration": 30,
+        }
+        client = self.api(self.sa)
+        with self.assertNumQueries(14):
+            response = client.post(
+                f"/api/designer/gamedays/{self.draft.pk}/swiss/setup/",
+                payload,
+                format="json",
+            )
+        assert response.status_code == HTTPStatus.OK
+        rows = AuditEvent.objects.filter(action="gameday.edit")
+        assert list(rows.values_list("scope_key", "object_ref")) == [
+            (f"league:{self.w.a.pk}", f"Gameday:{self.draft.pk}")
+        ]
 
 
 class TestConfig(Base):

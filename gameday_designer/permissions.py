@@ -56,9 +56,6 @@ class TemplateWrite(permissions.BasePermission):
         self.share, self.share_global = share, share_global
         self.message = share.message
 
-    def __call__(self):
-        return self
-
     def has_permission(self, request, view):
         return self.share.has_permission(request, view)
 

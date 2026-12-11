@@ -209,7 +209,8 @@ NOT_EXPORTED: Dict[str, str] = {
     # a nullable league since R3-8, but a template stays a shared read (D39)
     # whose slots have no league: not exported with the league
     "gameday_designer.ScheduleTemplate": "shared: a league's template is shared"
-    " across leagues by its sharing level; its league only picks the switch (R3-8)",
+    " across leagues by its sharing level; its league picks the switch and, for"
+    " a private template, the league admin who may edit it (R3-8)",
     "gameday_designer.TemplateSlot": _SHARED,
     "gameday_designer.TemplateUpdateRule": _SHARED,
     "gameday_designer.TemplateUpdateRuleTeam": _SHARED,
