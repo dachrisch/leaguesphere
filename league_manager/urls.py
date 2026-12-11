@@ -210,6 +210,7 @@ urlpatterns = [
     path("leaguetable/", include("league_table.urls")),
     path("gamedays/", include("gamedays.urls")),
     path("passcheck/", include("passcheck.urls")),
+    path("roster/", include("roster.urls")),
     path("matchreport/", include("matchreport.urls")),
     path("dal/", include("league_manager.dal.urls")),
     path("dbaccess/", include("dbaccess.urls")),

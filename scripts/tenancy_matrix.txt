@@ -94,6 +94,13 @@ passcheck.PasscheckVerification | gameday__league | non-public
 passcheck.TeamRelationship | league | non-public
 passcheck.EligibilityRule | league | non-public
 
+# --- roster (owns the roster tables; passcheck's copies are frozen until Phase C) ---
+roster.Player | derived:slt | non-public
+roster.Playerlist | derived:slt | non-public
+roster.PlayerlistGameday | gameday__league | non-public
+roster.PlayerlistTransfer | derived:slt | non-public
+roster.PlayerHistoryEntry | derived:slt | non-public
+
 # --- access ---
 # The grammar has no path for a nullable league: `league` here means the row's
 # league scope; a NULL league (scope_key `sys`) is a platform row.
