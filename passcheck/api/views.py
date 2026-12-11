@@ -13,8 +13,9 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 
 from core.authz import can, decide, scopes_for
-from core.authz.drf import CanPermission, bound
+from core.authz.drf import CanPermission, OfficialAuthentication, bound
 from gamedays.models import Gameday, Gameinfo
+from gamedays.permissions import audited_write
 from passcheck.api.authz import (
     LEGACY_PERMISSION,
     lazy_game,
@@ -44,7 +45,10 @@ class _PasscheckAPIView(APIView):
     # today's rule answers, an official without a Django user gets today's 401.
     #
 
-    authentication_classes = [*api_settings.DEFAULT_AUTHENTICATION_CLASSES]
+    authentication_classes = [
+        *api_settings.DEFAULT_AUTHENTICATION_CLASSES,
+        OfficialAuthentication,
+    ]
 
     def get_permissions(self):
         return [
@@ -230,23 +234,19 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
             require_user(request)
             return self._may_write_roster(request.user, gameday)
 
-        if not decide(
-            actor,
-            "passcheck.run",
-            lazy_game(actor, "passcheck.run", team_id, gameday.pk, league),
-            league,
-            legacy=legacy,
-        ):
+        game = lazy_game(actor, "passcheck.run", team_id, gameday.pk, league)
+        if not decide(actor, "passcheck.run", game, league, legacy=legacy):
             raise PermissionDenied(
                 detail=f"Permission denied for Gameday: {gameday_id}"
             )
         user = request.user if actor.is_user else None
-        passcheckservice = PasscheckServicePlayers()
-        passcheckservice.create_roster_and_passcheck_verification(
-            team_id,
-            gameday_id,
-            user,
-            data,
-            official_id=None if user is not None else actor.official_id,
-        )
+        # the roster, the verification and its audit row (D5) commit together
+        with audited_write(request, "passcheck.run", game):
+            PasscheckServicePlayers().create_roster_and_passcheck_verification(
+                team_id,
+                gameday_id,
+                user,
+                data,
+                official_id=None if user is not None else actor.official_id,
+            )
         return Response(status=HTTPStatus.OK)
