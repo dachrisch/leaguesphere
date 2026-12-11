@@ -40,7 +40,9 @@ def test_a_250_character_challenge_is_stored(client, django_assert_num_queries):
     # what a second, identical write costs.
     pin_request_path_caches()
     post_events(client, game, challenge_body("x" * 250))
-    with django_assert_num_queries(51):
+    # + the game row lock the finished-game check is read under (R3-4):
+    # savepoint, SELECT ... FOR UPDATE, release
+    with django_assert_num_queries(54):
         response = post_events(client, game, challenge_body("x" * 250))
 
     assert response.status_code == 201

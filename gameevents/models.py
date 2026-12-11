@@ -70,6 +70,16 @@ class GameEvent(models.Model):
         on_delete=models.SET_NULL,
         related_name="game_events",
     )
+    # The acting official when no Django user recorded the event: a Moodle-only
+    # referee (R3-4, D16). ``author`` is a ``User`` FK and cannot hold one; a
+    # signed-in user's event keeps ``author`` and leaves this empty.
+    official = models.ForeignKey(
+        "officials.Official",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     # The ``TeamLog.sequence`` the legacy writer used for this submission, if
     # this event was recorded by the shadow. The projector normally derives a
     # submission's sequence from its smallest event ``seq``; the legacy writer

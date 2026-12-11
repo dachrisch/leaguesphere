@@ -6,14 +6,22 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import UpdateAPIView
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAdminUser, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from gameevents.models import GameEvent
 from gameevents.service.rules import load_rules, penalty_catalogue
 from gamedays.api.serializers import GameFinalizer
-from gamedays.api.write_guards import device_lock_response
+from core.authz.drf import CanPermission
+from gamedays.api.write_guards import (
+    GAME_WRITE_AUTHENTICATION,
+    audited_game_write,
+    authorize_game_write,
+    device_lock_response,
+    record_game_write,
+    recorder,
+)
 from gamedays.models import Gameinfo, GameSetup, GameLogSubmission
 from gamedays.service.device_lock import release_device_lock
 from gamedays.service.game_service import GameService
@@ -56,6 +64,11 @@ def _submission_already_applied(game, client_id) -> bool:
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses={204: None})
 class GameHalftimeAPIView(APIView):
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticatedOrReadOnly)
+    ]
+
     def put(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
         try:
@@ -66,7 +79,9 @@ class GameHalftimeAPIView(APIView):
         if conflict is not None:
             return conflict
         try:
-            game_service.update_halftime(request.user)
+            with audited_game_write(request):
+                game_service.update_halftime(recorder(request))
+                record_game_write(request)
         except IllegalGameTransition as e:
             logger.warning(
                 "Rejected halftime transition for game %s: %s", kwargs.get("pk"), e
@@ -79,6 +94,10 @@ class GameHalftimeAPIView(APIView):
 
 
 class GameFinalizeUpdateView(UpdateAPIView):
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticatedOrReadOnly)
+    ]
     serializer_class = GameFinalizer
     queryset = GameSetup.objects.all()
 
@@ -91,41 +110,53 @@ class GameFinalizeUpdateView(UpdateAPIView):
         conflict = device_lock_response(request, pk)
         if conflict is not None:
             return conflict
-        try:
-            game_service.update_game_finished(request.user)
-        except IllegalGameTransition as e:
-            logger.warning("Rejected finalize for game %s: %s", pk, e)
-            return Response(
-                {"detail": "Dieser Spielstatus erlaubt kein Spielende."},
-                status=HTTPStatus.CONFLICT,
-            )
-        # Historic duplicate setup rows must not raise MultipleObjectsReturned.
-        game_setup = GameSetup.objects.filter(gameinfo_id=pk).order_by("pk").first()
-        if game_setup is None:
-            game_setup = GameSetup.objects.create(gameinfo_id=pk)
-        serializer = GameFinalizer(instance=game_setup, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=HTTPStatus.OK)
-        else:
-            return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
+        with audited_game_write(request):
+            try:
+                game_service.update_game_finished(recorder(request))
+            except IllegalGameTransition as e:
+                logger.warning("Rejected finalize for game %s: %s", pk, e)
+                return Response(
+                    {"detail": "Dieser Spielstatus erlaubt kein Spielende."},
+                    status=HTTPStatus.CONFLICT,
+                )
+            # the game is finished: that is the write the audit records (D5)
+            record_game_write(request)
+            # Historic duplicate setup rows must not raise MultipleObjectsReturned.
+            game_setup = GameSetup.objects.filter(gameinfo_id=pk).order_by("pk").first()
+            if game_setup is None:
+                game_setup = GameSetup.objects.create(gameinfo_id=pk)
+            serializer = GameFinalizer(instance=game_setup, data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=HTTPStatus.OK)
+            else:
+                return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
+
+
+LOCK_RELEASE_DETAIL = "Nur die Turnierleitung kann die Gerätesperre aufheben."
 
 
 @extend_schema(responses={204: None})
 class GameDeviceLockAPIView(APIView):
-    """Release the device lock of a game (staff only).
+    """Release the device lock of a game: ``game.release_lock``.
 
-    Without this a lost or replaced phone would lock the game for good.
+    Without this a lost or replaced phone would lock the game for good. The
+    league admin of the game's league may release it (R3-4); while
+    ``scoring`` is off, staff only, as before. The check runs before the game
+    is looked up, as the staff check did, so a refused caller learns nothing
+    about which games exist.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        CanPermission("game.release_lock", per_object=True, legacy=IsAdminUser)
+    ]
 
     def delete(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            raise PermissionDenied(
-                detail="Nur die Turnierleitung kann die Gerätesperre aufheben."
-            )
         pk = kwargs.get("pk")
+        try:
+            authorize_game_write(request, pk)
+        except PermissionDenied:
+            raise PermissionDenied(detail=LOCK_RELEASE_DETAIL)
         try:
             game = Gameinfo.objects.get(pk=pk)
         except Gameinfo.DoesNotExist:
@@ -133,7 +164,9 @@ class GameDeviceLockAPIView(APIView):
         game_setup = GameSetup.objects.filter(gameinfo=game).order_by("pk").first()
         if game_setup is None:
             raise NotFound(detail=f"No game setup found for gameId {pk}")
-        release_device_lock(pk)
+        with audited_game_write(request):
+            release_device_lock(pk)
+            record_game_write(request)
         return Response(status=HTTPStatus.NO_CONTENT)
 
 

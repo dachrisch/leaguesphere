@@ -8,6 +8,10 @@ from django.utils import timezone
 from gamedays.models import Gameresult, Gameinfo
 
 
+class GameFinished(Exception):
+    """The game was finished by the time its row lock was held (R3-4)."""
+
+
 class ScoreInputError(ValueError):
     """The requested score is not a valid cumulative half score.
 
@@ -75,6 +79,10 @@ def set_cumulative_score(game, *, half, home, away, author=None) -> dict:
             Gameresult.objects.select_for_update().filter(gameinfo=game).order_by("pk")
         )
         locked = Gameinfo.objects.select_for_update().get(pk=game.pk)
+        # The caller refused a finished game before; a finalize may have
+        # committed since. Under the lock the answer is final.
+        if (locked.status or "").strip().lower() == Gameinfo.STATUS_COMPLETED:
+            raise GameFinished(game.pk)
         home_row = next((row for row in rows if row.isHome), None)
         away_row = next((row for row in rows if not row.isHome), None)
         if home_row is None or away_row is None:

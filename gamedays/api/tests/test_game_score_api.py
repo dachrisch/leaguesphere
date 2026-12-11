@@ -9,6 +9,7 @@ from gameevents.service.result import NegativeResult
 from gameevents.tests.api.support import lock_device, login
 from gamedays.constants import API_GAME_SCORE
 from gamedays.models import Gameinfo
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
 def put_score(client, game, **body):
@@ -22,15 +23,14 @@ def put_score(client, game, **body):
 # `v2_game` comes from gamedays/conftest.py; do not redefine it here.
 
 
-# `DatabaseGuardMiddleware` probes the DB with `SELECT 1` whenever its
-# `db_connection_status` cache entry has expired (10 s TTL). That probe is the
-# first query of a request and is not part of the write's steady-state cost, so
-# pin the entry for the duration of every test here -- otherwise the exact
-# `django_assert_num_queries` budgets below flip between 28/9 and 29/10
-# depending on when the previous probe aged out (a time-based flake).
+# Two process-global caches are read on every request: the DB guard's
+# liveness probe (10 s TTL) and the maintenance config (30 s TTL). Either one
+# expiring adds a query to the request, so the exact budgets below would flip
+# (29 vs 30) depending on how long the previous request took. Pin both right
+# before every measured request (``pin_request_path_caches``), not once per test.
 @pytest.fixture(autouse=True)
-def _pin_db_guard_cache(db):
-    cache.set("db_connection_status", True, timeout=3600)
+def _pin_request_path_caches(db):
+    pin_request_path_caches()
     yield
     cache.delete("db_connection_status")
 
@@ -40,6 +40,7 @@ def test_put_score_returns_the_new_total(client, v2_game, django_assert_num_quer
     login(client)
     # Warm the auth/session reads; the steady-state count is what a write costs.
     put_score(client, v2_game, half=1, home=0, away=0)
+    pin_request_path_caches()
     with django_assert_num_queries(29):
         response = put_score(client, v2_game, half=1, home=10, away=20)
 
@@ -52,6 +53,7 @@ def test_put_score_returns_the_new_total(client, v2_game, django_assert_num_quer
 def test_second_half_derives_the_delta(client, v2_game, django_assert_num_queries):
     login(client)
     put_score(client, v2_game, half=1, home=10, away=20)
+    pin_request_path_caches()
     with django_assert_num_queries(29):
         response = put_score(client, v2_game, half=2, home=20, away=30)
 
@@ -67,6 +69,7 @@ def test_rejects_a_second_half_below_the_first(
 ):
     login(client)
     put_score(client, v2_game, half=1, home=10, away=20)
+    pin_request_path_caches()
     with django_assert_num_queries(10):
         response = put_score(client, v2_game, half=2, home=7, away=20)
 
@@ -80,6 +83,8 @@ def test_rejects_a_finished_game(client, v2_game, django_assert_num_queries):
     # Warm the auth/session reads before the asserted request.
     put_score(client, v2_game, half=1, home=0, away=0)
 
+    pin_request_path_caches()
+
     with django_assert_num_queries(3):
         response = put_score(client, v2_game, half=1, home=1, away=0)
 
@@ -92,6 +97,8 @@ def test_rejects_another_device(client, v2_game, django_assert_num_queries):
     lock_device(v2_game, "device-a")
     # Warm the auth/session reads; a second identical conflict is steady state.
     put_score(client, v2_game, half=0, home=0, away=0)
+
+    pin_request_path_caches()
 
     with django_assert_num_queries(5):
         response = client.put(
@@ -185,6 +192,7 @@ def test_invalid_envelope_returns_a_fixed_detail(mock_set_score, client, v2_game
 def test_the_status_is_not_changed(client, v2_game, django_assert_num_queries):
     login(client)
     before = Gameinfo.objects.get(pk=v2_game.pk).status
+    pin_request_path_caches()
     with django_assert_num_queries(29):
         response = put_score(client, v2_game, half=1, home=1, away=0)
 

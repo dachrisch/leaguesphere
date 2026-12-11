@@ -1511,7 +1511,7 @@ function routeGets(
     if (path === "/api/game/42/officials") {
       return Promise.resolve(routes.officials ?? []);
     }
-    if (path === "/api/officials/team/7/list") {
+    if (path === "/api/officials/team/7/list?game=42") {
       return Promise.resolve(routes.people ?? []);
     }
     if (path === "/api/config/scorecard/penalties") {
@@ -2567,7 +2567,7 @@ describe("Tracking wide layout", () => {
       if (path === "/api/game/42/officials") {
         return Promise.reject(new Error("offline"));
       }
-      if (path === "/api/officials/team/7/list") {
+      if (path === "/api/officials/team/7/list?game=42") {
         return Promise.resolve([]);
       }
       return new Promise(() => undefined);

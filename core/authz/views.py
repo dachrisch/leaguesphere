@@ -8,6 +8,7 @@ built from ``request.user`` and kept on the request (so its grant cache lives
 for the request).
 """
 
+from functools import partial, wraps
 from typing import Any, Optional, Tuple
 
 from django.contrib.auth.views import redirect_to_login
@@ -17,6 +18,7 @@ from django.core.exceptions import (
     ValidationError,
 )
 from django.http import Http404
+from django.utils.functional import SimpleLazyObject
 
 from core.authz.actor import Actor
 from core.authz.adapters import check
@@ -71,3 +73,67 @@ class CanRequiredMixin:
                 return redirect_to_login(request.get_full_path())
             raise PermissionDenied(REFUSED_DETAIL)
         return super().dispatch(request, *args, **kwargs)
+
+
+def can_required(action: str, *, legacy, get_object=None, refused=None):
+    """Function-view decorator: refuse the view unless the actor may do ``action``.
+
+    The function-view form of ``CanRequiredMixin`` (R3-5); it also sets
+    ``view.can_action``, which ``scripts/check_view_actions.py`` reads as the
+    view's declaration. All callables take the view's arguments
+    ``(request, *args, **kwargs)``:
+
+    - ``legacy``: today's check (a bool), the answer in *off* and *shadow*.
+    - ``get_object``: the object decided on (default: none). It is loaded
+      lazily, so with the area *off* it is never loaded; a missing object
+      (``ObjectDoesNotExist``, ``Http404``) sends the anonymous to the login
+      and is a 404 for anyone else.
+    - ``refused``: today's refusal response, used whenever the legacy check
+      answered (*off*, *shadow*), so turning an area on is the only thing that
+      changes a refusal. When the kernel refused, an anonymous actor is sent
+      to the login and anyone else gets a 403 with ``REFUSED_DETAIL``.
+    """
+
+    def decorate(view):
+        @wraps(view)
+        def wrapped(request, *args, **kwargs):
+            actor, league = actor_for(request)
+            missing = []
+            obj = None
+            if get_object is not None:
+                load = partial(get_object, request, *args, **kwargs)
+
+                def loaded():
+                    try:
+                        return load()
+                    except (ObjectDoesNotExist, Http404):
+                        missing.append(True)
+                        raise
+
+                obj = SimpleLazyObject(loaded)
+            answered = []
+
+            def today() -> bool:
+                answered.append(True)
+                return legacy(request, *args, **kwargs)
+
+            try:
+                allowed = check(actor, action, obj, league, today)
+            except (ObjectDoesNotExist, Http404):
+                if not missing:
+                    raise  # the legacy check's own error: today's behaviour
+                if actor.is_anonymous:
+                    return redirect_to_login(request.get_full_path())
+                raise Http404
+            if allowed:
+                return view(request, *args, **kwargs)
+            if answered and refused is not None:
+                return refused(request, *args, **kwargs)
+            if actor.is_anonymous:
+                return redirect_to_login(request.get_full_path())
+            raise PermissionDenied(REFUSED_DETAIL)
+
+        wrapped.can_action = action
+        return wrapped
+
+    return decorate

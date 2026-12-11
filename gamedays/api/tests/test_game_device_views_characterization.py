@@ -26,6 +26,7 @@ from gamedays.api.game_device_views import (
     _client_id,
     _submission_already_applied,
 )
+from core.authz.drf import CanPermission
 from gamedays.api.write_guards import (
     device_conflict,
     device_lock_response,
@@ -67,7 +68,15 @@ class DeviceHelperCharacterization(TestCase):
     def test_device_lock_response_reads_the_stored_device_from_the_db(self):
         """A real stored device must short-circuit both views (no mock)."""
         game = GameinfoFactory()
-        request = APIRequestFactory().post("/", HTTP_X_SCORECARD_DEVICE="other")
+        # the view's game.score check is the view tests' business: allow here
+        view = SimpleNamespace(
+            check_object_permissions=lambda request, obj: None,
+            get_permissions=lambda: [CanPermission("game.score")],
+        )
+        request = Request(
+            APIRequestFactory().post("/", HTTP_X_SCORECARD_DEVICE="other"),
+            parser_context={"view": view},
+        )
         assert device_lock_response(request, game.pk, {"device_id": "other"}) is None
         GameSetup.objects.create(gameinfo=game, device_id="stored-a")
         with self.assertNumQueries(1):
@@ -139,12 +148,24 @@ class DeviceViewCharacterization(TestCase):
         if drf:
             request = Request(request)
             request.user = user or self.user
+            # as after DRF's authentication: reading ``auth`` must not
+            # authenticate again (that would reset the user to anonymous)
+            request._auth = None
+            request._authenticator = None
         return request
+
+    @staticmethod
+    def _run(view, handler, request, **kwargs):
+        """Call a handler as DRF dispatch would: the request knows its view."""
+        request.parser_context = {"view": view}
+        return getattr(view, handler)(request, **kwargs)
 
     def test_halftime_rejects_illegal_transition(self):
         """A planned game cannot go to halftime: real status, real 409."""
         with self.assertNumQueries(3):
-            response = GameHalftimeAPIView().put(self._request(), pk=self.game.pk)
+            response = self._run(
+                GameHalftimeAPIView(), "put", self._request(), pk=self.game.pk
+            )
         assert response.status_code == HTTPStatus.CONFLICT
         assert response.data["detail"] == "Dieser Spielstatus erlaubt keine Halbzeit."
         self.game.refresh_from_db()
@@ -154,11 +175,13 @@ class DeviceViewCharacterization(TestCase):
         GameSetup.objects.create(gameinfo=self.game, device_id="stored-a")
         request = self._request(device="other")
         with self.assertNumQueries(3):
-            halftime = GameHalftimeAPIView().put(request, pk=self.game.pk)
+            halftime = self._run(GameHalftimeAPIView(), "put", request, pk=self.game.pk)
         assert halftime.status_code == HTTPStatus.CONFLICT
         assert halftime.data["device_id"] == "stored-a"
         with self.assertNumQueries(2):
-            finalize = GameFinalizeUpdateView().update(request, pk=self.game.pk)
+            finalize = self._run(
+                GameFinalizeUpdateView(), "update", request, pk=self.game.pk
+            )
         assert finalize.status_code == HTTPStatus.CONFLICT
         assert finalize.data["device_id"] == "stored-a"
 
@@ -166,13 +189,15 @@ class DeviceViewCharacterization(TestCase):
         self.game.status = STATUS_FIRST_HALF
         self.game.save(update_fields=["status"])
         with self.assertNumQueries(8):
-            response = GameHalftimeAPIView().put(self._request(), pk=self.game.pk)
+            response = self._run(
+                GameHalftimeAPIView(), "put", self._request(), pk=self.game.pk
+            )
         assert response.status_code == HTTPStatus.OK
         self.game.refresh_from_db()
         assert self.game.status == STATUS_HALFTIME
         with self.assertNumQueries(18):
-            finalized = GameFinalizeUpdateView().update(
-                self._request(), pk=self.game.pk
+            finalized = self._run(
+                GameFinalizeUpdateView(), "update", self._request(), pk=self.game.pk
             )
         assert finalized.status_code == HTTPStatus.OK
         assert finalized.data
@@ -181,7 +206,7 @@ class DeviceViewCharacterization(TestCase):
     # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_finalize_not_found_reports_404(self):
         with self.assertRaises(NotFound):
-            GameFinalizeUpdateView().update(self._request(), pk=999999)
+            self._run(GameFinalizeUpdateView(), "update", self._request(), pk=999999)
 
     # query-assertion-exempt: pre-existing test, not changed by R2-5 (file touched for the rollout read's +1 query)
     def test_finalize_reports_serializer_errors_without_a_write(self):
@@ -189,7 +214,9 @@ class DeviceViewCharacterization(TestCase):
         self.game.save(update_fields=["status"])
         request = self._request()
         request._full_data = {"hasFinalScoreChanged": [1, 2]}
-        response = GameFinalizeUpdateView().update(request, pk=self.game.pk)
+        response = self._run(
+            GameFinalizeUpdateView(), "update", request, pk=self.game.pk
+        )
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert "hasFinalScoreChanged" in response.data
         assert GameSetup.objects.get(gameinfo=self.game).homeCaptain == ""
@@ -197,15 +224,22 @@ class DeviceViewCharacterization(TestCase):
     def test_device_lock_delete_permissions_and_not_found(self):
         view = GameDeviceLockAPIView()
         plain = UserFactory(username="device_plain", is_staff=False)
-        with self.assertRaises(PermissionDenied):
-            view.delete(self._request("delete", user=plain, drf=False), pk=self.game.pk)
+        with self.assertRaises(PermissionDenied) as refused:
+            self._run(
+                view, "delete", self._request("delete", user=plain), pk=self.game.pk
+            )
+        assert refused.exception.detail == (
+            "Nur die Turnierleitung kann die Gerätesperre aufheben."
+        )
         with self.assertRaises(NotFound):
-            view.delete(self._request("delete", drf=False), pk=999999)
+            self._run(view, "delete", self._request("delete"), pk=999999)
         with self.assertRaises(NotFound):
-            view.delete(self._request("delete", drf=False), pk=self.game.pk)
+            self._run(view, "delete", self._request("delete"), pk=self.game.pk)
         GameSetup.objects.create(gameinfo=self.game, device_id="stored-a")
-        with self.assertNumQueries(3):
-            response = view.delete(self._request("delete", drf=False), pk=self.game.pk)
+        with self.assertNumQueries(4):  # + the rollout rows (R3-4)
+            response = self._run(
+                view, "delete", self._request("delete"), pk=self.game.pk
+            )
         assert response.status_code == HTTPStatus.NO_CONTENT
         self.game.refresh_from_db()
         assert GameSetup.objects.get(gameinfo=self.game).device_id == ""

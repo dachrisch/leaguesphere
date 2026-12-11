@@ -17,6 +17,8 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import TemplateView, View
 
+from officials.identity import acting_official_id
+
 APP_SCOPE = "/scorecard/v2/"
 
 # Committed statics every install must have. Paths are relative to the static
@@ -43,8 +45,24 @@ PRECACHE_BUILD_DIR = "js"
 PRECACHE_ANCHOR = f"{APP_STATIC_DIR}/manifest.webmanifest"
 
 
+class UserOrOfficialRequiredMixin(LoginRequiredMixin):
+    """A signed-in user, or a referee signed in through Moodle (R3-4, D16).
+
+    The field app is also the referee's: a Moodle-only referee has a session
+    with an acting official and no Django user, and is admitted like a user.
+    What they may write is decided per game by the API (``game.score``,
+    signed up for the game's gameday, D30); everyone else is sent to the
+    login as before.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated and acting_official_id(request) is None:
+            return self.handle_no_permission()
+        return super(LoginRequiredMixin, self).dispatch(request, *args, **kwargs)
+
+
 @method_decorator(ensure_csrf_cookie, name="dispatch")
-class ScorecardV2View(LoginRequiredMixin, TemplateView):
+class ScorecardV2View(UserOrOfficialRequiredMixin, TemplateView):
     template_name = "scorecard_v2/index.html"
     login_url = "login"
 

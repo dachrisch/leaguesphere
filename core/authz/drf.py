@@ -25,8 +25,9 @@ from contextlib import ExitStack
 from typing import Optional, Tuple
 
 from django.conf import settings
+from drf_spectacular.authentication import SessionScheme
 from knox.auth import TokenAuthentication as KnoxTokenAuthentication
-from rest_framework.authentication import SessionAuthentication
+from rest_framework.authentication import BaseAuthentication, SessionAuthentication
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import BasePermission
 
@@ -61,6 +62,47 @@ def request_actor(request) -> Actor:
     ):
         official_id = current_actor().official_id
     return Actor(user=request.user, official_id=official_id)
+
+
+_official_authentication: Optional[type] = None
+
+
+def register_official_authentication(cls: Optional[type]) -> None:
+    """Install the Moodle-session authenticator (``access`` does, in ``ready()``),
+    or ``None`` to remove it. The last registration wins."""
+    global _official_authentication
+    _official_authentication = cls
+
+
+class OfficialAuthentication(BaseAuthentication):
+    """A Moodle-only referee's session, for views below ``access`` (R3-4, D16).
+
+    ``gamedays``, ``gameevents`` and ``officials`` may not import ``access``
+    (``.importlinter``), where ``OfficialSessionAuthentication`` lives with the
+    session lookup. They list this class instead; it hands each call to the
+    registered implementation, and authenticates nobody while none is
+    registered, so the view then behaves as without it.
+    """
+
+    def _delegate(self) -> Optional[BaseAuthentication]:
+        cls = _official_authentication
+        return cls() if cls is not None else None
+
+    def authenticate(self, request):
+        delegate = self._delegate()
+        return delegate.authenticate(request) if delegate is not None else None
+
+    def authenticate_header(self, request):
+        delegate = self._delegate()
+        return delegate.authenticate_header(request) if delegate is not None else None
+
+
+class OfficialAuthenticationScheme(SessionScheme):
+    """OpenAPI: the same session cookie as ``OfficialSessionAuthentication``
+    (a name of its own: one name may not stand for two classes)."""
+
+    target_class = OfficialAuthentication
+    name = "refereeSessionCookie"
 
 
 def is_token_request(request) -> bool:
