@@ -487,6 +487,27 @@ class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
         return roster_redirect(request, playerlist.team_id, playerlist.season_id)
 
 
+HISTORY_FIELD_LABELS = {
+    "first_name": "Vorname",
+    "last_name": "Nachname",
+    "year_of_birth": "Geburtsjahr",
+    "sex": "Geschlecht",
+    "jersey_number": "Trikotnummer",
+}
+
+
+def history_changes(entry):
+    """One change's entries as `(label, old, new)` for the history page.
+
+    `changes` stores model field names (that is what the writer knows); the
+    page shows the German label a reader recognises.
+    """
+    return [
+        (HISTORY_FIELD_LABELS.get(name, name), change.get("old"), change.get("new"))
+        for name, change in (entry.changes or {}).items()
+    ]
+
+
 class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
     template_name = "roster/player_history.html"
 
@@ -498,7 +519,9 @@ class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
 
     def get(self, request, *args, **kwargs):
         playerlist = self.playerlist
-        entries = playerlist.history.select_related("actor").all()
+        entries = list(playerlist.history.select_related("actor").all())
+        for entry in entries:
+            entry.changes_display = history_changes(entry)
         return render(
             request,
             self.template_name,

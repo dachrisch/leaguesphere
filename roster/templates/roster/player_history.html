@@ -26,10 +26,10 @@
                 <td>{{ entry.created_at|date:"d.m.Y H:i" }}</td>
                 <td>{{ entry.get_action_display }}</td>
                 <td>
-                    {% if entry.changes %}
+                    {% if entry.changes_display %}
                     <ul class="mb-0">
-                        {% for field, change in entry.changes.items %}
-                        <li>{{ field }}: {{ change.old }} → {{ change.new }}</li>
+                        {% for label, old, new in entry.changes_display %}
+                        <li>{{ label }}: {{ old }} → {{ new }}</li>
                         {% endfor %}
                     </ul>
                     {% endif %}

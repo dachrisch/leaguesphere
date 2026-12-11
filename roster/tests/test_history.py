@@ -73,9 +73,10 @@ class TestPlayerlistHistoryView(TestCase):
         with self.assertNumQueries(10):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.OK
-        assert response.context["entries"].count() == 2
+        # a list now (the view attaches the display rows per entry)
+        assert len(response.context["entries"]) == 2
         # newest first
-        assert response.context["entries"].first().action == "left"
+        assert response.context["entries"][0].action == "left"
         assert b"season end" in response.content
 
     def test_history_visible_to_staff(self):

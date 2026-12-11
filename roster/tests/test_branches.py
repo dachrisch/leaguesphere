@@ -172,6 +172,15 @@ class TestTransferListStaffBranch(TestCase):
         assert transfer.current_team.player.person.last_name in body
 
 
+class TestRosterApiUnknownInput(TestCase):
+    # query-assertion-exempt: asserts the 404 mapping only
+    def test_an_unknown_gameday_is_a_404_not_a_500(self):
+        user = DBSetup().create_new_user("api-user-unknown", is_staff=True)
+        self.client.force_login(user)
+        response = self.client.get("/api/roster/team/1/gameday/999999/")
+        assert response.status_code == 404
+
+
 class TestPlayerGamedaysApiBranches(TestCase):
     # query-assertion-exempt: asserts the 404 branch only
     def test_an_unknown_roster_entry_is_a_404(self):

@@ -8,6 +8,7 @@ client (through the API) see the same roster.
 
 from drf_spectacular.utils import extend_schema
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from rest_framework import permissions
 
 from core.authz.drf import CanPermission
@@ -18,6 +19,7 @@ from roster.api.serializers import (
     GamedayRosterRowSerializer,
     PlayerGamedayLeagueSerializer,
 )
+from gamedays.models import Gameday
 from roster.models import Playerlist
 from roster.service.roster_service import RosterService
 
@@ -32,7 +34,11 @@ class RosterGamedayAPIView(APIView):
 
     @extend_schema(responses=GamedayRosterRowSerializer(many=True))
     def get(self, request, team_id, gameday_id, **kwargs):
-        rows = RosterService().roster_for_gameday(team_id, gameday_id)
+        # An unknown gameday is a 404, never a 500 from the service lookup.
+        gameday = get_object_or_404(Gameday, pk=gameday_id)
+        rows = RosterService().roster_for_gameday(
+            team_id, gameday_id, on_date=gameday.date
+        )
         return Response(GamedayRosterRowSerializer(rows, many=True).data)
 
 
