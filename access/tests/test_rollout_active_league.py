@@ -12,7 +12,7 @@ from access.models import SYSTEM, Grant
 from access.service import rollout
 from access.service.rollout import set_rollout
 from access.tests.world import World
-from core.authz import OFF, ON, decide
+from core.authz import OFF, ON, SHADOW, decide, mode_for
 
 
 class ActiveLeagueBase(TestCase):
@@ -65,3 +65,19 @@ class TestObjectLeagues(ActiveLeagueBase):
                 rollout.rollout_mode_for(actor, "gameday.create", None, self.w.a) == OFF
             )
             assert rollout.rollout_mode_for(actor, "gameday.create", None, None) == OFF
+
+
+class TestModeForAgreesWithDecide(ActiveLeagueBase):
+    def test_mode_for_names_the_mode_decide_uses(self):
+        for mode in (OFF, SHADOW, ON):
+            set_rollout(league=self.w.a, area="gamedays", mode=mode)
+            actor = self.w.fresh(self.staff)
+            with self.assertNumQueries(1):  # the rollout rows, then cached
+                assert mode_for(actor, "gameday.edit", self.w.gd, self.w.b) == mode
+                assert mode_for(actor, "gameday.create", None, self.w.a) == mode
+                assert mode_for(actor, "gameday.create", None, self.w.b) == OFF
+            asked = []
+            legacy = lambda: asked.append(True) or True  # noqa: E731
+            result = decide(actor, "gameday.edit", self.w.gd, self.w.b, legacy=legacy)
+            # off and shadow answer with the legacy rule; on never asks it
+            assert result is (mode != ON) and bool(asked) is (mode != ON)

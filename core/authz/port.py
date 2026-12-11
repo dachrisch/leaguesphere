@@ -152,6 +152,53 @@ def scopes_for(actor: Actor, action: str) -> Scopes:
     return _scopes_for(actor, action)
 
 
+def mode_for(
+    actor: Actor, action: str, obj: Any = None, league: Optional[Any] = None
+) -> str:
+    """The rollout mode that decides ``action`` on ``obj``: ``off``, ``shadow`` or ``on``.
+
+    Exactly the lookup ``decide()`` uses, for code that must know the mode
+    without deciding (R3-7, R3-9): with an object, the object's own leagues;
+    without one, the given ``league`` (pass the request's active league, as
+    the adapters do). *Off* without a registered lookup, and *off* (logged)
+    when the lookup fails. No query beyond the cached rollout rows.
+    """
+    try:
+        return _rollout(actor, action, obj, league) if _rollout is not None else OFF
+    except Exception:
+        logger.exception("authz rollout lookup failed action=%s", action)
+        return OFF
+
+
+def shadow_compare(
+    actor: Actor, action: str, obj: Any, league: Optional[Any], legacy: bool, new: bool
+) -> None:
+    """Hand one compared decision to the shadow comparator (R2-5, R43).
+
+    What ``decide()`` does in *shadow* after asking the kernel, for code that
+    compares a whole page or lookup itself (R3-7, R3-9): the registered
+    recorder gets every decision, agreements included; a failing recorder is
+    logged and never breaks the request. Without a recorder a disagreement is
+    logged here.
+    """
+    if _shadow is not None:
+        try:
+            _shadow(actor, action, obj, league, legacy, new)
+        except Exception:  # the comparator must never break the request either
+            logger.exception("authz shadow recorder failed action=%s", action)
+    elif new != legacy:
+        logger.warning(
+            "authz disagreement action=%s legacy=%s new=%s kind=%s user=%s official=%s obj=%s",
+            action,
+            legacy,
+            new,
+            "widening" if new else "narrowing",
+            actor.user_id,
+            actor.official_id,
+            f"{type(obj).__name__}:{getattr(obj, 'pk', None)}",
+        )
+
+
 def decide(
     actor: Actor,
     action: str,
@@ -170,11 +217,7 @@ def decide(
     behaviour. A failing lookup is *off* too, and logged: *off* is defined as
     today's behaviour, so the switch itself never breaks a request.
     """
-    try:
-        mode = _rollout(actor, action, obj, league) if _rollout is not None else OFF
-    except Exception:
-        logger.exception("authz rollout lookup failed action=%s", action)
-        mode = OFF
+    mode = mode_for(actor, action, obj, league)
     if mode == ON:
         return can(actor, action, obj, league)
     result = bool(legacy())
@@ -184,20 +227,5 @@ def decide(
         except Exception:  # shadow must never break the request: legacy decides
             logger.exception("authz shadow check failed action=%s", action)
             return result
-        if _shadow is not None:
-            try:
-                _shadow(actor, action, obj, league, result, bool(new))
-            except Exception:  # the comparator must never break the request either
-                logger.exception("authz shadow recorder failed action=%s", action)
-        elif new != result:
-            logger.warning(
-                "authz disagreement action=%s legacy=%s new=%s kind=%s user=%s official=%s obj=%s",
-                action,
-                result,
-                new,
-                "widening" if new else "narrowing",
-                actor.user_id,
-                actor.official_id,
-                f"{type(obj).__name__}:{getattr(obj, 'pk', None)}",
-            )
+        shadow_compare(actor, action, obj, league, result, bool(new))
     return result
