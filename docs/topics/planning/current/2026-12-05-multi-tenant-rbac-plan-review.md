@@ -21,7 +21,7 @@ API gameday creation now · D10 current season = newest season with an SLT row �
 constraint.
 
 **Decided 2026-12-07 (D33): build everything dark, then switch on in one step.** No pilot (there
-is no test league): after one silent test weekend with every league in *shadow*, every league and
+is no test league): after one silent test weekend with every league in *shadow* (replaced by the pre-season rehearsal, D55), every league and
 area goes *on* together; the switch stays stored per league and area so a rollback stays small
 (plan v2 §2.1). This adds the rollout switch (R1-8) and the admin grant gate (R4-6).
 
@@ -251,7 +251,7 @@ the requirements, the business design and plan v2.
 | Q21 | **D28, D29:** interim roster-PUT gate; drafts hidden on every gameday read route now | 2026-12-07 |
 | Q22 | **D30 (changed):** referee rights from the gameday signup, on every game of that gameday; `game.assign_officials` gives no rights; R2-7 dropped | 2026-12-07 |
 | Q23 | **D31, D32:** cross-league guards; a team's current league is its newest-season SLT league | 2026-12-07 |
-| Q24 | **D33 (changed):** no pilot; one silent test weekend for all leagues, then everything *on* in one switch; team accounts per league between seasons | 2026-12-07 |
+| Q24 | **D33 (changed):** no pilot; one silent test weekend for all leagues (later replaced by the pre-season rehearsal, D55), then everything *on* in one switch; team accounts per league between seasons | 2026-12-07 |
 | Q25 | **D34 details:** 14-day expiry, one open request per right; Django admin only for `SYSTEM_ADMIN` grant holders (R4-6) | 2026-12-07 |
 
 **Confirmed by Chris on 2026-12-08** (the technical suggestions and the last open questions):

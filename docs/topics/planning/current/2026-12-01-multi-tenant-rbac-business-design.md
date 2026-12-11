@@ -171,7 +171,7 @@ them changed:
   cannot. (D47) Because teams swap games at the field, every team playing that gameday may
   score its games too; a finished game can only be corrected by the league admin. (D46)
 - **Everything is switched on at once** *(changed by Chris)*: there is no test league, so after
-  one silent test weekend every league moves over on the same day. (D33) There is no
+  a pre-season rehearsal on the test system (D55) every league moves over on the same day, before the first gameday. (D33) There is no
   exception: the role and invitation screens also start on that day (Q26, decided 2026-12-08).
 - **Gameday creation** stays open for staff and everyone who has created gamedays before
   *(changed by Chris)*. (D15)
@@ -239,7 +239,7 @@ against it.
 
 **First everything is built, switched off; then everything is switched on in one step.** While the
 new rules are being built, every league keeps working exactly as today. There is no test league, so
-there is no pilot: after one silent test weekend, every league moves over on the same day. If
+there is no pilot: after a pre-season rehearsal on the test system (D55), every league moves over on the same day. If
 something goes wrong in one league or one area, only that part is switched back. (Decided with
 Chris, D33.) No league starts
 early, not even with the role and invitation screens (Q26, decided 2026-12-08).
@@ -248,8 +248,8 @@ early, not even with the role and invitation screens (Q26, decided 2026-12-08).
 |---|---|---|---|
 | Build | All building blocks go in, switched off for every league. Only three security holes are closed at once (unpublished gamedays visible to anyone, open team-list edits, gameday creation by anyone with a login). | Nobody, except that drafts are no longer public | — |
 | Prepare, every league | Each league's role list is confirmed and loaded; its admin invites team managers and scorekeepers. | League admins and team managers | Invitation links |
-| Test weekend | For one gameday weekend the new rules run silently beside the old ones in every league and every difference is logged. Repeated until nothing would wrongly open up. | Nobody | — |
-| Go-live | Every league and every area at once, on a weekday without gamedays: gamedays and results, people and league settings, scoring at the field, rosters and pass checks, referees, templates, internal data. | League admins, team managers, scorekeepers, referees | Note to all league admins a week before |
+| Rehearsal (D55) | Before the season, on the test system with a copy of the real data, the new rules run beside the old ones for every league and role through scripted gameday flows, and every difference is logged; then a dress rehearsal with the new rules deciding. Repeated until nothing would wrongly open up. | Nobody | — |
+| Go-live | Every league and every area at once, on a weekday before the season's first gameday, which runs with the team on standby (D55): gamedays and results, people and league settings, scoring at the field, rosters and pass checks, referees, templates, internal data. | League admins, team managers, scorekeepers, referees | Note to all league admins a week before |
 | Team accounts off, per league | Shared team accounts stop working, between seasons, once every team of that league has a personal team manager. | Team managers | Notice before the date |
 | Afterwards | The old "staff" rules are removed; security review; load test with three leagues including a youth league. | Nobody | — |
 

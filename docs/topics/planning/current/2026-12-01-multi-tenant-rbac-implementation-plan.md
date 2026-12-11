@@ -126,7 +126,7 @@ codey/opencode server requests a stage run from a laptop agent instead of attemp
 
 | Phase | Entry | Exit |
 |---|---|---|
-| **R0** decisions & live fixes | #2601 merged (or this review accepted); pre-checks A1, A2 ([§2.2](#22-pre-checks)) | Chris has confirmed or overruled every suggested decision (done: the last, technical ones on 2026-12-08); requirements corrected (done in the decision session, §9); R0-2/R0-3 merged; coverage check green over every model (62 on `c52db7b42`); k6 baseline stored (R0-6) |
+| **R0** decisions & live fixes | #2601 merged (or this review accepted); pre-checks A1, A2 ([§2.2](#22-pre-checks)) | Chris has confirmed or overruled every suggested decision (done: the last ones on 2026-12-10); requirements corrected (done in the decision session, §9); R0-2/R0-3 merged; coverage check green over every model (62 on `c52db7b42`); k6 baseline stored (R0-6) |
 | **R1** foundation (inert) | none (D11, D12, D14, D16–D19 decided) | Kernel matrix suite green for every preset × action in §3.4 + R65–R67; `lint-imports` green with `access` placed; zero equivalence diffs; `/api/me/*` contract tests |
 | **R2** data & shadow | R1 exit; D7, D8, D10 | Pre-checks B1–B8 green ([§2.2](#22-pre-checks)). On a prod clone: SLT duplicates 0; identity audit 0 ambiguous, unmatched list accepted; the seed command works per league (`--league`); the shadow comparator logs for any league in *shadow* |
 | **R3** route writes | R2 exit; D5, D13 for their PRs | Every write choke point goes through `decide()`; zero equivalence diffs with every league *off*; matrix tests green with a test league *on*: cross-league write → 403 (visible) / 404 (invisible), DB unchanged; offline 403 handled |
@@ -221,10 +221,10 @@ writes); their results go into the per-league review, never into git, because th
 | **B6** | R2 exit | Special accounts are placed | Query `q4`: association accounts (D38), `offd` and its `is_staff` flag, team accounts (username = a `Team.name`, D42), profile-linked users without a "Teammanager" row (D41), profiles with no user (`q4_orphans`) and the per-team split (`q4_split`) | Association accounts (named list, not a count) and `offd` → `OFFICIALS_COORDINATOR`; team accounts seeded without `people.manage` (D42); profile users listed; orphan profiles reported per team (nothing to seed); `q4_no_tm` (teams with no `Teammanager` at all) is the gap E1's 'every team has a personal TM' closes | Seed waits |
 | **B7** | R2 exit | Each league confirms its list (D7) | The league's admin reviews the CSV | Signed off by every league | That league's rows are not seeded |
 | **B8** | R2 exit | Template owners are known (D39) | Query `q6`: `ScheduleTemplate.created_by`, `updated_by`, `sharing`, `association` | Every GLOBAL template has a `SYSTEM_ADMIN` owner; every ASSOCIATION template has an owner who is an LA of a league in that association | Re-own those templates by hand before R3-8 |
-| **C1** | Test weekend | Rollout rows complete | `check_rollout_rows` | 0 gaps (13 × 8 + 3 rows) | Re-run the seed migration |
-| **C2** | Test weekend | Nothing changed with every area *off* | Golden test (R0-6) and Chris's equivalence run on the agent stage | 0 diffs beyond R0's declared ones | Fix the PR that diffs |
-| **C3** | Test weekend | Rollback works without the web admin | `set_rollout` on stage: one league and area to *shadow* and back | Mode changes and is audited | Fix R1-8 first |
-| **C4** | Test weekend | Roles are loaded | `seed_roles --league <slug>` for every league; at least two active `SYSTEM_ADMIN` grants | Every league seeded | That league stays *off* |
+| **C1** | Rehearsal (D55) | Rollout rows complete | `check_rollout_rows` | 0 gaps (13 × 8 + 3 rows) | Re-run the seed migration |
+| **C2** | Rehearsal (D55) | Nothing changed with every area *off* | Golden test (R0-6) and Chris's equivalence run on the agent stage | 0 diffs beyond R0's declared ones | Fix the PR that diffs |
+| **C3** | Rehearsal (D55) | Rollback works without the web admin | `set_rollout` on stage: one league and area to *shadow* and back | Mode changes and is audited | Fix R1-8 first |
+| **C4** | Rehearsal (D55) | Roles are loaded | `seed_roles --league <slug>` for every league; at least two active `SYSTEM_ADMIN` grants | Every league seeded | That league stays *off* |
 | **D1** | Go-live | The pre-season rehearsal is clean (R43, D55) | `report_authz_disagreements` over the rehearsal | 0 widening outside the intended list (R2-5); every area above its floor | Fix and repeat the rehearsal |
 | **D2** | Go-live | Match day works on the first weekend | Query `q5`: teams that officiate a game in the first weekend after go-live | Every one holds a TM grant (team account or person) | Seed it, or go-live waits |
 | **D3** | Go-live | People know | Notice to every league admin | Sent a week ahead; go-live on a weekday before the season's first gameday (D55) | Move the date |
@@ -661,7 +661,7 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
     R1-2's catalogue.
   - R1-5 and R1-7 follow R1-3; R1-6 follows R1-7 (`/api/me/permissions` needs the active league).
   - R2-1, R2-2 and R2-3 run in parallel once R1 is in.
-  - R3 runs one stack per app after R2-5 (all switched *off*; the shadow weekend comes after R0–R6):
+  - R3 runs one stack per app after R2-5 (all switched *off*; the pre-season rehearsal comes after R0–R6, D55):
     R3-2/R3-3 first, R3-4 early because it is the riskiest, R3-5…R3-9 in any order.
   - R4 runs in parallel with R3-5…R3-9 once R3-2 and R3-3 are on, and R5 per app after that
     app's R3 PR.
@@ -670,8 +670,7 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
 - **The critical path** is R1-1 → R1-2 → R1-4 → R1-3 → R1-8 → R2-4 → R2-5 → R3-2 → R4-1 →
   R4-2 → R5 and R6 complete → pre-season rehearsal on the stage (*shadow*, then *on*, D55) → go-live (all *on*) before the first gameday, which runs hot → R4-4's switch between seasons. R1-8 lands
   before any R3 PR, because every R3 PR routes through `decide()`. Its result is that league admins run their league with personal accounts.
-- **Season timing:** the go-live and `team-accounts` only between seasons or before a weekend
-  without gamedays (§2.1).
+- **Season timing:** the go-live on a weekday before the season's first gameday, which runs hot (D55, §2.1); `team-accounts` only between seasons.
 - **Open PRs:** whichever of the chat-copilot stack (#2701–#2708) and R3-9 merges second adapts.
   Passcheck v2 (#2114, draft since October) gets R3-5's rules if it revives.
 
@@ -679,7 +678,7 @@ v1's C1–C13 are re-checked here. "Still" means it still holds at `8d1e28b1a`.
 
 | Risk | L · I | Mitigation |
 |---|---|---|
-| Field scoring breaks when `scoring` goes *on* | M · H | `game.score` for the officiating team; R2-5 shadows the game write path, so the weekend covers it; go-live between seasons; rollback per league and area (§2.1) |
+| Field scoring breaks when `scoring` goes *on* | M · H | `game.score` for the officiating team; R2-5 shadows the game write path, so the rehearsal covers it; go-live before the first gameday, which runs hot with standby (D55); rollback per league and area (§2.1) |
 | Staff over- or under-granted | H · H | Reviewed CSV per league; widening vs narrowing; `is_staff` untouched until R7-2 |
 | Staff keep global power in leagues that are *off* | H · M | By D7 and D33, `is_staff` keeps deciding in every league that is *off*. A league that is *on* ignores it (except `SYSTEM_ADMIN`). The global `/admin/` is closed to non-`SYSTEM_ADMIN`s by R4-6 at the go-live; list the remaining `is_staff` holders before it |
 | Two rule sets live at once | M · M | One `decide()` helper at every choke point; the R3-1 view check; the generative suite runs with one league *on* and one *off* (the rollback state); R7 removes the legacy branch |

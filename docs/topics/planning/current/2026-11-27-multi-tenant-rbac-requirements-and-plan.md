@@ -943,7 +943,7 @@ public reads and cross-league behaviour).
 `officials` → `journey` → `gameday_designer`; route manifest entries for public reads;
 shadow-read disagreement report (R43) running in production.
 **Exit**: per app — isolation suite green (R53/R57), query counts flat or +1 (R54), zero
-shadow-read disagreements over a gameday weekend, no unlisted `unscoped()` site, 100% branch
+shadow-read disagreements over the pre-season rehearsal (D55), no unlisted `unscoped()` site, 100% branch
 coverage of every function the phase creates or changes (§7.6).
 
 ### Phase 4 — Write authorization
@@ -994,7 +994,7 @@ within budget; docs updated; 100% branch coverage of every function the phase cr
 | Stage | Code change | Reads authority from | Rollback | Gate to next stage |
 |---|---|---|---|---|
 | **Write** | `seed_roles_from_is_staff`, dual-write on role changes | `is_staff` (unchanged) | Delete `UserRole` rows | every authority-holding user (`is_staff` or legacy team-manager permission) has an equivalent `UserRole`; 0 unknown users |
-| **View** (shadow-read) | Kernel evaluated next to `is_staff`; disagreements logged | `is_staff` | Turn off logging | 0 disagreements over one gameday weekend |
+| **View** (shadow-read) | Kernel evaluated next to `is_staff`; disagreements logged | `is_staff` | Turn off logging | 0 disagreements over the pre-season rehearsal (D55) |
 | **Enforce-read** | Tenant managers on, per app flag | `UserRole` | Flag off per app | Isolation + query-count suites green |
 | **Enforce-write** | `can()` replaces `is_staff` writes | `UserRole` | Flag off per app | Matrix tests + bypass audit |
 | **Deprecate** | Delete legacy tables/helpers, then `is_staff` reads | `UserRole` | Restore from migration | `rg` inventory matches §10 |

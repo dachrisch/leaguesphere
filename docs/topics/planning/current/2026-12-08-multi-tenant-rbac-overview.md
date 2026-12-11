@@ -140,7 +140,7 @@ as today until then (Q27, a known gap).
 - **Before roles are loaded:** every playing team has a league entry; staff, authors, approvers,
   association and team accounts are placed on each league's reviewed list; template owners are
   known; the authorship snapshot is taken before R3-4.
-- **Test weekend:** switch rows complete, zero differences with everything *off*, rollback works
+- **Rehearsal (D55):** switch rows complete, zero differences with everything *off*, rollback works
   without the web admin.
 - **Go-live:** the rehearsal is clean in every area, every officiating team has a team
   manager, the notice went out a week ahead.
