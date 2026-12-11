@@ -38,6 +38,7 @@ from officials.views import (
 
 
 class ImportHelperCharacterization(TestCase):
+    # query-assertion-exempt: a pure helper, it reads no database
     def test_entry_error_messages_cover_all_exceptions(self):
         assert (
             _entry_error_message(Gameinfo.DoesNotExist())
@@ -63,10 +64,13 @@ class ImportHelperCharacterization(TestCase):
 
     def test_resolver_caches_unknown_association_failures(self):
         resolve = _association_resolver()
-        for _ in range(2):
-            with self.assertRaises(UnknownAssociationError):
-                resolve("Atlantis")
+        # the first miss costs its lookups; the second is answered from the cache
+        with self.assertNumQueries(2):
+            for _ in range(2):
+                with self.assertRaises(UnknownAssociationError):
+                    resolve("Atlantis")
 
+    # query-assertion-exempt: a pure helper, it reads no database
     def test_status_grouping_covers_all_buckets_and_unknown(self):
         items = [
             {"status": "ready", "row_number": 1},
@@ -81,6 +85,7 @@ class ImportHelperCharacterization(TestCase):
             "conflict": [{"row_number": 3}, {"row_number": 4}, {}],
         }
 
+    # query-assertion-exempt: a pure helper, it reads no database
     def test_iso_dates_and_selected_ids(self):
         assert _parse_iso_date("2026-11-26") == date(2026, 11, 26)
         assert _parse_iso_date(None) is None
@@ -88,6 +93,7 @@ class ImportHelperCharacterization(TestCase):
         assert _selected_ids(request, "external_rows") == {1, 2, 3}
         assert _selected_ids(request, "missing") == set()
 
+    # query-assertion-exempt: a pure helper, it reads no database
     def test_suggestion_converters_and_row_data(self):
         external = SimpleNamespace(
             row_number=7,
@@ -142,20 +148,23 @@ class ImportViewCharacterization(TestCase):
 
     def test_upload_get(self):
         url = reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD)
-        with self.assertNumQueries(3):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(4):
             response = self.client.get(url)
         assert response.status_code == 200
 
     def test_upload_post_invalid_form_is_400(self):
         url = reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD)
-        with self.assertNumQueries(2):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(3):
             response = self.client.post(url, {})
         assert response.status_code == 400
         assert "file" in response.json()["errors"]
 
     def test_confirm_get_redirects_to_upload(self):
         url = reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_CONFIRM)
-        with self.assertNumQueries(2):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(3):
             response = self.client.get(url)
         assert response.status_code == 302
         assert response.url == reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD)
@@ -166,7 +175,10 @@ class ImportViewCharacterization(TestCase):
             OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD,
             OFFICIALS_GAMEOFFICIAL_IMPORT_CONFIRM,
         ):
-            response = self.client.get(reverse(name))
+            pin_request_path_caches()
+            # session, user, rollout rows (officials.manage), the 403 page's menu
+            with self.assertNumQueries(4):
+                response = self.client.get(reverse(name))
             assert response.status_code == 403
 
 
@@ -203,14 +215,16 @@ class ImportPostQueryCountCharacterization(TestCase):
         return ",".join(str(row["row_number"]) for row in data["external"]["new"])
 
     def test_upload_post_success(self):
-        with self.assertNumQueries(9):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(10):
             response = self._upload()
         assert response.status_code == 200
         assert len(response.json()["external"]["new"]) == 1
 
     def test_confirm_post_redirects_after_commit(self):
         rows = self._new_external_rows()
-        with self.assertNumQueries(9):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(10):
             response = self.client.post(
                 reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_CONFIRM),
                 {"external_rows": rows},
@@ -221,7 +235,8 @@ class ImportPostQueryCountCharacterization(TestCase):
 
     def test_confirm_post_ajax_reports_created_rows(self):
         rows = self._new_external_rows()
-        with self.assertNumQueries(9):
+        # + the rollout rows: officials.manage through decide() (R3-6)
+        with self.assertNumQueries(10):
             response = self.client.post(
                 reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_CONFIRM),
                 {"external_rows": rows},

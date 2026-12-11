@@ -122,32 +122,6 @@ officials/api/views.py::CrewPositionsForGameAPIView
 officials/api/views.py::OfficialsSearchList
 officials/api/views.py::OfficialsSearchName
 officials/api/views.py::OfficialsTeamListAPIView
-officials/import_views.py::GameOfficialImportConfirmView writes
-officials/import_views.py::GameOfficialImportUploadView writes
-officials/selfservice/views/assignment.py::AddAssignmentView writes
-officials/selfservice/views/assignment.py::MyAssignmentsView
-officials/selfservice/views/assignment.py::UnassignGameOfficialView writes
-officials/selfservice/views/claim.py::ClaimGameOfficialView writes
-officials/selfservice/views/dffl.py::DfflGameDeleteView writes
-officials/selfservice/views/external.py::ExternalGameDeleteView writes
-officials/selfservice/views/external.py::ExternalGameEditView writes
-officials/selfservice/views/external.py::ExternalGameMultiAddView writes
-officials/views.py::AddExternalGameOfficialUpdateView writes
-officials/views.py::AddInternalGameOfficialUpdateView writes
-officials/views.py::AllTeamsCardListView
-officials/views.py::GameOfficialListView
-officials/views.py::LicenseCheckForOfficials
-officials/views.py::MoodleLoginView writes
-officials/views.py::MoodleReportView
-officials/views.py::OfficialAssociationListView
-officials/views.py::OfficialProfileGamelistView
-officials/views.py::OfficialProfileLicenseView
-officials/views.py::OfficialSignOutView
-officials/views.py::OfficialSignUpCancelView writes
-officials/views.py::OfficialSignUpListView
-officials/views.py::OfficialSignUpView writes
-officials/views.py::OfficialsStatisticsView
-officials/views.py::OfficialsTeamListView
 passcheck/api/views.py::PasscheckApprovalUrlAPIView
 passcheck/api/views.py::PasscheckGamesAPIView
 passcheck/api/views.py::PasscheckGamesStatusAPIView

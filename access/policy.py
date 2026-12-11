@@ -173,6 +173,10 @@ def _team_rule(
         return predicates.officiating_team(obj) == team_id or predicates.plays_in(
             actor, obj, team_id
         )
+    if action == "officials.read_unmasked" and isinstance(obj, Gameday):
+        # the gameday's signed-up referees: every team with a game on it, playing
+        # or officiating (D37, R3-7); one cached query per gameday
+        return predicates.plays_on_gameday(actor, team_id, obj)
     if action in TEAM_OBJECT_ACTIONS and predicates.team_of(obj) == team_id:
         # Rights over a team apply only in its current league (D32).
         return not league_ids or bool(

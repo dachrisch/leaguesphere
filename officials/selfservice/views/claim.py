@@ -28,7 +28,18 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
     Unassigned rows use ``UPDATE … WHERE official IS NULL`` so two concurrent
     claims have exactly one winner; mapped rows are updated conditionally on
     their old official id. The typed name is never changed.
+
+    Self-service (D54): a referee claims a row for themselves only, the
+    signed-in official's own context; ownership is the typed-name proof in
+    ``can_reclaim_official`` and ``target_official`` pins the target to
+    ``acting_official_id``. Reassigning for someone else is
+    ``officials.manage`` only, in every mode: binding a row to an official's
+    identity (games credited, the licence record) needs the typed-name proof
+    or the officials department, never ``game.assign_officials`` (R3-6).
     """
+
+    # R3-1 view check: a referee claims rows only for themselves.
+    self_service = True
 
     template_name = "officials/selfservice/claim_confirm.html"
 
@@ -50,13 +61,13 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
         target and a typed name that proves the row is theirs, whether it is
         mapped to somebody already or still an unassigned ``?`` row.
         """
-        if request.user.is_authenticated and request.user.is_staff:
+        if self.acts_for_others(request):
             return True
         try:
             target = self.target_official(request)
         except Official.DoesNotExist:
             return False
-        return can_reclaim_official(request, row, target)
+        return can_reclaim_official(request, row, target, acts_for_others=False)
 
     def _can_reveal_name(self, request, row) -> bool:
         """Who may read the raw typed name on the confirm page?
@@ -66,7 +77,7 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
         themselves and whoever passes the reclaim gate get the raw name;
         everybody else sees the obfuscated form.
         """
-        if request.user.is_authenticated and request.user.is_staff:
+        if self.acts_for_others(request):
             return True
         if row.official_id is not None and row.official_id == acting_official_id(
             request
@@ -76,7 +87,7 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
             target = self.target_official(request)
         except Official.DoesNotExist:
             return False
-        return can_reclaim_official(request, row, target)
+        return can_reclaim_official(request, row, target, acts_for_others=False)
 
     def post(self, request, pk):
         row = get_object_or_404(GameOfficial, pk=pk)
@@ -84,7 +95,9 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
         if target is None:
             return redirect(reverse(CLAIM_URL_NAME, kwargs={"pk": pk}))
         is_mapped = row.official_id is not None
-        if not can_reclaim_official(request, row, target):
+        if not can_reclaim_official(
+            request, row, target, acts_for_others=self.acts_for_others(request)
+        ):
             messages.error(
                 request,
                 (
@@ -146,4 +159,6 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
             # is revalidated by safe_next() when the form is submitted.
             "next_url": safe_next(request, default=reverse(ASSIGNMENTS_URL_NAME)),
             **selfservice_banner_context(request),
+            # the official picker: whoever may reassign this row (R3-6)
+            "is_staff": self.acts_for_others(request),
         }

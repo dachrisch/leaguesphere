@@ -8,7 +8,6 @@ from datetime import date
 from functools import partial
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db import Error as DatabaseError
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -19,6 +18,7 @@ from django.views import View
 from gamedays.models import Gameinfo
 from officials.forms import GameOfficialImportUploadForm
 from officials.models import Official
+from officials.selfservice.policy import OfficialsManageMixin
 from officials.service.association_resolution import (
     UnknownAssociationError,
     resolve_association,
@@ -141,7 +141,7 @@ def _import_row_error_message(error: Exception) -> str:
     return "Zeile konnte nicht importiert werden"
 
 
-class GameOfficialImportUploadView(LoginRequiredMixin, UserPassesTestMixin, View):
+class GameOfficialImportUploadView(OfficialsManageMixin, View):
     """Step 1 of the officials self-report import: staff drop a .csv/.xlsx
     export of the Google Sheet. POST is called via fetch() (see the
     template's JS) so the browser can show a spinner while the file is
@@ -152,9 +152,6 @@ class GameOfficialImportUploadView(LoginRequiredMixin, UserPassesTestMixin, View
 
     form_class = GameOfficialImportUploadForm
     template_name = "officials/gameofficial_import_upload.html"
-
-    def test_func(self):
-        return self.request.user.is_staff
 
     def get(self, request):
         return render(request, self.template_name, {"form": self.form_class()})
@@ -304,7 +301,7 @@ def _selected_ids(request, field_name) -> set:
     return {int(value) for value in raw.split(",") if value.strip().isdigit()}
 
 
-class GameOfficialImportConfirmView(LoginRequiredMixin, UserPassesTestMixin, View):
+class GameOfficialImportConfirmView(OfficialsManageMixin, View):
     """Step 2: commits whichever row_numbers the client-side stepper/tabs
     UI ended up with selected (see gameofficial_import_upload.html's JS) -
     regardless of which tab (new/duplicate/conflict) a row started in,
@@ -314,9 +311,6 @@ class GameOfficialImportConfirmView(LoginRequiredMixin, UserPassesTestMixin, Vie
     never from the upload-time status/reason, so staleness between upload
     and confirm (an Official deleted, a second GameOfficial added, ...)
     surfaces as a per-row error instead of a stale write or a crash."""
-
-    def test_func(self):
-        return self.request.user.is_staff
 
     def get(self, request):
         from officials.urls import OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD

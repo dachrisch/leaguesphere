@@ -349,14 +349,16 @@ class TestWriteViewQueryCounts(_Base):
     def test_claim_get_query_count(self):
         _gameinfo, row = _game_with_row()
         self.login_moodle()
-        with self.assertNumQueries(11):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(10):
             response = self.client.get(reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}))
         assert response.status_code == 200
 
     def test_claim_post_query_count(self):
         _gameinfo, row = _game_with_row()
         self.login_moodle()
-        with self.assertNumQueries(5):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(4):
             response = self.client.post(reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}))
         assert response.status_code == 302
         row.refresh_from_db()
@@ -364,7 +366,8 @@ class TestWriteViewQueryCounts(_Base):
 
     def test_add_assignment_get_query_count(self):
         self.login_moodle()
-        with self.assertNumQueries(5):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(4):
             response = self.client.get(reverse(ADD_ASSIGNMENT_URL_NAME))
         assert response.status_code == 200
 
@@ -376,7 +379,8 @@ class TestWriteViewQueryCounts(_Base):
             "gameinfo": str(gameinfo.pk),
             "position": "Referee",
         }
-        with self.assertNumQueries(14):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(13):
             response = self.client.post(reverse(ADD_ASSIGNMENT_URL_NAME), data)
         assert response.status_code == 302
 
@@ -402,7 +406,8 @@ class TestWriteViewQueryCounts(_Base):
         DbSetupOfficials.create_production_associations()
         entry = _external_entry(self.official)
         self.login_moodle()
-        with self.assertNumQueries(6):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(5):
             response = self.client.get(
                 reverse(EXTERNAL_EDIT_URL_NAME, kwargs={"pk": entry.pk})
             )
@@ -412,7 +417,8 @@ class TestWriteViewQueryCounts(_Base):
         DbSetupOfficials.create_production_associations()
         entry = _external_entry(self.official)
         self.login_moodle()
-        with self.assertNumQueries(7):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(6):
             response = self.client.post(
                 reverse(EXTERNAL_EDIT_URL_NAME, kwargs={"pk": entry.pk}),
                 _external_form_data(),
@@ -423,7 +429,8 @@ class TestWriteViewQueryCounts(_Base):
         DbSetupOfficials.create_production_associations()
         entry = _external_entry(self.official)
         self.login_moodle()
-        with self.assertNumQueries(5):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(4):
             response = self.client.get(
                 reverse(EXTERNAL_DELETE_URL_NAME, kwargs={"pk": entry.pk})
             )
@@ -433,7 +440,8 @@ class TestWriteViewQueryCounts(_Base):
         DbSetupOfficials.create_production_associations()
         entry = _external_entry(self.official)
         self.login_moodle()
-        with self.assertNumQueries(4):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(3):
             response = self.client.post(
                 reverse(EXTERNAL_DELETE_URL_NAME, kwargs={"pk": entry.pk})
             )
@@ -442,7 +450,8 @@ class TestWriteViewQueryCounts(_Base):
     def test_dffl_delete_get_query_count(self):
         _gameinfo, row = _game_with_row(official=self.official)
         self.login_moodle()
-        with self.assertNumQueries(7):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(6):
             response = self.client.get(
                 reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
             )
@@ -451,7 +460,8 @@ class TestWriteViewQueryCounts(_Base):
     def test_dffl_delete_post_query_count(self):
         _gameinfo, row = _game_with_row(official=self.official)
         self.login_moodle()
-        with self.assertNumQueries(4):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(3):
             response = self.client.post(
                 reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
             )
@@ -462,14 +472,16 @@ class TestWriteViewQueryCounts(_Base):
     def test_multi_add_get_query_count(self):
         DbSetupOfficials.create_production_associations()
         self.login_moodle()
-        with self.assertNumQueries(5):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(4):
             response = self.client.get(reverse(MULTI_ADD_URL_NAME))
         assert response.status_code == 200
 
     def test_multi_add_post_query_count(self):
         DbSetupOfficials.create_production_associations()
         self.login_moodle()
-        with self.assertNumQueries(10):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(9):
             response = self.client.post(
                 reverse(MULTI_ADD_URL_NAME), _formset_data([{}])
             )
@@ -477,7 +489,8 @@ class TestWriteViewQueryCounts(_Base):
 
     def test_my_assignments_redirects_to_own_gamelist(self):
         self.login_moodle()
-        with self.assertNumQueries(3):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(2):
             response = self.client.get(reverse(MY_ASSIGNMENTS_URL_NAME))
         assert response.status_code == 302
         assert response.url == reverse(
@@ -511,7 +524,8 @@ class TestWriteViewQueryCounts(_Base):
             "form-0-comment": "",
         }
 
-        with self.assertNumQueries(5):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(4):
             response = self.client.post(reverse(MULTI_ADD_URL_NAME), data)
 
         assert response.status_code == 200

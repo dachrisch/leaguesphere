@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from core.serializer_utils import reveals_official_names
+from gamedays.permissions import authz_actor
 from gamedays.service import registry, detail_context
 from officials.service.game_official_licenses import resolve_current_licenses
 from officials.service.signup_service import OfficialSignupService
@@ -13,17 +15,30 @@ def current_licenses(official_ids):
     return resolve_current_licenses(official_ids)
 
 
+def _legacy_show_names(draft) -> bool:
+    """Today's rule: staff, or a team account of a team in the table."""
+    user = draft.request.user
+    if user.is_staff:
+        return True
+    if not user.username:
+        return False
+    try:
+        # Use the raw table: the original view ran this membership check
+        # before TableContextBuilder.build() converted the DataFrame.
+        return user.username in draft.raw_qualify_table
+    except TypeError:
+        return False
+
+
 def detail_contributor(draft):
-    show_official_names = False
-    if draft.request.user.is_staff:
-        show_official_names = True
-    elif draft.request.user.username:
-        try:
-            # Use the raw table: the original view ran this membership check
-            # before TableContextBuilder.build() converted the DataFrame.
-            show_official_names = draft.request.user.username in draft.raw_qualify_table
-        except TypeError:
-            show_official_names = False
+    # The signed-up officials of the gameday (R3-7): unmasked for its league's
+    # admin, the team managers of every team with a game on it (D37), the
+    # referees signed up for it (X9) and the coordinator.
+    show_official_names = reveals_official_names(
+        authz_actor(draft.request),
+        draft.gameday,
+        legacy=lambda: _legacy_show_names(draft),
+    )
 
     draft.officials = OfficialSignupService.get_signed_up_officials(
         draft.gameday.pk, show_official_names

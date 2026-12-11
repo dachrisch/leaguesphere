@@ -76,9 +76,12 @@ def selfservice_banner_context(request, official: Official | None = None) -> dic
     Anonymous visitors get no name at all, so they keep seeing the login
     button instead of being told they are "angemeldet als" somebody else.
     """
+    from .policy import is_officials_staff  # policy imports this module
+
     moodle_official_id = acting_official_id(request)
     acting_name = None
-    if request.user.is_authenticated and request.user.is_staff:
+    officials_staff = is_officials_staff(request)
+    if officials_staff and request.user.is_authenticated:
         acting_name = request.user.username
     elif moodle_official_id is not None:
         session_official = Official.objects.filter(pk=moodle_official_id).first()
@@ -87,7 +90,7 @@ def selfservice_banner_context(request, official: Official | None = None) -> dic
             acting_name = f"{display_official.first_name} {display_official.last_name}"
     return {
         "moodle_official_id": moodle_official_id,
-        "is_staff": request.user.is_staff,
+        "is_staff": officials_staff,
         "acting_name": acting_name,
         "login_url": login_url_for(request),
         "logout_url": reverse("view-officials-sign-out"),

@@ -63,3 +63,24 @@ class OfficialLicenseHistoryFactory(DjangoModelFactory):
 class OfficialExternalGamesFactory(DjangoModelFactory):
     class Meta:
         model = OfficialExternalGames
+
+
+def placeholder_team():
+    """The "Ohne Team" placeholder (``Official.OHNE_TEAM_ID``), created once.
+
+    Call it before the test creates any other team: an auto-increment team
+    made first can land on the placeholder's pk (MySQL keeps its counter across
+    rolled-back tests), and the explicit insert then fails with a duplicate key.
+    After the explicit insert the counter moves past it.
+    """
+    from gamedays.models import Team
+
+    team, _ = Team.objects.get_or_create(
+        pk=Official.OHNE_TEAM_ID,
+        defaults={
+            "name": "Ohne Team",
+            "description": "Ohne Team",
+            "location": "team location",
+        },
+    )
+    return team

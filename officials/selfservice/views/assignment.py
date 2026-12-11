@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
+from core.authz.views import CanRequiredMixin
 from gamedays.models import Gameinfo, GameOfficial
 from officials.forms_selfservice import AddAssignmentForm
 from officials.identity import acting_official_id
@@ -23,12 +24,20 @@ from ..navigation import (
     season_from_request,
     selfservice_banner_context,
 )
-from ..policy import SelfServiceWriteMixin
+from ..policy import GameOfficialRowMixin, SelfServiceWriteMixin
 
 
 class AddAssignmentView(SelfServiceWriteMixin, View):
-    """Put oneself (staff: any official) on a game that has no entry yet."""
+    """Put oneself (staff: any official) on a game that has no entry yet.
 
+    Self-service (D54): a referee adds an assignment for themselves only, the
+    signed-in official's own context; ``target_official`` pins the write to
+    ``acting_official_id``. Adding for someone else is ``officials.manage``,
+    decided in ``SelfServiceWriteMixin.acts_for_others``.
+    """
+
+    # R3-1 view check: a referee changes only their own assignments.
+    self_service = True
     template_name = "officials/selfservice/add_assignment.html"
 
     def get(self, request):
@@ -37,7 +46,7 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
         form = AddAssignmentForm(
             season=season,
             gameday_id=gameday_id,
-            staff=request.user.is_staff,
+            staff=self.acts_for_others(request),
         )
         return render(
             request,
@@ -48,7 +57,7 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
     def post(self, request):
         season = season_from_request(request)
         gameday_id = request.POST.get("gameday") or None
-        staff = request.user.is_staff
+        staff = self.acts_for_others(request)
         form = AddAssignmentForm(
             request.POST,
             season=season,
@@ -145,11 +154,18 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
         }
 
 
-class UnassignGameOfficialView(SelfServiceWriteMixin, View):
-    """Staff-only: clear the official of a row, keeping the typed name."""
+class UnassignGameOfficialView(
+    GameOfficialRowMixin, SelfServiceWriteMixin, CanRequiredMixin, View
+):
+    """Staff-only: clear the official of a row, keeping the typed name.
+
+    Not the official's own context: ``game.assign_officials`` on the row's
+    game, or ``officials.manage`` (R3-6), taken by the self-service gate.
+    """
 
     template_name = "officials/selfservice/unassign_confirm.html"
     staff_only = True
+    can_action = "game.assign_officials"
 
     def get(self, request, pk):
         row = get_object_or_404(GameOfficial, pk=pk)
@@ -180,11 +196,16 @@ class UnassignGameOfficialView(SelfServiceWriteMixin, View):
 class MyAssignmentsView(SelfServiceWriteMixin, View):
     """Internal target of the "Meine Einsätze" menu item.
 
+    Self-service (D54): it reads only the signed-in official's own context
+    (``acting_official_id``) and redirects to their gamelist; it writes nothing.
     The shared gate already sends visitors without a Moodle session to the
     login with ``?next=`` pointing back here. A logged-in official lands on
     their own gamelist for the current season, so the menu never has to link
     to the external offd.de page again.
     """
+
+    # R3-1 view check: lands on the signed-in official's own gamelist.
+    self_service = True
 
     def get(self, request):
         official_id = acting_official_id(request)
