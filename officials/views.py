@@ -17,7 +17,10 @@ from django.views.decorators.cache import cache_page
 
 from gamedays.models import Team, Gameinfo, GameOfficial, Gameresult
 from core.serializer_utils import Obfuscator
-from gamedays.service.team_permission import PermissionHelper
+from core.authz import decide
+from core.serializer_utils import reveals_official_names
+from django.utils.functional import SimpleLazyObject
+from gamedays.permissions import authz_actor
 from officials.api.serializers import (
     GameOfficialAllInfoSerializer,
     OfficialSerializer,
@@ -36,6 +39,7 @@ from officials.models import Official, OfficialLicenseHistory
 from officials.service.association_resolution import UnknownAssociationError
 from officials.service.boff_license_calculation import LicenseStrategy
 from officials.service.moodle.moodle_service import MoodleService
+from officials.service.name_masking import GameRef, reveal_rows
 from officials.service.official_service import OfficialService
 from officials.service.officials_repository_service import OfficialsRepositoryService
 from officials.identity import (
@@ -63,10 +67,41 @@ from officials.selfservice.policy import (
 logger = logging.getLogger(__name__)
 
 _set_remember_cookie = set_remember_cookie
+
+
+def _team(team_id):
+    """The team, loaded only when a rule reads it (``None`` when missing)."""
+    return SimpleLazyObject(lambda: Team.objects.filter(pk=team_id).first())
+
+
+def _team_reveals(request, team) -> bool:
+    """Official names of a team unmasked (R3-7): ``officials.read_unmasked`` on
+    the team (its team managers, D37; its league's admin; the coordinator).
+    Legacy: staff, or the team's shared account."""
+    user = request.user
+    return reveals_official_names(
+        authz_actor(request),
+        team,
+        legacy=lambda: user.is_staff or getattr(team, "name", None) == user.username,
+    )
+
+
+def _department_reveals(request, legacy) -> bool:
+    """Every official unmasked across leagues: ``officials.manage`` (D13, D38),
+    decided without a league like the department's pages. An anonymous visitor
+    never (no grant; every legacy rule refuses it)."""
+    if not request.user.is_authenticated:
+        return False
+    return decide(authz_actor(request), "officials.manage", legacy=legacy)
+
+
 _delete_remember_cookie = delete_remember_cookie
 
 
 class AllTeamsCardListView(View):
+    """Every team with its officials' licence counts: no names (D3)."""
+
+    public_read = True
     template_name = "officials/all_teams_card_list.html"
 
     def get(self, request, **kwargs):
@@ -75,12 +110,19 @@ class AllTeamsCardListView(View):
 
 
 class OfficialsStatisticsView(View):
+    """The officials leaderboard of a season.
+
+    Public read (D3): names are masked unless the visitor reads every official
+    unmasked (``officials.manage``, R3-7, D38).
+    """
+
+    public_read = True
     template_name = "officials/statistics.html"
     YEARS_CACHE_KEY = "officials_statistics_years"
 
     def get(self, request, **kwargs):
         season = kwargs.get("season", datetime.today().year)
-        is_staff = request.user.is_staff
+        is_staff = _department_reveals(request, lambda: request.user.is_staff)
         officials_repository_service = OfficialsRepositoryService()
         statistics = officials_repository_service.get_officials_statistics_for_season(
             season
@@ -131,6 +173,13 @@ class OfficialsStatisticsView(View):
 
 
 class OfficialsTeamListView(View):
+    """A team's officials with their licences.
+
+    Public read (D3): names are unmasked for those who read the team's
+    officials (``officials.read_unmasked`` on the team, R3-7, D37).
+    """
+
+    public_read = True
     model = Official
     template_name = "officials/officials_list.html"
 
@@ -142,7 +191,7 @@ class OfficialsTeamListView(View):
             context = official_service.get_all_officials_with_team_infos(
                 team_id,
                 year,
-                PermissionHelper.has_staff_or_user_permission(request, team_id),
+                _team_reveals(request, _team(team_id)),
             )
         except Team.DoesNotExist:
             raise Http404("Team does not exist.")
@@ -175,17 +224,50 @@ class OfficialsTeamListView(View):
             context,
         )
 
-    def is_user_allowed_to_see_official_names(self, team_id):
-        team: Team = Team.objects.get(pk=team_id)
-        if self.request.user.is_staff:
-            return True
-        return self.request.user.username == team.name
-
 
 GAME_OFFICIALS_LIST_CACHE_SECONDS = 60 * 60 * 24
+LEAGUE_ID_C = "gameinfo__gameday__league_id"
+
+
+def _revealed_rows(actor, raw_rows, team_name, is_staff) -> dict:
+    """Which list rows show the official's name (R3-7): per game, decided by
+    ``name_masking.reveal_rows``. Legacy: staff, or the shared account of the
+    officiating team or of the official's team."""
+    S = GameOfficialAllInfoSerializer
+    by_id = {raw[S.ID_C]: raw for raw in raw_rows}
+    games = {
+        key: GameRef(
+            game_id=raw[S.GAMEINFO_ID_C],
+            gameday_id=raw[S.GAMEDAY_ID_C],
+            gameday_date=raw[S.GAMEDAY_DATE_C],
+            league_id=raw[LEAGUE_ID_C],
+            officiating_team_id=raw[S.GAMEINFO_OFFICIALS_ID_C],
+        )
+        for key, raw in by_id.items()
+    }
+
+    def legacy(key) -> bool:
+        raw = by_id[key]
+        return (
+            is_staff
+            or team_name == raw[S.GAMEINFO_OFFICIALS_TEAM_NAME_C]
+            or team_name == raw[S.OFFICIAL_TEAM_NAME_C]
+        )
+
+    return reveal_rows(actor, games, legacy)
 
 
 class GameOfficialListView(View):
+    """Every game official of a season (or a team), with the self-service
+    actions.
+
+    Public read (D3): names are masked per game unless the visitor reads that
+    game's officials unmasked (``officials.service.name_masking``, R3-7). It
+    restores the visitor's own remember-me session, as every self-service
+    page does, and writes nothing else.
+    """
+
+    public_read = True
     template_name = "officials/game_officials_list.html"
 
     def get(self, request, **kwargs):
@@ -337,6 +419,7 @@ class GameOfficialListView(View):
                 is_staff=is_staff,
                 acts_for_others=acts_for_others,
                 acting_official=acting_official,
+                actor=authz_actor(request),
             ),
             "mine_filter": mine,
             "open_filter": open_filter,
@@ -359,16 +442,16 @@ class GameOfficialListView(View):
         is_staff,
         acting_official,
         acts_for_others,
+        actor,
     ):
         raw_rows = list(
             game_officials_object_list.values(
-                *GameOfficialAllInfoSerializer.ALL_VALUE_FIELDS
+                *GameOfficialAllInfoSerializer.ALL_VALUE_FIELDS, LEAGUE_ID_C
             )
         )
         rows = GameOfficialAllInfoSerializer(
             instance=raw_rows,
-            display_names_for_team=team_name,
-            is_staff=is_staff,
+            revealed=_revealed_rows(actor, raw_rows, team_name, is_staff),
             many=True,
         ).data
         for raw, row in zip(raw_rows, rows):
@@ -590,6 +673,13 @@ class MoodleReportView(OfficialsDeptMixin, View):
 
 
 class OfficialProfileLicenseView(View):
+    """An official's licence profile.
+
+    Public read (D3): the name is unmasked for those who read the official's
+    team unmasked (R3-7).
+    """
+
+    public_read = True
     template_name = "officials/profile_license.html"
 
     def get(self, request, *args, **kwargs):
@@ -600,13 +690,26 @@ class OfficialProfileLicenseView(View):
             self.template_name,
             {
                 "official_info": OfficialSerializer(
-                    instance=official, is_staff=self.request.user.is_staff
+                    instance=official,
+                    is_staff=reveals_official_names(
+                        authz_actor(request),
+                        SimpleLazyObject(lambda: official.team),
+                        legacy=lambda: request.user.is_staff,
+                    ),
                 ).data
             },
         )
 
 
 class OfficialProfileGamelistView(View):
+    """An official's games of a season.
+
+    Public read (D3): names are unmasked for those who read the official's
+    team unmasked (R3-7) and for the official themselves. It restores the
+    visitor's own remember-me session, as every self-service page does.
+    """
+
+    public_read = True
     template_name = "officials/profile_gamelist.html"
 
     def get(self, request, *args, **kwargs):
@@ -622,9 +725,7 @@ class OfficialProfileGamelistView(View):
         official_info = OfficialGamelistSerializer(
             instance=official,
             season=season,
-            is_staff=PermissionHelper.has_staff_or_user_permission(
-                request, official.team.pk
-            ),
+            is_staff=_team_reveals(request, official.team),
             # The Moodle session (or a restored remember-me cookie) pins the
             # visitor to one Official. On their own profile they may see all
             # values unobfuscated; everybody else keeps the obfuscated view.
@@ -658,6 +759,15 @@ class OfficialProfileGamelistView(View):
 
 
 class OfficialAssociationListView(View):
+    """An association's licensed officials.
+
+    Public read (D3): names and Moodle e-mails only for the officials
+    coordinator (``officials.manage``, R3-7, D38); the association accounts
+    get that preset through the seed, their username stays only in the
+    legacy check.
+    """
+
+    public_read = True
     template_name = "officials/association_list.html"
 
     def get(self, request, *args, **kwargs):
@@ -690,19 +800,16 @@ class OfficialAssociationListView(View):
                 "association": association_abbreviation,
                 "result": OfficialSerializer(
                     instance=official_list,
-                    is_staff=self.is_user_allowed_to_see_official_names(
-                        association_abbreviation
+                    is_staff=_department_reveals(
+                        request,
+                        lambda: request.user.is_staff
+                        or request.user.username == association_abbreviation,
                     ),
                     fetch_email=True,
                     many=True,
                 ).data,
             },
         )
-
-    def is_user_allowed_to_see_official_names(self, association):
-        if self.request.user.is_staff:
-            return True
-        return self.request.user.username == association
 
 
 # The Moodle sign-in and the gameday signups live with the self-service; the

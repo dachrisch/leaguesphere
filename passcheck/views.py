@@ -18,7 +18,9 @@ from django.views.generic import (
 from gamedays.models import Team
 from gamedays.service.team_repository_service import TeamRepositoryService
 from gamedays.service.team_permission_decorators import get_user_request_permission
+from core.authz import decide
 from core.serializer_utils import Obfuscator
+from gamedays.permissions import authz_actor
 from gamedays.service.team_permission import PermissionHelper
 from .forms import PlayerlistCreateForm, PlayerlistUpdateForm, PlayerlistTransferForm
 from .models import Playerlist, PlayerlistTransfer
@@ -254,7 +256,13 @@ class TransferListView(ListView):
     def get_queryset(self):
         queryset = super().get_queryset().filter(status="pending")
         user = self.request.user
-        if not user.is_staff:
+        # R3-7: the players' names of every pending transfer, across leagues:
+        # the platform's transfer.approve (SYSTEM_ADMIN); staff while off.
+        if not decide(
+            authz_actor(self.request),
+            "transfer.approve",
+            legacy=lambda: user.is_staff,
+        ):
             for obj in queryset:
                 obj.current_team.player.person.first_name = Obfuscator.obfuscate(
                     obj.current_team.player.person.first_name

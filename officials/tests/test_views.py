@@ -190,7 +190,8 @@ class TestOfficiatedGamesSection(TestCase):
         self.client.get(url)
 
         pin_request_path_caches()
-        with self.assertNumQueries(6):
+        # R3-7: an anonymous visitor costs no rollout lookup and no team load
+        with self.assertNumQueries(4):
             response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.OK

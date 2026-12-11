@@ -398,21 +398,27 @@ class GameOfficialAllInfoSerializer(Serializer):
     official_last_name = CharField(source=OFFICIAL_LAST_NAME_C)
     official_team_name = CharField(source=OFFICIAL_TEAM_NAME_C)
 
-    def __init__(self, display_names_for_team=None, is_staff=False, *args, **kwargs):
+    def __init__(
+        self,
+        display_names_for_team=None,
+        is_staff=False,
+        *args,
+        revealed=None,
+        **kwargs,
+    ):
+        """``revealed`` maps a row id to whether its name shows (the list's
+        role-driven masking, R3-7); without it the legacy rule decides."""
         super().__init__(*args, **kwargs)
         self.display_names_for_team = display_names_for_team
         self.is_staff = is_staff
+        self.revealed = revealed
 
     def get_gameday_date(self, obj):
         return obj[self.GAMEDAY_DATE_C].strftime("%d.%m.%Y")
 
     def obfuscate_name(self, obj: dict):
         official_name = self._get_official_name(obj)
-        if (
-            self.display_names_for_team == obj[self.GAMEINFO_OFFICIALS_TEAM_NAME_C]
-            or self.display_names_for_team == obj[self.OFFICIAL_TEAM_NAME_C]
-            or self.is_staff
-        ):
+        if self._reveals(obj):
             name = official_name["name"]
         else:
             # A row can carry neither an official nor a typed name (the
@@ -425,6 +431,15 @@ class GameOfficialAllInfoSerializer(Serializer):
         if official_name["is_mapped"]:
             return name
         return f"{name} ?".strip()
+
+    def _reveals(self, obj: dict) -> bool:
+        if self.revealed is not None:
+            return self.revealed[obj[self.ID_C]]
+        return (
+            self.display_names_for_team == obj[self.GAMEINFO_OFFICIALS_TEAM_NAME_C]
+            or self.display_names_for_team == obj[self.OFFICIAL_TEAM_NAME_C]
+            or self.is_staff
+        )
 
     def _get_official_name(self, game_official: dict) -> dict:
         if game_official.get(self.OFFICIAL_FIRST_NAME_C) is not None:

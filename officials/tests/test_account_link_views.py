@@ -80,13 +80,15 @@ class FlagOnTest(LinkedAccountPagesBase):
 
     def test_profile_gamelist_slides_a_moodle_session_only(self):
         pin_request_path_caches()
-        with self.assertNumQueries(14):
+        # R3-7: the team loads once (the name rule reads official.team)
+        with self.assertNumQueries(13):
             assert self._profile_gamelist().status_code == 200
         assert EXPIRY not in self.client.session
 
         self._moodle_sign_in()
         pin_request_path_caches()
-        with self.assertNumQueries(16):
+        # R3-7: the team loads once (the name rule reads official.team)
+        with self.assertNumQueries(15):
             assert self._profile_gamelist().status_code == 200
         assert self.client.session[EXPIRY] == 7200
 
@@ -147,13 +149,15 @@ class FlagOffTest(LinkedAccountPagesBase):
 
     def test_profile_gamelist_slides_a_moodle_session_only(self):
         pin_request_path_caches()
-        with self.assertNumQueries(12):
+        # R3-7: an anonymous visitor costs no lookup; the team loads once
+        with self.assertNumQueries(11):
             assert self._profile_gamelist().status_code == 200
         assert EXPIRY not in self.client.session
 
         self._moodle_sign_in()
         pin_request_path_caches()
-        with self.assertNumQueries(16):
+        # R3-7: the team loads once (the name rule reads official.team)
+        with self.assertNumQueries(15):
             assert self._profile_gamelist().status_code == 200
         assert self.client.session[EXPIRY] == 7200
 
@@ -163,7 +167,8 @@ class FlagOffTest(LinkedAccountPagesBase):
         self.client.cookies[MOODLE_REMEMBER_COOKIE] = cookie
 
         pin_request_path_caches()
-        with self.assertNumQueries(20):
+        # R3-7: an anonymous visitor costs no lookup; the team loads once
+        with self.assertNumQueries(18):
             response = self._profile_gamelist()
 
         assert response.cookies[MOODLE_REMEMBER_COOKIE].value != cookie

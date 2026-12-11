@@ -122,13 +122,6 @@ officials/api/views.py::CrewPositionsForGameAPIView
 officials/api/views.py::OfficialsSearchList
 officials/api/views.py::OfficialsSearchName
 officials/api/views.py::OfficialsTeamListAPIView
-officials/views.py::AllTeamsCardListView
-officials/views.py::GameOfficialListView
-officials/views.py::OfficialAssociationListView
-officials/views.py::OfficialProfileGamelistView
-officials/views.py::OfficialProfileLicenseView
-officials/views.py::OfficialsStatisticsView
-officials/views.py::OfficialsTeamListView
 passcheck/api/views.py::PasscheckApprovalUrlAPIView
 passcheck/api/views.py::PasscheckGamesAPIView
 passcheck/api/views.py::PasscheckGamesStatusAPIView

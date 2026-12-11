@@ -1,5 +1,32 @@
+from typing import Any, Callable
+
 from rest_framework.fields import SerializerMethodField
 from rest_framework.serializers import Serializer
+
+from core.authz import Actor, decide
+
+READ_UNMASKED = "officials.read_unmasked"
+
+
+def reveals_official_names(
+    actor: Actor, obj: Any = None, *, legacy: Callable[[], bool]
+) -> bool:
+    """May ``actor`` read official names unmasked on ``obj``? (R3-7, R38)
+
+    ``officials.read_unmasked`` through ``decide()``: ``legacy`` (today's rule
+    at the call site) while the object's league is *off*. The kernel unmasks
+    for the officials coordinator and ``SYSTEM_ADMIN`` everywhere (D38), the
+    league admin in their league, a team manager on their own team and its
+    games (D37), and a referee on the gameday they signed up for (X9). Pass a
+    game, a gameday or a team; a list page masks per row with
+    ``officials.service.name_masking`` instead.
+
+    An anonymous actor never reads names unmasked, and costs no lookup: it
+    holds no grant and no signup, and no legacy rule unmasks for it.
+    """
+    if actor.is_anonymous:
+        return False
+    return decide(actor, READ_UNMASKED, obj, legacy=legacy)
 
 
 class Obfuscator:
