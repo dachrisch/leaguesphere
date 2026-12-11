@@ -8,6 +8,7 @@ built from ``request.user`` and kept on the request (so its grant cache lives
 for the request).
 """
 
+import logging
 from functools import partial, wraps
 from typing import Any, Optional, Tuple
 
@@ -27,6 +28,8 @@ from core.authz.context import active_league, current_actor
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.port import ON, mode_for
 from core.authz.sources import REQUEST_ATTR
+
+logger = logging.getLogger("authz.audit")
 
 # The request attribute that holds a refusal's ``{action, scope}`` (R4-7), for
 # the 403 page's "Request access" (R6-6).
@@ -75,8 +78,45 @@ def refusal(actor: Actor, action: str, obj: Any = None, league: Any = None):
     return None if scope is None else {"action": action, "scope": scope}
 
 
+# (actor, action, obj, league, route) -> None: records a refusal (R4-5)
+_denial_audit = None
+
+
+def register_denial_audit(recorder) -> None:
+    """Install the denial audit (``access.audit``), or ``None`` to remove it."""
+    global _denial_audit
+    _denial_audit = recorder
+
+
+def _route(request) -> str:
+    """The URL pattern the request matched (``api/gamedays/<int:pk>/edit/``),
+    else its path: denials are sampled per route (D24), and a path that holds
+    an id would make every id a route of its own."""
+    match = getattr(request, "resolver_match", None)
+    route = getattr(match, "route", None)
+    return route if route else getattr(request, "path", "")
+
+
+def record_denial(request, actor: Actor, action: str, obj: Any, league: Any) -> None:
+    """Hand a refusal of a signed-in actor to the denial audit (R4-5, R47).
+
+    Only with ``AUTHZ_CONTEXT`` on (no lookup at all otherwise); the recorder
+    decides whether the kernel made the refusal and samples it. A failing
+    recorder is logged and never changes the response.
+    """
+    if _denial_audit is None or actor.is_anonymous:
+        return
+    if not getattr(settings, "AUTHZ_CONTEXT", False):
+        return
+    try:
+        _denial_audit(actor, action, obj, league, _route(request))
+    except Exception:
+        logger.exception("authz denial audit failed action=%s", action)
+
+
 def _refuse(request, actor, action, obj, league):
     """Raise the 403, noting the refusal on the request where one is offered."""
+    record_denial(request, actor, action, obj, league)
     offered = refusal(actor, action, obj, league)
     if offered is not None:
         setattr(request, REFUSAL_ATTR, offered)

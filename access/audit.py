@@ -11,13 +11,17 @@ cached on the actor, so a write that is not audited costs no query; an audited
 one costs its insert.
 """
 
+from datetime import timedelta
 from typing import Any
+
+from django.utils import timezone
 
 from access import actions as catalogue
 from access import policy, predicates
-from access.models import AuditEvent
+from access.models import AuditEvent, DenialAudit
 from access.service.rollout import live_areas, modes_for, rollout_mode_for
 from core.authz import ON, Actor, register_write_audit
+from core.authz.views import refusal_scope, register_denial_audit
 
 SYSTEM_ADMIN = "SYSTEM_ADMIN"
 
@@ -78,5 +82,35 @@ def record_write(actor: Actor, action: str, obj: Any = None, league: Any = None)
     )
 
 
+SAMPLE = timedelta(minutes=10)
+
+
+def record_denial(actor: Actor, action: str, obj: Any, league: Any, route: str) -> None:
+    """A refusal the kernel decided (R4-5; R47, D24): its area is *on* for the
+    object (or the given league); a legacy refusal is not audited. At most one
+    row per actor and route every 10 minutes. The rollout rows are cached on
+    the actor; a recorded denial costs the sampling check and the insert."""
+    if rollout_mode_for(actor, action, obj, league) != ON:
+        return
+    if actor.user_id is not None:
+        label = f"user:{actor.user_id}"
+    else:
+        label = f"official:{actor.official_id}"
+    route = (route or "")[:200]
+    recent = DenialAudit.objects.filter(
+        actor_label=label, route=route, at__gte=timezone.now() - SAMPLE
+    )
+    if recent.exists():
+        return
+    DenialAudit.objects.create(
+        actor_id=actor.user_id,
+        actor_label=label,
+        action=action,
+        scope_key=refusal_scope(obj, league) or "sys",
+        route=route,
+    )
+
+
 def install() -> None:
     register_write_audit(record_write, applies)
+    register_denial_audit(record_denial)

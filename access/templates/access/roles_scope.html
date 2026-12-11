@@ -10,6 +10,7 @@
         <h1 class="h4 mb-1">{% if kind == "league" %}Liga{% else %}Team{% endif %} {{ scope.name }}</h1>
         <p class="text-muted small mb-4">
             Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert.
+            {% if kind == "league" %}<a href="{% url 'access-audit-league' scope.pk %}">Protokoll ansehen</a>{% endif %}
         </p>
 
         <h2 class="h6 text-uppercase text-muted">Rollen</h2>

@@ -418,9 +418,10 @@ class ReviewFindingsTest(RequestTestBase):
 
         perm = CanPermission("gameday.edit")
         perm.message = "Legacy text."
-        with self.assertNumQueries(1):  # the rollout rows
+        # the rollout rows; scoring is off here, so no denial row (R4-5)
+        with self.assertNumQueries(1):
             with self.assertRaises(Denied) as caught:
-                perm._answer(Actor(user=self.tm), False, self.w.gd, None)
+                perm._answer(None, Actor(user=self.tm), False, self.w.gd, None)
         assert caught.exception.detail["detail"] == "Legacy text."
 
 

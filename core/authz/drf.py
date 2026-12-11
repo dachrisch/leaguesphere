@@ -36,7 +36,7 @@ from core.authz.adapters import check
 from core.authz.context import authz_scope, current_actor
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.port import decide
-from core.authz.views import refusal
+from core.authz.views import record_denial, refusal
 from core.authz.sources import (
     NO_SOURCES,
     REQUEST_ATTR,
@@ -214,11 +214,12 @@ class CanPermission(BasePermission):
             return None
         return lambda: ask(self.legacy())
 
-    def _answer(self, actor, allowed: bool, obj, league) -> bool:
+    def _answer(self, request, actor, allowed: bool, obj, league) -> bool:
         """``allowed``, or a 403 that carries ``{action, scope}`` (R4-7) where
         the ``people`` area offers an access request (``refusal``)."""
         if allowed:
             return True
+        record_denial(request, actor, self.action, obj, league)
         offered = refusal(actor, self.action, obj, league)
         if offered is not None:
             # the refusal text stays what this permission says today
@@ -236,7 +237,7 @@ class CanPermission(BasePermission):
             return not actor.is_anonymous or self.legacy().has_permission(request, view)
         legacy = self._legacy(lambda perm: perm.has_permission(request, view))
         allowed = check(actor, self.action, None, league, legacy)
-        return self._answer(actor, allowed, None, league)
+        return self._answer(request, actor, allowed, None, league)
 
     def has_object_permission(self, request, view, obj):
         actor, league = bound(request)
@@ -253,10 +254,10 @@ class CanPermission(BasePermission):
                 league,
                 legacy=lambda: self.legacy().has_object_permission(request, view, obj),
             )
-            return self._answer(actor, allowed, obj, league)
+            return self._answer(request, actor, allowed, obj, league)
         legacy = self._legacy(
             lambda perm: perm.has_permission(request, view)
             and perm.has_object_permission(request, view, obj)
         )
         allowed = check(actor, self.action, obj, league, legacy)
-        return self._answer(actor, allowed, obj, league)
+        return self._answer(request, actor, allowed, obj, league)

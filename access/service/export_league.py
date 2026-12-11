@@ -60,6 +60,7 @@ PERSONAL_FIELDS = {
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "access.Invitation": ("email",),  # the invited person's address (R4-2)
     "access.AccessRequest": ("reason", "note"),  # free text (R4-7)
+    "access.DenialAudit": ("actor_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": (
         "avatar",
         "firstname",
@@ -213,6 +214,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
         lambda league: Q(league=league) | _by_team("team")(league),
     ),
     "access.JoinLink": ("derived:slt", _by_team("team")),  # R4-8
+    "access.DenialAudit": ("league", _by_scope(teams=True)),  # R4-5
 }
 
 # label -> why it is not in a league export. Every project model is either here

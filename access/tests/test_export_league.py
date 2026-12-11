@@ -25,6 +25,7 @@ from django.utils import timezone
 from access.models import (
     AccessRequest,
     AuditEvent,
+    DenialAudit,
     Grant,
     Invitation,
     JoinLink,
@@ -101,7 +102,9 @@ MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # transaction's savepoint pair, plus one per referenced global model (Person);
 # rows stream in chunks of CHUNK (2000), so a
 # prefetch runs once per chunk: bounded by rows / 2000, constant below that
-QUERIES = len(EXPORTED) + 5 + 2 + len(REFERENCED) + 1  # + RoleAudit's team ids
+QUERIES = (
+    len(EXPORTED) + 5 + 2 + len(REFERENCED) + 2
+)  # + RoleAudit's and DenialAudit's team ids
 
 
 def _seed(season, tag):
@@ -311,6 +314,16 @@ def _seed(season, tag):
             new_mode="on",
         )
     )
+    for key in (f"league:{league.pk}", f"team:{away.pk}"):  # R4-5
+        add(
+            DenialAudit.objects.create(
+                actor=user,
+                actor_label=f"user:{user.pk}",
+                action="gameday.edit",
+                scope_key=key,
+                route="/x/",
+            )
+        )
     add(
         AuditEvent.objects.create(
             actor=user,
@@ -499,8 +512,9 @@ class TestTwoLeagues(ExportBase):
     def test_an_empty_league_exports_empty_files(self):
         empty = League.objects.create(name="Empty")
         # no rows, so no prefetch queries: one per model, the league's rollout
-        # rows prefetch nothing, plus the savepoint pair and the Person query
-        with self.assertNumQueries(len(EXPORTED) + 2 + len(REFERENCED) + 1):
+        # rows prefetch nothing, plus the savepoint pair, the Person query and
+        # the team-id lookups of RoleAudit and DenialAudit
+        with self.assertNumQueries(len(EXPORTED) + 2 + len(REFERENCED) + 2):
             manifest = export_league(empty, self.out)
         assert (
             manifest["total_rows"] == LeagueRollout.objects.filter(league=empty).count()
