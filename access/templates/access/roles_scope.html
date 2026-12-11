@@ -132,6 +132,53 @@
             </div>
         {% endif %}
 
+        {% if kind == "team" and join_presets %}
+            <h2 class="h6 text-uppercase text-muted">Beitrittslink (mit QR-Code)</h2>
+            <p class="small text-muted">Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und beantragen eine Rolle; das Recht gibt es erst nach Zustimmung.</p>
+            <form method="post" action="{{ form_url }}" class="mb-3 row g-2" id="join-form">
+                {% csrf_token %}
+                <div class="col-sm-4">
+                    <label class="form-label small" for="join-role">Rolle</label>
+                    <select class="form-select" id="join-role" name="role">
+                        {% for key, label in join_presets %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label small" for="join-hours">Gültig</label>
+                    <select class="form-select" id="join-hours" name="hours">
+                        {% for h in join_hours %}<option value="{{ h }}"{% if h == 48 %} selected{% endif %}>{% if h < 72 %}{{ h }} Stunden{% else %}{% widthratio h 24 1 %} Tage{% endif %}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label small" for="join-uses">Höchstens</label>
+                    <input class="form-control" id="join-uses" name="max_uses" type="number" min="1" max="30" value="30">
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary w-100" type="submit" name="join_create" value="1">Beitrittslink erzeugen</button>
+                </div>
+            </form>
+        {% endif %}
+        {% if join_links %}
+            <div class="table-responsive mb-4">
+                <table class="table table-sm align-middle" id="join-links">
+                    <tbody>
+                    {% for link in join_links %}
+                        <tr data-join="{{ link.pk }}">
+                            <td>bis {{ link.expires_at|date:"d.m.Y H:i" }}</td>
+                            <td>{{ link.uses }}/{{ link.max_uses }} benutzt</td>
+                            <td class="text-end">
+                                <form method="post" action="{{ form_url }}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="join_revoke" value="{{ link.pk }}">Zurückziehen</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
         {% if kind == "league" %}
             <h2 class="h6 text-uppercase text-muted">Teams der aktuellen Saison</h2>
             {% if teams %}

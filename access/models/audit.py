@@ -3,10 +3,15 @@ from django.db import models
 
 
 class RoleAudit(models.Model):
-    """One row per grant or revoke; written only by ``Grant.objects.grant/revoke``."""
+    """One row per grant or revoke (written only by ``Grant.objects.grant/revoke``),
+    or per team join link event (``LINK``, ``access.service.join``)."""
 
     GRANT = "grant"
     REVOKE = "revoke"
+    # a team join link was created, used or revoked (R4-8); ``source`` says
+    # which (``join_create``/``join_use``/``join_revoke``). Never a grant:
+    # readers of grants and revokes filter on those two.
+    LINK = "link"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -28,7 +33,7 @@ class RoleAudit(models.Model):
     # "grant" or "revoke" (the plan calls this column `action`; renamed so it
     # cannot be confused with a catalogue action).
     change = models.CharField(
-        max_length=6, choices=[(GRANT, "grant"), (REVOKE, "revoke")]
+        max_length=6, choices=[(GRANT, "grant"), (REVOKE, "revoke"), (LINK, "link")]
     )
     # Where a seeded grant came from (R2-4: its proposal source, e.g.
     # "gameday_author", "team_account"); empty for every other write. The

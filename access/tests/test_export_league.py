@@ -14,6 +14,7 @@ from unittest import mock
 import pytest
 from django.apps import apps
 from django.contrib.auth.models import User
+from django.utils import timezone
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
@@ -26,6 +27,7 @@ from access.models import (
     AuditEvent,
     Grant,
     Invitation,
+    JoinLink,
     LeagueRollout,
     RoleAudit,
     RolloutAudit,
@@ -278,6 +280,10 @@ def _seed(season, tag):
     )
     add(Grant.objects.create(user=user, preset="LEAGUE_ADMIN", league=league))
     add(Grant.objects.create(user=user, preset="TEAM_MANAGER", team=away))
+    link = JoinLink(team=away, created_by=user, expires_at=timezone.now())  # R4-8
+    link.new_token()
+    link.save()
+    add(link)
     for scope in ({"league": league}, {"team": away}):  # R4-2
         invitation = Invitation(
             email=f"{tag}@example.org", preset="SCOREKEEPER", created_by=user
@@ -353,6 +359,8 @@ class TestTwoLeagues(ExportBase):
         data = json.loads((out / "access.Invitation.json").read_text(encoding="utf-8"))
         assert data and all("token_hash" not in row["fields"] for row in data)
         assert all("email" in row["fields"] for row in data)
+        data = json.loads((out / "access.JoinLink.json").read_text(encoding="utf-8"))
+        assert data and all("token_hash" not in row["fields"] for row in data)
 
     def test_each_league_gets_exactly_its_own_rows_in_constant_queries(self):
         for league, own, foreign in (

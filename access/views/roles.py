@@ -21,7 +21,7 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.generic import TemplateView
 
-from access.service import invitations, roles
+from access.service import invitations, join, roles
 from core.authz import decide
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
@@ -41,6 +41,7 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
     can_action = "people.manage"
     template_name = "access/roles_scope.html"
     model = None
+    kind = ""
 
     def legacy_check(self) -> bool:
         return _nobody_today()
@@ -71,6 +72,12 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
         try:
             if "invite" in request.POST or "regenerate" in request.POST:
                 return self._invite(request, actor)
+            if "join_create" in request.POST and self.kind == "team":
+                return self._join_link(request, actor)
+            if "join_revoke" in request.POST and self.kind == "team":
+                join.revoke(actor, self.scope, _int(request.POST["join_revoke"]))
+                messages.success(request, "Beitrittslink zurückgezogen.")
+                return HttpResponseRedirect(self.url(), status=303)
             if "withdraw" in request.POST:
                 row = invitations.withdraw(
                     actor, self.scope, _int(request.POST["withdraw"])
@@ -98,6 +105,32 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
         except roles.RoleError as error:
             messages.error(request, str(error))
         return HttpResponseRedirect(self.url(), status=303)
+
+    def _join_link(self, request, actor):
+        """Create a team join link and show it with its QR code, once (R4-8)."""
+        link, token = join.create(
+            actor,
+            self.scope,
+            request.POST.get("role", ""),
+            _int(request.POST.get("hours")),
+            _int(request.POST.get("max_uses")),
+        )
+        url = request.build_absolute_uri(
+            reverse("access-join", kwargs={"token": token})
+        )
+        response = render(
+            request,
+            "access/join_link.html",
+            {
+                "link": link,
+                "role_label": roles.label_of(link.preset, None),
+                "url": url,
+                "qr": join.qr_svg(url),
+                "back_url": self.url(),
+            },
+        )
+        response["Cache-Control"] = "no-store"  # the link is shown only now
+        return response
 
     def _invite(self, request, actor):
         """Create or regenerate an invitation and show its link, once (R4-2)."""
@@ -144,6 +177,7 @@ class LeagueRolesView(_ScopeRolesView):
     teams of its current season (D10), each linking to its team page."""
 
     model = League
+    kind = "league"
 
     def url(self):
         return reverse("access-roles-league", kwargs={"pk": self.scope.pk})
@@ -159,12 +193,23 @@ class TeamRolesView(_ScopeRolesView):
     (``TEAM_ACCOUNT``, D42) and single actions."""
 
     model = Team
+    kind = "team"
 
     def url(self):
         return reverse("access-roles-team", kwargs={"pk": self.scope.pk})
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(kind="team", **kwargs)
+        actor, _ = actor_for(self.request)
+        return super().get_context_data(
+            kind="team",
+            join_links=join.active_links(self.scope),
+            join_presets=[
+                (p, roles.label_of(p, None))
+                for p in join.presets_for(actor, self.scope)
+            ],
+            join_hours=join.HOUR_CHOICES,
+            **kwargs,
+        )
 
 
 class PeopleIndexView(CanRequiredMixin, TemplateView):

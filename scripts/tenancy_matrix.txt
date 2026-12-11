@@ -104,3 +104,4 @@ access.RolloutAudit | league | non-public  # no FK: the league comes from scope_
 access.AuditEvent | league | non-public  # no FK: the league comes from scope_key league:<id>; D5 system-admin writes (R3-2)
 access.Invitation | league | non-public  # league FK, or a team FK scoped through SeasonLeagueTeam (R4-2)
 access.AccessRequest | league | non-public  # league FK, or a team FK scoped through SeasonLeagueTeam; NULL both = a platform preset (R4-7)
+access.JoinLink | derived:slt | non-public  # a team FK, scoped through SeasonLeagueTeam (R4-8)

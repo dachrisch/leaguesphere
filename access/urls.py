@@ -1,8 +1,10 @@
-"""``/access/``: the league switcher (R6-2) and role management (R4-1), invitations (R4-2), access requests (R4-7)."""
+"""``/access/``: the league switcher (R6-2), role management (R4-1),
+invitations (R4-2), access requests (R4-7) and team join links (R4-8)."""
 
 from django.urls import path
 
 from access.views.invite import AcceptInvitationView
+from access.views.join import JoinTeamView
 from access.views.requests import InboxView, MyAccessView
 from access.views.roles import LeagueRolesView, PeopleIndexView, TeamRolesView
 from access.views.switch import SwitchLeagueView
@@ -19,4 +21,5 @@ urlpatterns = [
     ),
     path("people/team/<int:pk>/", TeamRolesView.as_view(), name="access-roles-team"),
     path("invite/", AcceptInvitationView.as_view(), name="access-invite"),
+    path("join/<str:token>/", JoinTeamView.as_view(), name="access-join"),
 ]

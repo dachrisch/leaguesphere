@@ -41,6 +41,7 @@ CHUNK = 2000
 # whoever holds the export test candidate links offline (R4-2, R4-8).
 SECRET_FIELDS = {
     "access.Invitation": ("token_hash",),
+    "access.JoinLink": ("token_hash",),
 }
 
 # Models whose rows describe a person: a foreign key to one is personal data.
@@ -211,6 +212,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
         "league",
         lambda league: Q(league=league) | _by_team("team")(league),
     ),
+    "access.JoinLink": ("derived:slt", _by_team("team")),  # R4-8
 }
 
 # label -> why it is not in a league export. Every project model is either here

@@ -210,7 +210,7 @@ class TeamPageTest(RolesTestBase):
     def test_team_page_shows_team_account_with_its_source(self):
         # team, rollout, team's leagues, session, user, grants, list grants,
         # sources, the team's current-season leagues (its season and its row,
-        # D52), pending invitations (R4-2), the league menu
+        # D52), pending invitations (R4-2), join links (R4-8), the league menu
         response = self.get(self.la, self.team_url(), queries=12)
         assert response.status_code == 200
         rows = {r.username: r for r in response.context["grants"]}
