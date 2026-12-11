@@ -1,9 +1,8 @@
 from datetime import datetime
 
 from django.conf import settings
-from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db.models.functions import ExtractYear
-from django.http import HttpResponseForbidden, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
 from django.utils.text import get_valid_filename
@@ -21,6 +20,7 @@ from .constants import (
 )
 
 from gamedays.models import Gameday
+from matchreport.authz import GamedayReportMixin, LeagueReportsMixin
 from officials.service.officials_compliance_service import (
     compute_gameday_officials_compliance,
 )
@@ -28,7 +28,7 @@ from .service.gameday_list_csv_service import build_gameday_list_csv
 from .service.matchreport_service import MatchreportService
 
 
-def _filtered_gamedays(year, league, only_violations):
+def _filtered_gamedays(year, league, only_violations, league_ids=None):
     """Shared by MatchreportGamedayListView and
     MatchreportGamedayListCsvDownloadView so the CSV download always
     reflects exactly the same year/league/only_violations selection
@@ -40,6 +40,8 @@ def _filtered_gamedays(year, league, only_violations):
     )
     if league:
         gamedays_qs = gamedays_qs.filter(league__name=league)
+    if league_ids is not None:  # the reader's own leagues (R3-9)
+        gamedays_qs = gamedays_qs.filter(league_id__in=league_ids)
     gamedays = list(gamedays_qs)
 
     compliance_by_gameday = compute_gameday_officials_compliance(
@@ -54,7 +56,7 @@ def _filtered_gamedays(year, league, only_violations):
     return gamedays, compliance_by_gameday
 
 
-class MatchreportGamedayListView(UserPassesTestMixin, View):
+class MatchreportGamedayListView(LeagueReportsMixin, View):
     template_name = "matchreport/gameday_list.html"
 
     def get(self, request, **kwargs):
@@ -62,14 +64,17 @@ class MatchreportGamedayListView(UserPassesTestMixin, View):
         league = kwargs.get("league")
         only_violations = request.GET.get("only_violations") == "1"
 
+        league_ids = self.report_league_ids()
+        in_year = Gameday.objects.filter(date__year=year)
+        if league_ids is not None:
+            in_year = in_year.filter(league_id__in=league_ids)
         leagues = (
-            Gameday.objects.filter(date__year=year)
-            .values_list("league__name", flat=True)
+            in_year.values_list("league__name", flat=True)
             .distinct()
             .order_by("league__name")
         )
         gamedays, compliance_by_gameday = _filtered_gamedays(
-            year, league, only_violations
+            year, league, only_violations, league_ids
         )
         gameday_rows = [
             {"gameday": gameday, "compliance": compliance_by_gameday[gameday.pk]}
@@ -107,19 +112,10 @@ class MatchreportGamedayListView(UserPassesTestMixin, View):
             },
         )
 
-    def test_func(self):
-        return self.request.user.is_staff
 
-
-class MatchreportGamedayDetailView(UserPassesTestMixin, DetailView):
+class MatchreportGamedayDetailView(GamedayReportMixin, DetailView):
     template_name = "matchreport/gameday_detail.html"
     model = Gameday
-
-    def get(self, request, *args, **kwargs):
-        response = super().get(request, *args, **kwargs)
-        if not self.request.user.is_staff:
-            return HttpResponseForbidden()
-        return response
 
     def get_context_data(self, **kwargs):
         context = super(MatchreportGamedayDetailView, self).get_context_data()
@@ -127,51 +123,37 @@ class MatchreportGamedayDetailView(UserPassesTestMixin, DetailView):
         ms = MatchreportService.create(gameday.pk)
         render_configs = REPORT_TABLE_RENDER_CONFIG
 
-        is_staff = self.request.user.is_staff
-
+        # Only readers of the report reach this view (``matchreport.read``,
+        # R3-9; staff while the switch is off), so the full report is theirs.
         if "officials" in settings.INSTALLED_APPS:
-            show_official_names = False
-            if is_staff:
-                show_official_names = True
             from officials.service.signup_service import OfficialSignupService
 
-            officials = OfficialSignupService.get_signed_up_officials(
-                gameday.pk, show_official_names
-            )
+            officials = OfficialSignupService.get_signed_up_officials(gameday.pk, True)
         else:
             officials = []
 
-        passcheck_info_table = (
-            """<p>Du hast keine Berechtigung diese Seite zu sehen!</p>"""
+        passcheck_info_table_df = ms.get_staff_passcheck_details()
+        passcheck_info_table = """<p>An diesem Spieltag gab es keine Passchecks</p>"""
+        if not passcheck_info_table_df.empty:
+            passcheck_info_table = passcheck_info_table_df.to_html(**render_configs)
+
+        passcheck_player_data = ms.get_passcheck_player_details(render_configs)
+        # Only this detail view exposes the claim/unassign "Aktion" column. The
+        # wrapper defaults to omitting it so the same report reused on the
+        # public officials team list stays safe.
+        gameday_match_reports = ms.get_gameday_match_reports(
+            render_configs, include_official_actions=True
         )
-        passcheck_player_data = {}
-        gameday_match_reports = []
-        officials_check_status = None
-        if is_staff:
-            passcheck_info_table_df = ms.get_staff_passcheck_details()
-            passcheck_info_table = (
-                """<p>An diesem Spieltag gab es keine Passchecks</p>"""
+
+        officials_check_status = compute_gameday_officials_compliance([gameday.pk])[
+            gameday.pk
+        ]
+        for game in gameday_match_reports:
+            game["officials_violations"] = officials_check_status.game_violations.get(
+                game["gameinfo_id"], []
             )
 
-            if not passcheck_info_table_df.empty:
-                passcheck_info_table = passcheck_info_table_df.to_html(**render_configs)
-
-            passcheck_player_data = ms.get_passcheck_player_details(render_configs)
-            # Only this staff-only detail view exposes the claim/unassign
-            # "Aktion" column. The wrapper defaults to omitting it so the same
-            # report reused on the public officials team list stays safe.
-            gameday_match_reports = ms.get_gameday_match_reports(
-                render_configs, include_official_actions=True
-            )
-
-            officials_check_status = compute_gameday_officials_compliance([gameday.pk])[
-                gameday.pk
-            ]
-            for game in gameday_match_reports:
-                game["officials_violations"] = (
-                    officials_check_status.game_violations.get(game["gameinfo_id"], [])
-                )
-
+        context["report_reader"] = True  # the template's gate (R3-9)
         context["info"] = {
             "officials": officials,
             "passcheck_info_table": passcheck_info_table,
@@ -182,11 +164,8 @@ class MatchreportGamedayDetailView(UserPassesTestMixin, DetailView):
 
         return context
 
-    def test_func(self):
-        return self.request.user.is_staff
 
-
-class MatchreportGamedayPasscheckDownloadView(UserPassesTestMixin, View):
+class MatchreportGamedayPasscheckDownloadView(GamedayReportMixin, View):
     def get(self, request, pk, *args, **kwargs):
         gameday = get_object_or_404(Gameday, pk=pk)
         player_list = MatchreportService.create(gameday.pk).get_passcheck_player_list()
@@ -198,15 +177,12 @@ class MatchreportGamedayPasscheckDownloadView(UserPassesTestMixin, View):
         )
         return response
 
-    def test_func(self):
-        return self.request.user.is_staff
 
-
-class MatchreportGamedayListCsvDownloadView(UserPassesTestMixin, View):
+class MatchreportGamedayListCsvDownloadView(LeagueReportsMixin, View):
     def get(self, request, season, league=None):
         only_violations = request.GET.get("only_violations") == "1"
         gamedays, compliance_by_gameday = _filtered_gamedays(
-            season, league, only_violations
+            season, league, only_violations, self.report_league_ids()
         )
 
         csv_body = "﻿" + build_gameday_list_csv(gamedays, compliance_by_gameday)
@@ -219,6 +195,3 @@ class MatchreportGamedayListCsvDownloadView(UserPassesTestMixin, View):
         )
         response["Content-Disposition"] = f'attachment; filename="{filename}.csv"'
         return response
-
-    def test_func(self):
-        return self.request.user.is_staff

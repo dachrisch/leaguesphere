@@ -9,13 +9,14 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponseForbidden
 from django.db import connection
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView
 from django.views.generic.edit import CreateView
 
+from core.authz.views import CanRequiredMixin
 from dbaccess.forms import AccessRequestForm
 from dbaccess.models import AccessRequest, access_handle
 
@@ -58,10 +59,15 @@ def _forbidden(request, title: str, detail: str, access_request=None):
     )
 
 
-class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    login_url = "login"
+class StaffRequiredMixin(CanRequiredMixin, LoginRequiredMixin):
+    """Database access is ``dbaccess.request``, a system admin's (R3-9),
+    decided through the platform ``misc`` switch; while it is off, staff
+    only, with today's login redirect and 403 page."""
 
-    def test_func(self):
+    login_url = "login"
+    can_action = "dbaccess.request"
+
+    def legacy_check(self):
         return self.request.user.is_staff
 
 
