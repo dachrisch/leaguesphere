@@ -10,6 +10,14 @@ Exits 1 when any widening is unintended: that fails the go-live gate. With
 ``--strict`` it exits 2 when no widening is unintended but an area with an R43
 floor is not exercised, so a pipeline can enforce the floor too.
 
+**Seed provenance (R2-4, D55).** A widening that a *grant* allowed (rule
+``sys:``/``league:``/``team:``) is intended only when ``seed_roles`` seeded that
+grant from the reviewed CSV: its ``RoleAudit`` row carries the proposal source,
+and the widening is reported as ``seed:<source>``. A grant without a seeded
+source (made some other way, or revoked since) makes the widening unintended,
+whatever the log line says. Widenings by the ``referee`` and ``author`` rules
+keep the log's verdict. ``--no-db`` skips the lookup and trusts the log only.
+
     manage.py report_authz_disagreements weekend.log
     docker logs web 2>&1 | manage.py report_authz_disagreements -
 """
@@ -21,6 +29,7 @@ from collections import Counter, defaultdict
 from django.core.management.base import BaseCommand, CommandError
 
 from access import actions as catalogue
+from access.models import RoleAudit
 from access.shadow import (
     ALL_LEAGUES,
     DECISIONS,
@@ -38,6 +47,8 @@ DEFAULT_FLOOR = 1
 AREAS = tuple(a for a in catalogue.AREAS if a not in ("people", "team-accounts"))
 
 _FIELD = re.compile(r"(\w+)=(\S+)")
+GRANT_SCOPES = ("sys", "league", "team")
+SEED = "seed:"
 
 
 def parse(lines):
@@ -58,6 +69,70 @@ def parse(lines):
             if "kind" in fields and "area" in fields:
                 disagreements.append(fields)
     return decisions, disagreements
+
+
+def _grant_rule(row):
+    """``(scope, preset or action)`` of a widening a grant allowed, else ``None``."""
+    scope, _, name = row.get("rule", NONE).partition(":")
+    if row["kind"] != WIDENING or scope not in GRANT_SCOPES or not name:
+        return None
+    return scope, name
+
+
+def seeded_sources(users):
+    """``{(user id, preset or action, scope key): source}`` of seeded live grants.
+
+    One query over the users' ``RoleAudit`` rows; a grant counts while its
+    latest row is a seeded grant (a later revoke ends it).
+    """
+    latest = {}
+    rows = (
+        RoleAudit.objects.filter(subject_id__in=users)
+        .order_by("at", "pk")
+        .values_list("subject_id", "preset_or_action", "scope_key", "change", "source")
+    )
+    for user, name, scope, change, source in rows:
+        latest[(user, name, scope)] = source if change == RoleAudit.GRANT else ""
+    return {key: source for key, source in latest.items() if source}
+
+
+def _seed_source(row, rule, seeded):
+    scope, name = rule
+    user = row.get("user", NONE)
+    if not user.isdigit():
+        return None
+    user = int(user)
+    if scope == "sys":
+        return seeded.get((user, name, "sys"))
+    leagues = {f"league:{pk}" for pk in row.get("league", "").split(",")}
+    for (holder, held, key), source in sorted(seeded.items()):
+        if holder != user or not key.startswith(scope + ":"):
+            continue
+        if scope == "league" and key in leagues and held == name:
+            return source
+        # the log names no team; "team:passcheck" names no preset
+        if scope == "team" and (held == name or name == "passcheck"):
+            return source
+    return None
+
+
+def apply_provenance(disagreements):
+    """Re-judge grant widenings by the seed's provenance (one query)."""
+    rules = [(row, _grant_rule(row)) for row in disagreements]
+    users = {
+        int(row["user"])
+        for row, rule in rules
+        if rule is not None and row.get("user", NONE).isdigit()
+    }
+    if not users:
+        return disagreements
+    seeded = seeded_sources(users)
+    for row, rule in rules:
+        if rule is None:
+            continue
+        source = _seed_source(row, rule, seeded)
+        row["intended"] = SEED + source if source else NONE
+    return disagreements
 
 
 def summarise(decisions, disagreements, floors):
@@ -108,6 +183,11 @@ class Command(BaseCommand):
             help="override an area's minimum decision count",
         )
         parser.add_argument(
+            "--no-db",
+            action="store_true",
+            help="skip the seed provenance lookup; trust the log lines only",
+        )
+        parser.add_argument(
             "--strict",
             action="store_true",
             help="exit 2 when an area with an R43 floor is not exercised",
@@ -131,6 +211,8 @@ class Command(BaseCommand):
             except OSError as error:
                 raise CommandError(f"cannot read {name}: {error}")
         decisions, disagreements = parse(lines)
+        if not options["no_db"]:
+            disagreements = apply_provenance(disagreements)
         rows = summarise(decisions, disagreements, floors)
         self._print(rows, disagreements)
         if any(row["unintended"] for row in rows):
@@ -160,3 +242,12 @@ class Command(BaseCommand):
             out.write("\nunintended widenings (area action rule: count):")
             for (area, action, rule), n in sorted(unintended.items()):
                 out.write(f"  {area} {action} {rule}: {n}")
+        seeded = Counter(
+            d["intended"][len(SEED) :]
+            for d in disagreements
+            if d["kind"] == WIDENING and d.get("intended", NONE).startswith(SEED)
+        )
+        if seeded:
+            out.write("\nintended widenings by seed source (source: count):")
+            for source, n in sorted(seeded.items()):
+                out.write(f"  {source}: {n}")

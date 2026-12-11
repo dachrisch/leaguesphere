@@ -4334,6 +4334,7 @@ components:
             - LEAGUE_ADMIN
             - TEAM_MANAGER
             - SCOREKEEPER
+            - TEAM_ACCOUNT
             - OFFICIALS_COORDINATOR
             type: string
             description: |-
@@ -4341,8 +4342,9 @@ components:
               * `LEAGUE_ADMIN` - LEAGUE_ADMIN
               * `TEAM_MANAGER` - TEAM_MANAGER
               * `SCOREKEEPER` - SCOREKEEPER
+              * `TEAM_ACCOUNT` - TEAM_ACCOUNT
               * `OFFICIALS_COORDINATOR` - OFFICIALS_COORDINATOR
-            x-spec-enum-id: 677055da438eacd3
+            x-spec-enum-id: a943061d4dcbe8ac
         teams:
           type: array
           items:

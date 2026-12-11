@@ -1,0 +1,70 @@
+"""The demo seeds write grants and rollout rows too (R2-4, regression check §2)."""
+
+from io import StringIO
+
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+
+from access import actions as catalogue
+from access.models import Grant, LeagueRollout, RoleAudit
+from access.service.rollout import expected_rows
+from gamedays.models import League, Team
+from league_manager.management.commands.seed_scorecard_demo import DEMO_LEAGUE
+
+
+def _held():
+    return set(
+        Grant.objects.values_list("user__username", "preset", "league_id", "team_id")
+    )
+
+
+class SeedScorecardDemoGrantsTest(TestCase):
+    # query-assertion-exempt: a whole demo seed; seed_demo's own queries are asserted in access/tests/test_seed_roles.py
+    def test_the_demo_user_is_a_team_account_and_league_admin(self):
+        call_command("seed_scorecard_demo", stdout=StringIO())
+        league = League.objects.get(name=DEMO_LEAGUE)
+        crew = Team.objects.get(name="scorecard-test")
+        assert _held() == {
+            ("scorecard-test", "TEAM_ACCOUNT", None, crew.pk),
+            ("scorecard-test", "LEAGUE_ADMIN", league.pk, None),
+        }
+        assert set(RoleAudit.objects.values_list("source", flat=True)) == {"demo"}
+        assert LeagueRollout.objects.count() == len(expected_rows())
+        assert set(LeagueRollout.objects.values_list("mode", flat=True)) == {"off"}
+        # the team account cannot hand out grants (D42)
+        assert "people.manage" not in catalogue.PRESETS["TEAM_ACCOUNT"].actions
+
+    # query-assertion-exempt: a whole demo seed run twice; the grant writes are asserted in access/tests/test_seed_roles.py
+    def test_reseeding_adds_no_grant(self):
+        call_command("seed_scorecard_demo", stdout=StringIO())
+        audits = RoleAudit.objects.count()
+        call_command("seed_scorecard_demo", stdout=StringIO())
+        assert RoleAudit.objects.count() == audits
+
+
+@override_settings(DEMO_MODE=True)
+class SeedDemoDataGrantsTest(TestCase):
+    # query-assertion-exempt: a whole demo seed; seed_demo's own queries are asserted in access/tests/test_seed_roles.py
+    def test_admin_and_manager_get_grants_and_every_league_its_rollout_rows(self):
+        out = StringIO()
+        call_command("seed_demo_data", stdout=out)
+        first = Team.objects.get(name="Phoenix United")
+        assert _held() == {
+            ("admin@demo.local", "SYSTEM_ADMIN", None, None),
+            ("manager@demo.local", "TEAM_MANAGER", None, first.pk),
+        }
+        assert set(RoleAudit.objects.values_list("source", flat=True)) == {"demo"}
+        assert LeagueRollout.objects.count() == len(expected_rows())
+        assert "✓ Created 2 demo grants and the rollout rows" in out.getvalue()
+        # is_staff stays as the seed set it (D7)
+        assert list(
+            User.objects.filter(username__endswith="@demo.local")
+            .order_by("username")
+            .values_list("username", "is_staff")
+        ) == [
+            ("admin@demo.local", True),
+            ("manager@demo.local", False),
+            ("referee@demo.local", False),
+            ("user@demo.local", False),
+        ]

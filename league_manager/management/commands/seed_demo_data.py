@@ -1,3 +1,4 @@
+from access.service.seed import seed_demo
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -68,6 +69,11 @@ class Command(BaseCommand):
         # Create demo users by role
         self.create_demo_users()
         self.stdout.write("✓ Created demo user accounts")
+
+        # Their grants and every rollout row (*off*): the RBAC data the real
+        # seed (seed_roles) writes for a league
+        granted = self.create_demo_grants(teams)
+        self.stdout.write(f"✓ Created {granted} demo grants and the rollout rows")
 
         # Create gamedays with games
         gamedays_count = self.create_gamedays(seasons, leagues, teams)
@@ -348,6 +354,25 @@ class Command(BaseCommand):
             if created:
                 user.set_password(account["password"])
                 user.save()
+
+    def create_demo_grants(self, teams):
+        """The admin is a system admin; the manager manages the first team."""
+        users = {
+            u.username: u
+            for u in User.objects.filter(
+                username__in=["admin@demo.local", "manager@demo.local"]
+            )
+        }
+        return seed_demo(
+            [
+                {"subject": users["admin@demo.local"], "preset": "SYSTEM_ADMIN"},
+                {
+                    "subject": users["manager@demo.local"],
+                    "preset": "TEAM_MANAGER",
+                    "team": teams[0],
+                },
+            ]
+        )
 
     def create_gamedays(self, seasons, leagues, teams):
         """Create sample gamedays with groups and games for the latest season."""
