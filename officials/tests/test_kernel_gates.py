@@ -273,10 +273,30 @@ class TestReviewFindings(_Base):
         session.save()
         url = reverse(OFFICIALS_SELF_SERVICE_CLAIM, kwargs={"pk": row.pk})
         pin_request_path_caches()
-        # session, rollout rows, the row with its game (the gate), the signup,
-        # the row, the target official, the claim
-        with self.assertNumQueries(7):
+        # session, the row, the target official (the session's), the claim:
+        # no grant without a user, so no rollout lookup
+        with self.assertNumQueries(4):
             response = self.client.post(url)
         assert response.status_code == 302
         row.refresh_from_db()
         assert row.official_id == self.w.official.pk
+
+    def test_signed_up_referee_cannot_claim_another_referees_row_when_on(self):
+        # game.assign_officials on the game does not replace the typed-name
+        # proof: binding a row to an identity stays proof or officials.manage
+        self.w.signup(self.w.gd)
+        set_rollout(league=self.w.a, area="scoring", mode=ON)
+        row = GameOfficial.objects.create(
+            gameinfo=self.w.g1, official=None, name="Max Other", position="Referee"
+        )
+        session = self.client.session
+        session[MOODLE_LOGGED_IN_USER] = self.w.official.pk
+        session.save()
+        url = reverse(OFFICIALS_SELF_SERVICE_CLAIM, kwargs={"pk": row.pk})
+        pin_request_path_caches()
+        # session, the row, the target official (the session's, not the posted)
+        with self.assertNumQueries(3):
+            response = self.client.post(url, {"official_id": self.w.official.pk})
+        assert response.status_code == 302
+        row.refresh_from_db()
+        assert row.official_id is None

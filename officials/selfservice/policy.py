@@ -13,8 +13,11 @@ today's staff test as the legacy check, so nothing changes while the areas are
 
 - ``officials.manage`` (the officials department ``OFFICIALS_COORDINATOR`` and
   ``SYSTEM_ADMIN``, D13): import, manual entry, external games, any official;
-- on a ``GameOfficial`` row also ``game.assign_officials`` on the row's game
-  (its league admin, the officiating team, the signed-up referees, D30).
+- on the staff page that clears a ``GameOfficial`` row also
+  ``game.assign_officials`` on the row's game (its league admin, the
+  officiating team, the signed-up referees, D30). Binding a row to an
+  official's identity (claim, take-over) or clearing an official's own row
+  stays the typed-name proof or ``officials.manage`` in every mode.
 
 Each decision is taken once per request (cached on the request), so the shadow
 evidence counts each choke point once. The gate puts a remembered official back
@@ -51,7 +54,6 @@ RECLAIM_ERROR = "Dieser Eintrag wurde bereits zugeordnet."
 
 # request attributes: one decision per request and choke point
 _STAFF_ATTR = "_officials_manage"
-_ASSIGN_ATTR = "_officials_assign_rows"
 
 
 def _legacy_staff(request) -> bool:
@@ -81,32 +83,20 @@ def is_officials_staff(request) -> bool:
     return held
 
 
-def may_write_game_officials(request, game, key=None) -> bool:
-    """May the actor write a game's ``GameOfficial`` rows for anyone?
+def may_write_game_officials(request, game) -> bool:
+    """May the actor clear a game's ``GameOfficial`` rows on the staff page?
 
-    ``officials.manage`` first (``is_officials_staff``), then
     ``game.assign_officials`` on the game (D30: the game's league admin, the
-    officiating team, the referees signed up for its gameday). ``game`` may be
-    lazy: while the ``scoring`` area is *off* it is never loaded. ``key``
-    names the game for the per-request memo when ``game`` is lazy; by default
-    its pk.
+    officiating team, the referees signed up for its gameday); the officials
+    department passed the gate before (``is_officials_staff``). ``game`` may
+    be lazy: while the ``scoring`` area is *off* it is never loaded.
     """
-    if is_officials_staff(request):
-        return True
-    memo = getattr(request, _ASSIGN_ATTR, None)
-    if memo is None:
-        memo = {}
-        setattr(request, _ASSIGN_ATTR, memo)
-    if key is None:
-        key = getattr(game, "pk", None)
-    if key not in memo:
-        memo[key] = decide(
-            authz_actor(request),
-            "game.assign_officials",
-            game,
-            legacy=lambda: _legacy_staff(request),
-        )
-    return memo[key]
+    return decide(
+        authz_actor(request),
+        "game.assign_officials",
+        game,
+        legacy=lambda: _legacy_staff(request),
+    )
 
 
 def can_edit_official(request, official_id: int) -> bool:
@@ -123,9 +113,8 @@ def can_edit_official(request, official_id: int) -> bool:
 
 
 def can_edit_game_official(request, row: GameOfficial, *, acts_for_others) -> bool:
-    """A ``GameOfficial`` row: whoever may write the game's officials (the
-    caller's ``acts_for_others`` answer for this row, see
-    ``may_write_game_officials``), or the official the row is mapped to."""
+    """A ``GameOfficial`` row: the officials department (the caller's
+    ``acts_for_others`` answer), or the official the row is mapped to."""
     return acts_for_others or acting_official_id(request) == row.official_id
 
 
@@ -219,20 +208,15 @@ class SelfServiceWriteMixin:
     def target_official(self, request) -> Official:
         """The official a write applies to.
 
-        Officials are pinned to themselves no matter what the form posted.
-        The officials department (``officials.manage``) chooses the target
-        explicitly and gets ``Official.DoesNotExist`` when the posted id is
-        missing or unusable, which the calling view turns into a form error.
-        Whoever acts for others only through a game's ``game.assign_officials``
-        (a signed-up referee, a team manager) chooses a target by posting one;
-        without one the write is their own.
+        Officials are pinned to themselves no matter what the form posted:
+        only the officials department (``officials.manage``) chooses the
+        target, explicitly, and gets ``Official.DoesNotExist`` when the posted
+        id is missing or unusable, which the calling view turns into a form
+        error. A game's ``game.assign_officials`` never picks a target here.
         """
-        raw_id = (request.POST.get("official_id") or "").strip()
-        chooses = is_officials_staff(request) or (
-            bool(raw_id) and self.acts_for_others(request)
-        )
-        if not chooses:
+        if not is_officials_staff(request):
             return Official.objects.get(pk=acting_official_id(request))
+        raw_id = (request.POST.get("official_id") or "").strip()
         try:
             return Official.objects.get(pk=int(raw_id))
         except (TypeError, ValueError) as error:
@@ -242,37 +226,29 @@ class SelfServiceWriteMixin:
 
 
 class GameOfficialRowMixin:
-    """For a view on one ``GameOfficial`` row (``pk`` in the URL): acting for
-    others is also ``game.assign_officials`` on the row's game.
+    """For the staff page on one ``GameOfficial`` row (``pk`` in the URL):
+    acting for others is also ``game.assign_officials`` on the row's game.
 
     The game is loaded lazily: while the ``scoring`` area is *off* (and for
-    the officials department) the gate costs no query.
+    the officials department) the gate costs no query. The gate decides once
+    per request (``SelfServiceWriteMixin.dispatch``).
     """
 
-    def row_game(self):
-        game = getattr(self, "_row_game", None)
-        if game is None:
-            pk = self.kwargs.get("pk")
-
-            def load():
-                row = (
-                    GameOfficial.objects.select_related("gameinfo__gameday")
-                    .filter(pk=pk)
-                    .first()
-                )
-                return row.gameinfo if row is not None else None
-
-            game = SimpleLazyObject(load)
-            self._row_game = game
-        return game
-
     def get_can_object(self):
-        return self.row_game()
+        pk = self.kwargs.get("pk")
+
+        def load():
+            row = (
+                GameOfficial.objects.select_related("gameinfo__gameday")
+                .filter(pk=pk)
+                .first()
+            )
+            return row.gameinfo if row is not None else None
+
+        return SimpleLazyObject(load)
 
     def acts_for_others(self, request) -> bool:
-        return may_write_game_officials(
-            request, self.row_game(), key=("row", self.kwargs.get("pk"))
-        )
+        return may_write_game_officials(request, self.get_can_object())
 
 
 def can_take_over_typed_name(
@@ -298,9 +274,9 @@ def can_reclaim_official(
 ) -> bool:
     """May ``target`` claim this row, mapped or not?
 
-    Whoever may write the game's officials (``may_write_game_officials``, or
-    the caller's ``acts_for_others`` answer for this row) may reassign any row
-    explicitly. For a Moodle official the typed
+    The officials department (``officials.manage``, or the caller's
+    ``acts_for_others`` answer) may reassign any row explicitly;
+    ``game.assign_officials`` does not replace the proof (R3-6). For a Moodle official the typed
     scorecard name must prove the row is theirs (see
     ``can_take_over_typed_name``). That applies to unassigned ``?`` rows too -
     an empty ``official`` column is not proof that the typed name is free to
@@ -308,7 +284,7 @@ def can_reclaim_official(
     this gate is complemented by the conditional UPDATE in the write.
     """
     if acts_for_others is None:
-        acts_for_others = may_write_game_officials(request, row.gameinfo)
+        acts_for_others = is_officials_staff(request)
     if acts_for_others:
         return True
     current_owner = row.official if row.official_id is not None else None

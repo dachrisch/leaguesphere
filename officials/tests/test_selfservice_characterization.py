@@ -349,14 +349,16 @@ class TestWriteViewQueryCounts(_Base):
     def test_claim_get_query_count(self):
         _gameinfo, row = _game_with_row()
         self.login_moodle()
-        with self.assertNumQueries(11):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(10):
             response = self.client.get(reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}))
         assert response.status_code == 200
 
     def test_claim_post_query_count(self):
         _gameinfo, row = _game_with_row()
         self.login_moodle()
-        with self.assertNumQueries(5):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(4):
             response = self.client.post(reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}))
         assert response.status_code == 302
         row.refresh_from_db()
@@ -448,7 +450,8 @@ class TestWriteViewQueryCounts(_Base):
     def test_dffl_delete_get_query_count(self):
         _gameinfo, row = _game_with_row(official=self.official)
         self.login_moodle()
-        with self.assertNumQueries(7):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(6):
             response = self.client.get(
                 reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
             )
@@ -457,7 +460,8 @@ class TestWriteViewQueryCounts(_Base):
     def test_dffl_delete_post_query_count(self):
         _gameinfo, row = _game_with_row(official=self.official)
         self.login_moodle()
-        with self.assertNumQueries(4):
+        # - the rollout rows: a Moodle-only referee holds no grant (R3-6)
+        with self.assertNumQueries(3):
             response = self.client.post(
                 reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
             )

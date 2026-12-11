@@ -18,15 +18,10 @@ from ..navigation import (
     selfservice_banner_context,
 )
 from ..lookup import get_object_or_404
-from ..policy import (
-    RECLAIM_ERROR,
-    GameOfficialRowMixin,
-    SelfServiceWriteMixin,
-    can_reclaim_official,
-)
+from ..policy import RECLAIM_ERROR, SelfServiceWriteMixin, can_reclaim_official
 
 
-class ClaimGameOfficialView(GameOfficialRowMixin, SelfServiceWriteMixin, View):
+class ClaimGameOfficialView(SelfServiceWriteMixin, View):
     """Claim an unassigned ``?`` row - or take over a mapped row whose typed
     name matches the Moodle official (staff: any row, any official).
 
@@ -38,8 +33,9 @@ class ClaimGameOfficialView(GameOfficialRowMixin, SelfServiceWriteMixin, View):
     signed-in official's own context; ownership is the typed-name proof in
     ``can_reclaim_official`` and ``target_official`` pins the target to
     ``acting_official_id``. Reassigning for someone else is
-    ``game.assign_officials`` on the row's game or ``officials.manage``
-    (``GameOfficialRowMixin.acts_for_others``).
+    ``officials.manage`` only, in every mode: binding a row to an official's
+    identity (games credited, the licence record) needs the typed-name proof
+    or the officials department, never ``game.assign_officials`` (R3-6).
     """
 
     # R3-1 view check: a referee claims rows only for themselves.

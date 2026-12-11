@@ -9,15 +9,10 @@ from gamedays.models import GameOfficial
 
 from ..lookup import get_object_or_404
 from ..navigation import dffl_return_url, selfservice_banner_context
-from ..policy import (
-    RECLAIM_ERROR,
-    GameOfficialRowMixin,
-    SelfServiceWriteMixin,
-    can_edit_game_official,
-)
+from ..policy import RECLAIM_ERROR, SelfServiceWriteMixin, can_edit_game_official
 
 
-class DfflGameDeleteView(GameOfficialRowMixin, SelfServiceWriteMixin, View):
+class DfflGameDeleteView(SelfServiceWriteMixin, View):
     """Remove the official from one of their own DFFL assignments.
 
     The scorecard row itself is kept: only ``official`` is cleared, so name,
@@ -26,8 +21,8 @@ class DfflGameDeleteView(GameOfficialRowMixin, SelfServiceWriteMixin, View):
 
     Self-service (D54): a referee clears only their own assignment, checked in
     ``_get_row`` (``can_edit_game_official``: the mapped official). Clearing
-    someone else's is ``game.assign_officials`` on the row's game or
-    ``officials.manage``.
+    someone else's is ``officials.manage`` only: it unbinds an official's
+    identity from the row (R3-6).
     """
 
     # R3-1 view check: a referee clears only their own assignment.
