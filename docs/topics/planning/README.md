@@ -29,6 +29,8 @@ See [current/](./current/) for active planning work.
 - [2026-12-08 Multi-Tenant RBAC — Regression Check](./current/2026-12-08-multi-tenant-rbac-regression-check.md): today's working functions checked against the plan; the eight losses decided as D35–D42
 - [2026-12-08 Multi-Tenant RBAC — Overview](./current/2026-12-08-multi-tenant-rbac-overview.md): the plan on one page — phases, roles, every decision and the pre-checks
 - [2026-12-08 Multi-Tenant RBAC — Agent Execution Plan](./current/2026-12-08-multi-tenant-rbac-agent-execution-plan.md): the 52 PRs in 17 file-owned lanes, run by up to three worker sessions that own their PRs, with one coordinator that stacks them; waves, shared-file rules, stage queue, the #2594 checklist, worker brief
+- [2026-12-11 i18n String Extraction](./current/2026-12-11-i18n-string-extraction.md): master plan for extracting every user-facing string (German source, English first target) across the Django backend and all frontends, with the shared `ls-i18n` package, the `django_language` cookie as the single language source, visibility gates and the RBAC cross-conflict marks
+- [2026-12-11 i18n Detailed Implementation Plan](./current/2026-12-11-i18n-detailed-implementation-plan.md): every phase expanded into PR-sized tasks with exact files, RED→GREEN steps, verification commands, test paths and exit criteria, ready for subagent execution
 
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
