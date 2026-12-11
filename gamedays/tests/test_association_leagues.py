@@ -60,6 +60,15 @@ class TestAssociationLeagues(TestCase):
         with self.assertNumQueries(1):
             assert association_league_ids(self.p) == {self.a.pk}
 
+    def test_row_order_does_not_matter(self):
+        # the newer season's row is stored first: the older one must not win
+        d = League.objects.create(name="D")
+        enrol(self.new, d, team("q3", self.q))
+        enrol(self.old, d, team("p3", self.p))
+        with self.assertNumQueries(2):  # one per association
+            assert d.pk not in association_league_ids(self.p)
+            assert d.pk in association_league_ids(self.q)
+
     def test_the_query_count_does_not_grow_with_the_leagues(self):
         for i in range(5):
             enrol(self.new, League.objects.create(name=f"L{i}"), team(f"t{i}", self.p))
