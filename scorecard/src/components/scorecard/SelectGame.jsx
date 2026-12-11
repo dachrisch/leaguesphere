@@ -37,7 +37,7 @@ const SelectGame = (props) => {
     props.setSelectedGame(props.games[index]);
     props.getOfficials(props.games[index].id);
     props.getGameSetup(props.games[index].id);
-    props.getTeamOfficials(props.games[index].officialsId);
+    props.getTeamOfficials(props.games[index].officialsId, props.games[index].id);
     setSelectedGameLoaded(true);
   };
   if (isSelectedGameLoaded) {

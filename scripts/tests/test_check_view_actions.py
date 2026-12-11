@@ -802,3 +802,57 @@ def test_a_function_view_can_be_self_service(root):
     assert len(found) == 2
     assert "bare (line 6): self_service needs a docstring" in found[0]
     assert "loose (line 9): self_service on a function view whose methods" in found[1]
+
+
+# --- function views: @can_required (R3-5) -----------------------------------
+
+
+def test_can_required_declares_a_function_view(root):
+    catalogue(root)
+    write(
+        root,
+        "app/urls.py",
+        "from app import views\n"
+        "urlpatterns = [path('a/', views.edit), path('b/', views.aliased),"
+        " path('c/', views.keyword), path('d/', views.typo),"
+        " path('e/', views.bare)]\n",
+    )
+    write(
+        root,
+        "app/views.py",
+        "from core.authz.views import can_required, can_required as need\n"
+        "@can_required('gameday.edit', legacy=lambda r: True)\n"
+        "def edit(request):\n    pass\n"
+        "@need('gameday.edit', legacy=lambda r: True)\n"
+        "def aliased(request):\n    pass\n"
+        "@require_POST\n"
+        "@can_required(action='gameday.edit', legacy=lambda r: True)\n"
+        "def keyword(request):\n    pass\n"
+        "@can_required('gameday.scoer', legacy=lambda r: True)\n"
+        "def typo(request):\n    pass\n"
+        "@can_required\n"
+        "def bare(request):\n    pass\n",
+    )
+    assert sorted(errors(root)) == [
+        "app/views.py::bare (line 16): function view declares no action; "
+        'add @can_required("<action>", legacy=...) from core.authz.views',
+        "app/views.py::typo (line 13): unknown action 'gameday.scoer' "
+        "(not in access/actions.py)",
+    ]
+
+
+def test_a_declared_function_view_leaves_the_allowlist(root):
+    write(
+        root,
+        "app/urls.py",
+        "from app import views\nurlpatterns = [path('a/', views.edit)]\n",
+    )
+    write(
+        root,
+        "app/views.py",
+        "@can_required('gameday.edit', legacy=lambda r: True)\n"
+        "def edit(request):\n    pass\n",
+    )
+    assert errors(root) == []
+    [error] = errors(root, "app/views.py::edit unknown\n")
+    assert "declares its action now; remove it" in error

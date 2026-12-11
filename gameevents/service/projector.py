@@ -194,6 +194,10 @@ class TeamLogRow:
     isDeleted: bool = False
     sequence: int = 0
     author_id: Optional[int] = None
+    # The acting official (``GameEvent.official``) when no user recorded the
+    # event: a Moodle-only referee (R3-4). The row then stores it instead of
+    # an author.
+    official_id: Optional[int] = None
     # The event ``seq`` that produced this row. The writer stores it on the
     # ``GameEvent`` (``team_log``), which is what lets a *sequence-0* row be
     # named at all: penalties, clocks, timeouts and markers all share sequence
@@ -230,6 +234,9 @@ class GameEventValue:
     # event has no actor (system-generated or stored before the column
     # existed) -- the writer then falls back to the game's author.
     author_id: Optional[int] = None
+    # ``GameEvent.official_id``: the Moodle-only referee who recorded the event
+    # (R3-4); it travels to the rows like ``author_id``.
+    official_id: Optional[int] = None
     undo_of: Optional["GameEventValue"] = None
     undo_rows: tuple[TeamLogRow, ...] = ()
 
@@ -304,6 +311,7 @@ def _row(
         isDeleted=isDeleted,
         sequence=0,
         author_id=event.author_id,
+        official_id=event.official_id,
         source_seq=event.seq,
     )
 

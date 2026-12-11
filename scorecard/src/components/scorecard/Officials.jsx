@@ -156,7 +156,7 @@ export const Officials = (props) => {
   }, [scJudge, referee, downJudge, fieldJudge, sideJudge]);
 
   const searchForOfficials = (name) => {
-    props.searchForOfficials(selectedGame.officialsId, name);
+    props.searchForOfficials(selectedGame.officialsId, name, selectedGame.id);
   };
   const handleSubmit = (event) => {
     event.preventDefault();

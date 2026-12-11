@@ -2,6 +2,7 @@ import datetime
 from dataclasses import dataclass
 from typing import Mapping, Any, cast
 
+from gamedays.service.game_status import release_lock_if_planned
 from gamedays.models import Gameinfo, Gameday, Team
 from gamedays.service.wrapper.gameinfo_wrapper import GameinfoWrapper
 from gamedays.service.wrapper.gameresult_wrapper import GameresultWrapper
@@ -63,6 +64,8 @@ class GamedayFormService:
             gameinfo.delete()
             return
         self._update_gameinfo(gameinfo, gameinfo_form)
+        # a game put back to "Geplant" is free for every device again (R3-4)
+        release_lock_if_planned(gameinfo)
         self._create_gameresult_entries(gameinfo, gameinfo_form)
 
     def _update_gameinfo(

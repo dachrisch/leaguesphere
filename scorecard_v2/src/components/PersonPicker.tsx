@@ -38,6 +38,8 @@ interface PersonPickerProps {
   value: PersonValue;
   /** Officials team pk — its people sort to the top, nothing is filtered out. */
   teamId: number | null;
+  /** The game the crew is for: the server decides the search on it. */
+  gameId?: number | null;
   /** Linked elsewhere already: shown, but never offered. */
   taken?: Set<number>;
   disabled?: boolean;
@@ -98,6 +100,7 @@ export default function PersonPicker({
   label,
   value,
   teamId,
+  gameId = null,
   taken,
   disabled = false,
   search,
@@ -114,8 +117,10 @@ export default function PersonPicker({
   const optionId = useId();
 
   const runSearch = useMemo(
-    () => search ?? ((term: string) => searchOfficials(term, teamId)),
-    [search, teamId],
+    () =>
+      search ??
+      ((term: string) => searchOfficials(term, teamId, undefined, gameId)),
+    [search, teamId, gameId],
   );
   const blocked = taken ?? new Set<number>();
 

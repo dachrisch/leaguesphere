@@ -2,12 +2,17 @@ from http import HTTPStatus
 
 from django.db.models import Case, Q, Value, When
 from rest_framework import permissions
+from core.authz.drf import CanPermission
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from gamedays.models import Gameinfo
+from core.authz import decide
+from core.serializer_utils import Obfuscator
+from gamedays.api.write_guards import GAME_WRITE_AUTHENTICATION, game_object
+from gamedays.models import Gameinfo, Team
+from gamedays.permissions import authz_actor
 from officials.api.serializers import (
     CrewPositionScorecardSerializer,
     OfficialTeamListScorecardSerializer,
@@ -21,6 +26,65 @@ SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 25
 
 
+class CrewPickerMixin:
+    """The crew picker of "Spiel starten" (R3-4): who may load it, and names.
+
+    The picker serves the people of one game's crew, so both questions are
+    asked on that game: ``game.score`` to load it at all (the officiating
+    team, the teams playing that gameday, signed-up referees, the league
+    admin) and ``officials.read_unmasked`` for the names (R38: masked for
+    everyone else). The clients name the game with ``?game=<id>``; without
+    it the team in the URL (or ``team``) stands in, on which only the league
+    admin holds ``game.score``; with neither there is no object and the
+    legacy answer stands until R7 removes it. The names follow the
+    ``officials`` area, the access the ``scoring`` area. The official actor of
+    a Moodle-only referee is admitted (``GAME_WRITE_AUTHENTICATION``). While
+    ``scoring`` is off: any signed-in user, names unmasked, as before.
+    """
+
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=permissions.IsAuthenticated)
+    ]
+
+    def picker_object(self, request: Request, team_id=None):
+        """The object both decisions are asked on: the game, else the team."""
+        raw = request.query_params.get("game")
+        if raw not in (None, ""):
+            try:
+                pk = int(raw)
+            except ValueError:
+                raise ValidationError(detail="'game' muss eine Zahl sein")
+            game = Gameinfo.objects.select_related("gameday").filter(pk=pk).first()
+            if game is None:
+                raise NotFound(f"Spiel {pk} wurde nicht gefunden")
+            return game
+        if team_id is not None:
+            return Team.objects.filter(pk=team_id).first()
+        return None
+
+    def authorize_picker(self, request: Request, obj) -> bool:
+        """Raise unless the actor may load the picker; ``True`` for unmasked names."""
+        self.check_object_permissions(request, obj)
+        return decide(
+            authz_actor(request), "officials.read_unmasked", obj, legacy=lambda: True
+        )
+
+
+def _masked(rows, unmasked: bool) -> list:
+    """The rows with first and last name reduced to their initials (R38)."""
+    if unmasked:
+        return rows
+    return [
+        {
+            **row,
+            "first_name": Obfuscator.obfuscate(row.get("first_name") or ""),
+            "last_name": Obfuscator.obfuscate(row.get("last_name") or ""),
+        }
+        for row in rows
+    ]
+
+
 def _with_licenses(officials) -> list:
     """Evaluates the officials queryset and adds each one's current license
     (see resolve_current_licenses) with a single extra query."""
@@ -29,13 +93,12 @@ def _with_licenses(officials) -> list:
     return [{**row, **licenses[row["id"]]} for row in rows]
 
 
-class OfficialsTeamListAPIView(APIView):
-    permission_classes = (permissions.IsAuthenticated,)
+class OfficialsTeamListAPIView(CrewPickerMixin, APIView):
     serializer_class = OfficialTeamListScorecardSerializer
 
-    # noinspection PyMethodMayBeStatic
     def get(self, request, **kwargs):
         team_id = kwargs.get("pk")
+        unmasked = self.authorize_picker(request, self.picker_object(request, team_id))
         officials = (
             Official.objects.filter(team_id=team_id)
             .order_by("first_name", "last_name")
@@ -44,15 +107,16 @@ class OfficialsTeamListAPIView(APIView):
         serializer = OfficialTeamListScorecardSerializer(
             instance=_with_licenses(officials), many=True
         )
-        return Response(serializer.data, status=HTTPStatus.OK)
+        return Response(_masked(serializer.data, unmasked), status=HTTPStatus.OK)
 
 
-class OfficialsSearchName(APIView):
-    permission_classes = (permissions.IsAuthenticated,)
+class OfficialsSearchName(CrewPickerMixin, APIView):
     serializer_class = OfficialTeamListScorecardSerializer
 
-    # noinspection PyMethodMayBeStatic
     def get(self, request: Request, **kwargs):
+        unmasked = self.authorize_picker(
+            request, self.picker_object(request, kwargs.get("pk"))
+        )
         name_param = request.query_params.get("name")
         team_id = kwargs.get("pk")
         if name_param is None:
@@ -85,10 +149,10 @@ class OfficialsSearchName(APIView):
                 f'Es wurden keine Offiziellen gefunden für: {" ".join(name)}'
             )
         serializer = OfficialTeamListScorecardSerializer(instance=officials, many=True)
-        return Response(serializer.data, status=HTTPStatus.OK)
+        return Response(_masked(serializer.data, unmasked), status=HTTPStatus.OK)
 
 
-class OfficialsSearchList(APIView):
+class OfficialsSearchList(CrewPickerMixin, APIView):
     """Progressive person search for a typing picker (scorecard v2).
 
     The sibling :class:`OfficialsSearchName` is the opposite contract: it
@@ -102,10 +166,8 @@ class OfficialsSearchList(APIView):
     `team` parameter only moves one team's people to the top.
     """
 
-    permission_classes = (permissions.IsAuthenticated,)
     serializer_class = OfficialTeamListScorecardSerializer
 
-    # noinspection PyMethodMayBeStatic
     def get(self, request: Request):
         query = " ".join((request.query_params.get("name") or "").split())
         if query == "":
@@ -116,6 +178,7 @@ class OfficialsSearchList(APIView):
             )
         limit = self._limit(request.query_params.get("limit"))
         team_id = self._team(request.query_params.get("team"))
+        unmasked = self.authorize_picker(request, self.picker_object(request, team_id))
 
         name_filter = Q()
         for token in query.split():
@@ -137,7 +200,7 @@ class OfficialsSearchList(APIView):
         serializer = OfficialTeamListScorecardSerializer(
             instance=_with_licenses(rows), many=True
         )
-        return Response(serializer.data, status=HTTPStatus.OK)
+        return Response(_masked(serializer.data, unmasked), status=HTTPStatus.OK)
 
     @staticmethod
     def _limit(raw: str | None) -> int:
@@ -161,22 +224,23 @@ class OfficialsSearchList(APIView):
             raise ValidationError(detail="'team' muss eine Zahl sein")
 
 
-class CrewPositionsForGameAPIView(APIView):
+class CrewPositionsForGameAPIView(CrewPickerMixin, APIView):
     """The crew slots the scorecard should offer for one game.
 
     The preparation screen only knows the game id, so the league is resolved
     server-side (game → gameday → league). Serving it here rather than on the
     game endpoint keeps the scorecard's own surface in the officials app, and a
     league without configuration answers the built-in defaults — same shape
-    either way, never an empty list.
+    either way, never an empty list. Decided on the game in the URL (R3-4).
     """
 
-    permission_classes = (permissions.IsAuthenticated,)
     serializer_class = CrewPositionScorecardSerializer
 
-    # noinspection PyMethodMayBeStatic
     def get(self, request: Request, **kwargs):
         game_id = kwargs.get("pk")
+        # an unknown game: the lazy object fails the rollout lookup, which
+        # answers *off*, and the lookup below answers 404
+        self.check_object_permissions(request, game_object(game_id))
         try:
             positions = crew_positions_for_game(game_id)
         except Gameinfo.DoesNotExist:

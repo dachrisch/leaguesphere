@@ -19,6 +19,7 @@ from gameevents.service.vocabulary import (
     TOUCHDOWN,
     TURNOVER,
 )
+from gamedays.service.recorder import author_and_official
 from gamedays.models import Gameinfo, Gameresult, TeamLog
 from gamedays.service.utils import AsJsonEncoder, utc_time_as_iso
 
@@ -94,7 +95,7 @@ class GameLogCreator(object):
             # player: the score belongs to the team (IFAF R 8-1-1).
             teamlog.value = self._getValue(entry.get("name"), entry.get("payload"))
             teamlog.half = self.half
-            teamlog.author = self.user
+            teamlog.author, teamlog.official_id = author_and_official(self.user)
             teamlog.save()
         return GameLog(self.gameinfo)
 

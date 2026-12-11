@@ -4,7 +4,8 @@ from collections import OrderedDict
 from http import HTTPStatus
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Case, F, Value, When
+from django.utils.functional import SimpleLazyObject
 from django.shortcuts import get_object_or_404
 
 from gamedays.service.draft_visibility import (
@@ -17,7 +18,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import RetrieveUpdateAPIView
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -31,14 +32,24 @@ from gameevents.service.log_payload import (
 from gameevents.service.projector import InvalidEnvelope
 from gameevents.service.result import NegativeResult
 from gameevents.service.undo import record_legacy_undo
+from core.authz import decide
+from core.authz.drf import CanPermission
 from gamedays.api.write_guards import (
+    GAME_FINISHED_DETAIL,
+    GAME_WRITE_AUTHENTICATION,
+    audited_game_write,
+    authorize_game_write,
     device_conflict,
     device_lock_response,
     finished_game_response,
-    game_write_refused,
+    game_object,
+    record_game_write,
+    recorder,
     requested_device,
     validate_gamelog_payload,
 )
+from gamedays.permissions import authz_actor
+from gamedays.service.recorder import ActingOfficial
 from gamedays.api.serializers import (
     GamedaySerializer,
     GameSetupSerializer,
@@ -54,9 +65,13 @@ from gamedays.models import (
 from gamedays.service.game_service import GameService
 from gamedays.service.gamelog import gameday_ref_now, serialize_events
 from gamedays.service.wrapper.gameinfo_wrapper import IllegalGameTransition
-from gamedays.service.gameday_service import GamedayService
+from gamedays.service.gameday_service import EmptyGamedayService, GamedayService
 from gamedays.service.model_helper import GameresultHelper, TeamLogHelper
-from gamedays.service.score_service import ScoreInputError, set_cumulative_score
+from gamedays.service.score_service import (
+    GameFinished,
+    ScoreInputError,
+    set_cumulative_score,
+)
 from gamedays.service import passcheck_hooks
 
 logger = logging.getLogger(__name__)
@@ -73,9 +88,23 @@ from .game_device_views import (  # noqa: F401
     ConfigRules,
 )
 
+# The row columns the gamelog JSON has always carried: ``official`` (R3-4) is
+# stored, not published.
+TEAMLOG_JSON_FIELDS = tuple(
+    field.attname for field in TeamLog._meta.concrete_fields if field.name != "official"
+)
+
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=GameLogSerializer)
 class GameLogAPIView(ActorDependentMixin, APIView):
+    """A game's log: read by anyone, written and undone under ``game.score``."""
+
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    # reads stay public (the legacy class answers them); writes are decided on
+    # the game by the object check in ``device_lock_response`` (R3-4)
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticatedOrReadOnly)
+    ]
 
     def get(self, request: Request, *args, **kwargs):
         game_id = kwargs.get("id")
@@ -154,7 +183,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     TeamLog.objects.filter(gameinfo=game_id, team=gamelog["home_id"])
                     .exclude(event__in=TeamLogHelper.EXCLUDED_EVENTS)
                     .order_by("-sequence")
-                    .values()
+                    .values(*TEAMLOG_JSON_FIELDS)
                 )
             }
         )
@@ -164,7 +193,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     TeamLog.objects.filter(gameinfo=game_id, team=gamelog["away_id"])
                     .exclude(event__in=TeamLogHelper.EXCLUDED_EVENTS)
                     .order_by("-sequence")
-                    .values()
+                    .values(*TEAMLOG_JSON_FIELDS)
                 )
             }
         )
@@ -230,10 +259,12 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 gamelog, applied = game_service.create_gamelog_once(
                     data.get("team"),
                     data.get("event"),
-                    request.user,
+                    recorder(request),
                     data.get("half"),
                     client_id=client_id,
                 )
+                if applied:
+                    record_game_write(request)
             # Serialize the log after the write: ``GameLog`` builds its
             # ``events`` list lazily, so the answer a client gets for its own
             # write is complete. Do not move this call inside the block above.
@@ -288,6 +319,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
             if conflict is not None:
                 return conflict
             game_service = GameService(game_id)
+            who = recorder(request)
             if has_team_log_id:
                 # The v2 log undoes one row at a time: a penalty (sequence 0) must
                 # not take every timeout of the game with it.
@@ -300,21 +332,23 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     raise NotFound(
                         detail=f"Could not delete team log {team_log_id} of game {game_id}"
                     )
-                if not self._can_delete_team_log(request.user, game, row):
+                if not self._can_delete_team_log(who, game, row):
                     raise PermissionDenied(
                         detail="You do not have permission to delete this game log entry."
                     )
                 gamelog = game_service.delete_gamelog_entry(row.pk)
-                record_legacy_undo(game, team_log_id=row.pk, author=request.user)
+                record_legacy_undo(game, team_log_id=row.pk, author=who)
+                record_game_write(request)
             else:
-                if not self._can_delete_log_entry(request.user, game, sequence):
+                if not self._can_delete_log_entry(who, game, sequence):
                     raise PermissionDenied(
                         detail="You do not have permission to delete this game log entry."
                     )
                 gamelog = game_service.delete_gamelog(sequence)
                 # The rows are deleted; the log must say so too, or GameState
                 # keeps a score the rows no longer have.
-                record_legacy_undo(game, sequence=sequence, author=request.user)
+                record_legacy_undo(game, sequence=sequence, author=who)
+                record_game_write(request)
         return Response(
             json.loads(gamelog.as_json(), object_pairs_hook=OrderedDict),
             status=HTTPStatus.OK,
@@ -327,8 +361,17 @@ class GameLogAPIView(ActorDependentMixin, APIView):
         Allowed for staff, the gameday author, or the user who recorded the
         entry (so on-site scorecard officials can still undo their own
         mistakes while unrelated authenticated users cannot tamper with the
-        log).
+        log). Asked after the write's ``game.score`` decision (R3-4); a
+        Moodle-only referee (``ActingOfficial``) may undo what they recorded.
         """
+        if isinstance(user, ActingOfficial):
+            return TeamLog.objects.filter(
+                gameinfo=game,
+                sequence=sequence,
+                isDeleted=False,
+                author__isnull=True,
+                official_id=user.official_id,
+            ).exists()
         if not user.is_authenticated:
             return False
         if user.is_staff:
@@ -342,6 +385,12 @@ class GameLogAPIView(ActorDependentMixin, APIView):
     @staticmethod
     def _can_delete_team_log(user, game: Gameinfo, row: TeamLog) -> bool:
         """The same permission rule as {@link _can_delete_log_entry}, per row."""
+        if isinstance(user, ActingOfficial):
+            return (
+                not row.isDeleted
+                and row.author_id is None
+                and row.official_id == user.official_id
+            )
         if not user.is_authenticated:
             return False
         if user.is_staff:
@@ -352,6 +401,13 @@ class GameLogAPIView(ActorDependentMixin, APIView):
 
 
 class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
+    """A game's setup: read by anyone, written ("Spiel starten") under
+    ``game.score``; ``can_release_lock`` answers ``game.release_lock``."""
+
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticatedOrReadOnly)
+    ]
     serializer_class = GameSetupSerializer
     queryset = GameSetup.objects.all()
 
@@ -377,8 +433,14 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
             )
             # Whether this user may lift the lock (``DELETE .../device``):
             # the screen only offers "Spiel übernehmen" then; the endpoint
-            # keeps enforcing it.
-            data["can_release_lock"] = bool(request.user.is_staff)
+            # keeps enforcing it. The league admin of the game (R3-4); staff
+            # while ``scoring`` is off.
+            data["can_release_lock"] = decide(
+                authz_actor(request),
+                "game.release_lock",
+                game_object(game_id),
+                legacy=lambda: bool(request.user.is_staff),
+            )
         return Response(data, status=HTTPStatus.OK)
 
     def update(self, request, *args, **kwargs):
@@ -393,9 +455,7 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
                 # Locking the Gameinfo row keeps the device check, the
                 # transition and the row creation one-after-another.
                 game = Gameinfo.objects.select_for_update().get(pk=pk)
-                refused = game_write_refused(request, game)
-                if refused is not None:
-                    return refused
+                authorize_game_write(request, game)
                 game_setup = (
                     GameSetup.objects.filter(gameinfo_id=pk).order_by("pk").first()
                 )
@@ -428,7 +488,7 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
                     # otherwise the retry sees an existing row and silently
                     # skips `update_gamestart` -- returning 200 for a game
                     # that never started.
-                    GameService(pk).update_gamestart(request.user)
+                    GameService(pk).update_gamestart(recorder(request))
                     serializer.save(gameinfo_id=pk)
                 else:
                     if game_setup.device_id and not incoming_device:
@@ -436,6 +496,7 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
                         # absent one) must never release the lock.
                         serializer.validated_data.pop("device_id", None)
                     serializer.save()
+                record_game_write(request)
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")
         except IllegalGameTransition as e:
@@ -449,14 +510,55 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
 
 @extend_schema(responses=OpenApiTypes.ANY)
 class GamesToWhistleAPIView(ActorDependentMixin, APIView):
+    """The open games of a gameday for the v1 game picker.
+
+    ``team`` ``*`` lists every open game (the picker's "alle Spiele"). Any
+    other value is the old app's own games: today the games whose officiating
+    team's name contains it (the picker sends the team account's username).
+    Once ``scoring`` is on, the kernel decides instead (R3-4): the actor may
+    score every open game of the gameday or none of them, because the teams
+    playing that gameday (D46), its signed-up referees (D30) and the league
+    admin hold ``game.score`` on all its games alike. So the answer is one
+    decision on one open game of the gameday, not one per game.
+
+    Public read: the open games of a published gameday are public (the
+    schedule and the liveticker show them to anyone), so the route answers
+    everyone as before; the kernel only chooses which of them the picker
+    offers first.
+    """
+
+    public_read = True
+
     def get(self, request, *args, **kwargs):
         raise_if_gameday_hidden(request.user, kwargs["pk"])
         gs = GamedayService.create(kwargs["pk"])
-        games_to_whistle = gs.get_games_to_whistle(kwargs.get("team"))
+        games_to_whistle = self._games(request, gs, kwargs["pk"], kwargs.get("team"))
         games_to_whistle = games_to_whistle.to_json(orient="records")
         games_to_whistle = json.loads(games_to_whistle, object_pairs_hook=OrderedDict)
         self._annotate_passcheck(games_to_whistle, kwargs["pk"])
         return Response(games_to_whistle)
+
+    @staticmethod
+    def _games(request, gs, gameday_id, team):
+        """Today's filter while ``scoring`` is off; the kernel's once it is on."""
+        if team == "*" or isinstance(gs, EmptyGamedayService):
+            return gs.get_games_to_whistle(team)
+        legacy = {}
+
+        def legacy_games():
+            legacy["games"] = gs.get_games_to_whistle(team)
+            return not legacy["games"].empty
+
+        allowed = decide(
+            authz_actor(request),
+            "game.score",
+            SimpleLazyObject(lambda: _an_open_game(gameday_id)),
+            legacy=legacy_games,
+        )
+        if "games" in legacy:  # off and shadow: the legacy list answers
+            return legacy["games"]
+        games = gs.get_games_to_whistle("")
+        return games if allowed else games.iloc[0:0]
 
     @staticmethod
     def _annotate_passcheck(games_to_whistle, gameday_id):
@@ -613,6 +715,27 @@ class GameRosterAPIView(ActorDependentMixin, APIView):
         return person.last_name or person.first_name or None
 
 
+def _an_open_game(gameday_id) -> Gameinfo:
+    """One game of the gameday to ask ``game.score`` on, an open one first.
+
+    A finished game is the league admin's alone (D46), so it would answer for
+    the gameday wrongly; it is used only when every game is finished, and then
+    the picker lists nothing anyway.
+    """
+    return (
+        Gameinfo.objects.select_related("gameday")
+        .filter(gameday_id=gameday_id)
+        .annotate(
+            finished=Case(
+                When(status__iexact=Gameinfo.STATUS_COMPLETED, then=Value(1)),
+                default=Value(0),
+            )
+        )
+        .order_by("finished", "pk")
+        .first()
+    )
+
+
 # Fixed client-facing details per ScoreInputError.reason. The service's own
 # message is internal validation text and stays in the server log.
 _SCORE_INPUT_DETAILS = {
@@ -640,7 +763,10 @@ class GameScoreAPIView(APIView):
     ``sh``. The game status is not changed -- finishing stays ``/finalize``.
     """
 
-    permission_classes = [IsAuthenticated]
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticated)
+    ]
 
     def put(self, request, pk):
         game = get_object_or_404(Gameinfo.objects.select_related("gameday"), pk=pk)
@@ -651,12 +777,19 @@ class GameScoreAPIView(APIView):
         if conflict is not None:
             return conflict
         try:
-            answer = set_cumulative_score(
-                game,
-                half=request.data.get("half"),
-                home=request.data.get("home"),
-                away=request.data.get("away"),
-                author=request.user,
+            with audited_game_write(request):
+                answer = set_cumulative_score(
+                    game,
+                    half=request.data.get("half"),
+                    home=request.data.get("home"),
+                    away=request.data.get("away"),
+                    author=recorder(request),
+                )
+                record_game_write(request)
+        except GameFinished:
+            # finished between the check above and the row lock
+            return Response(
+                {"detail": GAME_FINISHED_DETAIL}, status=HTTPStatus.CONFLICT
             )
         except ScoreInputError as error:
             # The exception text is internal validation detail and must not
@@ -694,6 +827,11 @@ class GameScoreAPIView(APIView):
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses={204: None})
 class GamePossessionAPIView(APIView):
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [
+        CanPermission("game.score", per_object=True, legacy=IsAuthenticatedOrReadOnly)
+    ]
+
     def put(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
         try:
@@ -715,5 +853,7 @@ class GamePossessionAPIView(APIView):
             raise ValidationError(
                 {"team": f"must be one of the game's teams ({home.name}, {away.name})"}
             )
-        game_service.update_team_in_possesion(team)
+        with audited_game_write(request):
+            game_service.update_team_in_possesion(team)
+            record_game_write(request)
         return Response()

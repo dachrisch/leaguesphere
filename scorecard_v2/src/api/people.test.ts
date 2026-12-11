@@ -24,6 +24,13 @@ describe("searchOfficials", () => {
     );
   });
 
+  it("names the game the crew is for", async () => {
+    await searchOfficials("Klein", 7, 10, 42);
+    expect(apiGetMock).toHaveBeenCalledWith(
+      "/api/officials/search/list?name=Klein&limit=10&team=7&game=42",
+    );
+  });
+
   it("trims the query and forwards the limit", async () => {
     await searchOfficials("  Klein  ", 7, 5);
     const calls = apiGetMock.mock.calls;

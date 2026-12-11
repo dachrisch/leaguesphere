@@ -10,17 +10,32 @@ here, never from the view modules (architecture scan 2026-11-28, B2).
 
 from http import HTTPStatus
 
+from contextlib import contextmanager
+
+from django.db import transaction
 from django.utils.functional import SimpleLazyObject
+from knox.auth import TokenAuthentication
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from core.authz import audit_write, write_audit_applies
+from core.authz.drf import CanPermission, OfficialAuthentication
 from gameevents.constants import MAX_CHALLENGE_TEXT
 from gameevents.service.vocabulary import CHALLENGE
-from core.authz import REFUSED_DETAIL, decide
 from gamedays.models import Gameinfo
 from gamedays.permissions import authz_actor
 from gamedays.service.device_lock import stored_device
+from gamedays.service.recorder import ActingOfficial
+
+# Every game-write view: a Knox token, a Django session, or a Moodle-only
+# referee's session (R3-4, D16; ``OfficialAuthentication`` enforces CSRF).
+GAME_WRITE_AUTHENTICATION = (
+    TokenAuthentication,
+    SessionAuthentication,
+    OfficialAuthentication,
+)
 
 DEVICE_LOCK_DETAIL = "Dieses Spiel läuft auf einem anderen Gerät."
 GAME_FINISHED_DETAIL = "Dieses Spiel ist beendet."
@@ -67,43 +82,114 @@ def requested_device(request: Request, data) -> str:
 
 
 def device_lock_response(request: Request, game, data=None):
-    """409 when the calling device may not write this game, else ``None``.
+    """403 or 409 when the calling device may not write this game, else ``None``.
 
     Every write to a game goes through this: a stale second tab must not be
     able to undo, start the second half, set possession or finalize a game
     that another device holds. A missing device id is still allowed (old app).
-    It also asks whether the actor may write the game at all
-    (``game_write_refused``): the one shared hook every game write passes.
-    ``game`` is a ``Gameinfo`` (pass the one the view loaded, with its gameday
-    selected, so *shadow* reads no game again) or a game id.
+    It first asks whether the actor may write the game at all
+    (``authorize_game_write``, raising the view's 401/403), so every game
+    write passes the view's one ``game.score`` decision here. ``game`` is a
+    ``Gameinfo`` (with its gameday selected) or a game id.
     """
-    refused = game_write_refused(request, game)
-    if refused is not None:
-        return refused
+    authorize_game_write(request, game)
     return device_conflict(
         stored_device(getattr(game, "pk", game)),
         requested_device(request, request.data if data is None else data),
     )
 
 
-def game_write_refused(request: Request, game) -> Response | None:
-    """403 when the actor may not write this game, else ``None`` (R2-5).
+def game_object(game):
+    """``game`` as the object a game decision is asked on.
 
-    ``device_lock_response`` calls it, so every game write passes here. Game
-    writes are open today (D15: until R3-4), so the legacy answer is
-    "allowed": *off* and *shadow* never refuse, and *shadow* compares
-    ``game.score`` on the game, the scorecard's write path included. ``game``
-    is a ``Gameinfo`` (best with its gameday selected) or the id of an existing
-    game, loaded lazily: with ``scoring`` *off* everywhere it is never read.
+    A ``Gameinfo`` is used as it is (pass it with its gameday selected). A game
+    id is loaded lazily, with its gameday: with ``scoring`` *off* everywhere the
+    rollout lookup never reads the object, so *off* costs no query for it.
     """
-    if not isinstance(game, Gameinfo):
-        pk = game
-        game = SimpleLazyObject(
-            lambda: Gameinfo.objects.select_related("gameday").get(pk=pk)
-        )
-    if decide(authz_actor(request), "game.score", game, legacy=lambda: True):
-        return None
-    return Response({"detail": REFUSED_DETAIL}, status=HTTPStatus.FORBIDDEN)
+    if isinstance(game, Gameinfo):
+        return game
+    pk = game
+    return SimpleLazyObject(
+        lambda: Gameinfo.objects.select_related("gameday").get(pk=pk)
+    )
+
+
+def authorize_game_write(request: Request, game) -> None:
+    """Raise the view's refusal unless the actor may write this game (R3-4).
+
+    The view is the one handling ``request`` (DRF puts it in the request's
+    parser context); a request without one fails closed. The view declares ``CanPermission("game.score", per_object=True,
+    legacy=...)``; this runs its object check, the one ``decide()`` of the
+    write (R2-5's shadow counts it once). *Off* and *shadow* answer with the
+    view's legacy class, which allows every signed-in user as today; *on* asks
+    the kernel: the officiating team, the teams playing that gameday (D46),
+    signed-up referees (D30) and the league admin, a finished game only the
+    league admin (D46). The refusal is a 401 for the anonymous and the shared
+    ``REFUSED_DETAIL`` 403 for everyone else (R1-1).
+    """
+    view = (getattr(request, "parser_context", None) or {}).get("view")
+    if view is None:
+        raise RuntimeError("a game write is authorized inside its view only")
+    game = game_object(game)
+    view.check_object_permissions(request, game)
+    action = next(
+        perm.action
+        for perm in view.get_permissions()
+        if isinstance(perm, CanPermission)
+    )
+    actor = authz_actor(request)
+    try:
+        auditable = write_audit_applies(actor, action, game)
+    except Gameinfo.DoesNotExist:
+        # a lazy game id with no game: ``decide()`` answered *off* for it, and
+        # the view's own lookup answers 404; there is no write to audit
+        return
+    if auditable:
+        request._game_write_audit = (actor, action, game)
+
+
+@contextmanager
+def audited_game_write(request: Request):
+    """``with audited_game_write(request):`` around a game write that has no
+    transaction of its own; inside, ``record_game_write(request)`` after the
+    write succeeded (D5).
+
+    The write and its audit row commit together. A transaction is opened only
+    when ``authorize_game_write`` found the write auditable (a system admin
+    writing in a league whose ``scoring`` is on), so while the area is off the
+    write runs exactly as before.
+    """
+    if getattr(request, "_game_write_audit", None) is None:
+        yield
+        return
+    with transaction.atomic():
+        yield
+
+
+def record_game_write(request: Request) -> None:
+    """Hand an allowed, completed game write to the write audit (D5, R48).
+
+    Call it inside the write's transaction, after the write. Nothing happens
+    unless ``authorize_game_write`` found the write auditable.
+    """
+    pending = getattr(request, "_game_write_audit", None)
+    if pending is not None:
+        audit_write(*pending)
+
+
+def recorder(request: Request):
+    """Who a scoring write records as its author.
+
+    The signed-in user, exactly as before; a Moodle-only referee (no Django
+    user, D16) as an ``ActingOfficial``, which the writers store as
+    ``official=<id>, author=None`` (``gamedays.service.recorder``).
+    """
+    if request.user is not None and request.user.is_authenticated:
+        return request.user
+    official_id = authz_actor(request).official_id
+    if official_id is not None:
+        return ActingOfficial(official_id)
+    return request.user
 
 
 def validate_gamelog_payload(data):

@@ -5,6 +5,7 @@ import time
 from django.db import IntegrityError, OperationalError, transaction
 
 from gameevents.service.vocabulary import GAME_END, GAME_START, HALF_TIME
+from gamedays.service.recorder import author_and_official
 from gamedays.models import Team, TeamLog, GameLogSubmission
 from gamedays.service.gamelog import GameLog, GameLogCreator
 from gamedays.service.wrapper.gameinfo_wrapper import GameinfoWrapper
@@ -241,8 +242,14 @@ class GameService(object):
         }
 
     def _create_log_entry(self, event_text, user):
+        author, official_id = author_and_official(user)
         TeamLog.objects.get_or_create(
-            gameinfo_id=self.game_id, event=event_text, half=0, sequence=0, author=user
+            gameinfo_id=self.game_id,
+            event=event_text,
+            half=0,
+            sequence=0,
+            author=author,
+            official_id=official_id,
         )
 
     def update_team_in_possesion(self, team_name):

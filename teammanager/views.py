@@ -7,6 +7,10 @@ import pandas as pd
 from django import forms
 from django.contrib import messages
 from django.shortcuts import render, redirect
+from django.views.decorators.http import require_http_methods, require_POST
+
+from core.authz import decide
+from core.authz.views import actor_for, can_required
 
 import gamedays.models
 
@@ -51,17 +55,14 @@ def teamdetail(request, team_id):
 
     team = gamedays.models.Team.objects.get(pk=team_id)
     members = list(gamedays.models.UserProfile.objects.filter(team=team))
-    if request.user.is_authenticated:
-        if request.user.is_superuser:
-            allow_button_view = True
-        else:
-            user = gamedays.models.UserProfile.objects.get(user=request.user)
-            if team == user.team and user.check_teammanager():
-                allow_button_view = True
-            else:
-                allow_button_view = False
-    else:
-        allow_button_view = False
+    actor, league = actor_for(request)
+    allow_button_view = decide(
+        actor,
+        "roster.edit",
+        team,
+        league,
+        legacy=lambda: _manages_team(request, team),
+    )
     for member in members:
         member.permissions = member.get_permisions()
     return render(
@@ -80,103 +81,156 @@ def deleteteam(request, team_id):
         return redirect("login")
 
 
+@can_required(
+    "roster.edit",
+    legacy=lambda request, team_id: _manages_team_id(request, team_id),
+    get_object=lambda request, team_id: _team(team_id),
+    refused=lambda request, team_id: redirect("login"),
+)
 def createuser(request, team_id):
-    authored = False
-    if request.user.is_authenticated is False:
-        return redirect("login")
-
-    if request.user.is_superuser:
-        authored = True
-    else:
-        user = gamedays.models.UserProfile.objects.get(user=request.user)
-        if (user.team.id == team_id) & user.check_teammanager():
-            authored = True
-    if authored:
-        if request.method == "POST":
-            form = Userform(request.POST, request.FILES)
-            if form.is_valid():
-                obj = form.save(commit=False)
-                team = gamedays.models.Team.objects.get(pk=team_id)
-                obj.team = team
-                obj.save()
-                return redirect(teamdetail, team_id=team_id)
-            else:
-                form = Userform()
+    """Add a player profile to a team: ``roster.edit`` on the team (R3-5)."""
+    if request.method == "POST":
+        form = Userform(request.POST, request.FILES)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            team = gamedays.models.Team.objects.get(pk=team_id)
+            obj.team = team
+            obj.save()
+            return redirect(teamdetail, team_id=team_id)
         else:
             form = Userform()
-        return render(request, "createUser.html", {"form": form})
     else:
-        return redirect("login")
+        form = Userform()
+    return render(request, "createUser.html", {"form": form})
 
 
+@can_required(
+    "roster.edit",
+    legacy=lambda request, team_id: _manages_team_pk(request, team_id),
+    get_object=lambda request, team_id: _team(team_id),
+    refused=lambda request, team_id: redirect("login"),
+)
 def editteam(request, team_id):
-    authored = False
-    if request.user.is_authenticated is False:
-        return redirect("login")
+    """Edit a team's details: ``roster.edit`` on the team (R3-5).
 
+    No catalogue action covers a team's own details; today its team manager
+    edits them, which ``roster.edit`` keeps.
+    """
     team = gamedays.models.Team.objects.get(pk=team_id)
-
-    if request.user.is_superuser:
-        authored = True
-    else:
-        user = gamedays.models.UserProfile.objects.get(user=request.user)
-        if (user.team == team) & user.check_teammanager():
-            authored = True
-    if authored:
-        if request.method == "POST":
-            form = Teamform(request.POST, request.FILES, instance=team)
-            if form.is_valid():
-                form.save()
-                return redirect(showteams)
-            else:
-                form = Teamform(instance=team)
+    if request.method == "POST":
+        form = Teamform(request.POST, request.FILES, instance=team)
+        if form.is_valid():
+            form.save()
+            return redirect(showteams)
         else:
             form = Teamform(instance=team)
-        return render(request, "editTeam.html", {"form": form, "team": team})
     else:
-        return redirect("login")
+        form = Teamform(instance=team)
+    return render(request, "editTeam.html", {"form": form, "team": team})
 
 
+@require_http_methods(["GET", "POST"])
+@can_required(
+    "roster.edit",
+    legacy=lambda request, user_id: _manages_profile(request, user_id),
+    get_object=lambda request, user_id: _profile_team(user_id),
+    refused=lambda request, user_id: redirect("login"),
+)
 def edituser(request, user_id):
-    if request.user.is_authenticated is False:
-        return redirect("login")
+    """Edit a player profile: ``roster.edit`` on its team (R3-5).
 
-    user_editing = gamedays.models.UserProfile.objects.get(user=request.user)
+    GET renders the form; only POST writes.
+    """
     user_is_being_edited = gamedays.models.UserProfile.objects.get(pk=user_id)
-
-    if request.user.is_superuser | (
-        (user_editing.team == user_is_being_edited.team)
-        & user_editing.check_teammanager()
-    ):
-        if request.method == "POST":
-            form = Userform(request.POST, instance=user_is_being_edited)
-            if form.is_valid():
-                form.save()
-                return redirect(teamdetail, team_id=user_is_being_edited.team_id)
-            else:
-                form = Userform(instance=user_is_being_edited)
+    if request.method == "POST":
+        form = Userform(request.POST, instance=user_is_being_edited)
+        if form.is_valid():
+            form.save()
+            return redirect(teamdetail, team_id=user_is_being_edited.team_id)
         else:
             form = Userform(instance=user_is_being_edited)
-        return render(
-            request, "editUser.html", {"form": form, "user": user_is_being_edited}
-        )
     else:
-        return redirect("login")
+        form = Userform(instance=user_is_being_edited)
+    return render(
+        request, "editUser.html", {"form": form, "user": user_is_being_edited}
+    )
 
 
+@require_POST
+@can_required(
+    "roster.edit",
+    legacy=lambda request, user_id: _manages_profile(request, user_id),
+    get_object=lambda request, user_id: _profile_team(user_id),
+    refused=lambda request, user_id: _refuse_delete(request, user_id),
+)
 def deleteuser(request, user_id):
-    if request.user.is_authenticated is False:
-        return redirect("login")
-
-    user_deleting = gamedays.models.UserProfile.objects.get(user=request.user)
+    """Delete a player profile: ``roster.edit`` on its team (R3-5). POST only
+    (a GET deleted before: the declared equivalence diff)."""
     user_is_being_deleted = gamedays.models.UserProfile.objects.get(pk=user_id)
-
-    if request.user.is_superuser | (
-        (user_deleting.team == user_is_being_deleted.team)
-        & user_deleting.check_teammanager()
-    ):
-        user_is_being_deleted.delete()
+    user_is_being_deleted.delete()
     return redirect(teamdetail, team_id=user_is_being_deleted.team_id)
+
+
+# --- today's checks: the legacy answers of the decisions above (R3-5) --------
+
+
+def _team(team_id):
+    return gamedays.models.Team.objects.get(pk=team_id)
+
+
+def _profile_team(user_id):
+    profile = gamedays.models.UserProfile.objects.select_related("team")
+    return profile.get(pk=user_id).team
+
+
+def _manages_team(request, team) -> bool:
+    """Today's rule: the superuser, or a team manager profile of that team."""
+    if not request.user.is_authenticated:
+        return False
+    if request.user.is_superuser:
+        return True
+    user = gamedays.models.UserProfile.objects.get(user=request.user)
+    return bool(team == user.team and user.check_teammanager())
+
+
+def _manages_team_pk(request, team_id) -> bool:
+    """Today's ``editteam`` rule: the team loads before the superuser test."""
+    if not request.user.is_authenticated:
+        return False
+    return _manages_team(request, _team(team_id))
+
+
+def _manages_team_id(request, team_id) -> bool:
+    """Today's ``createuser`` rule (compares the team id)."""
+    if not request.user.is_authenticated:
+        return False
+    if request.user.is_superuser:
+        return True
+    user = gamedays.models.UserProfile.objects.get(user=request.user)
+    return bool((user.team.id == team_id) & user.check_teammanager())
+
+
+def _manages_profile(request, user_id) -> bool:
+    """Today's ``edituser``/``deleteuser`` rule: both profiles load first."""
+    if not request.user.is_authenticated:
+        return False
+    user_editing = gamedays.models.UserProfile.objects.get(user=request.user)
+    user_is_being_edited = gamedays.models.UserProfile.objects.get(pk=user_id)
+    return bool(
+        request.user.is_superuser
+        | (
+            (user_editing.team == user_is_being_edited.team)
+            & user_editing.check_teammanager()
+        )
+    )
+
+
+def _refuse_delete(request, user_id):
+    """Today's refusal: the anonymous to the login, anyone else back to the team."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    profile = gamedays.models.UserProfile.objects.get(pk=user_id)
+    return redirect(teamdetail, team_id=profile.team_id)
 
 
 def playerdetail(request, player_id):

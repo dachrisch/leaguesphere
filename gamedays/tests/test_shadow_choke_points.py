@@ -20,7 +20,10 @@ from access import shadow
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON, SHADOW, Actor
-from gamedays.api.write_guards import device_lock_response, game_write_refused
+from rest_framework.exceptions import PermissionDenied
+
+from gamedays.api.game_views import GameScoreAPIView
+from gamedays.api.write_guards import authorize_game_write, device_lock_response
 from gamedays.models import GameOfficial, Gameinfo, GameSetup
 from core.authz.drf import CanPermission
 from gamedays.permissions import (
@@ -175,6 +178,16 @@ class TestGamedayChildPermission(ChokeBase):
             assert perm.has_object_permission(drf_request(self.staff), None, row)
 
 
+def game_write_refused(request, game):
+    """The view's ``game.score`` object check (R3-4): the refusal, or None."""
+    try:
+        request.parser_context = {"view": GameScoreAPIView()}
+        authorize_game_write(request, game)
+    except PermissionDenied as refused:
+        return refused
+    return None
+
+
 class TestGameWritePath(ChokeBase):
     def test_off_never_loads_the_game(self):
         with self.assertNumQueries(1):  # the rollout rows; the lazy game stays unread
@@ -204,14 +217,17 @@ class TestGameWritePath(ChokeBase):
         with self.assertNumQueries(3):
             refused = game_write_refused(drf_request(self.plain), self.w.g1.pk)
         assert refused.status_code == HTTPStatus.FORBIDDEN
+        assert refused.detail == "You are not allowed to do this."
         with self.assertNumQueries(2):  # a loaded game is used as it is
             assert game_write_refused(drf_request(self.sa), self.w.g1) is None
 
     def test_the_device_lock_answers_the_refusal_first(self):
         set_rollout(league="all", area="scoring", mode=ON)
         with self.assertNumQueries(3):
-            response = device_lock_response(drf_request(self.plain), self.w.g1.pk)
-        assert response.status_code == HTTPStatus.FORBIDDEN
+            with self.assertRaises(PermissionDenied):
+                request = drf_request(self.plain)
+                request.parser_context = {"view": GameScoreAPIView()}
+                device_lock_response(request, self.w.g1.pk)
 
     # query-assertion-exempt: a full request whose middleware reads differ by database; the refusal's budget is asserted in test_on_refuses_without_the_right_and_allows_with_it
     def test_a_setup_write_is_refused_in_on(self):
