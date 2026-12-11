@@ -163,4 +163,6 @@ class ClaimGameOfficialView(GameOfficialRowMixin, SelfServiceWriteMixin, View):
             # is revalidated by safe_next() when the form is submitted.
             "next_url": safe_next(request, default=reverse(ASSIGNMENTS_URL_NAME)),
             **selfservice_banner_context(request),
+            # the official picker: whoever may reassign this row (R3-6)
+            "is_staff": self.acts_for_others(request),
         }

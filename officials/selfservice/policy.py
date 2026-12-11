@@ -27,8 +27,12 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils.functional import SimpleLazyObject
 
-from core.authz import decide
-from core.authz.views import CanRequiredMixin
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
+
+from core.authz import REFUSED_DETAIL, decide
+from core.authz.adapters import check
+from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import GameOfficial
 from gamedays.permissions import authz_actor
 from officials.identity import acting_official_id, sign_in_official
@@ -136,6 +140,17 @@ class OfficialsManageMixin(CanRequiredMixin):
     def legacy_check(self) -> bool:
         return self.request.user.is_staff
 
+    def dispatch(self, request, *args, **kwargs):
+        # The department's pages have no league (an upload names none): decide
+        # without the request's active league, so a league admin's league
+        # grant of officials.manage never opens them (plan R3-6, D13).
+        actor, _league = actor_for(request)
+        if not check(actor, self.can_action, None, None, self.legacy_check):
+            if actor.is_anonymous:
+                return redirect_to_login(request.get_full_path())
+            raise PermissionDenied(REFUSED_DETAIL)
+        return super(CanRequiredMixin, self).dispatch(request, *args, **kwargs)
+
 
 class OfficialsDeptMixin(OfficialsManageMixin):
     """``officials.manage`` for the department's pages, which the ``offd``
@@ -168,8 +183,13 @@ class SelfServiceWriteMixin:
         return is_officials_staff(request)
 
     def dispatch(self, request, *args, **kwargs):
-        # The remembered official first: decide() then sees who is acting.
         restored = RestoreResult(official_id=None, cookie_value=None, matched=False)
+        if is_officials_staff(request):
+            # officials.manage is a user's grant: no official needed, and the
+            # department keeps its own session (no restore, as before).
+            return self._dispatch_view(request, *args, **kwargs)
+        # The remembered official before any decision that can depend on the
+        # official (the row's game.assign_officials, D30).
         if acting_official_id(request) is None:
             restored = restore_moodle_session(request)
             if restored.official_id is not None:
@@ -199,14 +219,20 @@ class SelfServiceWriteMixin:
     def target_official(self, request) -> Official:
         """The official a write applies to.
 
-        Officials are pinned to themselves no matter what the form posted;
-        whoever acts for others chooses the target explicitly and gets
-        ``Official.DoesNotExist`` when the posted id is missing or unusable,
-        which the calling view turns into a form error.
+        Officials are pinned to themselves no matter what the form posted.
+        The officials department (``officials.manage``) chooses the target
+        explicitly and gets ``Official.DoesNotExist`` when the posted id is
+        missing or unusable, which the calling view turns into a form error.
+        Whoever acts for others only through a game's ``game.assign_officials``
+        (a signed-up referee, a team manager) chooses a target by posting one;
+        without one the write is their own.
         """
-        if not self.acts_for_others(request):
-            return Official.objects.get(pk=acting_official_id(request))
         raw_id = (request.POST.get("official_id") or "").strip()
+        chooses = is_officials_staff(request) or (
+            bool(raw_id) and self.acts_for_others(request)
+        )
+        if not chooses:
+            return Official.objects.get(pk=acting_official_id(request))
         try:
             return Official.objects.get(pk=int(raw_id))
         except (TypeError, ValueError) as error:

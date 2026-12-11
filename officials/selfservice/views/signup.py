@@ -18,6 +18,7 @@ from requests import RequestException
 from core.authz.views import CanRequiredMixin
 from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import Gameday
+from gamedays.permissions import audited_write
 from officials import account_link
 from officials.forms import MoodleLoginForm
 from officials.identity import (
@@ -297,13 +298,18 @@ class OfficialSignupRemoveView(CanRequiredMixin, View):
     http_method_names = ["post"]
 
     def get_can_object(self):
-        return Gameday.objects.get(pk=self.kwargs["gameday"])
+        self.gameday = Gameday.objects.get(pk=self.kwargs["gameday"])
+        return self.gameday
 
     def legacy_check(self) -> bool:
         return self.request.user.is_staff
 
     def post(self, request, gameday, official):
-        OfficialSignupService.cancel_signup(gameday_id=gameday, official_id=official)
+        # a SYSTEM_ADMIN's removal in a league that is *on* is audited (D5)
+        with audited_write(request, "officials.assign", self.gameday):
+            OfficialSignupService.cancel_signup(
+                gameday_id=gameday, official_id=official
+            )
         messages.success(request, "Meldung entfernt.")
         return redirect(
             safe_next(request, default=reverse(LEAGUE_GAMEDAY_DETAIL, args=[gameday]))

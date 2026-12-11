@@ -10,7 +10,7 @@ league admin removes a signup, D30) and ``game.assign_officials`` (a game's
 from unittest import mock
 
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from access import shadow
@@ -243,3 +243,40 @@ class TestCookieOnlyReferee(_Base):
         ).exists()
         assert MOODLE_REMEMBER_COOKIE in response.cookies
         assert self.client.session[MOODLE_LOGGED_IN_USER] == self.w.official.pk
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class TestReviewFindings(_Base):
+    """The department's pages ignore the active league; a signed-up referee
+    still claims their own row once ``scoring`` is on."""
+
+    def test_league_admin_with_an_active_league_is_refused(self):
+        set_rollout(league="all", area="officials-dept", mode=ON)
+        self.client.force_login(self.la)
+        session = self.client.session
+        session["active_league"] = self.w.a.pk
+        session.save()
+        url = reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD)
+        pin_request_path_caches()
+        # session, user, rollout rows, grants, the 403 page's menu
+        with self.assertNumQueries(5):
+            assert self.client.get(url).status_code == 403
+
+    def test_signed_up_referee_claims_own_row_when_on(self):
+        self.w.signup(self.w.gd)
+        set_rollout(league=self.w.a, area="scoring", mode=ON)
+        row = GameOfficial.objects.create(
+            gameinfo=self.w.g1, official=None, name="R Ef", position="Referee"
+        )
+        session = self.client.session
+        session[MOODLE_LOGGED_IN_USER] = self.w.official.pk
+        session.save()
+        url = reverse(OFFICIALS_SELF_SERVICE_CLAIM, kwargs={"pk": row.pk})
+        pin_request_path_caches()
+        # session, rollout rows, the row with its game (the gate), the signup,
+        # the row, the target official, the claim
+        with self.assertNumQueries(7):
+            response = self.client.post(url)
+        assert response.status_code == 302
+        row.refresh_from_db()
+        assert row.official_id == self.w.official.pk
