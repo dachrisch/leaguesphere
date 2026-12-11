@@ -277,8 +277,9 @@ class TestTemplateTag(AdapterBase):
         return Template(source).render(RequestContext(request, values))
 
     def test_once_per_object(self):
-        # the site's league menu (a context processor), the grants
-        with counting() as can, self.assertNumQueries(2):
+        # the site's league menu (a context processor), the rollout rows (the
+        # "Rollen verwalten" entry, R4-1), the grants
+        with counting() as can, self.assertNumQueries(3):
             out = self.render(self.TEMPLATE, self.la, gd=self.w.gd, other=self.w.gd_b)
         assert out == "True True False"
         assert can.call_count == 2
@@ -306,7 +307,7 @@ class TestTemplateTag(AdapterBase):
 
     def test_explicit_league(self):
         source = '{% load access %}{% can "gameday.create" league=lg as a %}{{ a }}'
-        with self.assertNumQueries(2):  # league menu, grants
+        with self.assertNumQueries(3):  # league menu, rollout rows (R4-1), grants
             assert self.render(source, self.la, lg=self.w.a) == "True"
 
     def test_without_a_request_uses_the_context_actor(self):

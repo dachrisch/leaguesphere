@@ -1,0 +1,406 @@
+"""League and team role management (R4-1; R40, R66, D17, D42).
+
+What the role pages show and offer. The rule itself is the kernel's:
+``Grant.objects.grant()``/``revoke()`` apply R66 (``access.policy.check_grant`` /
+``check_revoke``) and write the ``RoleAudit`` row; this module asks the same
+rule in advance, so a page offers nothing the write would refuse, and adds two
+checks the pages need on top of it:
+
+- **A team grant needs the team in its league's current season.** The kernel
+  accepts a team in its current league (D32: the team's newest season). R66
+  asks for SLT(league, current season) (D10): a team that played in league A
+  last season and is not registered in A's current one is no longer A's to
+  staff. ``team_leagues()`` gives the leagues in which the team is in the
+  current season; a league admin may grant on the team only through one of
+  those. A team manager of the team, or a ``SYSTEM_ADMIN``, needs one at all.
+- **A shared account never gets ``people.manage`` (D42).** A team account
+  (username = a team's name, or holding ``TEAM_ACCOUNT``) or an association
+  account (username = an association's abbreviation) is refused any grant
+  that carries ``people.manage``: anyone with the shared password could hand
+  out roles. The seed refuses the same (``access.service.seed``).
+
+Presets first, single actions as "advanced" (D17): ``options()``.
+``SYSTEM_ADMIN`` and ``OFFICIALS_COORDINATOR`` are platform presets and never
+fit a league or team scope; ``TEAM_ACCOUNT`` is offered to nobody: it marks a
+seeded shared team account (D42) and is only shown and revoked here. Seeded
+grants show where they came from: ``RoleAudit.source`` of their newest grant
+row (R2-4).
+
+Everything takes effect on the next request: the kernel loads grants once per
+request (R40).
+"""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Dict, FrozenSet, List, Optional, Set, Tuple
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.db.models import Q
+
+from access import actions as catalogue
+from access import policy
+from access.models import Grant, RoleAudit
+from access.models.grant import derive_and_validate
+from access.policy import DelegationError, check_grant, grants_for
+from access.predicates import current_leagues
+from core.authz import Actor
+from gamedays.models import Association, League, SeasonLeagueTeam, Team
+
+# Presets a person can be given on these pages, in the order they are offered.
+OFFERED_PRESETS = ("LEAGUE_ADMIN", "TEAM_MANAGER", "SCOREKEEPER")
+PEOPLE = "people.manage"
+NOT_ALLOWED = "Nicht erlaubt: diese Rolle kannst du hier nicht vergeben."
+
+
+class RoleError(ValueError):
+    """A grant or revoke the page cannot do; the message is for the user."""
+
+
+@dataclass(frozen=True)
+class Option:
+    """One thing the grantor may grant: a preset or a single action."""
+
+    key: str
+    label: str
+    preset: bool
+
+
+@dataclass(frozen=True)
+class GrantRow:
+    """One grant in a scope, as the page lists it."""
+
+    pk: int
+    username: str
+    full_name: str
+    key: str
+    label: str
+    preset: bool
+    team_account: bool
+    source: str
+    revocable: bool
+
+
+def scope_of(scope) -> Tuple[Optional[League], Optional[Team]]:
+    if isinstance(scope, League):
+        return scope, None
+    if isinstance(scope, Team):
+        return None, scope
+    raise TypeError(f"a league or a team, not {type(scope).__name__}")
+
+
+def label_of(preset: Optional[str], action: Optional[str]) -> str:
+    if preset:
+        return catalogue.PRESETS[preset].label_de
+    return catalogue.ACTIONS[action].label_de
+
+
+def _people_leagues(actor: Actor) -> Tuple[bool, Set[int], Set[int]]:
+    """``(everywhere, league ids, team ids)`` where the actor holds people.manage."""
+    everywhere, leagues, teams = False, set(), set()
+    for held in grants_for(actor):
+        if PEOPLE not in held.actions:
+            continue
+        if held.scope == catalogue.PLATFORM:
+            everywhere = True
+        elif held.scope == catalogue.LEAGUE:
+            leagues.add(held.league_id)
+        else:
+            teams.add(held.team_id)
+    return everywhere, leagues, teams
+
+
+def team_leagues(actor: Actor, team_id: int) -> FrozenSet[int]:
+    """The leagues ``L`` with the team in SLT(L, current season of L) (D10), among
+    its current leagues (D32). Cached per request; two queries at most."""
+    key = ("current_season_leagues", team_id)
+    found = actor.cache.get(key)
+    if found is None:
+        found = _team_leagues(current_leagues(actor, team_id), team_id)
+        actor.cache[key] = found
+    return found
+
+
+def _team_leagues(leagues: FrozenSet[int], team_id: int) -> FrozenSet[int]:
+    if not leagues:
+        return frozenset()
+    newest: Dict[int, str] = {}
+    member: Dict[int, Set[str]] = defaultdict(set)
+    for league_id, season, in_team in SeasonLeagueTeam.objects.filter(
+        league_id__in=leagues
+    ).values_list("league_id", "season__slug", "teams"):
+        newest[league_id] = max(newest.get(league_id, season), season)
+        if in_team == team_id:
+            member[league_id].add(season)
+    return frozenset(pk for pk in leagues if newest.get(pk) in member[pk])
+
+
+def reaches_team(actor: Actor, team_id: int) -> bool:
+    """May the actor's ``people.manage`` act on this team under R66's season rule?"""
+    everywhere, leagues, teams = _people_leagues(actor)
+    if not (everywhere or leagues or team_id in teams):
+        return False  # no people.manage that could reach it: no query
+    current = team_leagues(actor, team_id)
+    if not current:
+        return False
+    return everywhere or team_id in teams or bool(current & leagues)
+
+
+def may_grant(actor: Actor, league, team, preset=None, action=None) -> bool:
+    """Would the kernel let the actor grant this, and does the team rule hold?"""
+    row = Grant(preset=preset, action=action, league=league, team=team)
+    try:
+        derive_and_validate(row)
+        # subject 0 names nobody: the self-grant test is made on the real subject
+        check_grant(actor, 0, row)
+    except (DelegationError, ValueError):
+        return False
+    return team is None or reaches_team(actor, team.pk)
+
+
+def options(actor: Actor, scope) -> Tuple[List[Option], List[Option]]:
+    """``(presets, single actions)`` the actor may grant in ``scope`` (R66).
+
+    No query beyond the actor's cached grants and a team's (cached) leagues.
+    """
+    league, team = scope_of(scope)
+    if team is not None and not reaches_team(actor, team.pk):
+        return [], []
+    scope_type = catalogue.scope_type_of(
+        league.pk if league else None, team.pk if team else None
+    )
+    presets = [
+        Option(key, catalogue.PRESETS[key].label_de, True)
+        for key in OFFERED_PRESETS
+        if catalogue.PRESETS[key].scope == scope_type
+        and may_grant(actor, league, team, preset=key)
+    ]
+    actions = [
+        Option(key, catalogue.ACTIONS[key].label_de, False)
+        for key in catalogue.GRANTABLE_ACTIONS
+        if scope_type in catalogue.ACTIONS[key].scopes
+        and may_grant(actor, league, team, action=key)
+    ]
+    return presets, actions
+
+
+def _active_league_holders(league_id: int) -> Set[int]:
+    """Pks of the active ``people.manage`` grants of a league (the last-holder rule)."""
+    return set(
+        Grant.objects.filter(league_id=league_id, user__is_active=True)
+        .filter(Q(preset="LEAGUE_ADMIN") | Q(action=PEOPLE))
+        .values_list("pk", flat=True)
+    )
+
+
+def _revocable(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> bool:
+    """``check_revoke`` without its per-row query: ``holders`` are the league's
+    ``people.manage`` grants, loaded once per page. One's own grants are left
+    to another holder (no self-demotion by mistake)."""
+    if grant.user_id == actor.user_id:
+        return False
+    if not policy._holds(actor, PEOPLE, grant.league_id, grant.team_id):
+        return False
+    if grant.preset == "LEAGUE_ADMIN" and not policy._holds_preset(
+        actor, "LEAGUE_ADMIN", grant.league_id
+    ):
+        return False
+    if grant.team_id is not None and not reaches_team(actor, grant.team_id):
+        return False
+    if holders is not None and grant.pk in holders:
+        return bool(holders - {grant.pk})
+    return True
+
+
+def grants_in(actor: Actor, scope) -> List[GrantRow]:
+    """The grants held in ``scope``, presets first, with their seed source.
+
+    Three queries: the grants with their users, their newest audit rows, and
+    for a league the active ``people.manage`` holders.
+    """
+    league, team = scope_of(scope)
+    scope_key = catalogue.scope_key_of(
+        league.pk if league else None, team.pk if team else None
+    )
+    rows = list(
+        Grant.objects.filter(scope_key=scope_key)
+        .select_related("user")
+        .order_by("preset", "action", "user__username")
+    )
+    if not rows:
+        return []
+    sources: Dict[Tuple[int, str], str] = {}
+    for subject_id, key, source in (
+        RoleAudit.objects.filter(
+            scope_key=scope_key, change=RoleAudit.GRANT, subject__isnull=False
+        )
+        .order_by("at", "pk")
+        .values_list("subject_id", "preset_or_action", "source")
+    ):
+        sources[(subject_id, key)] = source  # the newest grant row wins
+    holders = _active_league_holders(league.pk) if league is not None else None
+    result = [
+        GrantRow(
+            pk=row.pk,
+            username=row.user.username,
+            full_name=row.user.get_full_name(),
+            key=row.preset or row.action,
+            label=label_of(row.preset, row.action),
+            preset=bool(row.preset),
+            team_account=row.preset == "TEAM_ACCOUNT",
+            source=sources.get((row.user_id, row.preset or row.action), ""),
+            revocable=_revocable(actor, row, holders),
+        )
+        for row in rows
+    ]
+    result.sort(key=lambda r: (not r.preset, r.label, r.username))
+    return result
+
+
+def teams_of(league: League) -> List[Team]:
+    """The teams in SLT(league, its current season) whose current league (D32)
+    includes it, by name: the teams the league's admins staff. Two queries."""
+    rows = list(
+        SeasonLeagueTeam.objects.filter(league=league).values_list(
+            "season__slug", "teams"
+        )
+    )
+    if not rows:
+        return []
+    season = max(slug for slug, _ in rows)
+    candidates = {team for slug, team in rows if slug == season and team}
+    newest: Dict[int, str] = {}
+    leagues: Dict[Tuple[int, str], Set[int]] = defaultdict(set)
+    for team_id, slug, league_id in SeasonLeagueTeam.teams.through.objects.filter(
+        team_id__in=candidates
+    ).values_list(
+        "team_id", "seasonleagueteam__season__slug", "seasonleagueteam__league_id"
+    ):
+        newest[team_id] = max(newest.get(team_id, slug), slug)
+        leagues[(team_id, slug)].add(league_id)
+    keep = [t for t in candidates if league.pk in leagues[(t, newest[t])]]
+    return list(Team.objects.filter(pk__in=keep).order_by("name"))
+
+
+def is_shared_account(user) -> bool:
+    """A team account (D42) or an association account: one password, many people."""
+    name = user.username
+    return (
+        Grant.objects.filter(user=user, preset="TEAM_ACCOUNT").exists()
+        or Team.objects.filter(name__iexact=name).exists()
+        or Association.objects.filter(abbr__iexact=name).exists()
+    )
+
+
+def check_subject(subject, kind: dict) -> None:
+    """Refuse ``people.manage`` for a shared account (D42)."""
+    held = catalogue.actions_of(kind.get("preset"), kind.get("action"))
+    if PEOPLE in held and is_shared_account(subject):
+        raise RoleError(
+            "Ein gemeinsames Team- oder Verbandskonto bekommt keine Rollenverwaltung: "
+            "lade die Person mit einem eigenen Konto ein."
+        )
+
+
+def find_user(identifier: str):
+    """The active account with this username or e-mail address (case ignored)."""
+    identifier = (identifier or "").strip()
+    if not identifier:
+        raise RoleError("Bitte Benutzername oder E-Mail-Adresse angeben.")
+    matches = list(
+        get_user_model()
+        .objects.filter(is_active=True)
+        .filter(Q(username__iexact=identifier) | Q(email__iexact=identifier))[:2]
+    )
+    if len(matches) != 1:
+        raise RoleError(
+            "Kein eindeutiges aktives Konto mit diesem Namen oder dieser E-Mail-Adresse."
+        )
+    return matches[0]
+
+
+def kind_of(key: str) -> dict:
+    """``{"preset": key}`` or ``{"action": key}`` for something a page may offer."""
+    if key in OFFERED_PRESETS:
+        return {"preset": key}
+    if key in catalogue.ACTIONS and key not in catalogue.PRESETS:
+        return {"action": key}
+    raise RoleError("Diese Rolle kann hier nicht vergeben werden.")
+
+
+def grant(actor: Actor, scope, identifier: str, key: str) -> Grant:
+    """Grant preset or action ``key`` in ``scope`` to the account named by
+    ``identifier``; R66 is the kernel's (``Grant.objects.grant``)."""
+    league, team = scope_of(scope)
+    kind = kind_of(key)
+    subject = find_user(identifier)
+    if subject.pk == actor.user_id:
+        raise RoleError("Niemand kann sich selbst Rechte geben.")
+    if not may_grant(actor, league, team, **kind):
+        raise RoleError(NOT_ALLOWED)
+    check_subject(subject, kind)
+    try:
+        row, created = Grant.objects.grant(
+            subject, by=actor.user, league=league, team=team, **kind
+        )
+    except DelegationError as error:  # changed between the two checks
+        raise RoleError(NOT_ALLOWED) from error
+    if not created:
+        raise RoleError(f"{subject.username} hat diese Rolle hier schon.")
+    return row
+
+
+@transaction.atomic
+def revoke(actor: Actor, scope, grant_pk: int) -> Grant:
+    """Remove the grant ``grant_pk`` held in ``scope``; R66 and the last-holder
+    rule are the kernel's (``Grant.objects.revoke``). The league's
+    ``people.manage`` rows are locked first, so two admins removing each other
+    at once cannot leave the league without one."""
+    league, team = scope_of(scope)
+    scope_key = catalogue.scope_key_of(
+        league.pk if league else None, team.pk if team else None
+    )
+    if league is not None:
+        list(
+            Grant.objects.select_for_update()
+            .filter(league=league)
+            .filter(Q(preset="LEAGUE_ADMIN") | Q(action=PEOPLE))
+            .values_list("pk", flat=True)
+        )
+    row = (
+        Grant.objects.filter(pk=grant_pk, scope_key=scope_key)
+        .select_related("user")
+        .first()
+    )
+    if row is None:
+        raise RoleError("Diese Rolle gibt es hier nicht (mehr).")
+    holders = _active_league_holders(league.pk) if league is not None else None
+    if not _revocable(actor, row, holders):
+        raise RoleError(
+            "Nicht erlaubt: eigene Rollen, Rollen über den eigenen hinaus und die "
+            "letzte Person mit Rollenverwaltung einer Liga bleiben."
+        )
+    try:
+        Grant.objects.revoke(row, by=actor.user)
+    except DelegationError as error:  # the kernel judges the stored row again
+        raise RoleError(NOT_ALLOWED) from error
+    return row
+
+
+def managed_scopes(actor: Actor) -> Tuple[List[League], List[Team]]:
+    """The leagues and teams whose roles the actor may manage, by name.
+
+    Leagues: ``LEAGUE_ADMIN`` (or a league ``people.manage``) grants, every
+    league for ``SYSTEM_ADMIN``. Teams: own team grants holding
+    ``people.manage``; a league admin reaches its teams from the league page.
+    """
+    everywhere, league_ids, team_ids = _people_leagues(actor)
+    leagues: List[League] = []
+    if everywhere:
+        leagues = list(League.objects.order_by("name"))
+    elif league_ids:
+        leagues = list(League.objects.filter(pk__in=league_ids).order_by("name"))
+    teams = (
+        list(Team.objects.filter(pk__in=team_ids).order_by("name")) if team_ids else []
+    )
+    return leagues, teams

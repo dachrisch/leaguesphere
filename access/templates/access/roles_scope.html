@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="py-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">Rollen verwalten</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ scope.name }}</li>
+            </ol>
+        </nav>
+        <h1 class="h4 mb-1">{% if kind == "league" %}Liga{% else %}Team{% endif %} {{ scope.name }}</h1>
+        <p class="text-muted small mb-4">
+            Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert.
+        </p>
+
+        <h2 class="h6 text-uppercase text-muted">Rollen</h2>
+        {% if grants %}
+            <div class="table-responsive mb-4">
+                <table class="table table-sm align-middle" id="grants">
+                    <thead>
+                    <tr>
+                        <th>Person</th>
+                        <th>Rolle</th>
+                        <th class="d-none d-md-table-cell">Herkunft</th>
+                        <th><span class="visually-hidden">Aktion</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in grants %}
+                        <tr data-grant="{{ row.pk }}">
+                            <td>{{ row.username }}{% if row.full_name %} <span class="text-muted small">({{ row.full_name }})</span>{% endif %}</td>
+                            <td>
+                                {{ row.label }}
+                                {% if not row.preset %}<span class="badge bg-light text-dark border">Einzelrecht</span>{% endif %}
+                                {% if row.team_account %}<span class="badge bg-warning text-dark" title="Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der Rollenverwaltung">Teamkonto</span>{% endif %}
+                            </td>
+                            <td class="d-none d-md-table-cell small text-muted">{% if row.source %}übernommen ({{ row.source }}){% else %}vergeben{% endif %}</td>
+                            <td class="text-end">
+                                {% if row.revocable %}
+                                    <form method="post" action="{{ form_url }}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="revoke" value="{{ row.pk }}">Entfernen</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted">Noch niemand hat hier eine Rolle.</p>
+        {% endif %}
+
+        {% if presets or single_actions %}
+            <h2 class="h6 text-uppercase text-muted">Rolle vergeben</h2>
+            <form method="post" action="{{ form_url }}" class="mb-4" id="grant-form">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="grant-user">Benutzername oder E-Mail-Adresse</label>
+                    <input class="form-control" id="grant-user" name="user" required autocomplete="off">
+                    <div class="form-text">Die Person braucht schon ein Konto.</div>
+                </div>
+                <fieldset class="mb-3">
+                    <legend class="form-label fw-semibold fs-6">Rolle</legend>
+                    {% for option in presets %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="role" id="role-{{ option.key }}" value="{{ option.key }}" required{% if forloop.first %} checked{% endif %}>
+                            <label class="form-check-label" for="role-{{ option.key }}">{{ option.label }}</label>
+                        </div>
+                    {% endfor %}
+                    {% if single_actions %}
+                        <details class="mt-2">
+                            <summary class="small">Erweitert: ein einzelnes Recht</summary>
+                            {% for option in single_actions %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="role" id="role-{{ option.key }}" value="{{ option.key }}" required>
+                                    <label class="form-check-label" for="role-{{ option.key }}">{{ option.label }}</label>
+                                </div>
+                            {% endfor %}
+                        </details>
+                    {% endif %}
+                </fieldset>
+                <button class="btn btn-primary w-100" type="submit">Rolle vergeben</button>
+            </form>
+        {% endif %}
+
+        {% if kind == "league" %}
+            <h2 class="h6 text-uppercase text-muted">Teams der aktuellen Saison</h2>
+            {% if teams %}
+                <ul class="list-group mb-4" id="teams">
+                    {% for team in teams %}
+                        <li class="list-group-item"><a href="{% url 'access-roles-team' team.pk %}">{{ team.name }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted">Die Liga hat noch keine Saison mit Teams.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

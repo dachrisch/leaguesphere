@@ -1,0 +1,161 @@
+"""League and team role management pages (R4-1; R40, R66, D17).
+
+``/access/people/`` lists the leagues and teams whose roles the user manages;
+``/access/people/league/<id>/`` and ``/access/people/team/<id>/`` show who holds
+which preset or single action there, grant one (presets first, single actions
+as "advanced") and revoke one. The rules are the kernel's (``access.service.roles``).
+
+**Area ``people`` (D33).** Each page is decided on ``people.manage`` over its
+league or team through the rollout switch. Nobody manages roles in the app
+today (grants come from ``seed_roles`` and are read-only in the Django admin),
+so the legacy answer is "no": with the area *off* or in *shadow* the pages
+refuse everyone, and only *on* lets the kernel decide. Nothing that exists
+changes while the area is *off*.
+"""
+
+from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.views.generic import TemplateView
+
+from access.service import roles
+from core.authz import decide
+from core.authz.errors import REFUSED_DETAIL
+from core.authz.views import CanRequiredMixin, actor_for
+from gamedays.models import League, Team
+
+ACTION = "people.manage"
+
+
+def _nobody_today() -> bool:
+    """The legacy rule: no in-app role management exists before the area is on."""
+    return False
+
+
+class _ScopeRolesView(CanRequiredMixin, TemplateView):
+    """Shared GET/POST of the league and team pages."""
+
+    can_action = "people.manage"
+    template_name = "access/roles_scope.html"
+    model = None
+
+    def legacy_check(self) -> bool:
+        return _nobody_today()
+
+    def get_can_object(self):
+        # the mixin calls this once, before the view
+        self.scope = get_object_or_404(self.model, pk=self.kwargs["pk"])
+        return self.scope
+
+    def get_context_data(self, **kwargs):
+        actor, _ = actor_for(self.request)
+        presets, single_actions = roles.options(actor, self.scope)
+        return super().get_context_data(
+            scope=self.scope,
+            grants=roles.grants_in(actor, self.scope),
+            presets=presets,
+            single_actions=single_actions,
+            form_url=self.url(),
+            **kwargs,
+        )
+
+    def post(self, request, *args, **kwargs):
+        actor, _ = actor_for(request)
+        try:
+            if "revoke" in request.POST:
+                row = roles.revoke(actor, self.scope, _int(request.POST["revoke"]))
+                messages.success(
+                    request,
+                    f"{roles.label_of(row.preset, row.action)} für "
+                    f"{row.user.username} entfernt.",
+                )
+            else:
+                row = roles.grant(
+                    actor,
+                    self.scope,
+                    request.POST.get("user", ""),
+                    request.POST.get("role", ""),
+                )
+                messages.success(
+                    request,
+                    f"{roles.label_of(row.preset, row.action)} an "
+                    f"{row.user.username} vergeben.",
+                )
+        except roles.RoleError as error:
+            messages.error(request, str(error))
+        return HttpResponseRedirect(self.url(), status=303)
+
+
+def _int(value) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+class LeagueRolesView(_ScopeRolesView):
+    """Roles in one league: league admins, co-admins, single actions, and the
+    teams of its current season (D10), each linking to its team page."""
+
+    model = League
+
+    def url(self):
+        return reverse("access-roles-league", kwargs={"pk": self.scope.pk})
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            kind="league", teams=roles.teams_of(self.scope), **kwargs
+        )
+
+
+class TeamRolesView(_ScopeRolesView):
+    """Roles in one team: team managers, scorekeepers, the seeded team account
+    (``TEAM_ACCOUNT``, D42) and single actions."""
+
+    model = Team
+
+    def url(self):
+        return reverse("access-roles-team", kwargs={"pk": self.scope.pk})
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(kind="team", **kwargs)
+
+
+class PeopleIndexView(CanRequiredMixin, TemplateView):
+    """The leagues and teams whose roles the signed-in user manages.
+
+    Decided on ``people.manage`` like the scope pages, but per listed league
+    and team instead of once: the page has no single object, and an
+    object-less check would only see the active league (D19). It lists each
+    scope the switch lets through and refuses (403) when none is left, so
+    with the area *off* it refuses everyone, like the scope pages.
+    """
+
+    can_action = "people.manage"
+    template_name = "access/roles_index.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        actor, _ = actor_for(request)
+        if actor.is_anonymous:
+            return redirect_to_login(request.get_full_path())
+        leagues, teams = roles.managed_scopes(actor)
+        self.leagues = [
+            lg
+            for lg in leagues
+            if decide(actor, ACTION, lg, None, legacy=_nobody_today)
+        ]
+        self.teams = [
+            tm for tm in teams if decide(actor, ACTION, tm, None, legacy=_nobody_today)
+        ]
+        if not (self.leagues or self.teams):
+            raise PermissionDenied(REFUSED_DETAIL)
+        # the per-scope decision above replaces the mixin's object-less one
+        return TemplateView.dispatch(self, request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            leagues=self.leagues, teams=self.teams, **kwargs
+        )

@@ -1,0 +1,169 @@
+"""Which leagues an actor belongs to, from its grants (R1-6, R6-2, R4-1).
+
+One function, ``membership()``, serves ``/api/me/leagues/``, ``/api/me/permissions/``,
+the league switcher (``access/views/switch.py``) and the role management
+pages: membership comes from league grants, team grants in the team's current
+league (D32), and every league for ``SYSTEM_ADMIN``.
+
+It reads the actor's grants (one query, the kernel's cached ``grants_for``)
+and then one more query, a UNION of the leagues the grants or the caller name
+and every ``SeasonLeagueTeam`` row of the granted teams. Two queries at most,
+for any number of grants.
+"""
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from typing import Dict, FrozenSet, Iterable, List, Optional, Set
+
+from django.db.models import CharField, F, IntegerField, Q, Value
+
+from access import actions as catalogue
+from access.policy import Held, grants_for
+from core.authz import Actor
+from gamedays.models import League, SeasonLeagueTeam, Team
+
+
+@dataclass
+class LeagueInfo:
+    slug: str
+    name: str
+
+
+@dataclass
+class TeamInfo:
+    name: str = ""
+    seasons: Dict[str, Set[int]] = field(default_factory=lambda: defaultdict(set))
+
+    @property
+    def current_leagues(self) -> FrozenSet[int]:
+        """The leagues of the newest season the team appears in (D32).
+
+        The rule of ``gamedays.service.season.current_league_ids``, applied to
+        rows this module already holds (one UNION query, R54); keep the two alike.
+        """
+        if not self.seasons:
+            return frozenset()
+        return frozenset(self.seasons[max(self.seasons)])
+
+
+class World:
+    """What one query tells about the actor's leagues and teams."""
+
+    def __init__(self, everything: bool, league_ids, slug, team_ids):
+        self.leagues: Dict[int, LeagueInfo] = {}
+        self.teams: Dict[int, TeamInfo] = {tid: TeamInfo() for tid in team_ids}
+        if not (everything or league_ids or slug or team_ids):
+            return
+        for row in _rows(everything, league_ids, slug, team_ids):
+            league_id, league_slug, league_name, team_id, team_name, season = row
+            if league_id is not None:
+                self.leagues[league_id] = LeagueInfo(league_slug, league_name)
+            if team_id is not None:
+                self.teams[team_id].name = team_name
+            if season is not None:
+                self.teams[team_id].seasons[season].add(league_id)
+
+    def league_by_slug(self, slug: str) -> Optional[int]:
+        return next((pk for pk, lg in self.leagues.items() if lg.slug == slug), None)
+
+
+def _rows(everything: bool, league_ids, slug, team_ids):
+    """The one query: leagues (named or all), the granted teams (for their names,
+    also when they play nowhere) and their SLT rows, as one UNION."""
+    named = Q(pk__in=league_ids)
+    if slug:
+        named |= Q(slug=slug)
+    leagues = (
+        (League.objects.all() if everything else League.objects.filter(named))
+        .annotate(
+            team=Value(None, output_field=IntegerField()),
+            team_name=Value(None, output_field=CharField()),
+            season=Value(None, output_field=CharField()),
+        )
+        .values_list("pk", "slug", "name", "team", "team_name", "season")
+    )
+    memberships = SeasonLeagueTeam.teams.through.objects.filter(
+        team_id__in=team_ids
+    ).values_list(
+        "seasonleagueteam__league_id",
+        "seasonleagueteam__league__slug",
+        "seasonleagueteam__league__name",
+        "team_id",
+        "team__name",
+        "seasonleagueteam__season__slug",
+    )
+    names = (
+        Team.objects.filter(pk__in=team_ids)
+        .annotate(
+            c_league=Value(None, output_field=IntegerField()),
+            c_slug=Value(None, output_field=CharField()),
+            c_name=Value(None, output_field=CharField()),
+            c_team=F("pk"),
+            c_team_name=F("name"),
+            c_season=Value(None, output_field=CharField()),
+        )
+        .values_list(
+            "c_league", "c_slug", "c_name", "c_team", "c_team_name", "c_season"
+        )
+    )
+    return list(leagues.union(memberships, names, all=True))
+
+
+def split(held: Iterable[Held]):
+    """``(platform, league, team)`` grants."""
+    held = list(held)
+    platform = [h for h in held if h.scope == catalogue.PLATFORM]
+    league = [h for h in held if h.scope == catalogue.LEAGUE]
+    team = [h for h in held if h.scope == catalogue.TEAM]
+    return platform, league, team
+
+
+@dataclass
+class Membership:
+    """The actor's grants split by scope, and the one query's ``World``."""
+
+    platform: List[Held]
+    league: List[Held]
+    team: List[Held]
+    world: World
+
+    @property
+    def system_admin(self) -> bool:
+        return any(h.preset == "SYSTEM_ADMIN" for h in self.platform)
+
+    def league_ids(self) -> Set[int]:
+        """Every league the actor belongs to (and the world knows)."""
+        ids = (
+            set(self.world.leagues)
+            if self.system_admin
+            else {h.league_id for h in self.league}
+        )
+        for h in self.team:
+            ids |= self.world.teams[h.team_id].current_leagues
+        return {pk for pk in ids if pk in self.world.leagues}
+
+
+def membership(
+    actor: Actor,
+    *,
+    slug: Optional[str] = None,
+    extra_league_ids: Iterable[int] = (),
+    all_leagues: Optional[bool] = None,
+) -> Membership:
+    """The actor's membership: two queries at most.
+
+    ``slug`` also loads that league, so a caller can tell an unknown league
+    from one the actor is not in; ``extra_league_ids`` loads more leagues by
+    id. ``all_leagues`` loads every league; by default it does so for a
+    ``SYSTEM_ADMIN``, who belongs to every league (D5).
+    """
+    platform, league, team = split(grants_for(actor))
+    if all_leagues is None:
+        all_leagues = any(h.preset == "SYSTEM_ADMIN" for h in platform)
+    world = World(
+        all_leagues,
+        {h.league_id for h in league} | set(extra_league_ids),
+        slug,
+        {h.team_id for h in team},
+    )
+    return Membership(platform, league, team, world)

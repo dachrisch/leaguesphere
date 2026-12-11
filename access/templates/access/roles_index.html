@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="py-3">
+        <h1 class="h4 mb-1">Rollen verwalten</h1>
+        <p class="text-muted small mb-4">
+            Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf.
+        </p>
+        {% if leagues %}
+            <h2 class="h6 text-uppercase text-muted">Ligen</h2>
+            <ul class="list-group mb-4">
+                {% for league in leagues %}
+                    <li class="list-group-item">
+                        <a href="{% url 'access-roles-league' league.pk %}">{{ league.name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if teams %}
+            <h2 class="h6 text-uppercase text-muted">Teams</h2>
+            <ul class="list-group mb-4">
+                {% for team in teams %}
+                    <li class="list-group-item">
+                        <a href="{% url 'access-roles-team' team.pk %}">{{ team.name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}
