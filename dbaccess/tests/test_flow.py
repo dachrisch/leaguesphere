@@ -8,6 +8,7 @@ from django.urls import reverse
 from dbaccess.forms import AccessRequestForm
 from dbaccess.models import AccessRequest, GrantableTable
 from gamedays.tests.setup_factories.factories import UserFactory
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
 @pytest.fixture
@@ -23,38 +24,46 @@ def staff(db):
 
 
 @pytest.mark.django_db
-def test_index_redirects_anonymous_to_login(client):
-    response = client.get(reverse("dbaccess-index"))
+def test_index_redirects_anonymous_to_login(client, django_assert_num_queries):
+    pin_request_path_caches()
+    with django_assert_num_queries(0):
+        response = client.get(reverse("dbaccess-index"))
 
     assert response.status_code == 302
     assert "login" in response["Location"]
 
 
 @pytest.mark.django_db
-def test_index_redirects_staff_to_the_list(client, staff):
+def test_index_redirects_staff_to_the_list(client, staff, django_assert_num_queries):
     client.force_login(staff)
 
-    response = client.get(reverse("dbaccess-index"))
+    pin_request_path_caches()
+    with django_assert_num_queries(2):
+        response = client.get(reverse("dbaccess-index"))
 
     assert response.status_code == 302
     assert response["Location"] == reverse("dbaccess-list")
 
 
 @pytest.mark.django_db
-def test_submitting_a_request_records_it_and_the_event(client, staff, tables):
+def test_submitting_a_request_records_it_and_the_event(
+    client, staff, tables, django_assert_num_queries
+):
     client.force_login(staff)
 
-    response = client.post(
-        reverse("dbaccess-create"),
-        {
-            # Ignored on purpose: the handle comes from the login, not the form.
-            "person": "someone-else",
-            "purpose": "fix the standings",
-            "ticket_url": "https://example.invalid/T-1",
-            "ttl_hours": 2,
-            "tables": [t.pk for t in GrantableTable.objects.filter(grantable=True)],
-        },
-    )
+    pin_request_path_caches()
+    with django_assert_num_queries(11):
+        response = client.post(
+            reverse("dbaccess-create"),
+            {
+                # Ignored on purpose: the handle comes from the login, not the form.
+                "person": "someone-else",
+                "purpose": "fix the standings",
+                "ticket_url": "https://example.invalid/T-1",
+                "ttl_hours": 2,
+                "tables": [t.pk for t in GrantableTable.objects.filter(grantable=True)],
+            },
+        )
 
     assert response.status_code == 302
     created = AccessRequest.objects.get()
@@ -66,24 +75,30 @@ def test_submitting_a_request_records_it_and_the_event(client, staff, tables):
 
 
 @pytest.mark.django_db
-def test_the_form_has_no_person_field(staff, tables):
-    form = AccessRequestForm()
+def test_the_form_has_no_person_field(staff, tables, django_assert_num_queries):
+    pin_request_path_caches()
+    with django_assert_num_queries(0):
+        form = AccessRequestForm()
 
     assert "person" not in form.fields
 
 
 @pytest.mark.django_db
-def test_the_form_refuses_an_empty_table_list(staff, tables):
-    form = AccessRequestForm(
-        data={"person": "nn", "purpose": "x", "ttl_hours": 2, "tables": []}
-    )
+def test_the_form_refuses_an_empty_table_list(staff, tables, django_assert_num_queries):
+    pin_request_path_caches()
+    with django_assert_num_queries(0):
+        form = AccessRequestForm(
+            data={"person": "nn", "purpose": "x", "ttl_hours": 2, "tables": []}
+        )
 
     assert not form.is_valid()
     assert "tables" in form.errors
 
 
 @pytest.mark.django_db
-def test_the_form_prefills_tables_when_editing(staff, tables):
+def test_the_form_prefills_tables_when_editing(
+    staff, tables, django_assert_num_queries
+):
     access_request = AccessRequest.objects.create(
         requester=staff,
         person="nn",
@@ -92,13 +107,17 @@ def test_the_form_prefills_tables_when_editing(staff, tables):
         ttl_hours=2,
     )
 
-    form = AccessRequestForm(instance=access_request)
+    pin_request_path_caches()
+    with django_assert_num_queries(0):
+        form = AccessRequestForm(instance=access_request)
 
     assert set(form.fields["tables"].initial) == {"divisions", "team"}
 
 
 @pytest.mark.django_db
-def test_a_non_approver_only_sees_their_own_requests(client, staff, tables):
+def test_a_non_approver_only_sees_their_own_requests(
+    client, staff, tables, django_assert_num_queries
+):
     other = UserFactory(username="other", is_staff=True)
     AccessRequest.objects.create(
         requester=other,
@@ -112,14 +131,16 @@ def test_a_non_approver_only_sees_their_own_requests(client, staff, tables):
     )
     client.force_login(staff)
 
-    response = client.get(reverse("dbaccess-list"))
+    pin_request_path_caches()
+    with django_assert_num_queries(7):
+        response = client.get(reverse("dbaccess-list"))
 
     assert [r.person for r in response.context["requests"]] == ["mine"]
     assert response.context["can_approve"] is False
 
 
 @pytest.mark.django_db
-def test_an_approver_sees_the_queue(client, staff, tables):
+def test_an_approver_sees_the_queue(client, staff, tables, django_assert_num_queries):
     approver = UserFactory(username="approver", is_staff=True)
     approver.user_permissions.add(Permission.objects.get(codename="approve_requests"))
     AccessRequest.objects.create(
@@ -132,23 +153,31 @@ def test_an_approver_sees_the_queue(client, staff, tables):
     )
     client.force_login(approver)
 
-    response = client.get(reverse("dbaccess-list"))
+    pin_request_path_caches()
+    with django_assert_num_queries(9):
+        response = client.get(reverse("dbaccess-list"))
 
     assert response.context["can_approve"] is True
     assert response.context["pending"].count() == 1
 
 
 @pytest.mark.django_db
-def test_the_list_page_links_the_staff_help_guide(client, staff):
+def test_the_list_page_links_the_staff_help_guide(
+    client, staff, django_assert_num_queries
+):
     client.force_login(staff)
 
-    response = client.get(reverse("dbaccess-list"))
+    pin_request_path_caches()
+    with django_assert_num_queries(7):
+        response = client.get(reverse("dbaccess-list"))
 
     assert reverse("help-topic", args=["dbaccess"]) in response.content.decode()
 
 
 @pytest.mark.django_db
-def test_the_detail_page_offers_reveal_only_while_active(client, staff, settings):
+def test_the_detail_page_offers_reveal_only_while_active(
+    client, staff, settings, django_assert_num_queries
+):
     settings.DBACCESS_SECRET_KEY = Fernet.generate_key().decode()
     access_request = AccessRequest.objects.create(
         requester=staff,
@@ -160,7 +189,9 @@ def test_the_detail_page_offers_reveal_only_while_active(client, staff, settings
     )
     client.force_login(staff)
 
-    response = client.get(reverse("dbaccess-detail", args=[access_request.pk]))
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        response = client.get(reverse("dbaccess-detail", args=[access_request.pk]))
 
     assert response.status_code == 200
     assert response.context["may_reveal"] is True
@@ -168,7 +199,7 @@ def test_the_detail_page_offers_reveal_only_while_active(client, staff, settings
 
 
 @pytest.mark.django_db
-def test_an_unrelated_user_cannot_revoke(client, tables):
+def test_an_unrelated_user_cannot_revoke(client, tables, django_assert_num_queries):
     owner = UserFactory(username="owner", is_staff=True)
     access_request = AccessRequest.objects.create(
         requester=owner,
@@ -180,7 +211,9 @@ def test_an_unrelated_user_cannot_revoke(client, tables):
     )
     client.force_login(UserFactory(username="nosy", is_staff=True))
 
-    response = client.post(reverse("dbaccess-revoke", args=[access_request.pk]))
+    pin_request_path_caches()
+    with django_assert_num_queries(6):
+        response = client.post(reverse("dbaccess-revoke", args=[access_request.pk]))
 
     assert response.status_code == 403
     access_request.refresh_from_db()
@@ -188,7 +221,9 @@ def test_an_unrelated_user_cannot_revoke(client, tables):
 
 
 @pytest.mark.django_db
-def test_revoking_a_dropped_session_is_a_no_op(client, staff):
+def test_revoking_a_dropped_session_is_a_no_op(
+    client, staff, django_assert_num_queries
+):
     access_request = AccessRequest.objects.create(
         requester=staff,
         person="nn",
@@ -199,7 +234,9 @@ def test_revoking_a_dropped_session_is_a_no_op(client, staff):
     )
     client.force_login(staff)
 
-    client.post(reverse("dbaccess-revoke", args=[access_request.pk]))
+    pin_request_path_caches()
+    with django_assert_num_queries(4):
+        client.post(reverse("dbaccess-revoke", args=[access_request.pk]))
 
     access_request.refresh_from_db()
     assert access_request.state == AccessRequest.State.DROPPED
@@ -222,11 +259,15 @@ def grantable(tables):
 
 
 @pytest.mark.django_db
-def test_a_request_defaults_to_read_and_update_only(client, staff, grantable):
+def test_a_request_defaults_to_read_and_update_only(
+    client, staff, grantable, django_assert_num_queries
+):
     """The two new checkboxes are off unless somebody ticks them."""
     client.force_login(staff)
 
-    response = _post_request(client, grantable)
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        response = _post_request(client, grantable)
 
     assert response.status_code == 302
     created = AccessRequest.objects.get()
@@ -237,10 +278,14 @@ def test_a_request_defaults_to_read_and_update_only(client, staff, grantable):
 
 
 @pytest.mark.django_db
-def test_a_request_can_ask_for_insert(client, staff, grantable):
+def test_a_request_can_ask_for_insert(
+    client, staff, grantable, django_assert_num_queries
+):
     client.force_login(staff)
 
-    _post_request(client, grantable, may_insert="on")
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        _post_request(client, grantable, may_insert="on")
 
     created = AccessRequest.objects.get()
     assert created.may_insert is True
@@ -252,10 +297,14 @@ def test_a_request_can_ask_for_insert(client, staff, grantable):
 
 
 @pytest.mark.django_db
-def test_a_request_can_ask_for_delete(client, staff, grantable):
+def test_a_request_can_ask_for_delete(
+    client, staff, grantable, django_assert_num_queries
+):
     client.force_login(staff)
 
-    _post_request(client, grantable, may_delete="on")
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        _post_request(client, grantable, may_delete="on")
 
     created = AccessRequest.objects.get()
     assert created.may_insert is False
@@ -268,11 +317,13 @@ def test_a_request_can_ask_for_delete(client, staff, grantable):
 
 @pytest.mark.django_db
 def test_a_request_can_ask_for_both_and_the_event_records_both(
-    client, staff, grantable
+    client, staff, grantable, django_assert_num_queries
 ):
     client.force_login(staff)
 
-    _post_request(client, grantable, may_insert="on", may_delete="on")
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        _post_request(client, grantable, may_insert="on", may_delete="on")
 
     created = AccessRequest.objects.get()
     assert created.may_insert is True
@@ -284,8 +335,12 @@ def test_a_request_can_ask_for_both_and_the_event_records_both(
 
 
 @pytest.mark.django_db
-def test_the_form_explains_what_insert_and_delete_mean(staff, tables):
-    form = AccessRequestForm()
+def test_the_form_explains_what_insert_and_delete_mean(
+    staff, tables, django_assert_num_queries
+):
+    pin_request_path_caches()
+    with django_assert_num_queries(0):
+        form = AccessRequestForm()
 
     insert_help = form.fields["may_insert"].help_text
     delete_help = form.fields["may_delete"].help_text
@@ -316,7 +371,7 @@ def test_the_detail_page_shows_the_privileges_and_marks_delete_irreversible(
 
     url = reverse("dbaccess-detail", args=[access_request.pk])
     client.get(url)  # warm the permission/content-type caches
-    with django_assert_num_queries(9):
+    with django_assert_num_queries(10):  # + the rollout rows (R3-9)
         html = client.get(url).content.decode()
 
     assert "Read + UPDATE" in html
@@ -345,7 +400,7 @@ def test_the_queue_shows_what_each_pending_request_would_get(
     client.force_login(approver)
 
     client.get(reverse("dbaccess-list"))  # warm the permission/content-type caches
-    with django_assert_num_queries(8):
+    with django_assert_num_queries(9):  # + the rollout rows (R3-9)
         html = client.get(reverse("dbaccess-list")).content.decode()
 
     assert "Read + UPDATE" in html
@@ -355,7 +410,7 @@ def test_the_queue_shows_what_each_pending_request_would_get(
 
 @pytest.mark.django_db
 def test_the_decision_card_repeats_the_privilege_set_to_the_approver(
-    client, staff, grantable
+    client, staff, grantable, django_assert_num_queries
 ):
     approver = UserFactory(username="approver", is_staff=True)
     approver.user_permissions.add(Permission.objects.get(codename="approve_requests"))
@@ -370,9 +425,11 @@ def test_the_decision_card_repeats_the_privilege_set_to_the_approver(
     )
     client.force_login(approver)
 
-    html = client.get(
-        reverse("dbaccess-detail", args=[access_request.pk])
-    ).content.decode()
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        html = client.get(
+            reverse("dbaccess-detail", args=[access_request.pk])
+        ).content.decode()
 
     assert "You are approving" in html
     assert "Read + UPDATE" in html
@@ -381,7 +438,7 @@ def test_the_decision_card_repeats_the_privilege_set_to_the_approver(
 
 @pytest.mark.django_db
 def test_a_never_grantable_table_cannot_be_requested_even_with_delete(
-    client, staff, tables
+    client, staff, tables, django_assert_num_queries
 ):
     """The write checkboxes must not reopen `auth_user` by the back door."""
     from dbaccess.management.commands.dbaccess_sync_tables import NEVER_GRANTABLE
@@ -390,20 +447,24 @@ def test_a_never_grantable_table_cannot_be_requested_even_with_delete(
     blocked = GrantableTable.objects.get(name="auth_user")
     client.force_login(staff)
 
-    response = _post_request(
-        client,
-        [blocked],
-        purpose="x",
-        may_insert="on",
-        may_delete="on",
-    )
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        response = _post_request(
+            client,
+            [blocked],
+            purpose="x",
+            may_insert="on",
+            may_delete="on",
+        )
 
     assert response.status_code == 200  # the form is redisplayed, not saved
     assert not AccessRequest.objects.exists()
 
 
 @pytest.mark.django_db
-def test_a_decision_on_an_already_decided_request_is_refused(client, staff):
+def test_a_decision_on_an_already_decided_request_is_refused(
+    client, staff, django_assert_num_queries
+):
     approver = UserFactory(username="approver", is_staff=True)
     approver.user_permissions.add(Permission.objects.get(codename="approve_requests"))
     access_request = AccessRequest.objects.create(
@@ -416,9 +477,12 @@ def test_a_decision_on_an_already_decided_request_is_refused(client, staff):
     )
     client.force_login(approver)
 
-    response = client.post(
-        reverse("dbaccess-decide", args=[access_request.pk]), {"decision": "approve"}
-    )
+    pin_request_path_caches()
+    with django_assert_num_queries(6):
+        response = client.post(
+            reverse("dbaccess-decide", args=[access_request.pk]),
+            {"decision": "approve"},
+        )
 
     assert response.status_code == 302
     access_request.refresh_from_db()

@@ -31,8 +31,8 @@ Q_USAGE = 3
 Q_SAVE = 4
 Q_SAVE_BAD = 0
 Q_SAVE_FALLBACK = 4
-Q_SAVE_NON_STAFF = 0
-Q_SWISS_AUTHOR = 1
+Q_SAVE_NON_STAFF = 1  # the rollout rows (R3-8)
+Q_SWISS_AUTHOR = 2  # the gameday with its author, the rollout rows (R3-8)
 
 
 @pytest.fixture(autouse=True)
@@ -411,7 +411,8 @@ class TestSwissRoundTimesSerializerBranch:
         )
         api_client.force_authenticate(user=staff_user)
 
-        with django_assert_num_queries(1):
+        # the gameday, the rollout rows (R3-8)
+        with django_assert_num_queries(2):
             response = api_client.post(
                 f"/api/designer/gamedays/{gameday.pk}/swiss/round-times/",
                 {"round_start_overrides": "not-a-dict"},

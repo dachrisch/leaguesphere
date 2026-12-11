@@ -99,6 +99,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The designer's start-up config for the signed-in user.
+         *
+         *     ``permissions`` says which designer actions the user holds (R3-8), each
+         *     decided as the server decides the designer's own request: the sharing
+         *     actions as saving a new template with that sharing (no league and no
+         *     association yet), mock teams as creating one. While the areas are off that
+         *     is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
+         *     frontend reads ``permissions`` (R6-4).
+         */
         get: operations["designer_config_retrieve"];
         put?: never;
         post?: never;
@@ -1244,6 +1254,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         get: operations["journey_events_list"];
         put?: never;
         /** @description Create event and handle journey boundaries (login/inactivity). */
@@ -1261,12 +1279,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         get: operations["journey_events_retrieve"];
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         put: operations["journey_events_update"];
         post?: never;
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         delete: operations["journey_events_destroy"];
         options?: never;
         head?: never;
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         patch: operations["journey_events_partial_update"];
         trace?: never;
     };
@@ -1277,7 +1327,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return adoption metrics for staff users. */
+        /** @description Return adoption metrics for staff users (``analytics.read``). */
         get: operations["journey_events_adoption_retrieve"];
         put?: never;
         post?: never;
@@ -1341,8 +1391,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         get: operations["journey_journeys_list"];
         put?: never;
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         post: operations["journey_journeys_create"];
         delete?: never;
         options?: never;
@@ -1357,12 +1421,40 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         get: operations["journey_journeys_retrieve"];
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         put: operations["journey_journeys_update"];
         post?: never;
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         delete: operations["journey_journeys_destroy"];
         options?: never;
         head?: never;
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         patch: operations["journey_journeys_partial_update"];
         trace?: never;
     };
@@ -1373,7 +1465,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return per-session user journeys (staff-only) for the last N days. */
+        /** @description Return per-session user journeys (``analytics.read``) for the last N days. */
         get: operations["journey_journeys_sessions_retrieve"];
         put?: never;
         post?: never;
@@ -1813,6 +1905,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         get: operations["journeys_events_list"];
         put?: never;
         /** @description Create event and handle journey boundaries (login/inactivity). */
@@ -1830,12 +1930,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         get: operations["journeys_events_retrieve"];
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         put: operations["journeys_events_update"];
         post?: never;
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         delete: operations["journeys_events_destroy"];
         options?: never;
         head?: never;
+        /**
+         * @description The signed-in user's own journey events.
+         *
+         *     Self-service: a write records the caller's own journey (``create`` picks
+         *     the caller's journey, ``get_queryset`` limits every other row to the
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
+         */
         patch: operations["journeys_events_partial_update"];
         trace?: never;
     };
@@ -1846,7 +1978,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return adoption metrics for staff users. */
+        /** @description Return adoption metrics for staff users (``analytics.read``). */
         get: operations["journeys_events_adoption_retrieve"];
         put?: never;
         post?: never;
@@ -1910,8 +2042,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         get: operations["journeys_journeys_list"];
         put?: never;
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         post: operations["journeys_journeys_create"];
         delete?: never;
         options?: never;
@@ -1926,12 +2072,40 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         get: operations["journeys_journeys_retrieve"];
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         put: operations["journeys_journeys_update"];
         post?: never;
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         delete: operations["journeys_journeys_destroy"];
         options?: never;
         head?: never;
+        /**
+         * @description The signed-in user's own journeys.
+         *
+         *     Self-service: ``get_queryset`` limits every row to the caller's own;
+         *     holders of ``analytics.read`` (staff while the switch is off) reach
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
+         */
         patch: operations["journeys_journeys_partial_update"];
         trace?: never;
     };
@@ -1942,7 +2116,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return per-session user journeys (staff-only) for the last N days. */
+        /** @description Return per-session user journeys (``analytics.read``) for the last N days. */
         get: operations["journeys_journeys_sessions_retrieve"];
         put?: never;
         post?: never;
@@ -2243,7 +2417,7 @@ export interface components {
         /** @description The actions the actor holds in one league (or only platform-wide). */
         MePermissions: {
             league: string | null;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
             teams: components["schemas"]["MeTeamActions"][];
         };
         MeTeam: {
@@ -2253,7 +2427,7 @@ export interface components {
         MeTeamActions: {
             id: number;
             name: string;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
         };
         OfficialTeamListScorecard: {
             team: string;

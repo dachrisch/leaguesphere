@@ -28,7 +28,7 @@ class TestTeamAccount(TestCase):
 
     def test_no_team_named_like_the_user(self):
         user = self.account("nobody")
-        with self.assertNumQueries(2):  # profile, team by name
+        with self.assertNumQueries(3):  # profile, rollout rows, team by name
             assert team_for_user(user) is None
 
     def test_off_returns_the_team_for_one_more_query(self):

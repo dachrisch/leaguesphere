@@ -20,7 +20,7 @@ dbaccess.AccessEvent | global | non-public  # audit trail of AccessRequest, no l
 dbaccess.GrantableTable | global | non-public  # platform operations config, no league data
 
 # --- gameday_designer ---
-gameday_designer.ScheduleTemplate | global | mixed:sharing  # no league FK today (association/sharing only); a nullable league FK is planned
+gameday_designer.ScheduleTemplate | league | mixed:sharing  # nullable league FK (R3-8); a template without one follows the platform misc switch
 gameday_designer.TemplateSlot | global | mixed:template__sharing  # follows its ScheduleTemplate
 gameday_designer.TemplateUpdateRule | global | mixed:template__sharing  # follows its ScheduleTemplate
 gameday_designer.TemplateUpdateRuleTeam | global | mixed:update_rule__template__sharing  # follows its ScheduleTemplate

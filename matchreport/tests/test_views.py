@@ -86,9 +86,11 @@ class TestMatchreportGamedayDetailPermissions(WebTest):
 
     def test_matchreport_as_normal_user(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
-        resp = self.client.get(
-            reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(1):
+            resp = self.client.get(
+                reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
 
         assert resp.status_code == HTTPStatus.FOUND
         assert f"/login/?next=/matchreport/gameday/{gameday.pk}" in resp.url
@@ -96,9 +98,11 @@ class TestMatchreportGamedayDetailPermissions(WebTest):
     def test_matchreport_as_staff(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
         self.app.set_user(UserFactory(is_staff=True))
-        resp = self.app.get(
-            reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(65):
+            resp = self.app.get(
+                reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
 
         assert resp.status_code == HTTPStatus.OK
 
@@ -114,9 +118,11 @@ class TestMatchreportGamedayDetailView(TestCase):
         gameday = DBSetup().g62_with_tiebreak_finished()
         num_games = len(gameday.gameinfo_set.all())
         self.client.force_login(UserFactory(is_staff=True))
-        resp = self.client.get(
-            reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(56):
+            resp = self.client.get(
+                reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
 
         assert resp.status_code == HTTPStatus.OK
         context = resp.context_data
@@ -130,7 +136,11 @@ class TestMatchreportGamedayDetailView(TestCase):
 
     def test_matchreport_no_gameday_found(self):
         self.client.force_login(UserFactory(is_staff=True))
-        resp = self.client.get(reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": 0}))
+        pin_request_path_caches()
+        with self.assertNumQueries(5):
+            resp = self.client.get(
+                reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": 0})
+            )
         assert resp.status_code == HTTPStatus.NOT_FOUND
 
     def test_matchreport_flags_game_missing_officials(self):
@@ -150,7 +160,7 @@ class TestMatchreportGamedayDetailView(TestCase):
         # CircleCI, pipeline 6267).
         pin_request_path_caches()
 
-        with self.assertNumQueries(58):
+        with self.assertNumQueries(59):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
@@ -185,7 +195,7 @@ class TestMatchreportGamedayDetailView(TestCase):
         # under parallel (xdist) runs.
         self.client.get(reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}))
 
-        with self.assertNumQueries(56):
+        with self.assertNumQueries(57):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
@@ -211,9 +221,11 @@ class TestMatchreportGamedayListView(TestCase):
         GamedayFactory(date=date(2027, 5, 1))
         self.client.force_login(UserFactory(is_staff=True))
 
-        resp = self.client.get(
-            reverse(MATCHREPORT_GAMEDAY_LIST_AND_YEAR, kwargs={"season": 2027})
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(9):
+            resp = self.client.get(
+                reverse(MATCHREPORT_GAMEDAY_LIST_AND_YEAR, kwargs={"season": 2027})
+            )
 
         assert resp.status_code == HTTPStatus.OK
         assert (
@@ -235,7 +247,7 @@ class TestMatchreportGamedayListView(TestCase):
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(
                     MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
@@ -257,7 +269,7 @@ class TestMatchreportGamedayListView(TestCase):
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(
                     MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
@@ -303,7 +315,7 @@ class TestMatchreportGamedayListView(TestCase):
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()
 
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(
                     MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
@@ -335,7 +347,7 @@ class TestMatchreportGamedayListView(TestCase):
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(
                     MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
@@ -352,12 +364,14 @@ class TestMatchreportGamedayListCsvDownloadPermissions(WebTest):
     def test_csv_download_as_normal_user(self):
         league = LeagueFactory(name="DKB DFFL")
         season = SeasonFactory(name=2027)
-        resp = self.client.get(
-            reverse(
-                MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
-                kwargs={"season": 2027, "league": "DKB DFFL"},
+        pin_request_path_caches()
+        with self.assertNumQueries(1):
+            resp = self.client.get(
+                reverse(
+                    MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
+                    kwargs={"season": 2027, "league": "DKB DFFL"},
+                )
             )
-        )
 
         assert resp.status_code == HTTPStatus.FOUND
         assert "/login/" in resp.url
@@ -374,12 +388,14 @@ class TestMatchreportGamedayListCsvDownloadView(TestCase):
         gameinfo = GameinfoFactory(gameday=gameday)
         self.client.force_login(UserFactory(is_staff=True))
 
-        resp = self.client.get(
-            reverse(
-                MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
-                kwargs={"season": 2027, "league": "DKB DFFL"},
+        pin_request_path_caches()
+        with self.assertNumQueries(10):
+            resp = self.client.get(
+                reverse(
+                    MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
+                    kwargs={"season": 2027, "league": "DKB DFFL"},
+                )
             )
-        )
 
         assert resp.status_code == HTTPStatus.OK
         assert resp["Content-Type"].startswith("text/csv")
@@ -435,13 +451,15 @@ class TestMatchreportGamedayListCsvDownloadView(TestCase):
         GameinfoFactory(gameday=violating_gameday)
 
         self.client.force_login(UserFactory(is_staff=True))
-        resp = self.client.get(
-            reverse(
-                MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
-                kwargs={"season": 2027, "league": "DKB DFFL"},
-            ),
-            {"only_violations": "1"},
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(14):
+            resp = self.client.get(
+                reverse(
+                    MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
+                    kwargs={"season": 2027, "league": "DKB DFFL"},
+                ),
+                {"only_violations": "1"},
+            )
 
         csv_body = resp.content.decode("utf-8-sig")
         rows = list(csv.reader(io.StringIO(csv_body), delimiter=";"))
@@ -454,9 +472,11 @@ class TestMatchreportGamedayListCsvDownloadView(TestCase):
         GameinfoFactory(gameday=gameday)
         self.client.force_login(UserFactory(is_staff=True))
 
-        resp = self.client.get(
-            reverse(MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD, kwargs={"season": 2027})
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(10):
+            resp = self.client.get(
+                reverse(MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD, kwargs={"season": 2027})
+            )
 
         assert resp.status_code == HTTPStatus.OK
         csv_body = resp.content.decode("utf-8-sig")
@@ -468,9 +488,13 @@ class TestMatchreportGamedayPasscheckDownloadPermissions(WebTest):
 
     def test_passcheck_download_as_normal_user(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
-        resp = self.client.get(
-            reverse(MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": gameday.pk})
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(1):
+            resp = self.client.get(
+                reverse(
+                    MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": gameday.pk}
+                )
+            )
 
         assert resp.status_code == HTTPStatus.FOUND
         assert (
@@ -523,7 +547,7 @@ class TestMatchreportGamedayPasscheckDownloadView(TestCase):
             reverse(MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": gameday.pk})
         )
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(
                     MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": gameday.pk}
@@ -561,7 +585,7 @@ class TestMatchreportGamedayPasscheckDownloadView(TestCase):
             reverse(MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": gameday.pk})
         )
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(
                     MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": gameday.pk}
@@ -589,7 +613,9 @@ class TestMatchreportGamedayPasscheckDownloadView(TestCase):
 
     def test_passcheck_download_no_gameday_found(self):
         self.client.force_login(UserFactory(is_staff=True))
-        resp = self.client.get(
-            reverse(MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": 0})
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(5):
+            resp = self.client.get(
+                reverse(MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": 0})
+            )
         assert resp.status_code == HTTPStatus.NOT_FOUND

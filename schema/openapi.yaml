@@ -118,6 +118,15 @@ paths:
   /api/designer/config/:
     get:
       operationId: designer_config_retrieve
+      description: |-
+        The designer's start-up config for the signed-in user.
+
+        ``permissions`` says which designer actions the user holds (R3-8), each
+        decided as the server decides the designer's own request: the sharing
+        actions as saving a new template with that sharing (no league and no
+        association yet), mock teams as creating one. While the areas are off that
+        is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
+        frontend reads ``permissions`` (R6-4).
       tags:
       - designer
       security:
@@ -2409,6 +2418,13 @@ paths:
   /api/journey/events/:
     get:
       operationId: journey_events_list
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       tags:
       - journey
       security:
@@ -2453,6 +2469,13 @@ paths:
   /api/journey/events/{id}/:
     get:
       operationId: journey_events_retrieve
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2474,6 +2497,13 @@ paths:
           description: ''
     put:
       operationId: journey_events_update
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2507,6 +2537,13 @@ paths:
           description: ''
     patch:
       operationId: journey_events_partial_update
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2539,6 +2576,13 @@ paths:
           description: ''
     delete:
       operationId: journey_events_destroy
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2557,7 +2601,7 @@ paths:
   /api/journey/events/adoption/:
     get:
       operationId: journey_events_adoption_retrieve
-      description: Return adoption metrics for staff users.
+      description: Return adoption metrics for staff users (``analytics.read``).
       tags:
       - journey
       security:
@@ -2618,6 +2662,12 @@ paths:
   /api/journey/journeys/:
     get:
       operationId: journey_journeys_list
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journey
       security:
@@ -2634,6 +2684,12 @@ paths:
           description: ''
     post:
       operationId: journey_journeys_create
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journey
       requestBody:
@@ -2661,6 +2717,12 @@ paths:
   /api/journey/journeys/{id}/:
     get:
       operationId: journey_journeys_retrieve
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2682,6 +2744,12 @@ paths:
           description: ''
     put:
       operationId: journey_journeys_update
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2715,6 +2783,12 @@ paths:
           description: ''
     patch:
       operationId: journey_journeys_partial_update
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2747,6 +2821,12 @@ paths:
           description: ''
     delete:
       operationId: journey_journeys_destroy
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2765,7 +2845,8 @@ paths:
   /api/journey/journeys/sessions/:
     get:
       operationId: journey_journeys_sessions_retrieve
-      description: Return per-session user journeys (staff-only) for the last N days.
+      description: Return per-session user journeys (``analytics.read``) for the last
+        N days.
       tags:
       - journey
       security:
@@ -3358,6 +3439,13 @@ paths:
   /journeys/events/:
     get:
       operationId: journeys_events_list
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       tags:
       - journeys
       security:
@@ -3402,6 +3490,13 @@ paths:
   /journeys/events/{id}/:
     get:
       operationId: journeys_events_retrieve
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3423,6 +3518,13 @@ paths:
           description: ''
     put:
       operationId: journeys_events_update
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3456,6 +3558,13 @@ paths:
           description: ''
     patch:
       operationId: journeys_events_partial_update
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3488,6 +3597,13 @@ paths:
           description: ''
     delete:
       operationId: journeys_events_destroy
+      description: |-
+        The signed-in user's own journey events.
+
+        Self-service: a write records the caller's own journey (``create`` picks
+        the caller's journey, ``get_queryset`` limits every other row to the
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3506,7 +3622,7 @@ paths:
   /journeys/events/adoption/:
     get:
       operationId: journeys_events_adoption_retrieve
-      description: Return adoption metrics for staff users.
+      description: Return adoption metrics for staff users (``analytics.read``).
       tags:
       - journeys
       security:
@@ -3567,6 +3683,12 @@ paths:
   /journeys/journeys/:
     get:
       operationId: journeys_journeys_list
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journeys
       security:
@@ -3583,6 +3705,12 @@ paths:
           description: ''
     post:
       operationId: journeys_journeys_create
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journeys
       requestBody:
@@ -3610,6 +3738,12 @@ paths:
   /journeys/journeys/{id}/:
     get:
       operationId: journeys_journeys_retrieve
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3631,6 +3765,12 @@ paths:
           description: ''
     put:
       operationId: journeys_journeys_update
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3664,6 +3804,12 @@ paths:
           description: ''
     patch:
       operationId: journeys_journeys_partial_update
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3696,6 +3842,12 @@ paths:
           description: ''
     delete:
       operationId: journeys_journeys_destroy
+      description: |-
+        The signed-in user's own journeys.
+
+        Self-service: ``get_queryset`` limits every row to the caller's own;
+        holders of ``analytics.read`` (staff while the switch is off) reach
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3714,7 +3866,8 @@ paths:
   /journeys/journeys/sessions/:
     get:
       operationId: journeys_journeys_sessions_retrieve
-      description: Return per-session user journeys (staff-only) for the last N days.
+      description: Return per-session user journeys (``analytics.read``) for the last
+        N days.
       tags:
       - journeys
       security:
@@ -4468,6 +4621,7 @@ components:
             - team.manage
             - template.share
             - template.share_global
+            - team.create_mock
             - game.score
             - game.assign_officials
             - game.release_lock
@@ -4479,6 +4633,10 @@ components:
             - officials.assign
             - officials.read_unmasked
             - officials.manage
+            - matchreport.read
+            - league.overview
+            - analytics.read
+            - dbaccess.request
             - league.configure
             - league.create
             - platform.configure
@@ -4491,6 +4649,7 @@ components:
               * `team.manage` - team.manage
               * `template.share` - template.share
               * `template.share_global` - template.share_global
+              * `team.create_mock` - team.create_mock
               * `game.score` - game.score
               * `game.assign_officials` - game.assign_officials
               * `game.release_lock` - game.release_lock
@@ -4502,11 +4661,15 @@ components:
               * `officials.assign` - officials.assign
               * `officials.read_unmasked` - officials.read_unmasked
               * `officials.manage` - officials.manage
+              * `matchreport.read` - matchreport.read
+              * `league.overview` - league.overview
+              * `analytics.read` - analytics.read
+              * `dbaccess.request` - dbaccess.request
               * `league.configure` - league.configure
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
-            x-spec-enum-id: 8739fd64941fd0c6
+            x-spec-enum-id: 0007cbb338f417c9
         teams:
           type: array
           items:
@@ -4542,6 +4705,7 @@ components:
             - team.manage
             - template.share
             - template.share_global
+            - team.create_mock
             - game.score
             - game.assign_officials
             - game.release_lock
@@ -4553,6 +4717,10 @@ components:
             - officials.assign
             - officials.read_unmasked
             - officials.manage
+            - matchreport.read
+            - league.overview
+            - analytics.read
+            - dbaccess.request
             - league.configure
             - league.create
             - platform.configure
@@ -4565,6 +4733,7 @@ components:
               * `team.manage` - team.manage
               * `template.share` - template.share
               * `template.share_global` - template.share_global
+              * `team.create_mock` - team.create_mock
               * `game.score` - game.score
               * `game.assign_officials` - game.assign_officials
               * `game.release_lock` - game.release_lock
@@ -4576,11 +4745,15 @@ components:
               * `officials.assign` - officials.assign
               * `officials.read_unmasked` - officials.read_unmasked
               * `officials.manage` - officials.manage
+              * `matchreport.read` - matchreport.read
+              * `league.overview` - league.overview
+              * `analytics.read` - analytics.read
+              * `dbaccess.request` - dbaccess.request
               * `league.configure` - league.configure
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
-            x-spec-enum-id: 8739fd64941fd0c6
+            x-spec-enum-id: 0007cbb338f417c9
       required:
       - actions
       - id

@@ -4,7 +4,7 @@ import re
 from django.utils.translation import get_language
 
 from league_manager.help import loader
-from league_manager.help.registry import HELP_TOPICS, localized
+from league_manager.help.registry import HELP_TOPICS, localized, visible_to
 
 STOPWORDS = {
     "was",
@@ -72,7 +72,7 @@ def search_help_topics(query, user=None, limit=None):
     language = loader.normalize_language(get_language())
     matches = []
     for topic in HELP_TOPICS:
-        if topic.staff_only and not getattr(user, "is_staff", False):
+        if not visible_to(topic, user):
             continue
         title = localized(topic.title, language).lower()
         summary = localized(topic.summary, language).lower()

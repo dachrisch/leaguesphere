@@ -13,6 +13,7 @@ from access import actions as catalogue
 from access import predicates
 from access.models import LeagueRollout, RolloutAudit
 from core.authz import MODES, OFF, ON, SHADOW, Actor
+from gameday_designer.models import ScheduleTemplate
 from gamedays.models import League
 
 _ORDER = {OFF: 0, SHADOW: 1, ON: 2}
@@ -69,11 +70,19 @@ def rollout_mode_for(actor: Actor, action: str, obj: Any, league: Any) -> str:
     (``league``) is ignored, so switching it can never send an *on* league's
     object back to the legacy rule (R3-2). The active league names the league
     of an object-less check only; ``can()`` still narrows by it (D19).
+    A template follows its ``league`` row, or the platform ``misc`` row when it
+    has no league (R3-8).
     """
     area = catalogue.ACTION_AREA[action]
     if area is None:
         return ON
     modes = modes_for(actor)
+    if area == "templates" and isinstance(obj, ScheduleTemplate):
+        # a template follows its own league; without one, the platform `misc`
+        # row (R3-8). Not its sharing leagues: those only say who may act.
+        if obj.league_id is None:
+            return modes.get(("sys", "misc"), OFF)
+        return modes.get((f"league:{obj.league_id}", area), OFF)
     if area in catalogue.PLATFORM_AREAS:
         return modes.get(("sys", area), OFF)
     if area not in live_areas(actor):

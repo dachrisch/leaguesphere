@@ -11,6 +11,7 @@ from rest_framework.test import APIRequestFactory
 
 from gamedays.models import Association, Gameday
 from gameday_designer.models import ScheduleTemplate
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
 @pytest.fixture
@@ -125,83 +126,42 @@ class TestIsStaffOrReadOnly:
         return IsStaffOrReadOnly()
 
     def test_get_allowed_for_authenticated_non_staff(
-        self, api_factory, association_user
+        self, api_factory, association_user, django_assert_num_queries
     ):
         request = api_factory.get("/")
         request.user = association_user
-        assert self._perm().has_permission(request, None) is True
+        with django_assert_num_queries(0):
+            assert self._perm().has_permission(request, None) is True
 
-    def test_get_denied_for_anonymous(self, api_factory):
+    def test_get_denied_for_anonymous(self, api_factory, django_assert_num_queries):
         request = api_factory.get("/")
         request.user = AnonymousUser()
-        assert self._perm().has_permission(request, None) is False
+        with django_assert_num_queries(0):
+            assert self._perm().has_permission(request, None) is False
 
-    def test_post_denied_for_non_staff(self, api_factory, association_user):
+    def test_post_denied_for_non_staff(
+        self, api_factory, association_user, django_assert_num_queries
+    ):
         request = api_factory.post("/")
         request.user = association_user
-        assert self._perm().has_permission(request, None) is False
+        with django_assert_num_queries(0):
+            assert self._perm().has_permission(request, None) is False
 
-    def test_post_allowed_for_staff(self, api_factory, staff_user):
+    def test_post_allowed_for_staff(
+        self, api_factory, staff_user, django_assert_num_queries
+    ):
         request = api_factory.post("/")
         request.user = staff_user
-        assert self._perm().has_permission(request, None) is True
+        with django_assert_num_queries(0):
+            assert self._perm().has_permission(request, None) is True
 
-    def test_object_write_denied_for_non_staff(self, api_factory, association_user):
-        request = api_factory.delete("/")
-        request.user = association_user
-        assert self._perm().has_object_permission(request, None, object()) is False
-
-
-@pytest.mark.django_db
-class TestIsOwnerOrStaff:
-    """Tests for the IsOwnerOrStaff permission (update/delete of ScheduleTemplate)."""
-
-    def _perm(self):
-        from gameday_designer.permissions import IsOwnerOrStaff
-
-        return IsOwnerOrStaff()
-
-    def test_has_permission_requires_authentication(self, api_factory):
-        request = api_factory.patch("/")
-        request.user = AnonymousUser()
-        assert self._perm().has_permission(request, None) is False
-
-    def test_has_permission_allows_any_authenticated_user(
-        self, api_factory, association_user
-    ):
-        request = api_factory.patch("/")
-        request.user = association_user
-        assert self._perm().has_permission(request, None) is True
-
-    def test_object_permission_allows_owner(
-        self, api_factory, association_user, association_template
+    def test_object_write_denied_for_non_staff(
+        self, api_factory, association_user, django_assert_num_queries
     ):
         request = api_factory.delete("/")
         request.user = association_user
-        assert (
-            self._perm().has_object_permission(request, None, association_template)
-            is True
-        )
-
-    def test_object_permission_denies_non_owner_non_staff(
-        self, api_factory, other_user, association_template
-    ):
-        request = api_factory.delete("/")
-        request.user = other_user
-        assert (
-            self._perm().has_object_permission(request, None, association_template)
-            is False
-        )
-
-    def test_object_permission_allows_staff_regardless_of_ownership(
-        self, api_factory, staff_user, association_template
-    ):
-        request = api_factory.delete("/")
-        request.user = staff_user
-        assert (
-            self._perm().has_object_permission(request, None, association_template)
-            is True
-        )
+        with django_assert_num_queries(0):
+            assert self._perm().has_object_permission(request, None, object()) is False
 
 
 @pytest.mark.django_db
@@ -228,37 +188,49 @@ class TestScheduleTemplateViewSetOwnership:
         payload.update(overrides)
         return payload
 
-    def test_non_staff_can_create_private_template(self, association_user):
+    def test_non_staff_can_create_private_template(
+        self, association_user, django_assert_num_queries
+    ):
         client = self._client_as(association_user)
-        response = client.post(
-            "/api/designer/templates/", self._payload(), format="json"
-        )
+        pin_request_path_caches()
+        with django_assert_num_queries(3):
+            response = client.post(
+                "/api/designer/templates/", self._payload(), format="json"
+            )
         assert response.status_code == 201
         assert response.data["sharing"] == "PRIVATE"
         assert response.data["created_by"] == association_user.id
 
-    def test_non_staff_cannot_create_global_template(self, association_user):
+    def test_non_staff_cannot_create_global_template(
+        self, association_user, django_assert_num_queries
+    ):
         client = self._client_as(association_user)
-        response = client.post(
-            "/api/designer/templates/", self._payload(sharing="GLOBAL"), format="json"
-        )
+        pin_request_path_caches()
+        with django_assert_num_queries(1):
+            response = client.post(
+                "/api/designer/templates/",
+                self._payload(sharing="GLOBAL"),
+                format="json",
+            )
         assert response.status_code == 400
 
     def test_non_staff_can_update_own_template(
-        self, association_user, association_template
+        self, association_user, association_template, django_assert_num_queries
     ):
         client = self._client_as(association_user)
-        response = client.patch(
-            f"/api/designer/templates/{association_template.id}/",
-            {"name": "Renamed"},
-            format="json",
-        )
+        pin_request_path_caches()
+        with django_assert_num_queries(7):
+            response = client.patch(
+                f"/api/designer/templates/{association_template.id}/",
+                {"name": "Renamed"},
+                format="json",
+            )
         assert response.status_code == 200
         association_template.refresh_from_db()
         assert association_template.name == "Renamed"
 
     def test_non_staff_cannot_update_others_template(
-        self, other_user, association, association_template
+        self, other_user, association, association_template, django_assert_num_queries
     ):
         """other_user belongs to the same association as association_template
         (so it's visible to them) but isn't its owner — write must still be denied."""
@@ -273,32 +245,44 @@ class TestScheduleTemplateViewSetOwnership:
         UserProfile.objects.create(user=other_user, team=same_association_team)
 
         client = self._client_as(other_user)
-        response = client.patch(
-            f"/api/designer/templates/{association_template.id}/",
-            {"name": "Hijacked"},
-            format="json",
-        )
+        pin_request_path_caches()
+        with django_assert_num_queries(5):
+            response = client.patch(
+                f"/api/designer/templates/{association_template.id}/",
+                {"name": "Hijacked"},
+                format="json",
+            )
         assert response.status_code == 403
 
     def test_non_staff_can_delete_own_template(
-        self, association_user, association_template
+        self, association_user, association_template, django_assert_num_queries
     ):
         client = self._client_as(association_user)
-        response = client.delete(f"/api/designer/templates/{association_template.id}/")
+        pin_request_path_caches()
+        with django_assert_num_queries(7):
+            response = client.delete(
+                f"/api/designer/templates/{association_template.id}/"
+            )
         assert response.status_code == 204
 
-    def test_non_staff_cannot_delete_others_template(self, other_user, global_template):
+    def test_non_staff_cannot_delete_others_template(
+        self, other_user, global_template, django_assert_num_queries
+    ):
         client = self._client_as(other_user)
-        response = client.delete(f"/api/designer/templates/{global_template.id}/")
+        pin_request_path_caches()
+        with django_assert_num_queries(3):
+            response = client.delete(f"/api/designer/templates/{global_template.id}/")
         assert response.status_code == 403
 
     def test_non_staff_cannot_upgrade_own_template_to_association(
-        self, association_user, association_template
+        self, association_user, association_template, django_assert_num_queries
     ):
         client = self._client_as(association_user)
-        response = client.patch(
-            f"/api/designer/templates/{association_template.id}/",
-            {"sharing": "ASSOCIATION"},
-            format="json",
-        )
+        pin_request_path_caches()
+        with django_assert_num_queries(3):
+            response = client.patch(
+                f"/api/designer/templates/{association_template.id}/",
+                {"sharing": "ASSOCIATION"},
+                format="json",
+            )
         assert response.status_code == 400

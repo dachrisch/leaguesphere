@@ -47,6 +47,17 @@ class ScheduleTemplate(models.Model):
         related_name="schedule_templates",
     )
 
+    # The league the template belongs to (RBAC R3-8): its rollout switch and,
+    # for a private template, the league whose admin may edit it. Null = no
+    # league: the platform `misc` switch, and only owner and system admin.
+    league = models.ForeignKey(
+        "gamedays.League",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="schedule_templates",
+    )
+
     # Audit trail
     created_by = models.ForeignKey(
         User,

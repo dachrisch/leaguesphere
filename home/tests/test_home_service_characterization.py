@@ -52,11 +52,11 @@ ROLE_KEYS_WITHOUT_TEAM = [
     "today",
 ]
 
-Q_TEAM_UPCOMING = 12
-Q_TEAM_BREAK = 7
-Q_OFFICIAL = 6
-Q_STAFF = 10
-Q_GUEST = 2
+Q_TEAM_UPCOMING = 13  # + the rollout rows (R3-9)
+Q_TEAM_BREAK = 8  # + the rollout rows (R3-9)
+Q_OFFICIAL = 7  # + the rollout rows (R3-9)
+Q_STAFF = 11  # + the rollout rows (R3-9)
+Q_GUEST = 3  # + the rollout rows (R3-9)
 
 
 def _team_in_league(name="dragons", description="Zenith Dragons"):
