@@ -16,7 +16,7 @@ from functools import lru_cache
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -299,11 +299,16 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
                 )
 
         actor = authz_actor(request)
+        # the legacy staff shortcut covers the whole season only while every
+        # league is configurable that way (every league off): a league that is
+        # on ignores is_staff, so a mixed rollout copies per league (C-51)
         whole = decide(
-            actor, "platform.configure", legacy=lambda: request.user.is_staff
+            actor,
+            "platform.configure",
+            legacy=lambda: request.user.is_staff and self.configures_every_league,
         )
         leagues = self.all_leagues if whole else self.configurable_leagues
-        if not whole and not self.copies_no_foreign_team(source, leagues):
+        if not whole and not self.copies_no_foreign_team(source, season, leagues):
             raise PermissionDenied(REFUSED_DETAIL)  # nothing written yet
         audited = write_audit_applies(actor, "league.configure")
         # the copy and its audit rows (D5) commit together; while nothing can
@@ -323,12 +328,21 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
         )
         return redirect(reverse(LEAGUE_SEASON_LEAGUE_SETUP, kwargs={"pk": season.pk}))
 
-    def copies_no_foreign_team(self, source, leagues) -> bool:
+    def copies_no_foreign_team(self, source, season, leagues) -> bool:
         """D31 for a league admin's copy: no source team that plays in another
-        league now may come along (one query for the source rows)."""
-        rows = SeasonLeagueTeam.objects.filter(
-            season=source, league__in=leagues
-        ).prefetch_related("teams")
+        league now may come along. A league whose target row exists is skipped
+        by the copy, so it is not guarded either: a copy that writes nothing
+        passes. Costs the source rows and their teams, plus a team's current
+        leagues where its league is live."""
+        rows = (
+            SeasonLeagueTeam.objects.filter(season=source, league__in=leagues)
+            .exclude(
+                league__in=SeasonLeagueTeam.objects.filter(season=season).values(
+                    "league"
+                )
+            )
+            .prefetch_related("teams")
+        )
         return all(
             self.may_add(team, row.league) for row in rows for team in row.teams.all()
         )
@@ -370,19 +384,36 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
             raise PermissionDenied(REFUSED_DETAIL)  # nothing written yet
 
         with audited_write(request, "league.configure", league) as write:
-            # get_or_create: a concurrent request (double click) that created
-            # the row first is read back instead of hitting the unique
-            # constraint (R2-1).
-            rows = SeasonLeagueTeam.objects
             if write.atomic:
-                # inside the audit's transaction the read-back after a
-                # lost insert must see the committed row, not the snapshot
-                # (REPEATABLE READ): a locking read does
-                rows = rows.select_for_update()
-            assignment, _ = rows.get_or_create(season=season, league=league)
+                assignment = self.row_in_transaction(season, league)
+            else:
+                # get_or_create: a concurrent request (double click) that
+                # created the row first is read back instead of hitting the
+                # unique constraint (R2-1).
+                assignment, _ = SeasonLeagueTeam.objects.get_or_create(
+                    season=season, league=league
+                )
             assignment.teams.set(teams)
         messages.success(request, f"Teams für {league.name} gespeichert.")
         return redirect(setup_url)
+
+    @staticmethod
+    def row_in_transaction(season, league):
+        """The row inside the audit's transaction, without a gap lock (C-51).
+
+        Insert-or-skip, as ``copy_league_teams`` does: the insert runs in a
+        savepoint, and the unique check sees a row a double click committed
+        meanwhile, where a plain read would use the transaction's snapshot
+        (REPEATABLE READ). Only then is the row read, with a locking read that
+        sees the committed row and locks just that row.
+        """
+        try:
+            with transaction.atomic():
+                return SeasonLeagueTeam.objects.create(season=season, league=league)
+        except IntegrityError:
+            return SeasonLeagueTeam.objects.select_for_update().get(
+                season=season, league=league
+            )
 
     def d31_allows(self, season, league, teams) -> bool:
         """The cross-league guards (D31), each ``is_staff`` while its switch is off.
@@ -403,8 +434,10 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
         if not all(self.may_add(team, league, held) for team in teams):
             return False
         removed = held - {team.pk for team in teams}
-        if not removed:
+        if teams and not removed:
             return True
+        # no teams at all empties the row, or creates an empty one that would
+        # become the league's current season (C-51): platform.configure
         if teams and not self.has_played(season, league, removed):
             return True  # the page's league.configure decided
         return decide(
