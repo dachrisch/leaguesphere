@@ -23,6 +23,7 @@ disagreement and counts the decisions per league and request.
 """
 
 import datetime
+import logging
 import re
 from dataclasses import dataclass
 from typing import Callable, Dict, FrozenSet, Hashable, Iterable, Optional
@@ -36,6 +37,8 @@ from officials.models import Official, OfficialGamedaySignup, OfficialLicenseHis
 from officials.service.license_validity import is_valid_on
 
 ACTION = "officials.read_unmasked"
+
+logger = logging.getLogger("authz.shadow")
 
 # An F1-F4 licence level, as the kernel counts it (``access.predicates``).
 _LICENCE_LEVEL = r"^F[1-4]([^0-9A-Za-z_]|$)"
@@ -160,10 +163,18 @@ def reveal_rows(
             modes[game.league_id] = mode_for(actor, ACTION, None, game.league_id)
     kernel: Dict[int, bool] = {}
     if any(mode in (ON, SHADOW) for mode in modes.values()):
-        kernel = kernel_reveals(
-            actor,
-            (game for game in rows.values() if modes[game.league_id] != OFF),
-        )
+        try:
+            kernel = kernel_reveals(
+                actor,
+                (game for game in rows.values() if modes[game.league_id] != OFF),
+            )
+        except Exception:
+            # shadow must never break the page (as in decide()): legacy shows
+            # and nothing is compared; a league that is *on* needs the answer
+            if ON in modes.values():
+                raise
+            logger.exception("name masking shadow check failed action=%s", ACTION)
+            modes = {league: OFF for league in modes}
     answer = {}
     for key, game in rows.items():
         mode = modes[game.league_id]

@@ -32,7 +32,8 @@ def _legacy_show_names(draft) -> bool:
 
 def detail_contributor(draft):
     # The signed-up officials of the gameday (R3-7): unmasked for its league's
-    # admin, the referees signed up for it (X9) and the coordinator.
+    # admin, the team managers of every team with a game on it (D37), the
+    # referees signed up for it (X9) and the coordinator.
     show_official_names = reveals_official_names(
         authz_actor(draft.request),
         draft.gameday,

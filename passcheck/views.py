@@ -256,14 +256,21 @@ class TransferListView(ListView):
     def get_queryset(self):
         queryset = super().get_queryset().filter(status="pending")
         user = self.request.user
-        # R3-7: the players' names of every pending transfer, across leagues:
-        # the platform's transfer.approve (SYSTEM_ADMIN); staff while off.
-        if not decide(
-            authz_actor(self.request),
-            "transfer.approve",
-            legacy=lambda: user.is_staff,
-        ):
-            for obj in queryset:
+        # R3-7: a transfer's player names show to whoever may approve either
+        # side (D26): transfer.approve on the receiving or the giving team,
+        # decided once per team of the page; staff while off.
+        actor = authz_actor(self.request)
+        approves = {}
+
+        def may_approve(team):
+            if team.pk not in approves:
+                approves[team.pk] = decide(
+                    actor, "transfer.approve", team, legacy=lambda: user.is_staff
+                )
+            return approves[team.pk]
+
+        for obj in queryset:
+            if not (may_approve(obj.new_team) or may_approve(obj.current_team.team)):
                 obj.current_team.player.person.first_name = Obfuscator.obfuscate(
                     obj.current_team.player.person.first_name
                 )

@@ -164,6 +164,35 @@ class TestRevealRows(_World):
         assert any("league=* area=officials n=4" in line for line in counts)
 
 
+class TestShadowNeverBreaks(_World):
+    def test_a_failing_kernel_falls_back_to_legacy_in_shadow(self):
+        from unittest import mock
+
+        set_rollout(league="all", area="officials", mode=SHADOW)
+        actor = Actor(user=self.users["la_a"])
+        rows = {g.pk: ref(g) for g in self.games}
+        with mock.patch(
+            "officials.service.name_masking.kernel_reveals", side_effect=KeyError
+        ):
+            with self.assertLogs("authz.shadow", "ERROR"):
+                with self.assertNumQueries(1):  # the rollout rows
+                    shown = reveal_rows(actor, rows, legacy=lambda key: True)
+        assert all(shown.values())
+
+    def test_a_failing_kernel_raises_when_a_league_is_on(self):
+        from unittest import mock
+
+        set_rollout(league=self.w.a, area="officials", mode=ON)
+        actor = Actor(user=self.users["la_a"])
+        rows = {g.pk: ref(g) for g in self.games}
+        with mock.patch(
+            "officials.service.name_masking.kernel_reveals", side_effect=KeyError
+        ):
+            with self.assertNumQueries(1):  # the rollout rows
+                with self.assertRaises(KeyError):
+                    reveal_rows(actor, rows, legacy=lambda key: True)
+
+
 class TestSingleObject(_World):
     def test_anonymous_costs_no_lookup(self):
         with self.assertNumQueries(0):
