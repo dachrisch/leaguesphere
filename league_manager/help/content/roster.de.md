@@ -29,6 +29,10 @@ vorausgewählt; abwählen, was nicht übernommen werden soll, dann bestätigen.
 Bereits vorhandene Spieler:innen werden übersprungen, doppelte Trikotnummern
 gemeldet statt still umnummeriert.
 
+Steht die Vorsaison noch in der Auswahl darüber, kannst du auch **eine ältere
+Saison** als Quelle wählen — nützlich, wenn die letzte Saison nur aus wenigen
+Einträgen besteht.
+
 ## Transfers
 
 **Zum Transfer** startet einen Wechsel: neues Team wählen, absenden. Ein Transfer

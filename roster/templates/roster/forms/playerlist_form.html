@@ -35,12 +35,12 @@
                     </button>
                 </div>
                 <div class="col-5">
-                    <a href="{% url 'roster-player-transfer' pk=object.pk %}" class="btn btn-warning w-100">
+                    <a href="{% if request.resolver_match.kwargs.season_id %}{% url 'roster-player-transfer' pk=object.pk season_id=request.resolver_match.kwargs.season_id %}{% else %}{% url 'roster-player-transfer' pk=object.pk %}{% endif %}" class="btn btn-warning w-100">
                         Zum Transfer
                     </a>
                 </div>
                 <div class="col-2">
-                    <a id="leavePlayer" href="{% url 'roster-player-leave' pk=object.pk %}{% if request.GET.season %}?season={{ request.GET.season }}{% endif %}" class="btn btn-danger w-100"
+                    <a id="leavePlayer" href="{% if request.resolver_match.kwargs.season_id %}{% url 'roster-player-leave' pk=object.pk season_id=request.resolver_match.kwargs.season_id %}{% else %}{% url 'roster-player-leave' pk=object.pk %}{% endif %}" class="btn btn-danger w-100"
                        role="button"
                            title="Austreten"><i class="bi bi-person-dash"></i></a>
                 </div>

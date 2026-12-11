@@ -435,7 +435,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
     def test_the_wizard_lists_every_source_player_preselected(self):
         self.client.force_login(self.actor)
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self.client.get(self.url)
 
         assert response.status_code == HTTPStatus.OK
@@ -492,7 +492,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
             ROSTER_LIST_FOR_SEASON,
             kwargs={"pk": self.team.pk, "season_id": self.new.pk},
         )
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self.client.post(
                 self.url, {"player": [str(self.annA.pk), str(self.bertA.pk)]}
             )
@@ -508,7 +508,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
     def test_post_skips_the_players_that_were_not_ticked(self):
         self.client.force_login(self.actor)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             self.client.post(self.url, {"player": [str(self.annA.pk)]})
 
         rows = Playerlist.objects.filter(team=self.team, season=self.new)
@@ -517,7 +517,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
     def test_post_without_a_selection_reports_zero(self):
         self.client.force_login(self.actor)
 
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.post(self.url, {})
 
         assert response.status_code == HTTPStatus.FOUND
@@ -538,7 +538,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         third = self._player("Carla", "Claus", 9)
         self.client.force_login(self.actor)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             self.client.post(
                 self.url,
                 {
@@ -578,7 +578,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
             kwargs={"pk": team.pk, "season_id": first.pk},
         )
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             response = self.client.post(url, {})
 
         assert response.status_code == HTTPStatus.FOUND
@@ -611,7 +611,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
         staff = DBSetup().create_new_user("carryover-staff", is_staff=True)
         self.client.force_login(staff)
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             response = self.client.get(self.url)
 
         assert response.status_code == HTTPStatus.OK

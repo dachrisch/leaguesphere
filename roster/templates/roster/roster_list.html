@@ -79,25 +79,24 @@
                 {% if is_user_or_staff  %}
                     {% if player.left_on is None %}
                     <td>
-                        <a href="{% url 'roster-player-update' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-primary"
+                        <a href="{% if season %}{% url 'roster-player-update' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-update' pk=player.id %}{% endif %}" role="button" class="btn btn-primary"
                            title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
                             class="bi bi-pencil"></i></a>
-                        <a href="{% url 'roster-player-leave' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-danger"
+                        <a href="{% if season %}{% url 'roster-player-leave' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=player.id %}{% endif %}" role="button" class="btn btn-danger"
                            title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
                             class="bi bi-person-dash"></i></a>
-                        <a href="{% url 'roster-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
+                        <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
                            title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% else %}
                     <td>
-                        <form method="POST" action="{% url 'roster-player-reactivate' pk=player.id %}" class="d-inline">
+                        <form method="POST" action="{% if season %}{% url 'roster-player-reactivate' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-reactivate' pk=player.id %}{% endif %}" class="d-inline">
                             {% csrf_token %}
-                            {% if season %}<input type="hidden" name="season" value="{{ season.pk }}">{% endif %}
                             <button type="submit" class="btn btn-success" title="Reaktivieren">
                                 <i class="bi bi-person-up"></i>
                             </button>
                         </form>
-                        <a href="{% url 'roster-player-history' pk=player.id %}{% if season %}?season={{ season.pk }}{% endif %}" role="button" class="btn btn-secondary"
+                        <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
                            title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% endif %}
