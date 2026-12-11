@@ -9,6 +9,7 @@ from rest_framework import serializers
 from django.contrib.auth.models import User
 
 from gamedays.models import Gameday
+from gameday_designer.permissions import request_may_share
 from gameday_designer.models import (
     ScheduleTemplate,
     TemplateSlot,
@@ -233,13 +234,55 @@ class ScheduleTemplateDetailSerializer(serializers.ModelSerializer):
         return "Unknown"
 
     def validate_sharing(self, value):
+        """Association and global sharing need the level's action (D39, R3-8);
+        legacy: staff only. Decided on the template as it would be saved."""
+        if value == ScheduleTemplate.SHARING_PRIVATE:
+            return value
         request = self.context.get("request")
-        user = getattr(request, "user", None)
-        if value != ScheduleTemplate.SHARING_PRIVATE and not (user and user.is_staff):
+        if request is None or not request_may_share(request, self._shared_as(value)):
             raise serializers.ValidationError(
                 "Only staff can set sharing to association or global."
             )
         return value
+
+    def validate(self, attrs):
+        """Moving a shared template to another association without naming its
+        sharing is decided like sharing it there (R3-8): ``validate_sharing``
+        only runs when ``sharing`` is sent. The legacy rule let it through, so
+        while the area is off nothing changes."""
+        attrs = super().validate(attrs)
+        if "association" not in self.initial_data or "sharing" in self.initial_data:
+            return attrs
+        sharing = (
+            self.instance.sharing
+            if self.instance is not None
+            else ScheduleTemplate._meta.get_field("sharing").default
+        )
+        if sharing == ScheduleTemplate.SHARING_PRIVATE:
+            return attrs
+        request = self.context.get("request")
+        if request is not None and not request_may_share(
+            request, self._shared_as(sharing), legacy=lambda: True
+        ):
+            raise serializers.ValidationError(
+                {
+                    "association": "You may not share this template with that association."
+                }
+            )
+        return attrs
+
+    def _shared_as(self, sharing: str) -> ScheduleTemplate:
+        """The template with ``sharing`` and the association the request names
+        (else the one it has): what ``template.share`` is decided on."""
+        instance = self.instance
+        association_id = instance.association_id if instance else None
+        if "association" in self.initial_data:
+            association_id = _pk_or_none(self.initial_data.get("association"))
+        return ScheduleTemplate(
+            sharing=sharing,
+            association_id=association_id,
+            league_id=instance.league_id if instance else None,
+        )
 
     def create(self, validated_data):
         """
@@ -274,6 +317,14 @@ class ScheduleTemplateDetailSerializer(serializers.ModelSerializer):
             validated_data["updated_by"] = request.user
 
         return super().update(instance, validated_data)
+
+
+def _pk_or_none(value):
+    """A primary key from request data, or ``None`` when it names none."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 class ApplyTemplateRequestSerializer(serializers.Serializer):

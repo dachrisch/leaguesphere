@@ -11,7 +11,8 @@ Roles, in precedence order (the provider order):
 * ``official`` - no team, but the Moodle officials session is present
   (``request.session["moodle_logged_in_user"]``; there is no User-Official
   relation in the schema)
-* ``staff``    - ``is_staff`` without a team
+* ``staff``    - oversees leagues without a team (``league.overview``,
+  R3-9; ``is_staff`` while the platform ``misc`` switch is off)
 * ``guest``    - everyone else
 
 Nothing here is stored per user or per team: "since last gameday" is derived
@@ -21,12 +22,17 @@ from data every request.
 from django.urls import reverse
 from django.utils import timezone
 
-from core.authz import decide
+from core.authz import ON, decide, mode_for, scopes_for
 from gamedays.constants import LEAGUE_GAMEDAY_LIST
 from gamedays.permissions import user_actor
 from gamedays.models import Team, UserProfile
 
-from .cards.providers import designer_url, resolve_provider  # noqa: F401
+from .cards.providers import (  # noqa: F401
+    OVERVIEW,
+    designer_url,
+    league_overview,
+    resolve_provider,
+)
 
 TEAMMANAGER_URL_NAME = "teammanager"
 OFFICIALS_URL_NAME = "view-officials-list-for-all-teams"
@@ -88,7 +94,7 @@ def _avatar(profile, team, user, display_name) -> dict:
     }
 
 
-def _sections(*, table_url=None, is_staff=False) -> list:
+def _sections(*, table_url=None, oversees=False) -> list:
     """Quiet links into the rest of the site - this page is the landing page."""
     sections = [
         {
@@ -115,7 +121,7 @@ def _sections(*, table_url=None, is_staff=False) -> list:
             },
         ]
     )
-    if is_staff:
+    if oversees:
         sections.append(
             {
                 "label": "Saisons",
@@ -144,20 +150,44 @@ def _team_account(user):
     return None
 
 
+def _grant_team(actor):
+    """The team of the actor's team manager grant (``roster.edit`` held for a
+    team), the lowest id when there are several."""
+    team_ids = scopes_for(actor, "roster.edit").team_ids
+    if not team_ids:
+        return None
+    return Team.objects.filter(pk=min(team_ids)).first()
+
+
+def _team_of(user, profile):
+    """The team the signed-in ``user`` manages (``profile``: their first).
+
+    With the platform ``misc`` switch *on* (R3-9): the team of their team
+    manager grant; else the profile team, kept read-only until R7 (D41); the
+    ``Team.name == username`` fallback is gone. *Off* and *shadow*: today's
+    rule, the profile team, then the team account (whose name match R2-5
+    compares with the kernel).
+    """
+    actor = user_actor(user)
+    profile_team = (
+        profile.team if profile is not None and profile.team_id is not None else None
+    )
+    if mode_for(actor, OVERVIEW) == ON:
+        return _grant_team(actor) or profile_team
+    if profile_team is not None:
+        return profile_team
+    return _team_account(user)
+
+
 def team_for_user(user):
-    """The team this user manages, if any.
+    """The team this user manages, if any (see ``_team_of``).
 
     ``UserProfile.user`` is a foreign key (several profiles per user are
-    possible), so the lowest pk wins; the ``Team.name == username`` team-account
-    convention used by ``PermissionHelper`` is the fallback.
+    possible), so the lowest pk wins.
     """
     if not user.is_authenticated:
         return None
-
-    profile = _profile_for_user(user)
-    if profile is not None and profile.team_id is not None:
-        return profile.team
-    return _team_account(user)
+    return _team_of(user, _profile_for_user(user))
 
 
 def build_context(user, *, official_id=None, today=None, now=None) -> dict:
@@ -165,11 +195,7 @@ def build_context(user, *, official_id=None, today=None, now=None) -> dict:
     now = now or timezone.localtime()
 
     profile = _profile_for_user(user)
-    team = None
-    if profile is not None and profile.team_id is not None:
-        team = profile.team
-    elif user.is_authenticated:
-        team = _team_account(user)
+    team = _team_of(user, profile) if user.is_authenticated else None
 
     provider = resolve_provider(user=user, team=team, official_id=official_id)
     context = provider.build(user=user, team=team, official_id=official_id, today=today)
@@ -187,6 +213,6 @@ def build_context(user, *, official_id=None, today=None, now=None) -> dict:
         heading=f"{greeting}, {display_name}" if display_name else greeting,
         date_text=f"{WEEKDAYS[today.weekday()]}, {today.strftime('%d.%m.%Y')}",
         avatar=_avatar(profile, team, user, display_name),
-        sections=_sections(table_url=table_url, is_staff=user.is_staff),
+        sections=_sections(table_url=table_url, oversees=league_overview(user).allowed),
     )
     return context

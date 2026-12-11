@@ -13,8 +13,9 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from core.authz import Actor
+from gameday_designer.models import ScheduleTemplate
 from gamedays.models import Gameday, Gameinfo, Gameresult, League, Team
-from gamedays.service.season import current_league_ids
+from gamedays.service.season import association_league_ids, current_league_ids
 from officials.models import OfficialGamedaySignup, OfficialLicenseHistory
 from officials.service.license_validity import validity_lower_bound
 
@@ -76,9 +77,33 @@ def league_ids_of(actor: Actor, obj: Any, league: Any = None) -> FrozenSet[int]:
         own = frozenset({gameday_of(obj).league_id})
     elif isinstance(obj, Team):
         own = current_leagues(actor, obj.pk)
+    elif isinstance(obj, ScheduleTemplate):
+        own = template_league_ids(actor, obj)
     else:
         own = frozenset()
     return own if league is None else own & {pk(league)}
+
+
+def template_league_ids(actor: Actor, template: ScheduleTemplate) -> FrozenSet[int]:
+    """The leagues whose admins hold a template's ``template.share`` (D39).
+
+    A private template belongs to its own league (none without one); an
+    association template to every league whose current season has a team of
+    that association (one query per association and request); a global one to
+    no league, so only a platform grant (``SYSTEM_ADMIN``) reaches it.
+    """
+    if template.sharing == ScheduleTemplate.SHARING_GLOBAL:
+        return frozenset()
+    if template.sharing == ScheduleTemplate.SHARING_ASSOCIATION:
+        key = ("association_leagues", template.association_id)
+        leagues = actor.cache.get(key)
+        if leagues is None:
+            leagues = association_league_ids(template.association_id)
+            actor.cache[key] = leagues
+        return leagues
+    return (
+        frozenset() if template.league_id is None else frozenset({template.league_id})
+    )
 
 
 def is_author(actor: Actor, obj: Any) -> bool:

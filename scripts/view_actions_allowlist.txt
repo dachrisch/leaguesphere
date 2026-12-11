@@ -24,23 +24,10 @@ access/api/views.py::_MeView
 accounts/api.py::LoginAPI writes
 accounts/api.py::RegisterAPI writes
 accounts/api.py::UserAPI
-dbaccess/views.py::DecideView writes
-dbaccess/views.py::RequestCreateView writes
-dbaccess/views.py::RequestDetailView
-dbaccess/views.py::RequestListView
-dbaccess/views.py::RevealView writes
-dbaccess/views.py::RevokeView writes
 dbaccess/views.py::index unknown
-gameday_designer/views_swiss.py::SwissGenerateRoundView writes
-gameday_designer/views_swiss.py::SwissResetView writes
-gameday_designer/views_swiss.py::SwissRoundTimesView writes
-gameday_designer/views_swiss.py::SwissSetupView writes
 gameday_designer/views_swiss.py::SwissStandingsView
 gameday_designer/views_templates.py::ConfigView
 gameday_designer/views_templates.py::LeagueTeamsView
-gameday_designer/views_templates.py::ScheduleTemplateViewSet writes
-gameday_designer/views_templates.py::TeamBulkCreationView writes
-gameday_designer/views_templates.py::TeamCreationView writes
 gameday_designer/views_templates.py::index unknown
 gamedays/api/game_device_views.py::ConfigPenalties
 gamedays/api/game_device_views.py::ConfigRules
@@ -81,9 +68,6 @@ home/views.py::HomeView
 journey/api/creation_stats.py::GameCreationStatsViewSet
 journey/api/progress_views.py::GameProgressViewSet
 journey/progress_view.py::GameProgressPageView
-journey/views.py::JourneyDashboardView
-journey/views.py::JourneyEventViewSet writes
-journey/views.py::JourneyViewSet writes
 league_manager/chat_agent/tickets.py::ticket_confirm writes
 league_manager/chat_agent/tickets.py::ticket_draft writes
 league_manager/chat_agent/tickets.py::ticket_duplicates
@@ -114,10 +98,6 @@ liveticker/views.py::LivetickerV2View
 liveticker/views.py::LivetickerView
 liveticker/views.py::SwissStandingsPublicView
 liveticker/views.py::liveticker_status
-matchreport/views.py::MatchreportGamedayDetailView
-matchreport/views.py::MatchreportGamedayListCsvDownloadView
-matchreport/views.py::MatchreportGamedayListView
-matchreport/views.py::MatchreportGamedayPasscheckDownloadView
 officials/api/views.py::CrewPositionsForGameAPIView
 officials/api/views.py::OfficialsSearchList
 officials/api/views.py::OfficialsSearchName

@@ -4,15 +4,56 @@ from rest_framework.response import Response
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Count
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 from django.views.generic import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 
+from core.authz import REFUSED_DETAIL, decide
+from core.authz.views import CanRequiredMixin
+from gamedays.permissions import authz_actor
+
 from .models import Journey, JourneyEvent
 from .serializers import JourneySerializer, JourneyEventSerializer
 
+DASHBOARD_REFUSAL = "You do not have access to this resource."
+
+
+def reaches_all_journeys(request) -> bool:
+    """May this request reach everyone's rows? Reading them is
+    ``analytics.read``; changing or deleting another user's row is a platform
+    write, ``platform.configure`` (a system admin's, R3-9 review). While the
+    switches are off, staff do both, as before."""
+    if request.method in permissions.SAFE_METHODS:
+        return reads_all_journeys(request)
+    return decide(
+        authz_actor(request),
+        "platform.configure",
+        legacy=lambda: bool(request.user.is_staff),
+    )
+
+
+def reads_all_journeys(request) -> bool:
+    """Everyone's journeys and the usage analytics are ``analytics.read``, a
+    system admin's (R3-9), decided through the platform ``misc`` switch; while
+    it is off, staff, as before."""
+    return decide(
+        authz_actor(request),
+        "analytics.read",
+        legacy=lambda: bool(request.user.is_staff),
+    )
+
 
 class JourneyEventViewSet(viewsets.ModelViewSet):
+    """The signed-in user's own journey events.
+
+    Self-service: a write records the caller's own journey (``create`` picks
+    the caller's journey, ``get_queryset`` limits every other row to the
+    caller's own). Holders of ``analytics.read`` read everyone's; changing or
+    deleting another user's needs ``platform.configure``.
+    """
+
+    self_service = True
     serializer_class = JourneyEventSerializer
     permission_classes = [permissions.IsAuthenticated]
     queryset = JourneyEvent.objects.all()
@@ -56,7 +97,7 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """Filter events by authenticated user and optionally by journey/event_name."""
-        if self.request.user.is_staff:
+        if reaches_all_journeys(self.request):
             qs = JourneyEvent.objects.all()
         else:
             qs = JourneyEvent.objects.filter(journey__user=self.request.user)
@@ -95,8 +136,8 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"])
     def adoption(self, request):
-        """Return adoption metrics for staff users."""
-        if not request.user.is_staff:
+        """Return adoption metrics for staff users (``analytics.read``)."""
+        if not reads_all_journeys(request):
             return Response({"detail": "Permission denied."}, status=403)
 
         thirty_days_ago = timezone.now() - timedelta(days=30)
@@ -130,20 +171,29 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
 
 
 class JourneyViewSet(viewsets.ModelViewSet):
+    """The signed-in user's own journeys.
+
+    Self-service: ``get_queryset`` limits every row to the caller's own;
+    holders of ``analytics.read`` (staff while the switch is off) reach
+    everyone's; changing or deleting another user's needs ``platform.configure``.
+    """
+
+    self_service = True
     serializer_class = JourneySerializer
     permission_classes = [permissions.IsAuthenticated]
     queryset = Journey.objects.all()
 
     def get_queryset(self):
-        """Filter journeys by authenticated user or show all if staff."""
-        if self.request.user.is_staff:
+        """Filter journeys by authenticated user or reach all (see
+        ``reaches_all_journeys``)."""
+        if reaches_all_journeys(self.request):
             return Journey.objects.all().order_by("-started_at")
         return Journey.objects.filter(user=self.request.user).order_by("-started_at")
 
     @action(detail=False, methods=["get"])
     def sessions(self, request):
-        """Return per-session user journeys (staff-only) for the last N days."""
-        if not request.user.is_staff:
+        """Return per-session user journeys (``analytics.read``) for the last N days."""
+        if not reads_all_journeys(request):
             return Response({"detail": "Permission denied."}, status=403)
 
         try:
@@ -157,31 +207,22 @@ class JourneyViewSet(viewsets.ModelViewSet):
         return Response(build_session_report(days=days))
 
 
-class JourneyDashboardView(LoginRequiredMixin, TemplateView):
+class JourneyDashboardView(LoginRequiredMixin, CanRequiredMixin, TemplateView):
+    """The usage dashboard: ``analytics.read`` (R3-9); staff while the
+    platform ``misc`` switch is off. A refusal keeps today's plain 403."""
+
     template_name = "journey_dashboard/index.html"
     login_url = "login"
+    can_action = "analytics.read"
+
+    def legacy_check(self):
+        return bool(self.request.user.is_staff)
 
     def dispatch(self, request, *args, **kwargs):
-        """Check email authorization after login verification."""
-        # LoginRequiredMixin.dispatch() will redirect unauthenticated users to login
-        response = super().dispatch(request, *args, **kwargs)
-
-        # Only check email authorization if user is authenticated
-        # (dispatch will have already redirected if not)
-        if request.user.is_authenticated and not self._is_authorized_user(request):
-            return HttpResponseForbidden("You do not have access to this resource.")
-
-        return response
-
-    @staticmethod
-    def _is_authorized_user(request):
-        """
-        Check if user is authenticated and is staff.
-
-        Args:
-            request: The HTTP request object
-
-        Returns:
-            True if user is authorized, False otherwise
-        """
-        return request.user.is_authenticated and request.user.is_staff
+        # LoginRequiredMixin redirects the anonymous to the login first
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except PermissionDenied as refused:
+            if refused.args != (REFUSED_DETAIL,):
+                raise  # not the gate's refusal: answered as any other
+            return HttpResponseForbidden(DASHBOARD_REFUSAL)

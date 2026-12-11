@@ -9,6 +9,9 @@ Markdown file; an English file can follow later with no code changes.
 from dataclasses import dataclass
 from typing import Dict, Optional
 
+from core.authz import decide
+from gamedays.permissions import user_actor
+
 DEFAULT_LANGUAGE = "de"
 
 
@@ -27,6 +30,9 @@ class HelpTopic:
     # sidebar entry, and the topic URL returns 404. Content may contain
     # internal details (hosts, credentials handling) that must not be public.
     staff_only: bool = False
+    # The action that shows a staff-only topic (R3-9): decided through the
+    # platform `misc` switch; while it is off, `is_staff` decides as before.
+    action: Optional[str] = None
 
 
 HELP_GROUPS: Dict[str, Dict[str, object]] = {
@@ -257,6 +263,7 @@ HELP_TOPICS = [
         icon="bi-database-lock",
         order=10,
         staff_only=True,
+        action="dbaccess.request",
     ),
 ]
 
@@ -285,5 +292,21 @@ def featured_topics():
 
 
 def visible_to(topic: HelpTopic, user) -> bool:
-    """Staff-only topics exist only for staff users."""
-    return not topic.staff_only or bool(getattr(user, "is_staff", False))
+    """Staff-only topics exist only for those who hold their ``action``
+    (R3-9); while the ``misc`` switch is off, for staff users, as before."""
+    if not topic.staff_only:
+        return True
+    if user is None or not user.is_authenticated:
+        # nobody refuses an anonymous user more surely: the legacy rule and
+        # the kernel both say no, in every mode, so no switch is read
+        return False
+    # one decision per topic and request: the help pages ask several times
+    actor = user_actor(user)
+    key = ("help_visible", topic.slug)
+    if key not in actor.cache:
+        actor.cache[key] = decide(
+            actor,
+            topic.action,
+            legacy=lambda: bool(getattr(user, "is_staff", False)),
+        )
+    return actor.cache[key]

@@ -58,6 +58,12 @@ _ACTIONS = (
         "Share template globally",
         PLATFORM,
     ),
+    _a(
+        "team.create_mock",
+        "Platzhalter-Teams anlegen",
+        "Create placeholder teams",
+        PLATFORM,
+    ),
     # the field
     _a("game.score", "Spiel werten", "Score a game", LEAGUE, TEAM),
     _a(
@@ -90,6 +96,16 @@ _ACTIONS = (
         "Officials department",
         PLATFORM,
         LEAGUE,
+    ),
+    # reports, analytics and tools (R3-9, platform area `misc`)
+    _a("matchreport.read", "Spielberichte ansehen", "View match reports", LEAGUE),
+    _a("league.overview", "Liga-Übersicht", "League overview", LEAGUE),
+    _a("analytics.read", "Nutzungsanalyse ansehen", "View usage analytics", PLATFORM),
+    _a(
+        "dbaccess.request",
+        "Datenbankzugang beantragen",
+        "Request database access",
+        PLATFORM,
     ),
     # league and platform
     _a("league.configure", "Liga konfigurieren", "Configure league", LEAGUE),
@@ -133,6 +149,8 @@ _LEAGUE_ADMIN = frozenset(
         "officials.manage",
         "league.configure",
         "people.manage",
+        "matchreport.read",
+        "league.overview",
     }
 )
 _TEAM_MANAGER = frozenset(
@@ -227,6 +245,11 @@ ACTION_AREA = {
     "league.configure": "gamedays",
     "template.share": "templates",
     "template.share_global": "misc",
+    "team.create_mock": "misc",
+    "matchreport.read": "misc",
+    "league.overview": "misc",
+    "analytics.read": "misc",
+    "dbaccess.request": "misc",
     "game.score": "scoring",
     "game.assign_officials": "scoring",
     "game.release_lock": "scoring",

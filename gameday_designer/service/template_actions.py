@@ -142,12 +142,21 @@ def preview_slots(template: ScheduleTemplate):
     return template.slots.all().order_by("field", "slot_order")
 
 
-def save_template_from_designer(data, user) -> ScheduleTemplate:
+def _staff_may_share(user):
+    """The legacy sharing rule: staff only."""
+    return lambda template: bool(user.is_staff)
+
+
+def save_template_from_designer(data, user, may_share=None) -> ScheduleTemplate:
     """Create a template from a designer ``GenericTemplate`` payload.
 
-    Raises ``TemplateActionError`` with the message the action returns as
-    ``{"error": ...}``.
+    ``may_share(template)`` decides an association or global ``sharing`` on the
+    unsaved template (the view passes the kernel's decision, R3-8); without it
+    the legacy rule applies: staff only. Raises ``TemplateActionError`` with the
+    message the action returns as ``{"error": ...}``.
     """
+    if may_share is None:
+        may_share = _staff_may_share(user)
     for field in REQUIRED_SAVE_FIELDS:
         if field not in data:
             raise TemplateActionError(
@@ -184,7 +193,9 @@ def save_template_from_designer(data, user) -> ScheduleTemplate:
     if sharing not in SHARING_CHOICES:
         sharing = ScheduleTemplate.SHARING_PRIVATE
 
-    if sharing != ScheduleTemplate.SHARING_PRIVATE and not user.is_staff:
+    if sharing != ScheduleTemplate.SHARING_PRIVATE and not may_share(
+        ScheduleTemplate(sharing=sharing)
+    ):
         raise TemplateActionError(
             "Only staff can save templates as association or global.",
             reason="sharing-staff",
