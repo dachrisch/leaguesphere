@@ -14,7 +14,7 @@ the transaction's snapshot (REPEATABLE READ on MySQL/MariaDB) and cannot see a
 row committed meanwhile, while the unique check of the insert always does.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from django.db import IntegrityError, transaction
 
@@ -27,6 +27,8 @@ class RolloverSummary:
 
     created: int = 0
     skipped: int = 0
+    # the league ids that got a row (what an audit records, R3-3)
+    created_leagues: tuple = field(default=(), compare=False)
 
 
 def previous_season(target: Season) -> Season | None:
@@ -41,21 +43,28 @@ def previous_season(target: Season) -> Season | None:
 
 
 @transaction.atomic
-def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary:
+def copy_league_teams(
+    from_season: Season, to_season: Season, leagues=None
+) -> RolloverSummary:
     """Copy ``SeasonLeagueTeam`` rows (and their teams) to ``to_season``.
 
     Leagues already configured for the target season are skipped, never
-    overwritten - a staff member may have adjusted them by hand.
+    overwritten - a staff member may have adjusted them by hand. ``leagues``
+    limits the copy to those leagues (a league admin's, R3-3); ``None`` copies
+    every league.
     """
+    rows = SeasonLeagueTeam.objects.filter(season=from_season)
+    if leagues is not None:
+        rows = rows.filter(league__in=leagues)
     source_rows = (
-        SeasonLeagueTeam.objects.filter(season=from_season)
-        .select_related("league")
+        rows.select_related("league")
         .prefetch_related("teams")
         .order_by("league__name", "pk")
     )
 
     created = 0
     skipped = 0
+    created_leagues = []
     for row in source_rows:
         # Insert-or-skip, see the module docstring: a row that exists, also one
         # a concurrent request committed after this transaction's snapshot,
@@ -70,5 +79,8 @@ def copy_league_teams(from_season: Season, to_season: Season) -> RolloverSummary
             continue
         assignment.teams.set(row.teams.all())
         created += 1
+        created_leagues.append(row.league_id)
 
-    return RolloverSummary(created=created, skipped=skipped)
+    return RolloverSummary(
+        created=created, skipped=skipped, created_leagues=tuple(created_leagues)
+    )
