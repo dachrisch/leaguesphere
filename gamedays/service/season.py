@@ -81,6 +81,7 @@ def association_league_ids(
     for league_id, slug, hit in SeasonLeagueTeam.objects.values_list(
         "league_id", "season__slug"
     ).annotate(hit=has_team):
-        if league_id not in newest or slug > newest[league_id][0]:
-            newest[league_id] = (slug, hit)
+        # the newest slug wins, whatever order the rows come in (one row per
+        # season and league, so slugs never tie within a league)
+        newest[league_id] = max(newest.get(league_id, (slug, hit)), (slug, hit))
     return frozenset(league_id for league_id, (_, hit) in newest.items() if hit)
