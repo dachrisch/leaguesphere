@@ -724,6 +724,16 @@ class ReportProvenanceTest(TestCase):
             _, code = self.run_report(lines[2:])
         assert code == 1
 
+    def test_a_log_only_report_counts_a_team_account_widening_as_intended(self):
+        from access import shadow
+
+        rule = "team:TEAM_ACCOUNT"
+        assert shadow.intended(rule) == "D42"
+        line = _widening(rule, self.w.team_account.pk, intended=shadow.intended(rule))
+        with self.assertNumQueries(0):
+            out, code = self.run_report([line], "--no-db")
+        assert code == 0 and self.split(out, "gamedays") == ["0", "1"]
+
     def test_seeded_sources_reads_the_latest_row_per_grant(self):
         with self.assertNumQueries(1):
             seeded = report.seeded_sources({self.w.author.pk, self.w.logger.pk})
