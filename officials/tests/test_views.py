@@ -39,6 +39,7 @@ from gamedays.tests.setup_factories.factories import (
 )
 from officials.tests.setup_factories.db_setup_officials import DbSetupOfficials
 from officials.tests.setup_factories.factories_officials import (
+    placeholder_team,
     OfficialFactory,
     OfficialLicenseFactory,
     OfficialLicenseHistoryFactory,
@@ -278,8 +279,8 @@ class TestAllTeamsCardListView(WebTest):
         assert "1 - Offizielle" in content
 
     def test_officials_on_placeholder_team_do_not_inflate_other_team_counts(self):
+        no_team = placeholder_team()  # first: see placeholder_team()
         team = TeamFactory(name="Adler", description="Adler Hamburg")
-        no_team = TeamFactory(pk=Official.OHNE_TEAM_ID, name="Ohne Team")
         association = DBSetup().create_new_association()
         OfficialFactory(
             first_name="A",
