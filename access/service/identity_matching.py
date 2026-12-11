@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from django.apps import apps
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 
 MATCHED = "matched"
@@ -245,14 +245,8 @@ def _person_model():
     return apps.get_model("gamedays", "Person")
 
 
-def _clashes(proposed: Dict[int, int]) -> List[str]:
-    """Links that ``Person.user`` (one-to-one) already holds otherwise; one query."""
-    rows = (
-        _person_model()
-        .objects.filter(Q(pk__in=proposed) | Q(user_id__in=proposed.values()))
-        .values_list("pk", "user_id")
-        .order_by("pk")
-    )
+def _clashes(proposed: Dict[int, int], rows) -> List[str]:
+    """Links that ``Person.user`` (one-to-one) already holds otherwise."""
     found = []
     for person, user in rows:
         if person in proposed and user is not None and user != proposed[person]:
@@ -269,7 +263,8 @@ def apply_links(audit: IdentityAudit) -> AppliedLinks:
     Writes ``Person.user`` and nothing else. Refuses, writing nothing, while any
     person is ambiguous or a proposed link clashes with one already stored (the
     one-to-one rule, e.g. the same user matched in another league). Applying
-    the same audit twice changes nothing.
+    the same audit twice changes nothing. The check and the write are one
+    transaction over locked rows, so a concurrent apply cannot slip in between.
     """
     ambiguous = len(audit.of(AMBIGUOUS))
     if ambiguous:
@@ -277,17 +272,26 @@ def apply_links(audit: IdentityAudit) -> AppliedLinks:
     proposed = {match.person_id: match.user_id for match in audit.of(MATCHED)}
     if not proposed:
         return AppliedLinks((), ())
-    clashes = _clashes(proposed)
-    if clashes:
-        raise LinksRefused("clashes: " + "; ".join(clashes))
-    people = list(_person_model().objects.filter(pk__in=proposed).order_by("pk"))
-    kept = tuple(p.pk for p in people if p.user_id == proposed[p.pk])
-    todo = [p for p in people if p.user_id is None]
-    for person in todo:
-        person.user_id = proposed[person.pk]
-    if todo:
+    Person = _person_model()
+    try:
         with transaction.atomic():
-            _person_model().objects.bulk_update(todo, ["user"])
+            rows = list(
+                Person.objects.select_for_update()
+                .filter(Q(pk__in=proposed) | Q(user_id__in=proposed.values()))
+                .values_list("pk", "user_id")
+                .order_by("pk")
+            )
+            clashes = _clashes(proposed, rows)
+            if clashes:
+                raise LinksRefused("clashes: " + "; ".join(clashes))
+            kept = tuple(pk for pk, user in rows if user is not None)
+            todo = [
+                Person(pk=pk, user_id=proposed[pk]) for pk, user in rows if user is None
+            ]
+            if todo:
+                Person.objects.bulk_update(todo, ["user"])
+    except IntegrityError as error:  # a link stored by a concurrent run
+        raise LinksRefused(f"clashes: {error}") from error
     return AppliedLinks(tuple(p.pk for p in todo), kept)
 
 
