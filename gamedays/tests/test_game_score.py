@@ -990,3 +990,20 @@ class TestReviewEdgeCases(ScoreBase):
             for row in log.get(key, []):
                 assert "official_id" not in row
                 assert "author_id" in row
+
+
+class TestResetReleaseRace(ScoreBase):
+    def test_a_game_started_after_the_reset_keeps_its_lock(self):
+        from gamedays.service.game_status import release_lock_if_planned
+
+        self.scoring(ON)
+        # the reset saved "Geplant", then a setup PUT started the game and
+        # stored its device before the release ran
+        GameSetup.objects.create(gameinfo=self.w.g1, device_id="phone-b")
+        Gameinfo.objects.filter(pk=self.w.g1.pk).update(status="1. Halbzeit")
+        stale = Gameinfo.objects.select_related("gameday").get(pk=self.w.g1.pk)
+        stale.status = "Geplant"
+        # rows, then the locked status re-read in a savepoint
+        with self.assertNumQueries(4):
+            assert release_lock_if_planned(stale) == 0
+        assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == "phone-b"
