@@ -87,11 +87,25 @@ SAMPLE = timedelta(minutes=10)
 
 def record_denial(actor: Actor, action: str, obj: Any, league: Any, route: str) -> None:
     """A refusal the kernel decided (R4-5; R47, D24): its area is *on* for the
-    object (or the given league); a legacy refusal is not audited. At most one
-    row per actor and route every 10 minutes. The rollout rows are cached on
-    the actor; a recorded denial costs the sampling check and the insert."""
+    object (or the given league); a legacy refusal is not audited. The rollout
+    rows are cached on the actor."""
     if rollout_mode_for(actor, action, obj, league) != ON:
         return
+    _sampled(actor, action, refusal_scope(obj, league) or "sys", route)
+
+
+def record_forbidden(actor: Actor, action: str, scope_key: str, route: str) -> None:
+    """A 403 response no choke point noted (a view that raised it itself),
+    recorded by ``access.middleware``: only once some area is in *shadow* or
+    *on* (with every area *off* nothing is written), sampled like the rest."""
+    if not live_areas(actor):  # cached rows: no query
+        return
+    _sampled(actor, action, scope_key, route)
+
+
+def _sampled(actor: Actor, action: str, scope_key: str, route: str) -> None:
+    """At most one row per actor and route every 10 minutes: the sampling
+    check, then the insert."""
     if actor.user_id is not None:
         label = f"user:{actor.user_id}"
     else:
@@ -105,8 +119,8 @@ def record_denial(actor: Actor, action: str, obj: Any, league: Any, route: str) 
     DenialAudit.objects.create(
         actor_id=actor.user_id,
         actor_label=label,
-        action=action,
-        scope_key=refusal_scope(obj, league) or "sys",
+        action=action[:64],
+        scope_key=scope_key[:32],
         route=route,
     )
 

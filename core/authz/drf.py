@@ -139,6 +139,9 @@ def bound(request) -> Tuple[Actor, Optional[int]]:
     if held is None:
         held = request_actor(request), request_league(request)
         request._authz_drf_bound = held
+        # the Django request too: access.middleware reads the actor after the
+        # view for the denial audit (R4-5)
+        request._request._authz_drf_bound = held
     return held
 
 

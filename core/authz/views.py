@@ -88,7 +88,7 @@ def register_denial_audit(recorder) -> None:
     _denial_audit = recorder
 
 
-def _route(request) -> str:
+def route_of(request) -> str:
     """The URL pattern the request matched (``api/gamedays/<int:pk>/edit/``),
     else its path: denials are sampled per route (D24), and a path that holds
     an id would make every id a route of its own."""
@@ -97,21 +97,58 @@ def _route(request) -> str:
     return route if route else getattr(request, "path", "")
 
 
-def record_denial(request, actor: Actor, action: str, obj: Any, league: Any) -> None:
-    """Hand a refusal of a signed-in actor to the denial audit (R4-5, R47).
+# The request attribute that holds the refusals waiting to be recorded.
+DENIALS_ATTR = "_authz_denials"
 
-    Only with ``AUTHZ_CONTEXT`` on (no lookup at all otherwise); the recorder
-    decides whether the kernel made the refusal and samples it. A failing
-    recorder is logged and never changes the response.
+
+def _http_request(request):
+    """The Django request behind a DRF ``Request`` (the middleware sees that one)."""
+    return getattr(request, "_request", request)
+
+
+def record_denial(request, actor: Actor, action: str, obj: Any, league: Any) -> None:
+    """Note a refusal of a signed-in actor for the denial audit (R4-5, R47).
+
+    Only with ``AUTHZ_CONTEXT`` on (no lookup at all otherwise). The refusal is
+    buffered on the request and written by ``access.middleware`` after the
+    response (``flush_denials``), outside the view's transaction, so a refused
+    write that rolls back still leaves its denial row. Without a request to
+    hold it, it is written at once. The recorder decides whether the kernel
+    made the refusal and samples it.
     """
     if _denial_audit is None or actor.is_anonymous:
         return
     if not getattr(settings, "AUTHZ_CONTEXT", False):
         return
+    entry = (actor, action, obj, league, route_of(request))
+    holder = _http_request(request)
+    if holder is None:
+        _write(entry)
+        return
+    pending = getattr(holder, DENIALS_ATTR, None)
+    if pending is None:
+        pending = []
+        setattr(holder, DENIALS_ATTR, pending)
+    pending.append(entry)
+
+
+def _write(entry) -> None:
     try:
-        _denial_audit(actor, action, obj, league, _route(request))
-    except Exception:
-        logger.exception("authz denial audit failed action=%s", action)
+        _denial_audit(*entry)
+    except Exception:  # an audit failure never changes the response
+        logger.exception("authz denial audit failed action=%s", entry[1])
+
+
+def flush_denials(request) -> bool:
+    """Write the refusals buffered on ``request``; ``True`` if there were any."""
+    pending = getattr(request, DENIALS_ATTR, None)
+    if not pending:
+        return False
+    setattr(request, DENIALS_ATTR, [])
+    for entry in pending:
+        if _denial_audit is not None:
+            _write(entry)
+    return True
 
 
 def _refuse(request, actor, action, obj, league):

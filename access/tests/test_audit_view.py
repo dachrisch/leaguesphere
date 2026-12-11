@@ -105,6 +105,8 @@ class DenialTest(RolesTestBase):
     def test_hook_guards(self):
         from unittest import mock
 
+        from core.authz.views import DENIALS_ATTR, flush_denials
+
         class Req:
             path = "/p/"
 
@@ -112,18 +114,26 @@ class DenialTest(RolesTestBase):
             hook(Req(), Actor(), "roster.edit", None, None)  # anonymous
             with override_settings(AUTHZ_CONTEXT=False):
                 hook(Req(), Actor(user=self.tm), "roster.edit", None, None)
+        # buffered on the request, written when flushed (by the middleware)
+        request = Req()
+        hook(request, Actor(user=self.tm), "roster.edit", None, None)
+        assert len(getattr(request, DENIALS_ATTR)) == 1
+        assert not flush_denials(Req())  # nothing buffered there
         failing = mock.Mock(side_effect=RuntimeError("boom"))
         register_denial_audit(failing)
         try:
             with self.assertNumQueries(0):
-                hook(Req(), Actor(user=self.tm), "roster.edit", None, None)
+                assert flush_denials(request)
+                hook(None, Actor(user=self.tm), "roster.edit", None, None)  # at once
         finally:
             register_denial_audit(record_denial)
-        failing.assert_called_once()
+        assert failing.call_count == 2
+        hook(request, Actor(user=self.tm), "roster.edit", None, None)
         register_denial_audit(None)
         try:
             with self.assertNumQueries(0):
                 hook(Req(), Actor(user=self.tm), "roster.edit", None, None)
+                assert flush_denials(request)  # recorder gone: dropped
         finally:
             register_denial_audit(record_denial)
 
@@ -183,12 +193,12 @@ class DenialRouteTest(RolesTestBase):
 
     # query-assertion-exempt: the route helper only
     def test_route_falls_back_to_the_path(self):
-        from core.authz.views import _route
+        from core.authz.views import route_of
 
         class Req:
             path = "/plain/"
 
-        assert _route(Req()) == "/plain/"
+        assert route_of(Req()) == "/plain/"
 
 
 class LinkRowsTest(RolesTestBase):
@@ -209,3 +219,87 @@ class LinkRowsTest(RolesTestBase):
         assert (
             "Beitrittslink erstellt" in body and "Beitrittslink zurückgezogen" in body
         )
+
+
+from gamedays.tests.test_game_score import ScoreBase  # noqa: E402
+from gamedays.tests.test_season_setup_rbac import SetupBase  # noqa: E402
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class MiddlewareDenialTest(ScoreBase):
+    """The middleware writes denials after the response (R4-5)."""
+
+    # query-assertion-exempt: a full request; the denial rows are the observable
+    def test_score_refusal_inside_a_transaction_is_audited_once(self):
+        from core.authz import ON
+
+        self.scoring(ON)
+        client = self.as_user(self.tm_q)
+        for game in (self.w.g1, self.w.g2):  # two ids, one route: one row
+            response = client.put(f"/api/game/{game.pk}/setup", {}, format="json")
+            assert response.status_code == 403
+        row = DenialAudit.objects.get()
+        assert row.actor_id == self.tm_q.pk and "setup" in row.route
+        assert "<" in row.route  # the URL pattern, not the path
+
+    # query-assertion-exempt: a full request; the denial rows are the observable
+    def test_a_404_records_nothing(self):
+        from core.authz import ON
+
+        self.scoring(ON)
+        response = self.as_user(self.tm_q).put(
+            "/api/game/999999/setup", {}, format="json"
+        )
+        assert response.status_code == 404
+        assert not DenialAudit.objects.exists()
+
+    # query-assertion-exempt: a full request; the denial rows are the observable
+    def test_nothing_while_every_area_is_off(self):
+        response = self.as_user(self.tm_q).put(
+            f"/api/game/{self.w.g1.pk}/setup", {}, format="json"
+        )
+        assert response.status_code in (403, 200, 400)
+        assert not DenialAudit.objects.exists()
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class RaisedForbiddenTest(SetupBase):
+    # query-assertion-exempt: a full request; the denial rows are the observable
+    def test_a_view_that_raises_403_itself_is_audited(self):
+        self.on()
+        assert self.assign(self.la, self.w.b, [self.w.z]).status_code == 403
+        row = DenialAudit.objects.get()
+        assert (row.actor_id, row.action) == (self.la.pk, "-")
+        assert row.scope_key in ("sys", f"league:{self.w.a.pk}")
+        # sampled: the same route again writes nothing
+        assert self.assign(self.la, self.w.b, [self.w.z]).status_code == 403
+        assert DenialAudit.objects.count() == 1
+
+    # query-assertion-exempt: a full request; the CSRF refusal is no authorization refusal
+    def test_a_csrf_403_is_not_audited(self):
+        from django.test import Client
+
+        self.on()
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.la)
+        response = client.post("/access/switch-league/", {"league": "a"})
+        assert response.status_code == 403
+        assert not DenialAudit.objects.exists()
+
+
+class DecidingActorTest(RolesTestBase):
+    def test_only_a_signed_in_actor_with_cached_rollout_rows(self):
+        from access.middleware import _deciding_actor
+
+        class Req:
+            pass
+
+        visitor, signed_in = Actor(), Actor(user=self.tm)
+        visitor.cache["rollout"] = {}
+        request = Req()
+        request._authz_drf_bound = (visitor, None)
+        with self.assertNumQueries(0):
+            assert _deciding_actor(request, Actor(user=self.tm)) is None
+            signed_in.cache["rollout"] = {}
+            assert _deciding_actor(request, signed_in) is signed_in
+            assert _deciding_actor(Req(), Actor()) is None
