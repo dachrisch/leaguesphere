@@ -491,10 +491,10 @@ class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
     template_name = "roster/player_history.html"
 
     def test_func(self):
-        if not hasattr(self, "_test_func_answer"):
-            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
-            self._test_func_answer = roster_read_allowed(self.request, self.playerlist)
-        return self._test_func_answer
+        # The read gate above answers with the page's public rule, so nothing
+        # else calls this: no memo needed.
+        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        return roster_read_allowed(self.request, self.playerlist)
 
     def get(self, request, *args, **kwargs):
         playerlist = self.playerlist
