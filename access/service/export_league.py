@@ -58,6 +58,7 @@ PERSONAL_FIELDS = {
     "access.AuditEvent": ("actor_label",),  # user:<id>, kept after the user goes
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "access.Invitation": ("email",),  # the invited person's address (R4-2)
+    "access.AccessRequest": ("reason", "note"),  # free text (R4-7)
     "gamedays.UserProfile": (
         "avatar",
         "firstname",
@@ -203,6 +204,10 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "access.RolloutAudit": ("league", _by_scope(teams=False)),
     "access.AuditEvent": ("league", _by_scope(teams=False)),  # D5 rows (R3-2)
     "access.Invitation": (  # R4-2: a league or a team invitation
+        "league",
+        lambda league: Q(league=league) | _by_team("team")(league),
+    ),
+    "access.AccessRequest": (  # R4-7: a league or a team request
         "league",
         lambda league: Q(league=league) | _by_team("team")(league),
     ),

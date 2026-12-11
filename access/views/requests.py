@@ -1,0 +1,154 @@
+"""Access requests: "my access" and the approver inbox (R4-7; R70, D34, D44).
+
+``/access/my/`` shows the signed-in user's grants and requests and files a
+request: from a 403 (``?action=<key>&scope=<scope_key>`` prefills it, R6-6) or
+from the free form, which offers the leagues whose ``people`` area is *on* and
+the teams of their newest season, with the presets of D44. ``/access/inbox/``
+lists the open requests the user may decide, with approve and deny.
+
+Both exist only while some league's ``people`` area is *on* (D33): before,
+``/access/my/`` is a 404 and the inbox refuses everyone, like the role pages.
+"""
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponseRedirect
+from django.urls import reverse
+from django.views.generic import TemplateView
+
+from access import actions as catalogue
+from access.service import requests as service
+from access.service.roles import label_of
+from core.authz.errors import REFUSED_DETAIL
+from core.authz.views import CanRequiredMixin, actor_for
+
+PRESET_CHOICES = [
+    (key, catalogue.PRESETS[key].label_de)
+    for key in ("TEAM_MANAGER", "SCOREKEEPER", "LEAGUE_ADMIN", "OFFICIALS_COORDINATOR")
+]
+
+
+def _held_label(held) -> str:
+    if held.preset:
+        return catalogue.PRESETS[held.preset].label_de
+    return catalogue.ACTIONS[next(iter(held.actions))].label_de
+
+
+def _int(value) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+class MyAccessView(LoginRequiredMixin, TemplateView):
+    """The user's own grants and requests; files and withdraws a request.
+
+    Self-service (R3-1's check): it changes only the signed-in user's own
+    requests. Filing grants nothing; ``access.service.requests.file`` checks the
+    scope, the right and that the user does not hold it; withdrawing checks in
+    ``withdraw()`` that the request is the user's own.
+    """
+
+    self_service = True
+    template_name = "access/my_access.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            actor, _ = actor_for(request)
+            if not service.area_on(actor, None):
+                raise Http404("no access requests while the people area is off")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        actor, _ = actor_for(self.request)
+        held, requests = service.mine(actor)
+        prefill_action = self.request.GET.get("action", "")
+        prefill_scope = self.request.GET.get("scope", "")
+        return super().get_context_data(
+            grants=[(_held_label(h), h) for h in held],
+            requests=[(row, label_of(row.preset, row.action)) for row in requests],
+            scopes=service.requestable_scopes(actor),
+            presets=PRESET_CHOICES,
+            prefill_action=prefill_action,
+            prefill_action_label=(
+                catalogue.ACTIONS[prefill_action].label_de
+                if prefill_action in catalogue.ACTIONS
+                else ""
+            ),
+            prefill_scope=prefill_scope,
+            **kwargs,
+        )
+
+    def post(self, request, *args, **kwargs):
+        actor, _ = actor_for(request)
+        try:
+            if "withdraw" in request.POST:
+                service.withdraw(actor, _int(request.POST["withdraw"]))
+                messages.success(request, "Anfrage zurückgezogen.")
+            else:
+                scope_key = request.POST.get("scope", "")
+                offered = {
+                    choice.key
+                    for _name, choices in service.requestable_scopes(actor)
+                    for choice in choices
+                } | {"sys"}
+                if scope_key not in offered:  # only what the form offers (D44)
+                    raise service.RequestError(
+                        "Diese Liga oder dieses Team kann man hier nicht wählen."
+                    )
+                league, team = service.parse_scope(scope_key)
+                key = request.POST.get("role", "")
+                target = service.target(key, league, team)
+                service.file(actor, target, request.POST.get("reason", ""))
+                messages.success(
+                    request,
+                    f"{label_of(target.preset, target.action)} beantragt. "
+                    "Du bekommst das Recht, sobald jemand zustimmt.",
+                )
+        except service.RequestError as error:
+            messages.error(request, str(error))
+        return HttpResponseRedirect(reverse("access-my"), status=303)
+
+
+class InboxView(CanRequiredMixin, TemplateView):
+    """Open requests the user may decide, with approve and deny.
+
+    Decided on ``people.manage`` per request, like the role index: a request
+    shows only where its scope's ``people`` area is *on* and the user could
+    grant the right (``access.service.requests.may_decide``). Without any such
+    right the page refuses (403); with it, an empty inbox is fine.
+    """
+
+    can_action = "people.manage"
+    template_name = "access/inbox.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        actor, _ = actor_for(request)
+        if actor.is_anonymous:
+            return redirect_to_login(request.get_full_path())
+        if not service.area_on(actor, None) or not service.manages_people(actor):
+            raise PermissionDenied(REFUSED_DETAIL)
+        self.actor = actor
+        # the per-request decision replaces the mixin's object-less one
+        return TemplateView.dispatch(self, request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        rows = service.inbox(self.actor)
+        return super().get_context_data(
+            rows=[(row, label_of(row.preset, row.action)) for row in rows],
+            **kwargs,
+        )
+
+    def post(self, request, *args, **kwargs):
+        approve = "approve" in request.POST
+        pk = _int(request.POST.get("approve") or request.POST.get("deny"))
+        try:
+            row = service.decide(self.actor, pk, approve, request.POST.get("note", ""))
+            verb = "bestätigt" if approve else "abgelehnt"
+            messages.success(request, f"Anfrage von {row.requester.username} {verb}.")
+        except service.RequestError as error:
+            messages.error(request, str(error))
+        return HttpResponseRedirect(reverse("access-inbox"), status=303)

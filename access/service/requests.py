@@ -1,0 +1,390 @@
+"""Access requests with derived approvers (R4-7; R40, R66, R70, D34, D44).
+
+**Who approves (D34).** Everyone who could grant the right under R66
+(``access.service.roles.may_grant``: the kernel's rule plus the current-season
+rule of the role pages), at the request's own level: for a team the team's
+managers and the admins of the leagues whose current season lists the team;
+for a league its admins. If nobody there could grant it, the request goes one
+level up, to the ``SYSTEM_ADMIN``s; a platform preset goes to them directly.
+The requester never approves their own request.
+
+**First decision wins.** ``decide()`` locks the row; a second approver finds it
+decided. Approval is ``Grant.objects.grant(..., by=<approver>)``: R66 is
+checked again and ``RoleAudit`` records it, and D42 holds (a shared account
+never gets ``people.manage``).
+
+**Rules on filing.** One open request per requester, right and scope (the
+model's ``open_key``); never the ``SYSTEM_ADMIN`` (or ``TEAM_ACCOUNT``) preset;
+nothing the requester already holds there; only where the scope's ``people``
+area is *on* (D33: nothing is filed while it is *off* or in *shadow*). Open
+requests expire after 14 days (``expire_access_requests``; an expired row
+also counts as closed before the command runs).
+"""
+
+from dataclasses import dataclass
+from typing import Iterable, List, Optional, Tuple
+
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from access import actions as catalogue
+from access.models import AccessRequest, Grant
+from access.policy import DelegationError, Held, grants_for
+from access.service import roles
+from access.service.roles import RoleError
+from access.service.rollout import modes_for
+from core.authz import ON, Actor, mode_for
+from gamedays.models import League, Team
+
+# What a user may ask for, per scope type (D44); never SYSTEM_ADMIN.
+REQUESTABLE_PRESETS = {
+    catalogue.TEAM: ("TEAM_MANAGER", "SCOREKEEPER"),
+    catalogue.LEAGUE: ("LEAGUE_ADMIN",),
+    catalogue.PLATFORM: ("OFFICIALS_COORDINATOR",),
+}
+PEOPLE = "people.manage"
+
+
+class RequestError(ValueError):
+    """A request that cannot be filed or decided; the message is for the user."""
+
+
+@dataclass(frozen=True)
+class Target:
+    """What is asked for: a preset or an action, in a scope."""
+
+    preset: Optional[str]
+    action: Optional[str]
+    league: Optional[League]
+    team: Optional[Team]
+
+    @property
+    def scope(self):
+        return self.team or self.league
+
+    @property
+    def kind(self) -> dict:
+        return {"preset": self.preset} if self.preset else {"action": self.action}
+
+
+def parse_scope(scope_key: str):
+    """``(league, team)`` for ``league:<id>``, ``team:<id>`` or ``sys``; a scope
+    that does not exist is ``LookupError`` (the caller answers 404)."""
+    kind, _, pk = (scope_key or "").partition(":")
+    if kind == "sys" and not pk:
+        return None, None
+    if kind in ("league", "team") and pk.isdigit():
+        model = League if kind == "league" else Team
+        found = model.objects.filter(pk=int(pk)).first()
+        if found is not None:
+            return (found, None) if kind == "league" else (None, found)
+    raise LookupError(scope_key)
+
+
+def target(key: str, league=None, team=None) -> Target:
+    """Validate ``key`` for the scope; ``RequestError`` if it cannot be asked for."""
+    scope_type = catalogue.scope_type_of(
+        league.pk if league else None, team.pk if team else None
+    )
+    if key in catalogue.PRESETS:
+        if key not in REQUESTABLE_PRESETS[scope_type]:
+            raise RequestError("Diese Rolle kann man hier nicht beantragen.")
+        return Target(key, None, league, team)
+    definition = catalogue.ACTIONS.get(key)
+    if definition is None or definition.public_read:
+        raise RequestError("Unbekanntes Recht.")
+    if scope_type == catalogue.PLATFORM:
+        # platform rights are asked for as a preset only (D44), never one by one
+        raise RequestError("Dieses Recht kann man so nicht beantragen.")
+    if scope_type not in definition.scopes:
+        raise RequestError("Dieses Recht gibt es hier nicht.")
+    return Target(None, key, league, team)
+
+
+def area_on(actor: Actor, scope) -> bool:
+    """Is the ``people`` area *on* for the scope? A platform scope follows the
+    league rows: *on* once any league's ``people`` area is *on* (the go-live
+    switches all of them together, D33)."""
+    if scope is not None:
+        return mode_for(actor, PEOPLE, scope, None) == ON
+    return any(
+        mode == ON and area == "people"
+        for (_key, area), mode in modes_for(actor).items()
+    )
+
+
+def _holds_already(actor: Actor, t: Target) -> bool:
+    keys = catalogue.actions_of(t.preset, t.action)
+    league_id = t.league.pk if t.league else None
+    team_id = t.team.pk if t.team else None
+    return any(
+        (h.preset == t.preset if t.preset else keys <= h.actions)
+        and (h.league_id, h.team_id) == (league_id, team_id)
+        for h in grants_for(actor)
+    )
+
+
+def file(actor: Actor, t: Target, reason: str = "") -> AccessRequest:
+    """File a request for ``t`` in the actor's own name."""
+    if not actor.is_user:
+        raise RequestError("Bitte zuerst anmelden.")
+    if not area_on(actor, t.scope):
+        raise RequestError("Rechte kann man hier noch nicht beantragen.")
+    if _holds_already(actor, t):
+        raise RequestError("Dieses Recht hast du hier schon.")
+    try:  # D42: it could never be approved
+        roles.check_subject(actor.user, t.kind)
+    except RoleError as error:
+        raise RequestError(str(error))
+    row = AccessRequest(
+        requester=actor.user,
+        league=t.league,
+        team=t.team,
+        reason=(reason or "").strip()[:500],
+        **t.kind,
+    )
+    if _insert(row):
+        return row
+    # an expired row keeps its open_key until the command ran: close it, retry
+    now = timezone.now()
+    closed = AccessRequest.objects.filter(
+        open_key=row.open_key, expires_at__lte=now
+    ).update(state=AccessRequest.EXPIRED, open_key=None, decided_at=now)
+    if closed and _insert(row):
+        return row
+    raise RequestError(
+        "Du hast dieses Recht hier schon beantragt; die Anfrage ist noch offen."
+    )
+
+
+def _insert(row: AccessRequest) -> bool:
+    """Save the new row; ``False`` when an open twin holds its ``open_key``."""
+    try:
+        with transaction.atomic():
+            row.save()
+    except IntegrityError:
+        row.pk = None
+        return False
+    return True
+
+
+def withdraw(actor: Actor, pk: int) -> int:
+    """Withdraw one's own open request. A conditional update, so it can never
+    overwrite a decision an approver committed meanwhile."""
+    changed = AccessRequest.objects.filter(
+        pk=pk, requester_id=actor.user_id, state=AccessRequest.OPEN
+    ).update(state=AccessRequest.WITHDRAWN, open_key=None, decided_at=timezone.now())
+    if not changed:
+        raise RequestError("Diese Anfrage ist nicht mehr offen.")
+    return pk
+
+
+# --- approvers ---------------------------------------------------------------
+
+
+def _candidate_actors(user_ids: Iterable[int], shared: dict = None) -> List[Actor]:
+    """One actor per user, their grants loaded in one query (not one per user).
+
+    ``shared`` holds cache entries every candidate shares (a team's current
+    and current-season leagues), so they are looked up once, not per user.
+    """
+    user_ids = sorted(set(user_ids))
+    if not user_ids:
+        return []
+    held = {pk: [] for pk in user_ids}
+    for user_id, p, a, lg, tm in Grant.objects.filter(user_id__in=user_ids).values_list(
+        "user_id", "preset", "action", "league_id", "team_id"
+    ):
+        held[user_id].append(Held(catalogue.actions_of(p, a), lg, tm, p))
+    users = get_user_model().objects.filter(pk__in=user_ids, is_active=True)
+    actors = []
+    for user in users:
+        actor = Actor(user=user)
+        actor.cache.update(shared or {})
+        actor.cache["grants"] = tuple(held[user.pk])
+        actors.append(actor)
+    return actors
+
+
+def _can_grant(actor: Actor, t: Target) -> bool:
+    return roles.may_grant(actor, t.league, t.team, **t.kind)
+
+
+def approvers_for(t: Target, requester_id: Optional[int] = None) -> List:
+    """The users who decide a request for ``t``: its own level, else one up."""
+    lookup = Actor()  # no user: only its cache, shared with every candidate
+    if t.team is not None:
+        leagues = roles.team_leagues(lookup, t.team.pk)
+        own = Q(team=t.team) | Q(league_id__in=leagues)
+    elif t.league is not None:
+        own = Q(league=t.league)
+    else:
+        own = Q(pk__in=[])
+    holders = (
+        Grant.objects.filter(own)
+        .filter(Q(preset__in=("TEAM_MANAGER", "LEAGUE_ADMIN")) | Q(action=PEOPLE))
+        .exclude(user_id=requester_id)
+        .values_list("user_id", flat=True)
+    )
+    found = [
+        a.user for a in _candidate_actors(holders, lookup.cache) if _can_grant(a, t)
+    ]
+    if found:
+        return sorted(found, key=lambda u: u.username)
+    admins = (
+        Grant.objects.filter(preset="SYSTEM_ADMIN")
+        .exclude(user_id=requester_id)
+        .values_list("user_id", flat=True)
+    )
+    return sorted(
+        (a.user for a in _candidate_actors(admins, lookup.cache) if _can_grant(a, t)),
+        key=lambda u: u.username,
+    )
+
+
+def _is_system_admin(actor: Actor) -> bool:
+    return any(h.preset == "SYSTEM_ADMIN" for h in grants_for(actor))
+
+
+def _target_of(row: AccessRequest) -> Target:
+    return Target(row.preset, row.action, row.league, row.team)
+
+
+def may_decide(actor: Actor, row: AccessRequest) -> bool:
+    """Is the actor one of the request's approvers?"""
+    if row.requester_id == actor.user_id:
+        return False
+    t = _target_of(row)
+    if not _can_grant(actor, t):
+        return False
+    if not _is_system_admin(actor):
+        return True  # a league or team holder who can grant it: its own level
+    return actor.user_id in {u.pk for u in approvers_for(t, row.requester_id)}
+
+
+def inbox(actor: Actor) -> List[AccessRequest]:
+    """Open requests the actor may decide, oldest first."""
+    if not actor.is_user:
+        return []
+    held = [h for h in grants_for(actor) if PEOPLE in h.actions]
+    if not held:
+        return []
+    rows = AccessRequest.objects.open().select_related("requester", "league", "team")
+    if not any(h.scope == catalogue.PLATFORM for h in held):
+        leagues = {h.league_id for h in held if h.scope == catalogue.LEAGUE}
+        teams = {h.team_id for h in held if h.scope == catalogue.TEAM}
+        rows = rows.filter(
+            Q(league_id__in=leagues)
+            | Q(team_id__in=teams)
+            | Q(team__seasonleagueteam__league_id__in=leagues)
+        ).distinct()
+    return [
+        row
+        for row in rows.exclude(requester_id=actor.user_id).order_by("created_at")
+        if area_on(actor, row.scope) and may_decide(actor, row)
+    ]
+
+
+def decide(actor: Actor, pk: int, approve: bool, note: str = "") -> AccessRequest:
+    """Approve or deny; the first decision wins (the row is locked)."""
+    with transaction.atomic():
+        row = (
+            AccessRequest.objects.select_for_update().filter(pk=pk).first()
+        )  # this row only: its requester, league and team load after the lock
+        if row is None or not row.is_open:
+            raise RequestError("Diese Anfrage ist schon entschieden oder abgelaufen.")
+        if not area_on(actor, row.scope) or not may_decide(actor, row):
+            raise RequestError("Diese Anfrage kannst du nicht entscheiden.")
+        if approve:
+            t = _target_of(row)
+            try:
+                roles.check_subject(row.requester, t.kind)  # D42
+            except RoleError as error:
+                raise RequestError(str(error))
+            try:
+                Grant.objects.grant(
+                    row.requester, by=actor.user, league=t.league, team=t.team, **t.kind
+                )
+            except DelegationError:  # R66 again, at the moment of approval
+                raise RequestError(roles.NOT_ALLOWED)
+        row.state = AccessRequest.APPROVED if approve else AccessRequest.DENIED
+        row.decided_by, row.decided_at = actor.user, timezone.now()
+        row.note = (note or "").strip()[:500]
+        row.save(update_fields=["state", "decided_by", "decided_at", "note"])
+    return row
+
+
+def expire(now=None) -> int:
+    """Close every open request past its 14 days; returns how many."""
+    now = now or timezone.now()
+    return AccessRequest.objects.filter(
+        state=AccessRequest.OPEN, expires_at__lte=now
+    ).update(state=AccessRequest.EXPIRED, open_key=None, decided_at=now)
+
+
+def mine(actor: Actor) -> Tuple[List[Held], List[AccessRequest]]:
+    """The actor's own grants and requests (the "my access" page)."""
+    return list(grants_for(actor)), list(
+        AccessRequest.objects.filter(requester_id=actor.user_id).select_related(
+            "league", "team", "decided_by"
+        )[:50]
+    )
+
+
+@dataclass(frozen=True)
+class ScopeChoice:
+    """A league or team the free form offers (D44)."""
+
+    key: str  # league:<id> or team:<id>
+    label: str
+
+
+def requestable_scopes(actor: Actor) -> List[Tuple[str, List[ScopeChoice]]]:
+    """Per league whose ``people`` area is *on*: the league and the teams of its
+    newest season, by name. Two queries (the rollout rows are cached)."""
+    on = sorted(
+        int(key.split(":", 1)[1])
+        for (key, area), mode in modes_for(actor).items()
+        if area == "people" and mode == ON and key.startswith("league:")
+    )
+    if not on:
+        return []
+    names = dict(League.objects.filter(pk__in=on).values_list("pk", "name"))
+    rows = list(
+        Team.objects.filter(seasonleagueteam__league_id__in=on)
+        .values_list(
+            "seasonleagueteam__league_id",
+            "seasonleagueteam__season__slug",
+            "pk",
+            "name",
+        )
+        .distinct()
+    )
+    newest = {}
+    for league_id, season, _pk, _name in rows:
+        newest[league_id] = max(newest.get(league_id, season), season)
+    result = []
+    for league_id in sorted(names, key=names.get):
+        teams = sorted(
+            {
+                (name, pk)
+                for lg, season, pk, name in rows
+                if lg == league_id and season == newest[league_id]
+            }
+        )
+        choices = [ScopeChoice(f"league:{league_id}", f"Liga {names[league_id]}")]
+        choices += [ScopeChoice(f"team:{pk}", name) for name, pk in teams]
+        result.append((names[league_id], choices))
+    return result
+
+
+def inbox_count(actor: Actor) -> int:
+    """How many requests wait for the actor (the approver badge)."""
+    return len(inbox(actor))
+
+
+def manages_people(actor: Actor) -> bool:
+    """Does the actor hold ``people.manage`` anywhere (could approve at all)?"""
+    return any(PEOPLE in h.actions for h in grants_for(actor))

@@ -11,6 +11,7 @@ for the request).
 from functools import partial, wraps
 from typing import Any, Optional, Tuple
 
+from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import (
     ObjectDoesNotExist,
@@ -24,7 +25,62 @@ from core.authz.actor import Actor
 from core.authz.adapters import check
 from core.authz.context import active_league, current_actor
 from core.authz.errors import REFUSED_DETAIL
+from core.authz.port import ON, mode_for
 from core.authz.sources import REQUEST_ATTR
+
+# The request attribute that holds a refusal's ``{action, scope}`` (R4-7), for
+# the 403 page's "Request access" (R6-6).
+REFUSAL_ATTR = "authz_refusal"
+PEOPLE = "people.manage"
+
+
+def refusal_scope(obj: Any, league: Any = None) -> Optional[str]:
+    """The scope to ask for after a refusal on ``obj``: ``team:<id>`` for a
+    team, ``league:<id>`` for a league or anything with one (a gameday, a
+    game through its gameday), else the given league; ``None`` when there is
+    none. Read by model label and attributes: ``core`` imports no app."""
+    if obj is not None:
+        label = getattr(getattr(obj, "_meta", None), "label", "")
+        if label == "gamedays.Team":
+            return f"team:{obj.pk}"
+        if label == "gamedays.League":
+            return f"league:{obj.pk}"
+        league_id = getattr(obj, "league_id", None)
+        if league_id is None:
+            league_id = getattr(getattr(obj, "gameday", None), "league_id", None)
+        if league_id is not None:
+            return f"league:{league_id}"
+        return None
+    if league is not None:
+        return f"league:{getattr(league, 'pk', league)}"
+    return None
+
+
+def refusal(actor: Actor, action: str, obj: Any = None, league: Any = None):
+    """``{"action", "scope"}`` for a refused signed-in actor, or ``None``.
+
+    Only with ``AUTHZ_CONTEXT`` on (D49) and where the object's ``people``
+    area is *on* (R4-7, D34): the payload
+    offers an access request, which does not exist while the area is *off*
+    or in *shadow*, so a refusal looks as it does today there. A request on
+    an unknown object never gets this far (404 first).
+    """
+    if actor.is_anonymous or not getattr(settings, "AUTHZ_CONTEXT", False):
+        # requests need the request context (D49): without it, no lookup at all
+        return None
+    # the mode first: while the area is off it costs no lookup of the object
+    if mode_for(actor, PEOPLE, obj, league if obj is None else None) != ON:
+        return None
+    scope = refusal_scope(obj, league)
+    return None if scope is None else {"action": action, "scope": scope}
+
+
+def _refuse(request, actor, action, obj, league):
+    """Raise the 403, noting the refusal on the request where one is offered."""
+    offered = refusal(actor, action, obj, league)
+    if offered is not None:
+        setattr(request, REFUSAL_ATTR, offered)
+    raise PermissionDenied(REFUSED_DETAIL)
 
 
 def actor_for(request) -> Tuple[Actor, Optional[int]]:
@@ -71,7 +127,7 @@ class CanRequiredMixin:
         if not check(actor, self.can_action, obj, league, self.legacy_check):
             if actor.is_anonymous:
                 return redirect_to_login(request.get_full_path())
-            raise PermissionDenied(REFUSED_DETAIL)
+            _refuse(request, actor, self.can_action, obj, league)
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -131,7 +187,7 @@ def can_required(action: str, *, legacy, get_object=None, refused=None):
                 return refused(request, *args, **kwargs)
             if actor.is_anonymous:
                 return redirect_to_login(request.get_full_path())
-            raise PermissionDenied(REFUSED_DETAIL)
+            _refuse(request, actor, action, obj, league)
 
         wrapped.can_action = action
         return wrapped

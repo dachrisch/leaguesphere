@@ -53,7 +53,8 @@ class TestCanPermission(AdapterBase):
 
     def test_team_manager_may_not(self):
         self.client.force_login(self.tm)
-        with self.assertNumQueries(4):
+        # + the rollout rows: does the refusal offer a request (R4-7)?
+        with self.assertNumQueries(5):
             response = self.client.get(f"/api/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         assert response.json()["detail"] == REFUSED_DETAIL
@@ -114,7 +115,8 @@ class TestCanPermission(AdapterBase):
         # knox's two, the slug, the grants
         with self.assertNumQueries(4):
             ok = self.client.get("/api/gamedays/new/", **auth, **{HEADER: "a"})
-        with self.assertNumQueries(4):
+        # + the rollout rows: does the refusal offer a request (R4-7)?
+        with self.assertNumQueries(5):
             other = self.client.get("/api/gamedays/new/", **auth, **{HEADER: "b"})
         assert (ok.status_code, other.status_code) == (200, 403)
 
@@ -243,7 +245,8 @@ class TestCanRequiredMixin(AdapterBase):
         session["moodle_logged_in_user"] = self.w.official.pk
         session.save()
         # session, gameday, the signup check
-        with self.assertNumQueries(3):
+        # + the rollout rows: does the refusal offer a request (R4-7)?
+        with self.assertNumQueries(4):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
 

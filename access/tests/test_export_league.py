@@ -22,6 +22,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from access.models import (
+    AccessRequest,
     AuditEvent,
     Grant,
     Invitation,
@@ -287,6 +288,13 @@ def _seed(season, tag):
         invitation.new_token()
         invitation.save()
         add(invitation)
+        add(  # R4-7
+            AccessRequest.objects.create(
+                requester=user,
+                preset="SCOREKEEPER" if "team" in scope else "LEAGUE_ADMIN",
+                **scope,
+            )
+        )
     for rollout in LeagueRollout.objects.filter(league=league):
         add(rollout)
     add(
