@@ -28,7 +28,7 @@ from roster.models import (
     PlayerlistGameday,
     PlayerlistTransfer,
 )
-from roster.tests.setup_factories import (
+from roster.tests.setup_factories.legacy_roster import (
     GAMEDAY_LINK_ID,
     PLAYER_IDS,
     PLAYERLIST_IDS,

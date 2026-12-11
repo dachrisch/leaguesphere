@@ -1,11 +1,21 @@
+"""Roster and transfer forms (moved out of passcheck in Phase R2).
+
+Same fields and same German labels as before: the pages moved, the form contract
+did not. The only import that changed is the model module.
+"""
+
 from datetime import datetime
 
 from dal import autocomplete
 from django import forms
 
-from gamedays.models import Team, Person
-from passcheck.models import Playerlist, Player, PlayerlistTransfer
-from passcheck.service.transfer_service import TransferService
+from gamedays.models import Person, Team
+from roster.models import LEFT_REASON_CHOICES, Player, Playerlist, PlayerlistTransfer
+from roster.service.transfer_service import TransferService
+
+
+class PlayerlistLeaveForm(forms.Form):
+    reason = forms.ChoiceField(choices=LEFT_REASON_CHOICES, label="Grund")
 
 
 class PlayerlistCreateForm(forms.ModelForm):
@@ -14,7 +24,9 @@ class PlayerlistCreateForm(forms.ModelForm):
     year_of_birth = forms.IntegerField(
         label="Geburtsjahr", min_value=1900, max_value=2100
     )
-    sex = forms.ChoiceField(label="Geschlecht", choices=Person.SEX_CHOICES)
+    sex = forms.TypedChoiceField(
+        label="Geschlecht", choices=Person.SEX_CHOICES, coerce=int
+    )
     pass_number = forms.IntegerField(label="Passnummer")
 
     class Meta:
@@ -33,7 +45,6 @@ class PlayerlistCreateForm(forms.ModelForm):
         current_year = datetime.today().year
         self.fields["year_of_birth"].widget.attrs["min"] = current_year - 70
         self.fields["year_of_birth"].widget.attrs["max"] = current_year - 5
-        is_staff = self.user and self.user.is_staff
 
         try:
             self.fields["team"].initial = Team.objects.get(name=self.user.username)
@@ -41,7 +52,7 @@ class PlayerlistCreateForm(forms.ModelForm):
         except Team.DoesNotExist:
             pass
 
-        if is_staff:
+        if self.user and self.user.is_staff:
             self.fields["team"].queryset = Team.objects.all()
         else:
             self.fields["team"].widget = forms.HiddenInput()
@@ -54,28 +65,21 @@ class PlayerlistCreateForm(forms.ModelForm):
                 self.instance.player.person.year_of_birth
             )
             self.fields["sex"].initial = self.instance.player.person.sex
-            self.fields["team"].label_from_instance = lambda obj: obj.description
 
     def save(self, commit=True):
-        first_name = self.cleaned_data.get("first_name")
-        last_name = self.cleaned_data.get("last_name")
-        year_of_birth = self.cleaned_data.get("year_of_birth")
-        sex = self.cleaned_data.get("sex")
-        pass_number = self.cleaned_data.get("pass_number")
-
-        person = Person.objects.create(
-            first_name=first_name,
-            last_name=last_name,
-            year_of_birth=year_of_birth,
-            sex=sex,
+        person = Person(
+            first_name=self.cleaned_data.get("first_name"),
+            last_name=self.cleaned_data.get("last_name"),
+            year_of_birth=self.cleaned_data.get("year_of_birth"),
+            sex=self.cleaned_data.get("sex"),
         )
-
-        player = Player.objects.create(person=person, pass_number=pass_number)
-
+        player = Player(person=person, pass_number=self.cleaned_data.get("pass_number"))
         playerlist = super().save(commit=False)
         playerlist.player = player
 
         if commit:
+            person.save()
+            player.save()
             playerlist.save()
             self.save_m2m()
 
@@ -83,7 +87,6 @@ class PlayerlistCreateForm(forms.ModelForm):
 
 
 class PlayerlistUpdateForm(PlayerlistCreateForm):
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -94,6 +97,25 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
             "Wenn diese nicht stimmen sollte, "
             "dann schicke bitte eine entsprechende Mail an deine Ligaorganisation."
         )
+
+    def save(self, commit=True):
+        # Deliberately not super(): that is PlayerlistCreateForm.save, which
+        # creates a new Person/Player. An update must keep the existing identity.
+        playerlist = forms.ModelForm.save(self, commit=False)
+        person = playerlist.player.person
+        person.first_name = self.cleaned_data.get("first_name")
+        person.last_name = self.cleaned_data.get("last_name")
+        person.year_of_birth = self.cleaned_data.get("year_of_birth")
+        person.sex = self.cleaned_data.get("sex")
+
+        if commit:
+            person.save(
+                update_fields=["first_name", "last_name", "year_of_birth", "sex"]
+            )
+            playerlist.save()
+            self.save_m2m()
+
+        return playerlist
 
 
 class PlayerlistTransferForm(PlayerlistCreateForm):
@@ -135,7 +157,8 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
     def save(self, commit=True):
         # The form edits no Playerlist field (they are all disabled): saving
         # means starting/approving/rejecting a transfer, so commit=False must
-        # not touch the database.
+        # not touch the database. The single-sided workflow moves to the
+        # two-sided one (D26) in Phase 3; R2 only re-points it at roster's rows.
         if not commit:
             return self.instance
         new_team = self.cleaned_data.get("new_team")

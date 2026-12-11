@@ -1,4 +1,4 @@
-from passcheck.models import Playerlist
+from roster.models import Playerlist
 
 
 class PlayerlistRepository:

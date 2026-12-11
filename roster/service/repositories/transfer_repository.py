@@ -1,6 +1,6 @@
 from django.utils import timezone
 
-from passcheck.models import PlayerlistTransfer
+from roster.models import PlayerlistTransfer
 
 
 class TransferRepository:

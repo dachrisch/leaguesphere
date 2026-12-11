@@ -1,4 +1,7 @@
-"""R3-7: the pending transfers' player names through ``decide()``."""
+"""R3-7: the pending transfers' player names through ``decide()``.
+
+Moved from ``passcheck/tests`` in Phase R2 with the view it tests.
+"""
 
 from http import HTTPStatus
 
@@ -7,13 +10,13 @@ from django.test import TestCase
 from django.urls import reverse
 
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
-from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
-from passcheck.urls import PASSCHECK_TRANSFER_LIST
+from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+from roster.constants import ROSTER_TRANSFER_LIST
 
 
 class TestTransferListMasking(TestCase):
     def test_staff_reads_the_names_while_off(self):
-        DbSetupPasscheck.create_player_transfer(2)
+        DbSetupRoster.create_player_transfer(2)
         self.client.force_login(
             User.objects.create_user("transfer-staff", is_staff=True)
         )
@@ -22,7 +25,7 @@ class TestTransferListMasking(TestCase):
         # transfer, its roster entry, player, person and two teams (the
         # template's pre-existing lookups)
         with self.assertNumQueries(15):
-            response = self.client.get(reverse(PASSCHECK_TRANSFER_LIST))
+            response = self.client.get(reverse(ROSTER_TRANSFER_LIST))
         assert response.status_code == HTTPStatus.OK
         assert "****" not in response.content.decode()
 
@@ -33,7 +36,7 @@ class TestTransferListPerSide(TestCase):
     @classmethod
     def setUpTestData(cls):
         from access.tests.world import World
-        from passcheck.tests.setup_factories.factories_passcheck import (
+        from roster.tests.setup_factories.factories_roster import (
             PlayerlistFactory,
             PlayerlistTransferFactory,
         )
@@ -61,7 +64,7 @@ class TestTransferListPerSide(TestCase):
         pin_request_path_caches()
 
     def masked(self):
-        response = self.client.get(reverse(PASSCHECK_TRANSFER_LIST))
+        response = self.client.get(reverse(ROSTER_TRANSFER_LIST))
         return "****" in response.content.decode()
 
     # rollout rows, session, user, grants, the transfer and its teams, roster

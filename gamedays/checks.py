@@ -26,6 +26,7 @@ ACCESSOR_MODULES = (
     "gamedays.service.liveticker_hooks",
     "gamedays.service.officials_hooks",
     "gamedays.service.passcheck_hooks",
+    "gamedays.service.roster_hooks",
 )
 # Hooks called somewhere else: detail_signups is a detail-page contributor,
 # run by detail_context.build() as contributor(draft).

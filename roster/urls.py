@@ -1,8 +1,119 @@
 """``/roster/…`` -- the roster management surface.
 
-Phase R1 only claims the URL prefix and the tables. The management views,
-forms and templates that today live in passcheck move here in Phase R2, and the
-old ``/passcheck/team|player/…`` management paths start redirecting then.
+These are the canonical management routes from Phase R2 on; the old
+``/passcheck/team|player/…`` paths redirect here (see ``passcheck/urls.py``) so
+bookmarks keep working. Passcheck's React app and verification API stay under
+``/passcheck/`` and ``/api/passcheck/``.
 """
 
-urlpatterns = []
+from django.urls import path
+from django.views.generic import TemplateView
+
+from roster.constants import (
+    ROSTER_APP,
+    ROSTER_CARRYOVER,
+    ROSTER_LIST,
+    ROSTER_LIST_FOR_ALL_TEAMS,
+    ROSTER_LIST_FOR_SEASON,
+    ROSTER_LIST_FOR_YEAR,
+    ROSTER_PLAYER_CREATE,
+    ROSTER_PLAYER_DELETE,
+    ROSTER_PLAYER_GAMES_LIST,
+    ROSTER_PLAYER_HISTORY,
+    ROSTER_PLAYER_LEAVE,
+    ROSTER_PLAYER_REACTIVATE,
+    ROSTER_PLAYER_TRANSFER,
+    ROSTER_PLAYER_UPDATE,
+    ROSTER_TEAM_NOT_EXISTENT,
+    ROSTER_TRANSFER_LIST,
+)
+from roster.views import (
+    AllTeamListView,
+    PlayerlistCreateView,
+    PlayerlistDeleteView,
+    PlayerlistHistoryView,
+    PlayerlistLeaveView,
+    PlayerlistReactivateView,
+    PlayerlistTransferView,
+    PlayerlistUpdateView,
+    RosterPlayerGamesList,
+    RosterSeasonView,
+    RosterTeamNotExistentView,
+    RosterView,
+    RosterYearRedirectView,
+    SeasonCarryoverView,
+    TransferListView,
+)
+
+urlpatterns = [
+    path("", TemplateView.as_view(template_name="roster/index.html"), name=ROSTER_APP),
+    path(
+        "team/all/list/",
+        AllTeamListView.as_view(),
+        name=ROSTER_LIST_FOR_ALL_TEAMS,
+        kwargs={"app": "roster"},
+    ),
+    path(
+        "team/not-existent/",
+        RosterTeamNotExistentView.as_view(),
+        name=ROSTER_TEAM_NOT_EXISTENT,
+    ),
+    path(
+        "player/<int:pk>/games/list/<int:year>/",
+        RosterPlayerGamesList.as_view(),
+        name=ROSTER_PLAYER_GAMES_LIST,
+    ),
+    path(
+        "player/<int:pk>/games/list/",
+        RosterPlayerGamesList.as_view(),
+        name=ROSTER_PLAYER_GAMES_LIST,
+    ),
+    path("player/create/", PlayerlistCreateView.as_view(), name=ROSTER_PLAYER_CREATE),
+    path(
+        "player/<int:pk>/update/",
+        PlayerlistUpdateView.as_view(),
+        name=ROSTER_PLAYER_UPDATE,
+    ),
+    path(
+        "player/<int:pk>/delete/",
+        PlayerlistDeleteView.as_view(),
+        name=ROSTER_PLAYER_DELETE,
+    ),
+    path(
+        "player/<int:pk>/leave/",
+        PlayerlistLeaveView.as_view(),
+        name=ROSTER_PLAYER_LEAVE,
+    ),
+    path(
+        "player/<int:pk>/reactivate/",
+        PlayerlistReactivateView.as_view(),
+        name=ROSTER_PLAYER_REACTIVATE,
+    ),
+    path(
+        "player/<int:pk>/history/",
+        PlayerlistHistoryView.as_view(),
+        name=ROSTER_PLAYER_HISTORY,
+    ),
+    path(
+        "player/<int:pk>/transfer/",
+        PlayerlistTransferView.as_view(),
+        name=ROSTER_PLAYER_TRANSFER,
+    ),
+    path("transfer/list/", TransferListView.as_view(), name=ROSTER_TRANSFER_LIST),
+    path("team/<int:pk>/list/", RosterView.as_view(), name=ROSTER_LIST),
+    path(
+        "team/<int:pk>/list/season/<int:season_id>/",
+        RosterSeasonView.as_view(),
+        name=ROSTER_LIST_FOR_SEASON,
+    ),
+    path(
+        "team/<int:pk>/season/<int:season_id>/carryover/",
+        SeasonCarryoverView.as_view(),
+        name=ROSTER_CARRYOVER,
+    ),
+    path(
+        "team/<int:pk>/list/<int:season>/",
+        RosterYearRedirectView.as_view(),
+        name=ROSTER_LIST_FOR_YEAR,
+    ),
+]

@@ -222,6 +222,16 @@ roster registration + REST API; point passcheck verification reads at the port.
 passcheck React verification still works, reading roster via the port; passcheck old tables
 untouched (frozen).
 
+**As built (2026-12-11).** Complete, including the R3-1 conversion the move forced: the seven
+views R2 moved declare their actions (RosterReadGate/RosterEditGate/RosterTransferGate, the
+error page as public_read, the two API views through CanPermission("roster.read", legacy=
+IsAuthenticated)), and scripts/view_actions_allowlist.txt lost the stale passcheck entries
+without gaining any. The rebase onto master's RBAC stack (R3-4/R3-5/R3-7) kept both sides: the
+port read/write with its frozen fallback, master's get_passcheck_status, and R3-7's per-side
+transfer masking (now in 
+oster.views.TransferListView). A gated request costs one constant
+ccess_leaguerollout lookup while the area is off; the moved tests pin that.
+
 ### Phase R3 — Alpha parity harness + consumer audit
 
 **Files:** create `roster/management/commands/roster_parity_check.py`,

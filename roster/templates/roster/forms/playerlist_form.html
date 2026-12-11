@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="content-section">
+    {% include 'team/team_navigation.html' %}
+    <form method="POST">
+        {% csrf_token %}
+        <fieldset class="form-group">
+            {% block title_playerlist_form %}
+            <legend class="border-bottom mb-4">
+                {% if object %}
+                Aktualisieren der Rosterliste von {{ user }}
+                {% else %}
+                Erstellen der Rosterliste von {{ user }}
+                {% endif %}
+            </legend>
+            {% endblock title_playerlist_form %}
+            {% block pass_number_warning %}
+            {% if object %}
+            <div class="alert alert-warning" role="alert">
+                Die <b>Passnummer</b> ist nicht bearbeitbar. Wenn diese nicht stimmen sollte, dann schicke bitte eine
+                entsprechende Mail an deine Ligaorganisation.
+            </div>
+            {% endif %}
+            {% endblock pass_number_warning %}
+            {{ form|crispy }}
+        </fieldset>
+        {% block submit_area %}
+        <div class="form-group">
+            <div class="row">
+                {% if object %}
+                <div class="col-5">
+                    <button class="btn btn-success w-100" type="submit">
+                        Aktualisieren
+                    </button>
+                </div>
+                <div class="col-5">
+                    <a href="{% url 'roster-player-transfer' pk=object.pk %}" class="btn btn-warning w-100">
+                        Zum Transfer
+                    </a>
+                </div>
+                <div class="col-2">
+                    <a id="leavePlayer" href="{% url 'roster-player-leave' pk=object.pk %}{% if request.GET.season %}?season={{ request.GET.season }}{% endif %}" class="btn btn-danger w-100"
+                       role="button"
+                           title="Austreten"><i class="bi bi-person-dash"></i></a>
+                </div>
+                {% else %}
+                <div class="col">
+                    <button class="btn btn-success w-100">
+                        Erstellen
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endblock submit_area %}
+    </form>
+</div>
+{% endblock content %}
+{% block footer %}
+{% load static %}
+<script type="text/javascript" src="{% static 'admin/js/vendor/jquery/jquery.js' %}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    document.querySelectorAll("#leavePlayer").forEach(button => {
+        button.addEventListener("click", function(event) {
+            if (!confirm("Bist du sicher, dass dieser Spieler das Team verlässt?")) {
+                event.preventDefault(); // Stops the link from navigating
+            }
+        });
+    });
+});
+</script>
+{{ form.media }}
+<link href='{% static "league_manager/css/dal.css" %}' rel="stylesheet" type="text/css">
+{% endblock footer %}

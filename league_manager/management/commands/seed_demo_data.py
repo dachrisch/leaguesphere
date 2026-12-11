@@ -17,12 +17,8 @@ from gamedays.models import (
 )
 from league_manager.management.commands._finals_demo_data import FINALS_GAMEDAYS
 from officials.models import Official, OfficialLicense, OfficialLicenseHistory
-from passcheck.models import (
-    PasscheckVerification,
-    Player,
-    Playerlist,
-    PlayerlistGameday,
-)
+from passcheck.models import PasscheckVerification
+from roster.models import Player, Playerlist, PlayerlistGameday
 from league_table.models import LeagueGroup
 import random
 from datetime import datetime, time, timedelta, date

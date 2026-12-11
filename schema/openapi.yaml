@@ -3312,6 +3312,59 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/roster/player/{id}/gamedays/:
+    get:
+      operationId: roster_player_gamedays_list
+      description: Every gameday one roster entry played, grouped by league.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - roster
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerGamedayLeague'
+          description: ''
+  /api/roster/team/{team_id}/gameday/{gameday_id}/:
+    get:
+      operationId: roster_team_gameday_list
+      description: The players available for a team on a gameday.
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - roster
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GamedayRosterRow'
+          description: ''
   /api/seasons/:
     get:
       operationId: seasons_list
@@ -4377,6 +4430,54 @@ components:
       - name
       - season
       - start
+    GamedayRosterRow:
+      type: object
+      description: One player available on a gameday, with the verification inputs.
+      properties:
+        id:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: string
+        pass_number:
+          type: string
+        sex:
+          type: integer
+        year_of_birth:
+          type: integer
+        jersey_number:
+          type: integer
+          nullable: true
+          description: The jersey worn on this gameday, else the roster number.
+          readOnly: true
+        gameday_jersey:
+          type: integer
+          nullable: true
+        is_selected:
+          type: boolean
+        joined_on:
+          type: string
+          format: date
+        left_on:
+          type: string
+          format: date
+          nullable: true
+        left_reason:
+          type: string
+      required:
+      - first_name
+      - gameday_jersey
+      - id
+      - is_selected
+      - jersey_number
+      - joined_on
+      - last_name
+      - left_on
+      - left_reason
+      - pass_number
+      - sex
+      - year_of_birth
     Gameinfo:
       type: object
       properties:
@@ -5060,6 +5161,31 @@ components:
         association:
           type: integer
           nullable: true
+    PlayerGameday:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        date:
+          type: string
+      required:
+      - date
+      - id
+      - name
+    PlayerGamedayLeague:
+      type: object
+      properties:
+        league_name:
+          type: string
+        gamedays:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlayerGameday'
+      required:
+      - gamedays
+      - league_name
     Register:
       type: object
       properties:

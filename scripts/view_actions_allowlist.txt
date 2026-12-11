@@ -81,16 +81,9 @@ liveticker/views.py::LivetickerV2View
 liveticker/views.py::LivetickerView
 liveticker/views.py::SwissStandingsPublicView
 liveticker/views.py::liveticker_status
-passcheck/api/views.py::PasscheckApprovalUrlAPIView
 passcheck/views.py::AllTeamListView
-passcheck/views.py::PasscheckPlayerGamesList
 passcheck/views.py::PasscheckView
-passcheck/views.py::PlayerlistCreateView writes
-passcheck/views.py::PlayerlistDeleteView  # deletes on GET
-passcheck/views.py::PlayerlistTransferView writes
-passcheck/views.py::PlayerlistUpdateView writes
-passcheck/views.py::RosterView
-passcheck/views.py::TransferListView
+passcheck/api/views.py::PasscheckApprovalUrlAPIView
 scorecard/views.py::ScorecardView
 scorecard_v2/views.py::ScorecardV2View
 scorecard_v2/views.py::ServiceWorkerView

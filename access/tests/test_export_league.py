@@ -76,11 +76,13 @@ from officials.models import (
 from passcheck.models import (
     EligibilityRule,
     PasscheckVerification,
+    TeamRelationship,
+)
+from roster.models import (
     Player,
     Playerlist,
     PlayerlistGameday,
     PlayerlistTransfer,
-    TeamRelationship,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -386,7 +388,7 @@ class TestTwoLeagues(ExportBase):
         team = Team.objects.get(pk=min(self.rows_a["gamedays.Team"]))
         later = Season.objects.create(name="2031")
         SeasonLeagueTeam.objects.create(season=later, league=self.b).teams.add(team)
-        roster = Playerlist.objects.get(pk=min(self.rows_b["passcheck.Playerlist"]))
+        roster = Playerlist.objects.get(pk=min(self.rows_b["roster.Playerlist"]))
         transfer = PlayerlistTransfer.objects.create(current_team=roster, new_team=team)
         # SeasonLeagueTeam and the M2M prefetch were already counted for league b
         with self.assertNumQueries(QUERIES):
@@ -395,15 +397,15 @@ class TestTwoLeagues(ExportBase):
             export_league(self.b, self.out / "b")
         for side in ("a", "b"):
             assert team.pk in _exported_pks(self.out / side, "gamedays.Team")
-            transfers = _exported_pks(self.out / side, "passcheck.PlayerlistTransfer")
+            transfers = _exported_pks(self.out / side, "roster.PlayerlistTransfer")
             assert transfer.pk in transfers
         # league a holds the transfer but not b's roster it starts from
         external_a = json.loads(
             (self.out / "a" / "manifest.json").read_text(encoding="utf-8")
         )["external_references"]
-        assert external_a["passcheck.Playerlist"] == {
+        assert external_a["roster.Playerlist"] == {
             "ids": [roster.pk],
-            "from": ["passcheck.PlayerlistTransfer.current_team"],
+            "from": ["roster.PlayerlistTransfer.current_team"],
         }
 
     def test_rows_pointing_outside_the_export_are_listed_as_references(self):
@@ -523,7 +525,7 @@ class TestPersonalData(ExportBase):
             flagged["gamedays.UserProfile"]
         )
         assert "author" in flagged["gamedays.Gameday"]  # a foreign key to a user
-        assert "person" in flagged["passcheck.Player"]
+        assert "person" in flagged["roster.Player"]
         assert {"player", "input"} <= set(flagged["gamedays.TeamLog"])
         assert {"client_id", "player", "payload"} <= set(
             flagged["gameevents.GameEvent"]
@@ -543,7 +545,7 @@ class TestPersonalData(ExportBase):
         with self.assertNumQueries(QUERIES):
             manifest = export_league(self.a, self.out)
         entry = manifest["referenced_global"]["gamedays.Person"]
-        assert entry["referenced_by"] == "passcheck.Player.person"
+        assert entry["referenced_by"] == "roster.Player.person"
         assert {"first_name", "last_name", "year_of_birth"} <= set(
             entry["personal_data"]
         )

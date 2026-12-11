@@ -21,7 +21,7 @@ from gamedays.permissions import user_actor
 from home.service.home_service import team_for_user
 from league_table.api.standings import build_standings
 from league_table.models import LeagueSeasonConfig
-from passcheck.models import Playerlist
+from roster.models import Playerlist
 
 MAX_ROWS = 20
 

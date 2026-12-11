@@ -43,7 +43,7 @@ PERSON_MODELS = (
     "gamedays.Person",
     "gamedays.UserProfile",
     "officials.Official",
-    "passcheck.Player",
+    "roster.Player",
 )
 
 # Personal data in the row itself (names, birth dates, licence results, free text
@@ -78,10 +78,15 @@ PERSONAL_FIELDS = {
     "officials.Official": ("first_name", "last_name", "external_id"),
     "officials.OfficialLicenseHistory": ("result",),
     "officials.OfficialExternalGames": ("reporter_name", "comment"),
-    "passcheck.Player": ("pass_number",),
-    "passcheck.Playerlist": ("jersey_number", "joined_on", "left_on"),
-    "passcheck.PlayerlistGameday": ("gameday_jersey",),
-    "passcheck.PlayerlistTransfer": ("note",),
+    "roster.Player": ("pass_number",),
+    "roster.Playerlist": (
+        "jersey_number",
+        "joined_on",
+        "left_on",
+        "left_reason",
+    ),
+    "roster.PlayerlistGameday": ("gameday_jersey",),
+    "roster.PlayerlistTransfer": ("note",),
     "passcheck.PasscheckVerification": ("official_name", "note"),
 }
 
@@ -104,7 +109,7 @@ def _officials(league) -> Q:
 
 
 def _players(league) -> Q:
-    rosters = apps.get_model("passcheck", "Playerlist").objects
+    rosters = apps.get_model("roster", "Playerlist").objects
     return Q(pk__in=rosters.filter(team__in=_teams(league)).values("player_id"))
 
 
@@ -168,17 +173,17 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "gameevents.GameEvent": ("gameday__league", _EVENT_GAME),
     "gameevents.GameState": ("gameday__league", _EVENT_GAME),
     "officials.OfficialGamedaySignup": ("gameday__league", _GAMEDAY),
-    "passcheck.PlayerlistGameday": ("gameday__league", _GAMEDAY),
+    "roster.PlayerlistGameday": ("gameday__league", _GAMEDAY),
     "passcheck.PasscheckVerification": ("gameday__league", _GAMEDAY),
     "gamedays.Team": ("derived:slt", _by_team("pk")),
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": ("derived:slt", _by_team("team")),
     "gamedays.UserPermissions": ("derived:slt", _by_team("user__team")),
     "gamedays.PlayerAchievement": ("derived:slt", _by_team("player__team")),
-    "passcheck.Player": ("derived:slt", _players),
-    "passcheck.Playerlist": ("derived:slt", _by_team("team")),
+    "roster.Player": ("derived:slt", _players),
+    "roster.Playerlist": ("derived:slt", _by_team("team")),
     # a transfer between two leagues belongs to both
-    "passcheck.PlayerlistTransfer": (
+    "roster.PlayerlistTransfer": (
         "derived:slt",
         lambda league: _by_team("current_team__team")(league)
         | _by_team("new_team")(league),
@@ -202,6 +207,11 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
 _SHARED = "global: shared across leagues"
 _PLATFORM = "global: platform data, no league"
 _OWNER = "global: per-user data, no league"
+_FROZEN_ROSTER = (
+    "frozen rollback copy of the roster tables since the R2 cutover; the league's"
+    " data is exported from roster.* and passcheck's copies are dropped in Phase C"
+)
+
 NOT_EXPORTED: Dict[str, str] = {
     "dbaccess.AccessEvent": _PLATFORM,
     "dbaccess.AccessRequest": _PLATFORM,
@@ -231,6 +241,15 @@ NOT_EXPORTED: Dict[str, str] = {
     "league_manager.ChatMessage": _OWNER,
     "league_manager.ChatRun": _OWNER,
     "league_manager.SiteConfiguration": _PLATFORM,
+    "passcheck.Player": _FROZEN_ROSTER,
+    "passcheck.Playerlist": _FROZEN_ROSTER,
+    "passcheck.PlayerlistGameday": _FROZEN_ROSTER,
+    "passcheck.PlayerlistTransfer": _FROZEN_ROSTER,
+    "roster.PlayerHistoryEntry": (
+        "an edit log of the roster; the exported roster rows carry the resulting"
+        " state, and the log is dropped with the feature's own tables in Phase C"
+        " if a league ever needs it, export it explicitly"
+    ),
     "league_table.LeagueRuleset": _SHARED,
     "league_table.LeagueRulesetTieBreak": _SHARED,
     "league_table.TieBreakStep": _SHARED,
@@ -243,7 +262,7 @@ NOT_EXPORTED: Dict[str, str] = {
 # leaving the platform keeps them: label -> (exported label, its foreign key).
 # A copy only: the row stays shared and the league does not own it.
 REFERENCED: Dict[str, Tuple[str, str]] = {
-    "gamedays.Person": ("passcheck.Player", "person"),
+    "gamedays.Person": ("roster.Player", "person"),
 }
 
 

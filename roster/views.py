@@ -1,0 +1,653 @@
+"""Roster management views (moved out of passcheck in Phase R2).
+
+Every view here reads and writes roster's own tables; passcheck keeps only the
+verification app. The old ``/passcheck/…`` paths redirect to these (see
+``passcheck/urls.py``), so bookmarks and the sitemap keep working.
+"""
+
+from datetime import date
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views import View
+from django.views.generic import CreateView, ListView, TemplateView, UpdateView
+
+from core.authz import decide
+from core.authz.views import CanRequiredMixin
+from gamedays.permissions import authz_actor
+from core.serializer_utils import Obfuscator
+from gamedays.models import Season, Team
+from gamedays.service.team_permission import PermissionHelper
+from gamedays.service.team_permission_decorators import get_user_request_permission
+from gamedays.service.team_repository_service import TeamRepositoryService
+from roster.forms import (
+    PlayerlistCreateForm,
+    PlayerlistLeaveForm,
+    PlayerlistTransferForm,
+    PlayerlistUpdateForm,
+)
+from roster.models import Playerlist, PlayerlistTransfer
+from roster.service.history_service import RosterHistoryService
+from roster.service.roster_authz import (
+    roster_edit_allowed,
+    roster_read_allowed,
+    roster_team_edit_allowed,
+)
+from roster.service.roster_season_service import RosterSeasonService
+from roster.service.roster_service import RosterService
+from roster.service.season_carryover_service import SeasonCarryoverService
+from roster.constants import (
+    ROSTER_CARRYOVER,
+    ROSTER_LIST,
+    ROSTER_LIST_FOR_SEASON,
+    ROSTER_PLAYER_CREATE,
+    ROSTER_PLAYER_HISTORY,
+    ROSTER_PLAYER_LEAVE,
+    ROSTER_PLAYER_TRANSFER,
+    ROSTER_PLAYER_UPDATE,
+    ROSTER_TEAM_NOT_EXISTENT,
+    ROSTER_TRANSFER_LIST,
+)
+
+
+class RosterReadGate(CanRequiredMixin):
+    """Declares `roster.read` for the roster pages.
+
+    The pages are readable by everyone: names and pass numbers stay obfuscated
+    for guests, so today's rule is `True` and the rollout switch keeps
+    answering with it while the area is *off*.
+    """
+
+    can_action = "roster.read"
+
+    def legacy_check(self):
+        return True
+
+
+class RosterRowGate(CanRequiredMixin):
+    """Declares an action whose legacy answer is the view's own `test_func`.
+
+    `test_func` is memoised on the view, so the gate and `UserPassesTestMixin`
+    share one decision (and one set of lookups) per request.
+    """
+
+    def legacy_check(self):
+        return self.test_func()
+
+
+class RosterEditGate(RosterRowGate):
+    can_action = "roster.edit"
+
+
+class RosterTransferGate(RosterRowGate):
+    can_action = "transfer.approve"
+
+
+class RosterView(RosterReadGate, View):
+    """The roster of a team's current season.
+
+    A team without any season keeps the legacy "current calendar year" roster
+    and renders without a season selector, so old data never disappears.
+    """
+
+    template_name = "roster/roster_list.html"
+
+    @get_user_request_permission
+    def get(self, request, **kwargs):
+        return self.render_roster(request, kwargs, self.get_season(request, **kwargs))
+
+    def get_season(self, request, **kwargs):
+        return None
+
+    def render_roster(self, request, kwargs, season):
+        team_id = kwargs.get("pk")
+        roster_service = RosterService(user_permission=kwargs.get("user_permission"))
+        try:
+            roster_context = roster_service.get_roster(team_id, season)
+        except ValueError:
+            raise Http404(f"Team {team_id} not found")
+        return render(request, self.template_name, {"pk": team_id, **roster_context})
+
+
+class RosterSeasonView(RosterView):
+    """The roster of one explicit season: ``team/<pk>/list/season/<id>/``."""
+
+    def get_season(self, request, **kwargs):
+        return get_object_or_404(Season, pk=kwargs["season_id"])
+
+
+class RosterYearRedirectView(RosterReadGate, View):
+    """Legacy ``team/<pk>/list/<year>/``: a year is no longer a roster scope.
+
+    The year resolves to a ``Season`` by ``slug``; an unknown year falls back to
+    the team's current season, and a team without any season goes to the plain
+    roster URL. A valid team never 404s here.
+    """
+
+    def get(self, request, **kwargs):
+        team = get_object_or_404(Team, pk=kwargs["pk"])
+        season = Season.objects.filter(slug=str(kwargs["season"])).first()
+        if season is None:
+            season = RosterSeasonService.current_season(team)
+        if season is None:
+            return redirect(reverse(ROSTER_LIST, kwargs={"pk": team.pk}))
+        return redirect(
+            reverse(
+                ROSTER_LIST_FOR_SEASON,
+                kwargs={"pk": team.pk, "season_id": season.pk},
+            )
+        )
+
+
+def carryover_summary(result):
+    """The German summary the wizard reports after ``apply``."""
+    source = result["source_season"]
+    parts = [
+        (
+            f"{result['created']} Spieler aus der {source.name} übernommen"
+            if source is not None
+            else f"{result['created']} Spieler übernommen"
+        )
+    ]
+    if result["skipped_existing"]:
+        parts.append(f"{result['skipped_existing']} waren bereits in dieser Saison")
+    if result["skipped_conflict"]:
+        collisions = ", ".join(
+            f"#{number} {name}" for number, name in result["collisions"]
+        )
+        parts.append(
+            f"{result['skipped_conflict']} wegen doppelter Trikotnummer "
+            f"nicht übernommen ({collisions})"
+        )
+    return ". ".join(parts) + "."
+
+
+class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
+    """The carry-over wizard: last season's active players into this season."""
+
+    template_name = "roster/season_carryover.html"
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            self.team = get_object_or_404(Team, pk=self.kwargs["pk"])
+            self.season = get_object_or_404(Season, pk=self.kwargs["season_id"])
+            self._test_func_answer = roster_team_edit_allowed(self.request, self.team)
+        return self._test_func_answer
+
+    def get(self, request, *args, **kwargs):
+        candidates = SeasonCarryoverService.preview(self.team, self.season)
+        return render(
+            request,
+            self.template_name,
+            {
+                "pk": self.team.pk,
+                "team": self.team,
+                "season": self.season,
+                "source_season": SeasonCarryoverService.source_season(
+                    self.team, self.season
+                ),
+                "candidates": candidates,
+                "selected_count": sum(
+                    1 for candidate in candidates if candidate.selected
+                ),
+            },
+        )
+
+    def post(self, request, *args, **kwargs):
+        result = SeasonCarryoverService.apply(
+            self.team,
+            self.season,
+            request.POST.getlist("player"),
+            request.user,
+            date.today(),
+        )
+        messages.success(request, carryover_summary(result))
+        return redirect(
+            reverse(
+                ROSTER_LIST_FOR_SEASON,
+                kwargs={"pk": self.team.pk, "season_id": self.season.pk},
+            )
+        )
+
+
+def build_message(action_msg, form):
+    return (
+        f"Player {action_msg}: #{form.instance.jersey_number} "
+        f"{form.instance.player.person.first_name} {form.instance.player.person.last_name} "
+        f"({form.instance.player.pass_number})"
+    )
+
+
+def _requested_season_id(request):
+    """The season a roster action was taken in: ``?season=<pk>`` or a hidden field."""
+    raw = request.POST.get("season") or request.GET.get("season")
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def roster_url(request, team_id, season_id=None):
+    """The roster URL the action came from.
+
+    Acting on a player in an older season used to land on the team's *current*
+    season. The season the row was shown in travels with the request — a
+    ``?season=`` link or the reactivate form's hidden field — and falls back to
+    the row's own season; a row without either still gets the plain roster URL.
+    """
+    season_id = _requested_season_id(request) or season_id
+    if not season_id:
+        return reverse(ROSTER_LIST, kwargs={"pk": team_id})
+    return reverse(
+        ROSTER_LIST_FOR_SEASON,
+        kwargs={"pk": team_id, "season_id": season_id},
+    )
+
+
+def roster_redirect(request, team_id, season_id=None):
+    """A redirect to :func:`roster_url` — leave and reactivate answer with it."""
+    return redirect(roster_url(request, team_id, season_id))
+
+
+class PlayerlistCommonMixin(LoginRequiredMixin):
+    template_name = "roster/forms/playerlist_form.html"
+    model = Playerlist
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        try:
+            team_id = Team.objects.get(name=self.request.user).pk
+        except Team.DoesNotExist:
+            team_id = None
+        context["team_id"] = team_id
+        return context
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["initial"]["user"] = self.request.user
+        return kwargs
+
+
+class PlayerlistCreateView(
+    PlayerlistCommonMixin, UserPassesTestMixin, RosterEditGate, CreateView
+):
+    form_class = PlayerlistCreateForm
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+            RosterHistoryService.record(
+                actor=self.request.user,
+                action="created",
+                player=self.object.player,
+                playerlist=self.object,
+            )
+        messages.success(self.request, build_message("erstellt", form))
+        return response
+
+    def get_success_url(self):
+        return reverse(ROSTER_PLAYER_CREATE)
+
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            return redirect(ROSTER_TEAM_NOT_EXISTENT)
+        return super().handle_no_permission()
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            user = self.request.user
+            try:
+                Team.objects.get(name=user)
+                allowed = True
+            except Team.DoesNotExist:
+                allowed = user.is_staff
+            self._test_func_answer = allowed
+        return self._test_func_answer
+
+
+class PlayerlistUpdateView(
+    PlayerlistCommonMixin, UserPassesTestMixin, RosterEditGate, UpdateView
+):
+    form_class = PlayerlistUpdateForm
+
+    SNAPSHOT_FIELDS = (
+        "first_name",
+        "last_name",
+        "year_of_birth",
+        "sex",
+        "jersey_number",
+    )
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset=queryset)
+        person = obj.player.person
+        self._pre_save = {
+            "first_name": person.first_name,
+            "last_name": person.last_name,
+            "year_of_birth": person.year_of_birth,
+            "sex": person.sex,
+            "jersey_number": obj.jersey_number,
+        }
+        return obj
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+            obj = self.object
+            person = obj.player.person
+            post_save = {
+                "first_name": person.first_name,
+                "last_name": person.last_name,
+                "year_of_birth": person.year_of_birth,
+                "sex": person.sex,
+                "jersey_number": obj.jersey_number,
+            }
+            changes = {
+                field: {"old": self._pre_save[field], "new": post_save[field]}
+                for field in self.SNAPSHOT_FIELDS
+                if self._pre_save[field] != post_save[field]
+            }
+            RosterHistoryService.record(
+                actor=self.request.user,
+                action="updated",
+                player=obj.player,
+                playerlist=obj,
+                changes=changes,
+            )
+        messages.success(self.request, build_message("aktualisiert", form))
+        return response
+
+    def get_success_url(self):
+        return roster_url(self.request, self.object.team_id, self.object.season_id)
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            try:
+                player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
+            except Playerlist.DoesNotExist:
+                self._test_func_answer = False
+            else:
+                self._test_func_answer = roster_edit_allowed(self.request, player)
+        return self._test_func_answer
+
+
+class PlayerlistDeleteView(
+    LoginRequiredMixin, UserPassesTestMixin, RosterEditGate, View
+):
+    """Legacy delete URL: no longer deletes; redirects to the leave flow.
+
+    The redirect itself reveals nothing, but the gate keeps `roster.edit` on
+    the path (RBAC R2-5 compares it in shadow; a `roster.read` grant must not
+    reach it).
+    """
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_edit_allowed(self.request, playerlist)
+        return self._test_func_answer
+
+    def get(self, request, *args, **kwargs):
+        playerlist = get_object_or_404(Playerlist, pk=kwargs.get("pk"))
+        leave_url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
+        season_id = _requested_season_id(request)
+        if season_id is not None:
+            # Keep the return target: a legacy NULL-season row shown on an older
+            # season page has nothing but this parameter to say where it came
+            # from.
+            leave_url = f"{leave_url}?season={season_id}"
+        return redirect(leave_url)
+
+
+class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
+    template_name = "roster/forms/playerlist_leave_form.html"
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
+        return self._test_func_answer
+
+    def _render(self, request, form):
+        playerlist = self.playerlist
+        return render(
+            request,
+            self.template_name,
+            {
+                "form": form,
+                "object": playerlist,
+                # The season the page was opened in, sanitised exactly like the
+                # POST path: a junk ``?season=`` must not be reversed into a URL.
+                "cancel_url": roster_url(
+                    request, playerlist.team_id, playerlist.season_id
+                ),
+                "requested_season_id": _requested_season_id(request),
+            },
+        )
+
+    def get(self, request, *args, **kwargs):
+        return self._render(request, PlayerlistLeaveForm())
+
+    def post(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+
+        if playerlist.left_on is not None:
+            # Already left: a retried/double-clicked POST must not re-date the
+            # leave or append a second "Ausgetreten" entry.
+            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+        form = PlayerlistLeaveForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                playerlist.left_on = date.today()
+                playerlist.left_reason = form.cleaned_data["reason"]
+                playerlist.save(update_fields=["left_on", "left_reason"])
+                RosterHistoryService.record(
+                    actor=request.user,
+                    action="left",
+                    player=playerlist.player,
+                    playerlist=playerlist,
+                )
+            messages.success(request, f"{playerlist} hat das Team verlassen")
+            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+        return self._render(request, form)
+
+
+class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
+    http_method_names = ["post"]
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
+        return self._test_func_answer
+
+    def post(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+
+        if playerlist.left_on is None:
+            # Already active: a retried/double-clicked POST must not append a
+            # second "Zurückgekehrt" entry.
+            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+        with transaction.atomic():
+            playerlist.left_on = None
+            playerlist.left_reason = ""
+            playerlist.save(update_fields=["left_on", "left_reason"])
+            RosterHistoryService.record(
+                actor=request.user,
+                action="reactivated",
+                player=playerlist.player,
+                playerlist=playerlist,
+            )
+        messages.success(request, f"{playerlist} wurde reaktiviert")
+        return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+
+
+class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
+    template_name = "roster/player_history.html"
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_read_allowed(self.request, self.playerlist)
+        return self._test_func_answer
+
+    def get(self, request, *args, **kwargs):
+        playerlist = self.playerlist
+        entries = playerlist.history.select_related("actor").all()
+        return render(
+            request,
+            self.template_name,
+            {
+                "object": playerlist,
+                "entries": entries,
+                # Back to the season the history was opened from, not to the
+                # team's current one.
+                "roster_url": roster_url(
+                    request, playerlist.team_id, playerlist.season_id
+                ),
+            },
+        )
+
+
+class PlayerlistTransferView(
+    PlayerlistCommonMixin, UserPassesTestMixin, RosterTransferGate, UpdateView
+):
+    template_name = "roster/forms/playerlist_transfer_form.html"
+    form_class = PlayerlistTransferForm
+
+    def form_valid(self, form):
+        # Only a POST reaches form_valid (UpdateView), so the action is always known.
+        response = super().form_valid(form)
+        action_type = self.request.POST.get("action_type")
+        action_msg = "für Transfer registiert"
+        if action_type == "approved":
+            action_msg = "für Transfer genehmigt"
+        elif action_type == "rejected":
+            action_msg = "für Transfer abgelehnt"
+        msg = build_message(action_msg, form)
+        if action_type == "rejected":
+            messages.warning(self.request, msg)
+        else:
+            messages.success(self.request, msg)
+        return response
+
+    def post(self, request, *args, **kwargs):
+        # R0-5: a team account may start a transfer but never approve it (its
+        # own or anybody's); approving stays with staff until R3-5 (D26).
+        if request.POST.get("action_type") == "approved" and not request.user.is_staff:
+            raise PermissionDenied
+        return super().post(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["action_type"] = self.request.POST.get("action_type")
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["has_transfer_status"] = (
+            context["object"].roster_transfers.filter(status="pending").exists()
+        )
+        return context
+
+    def get_success_url(self):
+        return reverse(ROSTER_TRANSFER_LIST)
+
+    def test_func(self):
+        if not hasattr(self, "_test_func_answer"):
+            pk = self.kwargs.get("pk")
+            if PlayerlistTransfer.objects.filter(
+                status="approved", current_team=pk
+            ).exists():
+                self._test_func_answer = False
+            else:
+                try:
+                    player = Playerlist.objects.get(pk=pk)
+                except Playerlist.DoesNotExist:
+                    self._test_func_answer = False
+                else:
+                    self._test_func_answer = (
+                        PermissionHelper.has_staff_or_user_permission(
+                            self.request, player.team_id, action="transfer.approve"
+                        )
+                    )
+        return self._test_func_answer
+
+
+class RosterPlayerGamesList(RosterReadGate, View):
+    template_name = "roster/player_gamedays_list.html"
+
+    def get(self, request, **kwargs):
+        player_id = kwargs.get("pk")
+        player = get_object_or_404(Playerlist, pk=player_id)
+        user_permission = PermissionHelper.get_user_request_permission(
+            self.request, player.team_id
+        )
+        roster_service = RosterService(user_permission=user_permission)
+        return render(
+            request,
+            self.template_name,
+            roster_service.player_gamedays(player_id),
+        )
+
+
+class TransferListView(RosterReadGate, ListView):
+    model = PlayerlistTransfer
+    template_name = "roster/playerlist_transfer_list.html"
+
+    def get_queryset(self):
+        queryset = super().get_queryset().filter(status="pending")
+        user = self.request.user
+        # R3-7: a transfer's player names show to whoever may approve either
+        # side (D26): transfer.approve on the receiving or the giving team,
+        # decided once per team of the page; staff while off.
+        actor = authz_actor(self.request)
+        approves = {}
+
+        def may_approve(team):
+            if team.pk not in approves:
+                approves[team.pk] = decide(
+                    actor, "transfer.approve", team, legacy=lambda: user.is_staff
+                )
+            return approves[team.pk]
+
+        for obj in queryset:
+            if not (may_approve(obj.new_team) or may_approve(obj.current_team.team)):
+                obj.current_team.player.person.first_name = Obfuscator.obfuscate(
+                    obj.current_team.player.person.first_name
+                )
+                obj.current_team.player.person.last_name = Obfuscator.obfuscate(
+                    obj.current_team.player.person.last_name
+                )
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["transfer_url"] = ROSTER_PLAYER_TRANSFER
+        return context
+
+
+class RosterTeamNotExistentView(TemplateView):
+    """The public page telling an account that its team does not exist yet."""
+
+    public_read = True
+    template_name = "roster/team-not-existent.html"
+
+
+class AllTeamListView(RosterReadGate, View):
+    """Team picker (``roster/team/all/list/``)."""
+
+    template_name = "team/all_teams_list.html"
+
+    def get(self, request, **kwargs):
+        all_teams = TeamRepositoryService.get_all_teams()
+        context = {
+            "object_list": all_teams,
+            "app": kwargs.get("app"),
+        }
+        return render(request, self.template_name, context)

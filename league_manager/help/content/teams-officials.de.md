@@ -5,8 +5,9 @@ die Offiziellen, die Spiele leiten.
 
 ## Kader und Pässe
 
-Jedes Team hat eine Übersichtsseite mit seinem Kader. **Passcheck** verwaltet
-die Spielpässe und prüft die Spielberechtigung.
+Jedes Team hat eine Übersichtsseite mit seinem Kader. Gepflegt wird er im
+[Roster](/help/roster/) (Passnummern, Saisons, Austritte, Transfers); der
+**Passcheck** prüft die Spielberechtigung am Spieltag.
 
 <figure class="help-figure">
   <img src="/static/help/img/teams-kader.png" alt="Kader eines Teams mit Trikotnummer, Namen und Passnummer">
