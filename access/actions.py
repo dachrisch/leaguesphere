@@ -166,6 +166,9 @@ _TEAM_MANAGER = frozenset(
         "people.manage",
     }
 )
+# D42: a shared team account (username == the team's name) holds what a team
+# manager holds except handing out grants: anyone with the password could.
+_TEAM_ACCOUNT = _TEAM_MANAGER - {"people.manage"}
 _SCOREKEEPER = frozenset(
     {"game.score", "game.assign_officials", "passcheck.read", "passcheck.run"}
 )
@@ -176,6 +179,7 @@ _PRESETS = (
     PresetDef("LEAGUE_ADMIN", "Liga-Admin", "League admin", LEAGUE, _LEAGUE_ADMIN),
     PresetDef("TEAM_MANAGER", "Teammanager", "Team manager", TEAM, _TEAM_MANAGER),
     PresetDef("SCOREKEEPER", "Spielwerter", "Scorekeeper", TEAM, _SCOREKEEPER),
+    PresetDef("TEAM_ACCOUNT", "Teamkonto", "Team account", TEAM, _TEAM_ACCOUNT),
     PresetDef(
         "OFFICIALS_COORDINATOR",
         "Schiedsrichter-Koordination",

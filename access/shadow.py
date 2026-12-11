@@ -50,6 +50,7 @@ INTENDED = {
     "team:passcheck": "D35",  # the officiating team runs the pass check
     "team:TEAM_MANAGER": "UP-TM",  # personal TMs (UserPermissions "Teammanager")
     "team:SCOREKEEPER": "UP-TM",
+    "team:TEAM_ACCOUNT": "D42",  # seeded shared team accounts (no people.manage)
     "league:LEAGUE_ADMIN": "D7-author",  # gameday authors seeded as league admins
     "sys:OFFICIALS_COORDINATOR": "D38",  # offd and the association accounts
 }

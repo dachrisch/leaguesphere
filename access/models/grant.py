@@ -45,7 +45,7 @@ _REVOKING: ContextVar = ContextVar("access_revoking", default=False)
 
 
 def _audit(rows, change, actor=None):
-    """Append one ``RoleAudit`` row per grant."""
+    """Append one ``RoleAudit`` row per grant, with the source ``grant()`` set."""
     RoleAudit.objects.bulk_create(
         [
             RoleAudit(
@@ -55,6 +55,11 @@ def _audit(rows, change, actor=None):
                 preset_or_action=row.preset or row.action,
                 scope_key=row.scope_key,
                 change=change,
+                source=(
+                    getattr(row, "_audit_source", "")
+                    if change == RoleAudit.GRANT
+                    else ""
+                ),
             )
             for row in rows
         ]
@@ -154,11 +159,23 @@ def _grantor(by):
 
 
 class GrantManager(models.Manager.from_queryset(GrantQuerySet)):
-    def grant(self, subject, *, by, preset=None, action=None, league=None, team=None):
+    def grant(
+        self,
+        subject,
+        *,
+        by,
+        preset=None,
+        action=None,
+        league=None,
+        team=None,
+        source="",
+    ):
         """Create the grant (idempotent) and audit it. Returns ``(grant, created)``.
 
         ``by`` is the grantor: a user (R66 applies) or ``SYSTEM``. An existing
-        identical grant is returned unchanged, whoever asks.
+        identical grant is returned unchanged, whoever asks. ``source`` names
+        where a seeded grant came from (``seed_roles``) and lands on its
+        ``RoleAudit`` row; every other caller leaves it empty.
         """
         grantor = _grantor(by)
         row = self.model(
@@ -169,6 +186,7 @@ class GrantManager(models.Manager.from_queryset(GrantQuerySet)):
             team=team,
             created_by=grantor,
         )
+        row._audit_source = source
         derive_and_validate(row)
         found = dict(user=subject, grant_key=row.grant_key, scope_key=row.scope_key)
         existing = self.filter(**found).first()

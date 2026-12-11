@@ -27,7 +27,9 @@ Officials cannot be matched (R7: ``external_id`` names a Moodle account, not a
 Django user); their links come from R2-2's sign-in flow, so the audit only
 counts them as linked or unlinked by ``Official.user`` (added in R2-2).
 
-Nothing here writes; the result holds ids and counts only, no names.
+``audit_league`` only reads; its result holds ids and counts only, no names.
+``apply_links`` (R2-6) writes the reviewed result to ``Person.user`` and nothing
+else, and ``unlink_league`` is its reverse.
 """
 
 import re
@@ -36,6 +38,7 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from django.apps import apps
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 
 MATCHED = "matched"
@@ -222,4 +225,88 @@ def audit_league(league) -> IdentityAudit:
         profiles=len(profiles),
         officials_linked=linked,
         officials_unlinked=unlinked,
+    )
+
+
+# --- R2-6: apply the reviewed result -------------------------------------------------
+
+
+class LinksRefused(Exception):
+    """The audit is not clean enough to apply; nothing was written."""
+
+
+@dataclass(frozen=True)
+class AppliedLinks:
+    linked: Tuple[int, ...]  # people linked now
+    kept: Tuple[int, ...]  # people already linked to the proposed user
+
+
+def _person_model():
+    return apps.get_model("gamedays", "Person")
+
+
+def _clashes(proposed: Dict[int, int], rows) -> List[str]:
+    """Links that ``Person.user`` (one-to-one) already holds otherwise."""
+    found = []
+    for person, user in rows:
+        if person in proposed and user is not None and user != proposed[person]:
+            found.append(f"person={person} holds user={user}")
+        elif person not in proposed:
+            # another person (another league, or off this roster) has the user
+            found.append(f"user={user} held by person={person}")
+    return found
+
+
+def apply_links(audit: IdentityAudit) -> AppliedLinks:
+    """Set ``Person.user`` for every matched person of ``audit`` (R2-6).
+
+    Writes ``Person.user`` and nothing else. Refuses, writing nothing, while any
+    person is ambiguous or a proposed link clashes with one already stored (the
+    one-to-one rule, e.g. the same user matched in another league). Applying
+    the same audit twice changes nothing. The check and the write are one
+    transaction over locked rows, so a concurrent apply cannot slip in between.
+    """
+    ambiguous = len(audit.of(AMBIGUOUS))
+    if ambiguous:
+        raise LinksRefused(f"ambiguous={ambiguous}: resolve them before --apply")
+    proposed = {match.person_id: match.user_id for match in audit.of(MATCHED)}
+    if not proposed:
+        return AppliedLinks((), ())
+    Person = _person_model()
+    try:
+        with transaction.atomic():
+            rows = list(
+                Person.objects.select_for_update()
+                .filter(Q(pk__in=proposed) | Q(user_id__in=proposed.values()))
+                .values_list("pk", "user_id")
+                .order_by("pk")
+            )
+            clashes = _clashes(proposed, rows)
+            if clashes:
+                raise LinksRefused("clashes: " + "; ".join(clashes))
+            kept = tuple(pk for pk, user in rows if user is not None)
+            todo = [
+                Person(pk=pk, user_id=proposed[pk]) for pk, user in rows if user is None
+            ]
+            if todo:
+                Person.objects.bulk_update(todo, ["user"])
+    except IntegrityError as error:  # a link stored by a concurrent run
+        raise LinksRefused(f"clashes: {error}") from error
+    return AppliedLinks(tuple(p.pk for p in todo), kept)
+
+
+def unlink_league(league) -> int:
+    """The reverse of ``apply_links``: ``Person.user`` back to NULL for the league.
+
+    Clears the link of every person on a roster of the league's teams
+    (``derived:slt``); a person also on another league's roster loses the link
+    there too, since ``Person.user`` is one field. Returns the number cleared.
+    """
+    people = apps.get_model("passcheck", "Playerlist").objects.filter(
+        team__in=_teams(league)
+    )
+    return (
+        _person_model()
+        .objects.filter(pk__in=people.values("player__person_id"), user__isnull=False)
+        .update(user=None)
     )
