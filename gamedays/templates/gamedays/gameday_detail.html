@@ -130,7 +130,7 @@
     >
         Spielplan
     </h2>
-        {% if user.is_staff or object.author == user %}
+        {% if can_edit_schedule %}
         <span>
             {% if object.designer_state %}
             <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="btn btn-primary">

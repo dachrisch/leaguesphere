@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 from collections import OrderedDict
+from copy import copy
 from datetime import datetime
 
 from django.conf import settings
@@ -18,10 +19,11 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import SearchFilter
 from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import SAFE_METHODS, AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -34,14 +36,21 @@ from gamedays.api.serializers import (
     TeamSerializer,
 )
 from gamedays.models import Gameday, Gameinfo, Gameresult, League, Season, Team
+from core.authz import REFUSED_DETAIL, decide
+from core.authz.drf import CanPermission
 from gamedays.permissions import (
-    IsAuthenticatedOrGamedayOwnerOrStaff,
-    IsAuthenticatedOrOwnerOrStaff,
+    INLINE_REFUSAL,
+    GamedayOwnerOrStaff,
+    MayCreateGamedayLegacy,
+    audited_write,
+    authz_actor,
+    is_staff_or_author,
+    legacy_message,
+    target_league_allowed,
 )
 from gamedays.serializers.game_results import GameInfoSerializer
 from gamedays.service.draft_visibility import (
     ActorDependentMixin,
-    MayCreateGameday,
     hide_drafts,
     raise_if_gameday_hidden,
     visible_scope,
@@ -77,14 +86,28 @@ from gamedays.service.gameday_settings import (
 logger = logging.getLogger("gamedays.api.views")
 
 
-def _check_gameday_mutation_permission(request, gameday) -> bool:
-    """Return True if user is staff or the gameday's author.
+def target_league(serializer):
+    """The league id a gameday write puts the gameday into, if it names one."""
+    league = serializer.validated_data.get("league")
+    return getattr(league, "pk", None)
 
-    Delegates to IsAuthenticatedOrOwnerOrStaff so plain APIViews (which never
-    trigger DRF's automatic has_object_permission check) share one definition
-    of the ownership rule with the generic/viewset-based views.
-    """
-    return IsAuthenticatedOrOwnerOrStaff().has_object_permission(request, None, gameday)
+
+def league_or_none(league_id):
+    return League(pk=league_id) if league_id is not None else None
+
+
+def save_gameday_update(request, serializer):
+    """Save a gameday update; moving it to another league also needs
+    ``gameday.edit`` there (R3-2), and is audited in both leagues (D5)."""
+    gameday = serializer.instance
+    league = target_league(serializer)
+    if not target_league_allowed(request, "gameday.edit", league, gameday.league_id):
+        raise PermissionDenied(REFUSED_DETAIL)
+    moved_to = league if league not in (None, gameday.league_id) else None
+    with audited_write(
+        request, "gameday.edit", gameday, league=league_or_none(moved_to)
+    ):
+        serializer.save()
 
 
 def generate_gameday_list_etag(request):
@@ -168,11 +191,28 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action == "create":
-            # D15: staff and users who authored a gameday before; ``create`` has
-            # no object, so the object-level owner check never ran for it.
-            return [IsAuthenticatedOrOwnerOrStaff(), MayCreateGameday()]
-        if self.action in self.WRITE_ACTIONS:
-            return [IsAuthenticatedOrOwnerOrStaff()]
+            # D15 until ``gamedays`` is on: staff and users who authored a
+            # gameday before; ``create`` has no object. The legacy rule keeps
+            # its own refusal text.
+            return [
+                legacy_message(
+                    CanPermission("gameday.create", legacy=MayCreateGamedayLegacy),
+                    MayCreateGamedayLegacy.message,
+                )
+            ]
+        if self.action in self.WRITE_ACTIONS and self.request.method not in (
+            SAFE_METHODS
+        ):
+            # update, publish, designer state, delete: ``gameday.edit`` on the
+            # gameday (D36: its author keeps it). A designer-state GET stays a
+            # read, as before.
+            return [
+                legacy_message(
+                    CanPermission(
+                        "gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff
+                    )
+                )
+            ]
         return [AllowAny()]
 
     def get_serializer_class(self):
@@ -184,8 +224,29 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
+    def get_object(self):
+        # one object (and one object check, one decide()) per request: update
+        # and destroy look the gameday up before their super() does again
+        if getattr(self, "_gameday", None) is None:
+            self._gameday = super().get_object()
+        return self._gameday
+
     def perform_create(self, serializer):
-        serializer.save(author=self.request.user)
+        league = target_league(serializer)
+        if not target_league_allowed(self.request, "gameday.create", league):
+            raise PermissionDenied(REFUSED_DETAIL)
+        with audited_write(
+            self.request, "gameday.create", league=league_or_none(league)
+        ) as write:
+            write.obj = serializer.save(author=self.request.user)
+
+    def perform_update(self, serializer):
+        save_gameday_update(self.request, serializer)
+
+    def perform_destroy(self, instance):
+        # a copy: the delete clears the instance's pk before the audit reads it
+        with audited_write(self.request, "gameday.edit", copy(instance)):
+            instance.delete()
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -265,7 +326,8 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
     def publish(self, request, pk=None):
         gameday = self.get_object()
         try:
-            publish_gameday(gameday, sync_canvas=True, forbid_entered_results=True)
+            with audited_write(request, "gameday.edit", gameday):
+                publish_gameday(gameday, sync_canvas=True, forbid_entered_results=True)
         except PublishConflict as error:
             return Response({"detail": error.detail}, status=status.HTTP_409_CONFLICT)
         except PublishRejected as error:
@@ -285,9 +347,10 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
         # The action allows only GET (returns above) and PUT.
         if request.method == "PUT":  # pragma: no branch -- only GET/PUT are routed here
             try:
-                state_data = save_designer_state(
-                    gameday, request.data.get("state_data", {}), request.user
-                )
+                with audited_write(request, "gameday.edit", gameday):
+                    state_data = save_designer_state(
+                        gameday, request.data.get("state_data", {}), request.user
+                    )
             except DesignerStateLocked:
                 # The exception text stays in the server log; the response
                 # carries the fixed reason (CodeQL py/stack-trace-exposure).
@@ -309,11 +372,17 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
         # allow SAFE_METHODS through unconditionally (public reads are the
         # point for the rest of this viewset), but this plan exposes real
         # team-to-slot mappings from the gameday's actual results, so it
-        # needs the write-style ownership check even though it's a GET.
+        # needs the write-style ownership check even though it's a GET. It
+        # asks ``gameday.edit`` itself, so an anonymous caller keeps its 403
+        # (a permission class would answer 401); once ``gamedays`` is on, a
+        # league admin without ``is_staff`` may run it (R3-2).
         gameday = self.get_object()
-        if not (
-            request.user.is_authenticated
-            and (request.user.is_staff or gameday.author == request.user)
+        user = request.user
+        if not decide(
+            authz_actor(request),
+            "gameday.edit",
+            gameday,
+            legacy=lambda: user.is_authenticated and is_staff_or_author(user, gameday),
         ):
             return Response(
                 {"detail": "You do not have permission to perform this action."},
@@ -369,8 +438,21 @@ class GamedayListAPIView(ActorDependentMixin, ListAPIView):
 
 
 class GamedayRetrieveUpdate(ActorDependentMixin, RetrieveUpdateAPIView):
-    permission_classes = [IsAuthenticatedOrOwnerOrStaff]
     serializer_class = GamedaySerializer
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [AllowAny()]  # the public read, drafts hidden below
+        return [
+            legacy_message(
+                CanPermission(
+                    "gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff
+                )
+            )
+        ]
+
+    def perform_update(self, serializer):
+        save_gameday_update(self.request, serializer)
 
     def get_queryset(self):
         queryset = Gameday.objects.select_related("league", "season", "author")
@@ -410,20 +492,23 @@ class GamedayScheduleView(ActorDependentMixin, APIView):
 
 @extend_schema(request=None, responses=GamedaySerializer)
 class GamedayPublishAPIView(APIView):
-    permission_classes = [IsAuthenticatedOrOwnerOrStaff]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            INLINE_REFUSAL,
+        )
+    ]
 
     def post(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
         gameday = get_object_or_404(Gameday, pk=pk)
-
-        if not _check_gameday_mutation_permission(request, gameday):
-            return Response(
-                {"detail": "You do not have permission to perform this action."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        self.check_object_permissions(request, gameday)
 
         try:
-            publish_gameday(gameday, sync_canvas=False, forbid_entered_results=False)
+            with audited_write(request, "gameday.edit", gameday):
+                publish_gameday(
+                    gameday, sync_canvas=False, forbid_entered_results=False
+                )
         except PublishRejected as error:
             payload = {"detail": error.detail}
             if error.issues is not None:
@@ -487,16 +572,16 @@ class GameResultsListView(ActorDependentMixin, APIView):
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class AutoAssignOfficialsView(APIView):
-    permission_classes = [IsAuthenticatedOrOwnerOrStaff]
+    permission_classes = [
+        legacy_message(
+            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            INLINE_REFUSAL,
+        )
+    ]
 
     def post(self, request, pk):
         gameday = get_object_or_404(Gameday, pk=pk)
-
-        if not _check_gameday_mutation_permission(request, gameday):
-            return Response(
-                {"detail": "You do not have permission to perform this action."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        self.check_object_permissions(request, gameday)
 
         if gameday.status != "DRAFT":
             return Response(
@@ -504,7 +589,8 @@ class AutoAssignOfficialsView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            assignments = designer_hooks.auto_assign_officials(pk)
+            with audited_write(request, "gameday.edit", gameday):
+                assignments = designer_hooks.auto_assign_officials(pk)
             return Response(
                 {"assigned_count": len(assignments), "assignments": assignments}
             )

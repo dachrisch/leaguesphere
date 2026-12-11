@@ -7,7 +7,7 @@ class AccessConfig(AppConfig):
     name = "access"
 
     def ready(self):
-        from access import policy, shadow
+        from access import audit, policy, shadow
         from access.service import rollout
         from core.authz import register_policy, register_rollout
         from gamedays.models import League
@@ -15,6 +15,7 @@ class AccessConfig(AppConfig):
         register_policy(policy.can, policy.scopes_for)
         register_rollout(rollout.rollout_mode_for)
         shadow.install()
+        audit.install()
         post_save.connect(
             seed_new_league, sender=League, dispatch_uid="access.seed_new_league"
         )

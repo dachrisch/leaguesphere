@@ -54,39 +54,19 @@ gamedays/api/game_views.py::GameScoreAPIView writes
 gamedays/api/game_views.py::GameSetupCreateOrUpdateView writes
 gamedays/api/game_views.py::GameSummaryAPIView
 gamedays/api/game_views.py::GamesToWhistleAPIView
-gamedays/api/gameday_views.py::AutoAssignOfficialsView writes
 gamedays/api/gameday_views.py::GameResultsListView
 gamedays/api/gameday_views.py::GamedayListAPIView
-gamedays/api/gameday_views.py::GamedayPublishAPIView writes
-gamedays/api/gameday_views.py::GamedayRetrieveUpdate writes
 gamedays/api/gameday_views.py::GamedayScheduleView
-gamedays/api/gameday_views.py::GamedayViewSet writes
 gamedays/api/gameday_views.py::LeagueViewSet
 gamedays/api/gameday_views.py::SeasonViewSet
 gamedays/api/gameday_views.py::TeamViewSet
 gamedays/api/result_views.py::GameOfficialCreateOrUpdateView writes
-gamedays/api/result_views.py::GameResultUpdateAPIView writes
-gamedays/api/result_views.py::GameResultsUpdateView writes
 gamedays/api/result_views.py::GameinfoUpdateAPIView writes
 gamedays/api/snapshot.py::SnapshotAPIView
-gamedays/season_rollover_views.py::GamedayCreateChooserView
-gamedays/season_rollover_views.py::SeasonCreateView writes
-gamedays/season_rollover_views.py::SeasonLeagueTeamAssignView writes
-gamedays/season_rollover_views.py::SeasonLeagueTeamCopyView writes
-gamedays/season_rollover_views.py::SeasonLeagueTeamSetupView
-gamedays/season_rollover_views.py::SeasonListView
-gamedays/season_rollover_views.py::SeasonUpdateView writes
-gamedays/views.py::GamedayCreateView writes
-gamedays/views.py::GamedayDeleteView writes
 gamedays/views.py::GamedayDetailView
 gamedays/views.py::GamedayGameDetailView
 gamedays/views.py::GamedayLeagueStatisticView
 gamedays/views.py::GamedayListView
-gamedays/views.py::GamedayUpdateView writes
-gamedays/views.py::GameinfoDeleteView writes
-gamedays/views.py::GameinfoUpdateView writes
-gamedays/views.py::GameinfoWizard writes
-gamedays/views.py::StaffDeleteView writes
 gamedays/views.py::TournamentDetailView
 gameevents/api/views.py::GameEventsAPIView writes
 gameevents/api/views.py::GameFeedAPIView

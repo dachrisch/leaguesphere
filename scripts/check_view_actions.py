@@ -449,6 +449,9 @@ def own_facts(node: ast.ClassDef, mod: Module):
     return facts, methods
 
 
+MIXIN_HOME = ("core/authz/views.py", "CanRequiredMixin")
+
+
 class ClassFacts:
     def __init__(self, resolver: Resolver):
         self.resolver = resolver
@@ -474,6 +477,8 @@ class ClassFacts:
             return Facts()  # a cycle through a name collision
         self.active.add(key)
         facts, methods = own_facts(node, mod)
+        # the adapter itself, imported from the tree (not only by name)
+        facts.mixin = (mod.rel, node.name) == MIXIN_HOME
         inherited_declares = inherited_public = inherited_self = False
         first_view = None
         mixin_at = None

@@ -264,22 +264,24 @@ class TestCreateGate(TestCase):
             format="json",
         )
 
+    # R3-2: ``gameday.create`` asks the rollout switch first (one cached read)
+
     def test_anonymous_is_refused(self):
-        with self.assertNumQueries(0):
+        with self.assertNumQueries(1):
             assert self.post(None).status_code in (401, 403)
 
     def test_a_user_who_never_authored_a_gameday_gets_403(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             assert self.post(self.newcomer).status_code == 403
         assert not Gameday.objects.filter(name="New").exists()
 
     def test_an_existing_author_creates(self):
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             response = self.post(self.author)
         assert response.status_code == 201
 
     def test_staff_creates(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.post(self.staff)
         assert response.status_code == 201
 
