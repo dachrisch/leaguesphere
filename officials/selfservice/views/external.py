@@ -27,7 +27,15 @@ from ..policy import SelfServiceWriteMixin, can_edit_official
 
 
 class _ExternalEntryMixin(SelfServiceWriteMixin):
-    """Shared lookup for the external-game write views: the owner or staff."""
+    """Shared lookup for the external-game write views: the owner or staff.
+
+    Self-service (D54): an official edits or deletes only their own external
+    games; ownership is checked in ``get_entry`` (``can_edit_official``).
+    Someone else's entry is ``officials.manage``.
+    """
+
+    # R3-1 view check: an official changes only their own external games.
+    self_service = True
 
     def get_entry(self, request, pk) -> OfficialExternalGames:
         entry = get_object_or_404(
@@ -42,7 +50,10 @@ class _ExternalEntryMixin(SelfServiceWriteMixin):
 class ExternalGameEditView(_ExternalEntryMixin, View):
     """Edit one external game. Owners see the subset of fields they may change;
     staff additionally get the official, the notification date and the
-    reporter name."""
+    reporter name.
+
+    Self-service (D54): the owner's own entry, checked in ``get_entry``.
+    """
 
     template_name = "officials/selfservice/external_form.html"
 
@@ -51,13 +62,13 @@ class ExternalGameEditView(_ExternalEntryMixin, View):
         return self._render(
             request,
             entry,
-            ExternalGameForm(instance=entry, staff=request.user.is_staff),
+            ExternalGameForm(instance=entry, staff=self.acts_for_others(request)),
         )
 
     def post(self, request, pk):
         entry = self.get_entry(request, pk)
         form = ExternalGameForm(
-            request.POST, instance=entry, staff=request.user.is_staff
+            request.POST, instance=entry, staff=self.acts_for_others(request)
         )
         if form.is_valid():
             self._apply_staff_target(request, form)
@@ -65,7 +76,7 @@ class ExternalGameEditView(_ExternalEntryMixin, View):
             return self._render(request, entry, form)
 
         entry = form.save()
-        if request.user.is_staff and form.cleaned_data.get("official_id"):
+        if self.acts_for_others(request) and form.cleaned_data.get("official_id"):
             entry.official_id = form.cleaned_data["official_id"]
             entry.save(update_fields=["official"])
         messages.success(request, "Eintrag gespeichert.")
@@ -92,7 +103,10 @@ class ExternalGameEditView(_ExternalEntryMixin, View):
 
 
 class ExternalGameDeleteView(_ExternalEntryMixin, View):
-    """Hard-delete one external game (confirm first; no soft delete)."""
+    """Hard-delete one external game (confirm first; no soft delete).
+
+    Self-service (D54): the owner's own entry, checked in ``get_entry``.
+    """
 
     template_name = "officials/selfservice/delete_confirm.html"
 
@@ -118,14 +132,20 @@ class ExternalGameMultiAddView(SelfServiceWriteMixin, View):
 
     "Weitere Zeile hinzufügen" is a plain submit button that rebuilds the
     formset with one more row, so the whole flow works without JavaScript.
+
+    Self-service (D54): an official reports games for themselves only;
+    ``target_official`` pins the write to ``acting_official_id``. Reporting
+    for someone else is ``officials.manage``.
     """
+
+    # R3-1 view check: an official reports only their own external games.
+    self_service = True
 
     template_name = "officials/selfservice/external_multi_form.html"
 
-    @staticmethod
-    def _formset_official_id(request):
+    def _formset_official_id(self, request):
         """Target official for duplicate checks, before the final write."""
-        if request.user.is_authenticated and request.user.is_staff:
+        if self.acts_for_others(request):
             try:
                 return int((request.POST.get("official_id") or "").strip())
             except (TypeError, ValueError):
@@ -136,7 +156,7 @@ class ExternalGameMultiAddView(SelfServiceWriteMixin, View):
         return ExternalGameFormSet(
             data,
             form_kwargs={
-                "staff": request.user.is_staff,
+                "staff": self.acts_for_others(request),
                 "associations": load_association_choices(),
             },
             official_id=self._formset_official_id(request),
@@ -172,7 +192,7 @@ class ExternalGameMultiAddView(SelfServiceWriteMixin, View):
             messages.error(request, "Bitte eine Offizielle-ID angeben.")
             return self._render(request, formset)
 
-        reporter = _reporter_name(request, target)
+        reporter = _reporter_name(request, target, self.acts_for_others(request))
         with transaction.atomic():
             for form in filled:
                 entry = form.save(commit=False)
@@ -196,7 +216,8 @@ class ExternalGameMultiAddView(SelfServiceWriteMixin, View):
         )
 
 
-def _reporter_name(request, target: Official) -> str:
-    if request.user.is_authenticated and request.user.is_staff:
+def _reporter_name(request, target: Official, for_others: bool) -> str:
+    """Who reported: the acting account's name, or the official's own."""
+    if for_others and request.user.is_authenticated:
         return request.user.username
     return f"{target.first_name} {target.last_name}"

@@ -11,6 +11,22 @@ import pytest
 from officials.service import gamedays_hooks as hooks
 
 
+@pytest.fixture(autouse=True)
+def _legacy_decides():
+    """These tests pin the legacy rule (every area *off*) on stub requests
+    without a database: the decision answers with its legacy side.
+    ``test_name_masking`` covers the kernel's."""
+    with (
+        patch.object(hooks, "authz_actor", return_value=None),
+        patch.object(
+            hooks,
+            "reveals_official_names",
+            side_effect=lambda actor, obj, legacy: legacy(),
+        ),
+    ):
+        yield
+
+
 def _draft(user):
     return SimpleNamespace(
         request=SimpleNamespace(user=user),

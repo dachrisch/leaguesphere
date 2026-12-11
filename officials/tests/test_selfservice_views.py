@@ -1261,7 +1261,9 @@ class TestNamelessOfficialCannotClaim(SelfServiceTestBase):
         nameless = OfficialFactory(
             first_name="", last_name="!!!", team=self.official.team
         )
-        row = SimpleNamespace(name="Any Name", official_id=None, official=None)
+        row = SimpleNamespace(
+            name="Any Name", official_id=None, official=None, gameinfo=None
+        )
         request = SimpleNamespace(
             user=SimpleNamespace(is_authenticated=True, is_staff=False)
         )

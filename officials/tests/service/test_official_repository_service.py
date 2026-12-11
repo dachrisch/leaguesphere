@@ -13,6 +13,7 @@ from officials.models import Official, OfficialLicense
 from officials.service.officials_repository_service import OfficialsRepositoryService
 from officials.tests.setup_factories.db_setup_officials import DbSetupOfficials
 from officials.tests.setup_factories.factories_officials import (
+    placeholder_team,
     OfficialFactory,
     OfficialLicenseFactory,
     OfficialLicenseHistoryFactory,
@@ -21,6 +22,7 @@ from officials.tests.setup_factories.factories_officials import (
 
 
 class TestOfficialsRepositoryService(TestCase):
+    # query-assertion-exempt: pre-existing test in a file touched only to create the placeholder team deterministically
     def test_get_officials_game_count_for_license(self):
         DbSetupOfficials().create_officials_full_setup()
         DbSetupOfficials().create_external_officials_entries()
@@ -58,6 +60,7 @@ class TestOfficialsRepositoryService(TestCase):
 
 class TestGetTeamLicenseBreakdown(TestCase):
     def test_breaks_down_officials_by_team_using_best_ranked_most_recent_license(self):
+        no_team = placeholder_team()  # first: see placeholder_team()
         team_a = TeamFactory(name="Team A")
         team_b = TeamFactory(name="Team B")
         association = DBSetup().create_new_association()
@@ -113,7 +116,6 @@ class TestGetTeamLicenseBreakdown(TestCase):
 
         # Officials reassigned to the "no team" placeholder must not be
         # counted against any real team.
-        no_team = TeamFactory(pk=Official.OHNE_TEAM_ID, name="Ohne Team")
         OfficialFactory(
             first_name="D",
             last_name="Four",
@@ -275,6 +277,7 @@ class TestGetOfficialsStatisticsForSeason(TestCase):
         assert stats_b.external_games_total == 10
         assert stats_b.license_name is None
 
+    # query-assertion-exempt: pre-existing test in a file touched only to create the placeholder team deterministically
     def test_unique_gamedays_count_counts_distinct_spieltage_not_games_or_positions(
         self,
     ):
@@ -308,6 +311,7 @@ class TestGetOfficialsStatisticsForSeason(TestCase):
         assert official_stats.total_games == 3
         assert official_stats.unique_gamedays_count == 2
 
+    # query-assertion-exempt: pre-existing test in a file touched only to create the placeholder team deterministically
     def test_license_from_a_later_year_does_not_leak_into_an_earlier_season(self):
         team = TeamFactory(name="Team A", description="Team A")
         association = DBSetup().create_new_association()
@@ -351,6 +355,7 @@ class TestGetOfficialsStatisticsForSeason(TestCase):
         with self.assertNumQueries(1):
             service.get_officials_statistics_for_season(2024)
 
+    # query-assertion-exempt: pre-existing test in a file touched only to create the placeholder team deterministically
     def test_top_n_slice_is_filtered_out_entirely_when_none_meet_the_minimum(self):
         # top_n and minimum_games intersect (AND), not a union: taking
         # the top 3 by rank and then requiring >= 10 games each can leave
@@ -376,6 +381,7 @@ class TestGetOfficialsStatisticsForSeason(TestCase):
         assert result["without_external"] == []
         assert result["with_external"] == []
 
+    # query-assertion-exempt: pre-existing test in a file touched only to create the placeholder team deterministically
     def test_result_never_exceeds_top_n_even_if_more_officials_meet_the_minimum(
         self,
     ):
@@ -404,6 +410,7 @@ class TestGetOfficialsStatisticsForSeason(TestCase):
         assert len(result["without_external"]) == 3
         assert len(result["with_external"]) == 3
 
+    # query-assertion-exempt: pre-existing test in a file touched only to create the placeholder team deterministically
     def test_with_external_variant_ranks_by_combined_totals(self):
         team = TeamFactory(name="Team A", description="Team A")
         association = DBSetup().create_new_association()
@@ -466,6 +473,7 @@ class TestGetOfficialsStatisticsForSeason(TestCase):
         assert b_with_external.external_games_total == 20
         assert b_with_external.total_games_with_external == 23
 
+    # query-assertion-exempt: pre-existing test in a file touched only to create the placeholder team deterministically
     def test_with_external_variant_applies_the_minimum_games_threshold_differently(
         self,
     ):

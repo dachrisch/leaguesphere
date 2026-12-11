@@ -18,7 +18,9 @@ from django.views.generic import (
 from gamedays.models import Team
 from gamedays.service.team_repository_service import TeamRepositoryService
 from gamedays.service.team_permission_decorators import get_user_request_permission
+from core.authz import decide
 from core.serializer_utils import Obfuscator
+from gamedays.permissions import authz_actor
 from gamedays.service.team_permission import PermissionHelper
 from .forms import PlayerlistCreateForm, PlayerlistUpdateForm, PlayerlistTransferForm
 from .models import Playerlist, PlayerlistTransfer
@@ -254,8 +256,21 @@ class TransferListView(ListView):
     def get_queryset(self):
         queryset = super().get_queryset().filter(status="pending")
         user = self.request.user
-        if not user.is_staff:
-            for obj in queryset:
+        # R3-7: a transfer's player names show to whoever may approve either
+        # side (D26): transfer.approve on the receiving or the giving team,
+        # decided once per team of the page; staff while off.
+        actor = authz_actor(self.request)
+        approves = {}
+
+        def may_approve(team):
+            if team.pk not in approves:
+                approves[team.pk] = decide(
+                    actor, "transfer.approve", team, legacy=lambda: user.is_staff
+                )
+            return approves[team.pk]
+
+        for obj in queryset:
+            if not (may_approve(obj.new_team) or may_approve(obj.current_team.team)):
                 obj.current_team.player.person.first_name = Obfuscator.obfuscate(
                     obj.current_team.player.person.first_name
                 )
