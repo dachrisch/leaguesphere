@@ -21,7 +21,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from access.models import Grant, LeagueRollout, RoleAudit, RolloutAudit
+from access.models import AuditEvent, Grant, LeagueRollout, RoleAudit, RolloutAudit
 from access.service.export_league import (
     EXPORTED,
     NOT_EXPORTED,
@@ -278,6 +278,15 @@ def _seed(season, tag):
             area="gamedays",
             old_mode="off",
             new_mode="on",
+        )
+    )
+    add(
+        AuditEvent.objects.create(
+            actor=user,
+            actor_label=f"user:{user.pk}",
+            action="gameday.edit",
+            scope_key=f"league:{league.pk}",
+            object_ref="Gameday:1",
         )
     )
     # Grant.save() wrote one audit row per grant: league:<id> and team:<id>

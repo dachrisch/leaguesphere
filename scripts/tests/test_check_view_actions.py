@@ -108,6 +108,41 @@ def test_can_required_mixin_needs_an_action(root):
     assert keys(errors(root)) == ["app/views.py::Blank", "app/views.py::Computed"]
 
 
+def test_the_mixin_imported_from_the_tree_counts(root):
+    # the real adapter resolves to a class in the tree, not an outside name
+    write(
+        root,
+        "core/authz/views.py",
+        "class CanRequiredMixin:\n    can_action = ''\n"
+        "    def dispatch(self, request):\n        pass\n",
+    )
+    write(
+        root,
+        "app/views.py",
+        "from core.authz.views import CanRequiredMixin\n"
+        "class Page(LoginRequiredMixin, CanRequiredMixin):\n"
+        '    can_action = "gameday.edit"\n'
+        "class Edit(Page, UpdateView):\n    pass\n"
+        "class Create(Page, CreateView):\n"
+        '    can_action = "gameday.create"\n'
+        "class Blank(CanRequiredMixin, UpdateView):\n    pass\n",
+    )
+    # a subclass without an action still fails; one with an action passes
+    assert keys(errors(root)) == ["app/views.py::Blank"]
+
+
+def test_a_tree_class_of_the_mixins_name_elsewhere_is_no_mixin(root):
+    write(root, "app/mixins.py", "class CanRequiredMixin:\n    pass\n")
+    write(
+        root,
+        "app/views.py",
+        "from app.mixins import CanRequiredMixin\n"
+        "class Edit(CanRequiredMixin, UpdateView):\n"
+        '    can_action = "gameday.edit"\n',
+    )
+    assert keys(errors(root)) == ["app/views.py::Edit"]
+
+
 def test_the_mixin_after_the_view_base_never_runs(root):
     write(
         root,

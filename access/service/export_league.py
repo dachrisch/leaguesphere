@@ -49,6 +49,7 @@ PERSON_MODELS = (
 # Personal data in the row itself (names, birth dates, licence results, free text
 # that may name people). Foreign keys to PERSON_MODELS are flagged on top.
 PERSONAL_FIELDS = {
+    "access.AuditEvent": ("actor_label",),  # user:<id>, kept after the user goes
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": (
         "avatar",
@@ -193,6 +194,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     # no FK: the league is in scope_key; `sys` rows are the platform's
     "access.RoleAudit": ("league", _by_scope(teams=True)),
     "access.RolloutAudit": ("league", _by_scope(teams=False)),
+    "access.AuditEvent": ("league", _by_scope(teams=False)),  # D5 rows (R3-2)
 }
 
 # label -> why it is not in a league export. Every project model is either here

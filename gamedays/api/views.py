@@ -31,7 +31,6 @@ from .gameday_views import (
     SeasonViewSet,
     StandardResultsSetPagination,
     TeamViewSet,
-    _check_gameday_mutation_permission,
     generate_gameday_games_etag,
     generate_gameday_list_etag,
 )
@@ -59,7 +58,6 @@ __all__ = [
     "SeasonViewSet",
     "StandardResultsSetPagination",
     "TeamViewSet",
-    "_check_gameday_mutation_permission",
     "designer_hooks",
     "generate_gameday_games_etag",
     "generate_gameday_list_etag",

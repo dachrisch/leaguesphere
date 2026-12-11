@@ -101,3 +101,4 @@ access.Grant | league | non-public  # league FK, NULL = platform (sys) grant; a 
 access.LeagueRollout | league | non-public  # league FK, NULL = platform area row (sys)
 access.RoleAudit | league | non-public  # no FK: the league comes from scope_key league:<id> (team:<id> through SeasonLeagueTeam, sys = platform)
 access.RolloutAudit | league | non-public  # no FK: the league comes from scope_key league:<id> (sys = platform)
+access.AuditEvent | league | non-public  # no FK: the league comes from scope_key league:<id>; D5 system-admin writes (R3-2)

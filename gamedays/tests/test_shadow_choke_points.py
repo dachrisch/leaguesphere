@@ -22,15 +22,33 @@ from access.tests.world import World
 from core.authz import ON, SHADOW, Actor
 from gamedays.api.write_guards import device_lock_response, game_write_refused
 from gamedays.models import GameOfficial, Gameinfo, GameSetup
+from core.authz.drf import CanPermission
 from gamedays.permissions import (
+    GamedayOwnerOrStaff,
     IsAuthenticatedOrGamedayOwnerOrStaff,
-    IsAuthenticatedOrOwnerOrStaff,
     authz_actor,
     user_actor,
 )
+
+
 from gamedays.season_rollover_views import SeasonListView
 from gamedays.service.team_permission import PermissionHelper
-from gamedays.views import GamedayCreateView, GamedayUpdateView, staff_gameday_test
+from core.authz.adapters import check
+from core.authz.views import actor_for
+from gamedays.views import GamedayCreateView, GamedayUpdateView
+
+
+def gameday_edit():
+    """The gameday write choke point since R3-2."""
+    return CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff)
+
+
+def staff_gameday_test(view) -> bool:
+    """What the staff pages' ``CanRequiredMixin`` decides (R3-2)."""
+    actor, league = actor_for(view.request)
+    return check(
+        actor, view.can_action, view.get_can_object(), league, view.legacy_check
+    )
 
 
 def drf_request(user, method="put"):
@@ -108,7 +126,7 @@ class TestAuthzActor(ChokeBase):
 
 class TestGamedayPermissions(ChokeBase):
     def test_off_answers_with_the_legacy_rule_for_one_query(self):
-        perm = IsAuthenticatedOrOwnerOrStaff()
+        perm = gameday_edit()
         with self.assertNumQueries(1):  # the rollout rows
             assert perm.has_object_permission(drf_request(self.staff), None, self.w.gd)
         with self.assertNumQueries(1):  # the author is loaded with the gameday
@@ -118,7 +136,7 @@ class TestGamedayPermissions(ChokeBase):
 
     def test_shadow_logs_a_widening_and_keeps_the_legacy_refusal(self):
         self.shadow_all()
-        perm = IsAuthenticatedOrOwnerOrStaff()
+        perm = gameday_edit()
         request = drf_request(self.sa)
         with self.assertNumQueries(2):  # rows, grants
             allowed, line = self.disagreement(

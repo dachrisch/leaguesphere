@@ -1,8 +1,10 @@
 import json
+from copy import copy
 from datetime import datetime, timedelta
 
 import pandas as pd
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import Max
 from django.db.models.functions import ExtractYear
 from django.shortcuts import render, get_object_or_404, redirect
@@ -21,7 +23,8 @@ from django.views.generic import (
 )
 from formtools.wizard.views import SessionWizardView
 
-from core.authz import decide
+from core.authz import REFUSED_DETAIL, decide
+from core.authz.views import CanRequiredMixin, actor_for
 
 from gamedays.service import detail_context, league_table_hooks, liveticker_hooks
 from .constants import (
@@ -54,12 +57,18 @@ from .models import (
     Gameday,
     Gameinfo,
     Gameresult,
+    League,
     ResourceUrl,
     Tournament,
 )
 from .service.gameday_form_service import GamedayFormService
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
-from .permissions import authz_actor
+from .permissions import (
+    audited_write,
+    authz_actor,
+    is_staff_or_author,
+    target_league_allowed,
+)
 from .service.draft_visibility import hide_drafts
 from .service.gameday_settings import ID
 from .service.league_statistics_service import LeagueStatisticsService
@@ -73,26 +82,24 @@ from .wizard import (
 )
 
 
-def staff_gameday_test(view) -> bool:
-    """The staff pages' gate (R2-5): ``is_staff`` decides until ``gamedays`` is on.
+class StaffGamedayPageMixin(LoginRequiredMixin, CanRequiredMixin):
+    """A gameday staff page (R3-2): ``is_staff`` decides until ``gamedays`` is on.
 
-    The URL's gameday (``pk``) names the league whose switch applies and is
-    the object of ``gameday.edit``; without one (create) it is
-    ``gameday.create``, which no league switch reaches yet. The gameday is
-    loaded lazily: with ``gamedays`` *off* everywhere it is never read.
+    Anonymous users are sent to the login first, as before. The URL's gameday
+    (``pk``) is the object of ``gameday.edit`` and names the league whose
+    switch applies; it is loaded lazily, so with ``gamedays`` *off* everywhere
+    it is never read (a missing one is still the view's own 404). Once the
+    area is *on*, the league admin and the gameday's author (D36) pass.
     """
-    pk = view.kwargs.get("pk")
-    if pk is None:
-        action, gameday = "gameday.create", None
-    else:
-        action = "gameday.edit"
-        gameday = SimpleLazyObject(lambda: Gameday.objects.filter(pk=pk).first())
-    return decide(
-        authz_actor(view.request),
-        action,
-        gameday,
-        legacy=lambda: view.request.user.is_staff,
-    )
+
+    can_action = "gameday.edit"
+
+    def get_can_object(self):
+        pk = self.kwargs.get("pk")
+        return SimpleLazyObject(lambda: Gameday.objects.filter(pk=pk).first())
+
+    def legacy_check(self) -> bool:
+        return self.request.user.is_staff
 
 
 class GamedayListView(View):
@@ -229,9 +236,19 @@ class GamedayDetailView(DetailView):
         # from what actually determines success/failure.
         context["can_migrate"] = False
         user = self.request.user
-        user_could_see_button = user.is_authenticated and (
-            user.is_staff or gameday.author == user
+        # The schedule's designer/migrate buttons follow ``gameday.edit`` (R3-2):
+        # staff or the author until ``gamedays`` is on, then the league admin
+        # too. The anonymous never may, so they cost no decision.
+        # with the active league, as the staff pages the buttons open decide
+        actor, league = actor_for(self.request)
+        user_could_see_button = user.is_authenticated and decide(
+            actor,
+            "gameday.edit",
+            gameday,
+            league,
+            legacy=lambda: is_staff_or_author(user, gameday),
         )
+        context["can_edit_schedule"] = user_could_see_button
         if user_could_see_button and not hasattr(gameday, "designer_state"):
             from gamedays.service.gameday_migration_service import (
                 GamedayMigrationError,
@@ -300,7 +317,10 @@ class GamedayDetailView(DetailView):
         return context
 
 
-class GamedayCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+class GamedayCreateView(StaffGamedayPageMixin, CreateView):
+    # creating has no gameday yet: ``gameday.create``, which no league switch
+    # reaches without an active league
+    can_action = "gameday.create"
     form_class = GamedayForm
     template_name = "gamedays/gameday_form.html"
     model = Gameday
@@ -336,10 +356,18 @@ class GamedayCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
             return self.form_valid(form, url_formset)
         return self.form_invalid(form, url_formset)
 
+    def get_can_object(self):
+        return None
+
     def form_valid(self, form: GamedayForm, url_formset):
-        self.object = form.save()
-        url_formset.instance = self.object
-        url_formset.save()
+        league = getattr(form.cleaned_data.get("league"), "pk", None)
+        if not target_league_allowed(self.request, "gameday.create", league):
+            raise PermissionDenied(REFUSED_DETAIL)
+        target = League(pk=league) if league is not None else None
+        with audited_write(self.request, "gameday.create", league=target) as write:
+            self.object = write.obj = form.save()
+            url_formset.instance = self.object
+            url_formset.save()
         return redirect(self.get_success_url())
 
     def form_invalid(self, form, url_formset):
@@ -359,11 +387,8 @@ class GamedayCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         url_name = action_map.get(post_action, LEAGUE_GAMEDAY_DETAIL)
         return reverse(url_name, kwargs=kwargs)
 
-    def test_func(self):
-        return staff_gameday_test(self)
 
-
-class GamedayUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
     form_class = GamedayForm
     template_name = "gamedays/gameday_form.html"
     model = Gameday
@@ -390,7 +415,9 @@ class GamedayUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["context"] = GamedayFormContext(
-            author=self.request.user,
+            # an edit keeps the gameday's author: the editor must not take over
+            # the author's own-gameday right (D36)
+            author=self.object.author,
         )
         return kwargs
 
@@ -406,8 +433,21 @@ class GamedayUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return self.form_invalid(form, url_formset)
 
     def form_valid(self, form, url_formset):
-        response = super().form_valid(form)  # saves GamedayForm, sets self.object
-        url_formset.save()
+        # the form has already set the new values on the object: the league
+        # it is in now comes from the form's initial data
+        current = form.initial.get("league")
+        league = getattr(form.cleaned_data.get("league"), "pk", current)
+        if not target_league_allowed(self.request, "gameday.edit", league, current):
+            raise PermissionDenied(REFUSED_DETAIL)
+        before = copy(self.object)
+        before.league_id = current
+        moved_to = League(pk=league) if league != current else None
+        with audited_write(
+            self.request, "gameday.edit", before, league=moved_to
+        ) as write:
+            response = super().form_valid(form)  # saves GamedayForm, sets self.object
+            url_formset.save()
+            write.obj = self.object  # a move is recorded in the league it enters
         return response
 
     def form_invalid(self, form, url_formset):
@@ -417,9 +457,6 @@ class GamedayUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def get_success_url(self):
         return reverse("league-gameday-detail", kwargs={"pk": self.object.pk})
-
-    def test_func(self):
-        return staff_gameday_test(self)
 
     # noinspection PyMethodMayBeStatic
     def _format_array(self, data):
@@ -577,7 +614,7 @@ class GamedayGameDetailView(DetailView):
         )
 
 
-class GameinfoWizard(LoginRequiredMixin, UserPassesTestMixin, SessionWizardView):
+class GameinfoWizard(StaffGamedayPageMixin, SessionWizardView):
     form_list = [
         (FIELD_GROUP_STEP, GamedayGaminfoFieldsAndGroupsForm),
         (GAMEDAY_FORMAT_STEP, GamedayFormatForm),
@@ -649,8 +686,9 @@ class GameinfoWizard(LoginRequiredMixin, UserPassesTestMixin, SessionWizardView)
 
     def process_step(self, form):
         handler: WizardStepHandler = WIZARD_STEP_HANDLER_MAP.get(self.steps.current)
-        if handler:
-            handler.handle_process_step(self, form)
+        if handler:  # pragma: no branch -- every wizard step has a handler
+            with audited_write(self.request, "gameday.edit", self.gameday):
+                handler.handle_process_step(self, form)
 
         return super().process_step(form)
 
@@ -665,11 +703,8 @@ class GameinfoWizard(LoginRequiredMixin, UserPassesTestMixin, SessionWizardView)
             )
         return redirect(reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday_id}))
 
-    def test_func(self):
-        return staff_gameday_test(self)
 
-
-class GameinfoUpdateView(LoginRequiredMixin, UserPassesTestMixin, FormView):
+class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
     form_class = None
     template_name = "gamedays/wizard_form/gameinfos.html"
 
@@ -739,33 +774,48 @@ class GameinfoUpdateView(LoginRequiredMixin, UserPassesTestMixin, FormView):
         gameday = get_object_or_404(Gameday, pk=self.kwargs["pk"])
         gameday_form_service = GamedayFormService(gameday)
 
-        for current_form in formset:
-            if current_form.has_changed():
-                gameday_form_service.handle_gameinfo_and_gameresult(
-                    current_form.cleaned_data, current_form.instance
-                )
+        with audited_write(self.request, "gameday.edit", gameday):
+            for current_form in formset:
+                if current_form.has_changed():
+                    gameday_form_service.handle_gameinfo_and_gameresult(
+                        current_form.cleaned_data, current_form.instance
+                    )
 
         return redirect(reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}))
 
-    def test_func(self):
-        return staff_gameday_test(self)
 
-
-class StaffDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+class StaffDeleteView(StaffGamedayPageMixin, DeleteView):
     """
-    Generic delete view for staff users without a template.
+    Generic delete view for a gameday's staff pages, without a template.
     Subclasses must define:
         - model
     """
 
     template_name = None
 
-    def test_func(self):
-        return staff_gameday_test(self)
+    def form_valid(self, form):
+        # a copy: the delete clears the object's pk before the audit reads it
+        with audited_write(self.request, "gameday.edit", copy(self.object)):
+            return super().form_valid(form)
 
 
 class GamedayDeleteView(StaffDeleteView):
+    """Delete a gameday. Like the API, a published gameday is not the author's
+    to delete (D36 covers drafts): once ``gamedays`` is on, deleting one also
+    needs ``league.configure`` there (its league admin, a system admin)."""
+
     model = Gameday
+
+    def form_valid(self, form):
+        gameday = self.object
+        if gameday.status != Gameday.STATUS_DRAFT and not decide(
+            authz_actor(self.request),
+            "league.configure",
+            gameday,
+            legacy=lambda: True,  # the page's own check applied the old rule
+        ):
+            raise PermissionDenied(REFUSED_DETAIL)
+        return super().form_valid(form)
 
     def get_success_url(self):
         from django.contrib import messages
@@ -781,7 +831,8 @@ class GameinfoDeleteView(StaffDeleteView):
     def form_valid(self, form):
         gameday: Gameday = self.get_object()
 
-        Gameinfo.objects.filter(gameday=gameday).delete()
+        with audited_write(self.request, "gameday.edit", gameday):
+            Gameinfo.objects.filter(gameday=gameday).delete()
 
         from django.contrib import messages
 

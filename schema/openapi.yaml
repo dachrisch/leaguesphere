@@ -1484,6 +1484,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - {}
       responses:
         '200':
           content:
@@ -1913,6 +1914,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - {}
       responses:
         '200':
           content:
