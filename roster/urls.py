@@ -69,10 +69,23 @@ urlpatterns = [
         name=ROSTER_PLAYER_GAMES_LIST,
     ),
     path("player/create/", PlayerlistCreateView.as_view(), name=ROSTER_PLAYER_CREATE),
+    # A player action scoped to the season the row was shown in. The season is a
+    # path segment (`.../season/5/`) because it is part of the address a person
+    # copies; the bare route stays for a row without a season.
+    path(
+        "player/<int:pk>/update/season/<int:season_id>/",
+        PlayerlistUpdateView.as_view(),
+        name=ROSTER_PLAYER_UPDATE,
+    ),
     path(
         "player/<int:pk>/update/",
         PlayerlistUpdateView.as_view(),
         name=ROSTER_PLAYER_UPDATE,
+    ),
+    path(
+        "player/<int:pk>/delete/season/<int:season_id>/",
+        PlayerlistDeleteView.as_view(),
+        name=ROSTER_PLAYER_DELETE,
     ),
     path(
         "player/<int:pk>/delete/",
@@ -80,9 +93,19 @@ urlpatterns = [
         name=ROSTER_PLAYER_DELETE,
     ),
     path(
+        "player/<int:pk>/leave/season/<int:season_id>/",
+        PlayerlistLeaveView.as_view(),
+        name=ROSTER_PLAYER_LEAVE,
+    ),
+    path(
         "player/<int:pk>/leave/",
         PlayerlistLeaveView.as_view(),
         name=ROSTER_PLAYER_LEAVE,
+    ),
+    path(
+        "player/<int:pk>/reactivate/season/<int:season_id>/",
+        PlayerlistReactivateView.as_view(),
+        name=ROSTER_PLAYER_REACTIVATE,
     ),
     path(
         "player/<int:pk>/reactivate/",
@@ -90,9 +113,19 @@ urlpatterns = [
         name=ROSTER_PLAYER_REACTIVATE,
     ),
     path(
+        "player/<int:pk>/history/season/<int:season_id>/",
+        PlayerlistHistoryView.as_view(),
+        name=ROSTER_PLAYER_HISTORY,
+    ),
+    path(
         "player/<int:pk>/history/",
         PlayerlistHistoryView.as_view(),
         name=ROSTER_PLAYER_HISTORY,
+    ),
+    path(
+        "player/<int:pk>/transfer/season/<int:season_id>/",
+        PlayerlistTransferView.as_view(),
+        name=ROSTER_PLAYER_TRANSFER,
     ),
     path(
         "player/<int:pk>/transfer/",
@@ -105,6 +138,11 @@ urlpatterns = [
         "team/<int:pk>/list/season/<int:season_id>/",
         RosterSeasonView.as_view(),
         name=ROSTER_LIST_FOR_SEASON,
+    ),
+    path(
+        "team/<int:pk>/season/<int:season_id>/carryover/from/<int:source_id>/",
+        SeasonCarryoverView.as_view(),
+        name=ROSTER_CARRYOVER,
     ),
     path(
         "team/<int:pk>/season/<int:season_id>/carryover/",

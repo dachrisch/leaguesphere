@@ -179,8 +179,18 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
             self._test_func_answer = roster_team_edit_allowed(self.request, self.team)
         return self._test_func_answer
 
+    def _source(self):
+        """The season the wizard copies from: the path's, else the newest prior."""
+        source_id = self.kwargs.get("source_id")
+        if source_id is None:
+            return SeasonCarryoverService.source_season(self.team, self.season)
+        return Season.objects.filter(
+            pk=source_id, slug__lt=self.season.slug
+        ).first() or SeasonCarryoverService.source_season(self.team, self.season)
+
     def get(self, request, *args, **kwargs):
-        candidates = SeasonCarryoverService.preview(self.team, self.season)
+        source = self._source()
+        candidates = SeasonCarryoverService.preview(self.team, self.season, source)
         return render(
             request,
             self.template_name,
@@ -188,7 +198,8 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
                 "pk": self.team.pk,
                 "team": self.team,
                 "season": self.season,
-                "source_season": SeasonCarryoverService.source_season(
+                "source_season": source,
+                "source_seasons": SeasonCarryoverService.source_seasons(
                     self.team, self.season
                 ),
                 "candidates": candidates,
@@ -205,6 +216,7 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
             request.POST.getlist("player"),
             request.user,
             date.today(),
+            source=self._source(),
         )
         messages.success(request, carryover_summary(result))
         return redirect(
@@ -223,8 +235,15 @@ def build_message(action_msg, form):
     )
 
 
-def _requested_season_id(request):
-    """The season a roster action was taken in: ``?season=<pk>`` or a hidden field."""
+def _requested_season_id(request, season_id=None):
+    """The season a roster action was taken in.
+
+    The canonical form is the path segment (``.../season/5/``); ``?season=5`` and
+    the reactivate form's hidden field are still read, so older links and the
+    ``/passcheck/...`` redirects land on the right season.
+    """
+    if season_id is not None:
+        return season_id
     raw = request.POST.get("season") or request.GET.get("season")
     try:
         return int(raw)
@@ -232,15 +251,20 @@ def _requested_season_id(request):
         return None
 
 
-def roster_url(request, team_id, season_id=None):
+def roster_url(request, team_id, season_id=None, action=None):
     """The roster URL the action came from.
 
     Acting on a player in an older season used to land on the team's *current*
-    season. The season the row was shown in travels with the request — a
-    ``?season=`` link or the reactivate form's hidden field — and falls back to
-    the row's own season; a row without either still gets the plain roster URL.
+    season. The season the row was shown in travels with the request — as a path
+    segment on the action URLs, or as ``?season=`` on an older link — and falls
+    back to the row's own season; a row without either gets the plain roster URL.
     """
     season_id = _requested_season_id(request) or season_id
+    if action is not None:
+        # a player action: the season belongs in its own path segment
+        if not season_id:
+            return reverse(action, kwargs={"pk": team_id})
+        return reverse(action, kwargs={"pk": team_id, "season_id": season_id})
     if not season_id:
         return reverse(ROSTER_LIST, kwargs={"pk": team_id})
     return reverse(
@@ -363,7 +387,12 @@ class PlayerlistUpdateView(
         return response
 
     def get_success_url(self):
-        return roster_url(self.request, self.object.team_id, self.object.season_id)
+        return roster_url(
+            self.request,
+            self.object.team_id,
+            _requested_season_id(self.request, self.kwargs.get("season_id"))
+            or self.object.season_id,
+        )
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
@@ -394,14 +423,15 @@ class PlayerlistDeleteView(
 
     def get(self, request, *args, **kwargs):
         playerlist = get_object_or_404(Playerlist, pk=kwargs.get("pk"))
-        leave_url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
-        season_id = _requested_season_id(request)
-        if season_id is not None:
-            # Keep the return target: a legacy NULL-season row shown on an older
-            # season page has nothing but this parameter to say where it came
-            # from.
-            leave_url = f"{leave_url}?season={season_id}"
-        return redirect(leave_url)
+        return redirect(
+            roster_url(
+                request,
+                playerlist.pk,
+                _requested_season_id(request, kwargs.get("season_id"))
+                or playerlist.season_id,
+                action=ROSTER_PLAYER_LEAVE,
+            )
+        )
 
 
 class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
@@ -415,6 +445,10 @@ class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
 
     def _render(self, request, form):
         playerlist = self.playerlist
+        season_id = (
+            _requested_season_id(request, self.kwargs.get("season_id"))
+            or playerlist.season_id
+        )
         return render(
             request,
             self.template_name,
@@ -423,10 +457,7 @@ class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
                 "object": playerlist,
                 # The season the page was opened in, sanitised exactly like the
                 # POST path: a junk ``?season=`` must not be reversed into a URL.
-                "cancel_url": roster_url(
-                    request, playerlist.team_id, playerlist.season_id
-                ),
-                "requested_season_id": _requested_season_id(request),
+                "cancel_url": roster_url(request, playerlist.team_id, season_id),
             },
         )
 
@@ -439,7 +470,12 @@ class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
         if playerlist.left_on is not None:
             # Already left: a retried/double-clicked POST must not re-date the
             # leave or append a second "Ausgetreten" entry.
-            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+            return roster_redirect(
+                request,
+                playerlist.team_id,
+                _requested_season_id(request, kwargs.get("season_id"))
+                or playerlist.season_id,
+            )
         form = PlayerlistLeaveForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
@@ -453,7 +489,12 @@ class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
                     playerlist=playerlist,
                 )
             messages.success(request, f"{playerlist} hat das Team verlassen")
-            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+            return roster_redirect(
+                request,
+                playerlist.team_id,
+                _requested_season_id(request, kwargs.get("season_id"))
+                or playerlist.season_id,
+            )
         return self._render(request, form)
 
 
@@ -472,7 +513,12 @@ class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
         if playerlist.left_on is None:
             # Already active: a retried/double-clicked POST must not append a
             # second "Zurückgekehrt" entry.
-            return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+            return roster_redirect(
+                request,
+                playerlist.team_id,
+                _requested_season_id(request, kwargs.get("season_id"))
+                or playerlist.season_id,
+            )
         with transaction.atomic():
             playerlist.left_on = None
             playerlist.left_reason = ""
@@ -484,7 +530,12 @@ class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
                 playerlist=playerlist,
             )
         messages.success(request, f"{playerlist} wurde reaktiviert")
-        return roster_redirect(request, playerlist.team_id, playerlist.season_id)
+        return roster_redirect(
+            request,
+            playerlist.team_id,
+            _requested_season_id(request, kwargs.get("season_id"))
+            or playerlist.season_id,
+        )
 
 
 HISTORY_FIELD_LABELS = {
@@ -531,7 +582,10 @@ class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
                 # Back to the season the history was opened from, not to the
                 # team's current one.
                 "roster_url": roster_url(
-                    request, playerlist.team_id, playerlist.season_id
+                    request,
+                    playerlist.team_id,
+                    _requested_season_id(request, self.kwargs.get("season_id"))
+                    or playerlist.season_id,
                 ),
             },
         )

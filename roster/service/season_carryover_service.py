@@ -68,13 +68,33 @@ class SeasonCarryoverService:
         )
 
     @staticmethod
-    def _candidates(team, target):
+    def source_seasons(team, target):
+        """Every prior season of the team, newest first (1 query).
+
+        The wizard defaults to the newest one and lets the manager pick another:
+        a team whose last season holds a single row still carries its real squad
+        over from the season before.
+        """
+        return (
+            Season.objects.filter(
+                seasonleagueteam__teams=_pk(team), slug__lt=target.slug
+            )
+            .order_by("-slug")
+            .distinct()
+        )
+
+    @staticmethod
+    def _candidates(team, target, source=None):
         """``(source season, candidates, jersey numbers in use)``.
 
         Three queries whatever the roster size: the source season, its active
-        rows, and the target season's rows.
+        rows, and the target season's rows. ``source=None`` means the newest
+        prior season; a season that is not prior (slug >= target's) is ignored.
         """
-        source = SeasonCarryoverService.source_season(team, target)
+        newest = SeasonCarryoverService.source_season(team, target)
+        if source is not None and source.slug >= target.slug:
+            source = None
+        source = source if source is not None else newest
         if source is None:
             return None, [], set()
         rows = (
@@ -109,9 +129,9 @@ class SeasonCarryoverService:
         return source, candidates, used_numbers
 
     @staticmethod
-    def preview(team, target) -> List[CarryoverCandidate]:
+    def preview(team, target, source=None) -> List[CarryoverCandidate]:
         """One candidate per active source-season player, preselected."""
-        return SeasonCarryoverService._candidates(team, target)[1]
+        return SeasonCarryoverService._candidates(team, target, source)[1]
 
     @staticmethod
     def has_candidates(team, target) -> bool:
@@ -132,7 +152,7 @@ class SeasonCarryoverService:
 
     @staticmethod
     @transaction.atomic
-    def apply(team, target, ids, actor, joined_on) -> dict:
+    def apply(team, target, ids, actor, joined_on, source=None) -> dict:
         """Create target-season rows for the selected candidates.
 
         Returns ``created``, ``skipped_existing``, ``skipped_conflict``,
@@ -158,7 +178,9 @@ class SeasonCarryoverService:
         # always exists, so this serialises concurrent carry-overs into the same
         # target before anything is read.
         Season.objects.select_for_update().get(pk=_pk(target))
-        source, candidates, taken = SeasonCarryoverService._candidates(team, target)
+        source, candidates, taken = SeasonCarryoverService._candidates(
+            team, target, source
+        )
         wanted = _wanted_ids(ids)
         skipped_existing = 0
         keep = []

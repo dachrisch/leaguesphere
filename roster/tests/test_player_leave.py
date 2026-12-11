@@ -225,9 +225,25 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
 
     They used to redirect to ``passcheck-roster-list``, the team's *current*
     season, so acting on a player in the 2025 view landed the user in 2026. The
-    season travels with the request (a ``?season=`` link, the reactivate form's
-    hidden field) and falls back to the row's own season.
+    season now travels as a path segment (``.../leave/season/5/``); the older
+    ``?season=`` form is still read, and both fall back to the row's own season.
     """
+
+    def test_a_season_scoped_action_url_returns_to_that_season(self):
+        url = reverse(
+            ROSTER_PLAYER_LEAVE,
+            kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
+        )
+
+        # the write gate decides (rollout lookup), then the leave writes
+        with self.assertNumQueries(12):
+            response = self.client.post(url, {"reason": "retired"})
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response.url == reverse(
+            ROSTER_LIST_FOR_SEASON,
+            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
+        )
 
     def setUp(self):
         pin_request_path_caches()
@@ -328,8 +344,11 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
             response = self.client.get(f"{url}?season={self.season.pk}")
 
         assert response.status_code == HTTPStatus.FOUND
-        leave = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
-        assert response.url == f"{leave}?season={self.season.pk}"
+        # the season is a path segment on the action URLs now
+        assert response.url == reverse(
+            ROSTER_PLAYER_LEAVE,
+            kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
+        )
 
 
 class TestLeavePageSurvivesAnySeasonParameter(TestCase):

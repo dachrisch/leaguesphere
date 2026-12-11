@@ -280,19 +280,19 @@ class TestRosterListShowsTheCurrentSeason(TestCase):
         assert "Saison 2026" in content
         # The season travels with the action, so leaving/editing/reactivating
         # from this page returns here instead of to the current season.
+        # the season is a path segment on the action URLs, and the reactivate form
+        # posts to the season-scoped route (no hidden field any more)
         for name in (
             ROSTER_PLAYER_UPDATE,
             ROSTER_PLAYER_LEAVE,
             ROSTER_PLAYER_HISTORY,
         ):
             assert (
-                f"{reverse(name, kwargs={'pk': current.pk})}?season={new.pk}" in content
+                reverse(name, kwargs={"pk": current.pk, "season_id": new.pk}) in content
             )
-        assert re.search(
-            rf'action="{reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": left.pk})}"'
-            rf'[^>]*>.*?name="season" value="{new.pk}"',
-            content,
-            re.S,
+        assert (
+            f'action="{reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": left.pk, "season_id": new.pk})}"'
+            in content
         )
 
 
