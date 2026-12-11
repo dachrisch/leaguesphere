@@ -207,7 +207,9 @@ class RosterService:
 
     # -- the core port -----------------------------------------------------
 
-    def roster_for_gameday(self, team_id, gameday_id, count_league_ids=()):
+    def roster_for_gameday(
+        self, team_id, gameday_id, count_league_ids=(), on_date=None
+    ):
         """The players available on a gameday, with the verification inputs.
 
         The filters are verification's, not the page's: a player must have joined
@@ -215,7 +217,7 @@ class RosterService:
         adds that league's gameday count per player (the gameday itself
         excluded), which is what the verification API reports per league.
         """
-        gameday = Gameday.objects.get(pk=gameday_id)
+        on_date = on_date or Gameday.objects.get(pk=gameday_id).date
         annotations = {
             str(league_id): Count(
                 "gamedays__league",
@@ -224,8 +226,8 @@ class RosterService:
             for league_id in count_league_ids
         }
         rows = (
-            Playerlist.objects.filter(team_id=team_id, joined_on__lte=gameday.date)
-            .filter(Q(left_on__isnull=True) | Q(left_on__gt=gameday.date))
+            Playerlist.objects.filter(team_id=team_id, joined_on__lte=on_date)
+            .filter(Q(left_on__isnull=True) | Q(left_on__gt=on_date))
             .annotate(
                 **annotations,
                 is_selected=_is_selected(gameday_id),

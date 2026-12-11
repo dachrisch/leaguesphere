@@ -17,6 +17,9 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
+from core.authz import decide
+from core.authz.views import CanRequiredMixin
+from gamedays.permissions import authz_actor
 from core.serializer_utils import Obfuscator
 from gamedays.models import Season, Team
 from gamedays.service.team_permission import PermissionHelper
@@ -52,7 +55,40 @@ from roster.constants import (
 )
 
 
-class RosterView(View):
+class RosterReadGate(CanRequiredMixin):
+    """Declares `roster.read` for the roster pages.
+
+    The pages are readable by everyone: names and pass numbers stay obfuscated
+    for guests, so today's rule is `True` and the rollout switch keeps
+    answering with it while the area is *off*.
+    """
+
+    can_action = "roster.read"
+
+    def legacy_check(self):
+        return True
+
+
+class RosterRowGate(CanRequiredMixin):
+    """Declares an action whose legacy answer is the view's own `test_func`.
+
+    `test_func` is memoised on the view, so the gate and `UserPassesTestMixin`
+    share one decision (and one set of lookups) per request.
+    """
+
+    def legacy_check(self):
+        return self.test_func()
+
+
+class RosterEditGate(RosterRowGate):
+    can_action = "roster.edit"
+
+
+class RosterTransferGate(RosterRowGate):
+    can_action = "transfer.approve"
+
+
+class RosterView(RosterReadGate, View):
     """The roster of a team's current season.
 
     A team without any season keeps the legacy "current calendar year" roster
@@ -85,7 +121,7 @@ class RosterSeasonView(RosterView):
         return get_object_or_404(Season, pk=kwargs["season_id"])
 
 
-class RosterYearRedirectView(View):
+class RosterYearRedirectView(RosterReadGate, View):
     """Legacy ``team/<pk>/list/<year>/``: a year is no longer a roster scope.
 
     The year resolves to a ``Season`` by ``slug``; an unknown year falls back to
@@ -131,15 +167,17 @@ def carryover_summary(result):
     return ". ".join(parts) + "."
 
 
-class SeasonCarryoverView(UserPassesTestMixin, View):
+class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
     """The carry-over wizard: last season's active players into this season."""
 
     template_name = "roster/season_carryover.html"
 
     def test_func(self):
-        self.team = get_object_or_404(Team, pk=self.kwargs["pk"])
-        self.season = get_object_or_404(Season, pk=self.kwargs["season_id"])
-        return roster_team_edit_allowed(self.request, self.team)
+        if not hasattr(self, "_test_func_answer"):
+            self.team = get_object_or_404(Team, pk=self.kwargs["pk"])
+            self.season = get_object_or_404(Season, pk=self.kwargs["season_id"])
+            self._test_func_answer = roster_team_edit_allowed(self.request, self.team)
+        return self._test_func_answer
 
     def get(self, request, *args, **kwargs):
         candidates = SeasonCarryoverService.preview(self.team, self.season)
@@ -235,7 +273,9 @@ class PlayerlistCommonMixin(LoginRequiredMixin):
         return kwargs
 
 
-class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateView):
+class PlayerlistCreateView(
+    PlayerlistCommonMixin, UserPassesTestMixin, RosterEditGate, CreateView
+):
     form_class = PlayerlistCreateForm
 
     def form_valid(self, form):
@@ -259,16 +299,20 @@ class PlayerlistCreateView(PlayerlistCommonMixin, UserPassesTestMixin, CreateVie
         return super().handle_no_permission()
 
     def test_func(self):
-        user = self.request.user
-        try:
-            Team.objects.get(name=user)
-        except Team.DoesNotExist:
-            if not user.is_staff:
-                return False
-        return True
+        if not hasattr(self, "_test_func_answer"):
+            user = self.request.user
+            try:
+                Team.objects.get(name=user)
+                allowed = True
+            except Team.DoesNotExist:
+                allowed = user.is_staff
+            self._test_func_answer = allowed
+        return self._test_func_answer
 
 
-class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateView):
+class PlayerlistUpdateView(
+    PlayerlistCommonMixin, UserPassesTestMixin, RosterEditGate, UpdateView
+):
     form_class = PlayerlistUpdateForm
 
     SNAPSHOT_FIELDS = (
@@ -322,14 +366,19 @@ class PlayerlistUpdateView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateVie
         return roster_url(self.request, self.object.team_id, self.object.season_id)
 
     def test_func(self):
-        try:
-            player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
-        except Playerlist.DoesNotExist:
-            return False
-        return roster_edit_allowed(self.request, player)
+        if not hasattr(self, "_test_func_answer"):
+            try:
+                player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
+            except Playerlist.DoesNotExist:
+                self._test_func_answer = False
+            else:
+                self._test_func_answer = roster_edit_allowed(self.request, player)
+        return self._test_func_answer
 
 
-class PlayerlistDeleteView(LoginRequiredMixin, UserPassesTestMixin, View):
+class PlayerlistDeleteView(
+    LoginRequiredMixin, UserPassesTestMixin, RosterEditGate, View
+):
     """Legacy delete URL: no longer deletes; redirects to the leave flow.
 
     The redirect itself reveals nothing, but the gate keeps `roster.edit` on
@@ -338,8 +387,10 @@ class PlayerlistDeleteView(LoginRequiredMixin, UserPassesTestMixin, View):
     """
 
     def test_func(self):
-        playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
-        return roster_edit_allowed(self.request, playerlist)
+        if not hasattr(self, "_test_func_answer"):
+            playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_edit_allowed(self.request, playerlist)
+        return self._test_func_answer
 
     def get(self, request, *args, **kwargs):
         playerlist = get_object_or_404(Playerlist, pk=kwargs.get("pk"))
@@ -353,12 +404,14 @@ class PlayerlistDeleteView(LoginRequiredMixin, UserPassesTestMixin, View):
         return redirect(leave_url)
 
 
-class PlayerlistLeaveView(UserPassesTestMixin, View):
+class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
     template_name = "roster/forms/playerlist_leave_form.html"
 
     def test_func(self):
-        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
-        return roster_edit_allowed(self.request, self.playerlist)
+        if not hasattr(self, "_test_func_answer"):
+            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
+        return self._test_func_answer
 
     def _render(self, request, form):
         playerlist = self.playerlist
@@ -404,12 +457,14 @@ class PlayerlistLeaveView(UserPassesTestMixin, View):
         return self._render(request, form)
 
 
-class PlayerlistReactivateView(UserPassesTestMixin, View):
+class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
     http_method_names = ["post"]
 
     def test_func(self):
-        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
-        return roster_edit_allowed(self.request, self.playerlist)
+        if not hasattr(self, "_test_func_answer"):
+            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
+        return self._test_func_answer
 
     def post(self, request, *args, **kwargs):
         playerlist = self.playerlist
@@ -432,12 +487,14 @@ class PlayerlistReactivateView(UserPassesTestMixin, View):
         return roster_redirect(request, playerlist.team_id, playerlist.season_id)
 
 
-class PlayerlistHistoryView(UserPassesTestMixin, View):
+class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
     template_name = "roster/player_history.html"
 
     def test_func(self):
-        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
-        return roster_read_allowed(self.request, self.playerlist)
+        if not hasattr(self, "_test_func_answer"):
+            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_read_allowed(self.request, self.playerlist)
+        return self._test_func_answer
 
     def get(self, request, *args, **kwargs):
         playerlist = self.playerlist
@@ -457,7 +514,9 @@ class PlayerlistHistoryView(UserPassesTestMixin, View):
         )
 
 
-class PlayerlistTransferView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateView):
+class PlayerlistTransferView(
+    PlayerlistCommonMixin, UserPassesTestMixin, RosterTransferGate, UpdateView
+):
     template_name = "roster/forms/playerlist_transfer_form.html"
     form_class = PlayerlistTransferForm
 
@@ -500,21 +559,27 @@ class PlayerlistTransferView(PlayerlistCommonMixin, UserPassesTestMixin, UpdateV
         return reverse(ROSTER_TRANSFER_LIST)
 
     def test_func(self):
-        pk = self.kwargs.get("pk")
-        if PlayerlistTransfer.objects.filter(
-            status="approved", current_team=pk
-        ).exists():
-            return False
-        try:
-            player = Playerlist.objects.get(pk=pk)
-        except Playerlist.DoesNotExist:
-            return False
-        return PermissionHelper.has_staff_or_user_permission(
-            self.request, player.team_id, action="transfer.approve"
-        )
+        if not hasattr(self, "_test_func_answer"):
+            pk = self.kwargs.get("pk")
+            if PlayerlistTransfer.objects.filter(
+                status="approved", current_team=pk
+            ).exists():
+                self._test_func_answer = False
+            else:
+                try:
+                    player = Playerlist.objects.get(pk=pk)
+                except Playerlist.DoesNotExist:
+                    self._test_func_answer = False
+                else:
+                    self._test_func_answer = (
+                        PermissionHelper.has_staff_or_user_permission(
+                            self.request, player.team_id, action="transfer.approve"
+                        )
+                    )
+        return self._test_func_answer
 
 
-class RosterPlayerGamesList(View):
+class RosterPlayerGamesList(RosterReadGate, View):
     template_name = "roster/player_gamedays_list.html"
 
     def get(self, request, **kwargs):
@@ -531,15 +596,28 @@ class RosterPlayerGamesList(View):
         )
 
 
-class TransferListView(ListView):
+class TransferListView(RosterReadGate, ListView):
     model = PlayerlistTransfer
     template_name = "roster/playerlist_transfer_list.html"
 
     def get_queryset(self):
         queryset = super().get_queryset().filter(status="pending")
         user = self.request.user
-        if not user.is_staff:
-            for obj in queryset:
+        # R3-7: a transfer's player names show to whoever may approve either
+        # side (D26): transfer.approve on the receiving or the giving team,
+        # decided once per team of the page; staff while off.
+        actor = authz_actor(self.request)
+        approves = {}
+
+        def may_approve(team):
+            if team.pk not in approves:
+                approves[team.pk] = decide(
+                    actor, "transfer.approve", team, legacy=lambda: user.is_staff
+                )
+            return approves[team.pk]
+
+        for obj in queryset:
+            if not (may_approve(obj.new_team) or may_approve(obj.current_team.team)):
                 obj.current_team.player.person.first_name = Obfuscator.obfuscate(
                     obj.current_team.player.person.first_name
                 )
@@ -555,10 +633,13 @@ class TransferListView(ListView):
 
 
 class RosterTeamNotExistentView(TemplateView):
+    """The public page telling an account that its team does not exist yet."""
+
+    public_read = True
     template_name = "roster/team-not-existent.html"
 
 
-class AllTeamListView(View):
+class AllTeamListView(RosterReadGate, View):
     """Team picker (``roster/team/all/list/``)."""
 
     template_name = "team/all_teams_list.html"

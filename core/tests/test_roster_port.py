@@ -10,8 +10,12 @@ class FakeReader:
     def __init__(self):
         self.calls = []
 
-    def roster_for_gameday(self, team_id, gameday_id, count_league_ids=()):
-        self.calls.append(("roster_for_gameday", team_id, gameday_id, count_league_ids))
+    def roster_for_gameday(
+        self, team_id, gameday_id, count_league_ids=(), on_date=None
+    ):
+        self.calls.append(
+            ("roster_for_gameday", team_id, gameday_id, count_league_ids, on_date)
+        )
         return [{"id": 7}]
 
     def player_gamedays(self, player_id):
@@ -25,8 +29,16 @@ class FakeReader:
 
 
 class TestRosterPort(SimpleTestCase):
+    def setUp(self):
+        # The app registry registers the real reader at startup; put it back
+        # after each test so the rest of the worker keeps a wired port.
+        self.saved_reader = roster_port._reader
+        roster_port.unregister_roster_reader()
+
     def tearDown(self):
         roster_port.unregister_roster_reader()
+        if self.saved_reader is not None:
+            roster_port.register_roster_reader(self.saved_reader)
 
     def test_an_unwired_port_fails_loudly(self):
         assert roster_port.reader_registered() is False
@@ -42,13 +54,13 @@ class TestRosterPort(SimpleTestCase):
         roster_port.register_roster_reader(reader)
         assert roster_port.reader_registered() is True
         assert roster_port.roster_for_gameday(4, 5) == [{"id": 7}]
-        assert reader.calls == [("roster_for_gameday", 4, 5, ())]
+        assert reader.calls == [("roster_for_gameday", 4, 5, (), None)]
 
     def test_the_count_leagues_are_normalised_to_a_tuple(self):
         reader = FakeReader()
         roster_port.register_roster_reader(reader)
         roster_port.roster_for_gameday(4, 5, count_league_ids=[11, 12])
-        assert reader.calls == [("roster_for_gameday", 4, 5, (11, 12))]
+        assert reader.calls == [("roster_for_gameday", 4, 5, (11, 12), None)]
 
     def test_a_write_reaches_the_reader_as_a_list(self):
         reader = FakeReader()
