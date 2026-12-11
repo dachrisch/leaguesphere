@@ -1335,7 +1335,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         get: operations["journey_journeys_list"];
         put?: never;
@@ -1344,7 +1344,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         post: operations["journey_journeys_create"];
         delete?: never;
@@ -1365,7 +1365,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         get: operations["journey_journeys_retrieve"];
         /**
@@ -1373,7 +1373,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         put: operations["journey_journeys_update"];
         post?: never;
@@ -1382,7 +1382,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         delete: operations["journey_journeys_destroy"];
         options?: never;
@@ -1392,7 +1392,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         patch: operations["journey_journeys_partial_update"];
         trace?: never;
@@ -1951,7 +1951,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         get: operations["journeys_journeys_list"];
         put?: never;
@@ -1960,7 +1960,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         post: operations["journeys_journeys_create"];
         delete?: never;
@@ -1981,7 +1981,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         get: operations["journeys_journeys_retrieve"];
         /**
@@ -1989,7 +1989,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         put: operations["journeys_journeys_update"];
         post?: never;
@@ -1998,7 +1998,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         delete: operations["journeys_journeys_destroy"];
         options?: never;
@@ -2008,7 +2008,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's.
+         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
          */
         patch: operations["journeys_journeys_partial_update"];
         trace?: never;
