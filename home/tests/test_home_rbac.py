@@ -108,3 +108,23 @@ class TestOverview(Base):
             context = build_context(user, today=TODAY)
         assert context["role"] == "staff"
         assert context["context_text"].startswith("A")  # B's newer one is a draft
+
+    def test_on_the_review_card_counts_the_admins_published_gamedays(self):
+        # a past draft of league B in the same season stays out of A's review
+        Gameday.objects.filter(pk=self.w.gd_b.pk).update(
+            date=datetime.date(2030, 4, 30)
+        )
+        self.on()
+        user = self.fresh(self.la)
+        with self.assertNumQueries(14):
+            context = build_context(user, today=TODAY)
+        assert context["role"] == "staff"
+        assert "draft of B" not in str(context["cards"])
+
+    def test_the_anonymous_oversee_nothing_for_free(self):
+        from django.contrib.auth.models import AnonymousUser
+
+        from home.service.cards.providers import league_overview
+
+        with self.assertNumQueries(0):
+            assert league_overview(AnonymousUser()).allowed is False

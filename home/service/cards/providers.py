@@ -494,11 +494,13 @@ class Overview:
 
 def league_overview(user) -> Overview:
     """The user's ``Overview``, decided once per request (cached on the actor)."""
+    if not user.is_authenticated:
+        return Overview(False)  # nobody oversees anything anonymously
     actor = user_actor(user)
     overview = actor.cache.get("home_overview")
     if overview is not None:
         return overview
-    legacy = bool(user.is_authenticated and user.is_staff)
+    legacy = bool(user.is_staff)
     mode = mode_for(actor, OVERVIEW)
     overview = Overview(legacy)
     if mode != OFF:
@@ -551,7 +553,7 @@ def _staff_context(today, overview=None) -> dict:
     if upcoming is not None:
         cards = [
             _readiness_card(upcoming, league, today),
-            _review_card(upcoming.season, today),
+            _review_card(upcoming.season, today, overview),
         ]
     else:
         # The chain's first link asks "is there a season to plan in at all?".
@@ -572,7 +574,7 @@ def _staff_context(today, overview=None) -> dict:
                 ),
                 gameday_create_url=reverse(LEAGUE_GAMEDAY_CREATE),
             ),
-            _review_card(latest.season, today),
+            _review_card(latest.season, today, overview),
         ]
 
     return {
@@ -586,21 +588,29 @@ def _staff_context(today, overview=None) -> dict:
     }
 
 
-def _review_card(season, today):
-    """One card for the past: the season and how its last gameday went."""
-    season_stats = Gameday.objects.filter(season=season).aggregate(
+def _review_card(season, today, overview=None):
+    """One card for the past: the season and how its last gameday went.
+
+    With the switch on (``overview.live``) it counts the actor's leagues'
+    published gamedays only, like the rest of the overview (R3-9).
+    """
+    gamedays, memberships_of = Gameday.objects.all(), SeasonLeagueTeam.objects.all()
+    if overview is not None and overview.live:
+        gamedays = gamedays.exclude(status=Gameday.STATUS_DRAFT)
+        if overview.league_ids is not EVERY_LEAGUE:
+            gamedays = gamedays.filter(league_id__in=overview.league_ids)
+            memberships_of = memberships_of.filter(league_id__in=overview.league_ids)
+    season_stats = gamedays.filter(season=season).aggregate(
         total=Count("pk"),
         upcoming=Count("pk", filter=Q(date__gte=today)),
     )
-    memberships = SeasonLeagueTeam.objects.filter(season=season).aggregate(
+    memberships = memberships_of.filter(season=season).aggregate(
         leagues=Count("league_id", distinct=True),
         teams=Count("teams", distinct=True),
     )
 
     last_gameday = (
-        Gameday.objects.filter(season=season, date__lt=today)
-        .order_by("-date", "-pk")
-        .first()
+        gamedays.filter(season=season, date__lt=today).order_by("-date", "-pk").first()
     )
     games = {"total": 0, "with_results": 0}
     if last_gameday is not None:
