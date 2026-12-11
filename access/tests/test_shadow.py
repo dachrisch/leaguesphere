@@ -344,7 +344,8 @@ class TestReport(SimpleTestCase):
         out = StringIO()
         with mock.patch("sys.stdin", StringIO("\n".join(WEEKEND + [line]))):
             with pytest.raises(SystemExit) as stop:
-                call_command("report_authz_disagreements", "-", stdout=out)
+                # the log alone; the seed provenance is tested in test_seed_roles
+                call_command("report_authz_disagreements", "-", "--no-db", stdout=out)
         assert stop.value.code == 1
         assert self.row(out.getvalue(), "gamedays")[3] == "FAIL"
         assert "gamedays gameday.edit sys:SYSTEM_ADMIN: 1" in out.getvalue()

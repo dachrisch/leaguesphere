@@ -30,6 +30,10 @@ class RoleAudit(models.Model):
     change = models.CharField(
         max_length=6, choices=[(GRANT, "grant"), (REVOKE, "revoke")]
     )
+    # Where a seeded grant came from (R2-4: its proposal source, e.g.
+    # "gameday_author", "team_account"); empty for every other write. The
+    # shadow report reads it to tell intended widenings from unintended ones.
+    source = models.CharField(max_length=32, blank=True, default="")
     at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -2411,7 +2411,7 @@ export interface components {
         MeLeague: {
             slug: string;
             name: string;
-            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "SCOREKEEPER" | "OFFICIALS_COORDINATOR")[];
+            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "SCOREKEEPER" | "TEAM_ACCOUNT" | "OFFICIALS_COORDINATOR")[];
             teams: components["schemas"]["MeTeam"][];
         };
         /** @description The actions the actor holds in one league (or only platform-wide). */

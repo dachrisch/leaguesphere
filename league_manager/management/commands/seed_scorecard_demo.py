@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from access.service.seed import seed_demo
 from gamedays.models import (
     Gameday,
     Gameresult,
@@ -123,6 +124,7 @@ class Command(BaseCommand):
 
             games = self._games(gameday, group, officials_team, crew, demo_teams)
             self._passcheck(gameday, user, demo_teams, games)
+            self._grants(user, officials_team, league)
 
         self.stdout.write(
             self.style.SUCCESS(
@@ -144,6 +146,16 @@ class Command(BaseCommand):
         user.is_staff = True
         user.save()
         return user
+
+    def _grants(self, user, officials_team, league):
+        """The demo user is a team account (username == its crew's name, D42)
+        and runs the demo league's gameday; every rollout row stays *off*."""
+        seed_demo(
+            [
+                {"subject": user, "preset": "TEAM_ACCOUNT", "team": officials_team},
+                {"subject": user, "preset": "LEAGUE_ADMIN", "league": league},
+            ]
+        )
 
     def _officials_team(self, username):
         team, _ = Team.objects.get_or_create(
