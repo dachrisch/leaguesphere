@@ -23,7 +23,7 @@ Chris decides, merges and runs what needs production data. Nobody but Chris merg
 
 | Who | Does | Never |
 |---|---|---|
-| **Chris** | Merges PRs bottom-up; answers decisions; runs the production pre-checks (plan §2.2) and the equivalence stage on request; sets rollout modes at the test weekend and the go-live | — |
+| **Chris** | Merges PRs bottom-up; answers decisions; runs the production pre-checks (plan §2.2) and the equivalence stage on request; sets rollout modes for the rehearsal (D55) and the go-live | — |
 | **Coordinator** (this session, coordinator's model) | Stacks the PRs: spins up and briefs workers, says which PR builds on which, starts a lane's work for the current wave when a slot is free, closes a wave when all its PRs are ready, sends Chris the wave's merge list, runs the wave check, tells lanes to rebase between waves, hands out the stage slot; keeps the #2594 checklist; logs new decisions | Writes product code; reviews or fixes a worker's PR; merges; touches production; decides a question that changes user behaviour |
 | **Worker** (one per lane, smaller model, auto permission mode) | Owns its PRs end to end: builds them in order on its own branches, editing only the files it owns; runs the checklist (§6); has each PR reviewed by an independent review agent and fixes the findings; requests its equivalence run when the coordinator gives it the stage slot; registers each PR with the hub; works Chris's comments and CI; rebases when told | Edits a file it does not own; merges; changes behaviour beyond the PR row's declared diffs; builds on another lane's open PR; starts its next wave before the coordinator says the current wave is merged |
 | **Review agent** (spawned by the worker per PR revision, coordinator's model) | Reads the PR diff against its plan row cold: correctness, the row's tests, declared diffs, file ownership | Edits the branch |
@@ -98,7 +98,7 @@ left, and the whole wave can be merged together at its end.
 | **W4** | R2-6 → R2-4 (L5) · R3-4 (L8) · R3-2 → R3-3 (L7) · R3-6 → R3-7 (L9) · R3-5 (L10) · R3-8 → R3-9 (L11) | W3 | S (R3-4 after the B5 snapshot) |
 | **W5** | R4-1 → R4-2 → R4-7 → R4-8 → R6-6 → R4-5 (L12) · R4-3 → R4-6 (L13) · R5-1 → R6-3 (L7) · R6-5 (L8) · R5-3 (L9) · R5-2 (L10) · R6-4 (L11) | W4 | S |
 | **W6** | R5-4 → R5-5 (L14) · R4-4 → R6-7 (L10) | W5 | S (R5-5 outside gameday hours) |
-| **Gate** | M2 test weekend → M3 go-live → M4 team accounts per league | W0–W6 | M |
+| **Gate** | M2 pre-season rehearsal (D55) → M3 go-live → M4 team accounts per league | W0–W6 | M |
 | **W7** | R7-4, then **M5** (R7-1 + R7-2), then **M6** (R7-5) (L16) | the go-live | S9, M5, M6 |
 
 2 + 10 + 4 + 7 + 10 + 14 + 4 + 4 = **55 PRs**.
@@ -123,7 +123,7 @@ three rounds of workers. In return Chris merges seven times instead of fifty, ev
 from a master that was checked as a whole, and rebases happen only between waves.
 
 The critical path through the waves is L2 (W1) → L3 (W2) → R2-5 (W3) → R3-2 (W4) → L12 (W5) →
-W6 → test weekend → go-live. Inside a wave, the coordinator gives the next free worker slot to the
+W6 → pre-season rehearsal → go-live. Inside a wave, the coordinator gives the next free worker slot to the
 lane on that path, then to the lane with the most PRs left.
 
 ### 2.2 Concurrency
@@ -218,14 +218,14 @@ in one release, after the notice.
 | Point | Members | Behaviour that changes | Preconditions | Undo |
 |---|---|---|---|---|
 | **M1 · live fixes** | R0-2, R0-3, R0-5, R0-7 (merged together) | Drafts hidden on every gameday read route and the snapshot; gameday creation only for staff and existing authors; the roster PUT gated; the team-manager button fixed (R0-2); referee signups closed after the gameday's date and POST-only (R0-7, D43) | S0 merged and deployed; pre-checks A1, A2; one intended-diff file for the three, checked on the stage; a short note to the league admins | Revert the PR that misbehaves. After M1, `agent-ref` is rebuilt once, and from then on every PR must show zero diffs |
-| **M2 · build complete → test weekend** | Every PR of S0–S7 and M1 merged (all of R0–R6, 50 PRs) | None for users: every league and area goes to *shadow*, the old rules still decide | Pre-checks B1–B8 and C1–C4 (plan §2.2); seed loaded per league; `AUTHZ_CONTEXT` on (D49) | Areas back to *off* |
-| **M3 · go-live** | A switch, no merge: every league, areas 1–7 and the platform areas to *on* together | Everything in the [overview](./2026-12-08-multi-tenant-rbac-overview.md)'s "who can do what" | M2's weekend clean (pre-check D1); D2–D4; a notice to every league admin a week ahead; a weekday without gamedays | `set_rollout` per league and area back to *shadow* |
+| **M2 · build complete → pre-season rehearsal (D55)** | Every PR of S0–S7 and M1 merged (all of R0–R6, 50 PRs) | None for users. On the stage (production clone): every league and area except `team-accounts` to *shadow*, scripted gameday flows per league and role until every area reaches its R43 floor (0 unintended widenings), then a dress rehearsal with every area *on* | Pre-checks B1–B8 and C1–C4 (plan §2.2); seed loaded per league; `AUTHZ_CONTEXT` on (D49) | Nothing to undo on production |
+| **M3 · go-live** | A switch, no merge: every league, areas 1–7 and the platform areas to *on* together | Everything in the [overview](./2026-12-08-multi-tenant-rbac-overview.md)'s "who can do what" | M2's rehearsal clean (pre-check D1); D2–D4; a notice to every league admin a week ahead; a weekday **before the season's first gameday**, which then runs hot with the team on standby (D55) | `set_rollout` per league and area back to *shadow* |
 | **M4 · team accounts, per league** | A command, no merge: `retire_team_accounts --league <slug>` (R4-4) | That league's shared team accounts stop working | Pre-checks E1–E3; between seasons | `--reactivate`, also per team |
 | **M5 · point of no return** | R7-1 and R7-2 (merged together), with the removal of the `AUTHZ_CONTEXT` flag | The old rules are deleted and `is_staff` only opens the Django admin. *Off* no longer means "today's behaviour", so a league can no longer be switched back | Every league *on* through at least two gameday weekends with no rollback; R7-4's audit and load test done; Chris's explicit go | Revert both PRs together (the tables still exist) |
 | **M6 · drop the old tables** | R7-5 (alone), one release after M5 | None visible; the legacy permission tables are gone | M5 deployed for one release; a backup taken | Restore from that backup |
 
-**Merge freeze.** From the start of M2's test weekend until one gameday weekend after M3, only fixes
-for problems the weekend or the go-live found are merged. Each fix is kind S (zero diffs with the
+**Merge freeze.** From the start of M2's rehearsal until the first gameday weekend after M3, only fixes
+for problems the rehearsal or the go-live found are merged. Each fix is kind S (zero diffs with the
 affected area *off*) or becomes part of the open point.
 
 ## 5. The coordinator's loop

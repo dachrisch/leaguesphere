@@ -10,8 +10,8 @@
 
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
-league keeps working as today; then, after one silent test weekend, every league is switched over
-on the same day (D33). 52 decisions are confirmed, eight of them to keep what works today
+league keeps working as today; then, after a pre-season rehearsal on the stage (D55), every league is switched over
+on the same day (D33). 53 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
@@ -25,12 +25,12 @@ on the same day (D33). 52 decisions are confirmed, eight of them to keep what wo
 | **R4** Self-administration | 8 | Role management, invitation links, access requests (also without a refusal), team join links with QR code, league settings area; the Django admin needs a platform grant | Nobody |
 | **R5** Internal data | 5 | Drafts, rosters, pass checks, referees' data and private templates by role, switched *off* | Nobody |
 | **R6** Switcher and menus | 7 | League switcher, menus by permission, "Request access" button (also on the gameday screens), the offline scorecard shows refused entries | Nobody |
-| **Go-live** One switch, all leagues | — | Pre-checks → load every league's roles → one silent test weekend in all leagues → everything *on*, same day, invitations included (no early league, Q26) → team accounts off per league, between seasons | League admins, team managers, scorekeepers, referees |
+| **Go-live** One switch, all leagues | — | Pre-checks → load every league's roles → a pre-season rehearsal on the stage → everything *on* before the first gameday, same day, invitations included (no early league, Q26) → team accounts off per league, between seasons | League admins, team managers, scorekeepers, referees |
 | **R7** Old switch removed | 5 | After the go-live: old rules deleted, security audit, league export, 3-league load test | Nobody |
 
 **Merge points.** PRs are merged once per wave (W0–W7), with no visible change, except at six points:
 - the R0 live fixes, merged together;
-- the test weekend, once R0–R6 is complete;
+- the pre-season rehearsal on the stage, once R0–R6 is complete (D55);
 - the go-live switch;
 - retiring team accounts, per league;
 - R7-1 and R7-2 together, after which a league can no longer be switched back;
@@ -39,7 +39,7 @@ on the same day (D33). 52 decisions are confirmed, eight of them to keep what wo
 The list is in the
 [agent execution plan §4.1](./2026-12-08-multi-tenant-rbac-agent-execution-plan.md#41-merge-points).
 
-**Gate before the go-live:** a test weekend with 0 wrongly widened rights in every league, and
+**Gate before the go-live (D55):** a pre-season rehearsal on the stage with 0 wrongly widened rights in every league, and
 every area above its minimum number of decisions (R43). Any league or area can be switched back
 alone.
 
@@ -63,11 +63,11 @@ or team, never to yourself. Single rights can be given for exceptions.
 Everyone who could give it may approve: team managers, then league admins, then platform admins.
 The first answer decides; no self-approval; a request stays open 14 days.
 
-## Decided with Chris (44)
+## Decided with Chris (45)
 
 | D | Decision |
 |---|---|
-| D33 | Build everything switched off, then all leagues on at once after one silent test weekend; no pilot |
+| D33 | Build everything switched off, then all leagues on at once (after the stage rehearsal, D55); no pilot |
 | D34 | A refused user can request the right; anyone who could grant it approves; open 14 days |
 | D11 | Referee and player follow from Moodle or a linked record; only admins, managers and scorekeepers are appointed |
 | D16 | Referees keep signing in through Moodle |
@@ -106,11 +106,12 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D46 | Every team playing on the gameday can score its games (teams swap at the field); a finished game only by the league admin |
 | D47 | Referees need an officials record and a licence valid on the gameday (coaches also use Moodle) |
 | D48 | A scoring check may cost two cached queries; lists filter in the database |
-| D49 | The new request handling is switched on by a setting (`AUTHZ_CONTEXT`), off until just before the test weekend |
+| D49 | The new request handling is switched on by a setting (`AUTHZ_CONTEXT`), off until just before the rehearsal |
 | D50 | A league export includes the player records its players reference, marked as personal data |
 | D51 | RBAC leads the roster feature: roster checks use the same permission path, actions and rules (including D26) |
 | D52 | One rule for which team plays in which league and season, shared by RBAC and the roster app |
-| D53 | The roster app owns the roster and transfer pages; its switch-over happens before the test weekend or after go-live |
+| D53 | The roster app owns the roster and transfer pages; its switch-over happens before the rehearsal or after go-live |
+| D55 | Everything goes live before the season's first gameday; a stage rehearsal replaces the test weekend, and the first gameday runs hot with the team on standby |
 
 ## Technical, confirmed 2026-12-08 to 2026-12-10 (8)
 
@@ -139,9 +140,9 @@ as today until then (Q27, a known gap).
 - **Before roles are loaded:** every playing team has a league entry; staff, authors, approvers,
   association and team accounts are placed on each league's reviewed list; template owners are
   known; the authorship snapshot is taken before R3-4.
-- **Test weekend:** switch rows complete, zero differences with everything *off*, rollback works
+- **Rehearsal (D55):** switch rows complete, zero differences with everything *off*, rollback works
   without the web admin.
-- **Go-live:** the silent weekend is clean in every area, every officiating team has a team
+- **Go-live:** the rehearsal is clean in every area, every officiating team has a team
   manager, the notice went out a week ahead.
 - **Team accounts off:** every team has an accepted personal manager and scorer.
 
