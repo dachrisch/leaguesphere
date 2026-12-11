@@ -24,7 +24,7 @@ from django.views.generic import (
 from formtools.wizard.views import SessionWizardView
 
 from core.authz import REFUSED_DETAIL, decide
-from core.authz.views import CanRequiredMixin
+from core.authz.views import CanRequiredMixin, actor_for
 
 from gamedays.service import detail_context, league_table_hooks, liveticker_hooks
 from .constants import (
@@ -239,10 +239,13 @@ class GamedayDetailView(DetailView):
         # The schedule's designer/migrate buttons follow ``gameday.edit`` (R3-2):
         # staff or the author until ``gamedays`` is on, then the league admin
         # too. The anonymous never may, so they cost no decision.
+        # with the active league, as the staff pages the buttons open decide
+        actor, league = actor_for(self.request)
         user_could_see_button = user.is_authenticated and decide(
-            authz_actor(self.request),
+            actor,
             "gameday.edit",
             gameday,
+            league,
             legacy=lambda: is_staff_or_author(user, gameday),
         )
         context["can_edit_schedule"] = user_could_see_button
@@ -412,7 +415,9 @@ class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["context"] = GamedayFormContext(
-            author=self.request.user,
+            # an edit keeps the gameday's author: the editor must not take over
+            # the author's own-gameday right (D36)
+            author=self.object.author,
         )
         return kwargs
 
@@ -437,9 +442,12 @@ class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
         before = copy(self.object)
         before.league_id = current
         moved_to = League(pk=league) if league != current else None
-        with audited_write(self.request, "gameday.edit", before, league=moved_to):
+        with audited_write(
+            self.request, "gameday.edit", before, league=moved_to
+        ) as write:
             response = super().form_valid(form)  # saves GamedayForm, sets self.object
             url_formset.save()
+            write.obj = self.object  # a move is recorded in the league it enters
         return response
 
     def form_invalid(self, form, url_formset):

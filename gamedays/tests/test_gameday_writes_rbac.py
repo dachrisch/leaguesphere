@@ -201,6 +201,58 @@ class TestLeagueMoves(WritesBase):
         assert response.status_code == 201
 
 
+class TestUpdatePage(WritesBase):
+    def post_update(self, user, gameday, league):
+        self.client.force_login(user)
+        url = reverse("league-gameday-update", kwargs={"pk": gameday.pk})
+        data = {
+            "name": "edited",
+            "season": self.w.season.pk,
+            "league": league.pk,
+            "date": "2030-05-04",
+            "start": "10:00",
+            "address": "Field 1",
+            "urls-TOTAL_FORMS": 0,
+            "urls-INITIAL_FORMS": 0,
+        }
+        return self.client.post(url, data)
+
+    def scopes(self):
+        return sorted(AuditEvent.objects.values_list("scope_key", flat=True))
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_move_into_an_on_league_is_recorded_there(self):
+        set_rollout(league=self.w.b, area="gamedays", mode=ON)  # A stays off
+        self.sa.is_staff = True  # A is off: the page's legacy rule lets staff in
+        self.sa.save()
+        assert self.post_update(self.sa, self.w.gd, self.w.b).status_code == 302
+        assert Gameday.objects.get(pk=self.w.gd.pk).league_id == self.w.b.pk
+        assert self.scopes() == [f"league:{self.w.b.pk}"]
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_move_out_of_an_on_league_is_recorded_there(self):
+        set_rollout(league=self.w.a, area="gamedays", mode=ON)  # B stays off
+        assert self.post_update(self.sa, self.w.gd, self.w.b).status_code == 302
+        assert self.scopes() == [f"league:{self.w.a.pk}"]
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_a_move_between_on_leagues_is_recorded_once_in_each(self):
+        self.on()
+        assert self.post_update(self.sa, self.w.gd, self.w.b).status_code == 302
+        assert self.scopes() == sorted(
+            [f"league:{self.w.a.pk}", f"league:{self.w.b.pk}"]
+        )
+
+    # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
+    def test_an_edit_keeps_the_author(self):
+        assert self.post_update(self.staff, self.w.gd, self.w.a).status_code == 302
+        gameday = Gameday.objects.get(pk=self.w.gd.pk)
+        assert (gameday.name, gameday.author) == ("edited", self.w.author)
+        self.on()
+        assert self.post_update(self.la, self.w.gd, self.w.a).status_code == 302
+        assert Gameday.objects.get(pk=self.w.gd.pk).author == self.w.author
+
+
 class TestCreatePage(WritesBase):
     # query-assertion-exempt: a full request whose middleware reads differ by database; the budget is in TestBudget
     def test_the_create_page_needs_gameday_create_in_the_target_league(self):
@@ -465,6 +517,16 @@ class TestStaffPages(WritesBase):
         self.client.force_login(self.la)
         assert self.client.get(url).context["can_edit_schedule"] is False
         self.on()
+        with self.settings(AUTHZ_CONTEXT=True):
+            session = self.client.session
+            session["active_league"] = self.w.b.pk
+            session.save()
+            # another active league: the page refuses (D19), so does the button
+            update = reverse("league-gameday-update", kwargs={"pk": self.w.gd.pk})
+            assert self.client.get(update).status_code == HTTPStatus.FORBIDDEN
+            assert self.client.get(url).context["can_edit_schedule"] is False
+            del session["active_league"]
+            session.save()
         assert self.client.get(url).context["can_edit_schedule"] is True
         self.client.force_login(self.w.author)
         assert self.client.get(url).context["can_edit_schedule"] is True
