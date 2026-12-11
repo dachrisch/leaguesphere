@@ -19,7 +19,9 @@ from urllib.parse import urlencode
 from django.db.models import Count, Max, Q
 from django.urls import reverse
 
+from core.authz import OFF, ON, mode_for, scopes_for, shadow_compare
 from gamedays.constants import LEAGUE_GAMEDAY_CREATE
+from gamedays.permissions import user_actor
 from gamedays.models import (
     Gameday,
     Gameresult,
@@ -470,12 +472,55 @@ class OfficialProvider(CardProvider):
 # --------------------------------------------------------------------------- #
 # staff
 # --------------------------------------------------------------------------- #
-def _staff_context(today) -> dict:
-    latest = (
-        Gameday.objects.select_related("league", "season")
-        .order_by("-date", "-pk")
-        .first()
-    )
+# The home page's switch and the action that shows the league overview (the
+# "Liga-Verwaltung" context, the "Saisons" link): a league admin's, in the
+# platform `misc` area (R3-9).
+OVERVIEW = "league.overview"
+EVERY_LEAGUE = None
+
+
+class Overview:
+    """Whether the user oversees leagues, and which (``EVERY_LEAGUE`` = all).
+
+    *Off* answers with today's rule (staff, every league, drafts included);
+    *shadow* the same, compared with the grants; *on* with the leagues where
+    the actor holds ``league.overview`` (a platform grant: every league), and
+    the overview then skips drafts.
+    """
+
+    def __init__(self, allowed: bool, league_ids=EVERY_LEAGUE, live=False):
+        self.allowed, self.league_ids, self.live = allowed, league_ids, live
+
+
+def league_overview(user) -> Overview:
+    """The user's ``Overview``, decided once per request (cached on the actor)."""
+    actor = user_actor(user)
+    overview = actor.cache.get("home_overview")
+    if overview is not None:
+        return overview
+    legacy = bool(user.is_authenticated and user.is_staff)
+    mode = mode_for(actor, OVERVIEW)
+    overview = Overview(legacy)
+    if mode != OFF:
+        scopes = scopes_for(actor, OVERVIEW)
+        new = scopes.platform or bool(scopes.league_ids)
+        if mode == ON:
+            leagues = EVERY_LEAGUE if scopes.platform else scopes.league_ids
+            overview = Overview(new, leagues, live=True)
+        else:
+            shadow_compare(actor, OVERVIEW, None, None, legacy, new)
+    actor.cache["home_overview"] = overview
+    return overview
+
+
+def _staff_context(today, overview=None) -> dict:
+    gamedays = Gameday.objects.select_related("league", "season")
+    if overview is not None and overview.live:
+        # the actor's leagues, published gamedays only (R3-9)
+        gamedays = gamedays.exclude(status=Gameday.STATUS_DRAFT)
+        if overview.league_ids is not EVERY_LEAGUE:
+            gamedays = gamedays.filter(league_id__in=overview.league_ids)
+    latest = gamedays.order_by("-date", "-pk").first()
     if latest is None:
         return {
             "role_text": "Liga-Verwaltung",
@@ -498,7 +543,7 @@ def _staff_context(today) -> dict:
 
     league = latest.league
     upcoming = (
-        Gameday.objects.filter(league=league, date__gte=today)
+        gamedays.filter(league=league, date__gte=today)
         .order_by("date", "start")
         .first()
     )
@@ -619,10 +664,10 @@ class StaffProvider(CardProvider):
     role = "staff"
 
     def matches(self, *, user, team, official_id) -> bool:
-        return user.is_staff
+        return league_overview(user).allowed
 
     def build(self, *, user, team, official_id, today) -> dict:
-        return _staff_context(today)
+        return _staff_context(today, league_overview(user))
 
 
 # --------------------------------------------------------------------------- #
