@@ -84,6 +84,54 @@
             </form>
         {% endif %}
 
+        {% if presets or single_actions %}
+            <h2 class="h6 text-uppercase text-muted">Per E-Mail einladen</h2>
+            <form method="post" action="{{ form_url }}" class="mb-4" id="invite-form">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="invite-email">E-Mail-Adresse</label>
+                    <input class="form-control" id="invite-email" name="email" type="email" required>
+                    <div class="form-text">Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="invite-role">Rolle</label>
+                    <select class="form-select" id="invite-role" name="role">
+                        {% for option in presets %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
+                        {% if single_actions %}
+                            <optgroup label="Erweitert: ein einzelnes Recht">
+                                {% for option in single_actions %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
+                            </optgroup>
+                        {% endif %}
+                    </select>
+                </div>
+                <button class="btn btn-primary w-100" type="submit" name="invite" value="1">Einladungslink erzeugen</button>
+            </form>
+        {% endif %}
+
+        {% if invitations %}
+            <h2 class="h6 text-uppercase text-muted">Offene Einladungen</h2>
+            <div class="table-responsive mb-4">
+                <table class="table table-sm align-middle" id="invitations">
+                    <tbody>
+                    {% for inv, label in invitations %}
+                        <tr data-invitation="{{ inv.pk }}">
+                            <td>{{ inv.email }}</td>
+                            <td>{{ label }}</td>
+                            <td class="small text-muted">{% if inv.is_open %}bis {{ inv.expires_at|date:"d.m.Y" }}{% else %}abgelaufen{% endif %}</td>
+                            <td class="text-end">
+                                <form method="post" action="{{ form_url }}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" name="regenerate" value="{{ inv.pk }}">Neuer Link</button>
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="withdraw" value="{{ inv.pk }}">Zurückziehen</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
         {% if kind == "league" %}
             <h2 class="h6 text-uppercase text-muted">Teams der aktuellen Saison</h2>
             {% if teams %}

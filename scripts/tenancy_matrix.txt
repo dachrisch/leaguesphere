@@ -102,3 +102,4 @@ access.LeagueRollout | league | non-public  # league FK, NULL = platform area ro
 access.RoleAudit | league | non-public  # no FK: the league comes from scope_key league:<id> (team:<id> through SeasonLeagueTeam, sys = platform)
 access.RolloutAudit | league | non-public  # no FK: the league comes from scope_key league:<id> (sys = platform)
 access.AuditEvent | league | non-public  # no FK: the league comes from scope_key league:<id>; D5 system-admin writes (R3-2)
+access.Invitation | league | non-public  # league FK, or a team FK scoped through SeasonLeagueTeam (R4-2)

@@ -97,9 +97,9 @@ class LeaguePageTest(RolesTestBase):
 
     def test_league_admin_sees_roles_and_current_teams(self):
         # league, rollout, session, user, grants, list grants, sources,
-        # holders, the season's teams, their current leagues, the teams, the
-        # league menu
-        response = self.get(self.la, self.league_url(), queries=12)
+        # holders, the season's teams, their current leagues, the teams,
+        # pending invitations (R4-2), the league menu
+        response = self.get(self.la, self.league_url(), queries=13)
         assert response.status_code == 200
         body = response.content.decode()
         assert "la" in body and "Liga-Admin" in body
@@ -210,7 +210,7 @@ class TeamPageTest(RolesTestBase):
     def test_team_page_shows_team_account_with_its_source(self):
         # team, rollout, team's leagues, session, user, grants, list grants,
         # sources, the team's current-season leagues (its season and its row,
-        # D52), the league menu
+        # D52), pending invitations (R4-2), the league menu
         response = self.get(self.la, self.team_url(), queries=11)
         assert response.status_code == 200
         rows = {r.username: r for r in response.context["grants"]}
@@ -380,7 +380,7 @@ class ReviewFindingsTest(RolesTestBase):
         )
         assert Grant.objects.filter(user=self.account, preset="SCOREKEEPER").exists()
 
-    # query-assertion-exempt: the page is measured through self.get(queries=12)
+    # query-assertion-exempt: the page is measured through self.get(queries=13)
     def test_team_outside_the_league_s_current_season(self):
         from gamedays.models import Season, SeasonLeagueTeam
 
@@ -401,17 +401,17 @@ class ReviewFindingsTest(RolesTestBase):
             self.client.post(self.team_url(), {"user": "target", "role": "SCOREKEEPER"})
         assert not Grant.objects.filter(user=self.target).exists()
         # league, rollout, session, user, grants, list grants, sources,
-        # holders, the season's teams, their current leagues, the teams, the
-        # league menu
-        response = self.get(self.la, self.league_url(), queries=12)
+        # holders, the season's teams, their current leagues, the teams,
+        # pending invitations (R4-2), the league menu
+        response = self.get(self.la, self.league_url(), queries=13)
         assert [t.name for t in response.context["teams"]] == ["Y"]
 
-    # query-assertion-exempt: the page is measured through self.get(queries=12)
+    # query-assertion-exempt: the page is measured through self.get(queries=13)
     def test_many_co_admins_cost_the_same(self):
         for name in ("c1", "c2", "c3"):
             user = User.objects.create_user(name)
             Grant.objects.grant(user, preset="LEAGUE_ADMIN", league=self.w.a, by=SYSTEM)
-        response = self.get(self.la, self.league_url(), queries=12)
+        response = self.get(self.la, self.league_url(), queries=13)
         flags = {r.username: r.revocable for r in response.context["grants"]}
         assert flags == {"la": False, "c1": True, "c2": True, "c3": True}
 

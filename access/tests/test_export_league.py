@@ -21,7 +21,14 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from access.models import AuditEvent, Grant, LeagueRollout, RoleAudit, RolloutAudit
+from access.models import (
+    AuditEvent,
+    Grant,
+    Invitation,
+    LeagueRollout,
+    RoleAudit,
+    RolloutAudit,
+)
 from access.service.export_league import (
     EXPORTED,
     NOT_EXPORTED,
@@ -270,6 +277,16 @@ def _seed(season, tag):
     )
     add(Grant.objects.create(user=user, preset="LEAGUE_ADMIN", league=league))
     add(Grant.objects.create(user=user, preset="TEAM_MANAGER", team=away))
+    for scope in ({"league": league}, {"team": away}):  # R4-2
+        invitation = Invitation(
+            email=f"{tag}@example.org", preset="SCOREKEEPER", created_by=user
+        )
+        if "league" in scope:
+            invitation.preset = "LEAGUE_ADMIN"
+        invitation.league, invitation.team = scope.get("league"), scope.get("team")
+        invitation.new_token()
+        invitation.save()
+        add(invitation)
     for rollout in LeagueRollout.objects.filter(league=league):
         add(rollout)
     add(
@@ -321,6 +338,14 @@ class ExportBase(TestCase):
 
 
 class TestTwoLeagues(ExportBase):
+    def test_token_hashes_are_never_exported(self):
+        out = self.out / "a"
+        with self.assertNumQueries(QUERIES):
+            export_league(self.a, out)
+        data = json.loads((out / "access.Invitation.json").read_text(encoding="utf-8"))
+        assert data and all("token_hash" not in row["fields"] for row in data)
+        assert all("email" in row["fields"] for row in data)
+
     def test_each_league_gets_exactly_its_own_rows_in_constant_queries(self):
         for league, own, foreign in (
             (self.a, self.rows_a, self.rows_b),

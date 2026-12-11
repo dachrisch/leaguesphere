@@ -17,11 +17,11 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.generic import TemplateView
 
-from access.service import roles
+from access.service import invitations, roles
 from core.authz import decide
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
@@ -58,6 +58,10 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
             grants=roles.grants_in(actor, self.scope),
             presets=presets,
             single_actions=single_actions,
+            invitations=[
+                (inv, roles.label_of(inv.preset, inv.action))
+                for inv in invitations.pending_in(self.scope)
+            ],
             form_url=self.url(),
             **kwargs,
         )
@@ -65,7 +69,14 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
     def post(self, request, *args, **kwargs):
         actor, _ = actor_for(request)
         try:
-            if "revoke" in request.POST:
+            if "invite" in request.POST or "regenerate" in request.POST:
+                return self._invite(request, actor)
+            if "withdraw" in request.POST:
+                row = invitations.withdraw(
+                    actor, self.scope, _int(request.POST["withdraw"])
+                )
+                messages.success(request, f"Einladung an {row.email} zurückgezogen.")
+            elif "revoke" in request.POST:
                 row = roles.revoke(actor, self.scope, _int(request.POST["revoke"]))
                 messages.success(
                     request,
@@ -87,6 +98,35 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
         except roles.RoleError as error:
             messages.error(request, str(error))
         return HttpResponseRedirect(self.url(), status=303)
+
+    def _invite(self, request, actor):
+        """Create or regenerate an invitation and show its link, once (R4-2)."""
+        if "regenerate" in request.POST:
+            row, token = invitations.regenerate(
+                actor, self.scope, _int(request.POST["regenerate"])
+            )
+        else:
+            row, token = invitations.create(
+                actor,
+                self.scope,
+                request.POST.get("email", ""),
+                request.POST.get("role", ""),
+            )
+        link = request.build_absolute_uri(
+            reverse("access-invite", kwargs={"token": token})
+        )
+        response = render(
+            request,
+            "access/invite_link.html",
+            {
+                "invitation": row,
+                "role_label": roles.label_of(row.preset, row.action),
+                "link": link,
+                "back_url": self.url(),
+            },
+        )
+        response["Cache-Control"] = "no-store"  # the link is shown only now
+        return response
 
 
 def _int(value) -> int:
