@@ -7,6 +7,7 @@ decision budgets are asserted in ``test_passcheck_kernel.py``.
 
 import datetime
 from http import HTTPStatus
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
@@ -18,6 +19,7 @@ from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import OFF, ON
 from core.authz.sources import HEADER, SESSION_KEY
+from gamedays.models import SeasonLeagueTeam, Team
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.constants import MOODLE_LOGGED_IN_USER
 from passcheck.api.urls import API_PASSCHECK_SERVICE, API_PASSCHECK_SERVICE_PLAYERS
@@ -168,3 +170,79 @@ class TestActiveLeague(_Base):
             self.roster_url(self.w.x, self.w.gd_b), BODY, format="json"
         )
         assert refused.status_code == HTTPStatus.FORBIDDEN
+
+
+class TestNoGameFallback(_Base):
+    """A team without a game on the gameday is decided on the team (D32):
+    its own league's admin may, another league's admin and a referee signed
+    up for that day may not (security review of #2932)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        w = cls.w
+        cls.la_b = w.user_with("la-b", preset="LEAGUE_ADMIN", league=w.b).user
+        # Q plays in league A this season but has no game on gd
+        cls.q = Team.objects.create(name="Q", description="Q", location="x")
+        SeasonLeagueTeam.objects.get(season=w.season, league=w.a).teams.add(cls.q)
+
+    def setUp(self):
+        super().setUp()
+        set_rollout(league="all", area="rosters", mode=ON)
+        patcher = patch(
+            "passcheck.service.passcheck_service.PasscheckService"
+            ".get_roster_with_validation",
+            return_value={"team": {}},
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def as_user(self, user):
+        client = APIClient()
+        client.force_authenticate(user)
+        return client
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_another_leagues_admin_is_refused_on_read_and_write(self):
+        client = self.as_user(self.la_b)
+        url = self.roster_url(self.q, self.w.gd)
+        assert client.get(url).status_code == HTTPStatus.FORBIDDEN
+        assert client.put(url, BODY, format="json").status_code == 403
+        assert not PasscheckVerification.objects.exists()
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_the_teams_own_league_admin_is_allowed(self):
+        client = self.as_user(self.la_a)
+        url = self.roster_url(self.q, self.w.gd)
+        assert client.get(url).status_code == HTTPStatus.OK
+        assert client.put(url, BODY, format="json").status_code == HTTPStatus.OK
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_a_signed_up_referee_reads_a_playing_team_but_not_a_team_without_a_game(
+        self,
+    ):
+        self.w.signup(self.w.gd)
+        client = self.as_referee()
+        playing = client.get(self.roster_url(self.w.y, self.w.gd))
+        assert playing.status_code == HTTPStatus.OK
+        idle = client.get(self.roster_url(self.q, self.w.gd))
+        assert idle.status_code == HTTPStatus.FORBIDDEN
+        assert self.put(client, self.q, self.w.gd).status_code == 403
+
+
+class TestVerificationName(TestCase):
+    def test_an_official_only_verification_names_the_official(self):
+        w = World()
+        row = PasscheckVerification.objects.create(
+            team=w.y, gameday=w.gd, user=None, official=w.official, official_name="R"
+        )
+        row = PasscheckVerification.objects.get(pk=row.pk)
+        # the official, the gameday, the team, the official's team
+        with self.assertNumQueries(4):
+            text = str(row)
+        assert "None" not in text and "Ef, R" in text
+        by_user = PasscheckVerification(
+            team=w.y, gameday=w.gd, user=w.author, official_name="R"
+        )
+        with self.assertNumQueries(0):
+            assert str(by_user).endswith("(author)")

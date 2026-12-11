@@ -6,7 +6,7 @@ signed up for the game's gameday, the game's league admin. A roster request
 names a team and a gameday, not a game, so the decision object is the game of
 that gameday in which the team, or a partner team (``TeamRelationship``),
 plays and on which the actor holds the action; without such a game the first
-of them, and without any game the gameday.
+of them, and without any game the team itself (its current leagues, D32).
 
 The object is lazy: ``decide()`` loads it only where the ``rosters`` area is
 live (*shadow* or *on*). With every area *off* nothing here runs, so the
@@ -52,7 +52,10 @@ def pick_game(actor, action, team_id, gameday_id, league=None):
             return game
     if games:
         return games[0]
-    return Gameday.objects.get(pk=gameday_id)
+    # No game of the team that day: decide on the team itself, so only rights
+    # over the team in its current leagues count (D32), never a gameday right
+    # of another league's admin or of a referee signed up for that day.
+    return Team.objects.get(pk=team_id)
 
 
 def lazy_game(actor, action, team_id, gameday_id, league=None):

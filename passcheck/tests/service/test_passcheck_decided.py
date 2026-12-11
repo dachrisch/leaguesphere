@@ -206,11 +206,11 @@ class TestDecisionObject(TestCase):
             assert related_team_ids(w.y.pk) == {partner.pk, w.y.pk}
             assert related_team_ids(w.z.pk) == {w.z.pk}
 
-    def test_a_team_without_a_game_is_decided_on_the_gameday(self):
+    def test_a_team_without_a_game_is_decided_on_the_team(self):
         partner = Team.objects.create(name="P", description="P", location="x")
         with self.assertNumQueries(3):
             assert pick_game(Actor(), "passcheck.read", partner.pk, self.w.gd.pk) == (
-                self.w.gd
+                partner
             )
 
     def test_require_user_refuses_without_a_django_user(self):
