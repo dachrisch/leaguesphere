@@ -83,11 +83,14 @@ class TestCrewPicker(ScoreBase):
         client = self.as_user(self.keeper_x)
         listed = client.get(f"/api/officials/search/list?name=Ef&game={self.w.g1.pk}")
         assert self.names(listed) == [("R****", "E****")]
+        from officials.models import Official
+
+        Official.objects.create(first_name="Rolf", last_name="Efeu", team=self.w.z)
         by_name = client.get(
             f"/api/officials/search/exclude/team/{self.w.x.pk}/list"
-            f"?name=R%20Ef&game={self.w.g1.pk}"
+            f"?name=Rolf%20Ef&game={self.w.g1.pk}"
         )
-        assert by_name.status_code == HTTPStatus.BAD_REQUEST  # first name too short
+        assert self.names(by_name) == [("R****", "E****")]
 
     # query-assertion-exempt: full requests through the middleware (see module docstring)
     def test_a_malformed_game_is_a_400(self):

@@ -35,6 +35,7 @@ from gameevents.service.undo import record_legacy_undo
 from core.authz import decide
 from core.authz.drf import CanPermission
 from gamedays.api.write_guards import (
+    GAME_FINISHED_DETAIL,
     GAME_WRITE_AUTHENTICATION,
     audited_game_write,
     authorize_game_write,
@@ -66,7 +67,11 @@ from gamedays.service.gamelog import gameday_ref_now, serialize_events
 from gamedays.service.wrapper.gameinfo_wrapper import IllegalGameTransition
 from gamedays.service.gameday_service import EmptyGamedayService, GamedayService
 from gamedays.service.model_helper import GameresultHelper, TeamLogHelper
-from gamedays.service.score_service import ScoreInputError, set_cumulative_score
+from gamedays.service.score_service import (
+    GameFinished,
+    ScoreInputError,
+    set_cumulative_score,
+)
 from gamedays.service import passcheck_hooks
 
 logger = logging.getLogger(__name__)
@@ -81,6 +86,12 @@ from .game_device_views import (  # noqa: F401
     GameDeviceLockAPIView,
     ConfigPenalties,
     ConfigRules,
+)
+
+# The row columns the gamelog JSON has always carried: ``official`` (R3-4) is
+# stored, not published.
+TEAMLOG_JSON_FIELDS = tuple(
+    field.attname for field in TeamLog._meta.concrete_fields if field.name != "official"
 )
 
 
@@ -172,7 +183,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     TeamLog.objects.filter(gameinfo=game_id, team=gamelog["home_id"])
                     .exclude(event__in=TeamLogHelper.EXCLUDED_EVENTS)
                     .order_by("-sequence")
-                    .values()
+                    .values(*TEAMLOG_JSON_FIELDS)
                 )
             }
         )
@@ -182,7 +193,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     TeamLog.objects.filter(gameinfo=game_id, team=gamelog["away_id"])
                     .exclude(event__in=TeamLogHelper.EXCLUDED_EVENTS)
                     .order_by("-sequence")
-                    .values()
+                    .values(*TEAMLOG_JSON_FIELDS)
                 )
             }
         )
@@ -775,6 +786,11 @@ class GameScoreAPIView(APIView):
                     author=recorder(request),
                 )
                 record_game_write(request)
+        except GameFinished:
+            # finished between the check above and the row lock
+            return Response(
+                {"detail": GAME_FINISHED_DETAIL}, status=HTTPStatus.CONFLICT
+            )
         except ScoreInputError as error:
             # The exception text is internal validation detail and must not
             # reach the client (CodeQL py/stack-trace-exposure). ``reason`` is

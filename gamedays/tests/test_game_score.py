@@ -113,12 +113,16 @@ class TestEventWritesOn(ScoreBase):
 
     # query-assertion-exempt: full requests through the middleware (see module docstring)
     def test_teams_playing_the_gameday_score_every_game_of_it(self):
-        # Y plays in g1; Z plays in g2 only, still on the same gameday (D46)
-        assert self.post_events(self.as_user(self.tm_y), self.w.g1).status_code == 201
-        response = self.post_events(
-            self.as_user(self.tm_z), self.w.g1, envelope(client_id="c-2")
-        )
+        # g3: X officiates, X and Y play; Z neither plays nor officiates it but
+        # plays g1 and g2 on the same gameday. A per-game rule refuses Z (D46).
+        g3 = self.w.game(self.w.gd, officials=self.w.x, plays=(self.w.x, self.w.y))
+        response = self.post_events(self.as_user(self.tm_z), g3)
         assert response.status_code == HTTPStatus.CREATED
+        # a team without a game on the gameday stays out
+        response = self.post_events(
+            self.as_user(self.tm_q), g3, envelope(client_id="c-2")
+        )
+        assert response.status_code == HTTPStatus.FORBIDDEN
 
     # query-assertion-exempt: full requests through the middleware (see module docstring)
     def test_another_team_and_another_league_are_refused(self):
@@ -365,7 +369,7 @@ class TestShadowCountsOnce(ScoreBase):
 class TestDecisionBudget(ScoreBase):
     """D48: the scoring check costs at most two cached queries plus the rows."""
 
-    def check(self, user, game):
+    def request(self, user):
         from rest_framework.request import Request
         from rest_framework.authentication import SessionAuthentication
         from django.test import RequestFactory
@@ -375,6 +379,11 @@ class TestDecisionBudget(ScoreBase):
         http._dont_enforce_csrf_checks = True
         request = Request(http, authenticators=[SessionAuthentication()])
         request.user
+        request.parser_context = {"view": GameScoreAPIView()}
+        return request
+
+    def check(self, user, game):
+        request = self.request(user)
         request.parser_context = {"view": GameScoreAPIView()}
         authorize_game_write(request, game)
 
@@ -388,6 +397,18 @@ class TestDecisionBudget(ScoreBase):
         # rollout rows, grants, the teams on the gameday (D46)
         with self.assertNumQueries(3):
             self.check(self.tm_z, game)
+
+    def test_on_a_second_game_of_the_gameday_costs_nothing_more(self):
+        self.scoring(ON)
+        games = list(
+            Gameinfo.objects.select_related("gameday").filter(
+                pk__in=(self.w.g1.pk, self.w.g2.pk)
+            )
+        )
+        request = self.request(self.tm_z)
+        with self.assertNumQueries(3):  # rows, grants, the gameday's teams: cached
+            for game in games:
+                authorize_game_write(request, game)
 
 
 class TestDeviceLock(ScoreBase):
@@ -478,13 +499,14 @@ class TestResetReleasesTheLock(ScoreBase):
     def test_the_schedule_form_reset_releases_the_lock_where_on(self):
         game = Gameinfo.objects.select_related("gameday").get(pk=self.w.g1.pk)
         game.status = "Geplant"
-        with self.assertNumQueries(12):  # off: + the rollout rows
+        with self.assertNumQueries(11):  # off: + the rollout rows
             GamedayFormService(self.w.gd).handle_gameinfo_and_gameresult(
                 self.form(game), game
             )
         assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == "phone-a"
         self.scoring(ON)
-        with self.assertNumQueries(13):  # on: + the release
+        # on: + the locked status re-read and the release, in a savepoint
+        with self.assertNumQueries(15):
             GamedayFormService(self.w.gd).handle_gameinfo_and_gameresult(
                 self.form(game), game
             )
@@ -699,6 +721,33 @@ class TestCrewKeepsRealNames(ScoreBase):
             )
         )
         assert names == {"Referee": "R Ef", "Line Judge": "Gast Name"}
+        # the answer shows what the caller may see (R38)
+        shown = {row["position"]: row["name"] for row in response.json()}
+        assert shown == {"Referee": "R**** E****", "Line Judge": "Gast Name"}
+        by_la = self.as_user(self.la_a).put(
+            f"/api/game/{self.w.g1.pk}/officials",
+            [{"position": "Referee", "name": "R Ef", "official": self.w.official.pk}],
+            format="json",
+        )
+        assert by_la.json()[0]["name"] == "R Ef"
+
+    # query-assertion-exempt: a full request through the middleware (see module docstring)
+    def test_a_partial_write_by_a_system_admin_is_audited(self):
+        from access.models import AuditEvent
+
+        self.scoring(ON)
+        sa = self.w.user_with("sa", preset="SYSTEM_ADMIN").user
+        response = self.as_user(sa).put(
+            f"/api/game/{self.w.g1.pk}/officials",
+            [
+                {"position": "Referee", "name": "Someone"},
+                {"position": "Line Judge", "official": "not-a-pk"},
+            ],
+            format="json",
+        )
+        assert response.status_code == HTTPStatus.BAD_REQUEST
+        assert GameOfficial.objects.filter(gameinfo=self.w.g1).count() == 2
+        assert AuditEvent.objects.filter(action="game.score").count() == 1
 
 
 @override_settings(AUTHZ_CONTEXT=True)
@@ -865,3 +914,79 @@ class TestAConcurrentReplayIsNotAudited(ScoreBase):
         with mock.patch("gameevents.api.views.append_submission", return_value=outcome):
             assert self.post_events(client, game).status_code == HTTPStatus.OK
         assert self.audited() == 0
+
+
+class TestStatusWriterReopensOnlyForTheLeagueAdmin(ScoreBase):
+    """D46 through the status writer: taking a game out of ``beendet`` (and so
+    freeing its lock) is the league admin's."""
+
+    def setUp(self):
+        super().setUp()
+        self.w.finish(self.w.g1)
+        GameSetup.objects.create(gameinfo=self.w.g1, device_id="phone-a")
+
+    def reopen(self, user):
+        return self.as_user(user).patch(
+            f"/api/gameinfo/{self.w.g1.pk}/", {"status": "Geplant"}, format="json"
+        )
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_on_the_author_cannot_reopen_a_finished_game(self):
+        self.scoring(ON)
+        response = self.reopen(self.w.author)
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.json() == {"detail": REFUSED}
+        game = Gameinfo.objects.get(pk=self.w.g1.pk)
+        assert game.status == Gameinfo.STATUS_COMPLETED
+        assert GameSetup.objects.get(gameinfo=game).device_id == "phone-a"
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_on_the_league_admin_reopens_and_frees_the_game(self):
+        self.scoring(ON)
+        staff_la = self.la_a
+        staff_la.is_staff = True  # the status writer's own gate (gameday.edit, off)
+        staff_la.save()
+        assert self.reopen(staff_la).status_code == HTTPStatus.OK
+        assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == ""
+
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_off_the_author_reopens_as_before(self):
+        assert self.reopen(self.w.author).status_code == HTTPStatus.OK
+        assert GameSetup.objects.get(gameinfo=self.w.g1).device_id == "phone-a"
+
+
+class TestReviewEdgeCases(ScoreBase):
+    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    def test_a_missing_game_lock_release_is_a_404_in_every_mode(self):
+        staff = User.objects.create_user("staff", is_staff=True)
+        for mode in (OFF, SHADOW, ON):
+            self.scoring(mode)
+            response = self.as_user(staff).delete("/api/game/999999/device")
+            assert response.status_code == HTTPStatus.NOT_FOUND, mode
+
+    # query-assertion-exempt: a full request through the middleware (see module docstring)
+    def test_a_finalize_between_the_check_and_the_lock_is_a_409(self):
+        from unittest import mock
+
+        self.w.finish(self.w.g1)
+        with mock.patch(
+            "gamedays.api.game_views.finished_game_response", return_value=None
+        ):
+            response = self.as_user(self.tm_x).put(
+                f"/api/game/{self.w.g1.pk}/score",
+                {"half": 1, "home": 6, "away": 0},
+                format="json",
+            )
+        assert response.status_code == HTTPStatus.CONFLICT
+        assert response.json() == {"detail": "Dieses Spiel ist beendet."}
+
+    # query-assertion-exempt: a full request through the middleware (see module docstring)
+    def test_the_gamelog_json_does_not_publish_the_official(self):
+        self.scoring(ON)
+        self.w.signup(self.w.gd)
+        assert self.post_events(self.as_referee(), self.w.g1).status_code == 201
+        log = self.as_user(None).get(f"/api/gamelog/{self.w.g1.pk}").json()
+        for key in ("teamlog_home", "teamlog_away"):
+            for row in log.get(key, []):
+                assert "official_id" not in row
+                assert "author_id" in row
