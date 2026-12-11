@@ -245,6 +245,32 @@ class ScheduleTemplateDetailSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def validate(self, attrs):
+        """Moving a shared template to another association without naming its
+        sharing is decided like sharing it there (R3-8): ``validate_sharing``
+        only runs when ``sharing`` is sent. The legacy rule let it through, so
+        while the area is off nothing changes."""
+        attrs = super().validate(attrs)
+        if "association" not in self.initial_data or "sharing" in self.initial_data:
+            return attrs
+        sharing = (
+            self.instance.sharing
+            if self.instance is not None
+            else ScheduleTemplate._meta.get_field("sharing").default
+        )
+        if sharing == ScheduleTemplate.SHARING_PRIVATE:
+            return attrs
+        request = self.context.get("request")
+        if request is not None and not request_may_share(
+            request, self._shared_as(sharing), legacy=lambda: True
+        ):
+            raise serializers.ValidationError(
+                {
+                    "association": "You may not share this template with that association."
+                }
+            )
+        return attrs
+
     def _shared_as(self, sharing: str) -> ScheduleTemplate:
         """The template with ``sharing`` and the association the request names
         (else the one it has): what ``template.share`` is decided on."""

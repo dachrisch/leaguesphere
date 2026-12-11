@@ -92,7 +92,11 @@ class SwissSetupView(APIView):
 
     permission_classes = [
         legacy_message(
-            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            CanPermission(
+                "gameday.edit",
+                per_object=True,
+                legacy=IsAuthenticated & GamedayOwnerOrStaff,
+            ),
             SWISS_DETAIL,
         )
     ]
@@ -144,7 +148,11 @@ class SwissGenerateRoundView(APIView):
 
     permission_classes = [
         legacy_message(
-            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            CanPermission(
+                "gameday.edit",
+                per_object=True,
+                legacy=IsAuthenticated & GamedayOwnerOrStaff,
+            ),
             SWISS_DETAIL,
         )
     ]
@@ -234,7 +242,11 @@ class SwissResetView(APIView):
 
     permission_classes = [
         legacy_message(
-            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            CanPermission(
+                "gameday.edit",
+                per_object=True,
+                legacy=IsAuthenticated & GamedayOwnerOrStaff,
+            ),
             SWISS_DETAIL,
         )
     ]
@@ -274,7 +286,11 @@ class SwissRoundTimesView(APIView):
 
     permission_classes = [
         legacy_message(
-            CanPermission("gameday.edit", per_object=True, legacy=GamedayOwnerOrStaff),
+            CanPermission(
+                "gameday.edit",
+                per_object=True,
+                legacy=IsAuthenticated & GamedayOwnerOrStaff,
+            ),
             SWISS_DETAIL,
         )
     ]

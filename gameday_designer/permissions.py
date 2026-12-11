@@ -82,18 +82,21 @@ def write_action(template: ScheduleTemplate) -> str:
     return "template.share"
 
 
-def may_share(actor, user, template: ScheduleTemplate) -> bool:
+def may_share(actor, user, template: ScheduleTemplate, legacy=None) -> bool:
     """May ``user`` give ``template`` (its new state) its association or global
     sharing? (Private needs no check: callers ask only for the other two.)
 
     The same actions as a write (``write_action``): ``template.share`` on the
     template (the admin of a league in its association), or
-    ``template.share_global``; legacy: staff only.
+    ``template.share_global``; legacy: staff only, unless the caller names
+    today's rule for its case (``legacy``).
     """
-    return decide(
-        actor, write_action(template), template, legacy=lambda: bool(user.is_staff)
-    )
+
+    def staff_only() -> bool:
+        return bool(user.is_staff)
+
+    return decide(actor, write_action(template), template, legacy=legacy or staff_only)
 
 
-def request_may_share(request, template: ScheduleTemplate) -> bool:
-    return may_share(authz_actor(request), request.user, template)
+def request_may_share(request, template: ScheduleTemplate, legacy=None) -> bool:
+    return may_share(authz_actor(request), request.user, template, legacy)

@@ -172,6 +172,34 @@ class TestSharing(Base):
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert "sharing" in response.data
 
+    def test_moving_to_another_association_is_decided_like_sharing_there(self):
+        other = Association.objects.create(abbr="Q", name="Q")
+        move = {"association": other.pk}
+        # off: today's rule lets the move through (no ``sharing`` sent)
+        with self.assertNumQueries(7):
+            response = self.rename(self.staff, self.assoc_b, **move)
+        assert response.status_code == HTTPStatus.OK
+        ScheduleTemplate.objects.filter(pk=self.assoc_b.pk).update(
+            association=self.assoc
+        )
+        self.on()
+        response = self.rename(self.la, self.assoc_b, **move)
+        assert response.status_code == HTTPStatus.BAD_REQUEST
+        assert "association" in response.data
+        assert ScheduleTemplate.objects.get(pk=self.assoc_b.pk).association_id == (
+            self.assoc.pk
+        )
+        # within the admin's own association it is allowed
+        stay = {"association": self.assoc.pk}
+        assert self.rename(self.la, self.assoc_b, **stay).status_code == 200
+
+    def test_a_private_templates_association_needs_no_decision(self):
+        self.on()
+        other = Association.objects.create(abbr="Q", name="Q")
+        with self.assertNumQueries(9):
+            response = self.rename(self.owner, self.orphan, association=other.pk)
+        assert response.status_code == HTTPStatus.OK
+
     def test_global_sharing_is_the_system_admins(self):
         self.on()
         with self.assertNumQueries(5):
@@ -270,6 +298,15 @@ class TestSwiss(Base):
             response = self.times(self.la)
         assert response.status_code == HTTPStatus.FORBIDDEN
         assert response.data["detail"] == SWISS_DETAIL
+
+    def test_off_anonymous_safe_methods_stay_unauthenticated(self):
+        url = f"/api/designer/gamedays/{self.draft.pk}/swiss/round-times/"
+        with self.assertNumQueries(0):
+            response = APIClient().get(url)
+        assert response.status_code == HTTPStatus.UNAUTHORIZED
+        assert APIClient().options(url).status_code == HTTPStatus.UNAUTHORIZED
+        signed_in = self.api(self.la).get(url)
+        assert signed_in.status_code == HTTPStatus.METHOD_NOT_ALLOWED
 
     def test_on_the_league_admin_of_the_gameday(self):
         self.on()
