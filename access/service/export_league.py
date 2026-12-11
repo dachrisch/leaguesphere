@@ -202,7 +202,18 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
 _SHARED = "global: shared across leagues"
 _PLATFORM = "global: platform data, no league"
 _OWNER = "global: per-user data, no league"
+_ROSTER_MIRROR = (
+    "roster's own tables from the expand phase: a PK-preserving copy of"
+    " passcheck's, which is still the system of record; the export flips to"
+    " roster.* in the R2 cutover"
+)
+
 NOT_EXPORTED: Dict[str, str] = {
+    "roster.Player": _ROSTER_MIRROR,
+    "roster.Playerlist": _ROSTER_MIRROR,
+    "roster.PlayerlistGameday": _ROSTER_MIRROR,
+    "roster.PlayerlistTransfer": _ROSTER_MIRROR,
+    "roster.PlayerHistoryEntry": _ROSTER_MIRROR,
     "dbaccess.AccessEvent": _PLATFORM,
     "dbaccess.AccessRequest": _PLATFORM,
     "dbaccess.GrantableTable": _PLATFORM,

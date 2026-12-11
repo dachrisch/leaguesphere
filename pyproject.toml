@@ -74,6 +74,7 @@ include = [
     "matchreport*",
     "officials*",
     "passcheck*",
+    "roster*",
     "scorecard*",
     "scorecard_v2*",
     "teammanager*"

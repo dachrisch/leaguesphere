@@ -364,7 +364,7 @@ jobs:
             - checkout
             - setup_uv
             - python_shard_test:
-                paths: "passcheck/tests/ gameday_designer/tests/ journey/tests.py journey/api/tests/ matchreport/tests/"
+                paths: "passcheck/tests/ roster/tests/ gameday_designer/tests/ journey/tests.py journey/api/tests/ matchreport/tests/"
                 junit: "test-results-designer.xml"
                 cov_flag: "python-designer"
 
