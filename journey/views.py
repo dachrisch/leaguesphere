@@ -160,7 +160,7 @@ class JourneyViewSet(viewsets.ModelViewSet):
 
     Self-service: ``get_queryset`` limits every row to the caller's own;
     holders of ``analytics.read`` (staff while the switch is off) reach
-    everyone's.
+    everyone's, for writes too, as staff did before (R3-9 keeps that rule).
     """
 
     self_service = True

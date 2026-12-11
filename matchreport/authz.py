@@ -49,6 +49,7 @@ class LeagueReportsMixin(CanRequiredMixin):
 
     can_action = "matchreport.read"
     _report_scopes = None
+    _active_league = None
 
     def dispatch(self, request, *args, **kwargs):
         actor, league = actor_for(request)
@@ -60,6 +61,7 @@ class LeagueReportsMixin(CanRequiredMixin):
             new = scopes.platform or bool(scopes.league_ids)
             if mode == ON:
                 allowed, self._report_scopes = new, scopes
+                self._active_league = league
             else:
                 shadow_compare(actor, ACTION, None, league, legacy, new)
         if not allowed:
@@ -72,6 +74,12 @@ class LeagueReportsMixin(CanRequiredMixin):
     def report_league_ids(self):
         """The leagues whose reports the list shows; ``None`` for every league."""
         scopes = self._report_scopes
-        if scopes is None or scopes.platform:
+        if scopes is None:
             return None
-        return scopes.league_ids
+        if self._active_league is not None:
+            # an active league narrows the list, as it narrows can() (D19)
+            league_id = getattr(self._active_league, "pk", self._active_league)
+            if scopes.platform or league_id in scopes.league_ids:
+                return frozenset({league_id})
+            return frozenset()
+        return None if scopes.platform else scopes.league_ids

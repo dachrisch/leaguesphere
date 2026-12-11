@@ -300,8 +300,13 @@ def visible_to(topic: HelpTopic, user) -> bool:
         # nobody refuses an anonymous user more surely: the legacy rule and
         # the kernel both say no, in every mode, so no switch is read
         return False
-    return decide(
-        user_actor(user),
-        topic.action,
-        legacy=lambda: bool(getattr(user, "is_staff", False)),
-    )
+    # one decision per topic and request: the help pages ask several times
+    actor = user_actor(user)
+    key = ("help_visible", topic.slug)
+    if key not in actor.cache:
+        actor.cache[key] = decide(
+            actor,
+            topic.action,
+            legacy=lambda: bool(getattr(user, "is_staff", False)),
+        )
+    return actor.cache[key]

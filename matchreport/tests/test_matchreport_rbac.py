@@ -134,6 +134,26 @@ class TestOn(Base):
             self.w.b.pk,
         }
         assert self.as_(self.tm).get(self.listing()).status_code == 403
+        assert self.as_(self.staff).get(self.listing()).status_code == 403
+
+    def test_an_active_league_narrows_the_list(self):
+        from core.authz import Scopes
+        from matchreport.authz import LeagueReportsMixin
+
+        def leagues(scopes, active):
+            mixin = LeagueReportsMixin()
+            mixin._report_scopes, mixin._active_league = scopes, active
+            return mixin.report_league_ids()
+
+        a, b = self.w.a.pk, self.w.b.pk
+        admin = Scopes(league_ids=frozenset({a, b}))
+        with self.assertNumQueries(0):
+            assert leagues(admin, None) == {a, b}
+            assert leagues(admin, self.w.a) == {a}
+            assert leagues(Scopes(league_ids=frozenset({b})), a) == frozenset()
+            assert leagues(Scopes(platform=True), b) == {b}
+            assert leagues(Scopes(platform=True), None) is None
+            assert leagues(None, a) is None
 
     def test_the_downloads_follow_the_same_rule(self):
         self.on()

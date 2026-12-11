@@ -29,8 +29,9 @@ class TestHelpVisibility(TestCase):
 
     def test_off_staff_sees_it(self):
         staff, sa = self.fresh(self.staff_user), self.fresh(self.sa_user)
-        with self.assertNumQueries(1):  # the rollout rows
+        with self.assertNumQueries(1):  # the rollout rows, once per request
             assert visible_to(STAFF_TOPIC, staff) is True
+            assert visible_to(STAFF_TOPIC, staff) is True  # one decision
         assert visible_to(STAFF_TOPIC, sa) is False
 
     def test_on_the_system_admin_sees_it_and_staff_alone_does_not(self):
