@@ -88,7 +88,9 @@ class TestOverview(Base):
             with self.assertLogs("authz.shadow", "WARNING") as logs:
                 context = build_context(user, today=TODAY)
         assert context["role"] == "guest"
-        assert "action=league.overview" in logs.output[0]
+        (line,) = logs.output  # one per overseen league: A
+        assert "action=league.overview" in line
+        assert "intended=D7-author rule=league:LEAGUE_ADMIN" in line
 
     def test_on_the_league_admin_oversees_their_leagues_published_gamedays(self):
         self.on()

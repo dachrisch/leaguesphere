@@ -510,7 +510,11 @@ def league_overview(user) -> Overview:
             leagues = EVERY_LEAGUE if scopes.platform else scopes.league_ids
             overview = Overview(new, leagues, live=True)
         else:
-            shadow_compare(actor, OVERVIEW, None, None, legacy, new)
+            # one comparison per overseen league, so the comparator can name
+            # the league admin's grant (an intended widening, R43)
+            leagues = [None] if scopes.platform or not new else scopes.league_ids
+            for league in sorted(leagues, key=lambda pk: pk or 0):
+                shadow_compare(actor, OVERVIEW, None, league, legacy, new)
     actor.cache["home_overview"] = overview
     return overview
 
