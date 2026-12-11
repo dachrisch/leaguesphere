@@ -112,7 +112,9 @@ class PasscheckVerification(models.Model):
     objects: QuerySet = models.Manager()
 
     def __str__(self):
-        return f"{self.gameday} # {self.team.description} - {self.official_name} ({self.user})"
+        # an official-only verification (R3-5) has no user: name the official
+        submitter = self.user if self.user_id is not None else self.official
+        return f"{self.gameday} # {self.team.description} - {self.official_name} ({submitter})"
 
 
 class TeamRelationship(models.Model):
