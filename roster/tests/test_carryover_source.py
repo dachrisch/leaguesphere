@@ -53,6 +53,23 @@ class TestSourceSeasons(SourceSeasonTestBase):
         seasons = list(SeasonCarryoverService.source_seasons(self.team, self.s2026))
         assert [season.slug for season in seasons] == ["2025", "2024"]
 
+    # query-assertion-exempt: one scalar query, not a page budget
+    def test_a_season_only_the_rows_know_is_offered_too(self):
+        # 2024 is not registered for this team (decision 1A hides it on the
+        # roster page), but its squad must still be reachable as a source 2C.
+        SeasonLeagueTeam.objects.filter(season=self.s2024).delete()
+        self._player("Anna", "Albers", 7, self.s2024)
+
+        seasons = list(SeasonCarryoverService.source_seasons(self.team, self.s2026))
+
+        assert [season.slug for season in seasons] == ["2025", "2024"]
+        assert [
+            candidate.last_name
+            for candidate in SeasonCarryoverService.preview(
+                self.team, self.s2026, self.s2024
+            )
+        ] == ["Albers"]
+
     # query-assertion-exempt: asserts the candidate set, not a budget
     def test_preview_uses_the_chosen_source(self):
         self._player("Anna", "Albers", 7, self.s2024)

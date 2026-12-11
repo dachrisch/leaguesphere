@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import List, Optional
 
 from django.db import transaction
+from django.db.models import Q
 
 from gamedays.models import Season
 from roster.models import Playerlist
@@ -69,15 +70,18 @@ class SeasonCarryoverService:
 
     @staticmethod
     def source_seasons(team, target):
-        """Every prior season of the team, newest first (1 query).
+        """Every prior season the team could copy from, newest first (1 query).
 
-        The wizard defaults to the newest one and lets the manager pick another:
-        a team whose last season holds a single row still carries its real squad
-        over from the season before.
+        That is the seasons the team is *registered* in plus the seasons its own
+        roster rows carry: a team whose 2024 squad exists but whose 2024
+        `SeasonLeagueTeam` row was never created can still carry those players
+        over (decision 2C). The default source stays the newest registered
+        season, so nothing changes for a team whose data is complete.
         """
         return (
-            Season.objects.filter(
-                seasonleagueteam__teams=_pk(team), slug__lt=target.slug
+            Season.objects.filter(slug__lt=target.slug)
+            .filter(
+                Q(seasonleagueteam__teams=_pk(team)) | Q(roster_entries__team=_pk(team))
             )
             .order_by("-slug")
             .distinct()
