@@ -180,7 +180,7 @@ class RosterService:
                     "league_name": current_league,
                     "gamedays": [
                         {
-                            "id": link.id,
+                            "id": link.gameday_id,
                             "name": link.gameday.name,
                             "date": link.gameday.date.strftime("%d.%m.%Y"),
                         }
