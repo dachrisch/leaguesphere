@@ -3194,6 +3194,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - refereeSessionCookie: []
       responses:
         '200':
           content:
@@ -3216,6 +3217,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - refereeSessionCookie: []
       responses:
         '200':
           content:
@@ -3232,6 +3234,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - refereeSessionCookie: []
       responses:
         '200':
           content:
@@ -3259,6 +3262,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - refereeSessionCookie: []
       responses:
         '200':
           content:
@@ -3299,6 +3303,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - refereeSessionCookie: []
       responses:
         '200':
           content:
