@@ -222,6 +222,23 @@ roster registration + REST API; point passcheck verification reads at the port.
 passcheck React verification still works, reading roster via the port; passcheck old tables
 untouched (frozen).
 
+**As built (2026-12-11) — one open gate.** The move is complete and its suites are green
+(passcheck 274, gamedays/league_table/access 1395, designer shard 904), but the always-on RBAC
+gate scripts/check_view_actions.py (R3-1) is **red on this PR**: it is seeded with every view
+on 2026-12-10, may only shrink, and passcheck's management views were listed at
+passcheck/views.py::…. The views now live in 
+oster/views.py (and 
+oster/api/views.py), so
+their old entries are stale and the roster ones cannot be added. The fix is the R3-1 conversion
+itself: each moved view declares CanRequiredMixin … can_action (
+oster.read for the read
+pages, 
+oster.edit for the write pages, 	ransfer.approve for the transfer form) with
+legacy_check carrying today's rule, and the two API views declare
+CanPermission("roster.read", legacy=permissions.IsAuthenticated). That is the one thing left
+before R2 can merge; it is deliberately not bundled in at the end of the relocation commit because
+it changes the permission surface and needs its own test pass.
+
 ### Phase R3 — Alpha parity harness + consumer audit
 
 **Files:** create `roster/management/commands/roster_parity_check.py`,
