@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 from django.core.management.base import BaseCommand, CommandError
 
 from access import actions as catalogue
-from access.models import RoleAudit
+from access.service.seed import seeded_sources
 from access.shadow import (
     ALL_LEAGUES,
     DECISIONS,
@@ -38,6 +38,7 @@ from access.shadow import (
     NONE,
     WIDENING,
 )
+from gamedays.models import SeasonLeagueTeam
 
 # R43: at least 100 decisions per weekend in these areas; every other compared
 # area must have at least one, or it is not exercised either.
@@ -79,24 +80,22 @@ def _grant_rule(row):
     return scope, name
 
 
-def seeded_sources(users):
-    """``{(user id, preset or action, scope key): source}`` of seeded live grants.
-
-    One query over the users' ``RoleAudit`` rows; a grant counts while its
-    latest row is a seeded grant (a later revoke ends it).
-    """
-    latest = {}
-    rows = (
-        RoleAudit.objects.filter(subject_id__in=users)
-        .order_by("at", "pk")
-        .values_list("subject_id", "preset_or_action", "scope_key", "change", "source")
-    )
-    for user, name, scope, change, source in rows:
-        latest[(user, name, scope)] = source if change == RoleAudit.GRANT else ""
-    return {key: source for key, source in latest.items() if source}
+def _team_leagues(seeded):
+    """``{team id: league ids}`` of the seeded team grants (any season; one query)."""
+    teams = {
+        int(key.split(":", 1)[1]) for (_, _, key) in seeded if key.startswith("team:")
+    }
+    found = defaultdict(set)
+    if teams:
+        through = SeasonLeagueTeam.teams.through
+        for team, league in through.objects.filter(team_id__in=teams).values_list(
+            "team_id", "seasonleagueteam__league_id"
+        ):
+            found[team].add(str(league))
+    return found
 
 
-def _seed_source(row, rule, seeded):
+def _seed_source(row, rule, seeded, team_leagues):
     scope, name = rule
     user = row.get("user", NONE)
     if not user.isdigit():
@@ -104,20 +103,22 @@ def _seed_source(row, rule, seeded):
     user = int(user)
     if scope == "sys":
         return seeded.get((user, name, "sys"))
-    leagues = {f"league:{pk}" for pk in row.get("league", "").split(",")}
+    leagues = set(row.get("league", "").split(","))
     for (holder, held, key), source in sorted(seeded.items()):
-        if holder != user or not key.startswith(scope + ":"):
+        kind, _, pk = key.partition(":")
+        if holder != user or kind != scope:
             continue
-        if scope == "league" and key in leagues and held == name:
-            return source
-        # the log names no team; "team:passcheck" names no preset
-        if scope == "team" and (held == name or name == "passcheck"):
+        # "team:passcheck" names no preset; the log names no team, so a team
+        # grant counts only in one of the line's leagues
+        same = held == name or (scope == "team" and name == "passcheck")
+        where = {pk} if scope == "league" else team_leagues.get(int(pk), set())
+        if same and where & leagues:
             return source
     return None
 
 
 def apply_provenance(disagreements):
-    """Re-judge grant widenings by the seed's provenance (one query)."""
+    """Re-judge grant widenings by the seed's provenance (at most two queries)."""
     rules = [(row, _grant_rule(row)) for row in disagreements]
     users = {
         int(row["user"])
@@ -127,10 +128,11 @@ def apply_provenance(disagreements):
     if not users:
         return disagreements
     seeded = seeded_sources(users)
+    team_leagues = _team_leagues(seeded)
     for row, rule in rules:
         if rule is None:
             continue
-        source = _seed_source(row, rule, seeded)
+        source = _seed_source(row, rule, seeded, team_leagues)
         row["intended"] = SEED + source if source else NONE
     return disagreements
 

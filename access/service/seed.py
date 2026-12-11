@@ -61,10 +61,11 @@ from django.db import transaction
 from django.db.models import Q
 
 from access import actions as catalogue
-from access.models import SYSTEM, Grant
+from access.models import SYSTEM, Grant, RoleAudit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 USER_ONE = 1  # the activity authors' default: never a real proposal
+PLATFORM_SCOPE = catalogue.scope_key_of(None, None)  # "sys"
 
 GRANT, SKIP = "grant", "skip"
 VERDICTS = (GRANT, SKIP)
@@ -87,6 +88,9 @@ SOURCE_PRESETS = {
 }
 SOURCES = (NAMED,) + tuple(SOURCE_PRESETS)
 PROPOSED_SOURCES = tuple(SOURCE_PRESETS)
+# what a shared account (one password, several people) may be proposed for:
+# its shared role, and a staff verdict (B4); never a role with people.manage
+SHARED_SOURCES = frozenset({"offd", "association_account", "team_account", "staff"})
 # sources whose proposal is clear enough to start as ``grant``; the rest start
 # empty, and the seed refuses an empty verdict
 GRANTED_BY_DEFAULT = frozenset(
@@ -183,9 +187,13 @@ def propose(league, season) -> List[Tuple[Proposal, str, str]]:
     teams = _league_teams(league, season)
     found: Dict[Tuple[int, str, Optional[int]], Proposal] = {}
 
+    shared: Set[int] = set()  # offd, association and team accounts
+
     def add(source: str, user_id: Optional[int], team_id: Optional[int] = None):
         if user_id is None or user_id == USER_ONE:
             return
+        if user_id in shared and source not in SHARED_SOURCES:
+            return  # D42: a shared password gets its shared role only
         preset = SOURCE_PRESETS[source]
         key = (user_id, preset, team_id)
         # each source yields a user (and team) once: its queries are distinct
@@ -193,21 +201,30 @@ def propose(league, season) -> List[Tuple[Proposal, str, str]]:
 
     for user_id in User.objects.filter(username="offd").values_list("pk", flat=True):
         add("offd", user_id)
+        shared.add(user_id)
     abbrs = _model("gamedays.Association").objects.values("abbr")
     for user_id in User.objects.filter(username__in=abbrs).values_list("pk", flat=True):
         add("association_account", user_id)
-    by_name = {name: pk for pk, name in teams.items()}
-    for user_id, username in User.objects.filter(
-        username__in=list(by_name)
-    ).values_list("pk", "username"):
-        add("team_account", user_id, by_name[username])
+        shared.add(user_id)
+    # case-insensitive, as officials/account_link.py: the same on every collation
+    by_name = {name.casefold(): pk for pk, name in teams.items()}
+    same_name = Q(pk__in=[])
+    for name in teams.values():
+        same_name |= Q(username__iexact=name)
+    for user_id, username in User.objects.filter(same_name).values_list(
+        "pk", "username"
+    ):
+        add("team_account", user_id, by_name[username.casefold()])
+        shared.add(user_id)
 
     profiles = _model("gamedays.UserProfile").objects
+    # a "Teammanager" row on a profile without a user links nobody; left in,
+    # its NULL would make the D41 ``NOT IN`` below match no one at all
     managers = _model("gamedays.UserPermissions").objects.filter(
-        permission__name="Teammanager"
+        permission__name="Teammanager", user__user__isnull=False
     )
     for user_id, team_id in (
-        managers.filter(user__team__in=list(teams), user__user__isnull=False)
+        managers.filter(user__team__in=list(teams))
         .values_list("user__user_id", "user__team_id")
         .distinct()
     ):
@@ -225,7 +242,7 @@ def propose(league, season) -> List[Tuple[Proposal, str, str]]:
     for source, rows in _activity(league, season, teams).items():
         for user_id in _author_ids(source, rows):
             if source == "gameday_author" or user_id not in covered:
-                add(source, user_id)
+                add(source, user_id)  # add() still drops a shared account
 
     staff = User.objects.filter(Q(is_staff=True) | Q(is_superuser=True))
     for user_id in staff.values_list("pk", flat=True):
@@ -297,7 +314,10 @@ def read_csv(league, handle) -> List[SeedRow]:
     Refused: a missing column, an unknown user, user 1, an unknown preset or
     source, a team that is not the league's (``SeasonLeagueTeam``, any season)
     or a team on a preset that takes none, an empty verdict, a ``grant``
-    without a preset. Rows marked ``skip`` are checked and left out.
+    without a preset, a grant holding ``people.manage`` to a team account
+    (D42), and a staff or superuser account without a row (B4: every one needs
+    an explicit verdict). Rows marked ``skip`` are checked and left out.
+    Refusals quote the CSV's own cells, so they name users like the file does.
     """
     reader = csv.DictReader(handle)
     missing = [f for f in REQUIRED_FIELDS if f not in (reader.fieldnames or ())]
@@ -317,16 +337,39 @@ def read_csv(league, handle) -> List[SeedRow]:
             pk__in=team_ids, name__in={_cell(r, "team") for r in lines}
         )
     }
+    team_names = {
+        n.casefold()
+        for n in _model("gamedays.Team").objects.values_list("name", flat=True)
+    }
     errors: List[str] = []
     rows: List[SeedRow] = []
     for number, line in enumerate(lines, start=2):  # line 1 is the header
         problems, row = _check(number, line, users, teams, league)
+        if row is not None and _shares_people_manage(row, team_names):
+            problems.append(
+                f"{row.preset} holds people.manage; a team account gets "
+                "TEAM_ACCOUNT (D42)"
+            )
         errors.extend(f"line {number}: {p}" for p in problems)
         if row is not None and not problems:
             rows.append(row)
+    named = {_cell(r, "username") for r in lines}
+    for username in (
+        User.objects.filter(Q(is_staff=True) | Q(is_superuser=True))
+        .exclude(pk=USER_ONE)
+        .exclude(username__in=named)
+        .order_by("username")
+        .values_list("username", flat=True)
+    ):
+        errors.append(f"staff account {username!r} has no row: give it a verdict")
     if errors:
         raise SeedError("refused, nothing written:\n" + "\n".join(errors))
     return rows
+
+
+def _shares_people_manage(row: SeedRow, team_names: Set[str]) -> bool:
+    actions = catalogue.PRESETS[row.preset].actions
+    return "people.manage" in actions and row.user.username.casefold() in team_names
 
 
 def _check(number, line, users, teams, league) -> Tuple[List[str], Optional[SeedRow]]:
@@ -409,13 +452,38 @@ def seed(rows: Sequence[SeedRow], *, dry_run: bool = False) -> SeedResult:
     return SeedResult(tuple(created), tuple(existing), len(admins))
 
 
-def unseed(rows: Sequence[SeedRow]) -> int:
-    """The rollback: revoke the CSV's grants (audited); returns how many."""
-    wanted = {row.key() for row in rows}
+def seeded_sources(users) -> Dict[Tuple[int, str, str], str]:
+    """``{(user id, preset or action, scope key): source}`` of seeded live grants.
+
+    One query over the users' ``RoleAudit`` rows; a grant counts while its
+    latest row is a grant with a source (a later revoke ends it).
+    """
+    latest = {}
+    rows = (
+        RoleAudit.objects.filter(subject_id__in=users)
+        .order_by("at", "pk")
+        .values_list("subject_id", "preset_or_action", "scope_key", "change", "source")
+    )
+    for user, name, scope, change, source in rows:
+        latest[(user, name, scope)] = source if change == RoleAudit.GRANT else ""
+    return {key: source for key, source in latest.items() if source}
+
+
+def unseed(rows: Sequence[SeedRow], *, platform: bool = False) -> int:
+    """The rollback: revoke the CSV's grants the seed made (audited).
+
+    A grant made another way stays. Platform grants (``SYSTEM_ADMIN``,
+    ``OFFICIALS_COORDINATOR``) are shared by every league's CSV, so they stay
+    unless ``platform`` is set. Returns how many were revoked.
+    """
+    wanted = {row.key() for row in rows if platform or row.key()[2] != PLATFORM_SCOPE}
+    users = {r.user.pk for r in rows}
+    seeded = seeded_sources(users)
     grants = [
         g
-        for g in Grant.objects.filter(user__in={r.user.pk for r in rows})
+        for g in Grant.objects.filter(user__in=users)
         if (g.user_id, g.grant_key, g.scope_key) in wanted
+        and (g.user_id, g.preset or g.action, g.scope_key) in seeded
     ]
     with transaction.atomic():
         for grant in grants:

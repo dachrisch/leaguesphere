@@ -98,9 +98,21 @@ class World:
         profile = UserProfile.objects.create(user=self.manager, team=self.t2)
         UserPermissions.objects.create(permission=tm, user=profile)
         UserProfile.objects.create(user=self.profile_user, team=self.t1)
-        UserProfile.objects.create(user=None, team=self.t1)  # an orphan profile
+        # an orphan profile with a "Teammanager" row: its NULL user must not
+        # hide every D41 user
+        orphan = UserProfile.objects.create(user=None, team=self.t1)
+        UserPermissions.objects.create(permission=tm, user=orphan)
+        # the team account T1 also has a "Teammanager" row (D42: still no
+        # people.manage), and "t2" names team T2 in another case (MySQL _ci)
+        own = UserProfile.objects.create(user=self.team_account, team=self.t1)
+        UserPermissions.objects.create(permission=tm, user=own)
+        self.lower_account = mk_user("t2")
 
         self.gameday = _gameday(self.season, self.a, self.author)
+        # user 1 is Gameday.author's default; a team account authoring one
+        # stays a team account
+        _gameday(self.season, self.a, self.user_one)
+        _gameday(self.season, self.a, self.team_account)
         self.game = Gameinfo.objects.create(
             gameday=self.gameday,
             scheduled=datetime.time(10),
@@ -195,6 +207,7 @@ class ProposeTest(TestCase):
             "offd": ("OFFICIALS_COORDINATOR", "", "offd", "grant"),
             "AFVX": ("OFFICIALS_COORDINATOR", "", "association_account", "grant"),
             "T1": ("TEAM_ACCOUNT", "T1", "team_account", "grant"),
+            "t2": ("TEAM_ACCOUNT", "T2", "team_account", "grant"),
             "manager": ("TEAM_MANAGER", "T2", "teammanager_row", "grant"),
             "author": ("LEAGUE_ADMIN", "", "gameday_author", "grant"),
             "logger": ("LEAGUE_ADMIN", "", "teamlog_author", ""),
@@ -207,11 +220,12 @@ class ProposeTest(TestCase):
     def test_team_accounts_get_no_people_manage(self):
         with self.assertNumQueries(PROPOSE_QUERIES):
             rows = self.propose()
-        proposal, team = self.by_user(rows)["T1"]
-        assert proposal.preset == "TEAM_ACCOUNT"
-        assert "people.manage" not in catalogue.PRESETS[proposal.preset].actions
-        # its scoring is explained by the team account, not proposed as LA
-        assert proposal.sources == ["team_account"]
+        # T1's own "Teammanager" row, its gameday and its game log propose
+        # nothing else: no row of a team account holds people.manage
+        for account in ("T1", "t2"):
+            held = [(p.preset, p.sources) for p, name, _ in rows if name == account]
+            assert held == [("TEAM_ACCOUNT", ["team_account"])], account
+        assert "people.manage" not in catalogue.PRESETS["TEAM_ACCOUNT"].actions
 
     def test_every_staff_user_needs_a_verdict(self):
         with self.assertNumQueries(PROPOSE_QUERIES):
@@ -272,8 +286,8 @@ class ProposeTest(TestCase):
 
 # --- seed ----------------------------------------------------------------------
 
-# the CSV's users, the league's teams
-READ_QUERIES = 2
+# the CSV's users, the league's teams, every team name (D42), the staff check
+READ_QUERIES = 4
 # the users' grants, then the SYSTEM_ADMINs
 SEED_CHECK_QUERIES = 2
 # per new grant: the existing-grant lookup, savepoint, insert, audit, release
@@ -294,6 +308,9 @@ REVIEWED = [
     "profile,,,staff,,skip",
 ]
 GRANTED = 6
+PLATFORM_GRANTED = 3  # boss, staff, offd
+# every staff account needs a verdict row (B4)
+STAFF = ["boss,,,staff,staff,skip", "staff,,,staff,staff,skip"]
 
 
 class SeedTest(TestCase):
@@ -358,7 +375,7 @@ class SeedTest(TestCase):
         assert not Grant.objects.exists() and not RoleAudit.objects.exists()
 
     def test_a_row_twice_is_granted_once(self):
-        rows = self.read(REVIEWED[:1] * 2)
+        rows = self.read(REVIEWED[:1] * 2 + STAFF)
         with self.assertNumQueries(SEED_CHECK_QUERIES + ATOMIC + PER_GRANT):
             result = seeding.seed(rows)
         assert (len(result.created), len(result.existing)) == (1, 1)
@@ -389,7 +406,7 @@ class SeedTest(TestCase):
         }
 
     def test_a_revoke_of_a_seeded_grant_carries_no_source(self):
-        seeding.seed(self.read(REVIEWED[:1]))
+        seeding.seed(self.read(REVIEWED[:1] + STAFF))
         grant = Grant.objects.get()
         with self.assertNumQueries(PER_REVOKE):
             Grant.objects.revoke(grant, by=SYSTEM)
@@ -399,11 +416,25 @@ class SeedTest(TestCase):
 
     def test_revoke_is_the_rollback(self):
         seeding.seed(self.read(REVIEWED))
-        rows = self.read(REVIEWED)
-        with self.assertNumQueries(1 + ATOMIC + GRANTED * PER_REVOKE):
-            assert seeding.unseed(rows) == GRANTED
-        assert not Grant.objects.exists()
-        assert RoleAudit.objects.filter(change="revoke").count() == GRANTED
+        # granted by hand: the rollback leaves it
+        Grant.objects.grant(
+            self.w.logger, by=SYSTEM, preset="LEAGUE_ADMIN", league=self.w.a
+        )
+        rows = self.read(REVIEWED + ["logger,LEAGUE_ADMIN,,named,,grant"])
+        league_rows = GRANTED - PLATFORM_GRANTED
+        # the seeded sources, the users' grants, then one revoke each
+        with self.assertNumQueries(2 + ATOMIC + league_rows * PER_REVOKE):
+            assert seeding.unseed(rows) == league_rows
+        # the platform grants every league's CSV shares stay, and the hand-made one
+        assert self.held() == {
+            ("boss", "SYSTEM_ADMIN", "sys"),
+            ("staff", "SYSTEM_ADMIN", "sys"),
+            ("offd", "OFFICIALS_COORDINATOR", "sys"),
+            ("logger", "LEAGUE_ADMIN", f"league:{self.w.a.pk}"),
+        }
+        with self.assertNumQueries(2 + ATOMIC + PLATFORM_GRANTED * PER_REVOKE):
+            assert seeding.unseed(rows, platform=True) == PLATFORM_GRANTED
+        assert self.held() == {("logger", "LEAGUE_ADMIN", f"league:{self.w.a.pk}")}
 
     def test_every_error_is_reported_and_nothing_is_written(self):
         bad = [
@@ -417,6 +448,9 @@ class SeedTest(TestCase):
             "manager,TEAM_MANAGER,,named,,grant",
             "author,LEAGUE_ADMIN,T1,named,,grant",
             "boss,SYSTEM_ADMIN,,demo,,grant",
+            "T1,TEAM_MANAGER,T1,named,,grant",
+            "t2,LEAGUE_ADMIN,,named,,grant",
+            "staff,,,staff,,skip",
         ]
         with self.assertNumQueries(READ_QUERIES):
             with pytest.raises(seeding.SeedError) as refused:
@@ -433,8 +467,21 @@ class SeedTest(TestCase):
             "line 9: TEAM_MANAGER needs a team of this league, not ''",
             "line 10: LEAGUE_ADMIN takes no team",
             "line 11: unknown source 'demo'",
+            "line 12: TEAM_MANAGER holds people.manage; a team account gets "
+            "TEAM_ACCOUNT (D42)",
+            "line 13: LEAGUE_ADMIN holds people.manage; a team account gets "
+            "TEAM_ACCOUNT (D42)",
         ]
         assert not Grant.objects.exists()
+
+    def test_a_staff_account_without_a_row_is_refused(self):
+        with self.assertNumQueries(READ_QUERIES):
+            with pytest.raises(seeding.SeedError) as refused:
+                seeding.read_csv(self.w.a, _write(REVIEWED[2:3]))
+        assert str(refused.value).splitlines()[1:] == [
+            "staff account 'boss' has no row: give it a verdict",
+            "staff account 'staff' has no row: give it a verdict",
+        ]
 
     def test_missing_columns_are_refused(self):
         with self.assertNumQueries(0):
@@ -464,7 +511,7 @@ class SeedCommandTest(TestCase):
         return out.getvalue().strip().splitlines()
 
     def test_seeds_and_prints_ids_only(self):
-        path = self.csv_file(REVIEWED[:1])
+        path = self.csv_file(REVIEWED[:1] + STAFF)
         with self.assertNumQueries(1 + READ_QUERIES + SEED_CHECK_QUERIES + ATOMIC + 5):
             lines = self.run_command("--csv", path)
         assert lines == [
@@ -484,14 +531,20 @@ class SeedCommandTest(TestCase):
         )
         assert not Grant.objects.exists()
         self.run_command("--csv", path)
+        league_rows = GRANTED - PLATFORM_GRANTED
         with self.assertNumQueries(
-            1 + READ_QUERIES + 1 + ATOMIC + GRANTED * PER_REVOKE
+            1 + READ_QUERIES + 2 + ATOMIC + league_rows * PER_REVOKE
         ):
             lines = self.run_command("--csv", path, "--revoke")
-        assert lines == [f"league {self.w.a.slug}: revoked=6"]
+        assert lines == [f"league {self.w.a.slug}: revoked=3"]
+        with self.assertNumQueries(
+            1 + READ_QUERIES + 2 + ATOMIC + PLATFORM_GRANTED * PER_REVOKE
+        ):
+            lines = self.run_command("--csv", path, "--revoke", "--platform")
+        assert lines == [f"league {self.w.a.slug}: revoked=3"]
 
     def test_a_refused_csv_fails_the_command(self):
-        path = self.csv_file(["nobody,SYSTEM_ADMIN,,named,,grant"])
+        path = self.csv_file(["nobody,SYSTEM_ADMIN,,named,,grant"] + STAFF)
         with self.assertNumQueries(1 + READ_QUERIES):
             with pytest.raises(CommandError, match="unknown user 'nobody'"):
                 self.run_command("--csv", path)
@@ -501,7 +554,7 @@ class SeedCommandTest(TestCase):
         with self.assertNumQueries(1 + 1 + PROPOSE_QUERIES):
             lines = self.run_command("--propose", str(target))
         assert lines == [
-            f"league {self.w.a.slug} season {self.w.season.slug}: proposed=12 "
+            f"league {self.w.a.slug} season {self.w.season.slug}: proposed=13 "
             f"to review=7 -> {target.resolve()}"
         ]
         with self.assertNumQueries(1 + 1 + PROPOSE_QUERIES):
@@ -515,6 +568,7 @@ class SeedCommandTest(TestCase):
         for args, message in (
             (("--propose", "x", "--dry-run"), "go with --csv"),
             (("--csv", path, "--season", "2031"), "--season goes with --propose"),
+            (("--csv", path, "--platform"), "--platform goes with --revoke"),
         ):
             with self.assertNumQueries(0):
                 with pytest.raises(CommandError, match=message):
@@ -552,7 +606,7 @@ class ReportProvenanceTest(TestCase):
     def setUpTestData(cls):
         cls.w = World()
         rows = seeding.read_csv(
-            cls.w.a, _write(REVIEWED[2:6])  # offd, team account, manager, author
+            cls.w.a, _write(REVIEWED[2:6] + STAFF)  # offd, T1, manager, author
         )
         seeding.seed(rows)
         # granted by hand, not by the seed: the shadow log calls it "D7-author"
@@ -581,10 +635,13 @@ class ReportProvenanceTest(TestCase):
         a = self.w.a.pk
         lines = [
             _widening("league:LEAGUE_ADMIN", self.w.author.pk, league=f"{a}"),
-            _widening("team:TEAM_ACCOUNT", self.w.team_account.pk, area="scoring"),
-            _widening("team:passcheck", self.w.manager.pk, area="rosters"),
+            _widening(
+                "team:TEAM_ACCOUNT", self.w.team_account.pk, f"{a}", area="scoring"
+            ),
+            _widening("team:passcheck", self.w.manager.pk, f"{a}", area="rosters"),
         ]
-        with self.assertNumQueries(1):
+        # the seeded sources, then the seeded teams' leagues
+        with self.assertNumQueries(2):
             out, code = self.run_report(lines)
         assert code == 0
         assert self.split(out, "gamedays") == ["0", "1"]
@@ -621,10 +678,26 @@ class ReportProvenanceTest(TestCase):
 
     def test_a_revoked_seeded_grant_is_unintended(self):
         Grant.objects.revoke(Grant.objects.get(user=self.w.team_account), by=SYSTEM)
-        line = _widening("team:TEAM_ACCOUNT", self.w.team_account.pk)
-        with self.assertNumQueries(1):
+        line = _widening("team:TEAM_ACCOUNT", self.w.team_account.pk, f"{self.w.a.pk}")
+        with self.assertNumQueries(1):  # nothing seeded is left: no team lookup
             _, code = self.run_report([line])
         assert code == 1
+
+    def test_a_seeded_team_grant_counts_only_in_its_teams_leagues(self):
+        # the manager's seeded TEAM_MANAGER(T2) is in league A; TEAM_MANAGER(T3)
+        # in league B was added by hand
+        Grant.objects.grant(
+            self.w.manager, by=SYSTEM, preset="TEAM_MANAGER", team=self.w.t3
+        )
+        for league, rule, code in (
+            (self.w.a, "team:TEAM_MANAGER", 0),
+            (self.w.b, "team:TEAM_MANAGER", 1),
+            (self.w.b, "team:passcheck", 1),
+        ):
+            line = _widening(rule, self.w.manager.pk, f"{league.pk}", area="rosters")
+            with self.assertNumQueries(2):
+                _, exit_code = self.run_report([line])
+            assert exit_code == code, (league.name, rule)
 
     def test_a_mixed_log_judges_each_line_on_its_own(self):
         lines = [

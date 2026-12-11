@@ -2,15 +2,17 @@
 
     manage.py seed_roles --league <slug> --propose <file outside the repo> [--season <slug>]
     manage.py seed_roles --league <slug> --csv <file> [--dry-run]
-    manage.py seed_roles --league <slug> --csv <file> --revoke
+    manage.py seed_roles --league <slug> --csv <file> --revoke [--platform]
 
 ``--propose`` writes the proposal for the league's review: one row per proposed
 grant with its sources, and every staff account with an empty verdict. After
 the review, ``--csv`` creates the grants marked ``grant`` (idempotent, all or
 nothing) and records each one's source on its ``RoleAudit`` row; ``--dry-run``
 validates and prints the same lines without writing. ``--revoke`` is the
-rollback: it revokes the CSV's grants (audited). The rules are in
-``access/service/seed.py``. Output names users by id only.
+rollback: it revokes the CSV's grants that the seed made (audited); platform
+grants, which every league's CSV shares, only with ``--platform``. The rules
+are in ``access/service/seed.py``. Its output names users by id; a refused CSV
+is quoted by line, with the file's own cells.
 """
 
 from django.core.management.base import BaseCommand, CommandError
@@ -37,10 +39,19 @@ class Command(BaseCommand):
         write.add_argument(
             "--revoke", action="store_true", help="rollback: revoke the CSV's grants"
         )
+        parser.add_argument(
+            "--platform",
+            action="store_true",
+            help="with --revoke: also the platform grants (shared by every league)",
+        )
 
-    def handle(self, *args, league, csv, propose, season, dry_run, revoke, **opts):
+    def handle(
+        self, *args, league, csv, propose, season, dry_run, revoke, platform, **opts
+    ):
         if propose and (dry_run or revoke):
             raise CommandError("--dry-run and --revoke go with --csv")
+        if platform and not revoke:
+            raise CommandError("--platform goes with --revoke")
         if csv and season:
             raise CommandError("--season goes with --propose")
         try:
@@ -51,7 +62,7 @@ class Command(BaseCommand):
             if propose:
                 self._propose(target, propose, season)
             else:
-                self._seed(target, csv, dry_run, revoke)
+                self._seed(target, csv, dry_run, revoke, platform)
         except seeding.SeedError as error:
             raise CommandError(str(error))
 
@@ -72,14 +83,14 @@ class Command(BaseCommand):
             f"to review={open_rows} -> {written}"
         )
 
-    def _seed(self, league, path, dry_run, revoke):
+    def _seed(self, league, path, dry_run, revoke, platform):
         try:
             with open(path, newline="", encoding="utf-8-sig") as handle:
                 rows = seeding.read_csv(league, handle)
         except OSError as error:
             raise CommandError(f"cannot read {path}: {error}")
         if revoke:
-            revoked = seeding.unseed(rows)
+            revoked = seeding.unseed(rows, platform=platform)
             self.stdout.write(f"league {league.slug}: revoked={revoked}")
             return
         result = seeding.seed(rows, dry_run=dry_run)
