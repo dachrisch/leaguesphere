@@ -52,7 +52,10 @@ def _registered() -> Any:
 
 
 def roster_for_gameday(
-    team_id: int, gameday_id: int, count_league_ids: Iterable[int] = ()
+    team_id: int,
+    gameday_id: int,
+    count_league_ids: Iterable[int] = (),
+    on_date=None,
 ) -> List[Dict[str, Any]]:
     """The team's players available on ``gameday_id``, with the verification inputs.
 
@@ -63,7 +66,10 @@ def roster_for_gameday(
     ``gameday_id`` itself.
     """
     return _registered().roster_for_gameday(
-        team_id, gameday_id, count_league_ids=tuple(count_league_ids)
+        team_id,
+        gameday_id,
+        count_league_ids=tuple(count_league_ids),
+        on_date=on_date,
     )
 
 

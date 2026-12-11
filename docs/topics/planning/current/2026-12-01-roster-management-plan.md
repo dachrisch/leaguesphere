@@ -222,22 +222,15 @@ roster registration + REST API; point passcheck verification reads at the port.
 passcheck React verification still works, reading roster via the port; passcheck old tables
 untouched (frozen).
 
-**As built (2026-12-11) — one open gate.** The move is complete and its suites are green
-(passcheck 274, gamedays/league_table/access 1395, designer shard 904), but the always-on RBAC
-gate scripts/check_view_actions.py (R3-1) is **red on this PR**: it is seeded with every view
-on 2026-12-10, may only shrink, and passcheck's management views were listed at
-passcheck/views.py::…. The views now live in 
-oster/views.py (and 
-oster/api/views.py), so
-their old entries are stale and the roster ones cannot be added. The fix is the R3-1 conversion
-itself: each moved view declares CanRequiredMixin … can_action (
-oster.read for the read
-pages, 
-oster.edit for the write pages, 	ransfer.approve for the transfer form) with
-legacy_check carrying today's rule, and the two API views declare
-CanPermission("roster.read", legacy=permissions.IsAuthenticated). That is the one thing left
-before R2 can merge; it is deliberately not bundled in at the end of the relocation commit because
-it changes the permission surface and needs its own test pass.
+**As built (2026-12-11).** Complete, including the R3-1 conversion the move forced: the seven
+views R2 moved declare their actions (RosterReadGate/RosterEditGate/RosterTransferGate, the
+error page as public_read, the two API views through CanPermission("roster.read", legacy=
+IsAuthenticated)), and scripts/view_actions_allowlist.txt lost the stale passcheck entries
+without gaining any. The rebase onto master's RBAC stack (R3-4/R3-5/R3-7) kept both sides: the
+port read/write with its frozen fallback, master's get_passcheck_status, and R3-7's per-side
+transfer masking (now in 
+oster.views.TransferListView). A gated request costs one constant
+ccess_leaguerollout lookup while the area is off; the moved tests pin that.
 
 ### Phase R3 — Alpha parity harness + consumer audit
 

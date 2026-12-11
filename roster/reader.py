@@ -8,9 +8,11 @@ from roster.service.roster_service import RosterService
 
 
 class RosterReader:
-    def roster_for_gameday(self, team_id, gameday_id, count_league_ids=()):
+    def roster_for_gameday(
+        self, team_id, gameday_id, count_league_ids=(), on_date=None
+    ):
         return RosterService().roster_for_gameday(
-            team_id, gameday_id, count_league_ids=count_league_ids
+            team_id, gameday_id, count_league_ids=count_league_ids, on_date=on_date
         )
 
     def player_gamedays(self, player_id):

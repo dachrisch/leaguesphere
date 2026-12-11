@@ -1,4 +1,5 @@
 import datetime
+import logging
 
 from django.conf import settings
 from rest_framework.exceptions import APIException
@@ -24,6 +25,8 @@ from passcheck.models import (
     EligibilityRule,
 )
 from passcheck.service.eligibility_validation import EligibilityValidator
+
+logger = logging.getLogger(__name__)
 
 
 class PasscheckException(Exception):
@@ -192,7 +195,7 @@ class PasscheckService:
                 raise PasscheckException(
                     f"Passcheck nicht erlaubt für Spieltag: {gameday_id}. Nur heutige Spieltage sind erlaubt."
                 )
-        roster = self._roster_rows(team_id, gameday_id)
+        roster = self._roster_rows(team_id, gameday_id, on_date=gameday.date)
         try:
             team = {
                 "team": TeamData(
@@ -230,6 +233,7 @@ class PasscheckService:
                     additional_relation.team.pk,
                     gameday_id,
                     count_league_ids=(gameday.league_id,),
+                    on_date=gameday.date,
                 )
                 if not roster_addiational_team:
                     continue
@@ -271,7 +275,7 @@ class PasscheckService:
             relationship = []
         return relationship
 
-    def _roster_rows(self, team_id, gameday_id, count_league_ids=()):
+    def _roster_rows(self, team_id, gameday_id, count_league_ids=(), on_date=None):
         """The roster for a gameday: through the port, else the frozen tables.
 
         Roster owns the roster tables from Phase R2 on, so verification asks
@@ -281,7 +285,10 @@ class PasscheckService:
         """
         try:
             return roster_port.roster_for_gameday(
-                team_id, gameday_id, count_league_ids=count_league_ids
+                team_id,
+                gameday_id,
+                count_league_ids=count_league_ids,
+                on_date=on_date,
             )
         except RosterPortNotRegistered:
             logger.warning(
@@ -311,6 +318,24 @@ class PasscheckService:
                 gameday_jersey=self._get_gameday_jersey_query(gameday_id),
             )
             .values(*RosterSerializer.ALL_FIELD_VALUES, *list(annotations.keys()))
+        )
+
+    def _is_selected_query(self, gameday_id):
+        if gameday_id is None:
+            is_selected_query = Value(False)
+        else:
+            is_selected_query = Exists(
+                PlayerlistGameday.objects.filter(
+                    playerlist=OuterRef("id"), gameday=gameday_id
+                )
+            )
+        return is_selected_query
+
+    def _get_gameday_jersey_query(self, gameday_id):
+        return Subquery(
+            PlayerlistGameday.objects.filter(
+                playerlist=OuterRef("id"), gameday=gameday_id
+            ).values("gameday_jersey")
         )
 
     def get_passcheck_status(

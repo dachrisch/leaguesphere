@@ -110,7 +110,7 @@ class TestHistoryIsRecordedByViews(TestCase):
         user = DBSetup().create_new_user("CreatorTeam1", is_staff=False)
         team = DBSetup().create_teams("CreatorTeam", 1)[0]
         self.client.force_login(user)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self.client.post(
                 reverse(ROSTER_PLAYER_CREATE),
                 {
@@ -139,7 +139,7 @@ class TestHistoryIsRecordedByViews(TestCase):
             "roster.views.RosterHistoryService.record",
             side_effect=RuntimeError("history down"),
         ):
-            with self.assertNumQueries(15):
+            with self.assertNumQueries(16):
                 with self.assertRaises(RuntimeError):
                     self.client.post(
                         reverse(ROSTER_PLAYER_CREATE),

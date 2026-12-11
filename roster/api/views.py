@@ -9,6 +9,8 @@ client (through the API) see the same roster.
 from drf_spectacular.utils import extend_schema
 from django.http import Http404
 from rest_framework import permissions
+
+from core.authz.drf import CanPermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -23,7 +25,10 @@ from roster.service.roster_service import RosterService
 class RosterGamedayAPIView(APIView):
     """The players available for a team on a gameday."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    # roster.read; while the area is off, today's `IsAuthenticated` decides.
+    permission_classes = [
+        CanPermission("roster.read", legacy=permissions.IsAuthenticated)
+    ]
 
     @extend_schema(responses=GamedayRosterRowSerializer(many=True))
     def get(self, request, team_id, gameday_id, **kwargs):
@@ -34,7 +39,9 @@ class RosterGamedayAPIView(APIView):
 class PlayerGamedaysAPIView(APIView):
     """Every gameday one roster entry played, grouped by league."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [
+        CanPermission("roster.read", legacy=permissions.IsAuthenticated)
+    ]
 
     @extend_schema(responses=PlayerGamedayLeagueSerializer(many=True))
     def get(self, request, pk, **kwargs):

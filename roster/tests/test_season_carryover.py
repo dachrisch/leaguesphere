@@ -550,7 +550,7 @@ class TestSeasonCarryoverView(CarryoverTestBase):
                 },
             )
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             follow = self.client.get(
                 reverse(
                     ROSTER_LIST_FOR_SEASON,
@@ -629,7 +629,7 @@ class TestRosterBanner(CarryoverTestBase):
         )
 
     def test_an_empty_season_with_a_source_offers_the_carryover(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.client.get(self.url)
 
         assert response.status_code == HTTPStatus.OK
@@ -652,7 +652,7 @@ class TestRosterBanner(CarryoverTestBase):
             joined_on=date(2026, 3, 1),
         )
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             response = self.client.get(self.url)
 
         assert "noch keine Spieler" not in response.content.decode()
@@ -665,7 +665,7 @@ class TestRosterBanner(CarryoverTestBase):
         )
         self.client.force_login(DBSetup().create_new_user(team.name, is_staff=False))
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self.client.get(
                 reverse(
                     ROSTER_LIST_FOR_SEASON,

@@ -76,8 +76,9 @@ class TestRosterPageLivesAtRoster(RosterManagementFixture):
         assert "Rita" in response.content.decode()
 
     def test_the_legacy_year_url_redirects_to_the_season(self):
-        # A redirect renders nothing; the maintenance guard is the only query work.
-        with self.assertNumQueries(3):
+        # A redirect renders nothing; the maintenance guard and the read gate's
+        # rollout lookup are the only query work.
+        with self.assertNumQueries(4):
             response = self.client.get(f"/roster/team/{self.team.pk}/list/2026/")
         assert response.status_code == 302
         assert response.url == (

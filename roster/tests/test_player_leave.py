@@ -129,7 +129,7 @@ class TestPlayerlistLeaveView(TestCase):
         # gone; this team has no season, so the roster falls back to the
         # calendar year. The count stays flat with the number of rows -- see
         # roster/tests/test_roster_season.py.
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self.client.get(roster_url)
         assert response.status_code == HTTPStatus.OK
         assert "Hat aufgehört zu spielen".encode() in response.content
