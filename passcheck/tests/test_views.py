@@ -6,6 +6,7 @@ from django_webtest import WebTest, DjangoWebtestResponse
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import TeamFactory
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from passcheck.models import Playerlist, PlayerlistTransfer
 from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
 from passcheck.urls import (
@@ -182,6 +183,7 @@ class TestTransferApprovalGate(TestCase):
         user, receiving_team, player, url = self._setup()
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(user)
+        pin_request_path_caches()
         with self.assertNumQueries(7):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
@@ -194,6 +196,7 @@ class TestTransferApprovalGate(TestCase):
         staff = DBSetup().create_new_user("transfer-staff", is_staff=True)
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(staff)
+        pin_request_path_caches()
         with self.assertNumQueries(20):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
