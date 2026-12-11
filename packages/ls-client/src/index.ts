@@ -29,8 +29,17 @@ export {
   NO_PERMISSIONS,
   PERMISSIONS_PATH,
   readLeagueBoot,
+  refusalOf,
+  REQUEST_ACCESS_PATH,
+  requestAccessUrl,
 } from './permissions';
+export {
+  offerAccessRequest,
+  REQUEST_ACCESS_DIALOG_ID,
+} from './requestAccess';
+export type { RequestAccessOptions } from './requestAccess';
 export type {
+  AccessRefusal,
   LeagueBoot,
   MePermissions,
   PermissionAction,

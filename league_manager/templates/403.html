@@ -7,6 +7,14 @@
             bist, dann fehlen dir die Rechte.<br/>
             Wende dich bitte mit einem entsprechenden Screenshot und einer detaillierten Beschreibung
             an die Turnierleitung.</p>
+        {% with refusal=request.authz_refusal %}{% if refusal %}{% comment %}
+            R6-6: a refused right that can be asked for (R4-7), never on a 404.
+        {% endcomment %}
+        <p class="mb-0">
+            <a class="btn btn-primary" id="request-access"
+               href="{% url 'access-my' %}?action={{ refusal.action|urlencode }}&amp;scope={{ refusal.scope|urlencode }}">Zugang beantragen</a>
+        </p>
+        {% endif %}{% endwith %}
     </div>
 </article>
 {% endblock content %}

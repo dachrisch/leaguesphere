@@ -265,3 +265,71 @@ export function readLeagueBoot(doc: Document = document): LeagueBoot {
     return NO_BOOT;
   }
 }
+
+/**
+ * What a refused request offers to ask for (R4-7 → R6-6; R70): the 403 of a
+ * kernel-decided endpoint carries `{detail, action, scope}` where the
+ * object's `people` area is on. Never on a 404 (D34: no request for what the
+ * user cannot see), never on a 401.
+ */
+export interface AccessRefusal {
+  readonly action: string;
+  /** `league:<id>`, `team:<id>` or `sys`. */
+  readonly scope: string;
+}
+
+/** The server page that files the request (prefilled from the refusal). */
+export const REQUEST_ACCESS_PATH = '/access/my/';
+
+const SCOPE = /^(sys|league:\d+|team:\d+)$/;
+
+interface StatusAndBody {
+  status?: unknown;
+  body?: unknown;
+  response?: { status?: unknown; data?: unknown } | null;
+}
+
+/**
+ * Status and body of an error as the SPAs carry it: an `LsApiError`, an
+ * `ApiError`-like `{status, body}`, or an axios-like `{response: {status, data}}`.
+ */
+function statusAndBody(error: unknown): [unknown, unknown] {
+  if (error instanceof LsApiError) {
+    return [error.status, error.body];
+  }
+  if (error === null || typeof error !== 'object') {
+    return [undefined, undefined];
+  }
+  const e = error as StatusAndBody;
+  if (e.response && typeof e.response === 'object') {
+    return [e.response.status, e.response.data];
+  }
+  return [e.status, e.body];
+}
+
+/** The refusal in a 403, or `null` for anything else (a 404 included). */
+export function refusalOf(error: unknown): AccessRefusal | null {
+  const [status, raw] = statusAndBody(error);
+  if (status !== 403) {
+    return null;
+  }
+  const body = raw as { action?: unknown; scope?: unknown } | null;
+  if (
+    !body ||
+    typeof body.action !== 'string' ||
+    typeof body.scope !== 'string' ||
+    !SCOPE.test(body.scope)
+  ) {
+    return null;
+  }
+  return { action: body.action, scope: body.scope };
+}
+
+/** The "request access" page for a refusal, with the right and scope filled in. */
+export function requestAccessUrl(refusal: AccessRefusal, baseURL = ''): string {
+  const query = new URLSearchParams({
+    action: refusal.action,
+    scope: refusal.scope,
+  });
+  return `${baseURL}${REQUEST_ACCESS_PATH}?${query.toString()}`;
+}
