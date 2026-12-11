@@ -30,7 +30,10 @@ class PlayerlistFactory(DjangoModelFactory):
 
     team = SubFactory(TeamFactory)
     player = SubFactory(PlayerFactory)
-    jersey_number = factory.Faker("random_int", min=0, max=99)
+    # unique per team: a sequence over 10-89 never meets the fixed 1, 7 and 99
+    # of DbSetupPasscheck.create_playerlist_for_team (a random draw did, now
+    # and then: UNIQUE(team, jersey_number))
+    jersey_number = factory.Sequence(lambda n: 10 + n % 80)
 
     @post_generation
     def gamedays(self, create, extracted, **kwargs):
