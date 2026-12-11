@@ -11,7 +11,10 @@ always did. Where the area is *off* or in *shadow*, staff release locks as
 today and a reset changes nothing (D33: *off* is today's behaviour).
 """
 
-from core.authz import ANONYMOUS, decide
+from django.db import transaction
+
+from core.authz import ON, Actor, mode_for
+from gamedays.models import Gameinfo
 from gamedays.service.device_lock import release_device_lock
 
 PLANNED = "geplant"
@@ -23,28 +26,31 @@ def is_planned(status) -> bool:
 
 
 def scoring_on(game) -> bool:
-    """Whether the game's league has ``scoring`` *on*.
-
-    Asked through ``decide()``, the one door to the rollout switch: its legacy
-    thunk runs in *off* and *shadow* only, so a thunk that never ran means
-    *on*. The anonymous actor holds nothing and carries no cache, so the
-    question costs the rollout rows and no grant lookup; in *shadow* it is
-    one agreeing decision (both answers ``False``).
-    """
-    legacy_asked = []
-
-    def legacy() -> bool:
-        legacy_asked.append(True)
-        return False
-
-    decide(ANONYMOUS, "game.release_lock", game, legacy=legacy)
-    return not legacy_asked
+    """Whether the game's league has ``scoring`` *on* (the rollout mode, read
+    without deciding anything: no shadow count, no grant lookup)."""
+    # a fresh actor, not the shared ``ANONYMOUS``: it caches the rollout rows
+    # for this one question, which reads them twice
+    return mode_for(Actor(), "game.release_lock", game) == ON
 
 
 def release_lock_if_planned(game) -> int:
     """Release the device lock of a game reset to ``Geplant`` where ``scoring``
     is *on*. Call it after the status was saved; returns how many setup rows
-    were cleared (0 when nothing was released)."""
+    were cleared (0 when nothing was released).
+
+    The release re-reads the status under the game's row lock, the lock a
+    setup PUT ("Spiel starten") holds while it starts the game and stores its
+    device: a game started between the reset and the release keeps its lock.
+    """
     if not is_planned(game.status) or not scoring_on(game):
         return 0
-    return release_device_lock(game.pk)
+    with transaction.atomic():
+        status = (
+            Gameinfo.objects.select_for_update()
+            .filter(pk=game.pk)
+            .values_list("status", flat=True)
+            .first()
+        )
+        if not is_planned(status):
+            return 0
+        return release_device_lock(game.pk)

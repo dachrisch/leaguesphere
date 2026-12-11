@@ -138,7 +138,13 @@ def authorize_game_write(request: Request, game) -> None:
         if isinstance(perm, CanPermission)
     )
     actor = authz_actor(request)
-    if write_audit_applies(actor, action, game):
+    try:
+        auditable = write_audit_applies(actor, action, game)
+    except Gameinfo.DoesNotExist:
+        # a lazy game id with no game: ``decide()`` answered *off* for it, and
+        # the view's own lookup answers 404; there is no write to audit
+        return
+    if auditable:
         request._game_write_audit = (actor, action, game)
 
 

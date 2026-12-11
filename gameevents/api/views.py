@@ -48,6 +48,7 @@ from dataclasses import replace
 from http import HTTPStatus
 import uuid
 
+from django.db import transaction
 from django.http import HttpResponseNotModified
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -319,10 +320,18 @@ class GameEventsAPIView(APIView):
         if owned is not None:
             return owned
 
+        with transaction.atomic():
+            # The game row lock first, as ``append_submission`` takes it: a
+            # finalize that commits meanwhile is seen here, not after the write.
+            locked = Gameinfo.objects.select_for_update().get(pk=game.pk)
+            return self._write(request, game, locked, parsed)
+
+    def _write(self, request, game, locked, parsed):
+        """The write, under the game row lock the caller holds."""
         # The same two refusals as ``POST /api/gamelog/``, in the same order:
         # a finished game is the final word (replays are answered above), and
         # a device that does not hold the game may not write to it.
-        finished = finished_game_response(game)
+        finished = finished_game_response(locked)
         if finished is not None:
             return finished
 

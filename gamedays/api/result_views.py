@@ -43,7 +43,19 @@ from gamedays.service.draft_visibility import (
 )
 from gamedays.service import result_update_service
 from gamedays.service.game_status import release_lock_if_planned
-from core.authz.drf import CanPermission
+from core.authz import REFUSED_DETAIL, decide
+from core.serializer_utils import Obfuscator
+from gamedays.permissions import authz_actor
+from rest_framework.exceptions import PermissionDenied
+
+
+def _finished(status) -> bool:
+    return str(status or "").strip().lower() == Gameinfo.STATUS_COMPLETED
+
+
+def _reopens(game, data) -> bool:
+    """The write takes a finished game out of ``beendet``."""
+    return _finished(game.status) and not _finished(data.get("status", game.status))
 
 
 class GameinfoUpdateAPIView(ActorDependentMixin, RetrieveUpdateAPIView):
@@ -51,6 +63,16 @@ class GameinfoUpdateAPIView(ActorDependentMixin, RetrieveUpdateAPIView):
     serializer_class = GameinfoSerializer
 
     def perform_update(self, serializer):
+        game = serializer.instance
+        if _reopens(game, serializer.validated_data) and not decide(
+            authz_actor(self.request),
+            "game.score",
+            game,
+            legacy=lambda: True,
+        ):
+            # D46: a finished game is the league admin's; reopening it here
+            # would also free its device lock for any playing team
+            raise PermissionDenied(REFUSED_DETAIL)
         # a game put back to "Geplant" is free for every device again (R3-4)
         release_lock_if_planned(serializer.save())
 
@@ -108,6 +130,11 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
         game = get_object_or_404(Gameinfo.objects.select_related("gameday"), pk=pk)
         authorize_game_write(request, game)
 
+        # R38: the answer shows names as the caller may see them; the stored
+        # row keeps the real one (``_unmask_linked_name``)
+        unmasked = decide(
+            authz_actor(request), "officials.read_unmasked", game, legacy=lambda: True
+        )
         response_data = []
         with audited_game_write(request):
             for item in request.data:
@@ -116,9 +143,13 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
                 )
                 serializer = GameOfficialSerializer(instance=official, data=item)
                 if serializer.is_valid():
-                    _unmask_linked_name(serializer.save())
-                    response_data.append(serializer.data)
+                    row = serializer.save()
+                    _unmask_linked_name(row)
+                    response_data.append(_shown(serializer.data, row, unmasked))
                 else:
+                    if response_data:
+                        # the rows written before this one stay: audit them (D5)
+                        record_game_write(request)
                     return Response(
                         serializer.errors, status=status.HTTP_400_BAD_REQUEST
                     )
@@ -143,6 +174,22 @@ def _unmask_linked_name(row: GameOfficial) -> None:
     person = row.official
     row.name = " ".join(part for part in (person.first_name, person.last_name) if part)
     row.save(update_fields=["name"])
+
+
+def _shown(data, row: GameOfficial, unmasked: bool) -> dict:
+    """A written crew row as the caller may see it: a linked official's name
+    masked without ``officials.read_unmasked`` (R38), in the picker's form."""
+    if unmasked or row.official_id is None:
+        return data
+    person = row.official
+    return {
+        **data,
+        "name": " ".join(
+            Obfuscator.obfuscate(part)
+            for part in (person.first_name, person.last_name)
+            if part
+        ),
+    }
 
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=GameInfoSerializer)
