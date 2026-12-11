@@ -1203,7 +1203,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         get: operations["journey_events_list"];
         put?: never;
@@ -1227,7 +1228,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         get: operations["journey_events_retrieve"];
         /**
@@ -1235,7 +1237,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         put: operations["journey_events_update"];
         post?: never;
@@ -1244,7 +1247,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         delete: operations["journey_events_destroy"];
         options?: never;
@@ -1254,7 +1258,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         patch: operations["journey_events_partial_update"];
         trace?: never;
@@ -1335,7 +1340,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         get: operations["journey_journeys_list"];
         put?: never;
@@ -1344,7 +1349,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         post: operations["journey_journeys_create"];
         delete?: never;
@@ -1365,7 +1370,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         get: operations["journey_journeys_retrieve"];
         /**
@@ -1373,7 +1378,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         put: operations["journey_journeys_update"];
         post?: never;
@@ -1382,7 +1387,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         delete: operations["journey_journeys_destroy"];
         options?: never;
@@ -1392,7 +1397,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         patch: operations["journey_journeys_partial_update"];
         trace?: never;
@@ -1819,7 +1824,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         get: operations["journeys_events_list"];
         put?: never;
@@ -1843,7 +1849,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         get: operations["journeys_events_retrieve"];
         /**
@@ -1851,7 +1858,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         put: operations["journeys_events_update"];
         post?: never;
@@ -1860,7 +1868,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         delete: operations["journeys_events_destroy"];
         options?: never;
@@ -1870,7 +1879,8 @@ export interface paths {
          *
          *     Self-service: a write records the caller's own journey (``create`` picks
          *     the caller's journey, ``get_queryset`` limits every other row to the
-         *     caller's own). Holders of ``analytics.read`` read everyone's.
+         *     caller's own). Holders of ``analytics.read`` read everyone's; changing or
+         *     deleting another user's needs ``platform.configure``.
          */
         patch: operations["journeys_events_partial_update"];
         trace?: never;
@@ -1951,7 +1961,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         get: operations["journeys_journeys_list"];
         put?: never;
@@ -1960,7 +1970,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         post: operations["journeys_journeys_create"];
         delete?: never;
@@ -1981,7 +1991,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         get: operations["journeys_journeys_retrieve"];
         /**
@@ -1989,7 +1999,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         put: operations["journeys_journeys_update"];
         post?: never;
@@ -1998,7 +2008,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         delete: operations["journeys_journeys_destroy"];
         options?: never;
@@ -2008,7 +2018,7 @@ export interface paths {
          *
          *     Self-service: ``get_queryset`` limits every row to the caller's own;
          *     holders of ``analytics.read`` (staff while the switch is off) reach
-         *     everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+         *     everyone's; changing or deleting another user's needs ``platform.configure``.
          */
         patch: operations["journeys_journeys_partial_update"];
         trace?: never;

@@ -6,6 +6,8 @@ league's; staff without a grant read none. *Off* and *shadow* keep today's
 rule: staff only, every league.
 """
 
+import csv
+import io
 from http import HTTPStatus
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -17,6 +19,7 @@ from django.urls import reverse
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON, SHADOW
+from gamedays.models import Gameday
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from matchreport.constants import (
     MATCHREPORT_GAMEDAY_DETAIL,
@@ -66,8 +69,27 @@ class TestOff(Base):
         self.on(SHADOW)
         client = self.as_(self.la)
         with self.assertNumQueries(5):
-            response = client.get(self.listing())
+            with self.assertLogs("authz.shadow", "WARNING") as logs:
+                response = client.get(self.listing())
         assert response.status_code == HTTPStatus.FORBIDDEN
+        # one comparison per league the admin would see, each classified as
+        # the intended league-admin widening (R43 gate), not an unmatched one
+        (line,) = logs.output
+        assert "kind=widening intended=D7-author rule=league:LEAGUE_ADMIN" in line
+        assert "action=matchreport.read" in line
+
+    def test_shadow_compares_once_per_league_of_the_list(self):
+        from core.authz import Scopes
+        from matchreport.authz import compared_leagues
+
+        a, b = self.w.a.pk, self.w.b.pk
+        both = Scopes(league_ids=frozenset({b, a}))
+        with self.assertNumQueries(0):
+            assert compared_leagues(both, None) == [a, b]
+            assert compared_leagues(both, a) == [a]
+            assert compared_leagues(Scopes(league_ids=frozenset({b})), a) == [a]
+            assert compared_leagues(Scopes(platform=True), None) == [None]
+            assert compared_leagues(Scopes(), a) == [a]
 
     def test_the_anonymous_go_to_the_login(self):
         self.on()
@@ -101,11 +123,38 @@ class TestReportBody(Base):
         assert "<table" in info["passcheck_info_table"]
 
 
+class TestSections(Base):
+    """``matchreport.read`` opens the report; its pass-check and unmasked
+    official sections need ``passcheck.read`` / ``officials.read_unmasked``,
+    decided on the gameday by their own areas' switches."""
+
+    def report(self):
+        client = self.as_(self.la)
+        return client.get(self.detail(self.w.gd)).context["info"]
+
+    def test_with_their_areas_off_the_sections_stay_closed(self):
+        self.on()
+        client = self.as_(self.la)
+        with self.assertNumQueries(21):
+            info = client.get(self.detail(self.w.gd)).context["info"]
+        assert info["passcheck_player_data"] == {}
+        assert "keine Berechtigung" in info["passcheck_info_table"]
+
+    def test_with_their_areas_on_the_league_admin_reads_them(self):
+        self.on()
+        for area in ("rosters", "officials"):
+            set_rollout(league="all", area=area, mode=ON)
+        client = self.as_(self.la)
+        with self.assertNumQueries(22):
+            info = client.get(self.detail(self.w.gd)).context["info"]
+        assert "keine Berechtigung" not in info["passcheck_info_table"]
+
+
 class TestOn(Base):
     def test_the_league_admin_reads_their_leagues_reports(self):
         self.on()
         client = self.as_(self.la)
-        with self.assertNumQueries(22):
+        with self.assertNumQueries(21):
             response = client.get(self.detail(self.w.gd))
         assert response.status_code == HTTPStatus.OK
         assert self.as_(self.la).get(self.detail(self.w.gd_b)).status_code == 403
@@ -157,6 +206,8 @@ class TestOn(Base):
 
     def test_the_downloads_follow_the_same_rule(self):
         self.on()
+        # the pass-check list is pass-check data: ``passcheck.read`` (rosters)
+        set_rollout(league="all", area="rosters", mode=ON)
         csv_url = reverse(
             MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD, kwargs={"season": 2030}
         )
@@ -164,9 +215,21 @@ class TestOn(Base):
         with self.assertNumQueries(11):
             response = client.get(csv_url)
         assert response.status_code == HTTPStatus.OK
-        body = response.content.decode()
-        assert body.count("\n") >= 2  # a header and A's gamedays
-        assert "B" not in {line.split(";")[0] for line in body.splitlines()}
+        rows = list(
+            csv.DictReader(
+                io.StringIO(response.content.decode("utf-8-sig")), delimiter=";"
+            )
+        )
+        listed = {int(row["gameday_id"]) for row in rows}
+        # every row is a game of league A; B's gameday (which has games) is not
+        assert listed and listed <= set(
+            Gameday.objects.filter(league=self.w.a).values_list("pk", flat=True)
+        )
+        assert self.w.gd_b.pk not in listed
+        # the system admin's CSV does list B's gameday: the narrowing is real
+        everything = self.as_(self.sa).get(csv_url).content.decode("utf-8-sig")
+        all_rows = csv.DictReader(io.StringIO(everything), delimiter=";")
+        assert self.w.gd_b.pk in {int(row["gameday_id"]) for row in all_rows}
         own = reverse(
             MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD, kwargs={"pk": self.w.gd.pk}
         )

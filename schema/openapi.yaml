@@ -2361,7 +2361,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       tags:
       - journey
       security:
@@ -2411,7 +2412,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2438,7 +2440,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2477,7 +2480,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2515,7 +2519,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2600,7 +2605,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journey
       security:
@@ -2622,7 +2627,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journey
       requestBody:
@@ -2655,7 +2660,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2682,7 +2687,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2721,7 +2726,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -2759,7 +2764,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3340,7 +3345,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       tags:
       - journeys
       security:
@@ -3390,7 +3396,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3417,7 +3424,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3456,7 +3464,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3494,7 +3503,8 @@ paths:
 
         Self-service: a write records the caller's own journey (``create`` picks
         the caller's journey, ``get_queryset`` limits every other row to the
-        caller's own). Holders of ``analytics.read`` read everyone's.
+        caller's own). Holders of ``analytics.read`` read everyone's; changing or
+        deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3579,7 +3589,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journeys
       security:
@@ -3601,7 +3611,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       tags:
       - journeys
       requestBody:
@@ -3634,7 +3644,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3661,7 +3671,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3700,7 +3710,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id
@@ -3738,7 +3748,7 @@ paths:
 
         Self-service: ``get_queryset`` limits every row to the caller's own;
         holders of ``analytics.read`` (staff while the switch is off) reach
-        everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+        everyone's; changing or deleting another user's needs ``platform.configure``.
       parameters:
       - in: path
         name: id

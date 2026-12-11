@@ -20,7 +20,13 @@ from .constants import (
 )
 
 from gamedays.models import Gameday
-from matchreport.authz import GamedayReportMixin, LeagueReportsMixin
+from core.authz import decide
+from core.authz.views import actor_for
+from matchreport.authz import (
+    GamedayReportMixin,
+    LeagueReportsMixin,
+    PasscheckReportMixin,
+)
 from officials.service.officials_compliance_service import (
     compute_gameday_officials_compliance,
 )
@@ -124,25 +130,46 @@ class MatchreportGamedayDetailView(GamedayReportMixin, DetailView):
         render_configs = REPORT_TABLE_RENDER_CONFIG
 
         # Only readers of the report reach this view (``matchreport.read``,
-        # R3-9; staff while the switch is off), so the full report is theirs.
+        # R3-9; staff while the switch is off). Its pass-check and unmasked
+        # official sections are decided per report on their own actions,
+        # each answered by the legacy staff rule while its area is off.
+        actor = actor_for(self.request)[0]
+        is_staff = bool(self.request.user.is_staff)
+        reads_names = decide(
+            actor, "officials.read_unmasked", gameday, legacy=lambda: is_staff
+        )
+        reads_passchecks = decide(
+            actor, "passcheck.read", gameday, legacy=lambda: is_staff
+        )
+
         if "officials" in settings.INSTALLED_APPS:
             from officials.service.signup_service import OfficialSignupService
 
-            officials = OfficialSignupService.get_signed_up_officials(gameday.pk, True)
+            officials = OfficialSignupService.get_signed_up_officials(
+                gameday.pk, reads_names
+            )
         else:
             officials = []
 
-        passcheck_info_table_df = ms.get_staff_passcheck_details()
-        passcheck_info_table = """<p>An diesem Spieltag gab es keine Passchecks</p>"""
-        if not passcheck_info_table_df.empty:
-            passcheck_info_table = passcheck_info_table_df.to_html(**render_configs)
+        passcheck_info_table = (
+            """<p>Du hast keine Berechtigung diese Seite zu sehen!</p>"""
+        )
+        passcheck_player_data = {}
+        if reads_passchecks:
+            passcheck_info_table_df = ms.get_staff_passcheck_details()
+            passcheck_info_table = (
+                """<p>An diesem Spieltag gab es keine Passchecks</p>"""
+            )
+            if not passcheck_info_table_df.empty:
+                passcheck_info_table = passcheck_info_table_df.to_html(**render_configs)
+            passcheck_player_data = ms.get_passcheck_player_details(render_configs)
 
-        passcheck_player_data = ms.get_passcheck_player_details(render_configs)
         # Only this detail view exposes the claim/unassign "Aktion" column. The
         # wrapper defaults to omitting it so the same report reused on the
-        # public officials team list stays safe.
+        # public officials team list stays safe; it names officials, so it
+        # follows the unmasked-names decision.
         gameday_match_reports = ms.get_gameday_match_reports(
-            render_configs, include_official_actions=True
+            render_configs, include_official_actions=reads_names
         )
 
         officials_check_status = compute_gameday_officials_compliance([gameday.pk])[
@@ -165,7 +192,7 @@ class MatchreportGamedayDetailView(GamedayReportMixin, DetailView):
         return context
 
 
-class MatchreportGamedayPasscheckDownloadView(GamedayReportMixin, View):
+class MatchreportGamedayPasscheckDownloadView(PasscheckReportMixin, View):
     def get(self, request, pk, *args, **kwargs):
         gameday = get_object_or_404(Gameday, pk=pk)
         player_list = MatchreportService.create(gameday.pk).get_passcheck_player_list()

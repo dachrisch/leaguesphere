@@ -37,6 +37,28 @@ class GamedayReportMixin(CanRequiredMixin):
         )
 
 
+class PasscheckReportMixin(GamedayReportMixin):
+    """A gameday's pass-check player list: ``passcheck.read`` on the gameday
+    (the pass-check data itself, decided by the ``rosters`` switch of the
+    gameday's league); staff while it is off, as before."""
+
+    can_action = "passcheck.read"
+
+
+def compared_leagues(scopes, league):
+    """The leagues a list's shadow comparison is recorded in: one decision per
+    league whose reports the actor would see, so the comparator can name the
+    grant that allows each (an LA's widening is then classified as intended
+    instead of a league-less, unmatched one). A platform grant, or no grant at
+    all, is one decision without a league (or in the active one)."""
+    if scopes.platform or not scopes.league_ids:
+        return [league]
+    if league is not None:
+        league_id = getattr(league, "pk", league)
+        return [league_id] if league_id in scopes.league_ids else [league]
+    return sorted(scopes.league_ids)
+
+
 class LeagueReportsMixin(CanRequiredMixin):
     """The report lists: open to whoever holds ``matchreport.read`` in any
     league; ``report_league_ids()`` then narrows the list to those leagues.
@@ -63,7 +85,8 @@ class LeagueReportsMixin(CanRequiredMixin):
                 allowed, self._report_scopes = new, scopes
                 self._active_league = league
             else:
-                shadow_compare(actor, ACTION, None, league, legacy, new)
+                for compared in compared_leagues(scopes, league):
+                    shadow_compare(actor, ACTION, None, compared, legacy, new)
         if not allowed:
             if not request.user.is_authenticated:
                 return redirect_to_login(request.get_full_path())

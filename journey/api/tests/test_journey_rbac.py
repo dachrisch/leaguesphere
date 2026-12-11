@@ -71,6 +71,38 @@ class TestJourneys(Base):
         assert refused.status_code == HTTPStatus.FORBIDDEN
 
 
+class TestWrites(Base):
+    """Reading everyone's rows is ``analytics.read``; changing or deleting
+    another user's is ``platform.configure`` (a system admin's)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.reader = cls.w.user_with("reader", action="analytics.read").user
+
+    def test_on_a_reader_reads_everyones_but_deletes_only_their_own(self):
+        self.on()
+        others = Journey.objects.get(user=self.plain)
+        client = self.api(self.reader)
+        assert len(client.get("/api/journey/journeys/").data) == 2
+        with self.assertNumQueries(2):
+            response = client.delete(f"/api/journey/journeys/{others.pk}/")
+        assert response.status_code == HTTPStatus.NOT_FOUND
+        assert Journey.objects.filter(pk=others.pk).exists()
+        # ``platform.configure`` follows the platform ``admin`` switch
+        set_rollout(league="platform", area="admin", mode=ON)
+        deleted = self.api(self.sa).delete(f"/api/journey/journeys/{others.pk}/")
+        assert deleted.status_code == HTTPStatus.NO_CONTENT
+
+    def test_off_staff_still_delete_others(self):
+        others = Journey.objects.get(user=self.plain)
+        with self.assertNumQueries(4):
+            response = self.api(self.staff).delete(
+                f"/api/journey/journeys/{others.pk}/"
+            )
+        assert response.status_code == HTTPStatus.NO_CONTENT
+
+
 class TestDashboard(Base):
     def get(self, user):
         self.client.force_login(user)
@@ -82,6 +114,18 @@ class TestDashboard(Base):
             response = self.get(self.sa)
         assert response.status_code == HTTPStatus.FORBIDDEN
         assert response.content.decode() == DASHBOARD_REFUSAL
+
+    def test_another_refusal_is_not_turned_into_the_dashboards(self):
+        from unittest.mock import patch
+
+        from django.core.exceptions import PermissionDenied
+        from django.views.generic import TemplateView
+
+        with patch.object(TemplateView, "get", side_effect=PermissionDenied("x")):
+            with self.assertNumQueries(22):
+                response = self.get(self.staff)
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.content.decode() != DASHBOARD_REFUSAL
 
     def test_on_the_system_admin_opens_it(self):
         self.on()

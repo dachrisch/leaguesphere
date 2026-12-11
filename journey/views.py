@@ -9,7 +9,7 @@ from django.http import HttpResponseForbidden
 from django.views.generic import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from core.authz import decide
+from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin
 from gamedays.permissions import authz_actor
 
@@ -17,6 +17,20 @@ from .models import Journey, JourneyEvent
 from .serializers import JourneySerializer, JourneyEventSerializer
 
 DASHBOARD_REFUSAL = "You do not have access to this resource."
+
+
+def reaches_all_journeys(request) -> bool:
+    """May this request reach everyone's rows? Reading them is
+    ``analytics.read``; changing or deleting another user's row is a platform
+    write, ``platform.configure`` (a system admin's, R3-9 review). While the
+    switches are off, staff do both, as before."""
+    if request.method in permissions.SAFE_METHODS:
+        return reads_all_journeys(request)
+    return decide(
+        authz_actor(request),
+        "platform.configure",
+        legacy=lambda: bool(request.user.is_staff),
+    )
 
 
 def reads_all_journeys(request) -> bool:
@@ -35,7 +49,8 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
 
     Self-service: a write records the caller's own journey (``create`` picks
     the caller's journey, ``get_queryset`` limits every other row to the
-    caller's own). Holders of ``analytics.read`` read everyone's.
+    caller's own). Holders of ``analytics.read`` read everyone's; changing or
+    deleting another user's needs ``platform.configure``.
     """
 
     self_service = True
@@ -82,7 +97,7 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """Filter events by authenticated user and optionally by journey/event_name."""
-        if reads_all_journeys(self.request):
+        if reaches_all_journeys(self.request):
             qs = JourneyEvent.objects.all()
         else:
             qs = JourneyEvent.objects.filter(journey__user=self.request.user)
@@ -160,7 +175,7 @@ class JourneyViewSet(viewsets.ModelViewSet):
 
     Self-service: ``get_queryset`` limits every row to the caller's own;
     holders of ``analytics.read`` (staff while the switch is off) reach
-    everyone's, for writes too, as staff did before (R3-9 keeps that rule).
+    everyone's; changing or deleting another user's needs ``platform.configure``.
     """
 
     self_service = True
@@ -169,8 +184,9 @@ class JourneyViewSet(viewsets.ModelViewSet):
     queryset = Journey.objects.all()
 
     def get_queryset(self):
-        """Filter journeys by authenticated user or show all (``analytics.read``)."""
-        if reads_all_journeys(self.request):
+        """Filter journeys by authenticated user or reach all (see
+        ``reaches_all_journeys``)."""
+        if reaches_all_journeys(self.request):
             return Journey.objects.all().order_by("-started_at")
         return Journey.objects.filter(user=self.request.user).order_by("-started_at")
 
@@ -206,5 +222,7 @@ class JourneyDashboardView(LoginRequiredMixin, CanRequiredMixin, TemplateView):
         # LoginRequiredMixin redirects the anonymous to the login first
         try:
             return super().dispatch(request, *args, **kwargs)
-        except PermissionDenied:
+        except PermissionDenied as refused:
+            if refused.args != (REFUSED_DETAIL,):
+                raise  # not the gate's refusal: answered as any other
             return HttpResponseForbidden(DASHBOARD_REFUSAL)
