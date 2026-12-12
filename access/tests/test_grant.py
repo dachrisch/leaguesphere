@@ -423,7 +423,9 @@ class TestSharedAccountsNeverManagePeople(TestCase):
                 {"action": "people.manage", "team": w.x},
                 {"preset": "SYSTEM_ADMIN"},
             ):
-                with self.assertNumQueries(2):  # the existing grant, the D42 check
+                # the existing grant; savepoint, insert, the D42 check of the
+                # combined state, rollback, release
+                with self.assertNumQueries(6):
                     with pytest.raises(GrantError, match="D42"):
                         Grant.objects.grant(user, by=SYSTEM, **kind)
         # what carries no people.manage stays possible
@@ -433,7 +435,8 @@ class TestSharedAccountsNeverManagePeople(TestCase):
 
     def test_bulk_create_and_update_refuse_too(self):
         w = self.w
-        with self.assertNumQueries(1):
+        # savepoint, insert, the D42 check, rollback, release
+        with self.assertNumQueries(5):
             with pytest.raises(GrantError, match="D42"):
                 Grant.objects.bulk_create(
                     [Grant(user=self.account, preset="TEAM_MANAGER", team=w.x)]
@@ -448,8 +451,51 @@ class TestSharedAccountsNeverManagePeople(TestCase):
     def test_a_people_manager_is_never_made_a_team_account(self):
         w = self.w
         Grant.objects.grant(self.person, by=SYSTEM, preset="TEAM_MANAGER", team=w.x)
-        with self.assertNumQueries(2):  # the existing grant, the D42 check
+        # the existing grant; savepoint, insert, the D42 check, rollback, release
+        with self.assertNumQueries(6):
             with pytest.raises(GrantError, match="D42"):
                 Grant.objects.grant(
                     self.person, by=SYSTEM, preset="TEAM_ACCOUNT", team=w.y
                 )
+
+
+class TestSharedAccountsMultiRowWrites(TestCase):
+    """D42 judges the combined state of one write (#2988 round 3)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from access.tests.world import World
+
+        cls.w = World()
+        cls.person = User.objects.create_user("person")
+
+    def test_bulk_create_of_both_rows_is_refused_and_rolled_back(self):
+        w = self.w
+        # savepoint, insert, the D42 check, rollback, release
+        with self.assertNumQueries(5):
+            with pytest.raises(GrantError, match="D42"):
+                Grant.objects.bulk_create(
+                    [
+                        Grant(user=self.person, preset="TEAM_ACCOUNT", team=w.y),
+                        Grant(user=self.person, preset="TEAM_MANAGER", team=w.x),
+                    ]
+                )
+        assert not Grant.objects.filter(user=self.person).exists()
+        assert not RoleAudit.objects.filter(subject=self.person).exists()
+
+    def test_a_two_row_update_is_refused_and_rolled_back(self):
+        w = self.w
+        one = User.objects.create_user("one")
+        two = User.objects.create_user("two")
+        Grant.objects.grant(one, by=SYSTEM, preset="TEAM_ACCOUNT", team=w.y)
+        Grant.objects.grant(two, by=SYSTEM, preset="TEAM_MANAGER", team=w.x)
+        audits = RoleAudit.objects.count()
+        rows = Grant.objects.filter(user__in=[one, two])
+        # each row alone is fine on its holder; moved onto one user together,
+        # they make a team account with people.manage
+        # load, savepoint, the update, the D42 check, rollback, release
+        with self.assertNumQueries(6):
+            with pytest.raises(GrantError, match="D42"):
+                rows.update(user=self.person)
+        assert not Grant.objects.filter(user=self.person).exists()
+        assert RoleAudit.objects.count() == audits

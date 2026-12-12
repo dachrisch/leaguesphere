@@ -526,3 +526,21 @@ class RevocableTest(RolesTestBase):
         Req.user = b_admin
         with self.assertNumQueries(2):  # rollout rows, grants
             assert AccessMenu().get_menu_items(Req()) == []
+
+
+class RevokeRaceTest(RolesTestBase):
+    # query-assertion-exempt: the race is simulated; the revoke POST is measured in test_revoke_co_admin_then_last_holder_protected
+    def test_a_grant_revoked_meanwhile_is_a_message_not_a_500(self):
+        from unittest import mock
+
+        self.on()
+        co = Grant.objects.grant(
+            self.target, preset="LEAGUE_ADMIN", league=self.w.a, by=self.la
+        )[0]
+        self.client.force_login(self.la)
+        with mock.patch.object(Grant.objects, "revoke", side_effect=Grant.DoesNotExist):
+            response = self.client.post(
+                self.league_url(), {"revoke": co.pk}, follow=True
+            )
+        assert response.status_code == 200
+        assert "nicht (mehr)" in response.content.decode()

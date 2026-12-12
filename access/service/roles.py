@@ -380,6 +380,8 @@ def revoke(actor: Actor, scope, grant_pk: int) -> Grant:
         Grant.objects.revoke(row, by=actor.user)
     except DelegationError as error:  # the kernel judges the stored row again
         raise RoleError(NOT_ALLOWED) from error
+    except Grant.DoesNotExist as error:  # revoked meanwhile by someone else
+        raise RoleError("Diese Rolle gibt es hier nicht (mehr).") from error
     return row
 
 
