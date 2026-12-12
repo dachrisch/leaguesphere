@@ -155,6 +155,8 @@ def carryover_summary(result):
             else f"{result['created']} Spieler übernommen"
         )
     ]
+    if result["skipped_left"]:
+        parts.append(f"{result['skipped_left']} nicht übernommen, weil ausgetreten")
     if result["skipped_existing"]:
         parts.append(f"{result['skipped_existing']} waren bereits in dieser Saison")
     if result["skipped_conflict"]:
@@ -180,18 +182,8 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
             self._test_func_answer = roster_team_edit_allowed(self.request, self.team)
         return self._test_func_answer
 
-    def _source(self):
-        """The season the wizard copies from: the path's, else the newest prior."""
-        source_id = self.kwargs.get("source_id")
-        if source_id is None:
-            return SeasonCarryoverService.source_season(self.team, self.season)
-        return Season.objects.filter(
-            pk=source_id, slug__lt=self.season.slug
-        ).first() or SeasonCarryoverService.source_season(self.team, self.season)
-
     def get(self, request, *args, **kwargs):
-        source = self._source()
-        candidates = SeasonCarryoverService.preview(self.team, self.season, source)
+        candidates = SeasonCarryoverService.preview(self.team, self.season)
         return render(
             request,
             self.template_name,
@@ -199,13 +191,19 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
                 "pk": self.team.pk,
                 "team": self.team,
                 "season": self.season,
-                "source_season": source,
-                "source_seasons": SeasonCarryoverService.source_seasons(
+                "source_season": SeasonCarryoverService.source_season(
                     self.team, self.season
                 ),
                 "candidates": candidates,
                 "carry_count": sum(
-                    1 for candidate in candidates if not candidate.already_present
+                    1
+                    for candidate in candidates
+                    if not candidate.left and not candidate.already_present
+                ),
+                "left_count": sum(
+                    1
+                    for candidate in candidates
+                    if candidate.left and not candidate.already_present
                 ),
             },
         )
@@ -216,7 +214,6 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
             self.season,
             request.user,
             date.today(),
-            source=self._source(),
         )
         messages.success(request, carryover_summary(result))
         return redirect(

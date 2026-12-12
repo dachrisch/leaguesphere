@@ -24,15 +24,12 @@ Punkt auf.
 ## Neue Saison
 
 Hat eine Saison noch keine Spieler:innen, bietet der Roster **Spieler aus
-&lt;Vorsaison&gt; übernehmen** an. Übernommen wird der komplette aktive Kader —
-auch ohne Spieltagseinsatz. Wer das Team verlassen hat, bleibt in der Saison, in
-der der Austritt steht, und wird von dort reaktiviert, wenn er zurückkommt.
-Bereits vorhandene Spieler:innen werden übersprungen, doppelte Trikotnummern
-gemeldet statt still umnummeriert.
-
-Steht die Vorsaison noch in der Auswahl darüber, kannst du auch **eine ältere
-Saison** als Quelle wählen — nützlich, wenn die letzte Saison nur aus wenigen
-Einträgen besteht.
+&lt;Vorsaison&gt; übernehmen** an. Übernommen wird der aktive Kader der letzten
+Saison, in der das Team Spieler hatte — auch ohne Spieltagseinsatz. Wer das Team
+verlassen hat, steht dort als *Nicht aktiv* und wird nicht übernommen; zur
+Rückkehr in der Saison reaktivieren, in der der Austritt steht. Bereits
+vorhandene Spieler:innen werden übersprungen, doppelte Trikotnummern gemeldet
+statt still umnummeriert.
 
 ## Transfers
 

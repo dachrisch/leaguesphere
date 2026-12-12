@@ -55,13 +55,13 @@ Two practical consequences of the split, worth knowing before touching a consume
   exports, and can be reactivated.
 - **Audit trail**: create/update/leave/reactivate/carry-over append a `PlayerHistoryEntry`
   (field-level old→new, actor, timestamp); the roster page links to `/roster/player/<id>/history/`.
-- **Season carry-over wizard**: copies **every player who played** a prior season into the target
-  season (no selection — a copy that dropped someone would hide a player still on the team),
-  including squad members who never took the field, and **never** a player who left (copying left
-  rows forward would pile up old players year after year); skipping players already there and
-  reporting jersey collisions instead of renumbering. The wizard
-  lists the team's prior seasons and defaults to the newest; an older source is reachable at
-  …/carryover/from/<season>/. Concurrent POSTs are serialised on the target season row.
+- **Season carry-over wizard**: copies the **active squad** of the last season the team had players
+  in — squad members who never took the field included, a player who left listed as *Nicht aktiv*
+  with the reason and never copied (copying left rows forward would pile up old players year after
+  year). No season picker and no selection: the source is the newest prior season with players, an
+  empty registered season is skipped. Players already in the target season are skipped and jersey
+  collisions reported instead of renumbered; the table is ordered like the roster page. Concurrent
+  POSTs are serialised on the target season row.
 - **URL continuity**: every old `/passcheck/team|player/…` management path answers with a 302 to
   its `/roster/…` twin (302, not 301 — the alpha rollback must stay possible).
 

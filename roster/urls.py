@@ -140,11 +140,6 @@ urlpatterns = [
         name=ROSTER_LIST_FOR_SEASON,
     ),
     path(
-        "team/<int:pk>/season/<int:season_id>/carryover/from/<int:source_id>/",
-        SeasonCarryoverView.as_view(),
-        name=ROSTER_CARRYOVER,
-    ),
-    path(
         "team/<int:pk>/season/<int:season_id>/carryover/",
         SeasonCarryoverView.as_view(),
         name=ROSTER_CARRYOVER,

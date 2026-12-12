@@ -69,8 +69,13 @@ class CarryoverBase(TestCase):
 
 class TestSourceSeason(CarryoverBase):
     # query-assertion-exempt: one scalar query, not a page budget
-    def test_the_source_is_the_latest_prior_season_of_the_team(self):
+    def test_the_source_is_the_latest_prior_season_with_players(self):
+        self._played("Anna", "Albers", 7)
         assert SeasonCarryoverService.source_season(self.team, self.new) == self.old
+
+    # query-assertion-exempt: asserts the absence, not a budget
+    def test_a_registered_prior_season_without_players_is_not_the_source(self):
+        assert SeasonCarryoverService.source_season(self.team, self.new) is None
 
     # query-assertion-exempt: asserts the absence, not a budget
     def test_a_season_without_a_prior_season_has_no_source(self):
@@ -79,35 +84,6 @@ class TestSourceSeason(CarryoverBase):
             self.team
         )
         assert SeasonCarryoverService.source_season(self.team, first) is None
-
-    # query-assertion-exempt: asserts the fallback, not a budget
-    def test_a_source_that_is_not_prior_falls_back_to_the_newest_prior(self):
-        self._played("Anna", "Albers", 7)
-        older = _season("Saison 2024", slug="2024")
-        SeasonLeagueTeam.objects.create(season=older, league=self.league).teams.add(
-            self.team
-        )
-        gameday_2024 = GamedayFactory(season=older, league=self.league)
-        self._played("Older", "Squad", 3, season=older, gamedays=[gameday_2024])
-
-        rows = SeasonCarryoverService.preview(self.team, self.old, self.new)
-
-        # target 2025: the later season (2026) may not be a source, so 2024 answers
-        assert [row.last_name for row in rows] == ["Squad"]
-
-    # query-assertion-exempt: asserts the offered list
-    def test_a_season_only_the_rows_know_is_offered_too(self):
-        older = _season("Saison 2024", slug="2024")
-        gameday_2024 = GamedayFactory(season=older, league=self.league)
-        self._played("Older", "Squad", 3, season=older, gamedays=[gameday_2024])
-
-        sources = list(SeasonCarryoverService.source_seasons(self.team, self.new))
-
-        assert [season.slug for season in sources] == ["2025", "2024"]
-        assert [
-            row.last_name
-            for row in SeasonCarryoverService.preview(self.team, self.new, older)
-        ] == ["Squad"]
 
 
 class TestPreview(CarryoverBase):
@@ -138,7 +114,23 @@ class TestPreview(CarryoverBase):
         )
         assert [
             row.last_name for row in SeasonCarryoverService.preview(self.team, self.new)
-        ] == ["Albers", "Harry"]
+        ] == ["Harry", "Albers"]
+
+    # query-assertion-exempt: asserts the order
+    def test_the_squad_is_sorted_like_the_roster_page(self):
+        self._played("Zoe", "Zander", 3)
+        self._played("Anna", "Albers", 7)
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=None,
+            season=self.old,
+            joined_on=date(2025, 3, 1),
+            player__person__last_name="Numberless",
+        )
+
+        rows = SeasonCarryoverService.preview(self.team, self.new)
+
+        assert [row.last_name for row in rows] == ["Zander", "Albers", "Numberless"]
 
     # query-assertion-exempt: asserts the marker
     def test_preview_marks_a_player_who_is_already_in_the_target(self):
@@ -158,7 +150,7 @@ class TestPreview(CarryoverBase):
         no_league_team = TeamFactory(name="Nowhere Team")
         assert SeasonCarryoverService.preview(no_league_team, self.new) == []
 
-    def test_a_player_who_left_the_season_is_not_a_candidate(self):
+    def test_a_player_who_left_is_listed_but_never_copied(self):
         self._played("Anna", "Albers", 7)
         self._played(
             "Carla",
@@ -167,9 +159,13 @@ class TestPreview(CarryoverBase):
             left_on=date(2025, 6, 30),
             left_reason="retired",
         )
-        assert [
-            row.last_name for row in SeasonCarryoverService.preview(self.team, self.new)
-        ] == ["Albers"]
+        rows = {
+            row.last_name: row
+            for row in SeasonCarryoverService.preview(self.team, self.new)
+        }
+        assert rows["Claus"].left is True
+        assert rows["Claus"].left_reason == "retired"
+        assert rows["Albers"].left is False
 
 
 class TestApply(CarryoverBase):
@@ -401,33 +397,6 @@ class TestSeasonCarryoverView(CarryoverBase):
         assert response.context["carry_count"] == 1
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
-    def test_the_wizard_offers_every_prior_season(self):
-        self._login()
-        response = self.client.get(self.url)
-        assert [season.name for season in response.context["source_seasons"]] == [
-            "Saison 2025"
-        ]
-
-    # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
-    def test_the_path_names_the_source_season(self):
-        older = _season("Saison 2024", slug="2024")
-        SeasonLeagueTeam.objects.create(season=older, league=self.league).teams.add(
-            self.team
-        )
-        self._login()
-        response = self.client.get(
-            reverse(
-                ROSTER_CARRYOVER,
-                kwargs={
-                    "pk": self.team.pk,
-                    "season_id": self.new.pk,
-                    "source_id": older.pk,
-                },
-            )
-        )
-        assert response.context["source_season"] == older
-
-    # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
     def test_post_carries_the_whole_squad_over(self):
         self._login()
         response = self.client.post(self.url)
@@ -446,6 +415,15 @@ class TestSeasonCarryoverView(CarryoverBase):
         assert "1 Spieler aus der Saison 2025 übernommen" in body
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
+    def test_post_reports_the_left_players_it_did_not_copy(self):
+        self._played("Anna", "Albers", 7)
+        self._played(
+            "Carla", "Claus", 11, left_on=date(2025, 6, 30), left_reason="retired"
+        )
+        self._login()
+        body = _rendered(self.client.post(self.url, follow=True).content.decode())
+        assert "weil ausgetreten" in body
+
     def test_post_reports_already_present_players(self):
         self._played("Anna", "Albers", 7)
         self._played("Berta", "Bauer", 9, season=self.new, gamedays=[self.gameday_old])
