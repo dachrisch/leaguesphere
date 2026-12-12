@@ -45,7 +45,8 @@ export function detectLanguage(): Language {
     // Storage can be disabled by browser privacy settings.
   }
 
-  return supportedLanguage(navigator.language) ?? 'de';
+  const navigatorLanguage = typeof navigator === 'undefined' ? null : navigator.language;
+  return supportedLanguage(navigatorLanguage) ?? 'de';
 }
 
 export function writeLanguage(language: Language): void {

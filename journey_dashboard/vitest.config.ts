@@ -14,6 +14,13 @@ export default defineConfig({
     },
   },
   resolve: {
+    dedupe: [
+      'react',
+      'react-dom',
+      'i18next',
+      'react-i18next',
+      'i18next-browser-languagedetector',
+    ],
     alias: {
       '@': path.resolve(__dirname, './src'),
     },

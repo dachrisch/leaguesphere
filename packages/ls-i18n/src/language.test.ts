@@ -56,6 +56,14 @@ describe('detectLanguage', () => {
     vi.stubGlobal('navigator', { language: 'fr-FR' });
     expect(detectLanguage()).toBe('de');
   });
+
+  it('falls back to German when browser globals are unavailable', () => {
+    vi.stubGlobal('document', undefined);
+    vi.stubGlobal('localStorage', undefined);
+    vi.stubGlobal('navigator', undefined);
+
+    expect(detectLanguage()).toBe('de');
+  });
 });
 
 describe('writeLanguage', () => {

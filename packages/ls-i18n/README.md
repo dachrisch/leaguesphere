@@ -27,13 +27,33 @@ and `error`. German is the fallback. Browser detection defaults to
 Apps that must preserve legacy detection can pass `detectionOrder`, and apps
 with fewer catalogs can pass `namespaces`.
 
+## Vite consumers
+
+Because this source package is linked by a sibling `file:` dependency, Vite can
+resolve its peer imports from the package's real path instead of the consuming
+app. Consumers using Vite or Vitest must deduplicate the shared React and i18n
+peers in both configs so they resolve to the app's installed copies:
+
+```ts
+resolve: {
+  dedupe: [
+    'react',
+    'react-dom',
+    'i18next',
+    'react-i18next',
+    'i18next-browser-languagedetector',
+  ],
+}
+```
+
 `writeLanguage()` persists the selected `de`/`en` value in the root-path
 `django_language` cookie and `i18nextLng` localStorage, and syncs the document
 `lang`. The exported `LanguageSelector` is hidden with `hidden`; it is not
 rendered by any new app before Phase 5.
 
-For tests, `testConfig({ resources, lng })` initializes at German by default,
-and `renderWithI18n(element, { resources, lng })` renders with a provider.
+For the package's own tests, `testConfig({ resources, lng })` initializes at
+German by default. `renderWithI18n` is an internal test helper and is not
+exported from the production package root.
 
 ## Checks
 
