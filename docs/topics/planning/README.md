@@ -32,6 +32,9 @@ See [current/](./current/) for active planning work.
 - [2026-12-11 i18n String Extraction](./current/2026-12-11-i18n-string-extraction.md): master plan for extracting every user-facing string (German source, English first target) across the Django backend and all frontends, with the shared `ls-i18n` package, the `django_language` cookie as the single language source, visibility gates and the RBAC cross-conflict marks
 - [2026-12-11 i18n Detailed Implementation Plan](./current/2026-12-11-i18n-detailed-implementation-plan.md): every phase expanded into PR-sized tasks with exact files, RED→GREEN steps, verification commands, test paths and exit criteria, ready for subagent execution
 
+- [2026-12-12 Match Report Sheets — Design](./current/2026-12-12-match-report-sheets-design.md): Spieltagsbericht page, one Spielberichtsbogen sub page per game in the style of the AFVD sheet, and A4 print views saved as PDF from the browser
+- [2026-12-12 Match Report Sheets — Plan](./current/2026-12-12-match-report-sheets-plan.md): five tasks: report data service, rosters and passchecks, screen pages, print views, docs and gates
+
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
 
