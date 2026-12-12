@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.14.1](https://github.com/dachrisch/leaguesphere/compare/v6.14.0...v6.14.1) (2026-12-12)
+
+
+### Documentation
+
+* **i18n:** add i18n string extraction plan ([9ca86e8](https://github.com/dachrisch/leaguesphere/commit/9ca86e8ad997016f393e6561a02ff76ead640399))
+
 ## [6.14.0](https://github.com/dachrisch/leaguesphere/compare/v6.13.0...v6.14.0) (2026-12-12)
 
 
