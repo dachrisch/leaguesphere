@@ -37,6 +37,7 @@ class TransferService:
             player=self.playerlist.player,
             jersey_number=None,
             joined_on=today,
+            season=self.playerlist.season,
         )
 
     def reject_transfer(self):
