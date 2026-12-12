@@ -2,6 +2,12 @@ import { LsApiError } from './error';
 import type { ClientConfig, Fetcher, RequestOptions } from './types';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+let languageProvider: (() => string) | undefined;
+
+/** Set the app's current language source; pass undefined to clear it. */
+export function setLanguageProvider(provider: (() => string) | undefined): void {
+  languageProvider = provider;
+}
 
 /** `Retry-After` in whole seconds, or null when absent/invalid/negative. */
 export function parseRetryAfter(response: Response): number | null {
@@ -72,6 +78,9 @@ export function createClient(config: ClientConfig = {}) {
       const headers: Record<string, string> = { ...(config.headers ?? {}) };
       if (options.headers !== undefined) {
         Object.assign(headers, options.headers);
+      }
+      if (languageProvider !== undefined && headers['Accept-Language'] === undefined) {
+        headers['Accept-Language'] = languageProvider();
       }
       if (config.authorization !== undefined) {
         headers.Authorization = config.authorization;

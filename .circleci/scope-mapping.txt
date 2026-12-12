@@ -134,6 +134,9 @@ packages/ls-client/.* run-liveticker true
 packages/ls-client/.* run-scorecard true
 packages/ls-client/.* run-scorecard-v2 true
 packages/ls-client/.* run-images true
+# Shared frontend translations currently consumed by journey_dashboard.
+packages/ls-i18n/.* run-journey true
+packages/ls-i18n/.* run-images true
 # --- help_chat (global in-app chat client): built into Django static ---
 help_chat/.* run-help-chat true
 help_chat/.* run-images true

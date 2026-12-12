@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LsApiError } from './error';
-import { createClient, parseRetryAfter } from './http';
+import { createClient, parseRetryAfter, setLanguageProvider } from './http';
 import type { Fetcher } from './types';
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
@@ -21,6 +21,7 @@ function capture(): { fetcher: Fetcher; calls: { url: string; init?: RequestInit
 }
 
 afterEach(() => {
+  setLanguageProvider(undefined);
   vi.unstubAllGlobals();
 });
 
@@ -82,6 +83,24 @@ describe('headers, auth, csrf, device and credentials', () => {
       'X-A': 'request',
       'X-B': 'b',
     });
+  });
+
+  it('adds Accept-Language when a language provider is set', async () => {
+    const { fetcher, calls } = capture();
+    setLanguageProvider(() => 'en');
+    await createClient({ fetcher }).request('GET', '/x');
+    expect((calls[0].init?.headers as Record<string, string>)['Accept-Language']).toBe('en');
+  });
+
+  it('preserves an explicit Accept-Language header over the provider value', async () => {
+    const provider = vi.fn(() => 'de');
+    const { fetcher, calls } = capture();
+    setLanguageProvider(provider);
+    await createClient({ fetcher }).request('GET', '/x', {
+      headers: { 'Accept-Language': 'en' },
+    });
+    expect((calls[0].init?.headers as Record<string, string>)['Accept-Language']).toBe('en');
+    expect(provider).not.toHaveBeenCalled();
   });
 
   it('adds an Authorization header only when configured', async () => {
