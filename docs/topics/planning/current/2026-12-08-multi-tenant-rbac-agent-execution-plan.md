@@ -145,13 +145,17 @@ over the plan's life; the rule says who goes first.
 | File | Lanes, in order | Rule |
 |---|---|---|
 | `gamedays/api/gameday_views.py`, `gamedays/views.py` | L1 (R0-3) → L2 (R2-5) → L7 (R3-2, R5-1, R6-3) | The lanes touch it in different waves (§2.1), so each starts from the merged previous one |
+| `gamedays/api/game_views.py` | L8 (R3-4) → L7 (R5-1) | L8 has no W5 work in it; the file is lent to L7 for the R5-1 reads |
+| `league_manager/urls.py` | L3 (R1-7) → L13 (R4-3) | Handed over after L3 merged; L13 mounts `/league-admin/` with URL name `access:league-admin` (D57) |
+| `gameday_designer/views_templates.py` | L11 (R3-8) → L9 (R5-3) → L11 (R6-4) | **L9 first, L11 after R5-3 merged** (D56) — one open PR per file |
 | `passcheck/api/views.py` | L1 (R0-5) → L2 (R2-5) → L10 (R3-5, R5-2, R4-4) | Same |
 | `league_manager/chat_agent/data_access.py`, `home/service/home_service.py`, `gamedays/service/team_permission.py` | L2 (R1-8, R2-5) → L11 (R3-9) → L7 (R5-1) → L10 (R4-4) | Same |
 | `officials/views.py` | L1 (R0-7, signup views) → L9 (R3-6, R3-7) → L13 (R4-3) | Different waves; L13 starts after L9's R3-7 is merged |
 | `core/authz/drf.py` | L3 (R1-5, R1-7) → L12 (R4-7) | Same |
 | `league_manager/settings/base.py` | L2 (R1-2: `INSTALLED_APPS`) → L3 (R1-7: middleware) | One line each; the second rebases |
 | `access/migrations/` | L2 → L12 → L14 | **One lane at a time owns the next migration number.** A worker renumbers its migration after every rebase; CI's `check_migrations` catches a clash |
-| `gamedays/models.py` | L4 (R2-1, R2-2) → L8 (R3-4: `TeamLog`) → L16 (R7-1) | Same as the first row |
+| `gamedays/models.py` | L4 (R2-1, R2-2) → L8 (R3-4: `TeamLog`) → L7 (R5-1: `GamedayQuerySet.visible_to`, queryset only) → L16 (R7-1) | Same as the first row |
+| `journey/api/progress_views.py`, `journey/views.py` | L7 owns the progress API (R5-1); L9 owns the staff views (R5-3) | Two files, one wave; neither lane touches the other's |
 | `scripts/tenancy_matrix.txt`, `.circleci/scope-mapping.txt` | any lane that adds a model or a top-level path | Append-only in its block; on a conflict keep both lines |
 | `.circleci/continue.yml` (shard `paths:` and check steps), `scripts/check_branch_coverage.py` (OWNERS) | any lane that adds an app, a test directory or a CI check (L2 for `access` in R1-2, L1 for R0-4's step) | One-line additions only, each in its own hunk; on a conflict keep both sides |
 | `packages/ls-client/src/permissions.ts` | L6 (R6-1) → L12 (R6-6) | Same as the first row |

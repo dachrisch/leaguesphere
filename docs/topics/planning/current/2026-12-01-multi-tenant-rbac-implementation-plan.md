@@ -88,6 +88,16 @@ These settle what the rows left open; the coordinator decided them within the pl
 - **Kernel entry points:** `core.authz.mode_for()` and `shadow_compare()` (list pages pick the mode per league and record their comparisons; `decide()` is built on both), `audit_write()` for D5, `core.authz.drf.OfficialAuthentication` (filled in by `access`, so lower apps never import it), the `can_required` decorator for function views, and `self_service = True` for views on the user's own context (D54).
 - **Open for later rows:** the Django admin and management commands write no `AuditEvent` yet (R4-6 or R7-2); a `CanPermission` guard against object checks with `per_object=False`; the scorecard's summary and roster pages still refuse a Moodle-only referee (R6-5); the rehearsal's scripted flows per league and role (D55) need an owner before W6.
 
+### 1.2 Readings and additions recorded while building W5 (2026-12-12)
+
+Same rule as §1.1: these settle what the rows left open; the coordinator decided them within the plan and reported each to Chris on #2868.
+
+- **D56 and D57** are in the requirements' decision log: `views_templates.py` goes to R5-3 before R6-4, and `/league-admin/` (route, URL line and menu entry) ships entirely in R4-3.
+- **W5 file handovers beyond the two decisions:** `league_manager/urls.py` goes from L3 (R1-7, merged) to L13 (R4-3) for the `/league-admin/` mount; `gamedays/models.py` is lent to L7 for `GamedayQuerySet.visible_to` (queryset/manager only, no schema change, no migration); `gamedays/api/game_views.py` is lent to L7 as well, because L8 has no W5 work in it; `journey/api/progress_views.py` stays L7's (R5-1) while `journey/views.py` is L9's (R5-3).
+- **R5-2 targets today's `passcheck` tables.** The roster app is not the system of record yet, so R5-2 adds the `visible_to` querysets to `passcheck.models`, wires `teammanager`, and closes R0-5's known GET gap when `visibility` is *on*; the roster R2 relocation follows it (D51, D53).
+- **Stage baseline:** `agent-ref` stays pinned to the wave base (`455cc4f07`); a ref rebuild and the open lanes' rebase happen **together**, never ref alone — only a release (`check_version_sequence`) or a lane conflict forces them. Independent work that merges to master in the meantime does not change the ref/cand pair.
+- **R6-3's `/league-admin/` expectation is withdrawn:** matchreport's RBAC wiring is R3-9 (merged); L11's W5 work is designer-only.
+
 ## 2. Phases and gates
 
 **Merge points.** Only six points change behaviour. Each is a fixed set that is merged or switched
