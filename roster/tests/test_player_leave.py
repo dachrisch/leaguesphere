@@ -153,7 +153,7 @@ class TestPlayerlistReactivateView(TestCase):
         player_id = playerlist.player_id
         gameday_count = PlayerlistGameday.objects.filter(playerlist=playerlist).count()
         url = reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.post(url)
         assert response.status_code == HTTPStatus.FOUND
         playerlist.refresh_from_db()
@@ -204,7 +204,7 @@ class TestPlayerlistReactivateView(TestCase):
             "roster.views.RosterHistoryService.record",
             side_effect=RuntimeError("history down"),
         ):
-            with self.assertNumQueries(10):
+            with self.assertNumQueries(11):
                 with self.assertRaises(RuntimeError):
                     self.client.post(url)
         playerlist.refresh_from_db()
@@ -276,7 +276,7 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         self.playerlist.save(update_fields=["left_on", "left_reason"])
         url = reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": self.playerlist.pk})
 
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.post(url, {"season": str(self.season.pk)})
 
         assert response.status_code == HTTPStatus.FOUND

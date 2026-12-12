@@ -124,15 +124,21 @@ class TestPreview(CarryoverBase):
         ]
         assert all(not row.already_present for row in rows)
 
-    # query-assertion-exempt: asserts the exclusion
-    def test_preview_ignores_rows_that_never_played_the_source(self):
+    # query-assertion-exempt: asserts the candidate set
+    def test_preview_keeps_a_player_without_a_gameday(self):
+        # holiday, injury, late signing: still part of the squad
         self._played("Anna", "Albers", 7)
         PlayerlistFactory(
-            team=self.team, jersey_number=4, season=self.old, joined_on=date(2025, 3, 1)
+            team=self.team,
+            jersey_number=4,
+            season=self.old,
+            joined_on=date(2025, 3, 1),
+            player__person__first_name="Holiday",
+            player__person__last_name="Harry",
         )
         assert [
             row.last_name for row in SeasonCarryoverService.preview(self.team, self.new)
-        ] == ["Albers"]
+        ] == ["Albers", "Harry"]
 
     # query-assertion-exempt: asserts the marker
     def test_preview_marks_a_player_who_is_already_in_the_target(self):
@@ -152,7 +158,8 @@ class TestPreview(CarryoverBase):
         no_league_team = TeamFactory(name="Nowhere Team")
         assert SeasonCarryoverService.preview(no_league_team, self.new) == []
 
-    def test_a_left_player_is_carried_over_marked(self):
+    def test_a_player_who_left_the_season_is_not_a_candidate(self):
+        self._played("Anna", "Albers", 7)
         self._played(
             "Carla",
             "Claus",
@@ -160,9 +167,9 @@ class TestPreview(CarryoverBase):
             left_on=date(2025, 6, 30),
             left_reason="retired",
         )
-        row = SeasonCarryoverService.preview(self.team, self.new)[0]
-        assert row.left is True
-        assert row.left_reason == "retired"
+        assert [
+            row.last_name for row in SeasonCarryoverService.preview(self.team, self.new)
+        ] == ["Albers"]
 
 
 class TestApply(CarryoverBase):
@@ -189,8 +196,9 @@ class TestApply(CarryoverBase):
         assert entries.count() == 1
         assert "Saison 2025" in entries.first().note
 
-    # query-assertion-exempt: asserts the leave state of the copy
-    def test_apply_carries_a_left_player_over_as_left(self):
+    # query-assertion-exempt: asserts that a left player is never copied
+    def test_apply_never_copies_a_player_who_left(self):
+        self._played("Anna", "Albers", 7)
         self._played(
             "Carla",
             "Claus",
@@ -201,10 +209,8 @@ class TestApply(CarryoverBase):
         result = SeasonCarryoverService.apply(
             self.team, self.new, self.actor, date(2026, 1, 1)
         )
-        copied = Playerlist.objects.get(team=self.team, season=self.new)
-        assert result["carried_left"] == 1
-        assert copied.left_on == date(2025, 6, 30)
-        assert copied.left_reason == "retired"
+        assert result["created"] == 1
+        assert Playerlist.objects.filter(team=self.team, season=self.new).count() == 1
 
     # query-assertion-exempt: asserts the skip
     def test_apply_skips_a_player_already_in_the_target(self):
@@ -246,6 +252,25 @@ class TestApply(CarryoverBase):
         )
         assert lock < first_roster_read
 
+    # query-assertion-exempt: asserts the created row
+    def test_a_player_without_a_jersey_number_is_carried_over(self):
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=None,
+            season=self.old,
+            joined_on=date(2025, 3, 1),
+            player__person__first_name="No",
+            player__person__last_name="Number",
+        )
+
+        result = SeasonCarryoverService.apply(
+            self.team, self.new, self.actor, date(2026, 1, 1)
+        )
+
+        assert result["created"] == 1
+        copied = Playerlist.objects.get(team=self.team, season=self.new)
+        assert copied.jersey_number is None
+
     # query-assertion-exempt: asserts the collision report
     def test_apply_reports_a_jersey_collision_and_keeps_the_first_by_name(self):
         self._played("Anna", "Albers", 7)
@@ -259,8 +284,8 @@ class TestApply(CarryoverBase):
         assert result["skipped_conflict"] == 1
         assert result["collisions"] == [(7, "Berta Bauer")]
 
-    # query-assertion-exempt: asserts a left row does not block a number
-    def test_a_left_source_row_does_not_block_its_jersey(self):
+    # query-assertion-exempt: asserts a left row is skipped, not a collision
+    def test_a_left_source_row_is_neither_copied_nor_a_collision(self):
         self._played("Anna", "Albers", 7)
         self._played(
             "Carla", "Claus", 7, left_on=date(2025, 6, 30), left_reason="retired"
@@ -270,7 +295,7 @@ class TestApply(CarryoverBase):
             self.team, self.new, self.actor, date(2026, 1, 1)
         )
 
-        assert result["created"] == 2
+        assert result["created"] == 1
         assert result["skipped_conflict"] == 0
 
     # query-assertion-exempt: asserts that a left target row frees its number
@@ -421,18 +446,11 @@ class TestSeasonCarryoverView(CarryoverBase):
         assert "1 Spieler aus der Saison 2025 übernommen" in body
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
-    def test_post_reports_carried_left_and_already_present(self):
-        self._played(
-            "Carla",
-            "Claus",
-            11,
-            left_on=date(2025, 6, 30),
-            left_reason="retired",
-        )
+    def test_post_reports_already_present_players(self):
+        self._played("Anna", "Albers", 7)
         self._played("Berta", "Bauer", 9, season=self.new, gamedays=[self.gameday_old])
         self._login()
         body = _rendered(self.client.post(self.url, follow=True).content.decode())
-        assert "als ausgetreten übernommen" in body
         assert "waren bereits in dieser Saison" in body
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache

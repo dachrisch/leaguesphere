@@ -47,7 +47,28 @@ roster's tables and never writes to passcheck.
   (re-runnable, reversible, leaves passcheck untouched).
 - `management/commands/sync_roster_from_passcheck.py` — truncate roster + recopy, in one
   transaction.
-- `urls.py` — mounts `/roster/…`; the management routes arrive in R2.
+- `urls.py` — mounts `/roster/…`. A player action scoped to a season carries it as a path
+  segment (`/roster/player/<id>/leave/season/<season>/`), not a query parameter: it is the address
+  people copy. The bare route stays for a row without a season, and `?season=` is still read so
+  older links and the `/passcheck/…` redirects land on the right season.
+
+## Domain rules the UI depends on
+
+- **A season's roster is who played it**: rows *tagged* with the season, rows that took part in a
+  gameday of that season, and legacy NULL rows joined that year. The participation term keeps a
+  long-serving player visible on later seasons (their row is tagged with the season they *joined*).
+- **The season selector offers registered seasons only** (`SeasonLeagueTeam`). Making an old
+  roster reachable is a data fix, not a rule change (decision 1A).
+- **The carry-over copies the active squad, no selection**: the rows of the source season plus
+  the rows that played it (a squad member on holiday is still in the squad), and **never a player
+  who left** — copying left rows forward piles up old players year after year. Bringing a player
+  back means reactivating them in the season where they left. The wizard offers every prior
+  season as a source, default newest.
+- **A team change is a transfer**: choosing "Hat das Team gewechselt" on the leave form opens the
+  transfer form instead of closing the row. A transfer closes the giving row with
+  `left_reason="team_change"`, and reactivating such a row refuses while an **approved transfer**
+  exists (trade the player back). A team-change leave *without* a transfer can be reactivated.
+
 
 ## Conventions & gotchas
 
