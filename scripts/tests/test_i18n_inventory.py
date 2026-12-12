@@ -25,6 +25,7 @@ def values_for(path: str, source: str) -> list[str]:
 def test_python_user_facing_literals_and_class_assignments_are_counted():
     source = """
 messages.success(request, "Gespeichert")
+messages.error(request, "react")
 raise ValidationError({"field": ["Fehler"]})
 Field(label="Name", help_text="Hilfe", error_messages={"required": "Pflicht"}, verbose_name="Feld")
 add_error(request, "field", "Fehler hinzugefügt")
@@ -40,6 +41,7 @@ class Meta:
     assert Counter(values) == Counter(
         [
             "Gespeichert",
+            "react",
             "Fehler",
             "Name",
             "Hilfe",
@@ -115,6 +117,59 @@ export function Example() {
     ]
 
 
+def test_frontend_drops_code_fragments():
+    source = """
+import React from "react";
+import type { FlowchartNode } from "../types/flowchart";
+const packageName = "ls-client";
+const classes = "btn-primary sm danger";
+const typeName = "FlowchartNode";
+const primitive = "string";
+const codeWords = [
+  "button", "home", "away", "text", "sm", "danger", "number", "true",
+  "winner", "loser", "group", "bi", "CONSTANT_CASE", "snake_case",
+  "onClose", "myComponent", "btn-primary", "../types/flowchart", "ls-client",
+  "http://example.invalid", "types.js", "types.json", "theme.css", "page.html", "A",
+];
+const id = "myComponent";
+const otherId = "sheetnote";
+const residue = ")} : - 0";
+const url = "https://example.invalid";
+const file = "types.ts";
+const staticCode = `react ${name}`;
+const markup = <div>-<span>0</span><span>)}</span><span>:</span></div>;
+const ok = "OK";
+const start = "Start";
+const team = "Team";
+const touchdown = "Touchdown";
+const save = "Speichern";
+const yes = "Ja";
+const all = "Alle Spiele anzeigen";
+const lowerPhrase = "alle spiele anzeigen";
+const point = "1-Extra-Punkt";
+const german = "grüße";
+const standaloneA = "A";
+const standaloneB = "B";
+"""
+    assert values_for("app/src/Example.tsx", source) == [
+        "OK",
+        "Start",
+        "Team",
+        "Touchdown",
+        "Speichern",
+        "Ja",
+        "Alle Spiele anzeigen",
+        "alle spiele anzeigen",
+        "1-Extra-Punkt",
+        "grüße",
+        "B",
+    ]
+    assert values_for(
+        "app/templates/page.html",
+        "<p>-</p><p>0</p><p>/</p><p>:</p><p>Klick mich</p>",
+    ) == ["Klick mich"]
+
+
 def test_frontend_counts_template_literal_static_segments_and_ignores_comments():
     source = """
 const message = `Hallo ${name}, willkommen`;
@@ -125,7 +180,6 @@ const url = "https://example.invalid/a"; // ignored comment
         "Hallo",
         ", willkommen",
         "Nur Text",
-        "https://example.invalid/a",
     ]
 
 
@@ -266,8 +320,8 @@ Field(choices=[("einzeln",), ("code", "Auswahl")])
 
 
 def test_frontend_lexer_edge_cases():
-    assert values_for("app/src/a.ts", 'const s = "a\\"b"; // tail') == ['a\\"b']
-    assert values_for("app/src/b.ts", '/* block */ const a = "x";') == ["x"]
+    assert values_for("app/src/a.ts", 'const s = "a\\"b"; // tail') == []
+    assert values_for("app/src/b.ts", '/* block */ const a = "x";') == []
     assert values_for("app/src/c.ts", "/* unterminated") == []
     assert values_for("app/src/d.ts", 'const s = "unterminated') == []
     assert values_for("app/src/e.tsx", "<div>{value}</div>") == []

@@ -158,6 +158,45 @@ def _python_strings(source: str) -> list[tuple[str, str]]:
     return found
 
 
+def _looks_like_ui_text(value: str) -> bool:
+    """Reject empty, punctuation-only, URL, path, and code-shaped frontend text."""
+    value = value.strip()
+    if not value:
+        return False
+    if not any(char.isalpha() for char in value):
+        return False
+    if re.search(r"https?://", value, flags=re.IGNORECASE):
+        return False
+    if "/" in value or "\\" in value:
+        return False
+    if re.search(r"\.(?:ts|js|json|css|html)$", value, flags=re.IGNORECASE):
+        return False
+    if re.fullmatch(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+", value):
+        return False
+    if value == "A":
+        return False
+    if re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+", value):
+        return False
+    if re.fullmatch(r"[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*", value):
+        return False
+    if re.fullmatch(r"[a-z][A-Za-z0-9]*", value):
+        # Lowercase ASCII identifiers and camelCase ids are not prose.
+        return False
+    if re.fullmatch(r"[a-z]+(?:-[a-z0-9]+)+", value):
+        return False
+    if re.fullmatch(r"\d+-[A-Z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)*", value):
+        return True
+    words = re.findall(r"[A-Za-z0-9_-]+", value)
+    if (
+        len(words) > 1
+        and any("-" in word for word in words)
+        and all(word == word.lower() for word in words)
+    ):
+        # A class attribute made up of CSS utility/class names.
+        return False
+    return True
+
+
 def _strip_template_tokens(value: str) -> str:
     return re.sub(r"{%.*?%}|{{.*?}}|{#.*?#}", " ", value, flags=re.DOTALL).strip()
 
@@ -210,7 +249,7 @@ class _TemplateParser(HTMLParser):
 
     def _add(self, value: str) -> None:
         value = value.strip()
-        if value:
+        if _looks_like_ui_text(value):
             self.strings.append(("template", value))
 
 
@@ -352,7 +391,9 @@ def _frontend_strings(source: str) -> list[tuple[str, str]]:
                 values = (
                     _template_literal_parts(value) if quote == "`" else [value.strip()]
                 )
-                found.extend(("frontend", item) for item in values if item)
+                found.extend(
+                    ("frontend", item) for item in values if _looks_like_ui_text(item)
+                )
                 index += 1
                 break
             index += 1
@@ -364,7 +405,7 @@ def _frontend_strings(source: str) -> list[tuple[str, str]]:
         text = re.sub(r"{[^{}]*}", " ", match.group(1))
         text = re.sub(r"\s+", " ", text).strip()
         text = re.sub(r"\s+([,.;:!?])", r"\1", text)
-        if text:
+        if _looks_like_ui_text(text):
             found.append(("frontend", text))
     return found
 
@@ -506,7 +547,7 @@ def _markdown(inventory: dict[str, dict[str, dict[str, Any]]]) -> str:
         "",
         "Regenerate with: `python3 scripts/i18n_inventory.py --root . --format markdown --output docs/topics/guides/i18n-inventory.md`.",
         "",
-        "Counts are heuristic candidate strings, not a reviewed translation catalog. The scanner skips dot-directories, generated bundles, Python tests, __tests__ and *.test.* files, the top-level tests/ and hardening/ trees, migrations, and generated API declarations; handcrafted assets under `static/` are included. It does not parse JavaScript/TypeScript fully, so nested template literals, expressions and generated-code boundaries may still produce false positives or misses.",
+        "Counts are heuristic candidate strings, not a reviewed translation catalog. Frontend and template candidates are filtered to drop code-like literals; Python candidates remain unfiltered because backend error messages can be lowercase English. The scanner skips dot-directories, generated bundles, Python tests, __tests__ and *.test.* files, the top-level tests/ and hardening/ trees, migrations, and generated API declarations; handcrafted assets under `static/` are included. It does not parse JavaScript/TypeScript fully, so nested template literals, expressions and generated-code boundaries may still produce false positives or misses.",
         "",
         "## Summary",
         "",
