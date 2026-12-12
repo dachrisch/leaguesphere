@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.14.2](https://github.com/dachrisch/leaguesphere/compare/v6.14.1...v6.14.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @fontsource/inter to v5.3.2 ([#3000](https://github.com/dachrisch/leaguesphere/issues/3000)) ([960a9aa](https://github.com/dachrisch/leaguesphere/commit/960a9aada2e37f9cef553413720834a7bc8722be))
+
 ## [6.14.1](https://github.com/dachrisch/leaguesphere/compare/v6.14.0...v6.14.1) (2026-12-12)
 
 
