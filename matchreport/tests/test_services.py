@@ -13,8 +13,8 @@ from gamedays.tests.setup_factories.db_setup import DBSetup
 from matchreport.service.matchreport_service import (
     MatchreportService,
     EmptyMatchReportService,
-    EmptyPasscheckDetailsTable,
 )
+from matchreport.service.report_data import load_gameday_report
 from passcheck.service.passcheck_service import PasscheckServicePlayers
 from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
 
@@ -22,29 +22,11 @@ from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
 class TestMatchreportService(TestCase):
 
     def test_matchreport_service_no_gameday_found(self):
-        service = MatchreportService.create(00)
+        with self.assertNumQueries(1):
+            service = MatchreportService.create(00)
         self.assertIsInstance(service, EmptyMatchReportService)
 
-        default_render_config = dict()
-
-        self.assertEqual(
-            service.get_staff_passcheck_details().to_html(),
-            EmptyPasscheckDetailsTable().to_html(default_render_config),
-        )
-        self.assertEqual(
-            len(
-                service.get_passcheck_player_details(
-                    render_config=default_render_config
-                )
-            ),
-            0,
-        )
-        self.assertEqual(
-            len(service.get_gameday_match_reports(render_config=default_render_config)),
-            0,
-        )
-
-    def test_matchreport_service(self):
+    def test_gameday_report_of_a_finalized_gameday(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
 
         all_games = list(gameday.gameinfo_set.all())
@@ -113,48 +95,30 @@ class TestMatchreportService(TestCase):
                 },
             )
 
-        ms = MatchreportService.create(gameday.pk)
+        with self.assertNumQueries(10):
+            report = load_gameday_report(gameday, rosters=True)
 
-        staff_passcheck_details = ms.get_staff_passcheck_details()
-        self.assertEqual(len(staff_passcheck_details), len(all_teams))
+        self.assertEqual(len(report.passchecks), len(all_teams))
 
-        passcheck_team_player_details = ms.get_passcheck_player_details(
-            render_config=dict()
-        )
+        rostered = [team for team in report.teams if team.players]
+        self.assertEqual(len(rostered), len(all_teams))
+        for team in rostered:
+            self.assertEqual(len(team.players), 3)
 
-        self.assertEqual(len(passcheck_team_player_details), len(all_teams))
-        for team_description, data in passcheck_team_player_details.items():
-            self.assertEqual(data.get("num_players", 0), 3)
-            self.assertIsNotNone(data.get("player_table", None))
+        self.assertEqual(len(report.games), gameday.gameinfo_set.count())
 
-        gameday_match_reports = ms.get_gameday_match_reports(render_config=dict())
+        for game in report.games:
+            self.assertEqual(game.status, Gameinfo.STATUS_COMPLETED)
+            self.assertEqual(game.away.captain, "Away Captain")
+            self.assertEqual(game.home.captain, "Home Captain")
 
-        self.assertEqual(len(gameday_match_reports), gameday.gameinfo_set.count())
-
-        for game in gameday_match_reports:
-            self.assertEqual(game.get("game_status"), Gameinfo.STATUS_COMPLETED)
-            self.assertEqual(
-                game.get("end_notes", {}).get("awayCaptain"), "Away Captain"
-            )
-            self.assertEqual(
-                game.get("end_notes", {}).get("homeCaptain"), "Home Captain"
-            )
-
-            if game.get("gameinfo_id") == last_game.id:
-                self.assertFalse(
-                    "In diesem Spiel gab es keine Strafen" in game.get("flags")
-                )
-                self.assertTrue(
-                    "Disqualifikation" in game.get("end_notes", {}).get("note")
-                )
-                self.assertEqual(game.get("num_flags"), 1)
+            if game.gameinfo_id == last_game.id:
+                self.assertTrue("Disqualifikation" in game.note)
+                self.assertEqual(len(game.penalties), 1)
 
             else:
-                self.assertTrue(
-                    "In diesem Spiel gab es keine Strafen" in game.get("flags")
-                )
-                self.assertEqual(game.get("end_notes", {}).get("note"), "")
-                self.assertEqual(game.get("num_flags"), 0)
+                self.assertEqual(game.note, "")
+                self.assertEqual(len(game.penalties), 0)
 
     def test_matchreport_service_passcheck_player_list(self):
         gameday = DBSetup().g62_with_tiebreak_finished()

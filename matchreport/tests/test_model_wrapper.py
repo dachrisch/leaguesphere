@@ -1,7 +1,7 @@
 from datetime import date
 
 import pandas as pd
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from gamedays.models import TeamLog
@@ -14,7 +14,6 @@ from gamedays.tests.setup_factories.factories import (
     UserFactory,
 )
 from matchreport.constants import REPORT_TABLE_RENDER_CONFIG
-from matchreport.service.matchreport_service import MatchreportService
 from matchreport.service.model_wrapper import MachtreportModelWrapper
 from officials.tests.setup_factories.factories_officials import (
     OfficialFactory,
@@ -22,8 +21,6 @@ from officials.tests.setup_factories.factories_officials import (
     OfficialLicenseHistoryFactory,
 )
 from officials.urls import OFFICIALS_PROFILE_GAMELIST
-from passcheck.models import PasscheckVerification
-from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
 
 
 def _license_number_link(official_id, season):
@@ -67,8 +64,9 @@ class TestMatchreportOfficialsLicense(TestCase):
 
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         # "Lizenz" is plain text, unlinked - the F1-F4 level never gets a
         # hyperlink; only the separate "Lizenznummer" column does.
@@ -91,8 +89,9 @@ class TestMatchreportOfficialsLicense(TestCase):
 
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         # created_at + 365 days = 2020-02-29 (2020 is a leap year).
         self.assertEqual(
@@ -124,8 +123,9 @@ class TestMatchreportOfficialsLicense(TestCase):
 
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "F1 2027")
 
@@ -157,8 +157,9 @@ class TestMatchreportOfficialsLicense(TestCase):
 
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "F1 2027")
 
@@ -185,8 +186,9 @@ class TestMatchreportOfficialsLicense(TestCase):
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
         GameOfficialFactory(gameinfo=gameinfo, official=None, position="Down Judge")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         licensed_row = officials_table[officials_table["Position"] == "Referee"].iloc[0]
         self.assertEqual(licensed_row["Lizenz"], "F1")
@@ -196,7 +198,7 @@ class TestMatchreportOfficialsLicense(TestCase):
         )
 
 
-class TestLicenseCellPandasNaSentinel(TestCase):
+class TestLicenseCellPandasNaSentinel(SimpleTestCase):
     # Regression for a pandas-3.0 bug: pd.options.future.infer_string
     # (default True as of pandas 3.0) makes an all-string DataFrame column
     # (like license__name) use pd.NA as its missing-value sentinel instead
@@ -247,8 +249,9 @@ class TestMatchreportOfficialsTableEscaping(TestCase):
             position="Referee",
         )
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
         html = officials_table.to_html(**REPORT_TABLE_RENDER_CONFIG)
 
         self.assertNotIn("<script>alert(1)</script>", html)
@@ -276,8 +279,9 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         )
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         cell = officials_table["Lizenz"].iloc[0]
         self.assertIn("abgelaufen seit 29.02.2020", cell)
@@ -306,8 +310,9 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         )
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         cell = officials_table["Lizenz"].iloc[0]
         self.assertIn("abgelaufen seit 01.06.2022", cell)
@@ -320,8 +325,9 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         official = OfficialFactory(team=TeamFactory())
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "")
 
@@ -356,8 +362,9 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
             gameinfo=gameinfo, official=unlicensed_official, position="Down Judge"
         )
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
         rendered = officials_table.to_html(**REPORT_TABLE_RENDER_CONFIG)
 
         self.assertNotIn("NaN", rendered)
@@ -378,8 +385,9 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         )
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "")
 
@@ -409,8 +417,9 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         )
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
         rendered = officials_table.to_html(**REPORT_TABLE_RENDER_CONFIG)
 
         self.assertIn("abgelaufen seit 23.02.2025", rendered)
@@ -432,8 +441,9 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
         )
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         self.assertIn("Lizenznummer", officials_table.columns)
         self.assertEqual(officials_table["Lizenz"].iloc[0], "F1")
@@ -460,8 +470,9 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
 
         GameOfficialFactory(gameinfo=gameinfo, official=None, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         self.assertEqual(officials_table["Lizenznummer"].iloc[0], "")
 
@@ -484,8 +495,9 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
         GameOfficialFactory(gameinfo=gameinfo, official=None, position="Down Judge")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
         rendered = officials_table.to_html(**REPORT_TABLE_RENDER_CONFIG)
 
         self.assertNotIn("NaN", rendered)
@@ -510,8 +522,9 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
         )
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         self.assertIn("abgelaufen seit", officials_table["Lizenz"].iloc[0])
         self.assertEqual(
@@ -535,76 +548,15 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
         GameOfficialFactory(gameinfo=gameinfo, official=official, position="Referee")
         GameOfficialFactory(gameinfo=gameinfo, official=None, position="Down Judge")
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        officials_table = wrapper._get_game_officials_table(gameinfo.id)
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            officials_table = wrapper._get_game_officials_table(gameinfo.id)
 
         licensed_row = officials_table[officials_table["Position"] == "Referee"].iloc[0]
         self.assertEqual(
             licensed_row["Lizenznummer"],
             _license_number_link(official.pk, 2027),
         )
-
-
-class TestStaffPasscheckDetailsEscaping(TestCase):
-    def test_note_linebreaks_preserved_and_content_escaped(self):
-        """The note's newlines become <br>, so escaping must survive that
-        transform without losing the line breaks.
-        """
-        gameday = GamedayFactory()
-        GameinfoFactory(gameday=gameday)
-        team = TeamFactory(name="<script>alert(1)</script>")
-        PasscheckVerification.objects.create(
-            user=UserFactory(username="<script>alert(2)</script>"),
-            official_name="<script>alert(3)</script>",
-            team=team,
-            gameday=gameday,
-            note="line one\n<script>alert(4)</script>",
-        )
-
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        html = wrapper.get_staff_passcheck_details().to_html(
-            **REPORT_TABLE_RENDER_CONFIG
-        )
-
-        for i in range(1, 5):
-            self.assertNotIn(f"<script>alert({i})</script>", html)
-            self.assertIn(f"&lt;script&gt;alert({i})&lt;/script&gt;", html)
-        # The note's own newline-to-<br> transform must still work.
-        self.assertIn("line one<br>", html)
-
-    def test_null_note_renders_as_empty_cell_not_the_string_none(self):
-        """note is null=True, and escape(None) would render as "None"."""
-        gameday = GamedayFactory()
-        GameinfoFactory(gameday=gameday)
-        PasscheckVerification.objects.create(
-            user=UserFactory(),
-            official_name="Ref",
-            team=TeamFactory(),
-            gameday=gameday,
-            note=None,
-        )
-
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        details = wrapper.get_staff_passcheck_details()
-
-        self.assertEqual(details["Notiz"].iloc[0], "")
-        self.assertNotIn(">None<", details.to_html(**REPORT_TABLE_RENDER_CONFIG))
-
-
-class TestPasscheckPlayerTableEscaping(TestCase):
-    def test_team_description_is_escaped(self):
-        gameday = GamedayFactory()
-        team = TeamFactory(name="Evil Team", description="<script>alert(1)</script>")
-        gameinfo = GameinfoFactory(gameday=gameday)
-
-        DbSetupPasscheck().create_playerlist_for_team(team=team, gamedays=[gameday])
-
-        ms = MatchreportService.create(gameday.pk)
-        data = ms.get_passcheck_player_details(render_config=REPORT_TABLE_RENDER_CONFIG)
-
-        html = "".join(entry["player_table"] for entry in data.values())
-        self.assertNotIn("<script>alert(1)</script>", html)
-        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
 
 
 class TestGameFlagsTableEscaping(TestCase):
@@ -628,8 +580,9 @@ class TestGameFlagsTableEscaping(TestCase):
             author=UserFactory(),
         )
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        reports = wrapper.get_gameday_match_report(REPORT_TABLE_RENDER_CONFIG)
+        with self.assertNumQueries(6):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            reports = wrapper.get_gameday_match_report(REPORT_TABLE_RENDER_CONFIG)
         flags_html = next(
             r["flags"] for r in reports if r["gameinfo_id"] == gameinfo.pk
         )

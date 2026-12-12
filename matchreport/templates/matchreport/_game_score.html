@@ -1,0 +1,36 @@
+<div class="card mb-3">
+    <div class="card-body text-center">
+        {% include "matchreport/_status.html" with status=game.status %}
+        <span class="small text-muted ms-2">Ansetzung {{ game.scheduled|time:"H:i" }}</span>
+        <div class="row align-items-center mt-2">
+            <div class="col h4 text-end mb-0">{{ game.home.name }}</div>
+            <div class="col-auto display-6 fw-semibold text-nowrap">{% if game.status == 'beendet' %}{{ game.home.total|default_if_none:"" }} – {{ game.away.total|default_if_none:"" }}{% else %}–{% endif %}</div>
+            <div class="col h4 text-start mb-0">{{ game.away.name }}</div>
+        </div>
+    </div>
+    <div class="card-body p-0 border-top table-responsive">
+        <table class="table table-sm mb-0 text-center">
+            <thead class="table-light">
+            <tr><th></th><th>1. HZ</th><th>2. HZ</th><th>Total</th><th>Strafen 1. HZ</th><th>Strafen 2. HZ</th></tr>
+            </thead>
+            <tbody>
+            <tr>
+                <th>Heim</th>
+                <td>{% if game.status == 'beendet' %}{{ game.home.fh|default_if_none:"" }}{% endif %}</td>
+                <td>{% if game.status == 'beendet' %}{{ game.home.sh|default_if_none:"" }}{% endif %}</td>
+                <td class="fw-bold" data-score="total-home">{% if game.status == 'beendet' %}{{ game.home.total|default_if_none:"" }}{% endif %}</td>
+                <td>{{ game.home.penalties_fh }}</td>
+                <td>{{ game.home.penalties_sh }}</td>
+            </tr>
+            <tr>
+                <th>Gast</th>
+                <td>{% if game.status == 'beendet' %}{{ game.away.fh|default_if_none:"" }}{% endif %}</td>
+                <td>{% if game.status == 'beendet' %}{{ game.away.sh|default_if_none:"" }}{% endif %}</td>
+                <td class="fw-bold" data-score="total-away">{% if game.status == 'beendet' %}{{ game.away.total|default_if_none:"" }}{% endif %}</td>
+                <td>{{ game.away.penalties_fh }}</td>
+                <td>{{ game.away.penalties_sh }}</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

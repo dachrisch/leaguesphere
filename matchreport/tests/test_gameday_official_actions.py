@@ -12,8 +12,9 @@ from gamedays.tests.setup_factories.factories import (
     GameresultFactory,
     TeamFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from matchreport.constants import (
-    MATCHREPORT_GAMEDAY_DETAIL,
+    MATCHREPORT_GAME_DETAIL,
     REPORT_TABLE_RENDER_CONFIG,
 )
 from matchreport.service.model_wrapper import MachtreportModelWrapper
@@ -44,7 +45,8 @@ class TestGamedayOfficialActionColumn(TestCase):
             gameinfo=gameinfo, official=official, position="Referee"
         )
 
-        html = self._render_officials_table(gameday, gameinfo)
+        with self.assertNumQueries(3):
+            html = self._render_officials_table(gameday, gameinfo)
 
         claim_url = reverse(CLAIM_URL_NAME, kwargs={"pk": game_official.pk})
         unassign_url = reverse(UNASSIGN_URL_NAME, kwargs={"pk": game_official.pk})
@@ -61,7 +63,8 @@ class TestGamedayOfficialActionColumn(TestCase):
             gameinfo=gameinfo, official=None, name="Gast", position="Referee"
         )
 
-        html = self._render_officials_table(gameday, gameinfo)
+        with self.assertNumQueries(3):
+            html = self._render_officials_table(gameday, gameinfo)
 
         self.assertIn(reverse(CLAIM_URL_NAME, kwargs={"pk": game_official.pk}), html)
         self.assertNotIn(
@@ -84,10 +87,11 @@ class TestGamedayOfficialActionColumn(TestCase):
                 position=position,
             )
 
-        wrapper = MachtreportModelWrapper(gameday.pk)
-        table = wrapper._get_game_officials_table(
-            gameinfo.id, include_official_actions=True
-        )
+        with self.assertNumQueries(3):
+            wrapper = MachtreportModelWrapper(gameday.pk)
+            table = wrapper._get_game_officials_table(
+                gameinfo.id, include_official_actions=True
+            )
         html = table.to_html(**REPORT_TABLE_RENDER_CONFIG)
 
         self.assertEqual(
@@ -108,14 +112,14 @@ class TestGamedayOfficialActionColumn(TestCase):
             self.assertIn(f"<th>{column}</th>", html)
 
 
-class TestGamedayOfficialActionsOnDetailPage(TestCase):
+class TestGamedayOfficialActionsOnGamePage(TestCase):
     def setUp(self):
         cache.clear()
 
     def tearDown(self):
         cache.clear()
 
-    def test_staff_sees_action_links_on_gameday_detail_page(self):
+    def test_staff_sees_action_links_on_the_game_page(self):
         gameday = GamedayFactory(date=date(2027, 5, 1))
         gameinfo = GameinfoFactory(gameday=gameday)
         GameresultFactory(
@@ -136,9 +140,15 @@ class TestGamedayOfficialActionsOnDetailPage(TestCase):
             User.objects.create_user(username="staff", password="pw", is_staff=True)
         )
 
-        response = self.client.get(
-            reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        pin_request_path_caches()
+
+        with self.assertNumQueries(15):
+            response = self.client.get(
+                reverse(
+                    MATCHREPORT_GAME_DETAIL,
+                    kwargs={"pk": gameday.pk, "game_pk": gameinfo.pk},
+                )
+            )
         content = response.content.decode()
 
         self.assertEqual(response.status_code, 200)

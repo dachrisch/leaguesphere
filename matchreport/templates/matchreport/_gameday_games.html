@@ -1,0 +1,34 @@
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="h5 mb-0">Spiele und Ergebnisse</h2>
+        <span class="text-muted small">Zeile anklicken öffnet den Spielberichtsbogen</span>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 text-nowrap">
+            <thead class="table-light">
+            <tr>
+                <th>Zeit</th><th>Feld</th><th class="text-end">Heim</th><th></th><th>Gast</th>
+                <th>Status</th><th>Schiri-Team</th><th></th><th></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for game in report.games %}
+                {% url 'matchreport-game-detail' pk=report.gameday.pk game_pk=game.gameinfo_id as game_url %}
+                <tr role="button" onclick="location.href='{{ game_url }}{% if request.GET.isExtern %}?isExtern=1{% endif %}'">
+                    <td>{{ game.scheduled|time:"H:i" }}</td>
+                    <td>{{ game.field }}</td>
+                    <td class="text-end fw-semibold">{{ game.home.name }}</td>
+                    <td class="text-center">{% if game.status == 'beendet' %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
+                    <td class="fw-semibold">{{ game.away.name }}</td>
+                    <td>{% include "matchreport/_status.html" with status=game.status %}</td>
+                    <td>{{ game.officiating_team }}</td>
+                    <td>{% if game.violations %}<span class="badge text-bg-danger" title="{{ game.violations|join:' / ' }}"><i class="bi bi-exclamation-triangle-fill"></i> Offizielle unvollständig</span>{% endif %}</td>
+                    <td><a href="{{ game_url }}{% if request.GET.isExtern %}?isExtern=1{% endif %}" aria-label="Spiel {{ game.number }} öffnen"><i class="bi bi-chevron-right"></i></a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="9" class="text-muted">An diesem Spieltag gibt es keine Spiele.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

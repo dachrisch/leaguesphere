@@ -5,17 +5,16 @@ MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE = (
     "matchreport-gameday-list-and-year-and-league"
 )
 MATCHREPORT_GAMEDAY_DETAIL = "matchreport-gameday-detail"
+MATCHREPORT_GAME_DETAIL = "matchreport-game-detail"
 MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD = "matchreport-gameday-passcheck-download"
 MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD = "matchreport-gameday-list-csv-download"
 MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE = (
     "matchreport-gameday-list-csv-download-and-league"
 )
 
-# Shared pandas .to_html() kwargs for every rendered report table (gameday
-# detail's passcheck/officials/flags tables). Extracted so other apps that
-# reuse MachtreportModelWrapper.get_gameday_match_report() directly (e.g.
-# matchreport/service/officiated_games_service.py) render with identical
-# styling instead of drifting from a second copy of this dict.
+# Pandas .to_html() kwargs for the officials and penalty tables of
+# MachtreportModelWrapper.get_gameday_match_report(), as used by
+# matchreport/service/officiated_games_service.py.
 REPORT_TABLE_RENDER_CONFIG = {
     "index": False,
     "classes": [

@@ -1,0 +1,14 @@
+<table class="table table-sm mb-0">
+    <thead><tr><th>Nr</th><th>Name</th><th>Passnr.</th><th>Geburtsjahr</th><th>Geschlecht</th></tr></thead>
+    <tbody>
+    {% for player in players %}
+        <tr>
+            <td>{{ player.jersey|default_if_none:"" }}</td>
+            <td>{{ player.name }}{% if player.lent_from %} <span class="text-muted small">(von {{ player.lent_from }})</span>{% endif %}</td>
+            <td>{{ player.pass_number|default_if_none:"" }}</td>
+            <td>{{ player.year_of_birth|default_if_none:"" }}</td>
+            <td>{{ player.sex }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

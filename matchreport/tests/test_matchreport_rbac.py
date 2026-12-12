@@ -9,8 +9,6 @@ rule: staff only, every league.
 import csv
 import io
 from http import HTTPStatus
-from types import SimpleNamespace
-from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -19,7 +17,7 @@ from django.urls import reverse
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON, SHADOW
-from gamedays.models import Gameday
+from gamedays.models import Gameday, Team
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from matchreport.constants import (
     MATCHREPORT_GAMEDAY_DETAIL,
@@ -27,6 +25,9 @@ from matchreport.constants import (
     MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD,
     MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD,
 )
+from passcheck.models import PasscheckVerification
+
+DENIED = "Du hast keine Berechtigung, diese Daten zu sehen."
 
 
 class Base(TestCase):
@@ -102,25 +103,22 @@ class TestOff(Base):
 class TestReportBody(Base):
     """A reader gets the whole report: pass checks, officials, actions."""
 
-    def test_the_report_shows_the_pass_checks_and_works_without_officials(self):
-        import pandas as pd
-
-        from matchreport.service.matchreport_service import MatchreportService
-
-        table = pd.DataFrame({"Team": ["X"]})
+    def test_the_report_shows_the_pass_checks(self):
+        PasscheckVerification.objects.create(
+            gameday=self.w.gd,
+            team=Team.objects.get(pk=self.w.x.pk),
+            user=self.staff,
+            official_name="Schmidt",
+        )
         client = self.as_(self.staff)
-        with (
-            patch.object(
-                MatchreportService, "get_staff_passcheck_details", return_value=table
-            ),
-            patch("matchreport.views.settings", SimpleNamespace(INSTALLED_APPS=[])),
-        ):
-            with self.assertNumQueries(18):
-                response = client.get(self.detail(self.w.gd))
+        with self.assertNumQueries(15):
+            response = client.get(self.detail(self.w.gd))
         assert response.status_code == HTTPStatus.OK
-        info = response.context["info"]
-        assert info["officials"] == []
-        assert "<table" in info["passcheck_info_table"]
+        assert response.context["permissions"].names
+        assert [row.official_name for row in response.context["report"].passchecks] == [
+            "Schmidt"
+        ]
+        self.assertContains(response, "<td>Schmidt</td>", html=True)
 
 
 class TestSections(Base):
@@ -128,33 +126,33 @@ class TestSections(Base):
     official sections need ``passcheck.read`` / ``officials.read_unmasked``,
     decided on the gameday by their own areas' switches."""
 
-    def report(self):
-        client = self.as_(self.la)
-        return client.get(self.detail(self.w.gd)).context["info"]
-
     def test_with_their_areas_off_the_sections_stay_closed(self):
         self.on()
         client = self.as_(self.la)
-        with self.assertNumQueries(21):
-            info = client.get(self.detail(self.w.gd)).context["info"]
-        assert info["passcheck_player_data"] == {}
-        assert "keine Berechtigung" in info["passcheck_info_table"]
+        with self.assertNumQueries(14):
+            response = client.get(self.detail(self.w.gd))
+        assert response.context["report"].rosters_visible is False
+        assert response.context["report"].passchecks == []
+        assert response.context["permissions"].names is False
+        self.assertContains(response, DENIED)
 
     def test_with_their_areas_on_the_league_admin_reads_them(self):
         self.on()
         for area in ("rosters", "officials"):
             set_rollout(league="all", area=area, mode=ON)
         client = self.as_(self.la)
-        with self.assertNumQueries(22):
-            info = client.get(self.detail(self.w.gd)).context["info"]
-        assert "keine Berechtigung" not in info["passcheck_info_table"]
+        with self.assertNumQueries(17):
+            response = client.get(self.detail(self.w.gd))
+        assert response.context["report"].rosters_visible is True
+        assert response.context["permissions"].names is True
+        self.assertNotContains(response, DENIED)
 
 
 class TestOn(Base):
     def test_the_league_admin_reads_their_leagues_reports(self):
         self.on()
         client = self.as_(self.la)
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(14):
             response = client.get(self.detail(self.w.gd))
         assert response.status_code == HTTPStatus.OK
         assert self.as_(self.la).get(self.detail(self.w.gd_b)).status_code == 403

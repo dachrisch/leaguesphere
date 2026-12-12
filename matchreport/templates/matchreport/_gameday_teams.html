@@ -1,0 +1,60 @@
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="h5 mb-0">Teams und Passcheck</h2>
+        {% if permissions.passchecks %}
+            <a href="{% url 'matchreport-gameday-passcheck-download' pk=report.gameday.pk %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download"></i> Passcheck CSV
+            </a>
+        {% endif %}
+    </div>
+    {% if permissions.passchecks %}
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Team</th><th>Kader</th></tr></thead>
+                <tbody>
+                {% for team in report.teams %}
+                    {% if team.players %}
+                        <tr>
+                            <td>
+                                <button type="button" class="btn btn-link p-0" data-bs-toggle="collapse"
+                                        data-bs-target="#team-{{ team.team_id }}" aria-expanded="false"
+                                        aria-controls="team-{{ team.team_id }}">{{ team.name }}</button>
+                            </td>
+                            <td>{{ team.players|length }} Spieler</td>
+                        </tr>
+                        <tr class="collapse" id="team-{{ team.team_id }}">
+                            <td colspan="2">{% include "matchreport/_players.html" with players=team.players %}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td>{{ team.name }}</td><td>{% include "matchreport/_no_roster.html" %}</td></tr>
+                    {% endif %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body p-0 border-top table-responsive">
+            {% if report.passchecks %}
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                    <tr><th>Zeitpunkt</th><th>Schiedsrichter</th><th>Account</th><th>Team</th><th>Notiz</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for passcheck in report.passchecks %}
+                        <tr>
+                            <td class="text-nowrap">{{ passcheck.created_at|date:"d.m.Y H:i:s" }}</td>
+                            <td>{{ passcheck.official_name }}</td>
+                            <td>{{ passcheck.account }}</td>
+                            <td>{{ passcheck.team }}</td>
+                            <td>{{ passcheck.note|linebreaksbr }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="p-3 mb-0">An diesem Spieltag gab es keine Passchecks</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="card-body">{% include "matchreport/_no_permission.html" %}</div>
+    {% endif %}
+</div>

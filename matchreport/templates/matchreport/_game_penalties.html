@@ -1,0 +1,26 @@
+<div class="card mb-3">
+    <div class="card-header d-flex align-items-center gap-2">
+        <h2 class="h5 mb-0">Strafen</h2>
+        {% if game.penalties %}<span class="badge text-bg-secondary">{{ game.penalties|length }}</span>{% endif %}
+    </div>
+    {% if game.penalties %}
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>HZ</th><th>Zeit</th><th>Team</th><th>Trikotnr.</th><th>Strafe</th></tr></thead>
+                <tbody>
+                {% for penalty in game.penalties %}
+                    <tr>
+                        <td>{{ penalty.half }}</td>
+                        <td>{{ penalty.time|time:"H:i:s" }}</td>
+                        <td>{{ penalty.team }}</td>
+                        <td>{{ penalty.player|default_if_none:"" }}</td>
+                        <td>{{ penalty.penalty }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-body">In diesem Spiel gab es keine Strafen</div>
+    {% endif %}
+</div>

@@ -1,0 +1,23 @@
+<div class="card mb-3">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+        <h2 class="h5 mb-0">Regelverstöße</h2>
+        {% if report.compliance.violation_count %}
+            <span class="badge text-bg-danger">{{ report.compliance.violation_count }} Spiel{{ report.compliance.violation_count|pluralize:"e" }} mit Offiziellen-Verstößen</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if not report.compliance.is_checked %}
+            <p class="text-muted small mb-0">Automatische Prüfung der Offiziellen: {{ report.compliance.reason_not_checked }}</p>
+        {% elif report.compliance.violation_count %}
+            <ul class="mb-0">
+                {% for game in report.games %}
+                    {% if game.violations %}
+                        <li>Spiel {{ game.number }} ({{ game.home.name }} – {{ game.away.name }}): {{ game.violations|join:" / " }}</li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="mb-0">Keine Verstöße</p>
+        {% endif %}
+    </div>
+</div>

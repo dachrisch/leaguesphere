@@ -1,37 +1,32 @@
 from datetime import datetime
 
-from django.conf import settings
 from django.db.models.functions import ExtractYear
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
 from django.utils.text import get_valid_filename
 from django.views import View
-from django.views.generic import (
-    DetailView,
-)
 
 from .constants import (
     MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
     MATCHREPORT_GAMEDAY_LIST_AND_YEAR,
     MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD,
     MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
-    REPORT_TABLE_RENDER_CONFIG,
 )
 
 from gamedays.models import Gameday
-from core.authz import decide
-from core.authz.views import actor_for
 from matchreport.authz import (
     GamedayReportMixin,
     LeagueReportsMixin,
     PasscheckReportMixin,
+    report_permissions,
 )
 from officials.service.officials_compliance_service import (
     compute_gameday_officials_compliance,
 )
 from .service.gameday_list_csv_service import build_gameday_list_csv
 from .service.matchreport_service import MatchreportService
+from .service.report_data import load_gameday_report
 
 
 def _filtered_gamedays(year, league, only_violations, league_ids=None):
@@ -119,77 +114,49 @@ class MatchreportGamedayListView(LeagueReportsMixin, View):
         )
 
 
-class MatchreportGamedayDetailView(GamedayReportMixin, DetailView):
-    template_name = "matchreport/gameday_detail.html"
-    model = Gameday
+def _report_context(request, pk) -> dict:
+    """What both screen pages show: the gameday's report, as far as this
+    reader may see it."""
+    gameday = get_object_or_404(Gameday.objects.select_related("league"), pk=pk)
+    permissions = report_permissions(request, gameday)
+    return {
+        "report": load_gameday_report(gameday, rosters=permissions.passchecks),
+        "permissions": permissions,
+    }
 
-    def get_context_data(self, **kwargs):
-        context = super(MatchreportGamedayDetailView, self).get_context_data()
-        gameday = context["gameday"]
-        ms = MatchreportService.create(gameday.pk)
-        render_configs = REPORT_TABLE_RENDER_CONFIG
 
-        # Only readers of the report reach this view (``matchreport.read``,
-        # R3-9; staff while the switch is off). Its pass-check and unmasked
-        # official sections are decided per report on their own actions,
-        # each answered by the legacy staff rule while its area is off.
-        actor = actor_for(self.request)[0]
-        is_staff = bool(self.request.user.is_staff)
-        reads_names = decide(
-            actor, "officials.read_unmasked", gameday, legacy=lambda: is_staff
-        )
-        reads_passchecks = decide(
-            actor, "passcheck.read", gameday, legacy=lambda: is_staff
+class MatchreportGamedayDetailView(GamedayReportMixin, View):
+    """Spieltagsbericht."""
+
+    def get(self, request, pk):
+        return render(
+            request,
+            "matchreport/gameday_detail.html",
+            _report_context(request, pk),
         )
 
-        if "officials" in settings.INSTALLED_APPS:
-            from officials.service.signup_service import OfficialSignupService
 
-            officials = OfficialSignupService.get_signed_up_officials(
-                gameday.pk, reads_names
-            )
-        else:
-            officials = []
+class MatchreportGameDetailView(GamedayReportMixin, View):
+    """Spielberichtsbogen of one game."""
 
-        passcheck_info_table = (
-            """<p>Du hast keine Berechtigung diese Seite zu sehen!</p>"""
-        )
-        passcheck_player_data = {}
-        if reads_passchecks:
-            passcheck_info_table_df = ms.get_staff_passcheck_details()
-            passcheck_info_table = (
-                """<p>An diesem Spieltag gab es keine Passchecks</p>"""
-            )
-            if not passcheck_info_table_df.empty:
-                passcheck_info_table = passcheck_info_table_df.to_html(**render_configs)
-            passcheck_player_data = ms.get_passcheck_player_details(render_configs)
+    def get(self, request, pk, game_pk):
+        context = _report_context(request, pk)
+        report = context["report"]
+        # looked up among the gameday's games only: access to one gameday
+        # must not open the games of another
+        game = report.game(game_pk)
+        if game is None:
+            raise Http404
 
-        # Only this detail view exposes the claim/unassign "Aktion" column. The
-        # wrapper defaults to omitting it so the same report reused on the
-        # public officials team list stays safe; it names officials, so it
-        # follows the unmasked-names decision.
-        gameday_match_reports = ms.get_gameday_match_reports(
-            render_configs, include_official_actions=reads_names
-        )
-
-        officials_check_status = compute_gameday_officials_compliance([gameday.pk])[
-            gameday.pk
+        index = game.number - 1
+        context["game"] = game
+        context["previous_game"] = report.games[index - 1] if index else None
+        context["next_game"] = next(iter(report.games[index + 1 :]), None)
+        context["sides"] = [
+            {"label": label, "team": side, "players": report.players_of(side.team_id)}
+            for label, side in (("Heim", game.home), ("Gast", game.away))
         ]
-        for game in gameday_match_reports:
-            game["officials_violations"] = officials_check_status.game_violations.get(
-                game["gameinfo_id"], []
-            )
-
-        context["report_reader"] = True  # the template's gate (R3-9)
-        context["info"] = {
-            "officials": officials,
-            "passcheck_info_table": passcheck_info_table,
-            "passcheck_player_data": passcheck_player_data,
-            "gameday_match_reports": gameday_match_reports,
-            "officials_check_status": officials_check_status,
-        }
-
-        return context
+        return render(request, "matchreport/game_detail.html", context)
 
 
 class MatchreportGamedayPasscheckDownloadView(PasscheckReportMixin, View):

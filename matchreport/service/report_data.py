@@ -23,6 +23,7 @@ from officials.service.officials_compliance_service import (
     GamedayComplianceStatus,
     compute_gameday_officials_compliance,
 )
+from officials.service.official_profile import official_profile_gamelist_url
 from passcheck.models import (
     PasscheckVerification,
     PlayerlistGameday,
@@ -49,6 +50,7 @@ class OfficialRow:
     name: str
     license: str
     license_expired_on: date | None
+    profile_url: str
 
 
 @dataclass
@@ -112,6 +114,7 @@ class OfficialSummary:
     name: str
     license: str
     license_expired_on: date | None
+    profile_url: str
     games: list[int]
 
 
@@ -233,7 +236,9 @@ def _officials(gameday: Gameday) -> dict:
 
     rows = defaultdict(list)
     for game_official in game_officials:
-        rows[game_official.gameinfo_id].append(_official_row(game_official))
+        rows[game_official.gameinfo_id].append(
+            _official_row(game_official, gameday.date.year)
+        )
     for game_rows in rows.values():
         # stable: equal positions keep their pk order
         game_rows.sort(
@@ -242,7 +247,14 @@ def _officials(gameday: Gameday) -> dict:
     return rows
 
 
-def _official_row(game_official) -> OfficialRow:
+def _profile_url(official_id: int | None, season: int) -> str:
+    # a name-only entry has no profile
+    if official_id is None:
+        return ""
+    return official_profile_gamelist_url(official_id, season)
+
+
+def _official_row(game_official, season: int) -> OfficialRow:
     official = game_official.official
     license_name = game_official.latest_license
     return OfficialRow(
@@ -257,6 +269,7 @@ def _official_row(game_official) -> OfficialRow:
             if license_name
             else expired_on(game_official.last_started_license_date)
         ),
+        profile_url=_profile_url(game_official.official_id, season),
     )
 
 
@@ -412,6 +425,7 @@ def _officials_summary(games: list[GameReport]) -> list[OfficialSummary]:
                     name=row.name,
                     license=row.license,
                     license_expired_on=row.license_expired_on,
+                    profile_url=row.profile_url,
                     games=[],
                 ),
             )
