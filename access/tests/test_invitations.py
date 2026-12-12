@@ -342,7 +342,8 @@ class TokenOutOfTheUrlTest(InvitationTestBase):
         assert link.endswith("/access/invite/#" + token)  # a fragment
         self.client.logout()
         pin_request_path_caches()
-        with self.assertNumQueries(1):  # the shell: no lookup (the league menu)
+        # the shell: no token lookup; the rollout rows (people on?), the menu
+        with self.assertNumQueries(2):
             shell = self.client.get(self.URL)
         assert shell.status_code == 200 and 'id="invite-open"' in shell.content.decode()
         responses = [shell, self.open(token), self.signup(token)]
@@ -354,3 +355,18 @@ class TokenOutOfTheUrlTest(InvitationTestBase):
         page = self.open(token).content.decode()
         assert f'name="token" value="{token}"' in page or "invite-error" in page
         assert f"next=/access/invite/{token}" not in page
+
+
+class ShellGateTest(InvitationTestBase):
+    # query-assertion-exempt: the gate only; the shell's cost is measured in TokenOutOfTheUrlTest
+    def test_shell_is_404_while_people_is_off(self):
+        set_rollout(league=self.w.a, area="people", mode="shadow")
+        self.client.logout()
+        assert self.client.get(self.URL).status_code == 404
+
+    # query-assertion-exempt: page content only
+    def test_accept_page_clears_the_tab_s_copy(self):
+        _, token = self.invite()
+        self.client.logout()
+        body = self.open(token).content.decode()
+        assert "sessionStorage.removeItem(key)" in body

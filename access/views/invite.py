@@ -30,6 +30,7 @@ from django.views import View
 
 from access.models import Invitation
 from access.service import invitations, roles
+from access.service.rollout import modes_for
 from core.authz import ON, mode_for
 from core.authz.views import actor_for
 
@@ -62,7 +63,14 @@ class AcceptInvitationView(View):
 
     def get(self, request):
         """The shell: the token is in the link's fragment, which no request
-        carries; the page's script posts it (``step=open``)."""
+        carries; the page's script posts it (``step=open``). A 404 until some
+        league's ``people`` area is *on*, like an unknown invitation."""
+        actor, _ = actor_for(request)
+        if not any(
+            area == "people" and mode == ON
+            for (_key, area), mode in modes_for(actor).items()
+        ):
+            raise Http404("unknown invitation")
         return render(request, OPEN_TEMPLATE)
 
     def post(self, request):

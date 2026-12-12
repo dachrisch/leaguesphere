@@ -8,7 +8,7 @@
             für <strong>{{ scope_name }}</strong> ein.
         </p>
         {% if error %}
-            <div class="alert alert-danger" role="alert" id="invite-error">{{ error }}</div>
+            <div class="alert alert-danger" role="alert" id="invite-error" data-invite-dead>{{ error }}</div>
             {% if not user.is_authenticated %}
                 <a class="btn btn-primary w-100" href="{% url 'login' %}?next={% url 'access-invite' %}">Anmelden</a>
             {% endif %}
@@ -42,4 +42,19 @@
             </form>
         {% endif %}
     </div>
+    <script>
+        // the token is used up once a form is sent, or the link is dead: drop
+        // the tab's copy (it only survives a detour through the login page)
+        (function () {
+            var key = "ls-invite-token";
+            if (document.querySelector("[data-invite-dead]")) {
+                window.sessionStorage.removeItem(key);
+            }
+            document.querySelectorAll("form").forEach(function (form) {
+                form.addEventListener("submit", function () {
+                    window.sessionStorage.removeItem(key);
+                });
+            });
+        })();
+    </script>
 {% endblock %}
