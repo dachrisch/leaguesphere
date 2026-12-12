@@ -21,17 +21,17 @@
         </ul>
         {% endif %}
         <p>
-            Alle Spieler:innen, die in der <strong>{{ source_season.name }}</strong> gespielt
-            haben, werden nach <strong>{{ season.name }}</strong> übernommen. Wer die Saison
-            verlassen hat, wird als ausgetreten übernommen und kann danach einzeln
-            reaktiviert werden.
+            Der aktive Kader der <strong>{{ source_season.name }}</strong> wird nach
+            <strong>{{ season.name }}</strong> übernommen — auch Spieler:innen ohne
+            Spieltagseinsatz. Wer das Team verlassen hat, wird <strong>nicht</strong>
+            übernommen; für eine Rückkehr in der Saison reaktivieren, in der der Austritt
+            steht.
         </p>
         <form method="POST">
             {% csrf_token %}
             {% if source_season %}<input type="hidden" name="source" value="{{ source_season.pk }}">{% endif %}
             <p class="text-muted">
-                {{ carry_count }} Spieler:in{{ carry_count|pluralize:"nen" }} werden übernommen{% if left_count %},
-                davon {{ left_count }} als ausgetreten{% endif %}.
+                {{ carry_count }} Spieler:in{{ carry_count|pluralize:"nen" }} werden übernommen.
             </p>
             <table class="table table-hover align-middle">
                 <thead>
@@ -51,8 +51,6 @@
                     <td>
                         {% if candidate.already_present %}
                         <span class="badge bg-secondary">Bereits in dieser Saison</span>
-                        {% elif candidate.left %}
-                        <span class="badge bg-warning text-dark">Ausgetreten ({{ candidate.left_reason }})</span>
                         {% else %}
                         <span class="badge bg-success">Aktiv</span>
                         {% endif %}

@@ -1,17 +1,16 @@
 """Guided carry-over of a team's season into the next one.
 
 Copying a roster by hand is the step that made teams start every season from an
-empty list. The wizard carries **every player who played the source season**
-over — there is no selection: a copy that silently dropped someone would hide a
-player who is still on the team, and the manager can act on individuals
-afterwards (leave, reactivate).
+empty list. The wizard carries the season's **active squad** over — no
+selection, and **never a player who left**:
 
-What the copy preserves:
-
-- the jersey number, so the new season starts with the squad's real numbers;
-- the player's leave state — a player who left the source season is carried over
-  **marked as left**, so "retired" is not silently turned into "active";
-- one ``season_carried_over`` history entry per created row, naming the source.
+- a player who left does not belong to the new season; the manager reactivates
+  them in the season where they left if they come back. Copying every left row
+  forward would pile up old players year after year (in ten years more left rows
+  than active ones) and turn the roster into noise;
+- a player who never took part in a gameday (holiday, injury, late signing) is
+  still carried over: the squad is the rows of the season, not only the ones the
+  scorer saw.
 
 The target season is filled **idempotently**: a player who already has a row in
 the target season is skipped, never duplicated, and a jersey number used twice
@@ -37,11 +36,12 @@ def _pk(obj):
 
 @dataclass(frozen=True)
 class CarryoverCandidate:
-    """One player who played the source season.
+    """One active player of the source season.
 
-    ``left_on``/``left_reason`` travel into the copy: a player who left stays
-    marked as left in the new season. ``already_present`` says whether the player
-    already has a row in the target season (shown, never duplicated).
+    ``played`` says whether the player appeared in a gameday of that season; the
+    copy takes both (a squad member on holiday still belongs to the squad).
+    ``already_present`` says whether the player already has a row in the target
+    season (shown, never duplicated).
     """
 
     playerlist_id: int
@@ -49,13 +49,8 @@ class CarryoverCandidate:
     first_name: str
     last_name: str
     jersey_number: Optional[int]
-    left_on: Optional[object]
-    left_reason: str
+    played: bool
     already_present: bool
-
-    @property
-    def left(self) -> bool:
-        return self.left_on is not None
 
 
 class SeasonCarryoverService:
@@ -97,39 +92,16 @@ class SeasonCarryoverService:
         return SeasonCarryoverService.source_season(team, target)
 
     @staticmethod
-    def _played_rows(team, source):
-        """The team's rows that took part in a gameday of ``source`` (1 query).
+    def _played_players(team, source):
+        """Player ids that took part in a gameday of ``source`` (1 query).
 
         "Played" is the roster rule (``RosterSeasonService.roster_for``): a row
         carries the season a player *joined* in, so the participation is what
         says who was actually on the field that season.
         """
-        played = PlayerlistGameday.objects.filter(gameday__season=source).values(
-            "playerlist_id"
-        )
-        return (
-            Playerlist.objects.filter(
-                team=_pk(team), left_on__isnull=True, pk__in=played
-            )
-            .select_related("player__person")
-            .order_by("player__person__last_name", "player__person__first_name", "pk")
-        )
-
-    @staticmethod
-    def _left_rows(team, source):
-        """The team's rows of ``source`` that have left, by their season tag.
-
-        A player who left the source season played it too, so they are part of
-        the copy — marked as left. They are matched by the season tag because a
-        row that left mid-season may have no participation after the transfer.
-        """
-        return (
-            Playerlist.objects.filter(
-                team=_pk(team), season=source, left_on__isnull=False
-            )
-            .select_related("player__person")
-            .order_by("player__person__last_name", "player__person__first_name", "pk")
-        )
+        return PlayerlistGameday.objects.filter(
+            gameday__season=source, playerlist__team=_pk(team)
+        ).values("playerlist_id")
 
     @staticmethod
     def _candidates(team, target, source=None):
@@ -145,32 +117,38 @@ class SeasonCarryoverService:
             existing_players.add(player_id)
             if left_on is None and jersey_number is not None:
                 used_numbers.add(jersey_number)
-        # a row that played is active and a left row is not, so the two sets
-        # never overlap: no de-duplication needed
-        candidates = []
-        for row in list(SeasonCarryoverService._played_rows(team, source)) + list(
-            SeasonCarryoverService._left_rows(team, source)
-        ):
-            candidates.append(
-                CarryoverCandidate(
-                    playerlist_id=row.pk,
-                    player_id=row.player_id,
-                    first_name=row.player.person.first_name,
-                    last_name=row.player.person.last_name,
-                    jersey_number=row.jersey_number,
-                    left_on=row.left_on,
-                    left_reason=row.left_reason,
-                    already_present=row.player_id in existing_players,
-                )
+        played = set(
+            SeasonCarryoverService._played_players(team, source).values_list(
+                "playerlist_id", flat=True
             )
-        candidates.sort(
-            key=lambda candidate: (candidate.last_name, candidate.first_name)
         )
+        # The squad is the rows of the season plus the rows that played it: a
+        # player carried over last season but never fielded is tagged with it, a
+        # long-serving player is tagged with the season they joined.
+        rows = (
+            Playerlist.objects.filter(team=_pk(team), left_on__isnull=True)
+            .filter(Q(season=source) | Q(pk__in=played))
+            .select_related("player__person")
+            .order_by("player__person__last_name", "player__person__first_name", "pk")
+            .distinct()
+        )
+        candidates = [
+            CarryoverCandidate(
+                playerlist_id=row.pk,
+                player_id=row.player_id,
+                first_name=row.player.person.first_name,
+                last_name=row.player.person.last_name,
+                jersey_number=row.jersey_number,
+                played=row.pk in played,
+                already_present=row.player_id in existing_players,
+            )
+            for row in rows
+        ]
         return source, candidates, used_numbers
 
     @staticmethod
     def preview(team, target, source=None) -> List[CarryoverCandidate]:
-        """Every player who played the source season (marking the left ones)."""
+        """Every active player of the source season, played or not."""
         return SeasonCarryoverService._candidates(team, target, source)[1]
 
     @staticmethod
@@ -182,10 +160,9 @@ class SeasonCarryoverService:
     @staticmethod
     @transaction.atomic
     def apply(team, target, actor, joined_on, source=None) -> dict:
-        """Copy every player who played the source season into ``target``.
+        """Copy every active player of the source season into ``target``.
 
         Returns ``created``, ``skipped_existing``, ``skipped_conflict``,
-        ``carried_left`` (of the created rows, how many arrive marked as left),
         ``collisions`` (``(jersey_number, name)``) and ``source_season``.
 
         A concurrent double POST is serialised by taking a row lock on the target
@@ -205,10 +182,10 @@ class SeasonCarryoverService:
                 skipped_existing += 1
                 continue
             number = candidate.jersey_number
-            if not candidate.left and number is not None and number in taken:
+            if number is not None and number in taken:
                 conflicts.append(candidate)
                 continue
-            if not candidate.left and number is not None:
+            if number is not None:
                 taken.add(number)
             keep.append(candidate)
         created_rows = []
@@ -221,8 +198,8 @@ class SeasonCarryoverService:
                         jersey_number=candidate.jersey_number,
                         season=target,
                         joined_on=joined_on,
-                        left_on=candidate.left_on,
-                        left_reason=candidate.left_reason,
+                        left_on=None,
+                        left_reason="",
                     )
                     for candidate in keep
                 ]
@@ -244,7 +221,6 @@ class SeasonCarryoverService:
             "created": len(created_rows),
             "skipped_existing": skipped_existing,
             "skipped_conflict": len(conflicts),
-            "carried_left": sum(1 for candidate in keep if candidate.left),
             "collisions": [
                 (
                     candidate.jersey_number,

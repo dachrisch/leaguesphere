@@ -155,8 +155,6 @@ def carryover_summary(result):
             else f"{result['created']} Spieler übernommen"
         )
     ]
-    if result.get("carried_left"):
-        parts.append(f"{result['carried_left']} davon als ausgetreten übernommen")
     if result["skipped_existing"]:
         parts.append(f"{result['skipped_existing']} waren bereits in dieser Saison")
     if result["skipped_conflict"]:
@@ -208,11 +206,6 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
                 "candidates": candidates,
                 "carry_count": sum(
                     1 for candidate in candidates if not candidate.already_present
-                ),
-                "left_count": sum(
-                    1
-                    for candidate in candidates
-                    if candidate.left and not candidate.already_present
                 ),
             },
         )
@@ -485,6 +478,23 @@ class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
             )
         form = PlayerlistLeaveForm(request.POST)
         if form.is_valid():
+            if form.cleaned_data["reason"] == TEAM_CHANGE:
+                # A team change is a transfer, not a leave: recording it as a
+                # leave here would close the row with no receiving team and lock
+                # the player out of reactivation. Open the transfer form instead.
+                messages.info(
+                    request,
+                    f"{playerlist} wechselt das Team: bitte den Transfer starten.",
+                )
+                return redirect(
+                    roster_url(
+                        request,
+                        playerlist.pk,
+                        _requested_season_id(request, kwargs.get("season_id"))
+                        or playerlist.season_id,
+                        action=ROSTER_PLAYER_TRANSFER,
+                    )
+                )
             with transaction.atomic():
                 playerlist.left_on = date.today()
                 playerlist.left_reason = form.cleaned_data["reason"]
@@ -526,9 +536,13 @@ class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
                 _requested_season_id(request, kwargs.get("season_id"))
                 or playerlist.season_id,
             )
-        if playerlist.left_reason == TEAM_CHANGE:
-            # The player moved to another team: reactivating this row would put
-            # one player on two rosters. The player has to be traded back.
+        if PlayerlistTransfer.objects.filter(
+            current_team=playerlist, status="approved"
+        ).exists():
+            # The player really moved to another team: reactivating this row
+            # would put one player on two rosters. The player has to be traded
+            # back. (A "team_change" leave without a transfer is not locked:
+            # that was a leave recorded before the transfer flow took over.)
             messages.warning(
                 request,
                 f"{playerlist} ist per Transfer gewechselt und kann nicht reaktiviert "

@@ -57,8 +57,9 @@ Two practical consequences of the split, worth knowing before touching a consume
   (field-level old→new, actor, timestamp); the roster page links to `/roster/player/<id>/history/`.
 - **Season carry-over wizard**: copies **every player who played** a prior season into the target
   season (no selection — a copy that dropped someone would hide a player still on the team),
-  skipping players already there and reporting jersey collisions instead of renumbering. A player
-  who left arrives **marked as left** so a retirement never becomes an active row. The wizard
+  including squad members who never took the field, and **never** a player who left (copying left
+  rows forward would pile up old players year after year); skipping players already there and
+  reporting jersey collisions instead of renumbering. The wizard
   lists the team's prior seasons and defaults to the newest; an older source is reachable at
   …/carryover/from/<season>/. Concurrent POSTs are serialised on the target season row.
 - **URL continuity**: every old `/passcheck/team|player/…` management path answers with a 302 to
