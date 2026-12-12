@@ -3,30 +3,69 @@
 > Module guide. For repo-wide commands, testing setup, and deployment policy see the [root AGENTS.md](../AGENTS.md).
 
 ## Purpose
-Generates **match reports** — the per-game report artifacts summarizing a completed game.
+Generates **match reports**: the *Spieltagsbericht* (gameday summary), one
+*Spielberichtsbogen* per game in the style of the AFVD sheet, and A4 print views of
+both, saved as PDF from the browser. Design:
+[match report sheets](../docs/topics/planning/current/2026-12-12-match-report-sheets-design.md).
 
 ## Role in the system
-A thin **service/reporting app** with no models of its own. It wraps game data owned by
-[gamedays](../gamedays/AGENTS.md) and renders it into report templates.
+A thin **service/reporting app** with no models of its own. It reads data owned by
+[gamedays](../gamedays/AGENTS.md), `passcheck` and [officials](../officials/AGENTS.md)
+and renders it into report templates.
 
 ## Key files
-- `service/matchreport_service.py` — report assembly logic (start here).
-- `service/model_wrapper.py` — read-model wrapper over gamedays models.
+- `service/report_data.py` — read model behind the five report pages (start here).
+  `load_gameday_report(gameday, rosters=...)` returns a `GamedayReport` of dataclasses,
+  one query per table whatever the number of games. With `rosters=False` it queries no
+  player data or pass-check entries. A team name is `Team.description`, except the
+  officiating team and the pass-check entry's team (both `Team.name`).
+- `service/licenses.py` — licence lookup shared by `report_data.py` and the wrapper.
+- `service/model_wrapper.py` — pandas wrapper, now serving only the officials team list
+  (via `service/officiated_games_service.py`) and the pass-check player CSV (via
+  `service/matchreport_service.py`). The report pages do not use it.
 - `service/gameday_list_csv_service.py` — builds the gameday-list CSV export (one row per game;
   see the "download" button next to the Season/League selector).
-- `views.py`, `urls.py`, `templates/` — report rendering + routing.
+- `views.py`, `urls.py`, `authz.py` — routing and access.
+- `templates/matchreport/` — `gameday_detail.html` and `game_detail.html` with their
+  `_*.html` partials; `print/` is standalone HTML that does not extend the site's `base.html`.
 - `menu.py`, `constants.py` — navigation entry and shared constants.
 
+## Routes (under `/matchreport/`)
+| Route | Page |
+|---|---|
+| `gameday/<pk>/` | Spieltagsbericht |
+| `gameday/<pk>/game/<game_pk>/` | Spielberichtsbogen of one game, with assign/unassign |
+| `gameday/<pk>/print/` | print: gameday sheet |
+| `gameday/<pk>/print/?games=all` | print: gameday sheet and every game sheet |
+| `gameday/<pk>/game/<game_pk>/print/` | print: one game sheet |
+
+`?isExtern=1` drops the site header on the screen pages. The gameday list, its referee
+CSV export and the pass-check CSV download have their own routes in `urls.py`.
+
+## Access
+| Content | Decision |
+|---|---|
+| Every page and print view | `matchreport.read` on the gameday |
+| Player names, pass numbers, roster size, pass-check entries and CSV | `passcheck.read` |
+| Assign and unassign actions | `officials.read_unmasked` |
+| Officials and captain names | visible to report readers |
+
+While the areas are switched off, each decision is `is_staff`. An anonymous user is
+redirected to the login; a signed-in user without the right gets 403. A `game_pk`
+that does not belong to the gameday answers 404.
+
 ## Conventions & gotchas
-- No `models.py` — all data comes from gamedays; do not add domain models here, extend the
-  wrapper instead.
+- No `models.py` — all data comes from gamedays; do not add domain models here, extend
+  `service/report_data.py` instead.
 - Reporting logic belongs in `service/`, presentation in `templates/`.
-- The gameday list/detail views call
-  [officials](../officials/AGENTS.md)`/service/officials_compliance_service.py` directly for the
-  officials-compliance check (violation badges/counts, the "only violations" filter) - that
+- A player lent by a partner team is stored under the lending team. `report_data.py`
+  lists them under the playing team via `TeamRelationship`, as the relationships are today.
+- Scores on screen and paper stay blank until a game is `beendet`.
+- `report_data.py` and the gameday list call
+  [officials](../officials/AGENTS.md)`/service/officials_compliance_service.py` for the
+  officials-compliance check (violation badges/counts, the "only violations" filter). That
   service itself reads `league_table.LeagueSeasonConfig`, so this app has a real (if one-way)
-  dependency on both `officials` and `league_table`, despite matchreport otherwise only wrapping
-  `gamedays`.
+  dependency on both `officials` and `league_table`.
 
 ## Tests
 ```bash

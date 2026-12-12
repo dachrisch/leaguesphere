@@ -73,7 +73,7 @@
   - `load_gameday_report(gameday: Gameday, *, rosters: bool) -> GamedayReport` (`rosters` is used from Task 2).
 - Produces, in `report_fixtures.py`: `report_gameday(games: int = 1) -> Gameday` with date `2027-05-01`; each game is "beendet", field 1, home "Adler Demo" (13/7), away "Bären Demo" (6/6), officiating "Falken Demo" (each team is created with `name` and `description` both set to that value, because `TeamFactory` otherwise fills `description` from a sequence), captains "Muster"/"Fiktiv", note "Unterbrechung", kick-off 11:02, end 11:41, one Referee "Schmidt", one penalty (half 1, away, number 9, "Holding").
 
-Rules: every team name shown (sides, officiating team, penalties, rosters) is `Team.description`, as today; the passcheck entry keeps `Team.name`, also as today. Games ordered by `(scheduled, field, pk)` and numbered from 1; officials ordered Referee, Down Judge, Field Judge, Side Judge, Scorecard Judge, then others; penalties ordered by `(half, created_time)`, `isDeleted=False`; `total` is `None` only when `fh` and `sh` are both `None`, else missing halves count 0; missing team or captain is `""`.
+Rules: every team name shown (sides, penalties, rosters) is `Team.description`, as today; the officiating team and the passcheck entry keep `Team.name`, also as today. Games ordered by `(scheduled, field, pk)` and numbered from 1; officials ordered Referee, Down Judge, Field Judge, Side Judge, Scorecard Judge, then others; penalties ordered by `(half, created_time)`, `isDeleted=False`; `total` is `None` only when `fh` and `sh` are both `None`, else missing halves count 0; missing team or captain is `""`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -201,7 +201,7 @@ Content and order: as in the spec sections "Spieltagsbericht" and "Spielberichts
         assert self.client.get(url).status_code == HTTPStatus.NOT_FOUND
 ```
 
-Also, each with a query count: non-staff is redirected to login on the game page; reader without `passcheck.read` sees the denial copy and not "10401" or "Muster, Alex" (build the grant as `test_matchreport_rbac.py` does); note `<script>x</script>` appears escaped; gameday page links every game page and keeps the passcheck CSV link and `reason_not_checked`; gameday without games returns 200; `?isExtern=1` renders without the site header on both pages; previous/next links on a three-game day.
+Also, each with a query count: anonymous is redirected to login and signed-in non-staff gets 403 on the game page; reader without `passcheck.read` sees the denial copy and not "10401" or "Muster, Alex" (build the grant as `test_matchreport_rbac.py` does); note `<script>x</script>` appears escaped; gameday page links every game page and keeps the passcheck CSV link and `reason_not_checked`; gameday without games returns 200; `?isExtern=1` renders without the site header on both pages; previous/next links on a three-game day.
 
 - [ ] **Step 2: Run and see them fail** — `uv run pytest matchreport/tests/test_report_pages.py -v`
 - [ ] **Step 3: Implement** views, permissions, route and templates.
@@ -256,7 +256,7 @@ Sheet content follows the spec and mockup. Roster columns "Nr", "Name", "Passnr.
         self.assertNotContains(resp, "Geschlecht")
 ```
 
-Also: reader without `passcheck.read` gets the denial copy and no player name or pass number on both print routes; foreign game id is 404; non-staff is redirected on both routes; a team or player name with `<script>` is escaped; youth gameday without rosters has 12 empty rows per team and no "Kein Passcheck"; with a roster for home only, "Kein Passcheck" appears exactly once, at the away team; a 30-player roster renders all 30 rows; unfinished game shows no "0 : 0".
+Also: reader without `passcheck.read` gets the denial copy and no player name or pass number on both print routes; foreign game id is 404; anonymous is redirected and signed-in non-staff gets 403 on both routes; a team or player name with `<script>` is escaped; youth gameday without rosters has 12 empty rows per team and no "Kein Passcheck"; with a roster for home only, "Kein Passcheck" appears exactly once, at the away team; a 30-player roster renders all 30 rows; unfinished game shows no "0 : 0".
 
 - [ ] **Step 2: Run and see them fail** — `uv run pytest matchreport/tests/test_report_print.py -v`
 - [ ] **Step 3: Implement** views, routes, templates and the three screen buttons.
