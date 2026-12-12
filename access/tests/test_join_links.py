@@ -168,8 +168,9 @@ class UseTest(JoinTestBase):
         pin_request_path_caches()
         # the link, rollout, team's leagues, session, user; the transaction:
         # the locked link, the creator's R66 and season rule, the request
-        # (rollout, grants, stale requests, insert), the use, the audit
-        with self.assertNumQueries(22):
+        # (rollout, grants, stale requests, insert; R4-7's requester row
+        # lock and its savepoint), the use, the audit
+        with self.assertNumQueries(25):
             response = self.post(token, {"role": "TEAM_MANAGER", "reason": "Trainer"})
         assert response.status_code == 303
         assert AccessRequest.objects.get(requester=self.target).preset == "TEAM_MANAGER"
@@ -344,3 +345,16 @@ class JoinTokenOutOfTheUrlTest(JoinTestBase):
                 join.create(Actor(user=self.tm), self.w.x, "SCOREKEEPER", 10**12)
         response, token = self.create(hours=str(10**12))
         assert response.status_code == 303 and token is None
+
+
+class HoursInputTest(JoinTestBase):
+    # query-assertion-exempt: input parsing; the create POST is measured in test_create_shows_link_and_qr_once
+    def test_a_word_or_negative_is_refused_and_empty_is_the_default(self):
+        for hours in ("abc", "-5", "1.5"):
+            response, token = self.create(hours=hours)
+            assert response.status_code == 303 and token is None, hours
+        assert not JoinLink.objects.exists()
+        response, token = self.create(hours="")
+        assert token and JoinLink.objects.get().expires_at - timezone.now() > timedelta(
+            hours=47
+        )

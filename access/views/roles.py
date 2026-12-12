@@ -112,7 +112,7 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
             actor,
             self.scope,
             request.POST.get("role", ""),
-            _int(request.POST.get("hours")),
+            _hours(request.POST.get("hours")),
             _int(request.POST.get("max_uses")),
         )
         url = request.build_absolute_uri(
@@ -166,6 +166,17 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
         )
         response["Cache-Control"] = "no-store"  # the link is shown only now
         return response
+
+
+def _hours(value) -> int:
+    """A join link's validity in hours: empty is the default (0), anything
+    else must be a whole number (a word is refused, not read as 48 h)."""
+    value = (value or "").strip()
+    if not value:
+        return 0
+    if not value.isdigit():
+        raise roles.RoleError("Die Gültigkeit ist eine Zahl von Stunden.")
+    return int(value)
 
 
 def _int(value) -> int:
