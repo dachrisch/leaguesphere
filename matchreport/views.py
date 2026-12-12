@@ -17,7 +17,7 @@ from .constants import (
     PRINT_ROSTER_ROWS,
 )
 
-from gamedays.models import Gameday, Gameinfo
+from gamedays.models import Gameday
 from matchreport.authz import (
     GamedayReportMixin,
     LeagueReportsMixin,
@@ -123,7 +123,9 @@ def _report_context(request, pk) -> dict:
     gameday = get_object_or_404(Gameday.objects.select_related("league"), pk=pk)
     permissions = report_permissions(request, gameday)
     return {
-        "report": load_gameday_report(gameday, rosters=permissions.passchecks),
+        "report": load_gameday_report(
+            gameday, rosters=permissions.passchecks, names=permissions.names
+        ),
         "permissions": permissions,
     }
 
@@ -154,7 +156,6 @@ def _print_sheet(report: GamedayReport, game: GameReport) -> dict:
         "game": game,
         "sides": sides,
         "referee": referees[0] if referees else "",
-        "finished": game.status == Gameinfo.STATUS_COMPLETED,
     }
 
 

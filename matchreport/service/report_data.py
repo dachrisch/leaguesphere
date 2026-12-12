@@ -91,6 +91,16 @@ class GameReport:
     penalties: list[PenaltyRow]
     violations: list[str]
 
+    @property
+    def is_completed(self) -> bool:
+        """Only a completed game shows its score and times."""
+        return self.status == Gameinfo.STATUS_COMPLETED
+
+    @property
+    def has_begun(self) -> bool:
+        # not gameStarted: a half-time result starts a game without setting it
+        return self.status not in (Gameinfo.STATUS_DRAFT, Gameinfo.STATUS_PUBLISHED)
+
 
 @dataclass
 class TeamSummary:
@@ -133,6 +143,21 @@ class GamedayReport:
         return any(team.players for team in self.teams)
 
     @property
+    def teams_missing_passcheck(self) -> set[int]:
+        """Teams to warn about: without a roster although they have played and
+        others were checked. A playoff placeholder never plays."""
+        if not self.has_any_roster:
+            return set()
+        played = {
+            side.team_id
+            for game in self.games
+            if game.has_begun
+            for side in (game.home, game.away)
+            if side.team_id
+        }
+        return played - {team.team_id for team in self.teams if team.players}
+
+    @property
     def penalty_totals(self) -> list[tuple[str, int]]:
         totals = defaultdict(int)
         for game in self.games:
@@ -148,11 +173,15 @@ class GamedayReport:
         return next((g for g in self.games if g.gameinfo_id == gameinfo_id), None)
 
 
-def load_gameday_report(gameday: Gameday, *, rosters: bool) -> GamedayReport:
+def load_gameday_report(
+    gameday: Gameday, *, rosters: bool, names: bool = False
+) -> GamedayReport:
+    """``rosters`` and ``names`` are the reader's permissions: player data, and
+    the own name of a linked official who was entered without one."""
     gameinfos = Gameinfo.objects.filter(gameday=gameday).select_related("officials")
     results = _results_by_side(gameday)
     setups = _setups(gameday)
-    officials = _officials(gameday)
+    officials = _officials(gameday, names)
     penalties = _penalties(gameday)
     compliance = compute_gameday_officials_compliance([gameday.pk])[gameday.pk]
 
@@ -191,14 +220,14 @@ def load_gameday_report(gameday: Gameday, *, rosters: bool) -> GamedayReport:
 
     playing = _playing_teams(games)
     # a permission gate: without it no player data is queried at all
-    names, players = _rosters(gameday, playing) if rosters else ({}, {})
+    team_names, players = _rosters(gameday, playing) if rosters else ({}, {})
 
     return GamedayReport(
         gameday=gameday,
         games=games,
         compliance=compliance,
         rosters_visible=rosters,
-        teams=_team_summaries(playing, names, players),
+        teams=_team_summaries(playing, team_names, players),
         passchecks=_passchecks(gameday) if rosters else [],
         officials=_officials_summary(games),
     )
@@ -226,7 +255,7 @@ def _setups(gameday: Gameday) -> dict:
     return setups
 
 
-def _officials(gameday: Gameday) -> dict:
+def _officials(gameday: Gameday, names: bool) -> dict:
     game_officials = annotate_licenses(
         GameOfficial.objects.filter(gameinfo__gameday=gameday).select_related(
             "official__team"
@@ -237,7 +266,7 @@ def _officials(gameday: Gameday) -> dict:
     rows = defaultdict(list)
     for game_official in game_officials:
         rows[game_official.gameinfo_id].append(
-            _official_row(game_official, gameday.date.year)
+            _official_row(game_official, gameday.date.year, names)
         )
     for game_rows in rows.values():
         # stable: equal positions keep their pk order
@@ -254,7 +283,16 @@ def _profile_url(official_id: int | None, season: int) -> str:
     return official_profile_gamelist_url(official_id, season)
 
 
-def _official_row(game_official, season: int) -> OfficialRow:
+def _official_name(game_official, names: bool) -> str:
+    if game_official.name:
+        return game_official.name
+    official = game_official.official
+    if names and official:
+        return f"{official.first_name} {official.last_name}"
+    return ""
+
+
+def _official_row(game_official, season: int, names: bool) -> OfficialRow:
     official = game_official.official
     license_name = game_official.latest_license
     return OfficialRow(
@@ -262,7 +300,7 @@ def _official_row(game_official, season: int) -> OfficialRow:
         official_id=game_official.official_id,
         position=game_official.position,
         team=_team_name(official.team) if official else "",
-        name=game_official.name or "",
+        name=_official_name(game_official, names),
         license=license_name or "",
         license_expired_on=(
             None

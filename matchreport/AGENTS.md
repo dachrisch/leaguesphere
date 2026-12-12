@@ -49,6 +49,7 @@ CSV export and the pass-check CSV download have their own routes in `urls.py`.
 | Player names, pass numbers, roster size, pass-check entries and CSV | `passcheck.read` |
 | Assign and unassign actions | `officials.read_unmasked` |
 | Officials and captain names | visible to report readers |
+| Own name of a linked official entered without one | `officials.read_unmasked` |
 
 While the areas are switched off, each decision is `is_staff`. An anonymous user is
 redirected to the login; a signed-in user without the right gets 403. A `game_pk`
@@ -60,7 +61,12 @@ that does not belong to the gameday answers 404.
 - Reporting logic belongs in `service/`, presentation in `templates/`.
 - A player lent by a partner team is stored under the lending team. `report_data.py`
   lists them under the playing team via `TeamRelationship`, as the relationships are today.
-- Scores on screen and paper stay blank until a game is `beendet`.
+  A lent player appears under every borrowing team that plays that day, because the
+  passcheck does not record whom they played for.
+- Scores and times on screen and paper stay blank until a game is `beendet`; penalty
+  counts too, unless the game already has penalties.
+- A team is warned about a missing pass-check only once one of its games has begun (status
+  other than `DRAFT` or `Geplant`) and another team has a roster.
 - `report_data.py` and the gameday list call
   [officials](../officials/AGENTS.md)`/service/officials_compliance_service.py` for the
   officials-compliance check (violation badges/counts, the "only violations" filter). That

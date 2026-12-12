@@ -4,7 +4,7 @@
         <span class="small text-muted ms-2">Ansetzung {{ game.scheduled|time:"H:i" }}</span>
         <div class="row align-items-center mt-2">
             <div class="col h4 text-end mb-0">{{ game.home.name }}</div>
-            <div class="col-auto display-6 fw-semibold text-nowrap">{% if game.status == 'beendet' %}{{ game.home.total|default_if_none:"" }} – {{ game.away.total|default_if_none:"" }}{% else %}–{% endif %}</div>
+            <div class="col-auto display-6 fw-semibold text-nowrap">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} – {{ game.away.total|default_if_none:"" }}{% else %}–{% endif %}</div>
             <div class="col h4 text-start mb-0">{{ game.away.name }}</div>
         </div>
     </div>
@@ -16,19 +16,19 @@
             <tbody>
             <tr>
                 <th>Heim</th>
-                <td>{% if game.status == 'beendet' %}{{ game.home.fh|default_if_none:"" }}{% endif %}</td>
-                <td>{% if game.status == 'beendet' %}{{ game.home.sh|default_if_none:"" }}{% endif %}</td>
-                <td class="fw-bold" data-score="total-home">{% if game.status == 'beendet' %}{{ game.home.total|default_if_none:"" }}{% endif %}</td>
-                <td>{{ game.home.penalties_fh }}</td>
-                <td>{{ game.home.penalties_sh }}</td>
+                <td>{% if game.is_completed %}{{ game.home.fh|default_if_none:"" }}{% endif %}</td>
+                <td>{% if game.is_completed %}{{ game.home.sh|default_if_none:"" }}{% endif %}</td>
+                <td class="fw-bold" data-score="total-home">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }}{% endif %}</td>
+                <td data-penalties="home-fh">{% if game.is_completed or game.penalties %}{{ game.home.penalties_fh }}{% endif %}</td>
+                <td data-penalties="home-sh">{% if game.is_completed or game.penalties %}{{ game.home.penalties_sh }}{% endif %}</td>
             </tr>
             <tr>
                 <th>Gast</th>
-                <td>{% if game.status == 'beendet' %}{{ game.away.fh|default_if_none:"" }}{% endif %}</td>
-                <td>{% if game.status == 'beendet' %}{{ game.away.sh|default_if_none:"" }}{% endif %}</td>
-                <td class="fw-bold" data-score="total-away">{% if game.status == 'beendet' %}{{ game.away.total|default_if_none:"" }}{% endif %}</td>
-                <td>{{ game.away.penalties_fh }}</td>
-                <td>{{ game.away.penalties_sh }}</td>
+                <td>{% if game.is_completed %}{{ game.away.fh|default_if_none:"" }}{% endif %}</td>
+                <td>{% if game.is_completed %}{{ game.away.sh|default_if_none:"" }}{% endif %}</td>
+                <td class="fw-bold" data-score="total-away">{% if game.is_completed %}{{ game.away.total|default_if_none:"" }}{% endif %}</td>
+                <td data-penalties="away-fh">{% if game.is_completed or game.penalties %}{{ game.away.penalties_fh }}{% endif %}</td>
+                <td data-penalties="away-sh">{% if game.is_completed or game.penalties %}{{ game.away.penalties_sh }}{% endif %}</td>
             </tr>
             </tbody>
         </table>

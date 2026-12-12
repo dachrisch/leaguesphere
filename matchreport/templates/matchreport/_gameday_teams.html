@@ -26,7 +26,7 @@
                             <td colspan="2">{% include "matchreport/_players.html" with players=team.players %}</td>
                         </tr>
                     {% else %}
-                        <tr><td>{{ team.name }}</td><td>{% include "matchreport/_no_roster.html" %}</td></tr>
+                        <tr><td>{{ team.name }}</td><td>{% include "matchreport/_no_roster.html" with team_id=team.team_id %}</td></tr>
                     {% endif %}
                 {% endfor %}
                 </tbody>

@@ -9,8 +9,8 @@
         <div><i>Datum</i>{{ report.gameday.date|date:"d.m.Y" }}</div>
         <div><i>Spielort</i>{{ report.gameday.address }}</div>
         <div><i>Feld</i>{{ game.field }}</div>
-        <div><i>Kick-off</i>{% if sheet.finished %}{{ game.started|time:"H:i" }}{% endif %}</div>
-        <div><i>Spielende</i>{% if sheet.finished %}{{ game.finished|time:"H:i" }}{% endif %}</div>
+        <div><i>Kick-off</i>{% if game.is_completed %}{{ game.started|time:"H:i" }}{% endif %}</div>
+        <div><i>Spielende</i>{% if game.is_completed %}{{ game.finished|time:"H:i" }}{% endif %}</div>
         <div><i>Ansetzung</i>{{ game.scheduled|time:"H:i" }}</div>
         <div><i>Status</i>{{ game.status }}</div>
         <div><i>Schiri-Team</i>{{ game.officiating_team }}</div>
@@ -22,20 +22,20 @@
         <tr>
             <th>Heim</th>
             <td>{{ game.home.name }}</td>
-            <td>{% if sheet.finished %}{{ game.home.fh|default_if_none:"" }}{% endif %}</td>
-            <td>{% if sheet.finished %}{{ game.home.sh|default_if_none:"" }}{% endif %}</td>
-            <td data-score="total-home">{% if sheet.finished %}{{ game.home.total|default_if_none:"" }}{% endif %}</td>
-            <td data-penalties="home-fh">{% if sheet.finished or game.penalties %}{{ game.home.penalties_fh }}{% endif %}</td>
-            <td data-penalties="home-sh">{% if sheet.finished or game.penalties %}{{ game.home.penalties_sh }}{% endif %}</td>
+            <td>{% if game.is_completed %}{{ game.home.fh|default_if_none:"" }}{% endif %}</td>
+            <td>{% if game.is_completed %}{{ game.home.sh|default_if_none:"" }}{% endif %}</td>
+            <td data-score="total-home">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }}{% endif %}</td>
+            <td data-penalties="home-fh">{% if game.is_completed or game.penalties %}{{ game.home.penalties_fh }}{% endif %}</td>
+            <td data-penalties="home-sh">{% if game.is_completed or game.penalties %}{{ game.home.penalties_sh }}{% endif %}</td>
         </tr>
         <tr>
             <th>Gast</th>
             <td>{{ game.away.name }}</td>
-            <td>{% if sheet.finished %}{{ game.away.fh|default_if_none:"" }}{% endif %}</td>
-            <td>{% if sheet.finished %}{{ game.away.sh|default_if_none:"" }}{% endif %}</td>
-            <td data-score="total-away">{% if sheet.finished %}{{ game.away.total|default_if_none:"" }}{% endif %}</td>
-            <td data-penalties="away-fh">{% if sheet.finished or game.penalties %}{{ game.away.penalties_fh }}{% endif %}</td>
-            <td data-penalties="away-sh">{% if sheet.finished or game.penalties %}{{ game.away.penalties_sh }}{% endif %}</td>
+            <td>{% if game.is_completed %}{{ game.away.fh|default_if_none:"" }}{% endif %}</td>
+            <td>{% if game.is_completed %}{{ game.away.sh|default_if_none:"" }}{% endif %}</td>
+            <td data-score="total-away">{% if game.is_completed %}{{ game.away.total|default_if_none:"" }}{% endif %}</td>
+            <td data-penalties="away-fh">{% if game.is_completed or game.penalties %}{{ game.away.penalties_fh }}{% endif %}</td>
+            <td data-penalties="away-sh">{% if game.is_completed or game.penalties %}{{ game.away.penalties_sh }}{% endif %}</td>
         </tr>
         </tbody>
     </table>
@@ -47,7 +47,7 @@
                 {% if not permissions.passchecks %}
                     {% include "matchreport/_no_permission.html" %}
                 {% else %}
-                    {% if not side.players and side.team.team_id and report.has_any_roster %}
+                    {% if side.team.team_id in report.teams_missing_passcheck %}
                         <p class="warn">Kein Passcheck</p>
                     {% endif %}
                     <table>
@@ -71,7 +71,7 @@
     </div>
 
     <h2>Strafen</h2>
-    {% if sheet.finished and not game.penalties %}
+    {% if game.is_completed and not game.penalties %}
         <p>In diesem Spiel gab es keine Strafen</p>
     {% else %}
         <table>

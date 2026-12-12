@@ -24,7 +24,11 @@ from matchreport.constants import (
     MATCHREPORT_GAMEDAY_DETAIL,
     MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD,
 )
-from matchreport.tests.report_fixtures import report_gameday, roster_player
+from matchreport.tests.report_fixtures import (
+    add_placeholder_game,
+    report_gameday,
+    roster_player,
+)
 from officials.tests.setup_factories.factories_officials import (
     OfficialFactory,
     OfficialLicenseFactory,
@@ -132,6 +136,44 @@ class TestGamePage(StaffPages):
         self.assertContains(resp, 'data-field="kickoff"></div>', html=False)
         self.assertContains(resp, 'data-field="finished"></div>', html=False)
         self.assertNotContains(resp, "None")
+
+    def test_a_running_game_has_blank_times(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        game.status = "1. Halbzeit"
+        game.save()
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        self.assertContains(resp, 'data-field="kickoff"></div>', html=False)
+        self.assertContains(resp, 'data-field="finished"></div>', html=False)
+        self.assertNotContains(resp, "11:02")
+        self.assertNotContains(resp, "11:41")
+
+    def test_penalty_counts_of_an_unfinished_game(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        game.status = "2. Halbzeit"
+        game.save()
+
+        running = self.get(game_url(gameday, game), GAME_QUERIES)
+        game.teamlog_set.all().delete()
+        untouched = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        self.assertContains(running, '<td data-penalties="away-fh">1</td>')
+        self.assertContains(running, '<td data-penalties="home-fh">0</td>')
+        for cell in ("home-fh", "home-sh", "away-fh", "away-sh"):
+            self.assertContains(untouched, f'<td data-penalties="{cell}"></td>')
+
+    def test_a_finished_game_without_penalties_counts_zero(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        game.teamlog_set.all().delete()
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        for cell in ("home-fh", "home-sh", "away-fh", "away-sh"):
+            self.assertContains(resp, f'<td data-penalties="{cell}">0</td>')
 
     def test_a_finished_game_shows_a_zero_score(self):
         gameday = report_gameday()
@@ -271,6 +313,46 @@ class TestGamedayPage(StaffPages):
             resp, '<span class="badge text-bg-danger">Kein Passcheck</span>', 1
         )
 
+    def test_a_placeholder_team_is_not_warned_before_it_plays(self):
+        gameday = report_gameday(with_rosters=True)
+        upcoming = add_placeholder_game(gameday)
+        muted = '<span class="text-muted">Kein Passcheck</span>'
+        red = 'text-bg-danger">Kein Passcheck'
+
+        overview = self.get(gameday_url(gameday), GAMEDAY_QUERIES)
+        sheet = self.get(game_url(gameday, upcoming), GAME_QUERIES)
+
+        for resp in (overview, sheet):
+            self.assertContains(resp, muted, 2)
+            self.assertNotContains(resp, red)
+
+        upcoming.status = Gameinfo.STATUS_IN_PROGRESS
+        upcoming.save()
+        overview = self.get(gameday_url(gameday), GAMEDAY_QUERIES)
+        sheet = self.get(game_url(gameday, upcoming), GAME_QUERIES)
+
+        for resp in (overview, sheet):
+            self.assertContains(resp, red, 2)
+            self.assertNotContains(resp, muted)
+
+    def test_a_linked_official_without_a_name_is_shown_by_their_own_name(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        official = OfficialFactory(
+            first_name="Robin", last_name="Pfiff", team=TeamFactory()
+        )
+        GameOfficial.objects.filter(gameinfo=game).update(official=official, name="")
+
+        for url, queries in (
+            (game_url(gameday, game), GAME_QUERIES),
+            (gameday_url(gameday), GAMEDAY_QUERIES),
+        ):
+            pin_request_path_caches()
+            with self.assertNumQueries(queries):
+                resp = self.client.get(url)
+
+            self.assertContains(resp, "<td>Robin Pfiff</td>")
+
     def test_a_gameday_without_games(self):
         gameday = report_gameday(games=0)
 
@@ -383,6 +465,30 @@ class TestAccess(TestCase):
             self.assertNotContains(resp, "Zuordn")
         # captain names stay visible to report readers
         self.assertContains(resp, "Fiktiv")
+
+    def test_without_officials_read_unmasked_an_empty_name_stays_empty(self):
+        w = World()
+        league_admin = w.user_with("la", preset="LEAGUE_ADMIN", league=w.a).user
+        gameday = report_gameday()
+        Gameday.objects.filter(pk=gameday.pk).update(league=w.a)
+        game = gameday.gameinfo_set.get()
+        official = OfficialFactory(
+            first_name="Robin", last_name="Pfiff", team=TeamFactory()
+        )
+        GameOfficial.objects.filter(gameinfo=game).update(official=official, name="")
+        set_rollout(league="platform", area="misc", mode=ON)
+        self.client.force_login(league_admin)
+
+        for url, queries in (
+            (gameday_url(gameday), DENIED_GAMEDAY_QUERIES),
+            (game_url(gameday, game), DENIED_GAME_QUERIES),
+        ):
+            pin_request_path_caches()
+            with self.assertNumQueries(queries):
+                resp = self.client.get(url)
+
+            self.assertContains(resp, f"#{official.pk}</a>")
+            self.assertNotContains(resp, "Pfiff")
 
     def test_a_league_admin_cannot_open_another_leagues_game(self):
         w = World()

@@ -16,7 +16,7 @@
 
     <h2>1 · Spiele und Ergebnisse</h2>
     <table>
-        <thead><tr><th>Zeit</th><th>Feld</th><th>Heim</th><th>Gast</th><th>Ergebnis</th><th>Status</th><th>Schiri-Team</th></tr></thead>
+        <thead><tr><th>Zeit</th><th>Feld</th><th>Heim</th><th>Gast</th><th>Ergebnis</th><th>Status</th><th>Schiri-Team</th><th class="mark">s.&nbsp;4</th></tr></thead>
         <tbody>
         {% for game in report.games %}
             <tr>
@@ -24,12 +24,13 @@
                 <td>{{ game.field }}</td>
                 <td>{{ game.home.name }}</td>
                 <td>{{ game.away.name }}</td>
-                <td>{% if game.status == 'beendet' %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
+                <td>{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
                 <td>{{ game.status }}</td>
                 <td>{{ game.officiating_team }}</td>
+                <td class="mark">{% if game.violations %}<span class="warn">!</span>{% endif %}</td>
             </tr>
         {% empty %}
-            <tr><td colspan="7">An diesem Spieltag gibt es keine Spiele.</td></tr>
+            <tr><td colspan="8">An diesem Spieltag gibt es keine Spiele.</td></tr>
         {% endfor %}
         </tbody>
     </table>
@@ -40,7 +41,7 @@
             <thead><tr><th>Team</th><th>Kader</th></tr></thead>
             <tbody>
             {% for team in report.teams %}
-                <tr><td>{{ team.name }}</td><td>{% if team.players %}{{ team.players|length }} Spieler{% elif report.has_any_roster %}<span class="warn">Kein Passcheck</span>{% endif %}</td></tr>
+                <tr><td>{{ team.name }}</td><td>{% if team.players %}{{ team.players|length }} Spieler{% elif team.team_id in report.teams_missing_passcheck %}<span class="warn">Kein Passcheck</span>{% endif %}</td></tr>
             {% endfor %}
             </tbody>
         </table>

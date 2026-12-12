@@ -312,6 +312,65 @@ class TestLoadGamedayReport(TestCase):
         assert report.games == []
 
 
+class TestOfficialNames(TestCase):
+    def _linked(self, name):
+        gameday = report_gameday()
+        official = OfficialFactory(
+            first_name="Robin", last_name="Pfiff", team=TeamFactory()
+        )
+        GameOfficial.objects.filter(gameinfo__gameday=gameday).update(
+            official=official, name=name
+        )
+        return gameday
+
+    def test_empty_name_falls_back_to_the_linked_official(self):
+        for empty in ("", None):
+            gameday = self._linked(empty)
+            with self.assertNumQueries(EXPECTED):
+                report = load_gameday_report(gameday, rosters=False, names=True)
+            assert report.games[0].officials[0].name == "Robin Pfiff"
+
+    def test_no_fallback_unless_names_may_be_read(self):
+        gameday = self._linked("")
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+        assert report.games[0].officials[0].name == ""
+
+    def test_a_recorded_name_wins(self):
+        gameday = self._linked("R. P.")
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False, names=True)
+        assert report.games[0].officials[0].name == "R. P."
+
+    def test_an_unlinked_entry_without_a_name_stays_blank(self):
+        gameday = report_gameday()
+        GameOfficial.objects.filter(gameinfo__gameday=gameday).update(name=None)
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False, names=True)
+        assert report.games[0].officials[0].name == ""
+
+
+class TestHasBegun(TestCase):
+    def test_only_a_started_or_finished_game_has_begun(self):
+        gameday = report_gameday()
+
+        for status, begun in (
+            (Gameinfo.STATUS_DRAFT, False),
+            (Gameinfo.STATUS_PUBLISHED, False),
+            (Gameinfo.STATUS_IN_PROGRESS, True),
+            ("1. Halbzeit", True),
+            (Gameinfo.STATUS_COMPLETED, True),
+        ):
+            Gameinfo.objects.filter(gameday=gameday).update(status=status)
+            with self.assertNumQueries(EXPECTED):
+                report = load_gameday_report(gameday, rosters=False)
+
+            assert report.games[0].has_begun is begun, status
+
+
 def _team(name: str) -> Team:
     return TeamFactory(name=name, description=name)
 

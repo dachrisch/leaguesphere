@@ -44,7 +44,7 @@ class ReportPermissions:
     """What of one gameday's report its reader may see and do."""
 
     passchecks: bool  # player data and pass-check entries
-    names: bool  # the assign and unassign actions on officials
+    names: bool  # officials' own names, and the assign and unassign actions
 
 
 def report_permissions(request, gameday) -> ReportPermissions:

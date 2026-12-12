@@ -18,7 +18,7 @@
                     <td>{{ game.scheduled|time:"H:i" }}</td>
                     <td>{{ game.field }}</td>
                     <td class="text-end fw-semibold">{{ game.home.name }}</td>
-                    <td class="text-center">{% if game.status == 'beendet' %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
+                    <td class="text-center">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
                     <td class="fw-semibold">{{ game.away.name }}</td>
                     <td>{% include "matchreport/_status.html" with status=game.status %}</td>
                     <td>{{ game.officiating_team }}</td>

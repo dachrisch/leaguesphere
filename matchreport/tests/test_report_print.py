@@ -17,7 +17,15 @@ from matchreport.constants import (
     MATCHREPORT_GAMEDAY_DETAIL,
     MATCHREPORT_GAMEDAY_PRINT,
 )
-from matchreport.tests.report_fixtures import report_gameday, roster_player
+from league_table.tests.setup_factories.factories_leaguetable import (
+    LeagueSeasonConfigFactory,
+)
+from matchreport.tests.report_fixtures import (
+    add_placeholder_game,
+    report_gameday,
+    roster_player,
+)
+from officials.tests.setup_factories.factories_officials import OfficialFactory
 from passcheck.models import PasscheckVerification, TeamRelationship
 
 DENIED = "Du hast keine Berechtigung, diese Daten zu sehen."
@@ -29,6 +37,8 @@ PRINT_QUERIES = 15
 # without playing teams there is nobody who could have lent a player
 NO_TEAMS_PRINT_QUERIES = 14
 DENIED_PRINT_QUERIES = 14
+# an officials check that runs also reads the officials and their licences
+CHECKED_PRINT_QUERIES = 18
 
 
 def gameday_print_url(gameday, games_all=False):
@@ -232,6 +242,50 @@ class TestPrintPages(PrintPages):
             assert html.count("Kein Passcheck") == 1
         assert sheet.index("Kader Bären Demo") < sheet.index("Kein Passcheck")
         assert overview.index("Bären Demo</td><td>") < overview.index("Kein Passcheck")
+
+    def test_the_results_table_marks_games_with_violations(self):
+        gameday = report_gameday()
+        mark = '<td class="mark"><span class="warn">!</span></td>'
+
+        unchecked = self.page(gameday_print_url(gameday))
+        LeagueSeasonConfigFactory(
+            league=gameday.league,
+            season=gameday.season,
+            check_officials_automatically=True,
+            min_officials_per_game=1,
+        )
+        checked = self.page(gameday_print_url(gameday), CHECKED_PRINT_QUERIES)
+
+        assert mark not in unchecked
+        assert '<th class="mark">s.&nbsp;4</th>' in checked
+        assert "4 · Regelverstöße" in checked
+        assert checked.count(mark) == 1
+
+    def test_a_placeholder_team_is_not_marked_before_it_plays(self):
+        gameday = report_gameday(with_rosters=True)
+        upcoming = add_placeholder_game(gameday)
+
+        sheet = self.page(game_print_url(gameday, upcoming))
+        overview = self.page(gameday_print_url(gameday))
+
+        assert "Kader Gewinner HF1" in sheet
+        assert "Kein Passcheck" not in sheet
+        assert "Gewinner HF1</td><td></td>" in overview
+        assert "Kein Passcheck" not in overview
+
+    def test_the_referee_signature_falls_back_to_the_linked_official(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        official = OfficialFactory(
+            first_name="Robin", last_name="Pfiff", team=TeamFactory()
+        )
+        GameOfficial.objects.filter(gameinfo=game).update(official=official, name="")
+
+        pin_request_path_caches()
+        with self.assertNumQueries(PRINT_QUERIES):
+            resp = self.client.get(game_print_url(gameday, game))
+
+        assert "Hauptschiedsrichter: Robin Pfiff</div>" in resp.content.decode()
 
     def test_a_long_roster_keeps_every_row(self):
         gameday = report_gameday()

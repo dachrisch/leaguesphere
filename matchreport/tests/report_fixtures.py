@@ -109,3 +109,19 @@ def report_gameday(games: int = 1, with_rosters: bool = False) -> Gameday:
         )
 
     return gameday
+
+
+def add_placeholder_game(gameday: Gameday) -> Gameinfo:
+    """A playoff game not yet played, between two teams without any roster."""
+    gameinfo = GameinfoFactory(
+        gameday=gameday,
+        scheduled=time(18, 0),
+        field=1,
+        officials=_team("Schiri Demo"),
+        status=Gameinfo.STATUS_PUBLISHED,
+    )
+    for name, is_home in (("Gewinner HF1", True), ("Gewinner HF2", False)):
+        GameresultFactory(
+            gameinfo=gameinfo, team=_team(name), fh=None, sh=None, isHome=is_home
+        )
+    return gameinfo

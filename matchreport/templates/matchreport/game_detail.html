@@ -35,8 +35,8 @@
             <a href="https://www.google.com/maps/search/?api=1&query={{ gameday.address|urlencode }}"
                target="_blank" rel="noopener">{{ gameday.address }}</a></div>
         <div class="col-6 col-md-2"><div class="small text-muted">Feld</div>{{ game.field }}</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Kick-off</div><div data-field="kickoff">{{ game.started|time:"H:i" }}</div></div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Spielende</div><div data-field="finished">{{ game.finished|time:"H:i" }}</div></div>
+        <div class="col-6 col-md-2"><div class="small text-muted">Kick-off</div><div data-field="kickoff">{% if game.is_completed %}{{ game.started|time:"H:i" }}{% endif %}</div></div>
+        <div class="col-6 col-md-2"><div class="small text-muted">Spielende</div><div data-field="finished">{% if game.is_completed %}{{ game.finished|time:"H:i" }}{% endif %}</div></div>
     </div>
 </div>
 
