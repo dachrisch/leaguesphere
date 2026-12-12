@@ -1,6 +1,10 @@
 """Accepting an invitation (R4-2; R7, R40, R66, D20).
 
-``/access/invite/<token>/`` shows the invited role. A signed-out visitor
+``/access/invite/#<token>`` shows the invited role. The token travels in the
+link's fragment, which browsers never send, so no access log, proxy or
+``Referer`` holds it: the page's script reads it (and keeps it in the tab's
+``sessionStorage`` across a detour through the login page), removes it from
+the address bar and posts it; every later step posts it again in the form. A signed-out visitor
 creates a new account with their own password (and the invited e-mail
 address), or logs in to an existing account and comes back; a signed-in user
 accepts as themselves. Either way ``access.service.invitations.accept`` makes
@@ -30,6 +34,7 @@ from core.authz import ON, mode_for
 from core.authz.views import actor_for
 
 TEMPLATE = "access/invite_accept.html"
+OPEN_TEMPLATE = "access/invite_open.html"
 
 
 class SignupForm(UserCreationForm):
@@ -55,8 +60,13 @@ class AcceptInvitationView(View):
     self_service = True
     http_method_names = ["get", "post"]
 
-    def dispatch(self, request, token, *args, **kwargs):
-        self.invitation = Invitation.objects.by_token(token)
+    def get(self, request):
+        """The shell: the token is in the link's fragment, which no request
+        carries; the page's script posts it (``step=open``)."""
+        return render(request, OPEN_TEMPLATE)
+
+    def post(self, request):
+        self.invitation = Invitation.objects.by_token(request.POST.get("token", ""))
         if self.invitation is None:
             raise Http404("unknown invitation")
         actor, _ = actor_for(request)
@@ -64,12 +74,15 @@ class AcceptInvitationView(View):
             mode_for(actor, "people.manage", self.invitation.scope, None) != ON
         ):  # area people off or in shadow: invitations do not exist yet
             raise Http404("unknown invitation")
-        return super().dispatch(request, token, *args, **kwargs)
+        if request.POST.get("step") == "open":
+            return self.show(request)
+        return self.accept(request)
 
     def context(self, **extra):
         inv = self.invitation
         return {
             "invitation": inv,
+            "token": self.request.POST.get("token", ""),
             "role_label": roles.label_of(inv.preset, inv.action),
             "scope_name": inv.scope.name,
             **extra,
@@ -78,7 +91,7 @@ class AcceptInvitationView(View):
     def refused(self, request, error):
         return render(request, TEMPLATE, self.context(error=str(error)), status=409)
 
-    def get(self, request, token):
+    def show(self, request):
         error = None
         if not self.invitation.is_open:
             error = invitations.EXPIRED
@@ -91,7 +104,7 @@ class AcceptInvitationView(View):
             error = invitations.LOG_IN
         return render(request, TEMPLATE, self.context(error=error, form=SignupForm()))
 
-    def post(self, request, token):
+    def accept(self, request):
         if request.user.is_authenticated:
             try:
                 invitations.accept(self.invitation, request.user)

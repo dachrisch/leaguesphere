@@ -16,7 +16,7 @@ from access.tests.test_roles import RolesTestBase
 from core.authz import Actor
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
-LINK = re.compile(r'value="(https?://[^"]+/access/invite/([^/"]+)/)"')
+LINK = re.compile(r'value="(https?://[^"]+/access/invite/#([^"]+))"')
 
 
 class InvitationTestBase(RolesTestBase):
@@ -32,13 +32,21 @@ class InvitationTestBase(RolesTestBase):
         match = LINK.search(response.content.decode())
         return response, match.group(2) if match else None
 
-    def accept_url(self, token):
-        return reverse("access-invite", kwargs={"token": token})
+    URL = "/access/invite/"
+
+    def open(self, token, user=None):
+        """What the page's script does: post the fragment's token."""
+        if user is not None:
+            self.client.force_login(user)
+        return self.client.post(self.URL, {"token": token, "step": "open"})
+
+    def post(self, token, data=None):
+        return self.client.post(self.URL, {"token": token, **(data or {})})
 
     def signup(self, token, username="newbie", password="A-long-pass-123"):
         self.client.logout()
-        return self.client.post(
-            self.accept_url(token),
+        return self.post(
+            token,
             {"username": username, "password1": password, "password2": password},
         )
 
@@ -48,8 +56,9 @@ class CreateTest(InvitationTestBase):
         self.client.force_login(self.la)
         pin_request_path_caches()
         # session, user, rollout, team, grants, the team's leagues and its
-        # current-season leagues, pending check, insert, the league menu
-        with self.assertNumQueries(10):
+        # current-season leagues (the season, its row: D52), pending check,
+        # insert, the league menu
+        with self.assertNumQueries(11):
             response = self.client.post(
                 self.team_url(),
                 {"invite": "1", "email": "new@example.org", "role": "SCOREKEEPER"},
@@ -116,7 +125,7 @@ class AcceptTest(InvitationTestBase):
         # invitation, team, rollout, team's leagues, address taken?, the league
         # menu, inviter
         with self.assertNumQueries(7):
-            page = self.client.get(self.accept_url(token))
+            page = self.open(token)
         assert page.status_code == 200 and "signup-form" in page.content.decode()
         response = self.signup(token)
         assert response.status_code == 303
@@ -151,30 +160,30 @@ class AcceptTest(InvitationTestBase):
         # invitation, team, rollout, team's leagues, session, user; the
         # transaction: savepoint, the locked row with its inviter and team,
         # the inviter's current-season check (grants, the team's leagues,
-        # their seasons), the existing grant, the kernel's R66 (grants, the
-        # team's leagues), savepoint, grant, audit, release, mark accepted,
-        # release
-        with self.assertNumQueries(20):
-            response = self.client.post(self.accept_url(token), {"accept": "1"})
+        # the season and its row: D52), the existing grant, the kernel's R66
+        # (grants, the team's leagues), savepoint, grant, audit, release, mark
+        # accepted, release
+        with self.assertNumQueries(21):
+            response = self.post(token, {"accept": "1"})
         assert response.status_code == 303
         assert Grant.objects.get(user=self.target).preset == "SCOREKEEPER"
 
     # query-assertion-exempt: rule outcomes; accept costs are measured in test_existing_account_accepts_after_login
     def test_logged_in_page_and_refusals(self):
         _, token = self.invite(email="other@example.org")
-        page = self.get(self.target, self.accept_url(token))
+        page = self.open(token, self.target)
         assert "invite-error" in page.content.decode()  # e-mail mismatch
-        response = self.client.post(self.accept_url(token), {"accept": "1"})
+        response = self.post(token, {"accept": "1"})
         assert response.status_code == 409
         # the inviter cannot accept their own invitation
-        page = self.get(self.la, self.accept_url(token))
+        page = self.open(token, self.la)
         assert "invite-error" in page.content.decode()
-        assert self.client.post(self.accept_url(token)).status_code == 409
+        assert self.post(token).status_code == 409
         # an account without e-mail may accept
         bare = User.objects.create_user("bare")
-        page = self.get(bare, self.accept_url(token))
+        page = self.open(token, bare)
         assert "invite-error" not in page.content.decode()
-        assert self.client.post(self.accept_url(token)).status_code == 303
+        assert self.post(token).status_code == 303
         assert Grant.objects.filter(user=bare).exists()
 
     # query-assertion-exempt: rule outcome; accept costs are measured in test_existing_account_accepts_after_login
@@ -194,13 +203,11 @@ class AcceptTest(InvitationTestBase):
         _, token = self.invite()
         Invitation.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
         self.client.force_login(self.target)  # signed in: refused just the same
-        assert self.client.post(self.accept_url(token)).status_code == 409
+        assert self.post(token).status_code == 409
         self.client.logout()
-        assert (
-            "invite-error" in self.client.get(self.accept_url(token)).content.decode()
-        )
+        assert "invite-error" in self.open(token).content.decode()
         assert self.signup(token).status_code == 409
-        assert self.client.get(self.accept_url("nope")).status_code == 404
+        assert self.open("nope").status_code == 404
         _, token = self.invite(email="b@example.org")
         row = Invitation.objects.get(email="b@example.org")
         self.client.force_login(self.la)
@@ -218,7 +225,7 @@ class AcceptTest(InvitationTestBase):
         response = self.client.post(self.team_url(), {"regenerate": row.pk})
         new = LINK.search(response.content.decode()).group(2)
         assert new != old
-        assert self.client.get(self.accept_url(old)).status_code == 404
+        assert self.open(old).status_code == 404
         row.refresh_from_db()
         assert row.is_open and row.created_by_id == self.tm.pk
         assert self.signup(new).status_code == 303
@@ -238,7 +245,7 @@ class AcceptTest(InvitationTestBase):
         _, token = self.invite()
         set_rollout(league=self.w.a, area="people", mode="shadow")
         self.client.logout()
-        assert self.client.get(self.accept_url(token)).status_code == 404
+        assert self.open(token).status_code == 404
         assert self.signup(token).status_code == 404
 
     # query-assertion-exempt: an action invitation; the flow's costs are measured above
@@ -295,8 +302,8 @@ class ReviewFindingsTest(InvitationTestBase):
     def test_names_are_kept_and_a_taken_address_logs_in(self):
         _, token = self.invite()
         self.client.logout()
-        self.client.post(
-            self.accept_url(token),
+        self.post(
+            token,
             {
                 "username": "newbie",
                 "first_name": "Nora",
@@ -308,7 +315,7 @@ class ReviewFindingsTest(InvitationTestBase):
         assert User.objects.get(username="newbie").get_full_name() == "Nora Neu"
         _, token = self.invite(email="t@example.org")  # target's address
         self.client.logout()
-        page = self.client.get(self.accept_url(token))
+        page = self.open(token)
         assert "invite-error" in page.content.decode()
         assert self.signup(token, username="second").status_code == 409
         assert not User.objects.filter(username="second").exists()
@@ -324,3 +331,26 @@ class ReviewFindingsTest(InvitationTestBase):
         row.refresh_from_db()
         assert row.withdrawn_at is None
         assert str(row) == f"new@example.org: SCOREKEEPER @ team:{self.w.x.pk}"
+
+
+class TokenOutOfTheUrlTest(InvitationTestBase):
+    """The token is never part of a URL the server sees (access logs)."""
+
+    def test_no_request_carries_the_token_in_its_url(self):
+        response, token = self.invite()
+        link = LINK.search(response.content.decode()).group(1)
+        assert link.endswith("/access/invite/#" + token)  # a fragment
+        self.client.logout()
+        pin_request_path_caches()
+        with self.assertNumQueries(1):  # the shell: no lookup (the league menu)
+            shell = self.client.get(self.URL)
+        assert shell.status_code == 200 and 'id="invite-open"' in shell.content.decode()
+        responses = [shell, self.open(token), self.signup(token)]
+        for r in responses:
+            seen = r.request["PATH_INFO"] + "?" + r.request.get("QUERY_STRING", "")
+            assert token not in seen
+        assert responses[-1].status_code == 303
+        # the page's forms carry it in their body, and the login link does not
+        page = self.open(token).content.decode()
+        assert f'name="token" value="{token}"' in page or "invite-error" in page
+        assert f"next=/access/invite/{token}" not in page

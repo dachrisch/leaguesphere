@@ -113,7 +113,10 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
                 request.POST.get("role", ""),
             )
         link = request.build_absolute_uri(
-            reverse("access-invite", kwargs={"token": token})
+            # the token in the fragment: never sent to the server, so never logged
+            reverse("access-invite")
+            + "#"
+            + token
         )
         response = render(
             request,
