@@ -48,7 +48,7 @@ class AuditViewTest(RolesTestBase):
             actor_label="user:9",
             action="roster.edit",
             scope_key=f"league:{self.w.b.pk}",
-            route="/r/",
+            route="/r-b/",
         )
         # league, rollout, session, user, grants, SLT rows, the teams' leagues,
         # the teams, changes, writes, denials, the league menu
@@ -76,10 +76,12 @@ class DenialTest(RolesTestBase):
     def test_kernel_refusals_are_sampled_per_actor_and_route(self):
         set_rollout(league=self.w.a, area="rosters", mode="on")
         tm = Actor(user=self.tm)
-        # rollout rows, the team's leagues, the sampling check, insert
-        with self.assertNumQueries(4):
+        # rollout rows, the team's leagues; savepoint, insert, release
+        with self.assertNumQueries(5):
             record_denial(tm, "roster.edit", self.w.y, None, "/r/")
-        with self.assertNumQueries(1):  # sampled: the check only
+        # sampled: the insert the unique constraint refuses, in its savepoint
+        # (savepoint, insert, rollback, release)
+        with self.assertNumQueries(4):
             record_denial(tm, "roster.edit", self.w.y, None, "/r/")
         record_denial(tm, "roster.edit", self.w.y, None, "/other/")
         record_denial(Actor(official_id=5), "roster.edit", self.w.y, None, "/r/")
@@ -93,7 +95,10 @@ class DenialTest(RolesTestBase):
             (f"user:{self.tm.pk}", "/other/", f"team:{self.w.y.pk}"),
             ("official:5", "/r/", f"team:{self.w.y.pk}"),
         ]
-        DenialAudit.objects.update(at=timezone.now() - timedelta(minutes=11))
+        # the next 10-minute window takes a row again
+        from django.db.models import F
+
+        DenialAudit.objects.update(bucket=F("bucket") - 1)
         record_denial(tm, "roster.edit", self.w.y, None, "/r/")
         assert DenialAudit.objects.count() == 4
 
@@ -146,7 +151,7 @@ class PurgeTest(RolesTestBase):
             actor_label="u", action="a", scope_key="sys", route="/"
         )
         DenialAudit.objects.create(
-            actor_label="u", action="a", scope_key="sys", route="/"
+            actor_label="u", action="a", scope_key="sys", route="/other/"
         )
         DenialAudit.objects.filter(pk=DenialAudit.objects.first().pk).update(at=recent)
         RoleAudit.objects.filter(subject=self.tm).update(at=old)
@@ -167,10 +172,11 @@ class PurgeTest(RolesTestBase):
     # query-assertion-exempt: model string only
     def test_str(self):
         row = DenialAudit(
-            actor_label="user:1", action="a", scope_key="sys", route="/x/"
+            actor_label="user:1", action="a", scope_key="sys", route="/x/", bucket=5
         )
         assert str(row) == "user:1 a sys /x/"
         row.save()
+        assert DenialAudit.objects.get().bucket == 5  # a given window is kept
         with self.assertRaises(ValueError):
             row.save()
 
@@ -180,9 +186,9 @@ class DenialRouteTest(RolesTestBase):
     def test_sampled_per_url_pattern_not_per_id(self):
         set_rollout(league=self.w.a, area="gamedays", mode="on")
         self.client.force_login(self.tm)
-        # session, user, gameday, rollout rows, grants, the sampling check,
-        # then the insert the first time only
-        for gameday, queries in ((self.w.gd, 7), (self.w.other_gd, 6)):
+        # session, user, gameday, rollout rows, grants, then the sampled
+        # insert in its savepoint (refused the second time)
+        for gameday, queries in ((self.w.gd, 8), (self.w.other_gd, 9)):
             pin_request_path_caches()
             with self.assertNumQueries(queries):
                 response = self.client.get(f"/api/gamedays/{gameday.pk}/edit/")

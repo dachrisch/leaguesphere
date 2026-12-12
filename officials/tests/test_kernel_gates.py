@@ -259,8 +259,8 @@ class TestReviewFindings(_Base):
         url = reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD)
         pin_request_path_caches()
         # session, user, rollout rows, grants, the 403 page's menu, and the
-        # denial audit after the response (R4-5): sampling check, insert
-        with self.assertNumQueries(7):
+        # denial audit after the response (R4-5): savepoint, insert, release
+        with self.assertNumQueries(8):
             assert self.client.get(url).status_code == 403
 
     def test_signed_up_referee_claims_own_row_when_on(self):

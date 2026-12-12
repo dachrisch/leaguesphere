@@ -155,8 +155,8 @@ class TestCanPermission(AdapterBase):
         session["active_league"] = self.w.a.pk
         session.save()
         # on: the kernel, without an object; a team manager edits no league.
-        # + the sampled denial row (R4-5): the sampling check and the insert
-        with self.assertNumQueries(6):  # session, user, rollout, grants, 2
+        # + the sampled denial row (R4-5): savepoint, insert, release
+        with self.assertNumQueries(7):  # session, user, rollout, grants, 3
             assert self.client.get("/api/gamedays/").status_code == 403
 
     def test_collection_action_keeps_the_legacy_route_guard(self):

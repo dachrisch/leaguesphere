@@ -321,7 +321,7 @@ def _seed(season, tag):
                 actor_label=f"user:{user.pk}",
                 action="gameday.edit",
                 scope_key=key,
-                route="/x/",
+                route=f"/x/{key}/",
             )
         )
     add(

@@ -11,10 +11,9 @@ cached on the actor, so a write that is not audited costs no query; an audited
 one costs its insert.
 """
 
-from datetime import timedelta
 from typing import Any
 
-from django.utils import timezone
+from django.db import IntegrityError, transaction
 
 from access import actions as catalogue
 from access import policy, predicates
@@ -82,9 +81,6 @@ def record_write(actor: Actor, action: str, obj: Any = None, league: Any = None)
     )
 
 
-SAMPLE = timedelta(minutes=10)
-
-
 def record_denial(actor: Actor, action: str, obj: Any, league: Any, route: str) -> None:
     """A refusal the kernel decided (R4-5; R47, D24): its area is *on* for the
     object (or the given league); a legacy refusal is not audited. The rollout
@@ -104,25 +100,25 @@ def record_forbidden(actor: Actor, action: str, scope_key: str, route: str) -> N
 
 
 def _sampled(actor: Actor, action: str, scope_key: str, route: str) -> None:
-    """At most one row per actor and route every 10 minutes: the sampling
-    check, then the insert."""
+    """At most one row per actor and route in each 10-minute window: one
+    insert, which the unique constraint refuses for a repeat (also for two
+    concurrent refusals). Its own savepoint keeps a refusal from breaking an
+    outer transaction."""
     if actor.user_id is not None:
         label = f"user:{actor.user_id}"
     else:
         label = f"official:{actor.official_id}"
-    route = (route or "")[:200]
-    recent = DenialAudit.objects.filter(
-        actor_label=label, route=route, at__gte=timezone.now() - SAMPLE
-    )
-    if recent.exists():
-        return
-    DenialAudit.objects.create(
-        actor_id=actor.user_id,
-        actor_label=label,
-        action=action[:64],
-        scope_key=scope_key[:32],
-        route=route,
-    )
+    try:
+        with transaction.atomic():
+            DenialAudit.objects.create(
+                actor_id=actor.user_id,
+                actor_label=label,
+                action=action[:64],
+                scope_key=scope_key[:32],
+                route=(route or "")[:200],
+            )
+    except IntegrityError:
+        pass  # sampled: this window already has its row
 
 
 def install() -> None:

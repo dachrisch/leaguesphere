@@ -43,7 +43,11 @@ class RoleAudit(models.Model):
 
     class Meta:
         ordering = ["-at", "-pk"]
-        indexes = [models.Index(fields=["subject", "-at"])]
+        indexes = [
+            models.Index(fields=["subject", "-at"]),
+            # the league audit view reads a league's and its teams' rows (R4-5)
+            models.Index(fields=["scope_key", "-at"], name="access_roleaudit_scope_at"),
+        ]
 
     def save(self, *args, **kwargs):
         if self.pk is not None:
