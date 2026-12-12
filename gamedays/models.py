@@ -100,6 +100,29 @@ class SeasonLeagueTeam(models.Model):
         return f"{self.season.name} {self.league} -> {self.teams.count()} Teams"
 
 
+class GamedayQuerySet(models.QuerySet):
+    """Gameday reads with the R5-1 visibility rule (D12).
+
+    ``visible_to(actor)`` is the single draft rule: ``status != DRAFT`` for
+    everyone, drafts by author or ``gameday.read_draft`` grant in a league
+    whose ``visibility`` area is *on*; *off*/*shadow* keep R0-3's rule. It
+    delegates to ``gamedays.service.draft_visibility`` (no ``access`` import).
+    The default manager stays unfiltered, so every existing ``Gameday.objects``
+    query is unchanged.
+    """
+
+    def visible_to(self, actor):
+        # ``hide_drafts`` is the single rule and also records the *shadow*
+        # comparison; a plain filter would skip that evidence.
+        from gamedays.service.draft_visibility import hide_drafts
+
+        return hide_drafts(self, actor)
+
+
+class GamedayManager(models.Manager.from_queryset(GamedayQuerySet)):
+    pass
+
+
 class Gameday(models.Model):
     STATUS_DRAFT = "DRAFT"
     STATUS_PUBLISHED = "PUBLISHED"
@@ -129,7 +152,7 @@ class Gameday(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects: QuerySet["Gameday"] = models.Manager()
+    objects = GamedayManager()
 
     class Meta:
         ordering = ["date"]

@@ -111,7 +111,7 @@ class GamedayListView(View):
         show_all_games = request.GET.get("showAllGames") == "true"
         league = kwargs.get("league")
         gamedays = (
-            hide_drafts(Gameday.objects.select_related("league"), request.user)
+            hide_drafts(Gameday.objects.select_related("league"), authz_actor(request))
             .filter(date__year=year)
             .order_by("date", "name")
         )
@@ -140,7 +140,7 @@ class GamedayListView(View):
             self.template_name,
             {
                 "gamedays": gameday_rows,
-                "seasons": hide_drafts(Gameday.objects.all(), request.user)
+                "seasons": hide_drafts(Gameday.objects.all(), authz_actor(request))
                 .annotate(year=ExtractYear("date"))
                 .values_list("year", flat=True)
                 .distinct()
@@ -219,7 +219,7 @@ class GamedayDetailView(DetailView):
     def get_queryset(self):
         return hide_drafts(
             Gameday.objects.select_related("league", "season", "author"),
-            self.request.user,
+            authz_actor(self.request),
         ).prefetch_related("resourceurl_set")
 
     def get_context_data(self, **kwargs):
@@ -469,7 +469,9 @@ class GamedayGameDetailView(DetailView):
 
     def get_queryset(self):
         return hide_drafts(
-            Gameinfo.objects.select_related("gameday"), self.request.user, "gameday__"
+            Gameinfo.objects.select_related("gameday"),
+            authz_actor(self.request),
+            "gameday__",
         )
 
     def get_context_data(self, **kwargs):

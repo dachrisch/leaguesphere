@@ -12,7 +12,6 @@ fields; it only gets the bounded answer this module builds.
 
 import re
 
-from django.db.models import Q
 from django.utils import timezone
 
 from core.authz import decide
@@ -29,12 +28,6 @@ VIEW_TEAM = "team_roster"
 VIEW_NEXT_GAMEDAY = "next_gameday"
 VIEW_GAMES = "games_and_results"
 VIEW_STANDINGS = "standings"
-
-PUBLISHED_STATUSES = (
-    Gameday.STATUS_PUBLISHED,
-    Gameday.STATUS_IN_PROGRESS,
-    Gameday.STATUS_COMPLETED,
-)
 
 NOT_AVAILABLE_REPLY = (
     "Für diese Datenfrage habe ich keine freigegebene Ansicht. Ich kann dir "
@@ -147,10 +140,11 @@ def _can_read_names(user, team):
 
 
 def _visible_gamedays(user):
-    """Published data for everyone; drafts only for their author or staff."""
-    if user.is_staff:
-        return Q()
-    return Q(status__in=PUBLISHED_STATUSES) | Q(author=user)
+    """Which gamedays the user may see (R5-1): published for everyone; drafts
+    by author or ``gameday.read_draft`` grant, gated by the rollout switch."""
+    from gamedays.service.draft_visibility import visible_q
+
+    return visible_q(user)
 
 
 def _label(value):

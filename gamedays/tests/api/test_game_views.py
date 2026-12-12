@@ -1935,7 +1935,7 @@ class TestGameRosterAPIView(APITestCase):
         url = reverse("api-game-roster", kwargs={"pk": self.game.pk})
 
         pin_request_path_caches()
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.OK
 
@@ -1943,7 +1943,7 @@ class TestGameRosterAPIView(APITestCase):
             self._add_player(self.home, jersey, f"Spieler{jersey}")
 
         pin_request_path_caches()
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(url)
         assert len(response.data) == 40
 

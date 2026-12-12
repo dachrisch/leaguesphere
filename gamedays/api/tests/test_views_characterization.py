@@ -23,7 +23,7 @@ Q_RESULT_NONE = 18
 Q_RESULT_FORBIDDEN = 4
 Q_PUBLISH = 8
 Q_PUBLISH_RESULTS = 3
-Q_DESIGNER_GET = 6
+Q_DESIGNER_GET = 7
 Q_DESIGNER_PUT = 2
 Q_MIGRATION_FORBIDDEN = 1
 
@@ -375,13 +375,13 @@ class TestQuerysetAndScheduleBranches:
     def test_unknown_search_key_is_ignored(
         self, client, gameday, django_assert_num_queries
     ):
-        with django_assert_num_queries(3):
+        with django_assert_num_queries(4):
             response = client.get("/api/gamedays/?search=unknown:value")
 
         assert response.status_code == HTTPStatus.OK
 
     def test_status_search_filters(self, client, gameday, django_assert_num_queries):
-        with django_assert_num_queries(3):
+        with django_assert_num_queries(4):
             response = client.get("/api/gamedays/?search=status:draft")
 
         assert response.status_code == HTTPStatus.OK
@@ -389,7 +389,7 @@ class TestQuerysetAndScheduleBranches:
     def test_schedule_view_unknown_selector_returns_the_error_body(
         self, client, gameday, django_assert_num_queries
     ):
-        with django_assert_num_queries(5):
+        with django_assert_num_queries(7):
             response = client.get(
                 reverse("api-gameday-schedule", kwargs={"pk": gameday.pk}),
                 {"get": "unknown"},
@@ -407,7 +407,7 @@ class TestDebugListBranch:
         from django.test import override_settings
 
         with override_settings(DEBUG=True, DEBUG_DATE=gameday.date):
-            with django_assert_num_queries(3):
+            with django_assert_num_queries(4):
                 response = client.get(reverse("api-gameday-list"))
 
         assert response.status_code == HTTPStatus.OK

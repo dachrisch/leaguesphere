@@ -225,9 +225,13 @@ class NextGamedayTests(DataAccessBase):
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_the_author_and_staff_see_their_own_draft(self):
         today = date(2026, 5, 1)
-        self.make_gameday(day=today, status=Gameday.STATUS_DRAFT, author=self.user)
+        # a real author at a pk other than 1 (R0-3 keeps user 1, the deleted-
+        # author SET_DEFAULT target, out of the author rule)
+        author = User.objects.create_user(username="draft-author", password="pw")
+        UserProfile.objects.create(user=author, team=self.team)
+        self.make_gameday(day=today, status=Gameday.STATUS_DRAFT, author=author)
 
-        assert data_access.next_gameday(self.user, today=today) is not None
+        assert data_access.next_gameday(author, today=today) is not None
 
         staff = User.objects.create_user(username="staff", password="pw", is_staff=True)
         UserProfile.objects.create(user=staff, team=self.team)

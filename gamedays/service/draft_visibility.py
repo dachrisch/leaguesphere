@@ -1,85 +1,382 @@
 """Who may see DRAFT gamedays and their games, and who may create a gameday.
 
-R0-3 (D15, D29): until the ``gamedays`` area is governed by ``can()``, a
-DRAFT gameday and every game of it is visible to staff and to the gameday's
-author only; everyone else (anonymous included) sees nothing of it. The same
-helper serves every read route so the rule cannot drift.
+R0-3 (D15, D29) first hid drafts from everyone but staff and the author. R5-1
+(D12, D29) turns this module into the **single** visibility rule: the public
+predicate is ``status != DRAFT`` for everyone; a DRAFT gameday is visible to
+its author, or — in a league whose ``visibility`` area is *on* — to an actor
+holding ``gameday.read_draft`` there (or a platform grant).
+
+Everything is gated per league by the rollout switch (D33): while a league's
+``visibility`` mode is *off* (or *shadow* — legacy decides) the R0-3 rule is
+used unchanged, so a wave with every area *off* produces zero diffs. In
+*shadow* the legacy answer is kept and both id sets are compared through
+``core.authz.shadow_compare`` (the plan compares ids for ``visibility``), so
+the stage rehearsal counts visibility decisions. Only *on* applies
+``visible_q``.
+
+The module imports no ``access`` code: the switch comes from
+``core.authz.mode_for`` and the grant scopes from ``core.authz.scopes_for``.
+Every read route (the API views, the HTML list/detail, result views, the
+liveticker and the game feed) already calls :func:`hide_drafts` /
+:func:`raise_if_*`, so they inherit the rule without their own copies of it.
 """
+
+from dataclasses import dataclass
+from typing import FrozenSet
 
 from django.db.models import Q
 from django.http import Http404
 from django.utils.cache import patch_cache_control, patch_vary_headers
 from rest_framework.permissions import BasePermission
 
+from core.authz import OFF, ON, SHADOW, Actor, mode_for, scopes_for, shadow_compare
+
 # ``Gameday.author`` used to default to pk 1 (``SET_DEFAULT``): a deleted
 # author's gamedays collapsed onto user 1. That row is *not* an author, so the
 # author rule must never make user 1 a draft reader or creator by accident.
 LEGACY_DEFAULT_AUTHOR_ID = 1
 
+# The catalogue action a draft read needs. ``gameday.read`` is a public read;
+# ``policy.can`` falls back to this one for a draft (R1-3).
+READ_DRAFT = "gameday.read_draft"
+
+# The actor cache key: one rule (rollout rows + grants) per request.
+_RULE_KEY = "gameday_draft_rule"
+
 
 def _is_staff(user) -> bool:
-    return bool(user is not None and user.is_authenticated and user.is_staff)
+    return bool(
+        user is not None and getattr(user, "is_authenticated", False) and user.is_staff
+    )
 
 
 def _is_author_candidate(user) -> bool:
     return bool(
         user is not None
-        and user.is_authenticated
+        and getattr(user, "is_authenticated", False)
         and user.pk != LEGACY_DEFAULT_AUTHOR_ID
     )
 
 
-def hidden_q(user, gameday_path=""):
-    """The ``Q`` matching rows ``user`` may not see, or ``None`` for staff."""
+def _actor(who) -> Actor:
+    """Accept an ``Actor`` or a Django user.
+
+    The old R0-3 helper took a user; every existing call site keeps working.
+    A passed ``Actor`` is used as is, so a caller that shares one actor per
+    request (the API's ``authz_actor``) also shares the rollout/grant cache.
+    """
+    if isinstance(who, Actor):
+        return who
+    if who is None:
+        return Actor()
+    cached = getattr(who, "_authz_actor", None)
+    if isinstance(cached, Actor):
+        return cached
+    return Actor(user=who)
+
+
+@dataclass(frozen=True)
+class _Rule:
+    """The draft-visibility rule resolved for one actor and request.
+
+    ``on_leagues`` are *on*: the new rule decides there. A league without a
+    ``visibility`` row is *off*; ``shadow`` leagues keep the legacy answer and
+    are compared.
+    """
+
+    on_leagues: FrozenSet[int]
+    shadow_leagues: FrozenSet[int]
+    staff: bool
+    author_ok: bool
+    platform: bool
+    grant_leagues: FrozenSet[int]
+
+
+# The rollout map ``access.service.rollout.modes_for`` caches on the actor for
+# the request: ``{(scope_key, area): mode}``. It is this request's scratch
+# space (``Actor.cache``); reading it is how a lower app sees the switch
+# without importing ``access``. ``mode_for`` loads and caches it.
+_ROLLOUT_KEY = "rollout"
+_AREA = "visibility"
+
+
+def _league_modes(actor: Actor) -> dict:
+    """``{league_id: mode}`` for leagues with a ``visibility`` row, one query.
+
+    The map is the request's cached rollout load; a league with no row is
+    *off*. Priming it through the port costs the one cached load, and nothing
+    per league.
+    """
+    if _ROLLOUT_KEY not in actor.cache:
+        # prime the shared per-request rollout map through the port (one query,
+        # or none when no policy/rows are registered: then everything is off)
+        mode_for(actor, READ_DRAFT, None, None)
+    cached = actor.cache.get(_ROLLOUT_KEY) or {}
+    modes = {}
+    for (scope_key, area), mode in cached.items():
+        if area != _AREA or scope_key == "sys":
+            continue
+        try:
+            modes[int(scope_key.split(":", 1)[1])] = mode
+        except (
+            AttributeError,
+            IndexError,
+            ValueError,
+        ):  # pragma: no cover -- scope_key is model-owned
+            # scope_key is model-owned (`league:<id>`); a malformed one is no row
+            continue
+    return modes
+
+
+def _rule(actor: Actor) -> _Rule | None:
+    """Resolve the rule for ``actor``; ``None`` for a non-user (public only).
+
+    Off costs the one cached rollout load and no grants query (every rule
+    agrees there); once a league is *on*/*shadow* the grant scopes add the one
+    authorization query. Anonymous spends nothing.
+    """
+    if not actor.is_user:
+        return None
+    cached = actor.cache.get(_RULE_KEY)
+    if cached is not None:
+        return cached
+    staff = _is_staff(actor.user)
+    author_ok = _is_author_candidate(actor.user)
+    modes = _league_modes(actor)
+    on = frozenset(pk for pk, mode in modes.items() if mode == ON)
+    shadow = frozenset(pk for pk, mode in modes.items() if mode == SHADOW)
+    if not on and not shadow:
+        # Everything is off/shadow: R0-3 decides, and no grant can change it.
+        rule = _Rule(
+            on_leagues=frozenset(),
+            shadow_leagues=frozenset(),
+            staff=staff,
+            author_ok=author_ok,
+            platform=False,
+            grant_leagues=frozenset(),
+        )
+        actor.cache[_RULE_KEY] = rule
+        return rule
+    scopes = scopes_for(actor, READ_DRAFT)
+    rule = _Rule(
+        on_leagues=on,
+        shadow_leagues=shadow,
+        staff=staff,
+        author_ok=author_ok,
+        platform=scopes.platform,
+        grant_leagues=frozenset(scopes.league_ids),
+    )
+    actor.cache[_RULE_KEY] = rule
+    return rule
+
+
+def _field(gameday_path: str, name: str) -> str:
+    return f"{gameday_path}{name}"
+
+
+def visible_q(who, gameday_path: str = "", *, legacy_public: bool = False) -> Q:
+    """The ``Q`` matching the rows ``who`` may see (R5-1).
+
+    Anonymous: ``status != DRAFT`` only, never a rollout lookup (+0 queries).
+    A non-user actor is treated the same. ``gameday_path`` is the lookup path
+    from the queryset's model to its gameday: ``""`` for ``Gameday``,
+    ``"gameday__"`` for ``Gameinfo``, ``"gameinfo__gameday__"`` for rows
+    hanging off a game.
+
+    ``legacy_public`` keeps the *off*/*shadow* answer at "published only" (no
+    staff/author draft exception), for a public page whose legacy rule never
+    showed drafts to anyone (the game-progress feed, D3).
+    """
+    actor = _actor(who)
+    public = ~Q(**{_field(gameday_path, "status"): "DRAFT"})
+    rule = _rule(actor)
+    if rule is None:
+        return public
+
+    author = _field(gameday_path, "author")
+    league = _field(gameday_path, "league_id")
+    user_id = actor.user_id
+
+    draft = Q(pk__in=[])
+    if legacy_public:
+        # *off*/*shadow*: today's public page hides every draft; *on*: the
+        # author and grant holders see their drafts, in the on leagues only.
+        if rule.author_ok and user_id is not None and rule.on_leagues:
+            draft |= Q(**{author: user_id, league + "__in": list(rule.on_leagues)})
+        if rule.platform and rule.on_leagues:
+            draft |= Q(**{league + "__in": list(rule.on_leagues)})
+        elif rule.grant_leagues and rule.on_leagues:
+            held = rule.on_leagues & rule.grant_leagues
+            if held:
+                draft |= Q(**{league + "__in": list(held)})
+    else:
+        if rule.author_ok and user_id is not None:
+            draft |= Q(**{author: user_id})
+        if rule.platform and rule.on_leagues:
+            draft |= Q(**{league + "__in": list(rule.on_leagues)})
+        elif rule.grant_leagues and rule.on_leagues:
+            held = rule.on_leagues & rule.grant_leagues
+            if held:
+                draft |= Q(**{league + "__in": list(held)})
+        if rule.staff:
+            if not rule.on_leagues:
+                # R0-3, every league off/shadow: staff see every draft
+                return Q()
+            # R0-3: staff see the drafts in every league that is not on
+            draft |= ~Q(**{league + "__in": list(rule.on_leagues)})
+    return public | draft
+
+
+def gameday_visible(who, status, author_id, league_id) -> bool:
+    """Is one gameday (given its fields) visible to ``who``? (R5-1, 404 rule)
+
+    No extra query beyond the one :func:`_rule` may load; the caller passes the
+    fields it already read.
+    """
     from gamedays.models import Gameday
 
-    if _is_staff(user):
-        return None
-    hidden = Q(**{f"{gameday_path}status": Gameday.STATUS_DRAFT})
-    if _is_author_candidate(user):
-        hidden &= ~Q(**{f"{gameday_path}author": user.pk})
-    return hidden
+    if status != Gameday.STATUS_DRAFT:
+        return True
+    actor = _actor(who)
+    rule = _rule(actor)
+    if rule is None:
+        return False
+    if rule.author_ok and actor.user_id is not None and author_id == actor.user_id:
+        return True
+    if league_id in rule.on_leagues:
+        return rule.platform or league_id in rule.grant_leagues
+    return bool(rule.staff)
 
 
-def hide_drafts(queryset, user, gameday_path=""):
-    """``queryset`` without the DRAFT gamedays (and their rows) ``user`` may not see.
+def _record_shadow(queryset, actor: Actor, gameday_path: str) -> None:
+    """In *shadow*, record legacy vs kernel ids for the page's drafts.
 
-    ``gameday_path`` is the lookup path from the queryset's model to its
-    gameday: ``""`` for ``Gameday``, ``"gameday__"`` for ``Gameinfo``,
-    ``"gameinfo__gameday__"`` for rows hanging off a game.
+    One ids-only query, and only when a league of the page is *shadow*: *off*
+    and *on* pay nothing.
     """
-    hidden = hidden_q(user, gameday_path)
-    return queryset if hidden is None else queryset.exclude(hidden)
+    rule = actor.cache.get(_RULE_KEY)
+    if rule is None or not rule.shadow_leagues or not actor.is_user:
+        return
+    status = _field(gameday_path, "status")
+    league = _field(gameday_path, "league_id")
+    author = _field(gameday_path, "author")
+    gameday_pk = _field(gameday_path, "pk")
+    rows = queryset.filter(
+        **{status: "DRAFT", league + "__in": list(rule.shadow_leagues)}
+    ).values_list(gameday_pk, author, league)
+    seen = set()
+    for gameday_id, author_id, league_id in rows:
+        if gameday_id in seen:
+            continue
+        seen.add(gameday_id)
+        legacy_ok = bool(rule.staff or (rule.author_ok and author_id == actor.user_id))
+        new_ok = bool(
+            (rule.author_ok and author_id == actor.user_id)
+            or rule.platform
+            or league_id in rule.grant_leagues
+        )
+        from gamedays.models import Gameday
+
+        shadow_compare(
+            actor,
+            READ_DRAFT,
+            Gameday(pk=gameday_id, author_id=author_id, league_id=league_id),
+            league_id,
+            legacy_ok,
+            new_ok,
+        )
+
+
+def hide_drafts(queryset, user, gameday_path="", *, legacy_public=False):
+    """``queryset`` without the rows ``user`` may not see (R0-3 → R5-1).
+
+    Uses :func:`visible_q`; in *shadow* it also records the per-id comparison.
+    """
+    actor = _actor(user)
+    q = visible_q(actor, gameday_path, legacy_public=legacy_public)
+    _record_shadow(queryset, actor, gameday_path)
+    return queryset.filter(q)
 
 
 def raise_if_game_hidden(user, game_id):
-    """404 when ``game_id`` is a game of a draft ``user`` may not see.
+    """404 when ``game_id`` is a draft ``user`` may not see (R0-3 → R5-1).
 
     An unknown id passes through so each route keeps its own not-found answer.
     """
     from gamedays.models import Gameinfo
 
-    hidden = hidden_q(user, "gameday__")
-    if hidden is not None and Gameinfo.objects.filter(hidden, pk=game_id).exists():
+    row = (
+        Gameinfo.objects.filter(pk=game_id)
+        .values("gameday__status", "gameday__author_id", "gameday__league_id")
+        .first()
+    )
+    if row is None:
+        return
+    if not gameday_visible(
+        user,
+        row["gameday__status"],
+        row["gameday__author_id"],
+        row["gameday__league_id"],
+    ):
         raise Http404("No game found")
 
 
 def raise_if_gameday_hidden(user, gameday_id):
-    """404 when ``gameday_id`` is a draft ``user`` may not see."""
+    """404 when ``gameday_id`` is a draft ``user`` may not see (R0-3 → R5-1)."""
     from gamedays.models import Gameday
 
-    hidden = hidden_q(user)
-    if hidden is not None and Gameday.objects.filter(hidden, pk=gameday_id).exists():
+    row = (
+        Gameday.objects.filter(pk=gameday_id)
+        .values("status", "author_id", "league_id")
+        .first()
+    )
+    if row is None:
+        return
+    if not gameday_visible(user, row["status"], row["author_id"], row["league_id"]):
         raise Http404("No gameday found")
 
 
 def visible_scope(user) -> str:
-    """The actor's draft scope as a string, for ETags: one URL, one scope, one ETag."""
-    if _is_staff(user):
-        return "staff"
-    if _is_author_candidate(user):
-        return f"author:{user.pk}"
-    return ""
+    """The actor's draft scope as a string, for ETags: one URL, one scope, one ETag.
+
+    While every league is *off* this is exactly R0-3's string. Once a league is
+    *on*, it names the effective grant too, so two actors with different grants
+    never share an ETag for one URL. It reads the rule only when a caller has
+    already resolved it (``hide_drafts`` does first); otherwise it stays the
+    legacy string and costs no query.
+    """
+    actor = _actor(user)
+    if not actor.is_user:
+        return ""
+    rule = actor.cache.get(_RULE_KEY)
+    user_obj = actor.user
+    if rule is None:
+        # never decided in this request: the R0-3 string, no query
+        if _is_staff(user_obj):
+            return "staff"
+        if _is_author_candidate(user_obj):
+            return f"author:{user_obj.pk}"
+        return ""
+    if not rule.on_leagues:
+        if rule.staff:
+            return "staff"
+        if rule.author_ok:
+            return f"author:{user_obj.pk}"
+        return ""
+    parts = ["on:" + ",".join(str(pk) for pk in sorted(rule.on_leagues))]
+    if rule.staff:
+        parts.insert(0, "staff")
+    if rule.platform:
+        parts.insert(0, "sys")
+    elif rule.grant_leagues:
+        parts.insert(
+            0,
+            "grant:" + ",".join(str(pk) for pk in sorted(rule.grant_leagues)),
+        )
+    if rule.author_ok and user_obj.pk is not None:
+        # authorship widens per user: two authors must not share a scope
+        parts.append(f"author:{user_obj.pk}")
+    return "|".join(parts)
 
 
 def may_create_gameday(user) -> bool:
