@@ -269,15 +269,20 @@ class TestSetRollout(RolloutBase):
     # query-assertion-exempt: rollout rule outcome; the budget is asserted in test_rows_load_in_one_query_per_request and test_budget_is_the_rows_plus_the_grants
     def test_all_sets_every_league_and_the_platform(self):
         rows = set_rollout(league="all", area="all", mode=SHADOW)
-        # not team-accounts (its own command) or admin (its own guards, R4-6)
-        assert len(rows) == 2 * 7 + 2
+        assert len(rows) == 2 * 7 + 3  # not team-accounts: it has its own command
         assert LeagueRollout.objects.count() == 2 * 8 + 3
-        others = LeagueRollout.objects.exclude(area__in=("team-accounts", "admin"))
+        others = LeagueRollout.objects.exclude(area="team-accounts")
         assert set(others.values_list("mode", flat=True)) == {SHADOW}
-        for area in ("team-accounts", "admin"):
-            assert set(
-                LeagueRollout.objects.filter(area=area).values_list("mode", flat=True)
-            ) == {OFF}
+        accounts = LeagueRollout.objects.filter(area="team-accounts")
+        assert set(accounts.values_list("mode", flat=True)) == {OFF}
+
+    # query-assertion-exempt: rollout rule outcome; the budget is asserted in test_rows_load_in_one_query_per_request and test_budget_is_the_rows_plus_the_grants
+    def test_a_bulk_on_leaves_the_admin_gate_alone(self):
+        self.two_system_admins()
+        set_rollout(league="all", area="all", mode=ON)
+        assert self.mode(None, "admin") == OFF
+        set_rollout(league="platform", area="admin", mode=ON)
+        assert self.mode(None, "admin") == ON
 
     def test_one_area_across_all_leagues(self):
         rows = set_rollout(league="all", area="scoring", mode=ON)

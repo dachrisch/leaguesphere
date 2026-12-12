@@ -22,10 +22,11 @@ _ORDER = {OFF: 0, SHADOW: 1, ON: 2}
 # team managers. `misc` is platform-wide, so any such league pins it too.
 PINNED_LEAGUE_AREAS = ("scoring", "rosters")
 PINNED_PLATFORM_AREAS = ("misc",)
-# Switches changed only on their own, never by `area="all"`: `team-accounts`
-# has its retirement command, and `admin` needs its two system admins first
-# (R4-6), so a bulk go-live must not flip the admin gate as a side effect.
-OWN_SWITCH_AREAS = ("admin", "team-accounts")
+# `area="all"` leaves `team-accounts` alone (its retirement command), and a
+# bulk *on* also leaves the platform `admin` area alone: it needs its two
+# system admins first (R4-6), so a go-live must not flip that gate as a side
+# effect. Shadowing or switching off may include it.
+OWN_SWITCH_AREAS = ("team-accounts",)
 
 
 class RolloutError(ValueError):
@@ -134,7 +135,9 @@ def seed_rows(league: Optional[League] = None) -> int:
 LeagueArg = Union[League, str, None]
 
 
-def _select(league: LeagueArg, area: str) -> List[LeagueRollout]:
+def _select(
+    league: LeagueArg, area: str, mode: Optional[str] = None
+) -> List[LeagueRollout]:
     seed_rows()
     rows = LeagueRollout.objects.select_related("league")
     if league == "all":
@@ -145,6 +148,10 @@ def _select(league: LeagueArg, area: str) -> List[LeagueRollout]:
         rows = rows.filter(league=league)
     if area == "all":
         rows = rows.exclude(area__in=OWN_SWITCH_AREAS)
+        if mode == ON:
+            # R4-6: the admin gate is switched on its own, after its second
+            # system admin exists; a bulk go-live never flips it.
+            rows = rows.exclude(area="admin")
     else:
         rows = rows.filter(area=area)
     return list(rows)
@@ -253,16 +260,16 @@ def set_rollout(
     """Set ``mode`` for a league (or ``"all"`` / the platform) and area (or ``"all"``).
 
     Audited (``RolloutAudit``), effective on the next request. ``area="all"``
-    covers the go-live areas and leaves the own-switch areas alone:
-    ``team-accounts`` (changed next to ``retire_team_accounts``, R4-4) and the
-    platform ``admin`` area (needs its two system admins first, R4-6).
+    covers the go-live areas and leaves ``team-accounts`` alone (changed next
+    to ``retire_team_accounts``, R4-4); with ``mode="on"`` it also leaves the
+    platform ``admin`` area alone (needs its two system admins first, R4-6).
     ``league="all"`` covers every league and the platform rows.
     """
     if mode not in MODES:
         raise RolloutError(f"unknown mode {mode!r}")
     if area != "all" and area not in catalogue.AREAS:
         raise RolloutError(f"unknown area {area!r}")
-    rows = _select(league, area)
+    rows = _select(league, area, mode)
     if not rows:
         raise RolloutError("no rollout row matches")
     return apply_rollout(rows, mode, by)
