@@ -120,10 +120,10 @@ class LeaguePageTest(RolesTestBase):
     def test_grant_co_admin_is_audited_and_effective_next_request(self):
         self.client.force_login(self.la)
         pin_request_path_caches()
-        # session, user, rollout, league, grants, the account, shared-account
-        # checks (3), the existing grant, the kernel's own grantor check,
-        # savepoint, insert, audit, release
-        with self.assertNumQueries(15):
+        # session, user, rollout, league, grants, the account, the page's
+        # shared-account check, the existing grant, the kernel's own grantor
+        # check, the model's D42 check, savepoint, insert, audit, release
+        with self.assertNumQueries(14):
             response = self.client.post(
                 self.league_url(), {"user": "T@example.org", "role": "LEAGUE_ADMIN"}
             )
@@ -209,8 +209,9 @@ class TeamPageTest(RolesTestBase):
 
     def test_team_page_shows_team_account_with_its_source(self):
         # team, rollout, team's leagues, session, user, grants, list grants,
-        # sources, the team's current-season leagues, the league menu
-        response = self.get(self.la, self.team_url(), queries=10)
+        # sources, the team's current-season leagues (its season and its row,
+        # D52), the league menu
+        response = self.get(self.la, self.team_url(), queries=11)
         assert response.status_code == 200
         rows = {r.username: r for r in response.context["grants"]}
         account = rows["X-account"]
@@ -414,14 +415,14 @@ class ReviewFindingsTest(RolesTestBase):
         flags = {r.username: r.revocable for r in response.context["grants"]}
         assert flags == {"la": False, "c1": True, "c2": True, "c3": True}
 
-    # query-assertion-exempt: the page is measured through self.get(queries=10)
+    # query-assertion-exempt: the page is measured through self.get(queries=11)
     def test_source_follows_the_newest_grant(self):
         account = Grant.objects.get(user=self.account)
         Grant.objects.revoke(account, by=SYSTEM)
         Grant.objects.grant(
             self.account, preset="TEAM_ACCOUNT", team=self.w.x, by=SYSTEM
         )
-        response = self.get(self.la, self.team_url(), queries=10)
+        response = self.get(self.la, self.team_url(), queries=11)
         row = next(r for r in response.context["grants"] if r.username == "X-account")
         assert row.source == ""
 

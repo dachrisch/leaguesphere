@@ -193,6 +193,7 @@ PRESET_KEYS = tuple(PRESETS)
 PLATFORM_PRESETS = tuple(p.key for p in _PRESETS if p.scope == PLATFORM)
 LEAGUE_PRESETS = tuple(p.key for p in _PRESETS if p.scope == LEAGUE)
 TEAM_PRESETS = tuple(p.key for p in _PRESETS if p.scope == TEAM)
+PRESETS_WITH_PEOPLE = tuple(p.key for p in _PRESETS if "people.manage" in p.actions)
 
 
 def scope_type_of(league_id: Optional[int], team_id: Optional[int]) -> str:

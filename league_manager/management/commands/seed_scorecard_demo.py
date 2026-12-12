@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from access.actions import PRESETS
 from access.service.seed import seed_demo
 from gamedays.models import (
     Gameday,
@@ -55,6 +56,11 @@ PASS_NUMBER_BASE = 9_000_000
 # enough never to reject a demo player.
 DEMO_MAX_GAMEDAYS = 100
 DEMO_MINIMUM_PLAYER_STRENGTH = 0
+
+
+# What the demo user does in its league: a league admin's actions without
+# people.manage (D42: it is a team account).
+DEMO_LEAGUE_ACTIONS = PRESETS["LEAGUE_ADMIN"].actions - {"people.manage"}
 
 
 class Command(BaseCommand):
@@ -149,11 +155,14 @@ class Command(BaseCommand):
 
     def _grants(self, user, officials_team, league):
         """The demo user is a team account (username == its crew's name, D42)
-        and runs the demo league's gameday; every rollout row stays *off*."""
+        and runs the demo league's gameday: a league admin's actions one by
+        one, except ``people.manage``, which a shared account never holds
+        (D42, refused by the kernel). Every rollout row stays *off*."""
         seed_demo(
-            [
-                {"subject": user, "preset": "TEAM_ACCOUNT", "team": officials_team},
-                {"subject": user, "preset": "LEAGUE_ADMIN", "league": league},
+            [{"subject": user, "preset": "TEAM_ACCOUNT", "team": officials_team}]
+            + [
+                {"subject": user, "action": action, "league": league}
+                for action in sorted(DEMO_LEAGUE_ACTIONS)
             ]
         )
 

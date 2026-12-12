@@ -41,11 +41,12 @@ from django.db.models import Q
 from access import actions as catalogue
 from access import policy
 from access.models import Grant, RoleAudit
-from access.models.grant import derive_and_validate
+from access.models.grant import derive_and_validate, shared_account_ids
 from access.policy import DelegationError, check_grant, grants_for
 from access.predicates import current_leagues
 from core.authz import Actor
-from gamedays.models import Association, League, SeasonLeagueTeam, Team
+from gamedays.models import League, SeasonLeagueTeam, Team
+from gamedays.service.season import current_season, teams_for
 
 # Presets a person can be given on these pages, in the order they are offered.
 OFFERED_PRESETS = ("LEAGUE_ADMIN", "TEAM_MANAGER", "SCOREKEEPER")
@@ -122,17 +123,19 @@ def team_leagues(actor: Actor, team_id: int) -> FrozenSet[int]:
 
 
 def _team_leagues(leagues: FrozenSet[int], team_id: int) -> FrozenSet[int]:
-    if not leagues:
-        return frozenset()
-    newest: Dict[int, str] = {}
-    member: Dict[int, Set[str]] = defaultdict(set)
-    for league_id, season, in_team in SeasonLeagueTeam.objects.filter(
-        league_id__in=leagues
-    ).values_list("league_id", "season__slug", "teams"):
-        newest[league_id] = max(newest.get(league_id, season), season)
-        if in_team == team_id:
-            member[league_id].add(season)
-    return frozenset(pk for pk in leagues if newest.get(pk) in member[pk])
+    """The leagues among ``leagues`` whose current season (D10, D52:
+    ``gamedays.service.season.current_season``) lists the team: two queries
+    per league (a team is current in one league, rarely two)."""
+    return frozenset(
+        league_id for league_id in leagues if _in_current_season(league_id, team_id)
+    )
+
+
+def _in_current_season(league_id: int, team_id: int) -> bool:
+    season = current_season(league_id)
+    return season is not None and (
+        teams_for(league_id, season).filter(pk=team_id).exists()
+    )
 
 
 def reaches_team(actor: Actor, team_id: int) -> bool:
@@ -258,38 +261,31 @@ def grants_in(actor: Actor, scope) -> List[GrantRow]:
 
 
 def teams_of(league: League) -> List[Team]:
-    """The teams in SLT(league, its current season) whose current league (D32)
-    includes it, by name: the teams the league's admins staff. Two queries."""
-    rows = list(
-        SeasonLeagueTeam.objects.filter(league=league).values_list(
-            "season__slug", "teams"
-        )
-    )
-    if not rows:
+    """The teams in SLT(league, its current season) (D10, D52) whose current
+    league (D32) includes it, by name: the teams the league's admins staff.
+    Three queries: the season, the teams, their SLT rows."""
+    season = current_season(league)
+    if season is None:
         return []
-    season = max(slug for slug, _ in rows)
-    candidates = {team for slug, team in rows if slug == season and team}
+    teams = list(teams_for(league, season).order_by("name"))
     newest: Dict[int, str] = {}
     leagues: Dict[Tuple[int, str], Set[int]] = defaultdict(set)
     for team_id, slug, league_id in SeasonLeagueTeam.teams.through.objects.filter(
-        team_id__in=candidates
+        team_id__in=[t.pk for t in teams]
     ).values_list(
         "team_id", "seasonleagueteam__season__slug", "seasonleagueteam__league_id"
     ):
         newest[team_id] = max(newest.get(team_id, slug), slug)
         leagues[(team_id, slug)].add(league_id)
-    keep = [t for t in candidates if league.pk in leagues[(t, newest[t])]]
-    return list(Team.objects.filter(pk__in=keep).order_by("name"))
+    # the D32 rule of gamedays.service.season.current_league_ids, over rows
+    # already loaded (one query for every team, not one per team)
+    return [t for t in teams if league.pk in leagues[(t.pk, newest[t.pk])]]
 
 
 def is_shared_account(user) -> bool:
-    """A team account (D42) or an association account: one password, many people."""
-    name = user.username
-    return (
-        Grant.objects.filter(user=user, preset="TEAM_ACCOUNT").exists()
-        or Team.objects.filter(name__iexact=name).exists()
-        or Association.objects.filter(abbr__iexact=name).exists()
-    )
+    """A team account (D42) or an association account: one password, many
+    people. The model's own rule (``access.models.grant``), one query."""
+    return user.pk in shared_account_ids({user.pk})
 
 
 def check_subject(subject, kind: dict) -> None:

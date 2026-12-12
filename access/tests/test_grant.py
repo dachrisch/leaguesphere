@@ -27,7 +27,7 @@ class TestGrantShapes(GrantBase):
     def test_grant_derives_keys_and_audits(self):
         Grant.objects.grant(self.boss, preset="SYSTEM_ADMIN", by=SYSTEM)
         RoleAudit.objects.all().delete()
-        with self.assertNumQueries(6):  # + the grantor's grants (R66)
+        with self.assertNumQueries(7):  # + the D42 check, + the grantor's grants (R66)
             g, created = Grant.objects.grant(
                 self.user, preset="LEAGUE_ADMIN", league=self.league, by=self.boss
             )
@@ -396,3 +396,60 @@ class TestAuditAndAdmin(GrantBase):
             req.user = User(is_active=True, is_staff=True, is_superuser=False)
             assert not ma.has_view_permission(req)
             assert not ma.has_module_permission(req)
+
+
+class TestSharedAccountsNeverManagePeople(TestCase):
+    """D42 on every write path of the kernel, not only on the role pages."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from access.tests.world import World
+        from gamedays.models import Association
+
+        cls.w = World()
+        cls.account = User.objects.create_user("x")  # = team X's name
+        cls.held = User.objects.create_user("held")
+        Grant.objects.grant(cls.held, preset="TEAM_ACCOUNT", team=cls.w.y, by=SYSTEM)
+        Association.objects.create(abbr="AFV", name="Verband")
+        cls.association = User.objects.create_user("afv")
+        cls.person = User.objects.create_user("person")
+
+    def test_grant_refuses_people_manage_for_a_shared_account(self):
+        w = self.w
+        for user in (self.account, self.held, self.association):
+            for kind in (
+                {"preset": "TEAM_MANAGER", "team": w.x},
+                {"preset": "LEAGUE_ADMIN", "league": w.a},
+                {"action": "people.manage", "team": w.x},
+                {"preset": "SYSTEM_ADMIN"},
+            ):
+                with self.assertNumQueries(2):  # the existing grant, the D42 check
+                    with pytest.raises(GrantError, match="D42"):
+                        Grant.objects.grant(user, by=SYSTEM, **kind)
+        # what carries no people.manage stays possible
+        assert Grant.objects.grant(
+            self.account, by=SYSTEM, preset="SCOREKEEPER", team=w.x
+        )[1]
+
+    def test_bulk_create_and_update_refuse_too(self):
+        w = self.w
+        with self.assertNumQueries(1):
+            with pytest.raises(GrantError, match="D42"):
+                Grant.objects.bulk_create(
+                    [Grant(user=self.account, preset="TEAM_MANAGER", team=w.x)]
+                )
+        row, _ = Grant.objects.grant(
+            self.account, by=SYSTEM, action="roster.read", team=w.x
+        )
+        with pytest.raises(GrantError, match="D42"):
+            Grant.objects.filter(pk=row.pk).update(action="people.manage")
+        assert Grant.objects.get(pk=row.pk).action == "roster.read"
+
+    def test_a_people_manager_is_never_made_a_team_account(self):
+        w = self.w
+        Grant.objects.grant(self.person, by=SYSTEM, preset="TEAM_MANAGER", team=w.x)
+        with self.assertNumQueries(2):  # the existing grant, the D42 check
+            with pytest.raises(GrantError, match="D42"):
+                Grant.objects.grant(
+                    self.person, by=SYSTEM, preset="TEAM_ACCOUNT", team=w.y
+                )
