@@ -154,6 +154,7 @@ over the plan's life; the rule says who goes first.
 | `core/authz/drf.py` | L3 (R1-5, R1-7) → L12 (R4-7) | Same |
 | `league_manager/settings/base.py` | L2 (R1-2: `INSTALLED_APPS`) → L3 (R1-7: middleware) | One line each; the second rebases |
 | `access/migrations/` | L2 → L12 → L14 | **One lane at a time owns the next migration number.** A worker renumbers its migration after every rebase; CI's `check_migrations` catches a clash |
+| `access/service/rollout.py` | L2 (R1-8) → L13 (R4-6) | The two-`SYSTEM_ADMIN` refusal goes into `apply_rollout`, the single write path, so the admin action and the `set_rollout` command both pass it |
 | `gamedays/models.py` | L4 (R2-1, R2-2) → L8 (R3-4: `TeamLog`) → L7 (R5-1: `GamedayQuerySet.visible_to`, queryset only) → L16 (R7-1) | Same as the first row |
 | `journey/api/progress_views.py`, `journey/views.py` | L7 owns the progress API (R5-1); L9 owns the staff views (R5-3) | Two files, one wave; neither lane touches the other's |
 | `scripts/tenancy_matrix.txt`, `.circleci/scope-mapping.txt` | any lane that adds a model or a top-level path | Append-only in its block; on a conflict keep both lines |
