@@ -1,5 +1,85 @@
 # Changelog
 
+## [6.14.0](https://github.com/dachrisch/leaguesphere/compare/v6.13.0...v6.14.0) (2026-12-12)
+
+
+### Features
+
+* **access:** apply Person links from the reviewed audit [W4 R2-6] ([0b04e77](https://github.com/dachrisch/leaguesphere/commit/0b04e77e92515440585585e4092f5f30942586f2))
+* **access:** seed_roles from the reviewed mapping [W4 R2-4] ([fe8a3b9](https://github.com/dachrisch/leaguesphere/commit/fe8a3b9846f29f3995f949b8462437ca3e6e6bc4))
+* **access:** seed_roles from the reviewed mapping [W4 R2-4] ([44450d9](https://github.com/dachrisch/leaguesphere/commit/44450d9a008742d846cbd082655d6a525538b948))
+* **access:** shadow counts team-account widenings as intended (D42) [W4 R2-4] ([d3ed492](https://github.com/dachrisch/leaguesphere/commit/d3ed4920bd9ceaf82f9129ca61e3e7f8618b84f2))
+* **core,officials:** role-driven name obfuscation [W4 R3-7] ([c5c1368](https://github.com/dachrisch/leaguesphere/commit/c5c1368470ed51812cfbb2fdfc46814e16ddcb6a))
+* **core,officials:** role-driven name obfuscation [W4 R3-7] ([3479a5b](https://github.com/dachrisch/leaguesphere/commit/3479a5b887ecf39a8be923d601d063af8218c989))
+* **core:** mode_for and shadow_compare on the authz port [W4 R3-2] ([777e453](https://github.com/dachrisch/leaguesphere/commit/777e45376e842503ffe8f1773369152feb96a473))
+* **equivalence:** preflight, a run lock and loopback cookie support ([#2922](https://github.com/dachrisch/leaguesphere/issues/2922)) ([0acd03c](https://github.com/dachrisch/leaguesphere/commit/0acd03c94653a95b6cf7438cd3ccf4f0c0dec4e1))
+* **gameday_designer:** template writes through can() [W4 R3-8] ([83fcbb0](https://github.com/dachrisch/leaguesphere/commit/83fcbb02c478cb584890ca4d7e5573d0746da4ad))
+* **gamedays,gameevents:** audit a system admin's game writes (D5) ([ef4c792](https://github.com/dachrisch/leaguesphere/commit/ef4c792b636de7e2fc86050e25b4522c0729d56f))
+* **gamedays,gameevents:** game.score for the officiating team ([2e49633](https://github.com/dachrisch/leaguesphere/commit/2e49633057b23e2787634dbe88d96e58ed6681c6))
+* **gamedays,gameevents:** game.score for the officiating team [W4 R3-4] ([28126a6](https://github.com/dachrisch/leaguesphere/commit/28126a6fe9b9fe20963703d84c329e3dfd950756))
+* **gamedays:** gameday and result writes through can() [W4 R3-2] ([9fe8d5e](https://github.com/dachrisch/leaguesphere/commit/9fe8d5e1f8bf864298fe30d36fdc70b271d09ee0))
+* **gamedays:** gameday and result writes through can() [W4 R3-2] ([a8de5ee](https://github.com/dachrisch/leaguesphere/commit/a8de5ee211dfafa762c2d09ad2d473f9e5d34008))
+* **gamedays:** seasons and league membership setup [W4 R3-3] ([c64cb18](https://github.com/dachrisch/leaguesphere/commit/c64cb18dcb29d1bc071bbe07f15844525d265539))
+* **gamedays:** seasons and league membership setup [W4 R3-3] ([0b76a4c](https://github.com/dachrisch/leaguesphere/commit/0b76a4ca711ac7564264d16feac5423499e217c8))
+* **officials:** self-service, import and offd through can() [W4 R3-6] ([a11b261](https://github.com/dachrisch/leaguesphere/commit/a11b261fde88d970ae6d2e27213b0f5e1f9893bc))
+* **passcheck:** pass check through the kernel for the officiating team [W4 R3-5] ([3622085](https://github.com/dachrisch/leaguesphere/commit/36220859a6d9cb87882f80ac7409e2812513cbf5))
+* **passcheck:** referee authentication, write audit and the active league [W4 R3-5] ([1d62dd9](https://github.com/dachrisch/leaguesphere/commit/1d62dd9bbfd80b20310d632456106e2916c451be))
+* remaining staff gates (matchreport, journey, help, home, dbaccess, chat_agent), part b [W4 R3-9] ([8fe5d9b](https://github.com/dachrisch/leaguesphere/commit/8fe5d9bb9771bb7862aed48bb501639579ab3f90))
+* remaining staff gates, part a (matchreport, journey, dbaccess, help) [W4 R3-9] ([27730b6](https://github.com/dachrisch/leaguesphere/commit/27730b648359489dba89dd1c958df4a623ae0826))
+* remaining staff gates, part b (home, team_for_user, chat scope) [W4 R3-9] ([544cac5](https://github.com/dachrisch/leaguesphere/commit/544cac58d29f22fbbf228514cb0db57425395191))
+* **teammanager,core:** team manager views through can_required [W4 R3-5] ([e161984](https://github.com/dachrisch/leaguesphere/commit/e1619842276b6fcedbcf37666cfb2bc65fc2c592))
+
+
+### Bug Fixes
+
+* **access,officials,passcheck:** review findings on name masking [W4 R3-7] ([f66827f](https://github.com/dachrisch/leaguesphere/commit/f66827f9b552a5868d0894139d07e7f7cec6fa0f))
+* **access:** R2-4 review: shared accounts, NULL-safe D41, team provenance [W4 R2-4] ([fe3b1d2](https://github.com/dachrisch/leaguesphere/commit/fe3b1d28400b384f3aa5af65dcb05bb1224eeec7))
+* **access:** R2-6 review: locked apply, --expect-matched [W4 R2-6] ([e5ca3e2](https://github.com/dachrisch/leaguesphere/commit/e5ca3e240cf044e6071e636eaf9cdd93f270ad52))
+* **access:** rollout mode follows the object's leagues [W4 R3-2] ([573cb32](https://github.com/dachrisch/leaguesphere/commit/573cb32e022fc228dfe217b4fe1d1e4fcb0e1218))
+* **deps:** update dependency eslint to v10.17.0 ([#2997](https://github.com/dachrisch/leaguesphere/issues/2997)) ([0810b6b](https://github.com/dachrisch/leaguesphere/commit/0810b6b339affda960dff45544869415827535c6))
+* **deps:** update dependency jsdom to v31.2.0 ([#2950](https://github.com/dachrisch/leaguesphere/issues/2950)) ([dd20de2](https://github.com/dachrisch/leaguesphere/commit/dd20de2c24f520f261eb23f5514b3d2b23065c04))
+* **deps:** update dependency pytest-xdist to v3.9.0 ([#2953](https://github.com/dachrisch/leaguesphere/issues/2953)) ([9e68fc7](https://github.com/dachrisch/leaguesphere/commit/9e68fc7652c90bc0564eb9e37238d2bf8ffd4755))
+* **deps:** update js deps ([#2951](https://github.com/dachrisch/leaguesphere/issues/2951)) ([aae8459](https://github.com/dachrisch/leaguesphere/commit/aae84597fbee4f6bc5ff5328b98f5b2210bf0557))
+* **gameday_designer:** anonymous Swiss reads stay 401; an association move is decided [W4 R3-8] ([a9ec780](https://github.com/dachrisch/leaguesphere/commit/a9ec7800b5ecb51a6e9c4df712443ffbdaac9732))
+* **gamedays,gameevents:** review C-43 of R3-4 ([6a53884](https://github.com/dachrisch/leaguesphere/commit/6a53884492c63a6c982cc111ce65dc9688dbe949))
+* **gamedays:** a league move needs the target league's right; audit both leagues [W4 R3-2] ([1058440](https://github.com/dachrisch/leaguesphere/commit/1058440ba639dd4c6dce820cb67882dfc5790b6c))
+* **gamedays:** an unplayed team may leave its row; emptying stays platform [W4 R3-3] ([da51a63](https://github.com/dachrisch/leaguesphere/commit/da51a636816757af2f7cf79309fac02cc486ea1c))
+* **gamedays:** association_league_ids picks the newest season without a branch [W4 R3-8] ([ca561be](https://github.com/dachrisch/leaguesphere/commit/ca561be64611198a99dc936123f0e6a5da2e67cd))
+* **gamedays:** C-44: audit a page move in the league it enters; keep the author [W4 R3-2] ([1d765bc](https://github.com/dachrisch/leaguesphere/commit/1d765bc3d4a21f52b4d3e2e666dccc8dcb283cfc))
+* **gamedays:** C-51: per-league copy on a mixed rollout, no empty rows, no gap lock [W4 R3-3] ([cdd1d7b](https://github.com/dachrisch/leaguesphere/commit/cdd1d7b3a54bb37e8f38520d5ae3a03e1c95142c))
+* **gamedays:** keep a linked official's real name on a masked crew pick ([185a8a3](https://github.com/dachrisch/leaguesphere/commit/185a8a392534be82a782e74ef34027c01a49c1de))
+* **gamedays:** R3-3 review: copy guard, mixed rollout, audited assign race [W4 R3-3] ([89987cb](https://github.com/dachrisch/leaguesphere/commit/89987cbef7340fc813a6d12b47a3e9cbba970130))
+* **gamedays:** release the lock on a reset only where scoring is on ([d700865](https://github.com/dachrisch/leaguesphere/commit/d700865cb118395cc4c46b848936a1b2402bf35c))
+* **home:** compare the overview in shadow once per overseen league [W4 R3-9] ([3eb9c89](https://github.com/dachrisch/leaguesphere/commit/3eb9c89d71a4c0b0a3e164f98fb6b30f57657497))
+* **home:** the review card follows the overview's leagues; no lookup for the anonymous [W4 R3-9] ([61d859e](https://github.com/dachrisch/leaguesphere/commit/61d859e7a16730144d65c7f331cafbb465f28ee6))
+* **nginx:** real client IP from X-Forwarded-For, trusting only the proxy network ([#2998](https://github.com/dachrisch/leaguesphere/issues/2998)) ([3d60d6d](https://github.com/dachrisch/leaguesphere/commit/3d60d6d73ea574fb8ad5910df00b605d41aaf2a4))
+* **officials:** claiming a row stays typed-name proof or officials.manage [W4 R3-6] ([c747486](https://github.com/dachrisch/leaguesphere/commit/c7474864d1d30ff3362efd9f9de59f40a7f4962c))
+* **officials:** department pages ignore the active league; own claims stay own [W4 R3-6] ([2d3c8d8](https://github.com/dachrisch/leaguesphere/commit/2d3c8d87977c4e4f14cb7a05810fd5effe1d9626))
+* one help decision per topic and request; an active league narrows report lists [W4 R3-9] ([1ca5538](https://github.com/dachrisch/leaguesphere/commit/1ca5538e6799fe77cc147501972a2f930b9ca8f4))
+* **passcheck:** a team without a game is decided on the team (D32) [W4 R3-5] ([3ac7fe8](https://github.com/dachrisch/leaguesphere/commit/3ac7fe89fc432ae539118435571fad15a259ecd6))
+* **passcheck:** R3-5 review: per-league rollout and one roster read decision [W4 R3-5] ([110c0f4](https://github.com/dachrisch/leaguesphere/commit/110c0f480de7f1acb948a4f48d391c3a6ae2be7b))
+* review C-46 on R3-9a (shadow per league, gated report sections, journey writes) [W4 R3-9] ([366378a](https://github.com/dachrisch/leaguesphere/commit/366378a1a8a82e0d6768bf13efb0a2271356722c))
+
+
+### Documentation
+
+* **rbac:** §1.1 matches the merged crew rule and the officials API ([79c0b31](https://github.com/dachrisch/leaguesphere/commit/79c0b3176b6f88ee895c720fff214e9af32eb51a))
+* **rbac:** D55 replaces the test weekend everywhere ([0e0e0e5](https://github.com/dachrisch/leaguesphere/commit/0e0e0e53311a9b6a49cd939557f11186eec8f645))
+* **rbac:** go live before the first gameday, which runs hot (D55) ([75f1645](https://github.com/dachrisch/leaguesphere/commit/75f1645507cfc289d7a02bc98a0f62db71919ac7))
+* **rbac:** go live before the first gameday, which runs hot (D55) [W4 plan] ([4c4092b](https://github.com/dachrisch/leaguesphere/commit/4c4092b35b34df38215fe51ad108769b7b207119))
+* **rbac:** pre-check season counts finished games; R31 names D54 ([a1b144e](https://github.com/dachrisch/leaguesphere/commit/a1b144edc378953048059aaa1f76590efba27062))
+* **rbac:** pre-check season, B2 verdicts in B7, D54 [W4 plan] ([9337da0](https://github.com/dachrisch/leaguesphere/commit/9337da0ec43af6d12837411a96d201a7917bdb84))
+* **rbac:** pre-checks use the newest season with games; B2 verdicts in B7; D54 ([6f48467](https://github.com/dachrisch/leaguesphere/commit/6f484671cb8a7aa26b374aac31359e12c916269b))
+* **rbac:** R3-1 row names self_service; D54's dependencies; query comments ([5337f31](https://github.com/dachrisch/leaguesphere/commit/5337f31022407f6e3adaa138797682b71525c54d))
+* **rbac:** R3-4 row says every preset, not every holder ([141eaf5](https://github.com/dachrisch/leaguesphere/commit/141eaf532a644a3a77b6d805232ff9d5964328cb))
+* **rbac:** readings and additions recorded while building W4 ([78ee60e](https://github.com/dachrisch/leaguesphere/commit/78ee60e401647829391b1aa992d694327e68267a))
+* **rbac:** readings and additions recorded while building W4 [W5 plan] ([aa1476a](https://github.com/dachrisch/leaguesphere/commit/aa1476aa4fa8ac296ba7fa6734b60402bdf669c5))
+* **rbac:** the last test-weekend passages follow D55 ([a2aecbb](https://github.com/dachrisch/leaguesphere/commit/a2aecbb6831ca273058e6f0919b1fcda34864f1b))
+* **rbac:** the referee risk row follows D55 ([0a57e38](https://github.com/dachrisch/leaguesphere/commit/0a57e38b675f6cecc366a79e462968512a8e8d6c))
+* **skills:** merge stacks with 'gh stack merge', never PR by PR ([#2954](https://github.com/dachrisch/leaguesphere/issues/2954)) ([85cd6d6](https://github.com/dachrisch/leaguesphere/commit/85cd6d633a06124e58fcab0a662af145e054e356))
+* **skills:** on a free model, review with parallel agents from different angles ([d492f37](https://github.com/dachrisch/leaguesphere/commit/d492f377457925fa2a8577a6ea2300343e7dea4c))
+* **skills:** on a free model, review with parallel agents from different angles ([00b7ed9](https://github.com/dachrisch/leaguesphere/commit/00b7ed94d46f4afd6b7da0458c05921d7b5aae88))
+
 ## [6.13.0](https://github.com/dachrisch/leaguesphere/compare/v6.12.1...v6.13.0) (2026-12-10)
 
 
