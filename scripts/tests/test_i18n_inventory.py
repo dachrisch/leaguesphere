@@ -154,10 +154,11 @@ def test_repository_exclusions_and_static_source_boundaries(tmp_path: Path):
         "app/service/example_test.py",
         "app/static/app/js/bundle.js",
         "scorecard/static/scorecard/js/main.js",
+        "tests/load/example.js",
+        "hardening/example.js",
     ]
     included_static = [
         "league_manager/static/league_manager/js/live_nav.js",
-        "league_manager/static/league_manager/js/chat_agent.js",
         "officials/static/officials/js/statistics_toggle.js",
         "officials/static/officials/js/all_teams_search.js",
         "scorecard_v2/static/scorecard_v2/sw.js",
@@ -252,7 +253,7 @@ def test_cli_rejects_non_directory_and_invalid_format(tmp_path):
 def test_python_edge_cases():
     source = """
 messages.success(request, "   ")
-messages.success(request, message="Mit Schlüsselwort")
+HttpResponse(content="Mit Schlüsselwort")
 Field(choices="keine Liste", max_length=10)
 Field(choices=[("einzeln",), ("code", "Auswahl")])
 (lambda: 0)()

@@ -26,7 +26,13 @@ EXCLUDED_PARTS = {
 }
 FRONTEND_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"}
 TEMPLATE_SUFFIXES = {".html", ".htm"}
-PYTHON_CALL_NAMES = {"ValidationError", "add_error", "HttpResponse", "JsonResponse"}
+PYTHON_CALL_NAMES = {
+    "ValidationError",
+    "add_error",
+    "HttpResponse",
+    "JsonResponse",
+    "Response",
+}
 PYTHON_KEYWORDS = {
     "label",
     "help_text",
@@ -39,6 +45,7 @@ TRANSLATABLE_ATTRIBUTES = {"title", "alt", "aria-label", "placeholder"}
 BUNDLE_STATIC_DIRS = {
     "gameday_designer/static/gameday_designer/js",
     "journey/static/journey_dashboard",
+    "journey_dashboard/static/journey_dashboard",
     "liveticker/static/liveticker/js",
     "liveticker/static/liveticker/v2/js",
     "passcheck/static/passcheck/js",
@@ -49,7 +56,6 @@ BUNDLE_STATIC_DIRS = {
 BUNDLE_SUFFIXES = {".js", ".css", ".woff", ".woff2", ".html"}
 HANDWRITTEN_STATIC = {
     "league_manager/static/league_manager/js/live_nav.js",
-    "league_manager/static/league_manager/js/chat_agent.js",
     "officials/static/officials/js/statistics_toggle.js",
     "officials/static/officials/js/all_teams_search.js",
     "scorecard_v2/static/scorecard_v2/sw.js",
@@ -106,22 +112,24 @@ def _python_strings(source: str) -> list[tuple[str, str]]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             name = _call_name(node.func)
+            short_name = name.rsplit(".", 1)[-1]
             targeted_call = (
-                name.startswith("messages.")
-                or name.rsplit(".", 1)[-1] in PYTHON_CALL_NAMES
+                name.startswith("messages.") or short_name in PYTHON_CALL_NAMES
             )
             if targeted_call:
-                # For add_error(field, message) only the message is user-facing.
-                arguments = (
-                    node.args[-1:]
-                    if name.rsplit(".", 1)[-1] == "add_error"
-                    else node.args
-                )
+                # messages.*: only the message; add_error: only the message argument.
+                if name.startswith("messages."):
+                    arguments, keywords = node.args, []
+                elif short_name == "add_error":
+                    arguments = node.args[-1:]
+                    keywords = [k for k in node.keywords if k.arg == "error"]
+                else:
+                    arguments, keywords = node.args, node.keywords
                 for argument in arguments:
                     found.extend(
                         ("python", value) for value in _string_values(argument)
                     )
-                for keyword in node.keywords:
+                for keyword in keywords:
                     values = (
                         _choice_values(keyword.value)
                         if keyword.arg == "choices"
@@ -151,7 +159,7 @@ def _python_strings(source: str) -> list[tuple[str, str]]:
 
 
 def _strip_template_tokens(value: str) -> str:
-    return re.sub(r"{%.*?%}|{{.*?}}", " ", value, flags=re.DOTALL).strip()
+    return re.sub(r"{%.*?%}|{{.*?}}|{#.*?#}", " ", value, flags=re.DOTALL).strip()
 
 
 class _TemplateParser(HTMLParser):
@@ -230,6 +238,16 @@ def _template_strings(source: str) -> list[tuple[str, str]]:
     return parser.strings
 
 
+def _is_apostrophe(source: str, index: int) -> bool:
+    """A single quote between word characters is prose, not a string delimiter."""
+    return (
+        source[index] == "'"
+        and 0 < index < len(source) - 1
+        and source[index - 1].isalnum()
+        and source[index + 1].isalnum()
+    )
+
+
 def _strip_js_comments(source: str) -> str:
     """Remove JS comments while preserving quoted strings and line positions."""
     output: list[str] = []
@@ -248,7 +266,7 @@ def _strip_js_comments(source: str) -> str:
                 quote = None
             index += 1
             continue
-        if char in {"'", '"', "`"}:
+        if char in {"'", '"', "`"} and not _is_apostrophe(source, index):
             quote = char
             output.append(char)
             index += 1
@@ -317,7 +335,7 @@ def _frontend_strings(source: str) -> list[tuple[str, str]]:
     index = 0
     while index < len(source):
         quote = source[index]
-        if quote not in {"'", '"', "`"}:
+        if quote not in {"'", '"', "`"} or _is_apostrophe(source, index):
             index += 1
             continue
         start = index + 1
@@ -383,6 +401,8 @@ def _is_generated_bundle(relative: Path) -> bool:
 
 def _excluded(relative: Path) -> bool:
     parts = relative.parts
+    if parts and parts[0] in {"tests", "hardening"}:
+        return True
     if any(part in EXCLUDED_PARTS or part.startswith(".") for part in parts):
         return True
     if any(".test." in part for part in parts):
@@ -486,7 +506,7 @@ def _markdown(inventory: dict[str, dict[str, dict[str, Any]]]) -> str:
         "",
         "Regenerate with: `python3 scripts/i18n_inventory.py --root . --format markdown --output docs/topics/guides/i18n-inventory.md`.",
         "",
-        "Counts are heuristic candidate strings, not a reviewed translation catalog. The scanner skips dot-directories, generated bundles, tests, migrations, and generated API declarations; handcrafted assets under `static/` are included. It does not parse JavaScript/TypeScript syntax fully, so comments, expressions, and generated-code boundaries may still produce false positives or misses.",
+        "Counts are heuristic candidate strings, not a reviewed translation catalog. The scanner skips dot-directories, generated bundles, Python tests, __tests__ and *.test.* files, the top-level tests/ and hardening/ trees, migrations, and generated API declarations; handcrafted assets under `static/` are included. It does not parse JavaScript/TypeScript fully, so nested template literals, expressions and generated-code boundaries may still produce false positives or misses.",
         "",
         "## Summary",
         "",
