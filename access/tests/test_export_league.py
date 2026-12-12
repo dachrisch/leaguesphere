@@ -14,6 +14,7 @@ from unittest import mock
 import pytest
 from django.apps import apps
 from django.contrib.auth.models import User
+from django.utils import timezone
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
@@ -21,7 +22,17 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from access.models import AuditEvent, Grant, LeagueRollout, RoleAudit, RolloutAudit
+from access.models import (
+    AccessRequest,
+    AuditEvent,
+    DenialAudit,
+    Grant,
+    Invitation,
+    JoinLink,
+    LeagueRollout,
+    RoleAudit,
+    RolloutAudit,
+)
 from access.service.export_league import (
     EXPORTED,
     NOT_EXPORTED,
@@ -91,7 +102,9 @@ MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # transaction's savepoint pair, plus one per referenced global model (Person);
 # rows stream in chunks of CHUNK (2000), so a
 # prefetch runs once per chunk: bounded by rows / 2000, constant below that
-QUERIES = len(EXPORTED) + 5 + 2 + len(REFERENCED) + 1  # + RoleAudit's team ids
+QUERIES = (
+    len(EXPORTED) + 5 + 2 + len(REFERENCED) + 2
+)  # + RoleAudit's and DenialAudit's team ids
 
 
 def _seed(season, tag):
@@ -270,6 +283,27 @@ def _seed(season, tag):
     )
     add(Grant.objects.create(user=user, preset="LEAGUE_ADMIN", league=league))
     add(Grant.objects.create(user=user, preset="TEAM_MANAGER", team=away))
+    link = JoinLink(team=away, created_by=user, expires_at=timezone.now())  # R4-8
+    link.new_token()
+    link.save()
+    add(link)
+    for scope in ({"league": league}, {"team": away}):  # R4-2
+        invitation = Invitation(
+            email=f"{tag}@example.org", preset="SCOREKEEPER", created_by=user
+        )
+        if "league" in scope:
+            invitation.preset = "LEAGUE_ADMIN"
+        invitation.league, invitation.team = scope.get("league"), scope.get("team")
+        invitation.new_token()
+        invitation.save()
+        add(invitation)
+        add(  # R4-7
+            AccessRequest.objects.create(
+                requester=user,
+                preset="SCOREKEEPER" if "team" in scope else "LEAGUE_ADMIN",
+                **scope,
+            )
+        )
     for rollout in LeagueRollout.objects.filter(league=league):
         add(rollout)
     add(
@@ -280,6 +314,16 @@ def _seed(season, tag):
             new_mode="on",
         )
     )
+    for key in (f"league:{league.pk}", f"team:{away.pk}"):  # R4-5
+        add(
+            DenialAudit.objects.create(
+                actor=user,
+                actor_label=f"user:{user.pk}",
+                action="gameday.edit",
+                scope_key=key,
+                route=f"/x/{key}/",
+            )
+        )
     add(
         AuditEvent.objects.create(
             actor=user,
@@ -321,6 +365,16 @@ class ExportBase(TestCase):
 
 
 class TestTwoLeagues(ExportBase):
+    def test_token_hashes_are_never_exported(self):
+        out = self.out / "a"
+        with self.assertNumQueries(QUERIES):
+            export_league(self.a, out)
+        data = json.loads((out / "access.Invitation.json").read_text(encoding="utf-8"))
+        assert data and all("token_hash" not in row["fields"] for row in data)
+        assert all("email" in row["fields"] for row in data)
+        data = json.loads((out / "access.JoinLink.json").read_text(encoding="utf-8"))
+        assert data and all("token_hash" not in row["fields"] for row in data)
+
     def test_each_league_gets_exactly_its_own_rows_in_constant_queries(self):
         for league, own, foreign in (
             (self.a, self.rows_a, self.rows_b),
@@ -458,8 +512,9 @@ class TestTwoLeagues(ExportBase):
     def test_an_empty_league_exports_empty_files(self):
         empty = League.objects.create(name="Empty")
         # no rows, so no prefetch queries: one per model, the league's rollout
-        # rows prefetch nothing, plus the savepoint pair and the Person query
-        with self.assertNumQueries(len(EXPORTED) + 2 + len(REFERENCED) + 1):
+        # rows prefetch nothing, plus the savepoint pair, the Person query and
+        # the team-id lookups of RoleAudit and DenialAudit
+        with self.assertNumQueries(len(EXPORTED) + 2 + len(REFERENCED) + 2):
             manifest = export_league(empty, self.out)
         assert (
             manifest["total_rows"] == LeagueRollout.objects.filter(league=empty).count()

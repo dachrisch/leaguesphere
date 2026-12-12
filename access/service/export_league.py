@@ -25,7 +25,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from typing import Callable, Dict, Iterable, Iterator, List, Tuple
+from typing import Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
 from django.apps import apps
 from django.core import serializers
@@ -36,6 +36,13 @@ from django.utils import timezone
 FORMAT = "leaguesphere-league-export"
 VERSION = 1
 CHUNK = 2000
+
+# Columns never written to an export: a one-time link's token hash would let
+# whoever holds the export test candidate links offline (R4-2, R4-8).
+SECRET_FIELDS = {
+    "access.Invitation": ("token_hash",),
+    "access.JoinLink": ("token_hash",),
+}
 
 # Models whose rows describe a person: a foreign key to one is personal data.
 PERSON_MODELS = (
@@ -51,6 +58,9 @@ PERSON_MODELS = (
 PERSONAL_FIELDS = {
     "access.AuditEvent": ("actor_label",),  # user:<id>, kept after the user goes
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
+    "access.Invitation": ("email",),  # the invited person's address (R4-2)
+    "access.AccessRequest": ("reason", "note"),  # free text (R4-7)
+    "access.DenialAudit": ("actor_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": (
         "avatar",
         "firstname",
@@ -195,6 +205,16 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "access.RoleAudit": ("league", _by_scope(teams=True)),
     "access.RolloutAudit": ("league", _by_scope(teams=False)),
     "access.AuditEvent": ("league", _by_scope(teams=False)),  # D5 rows (R3-2)
+    "access.Invitation": (  # R4-2: a league or a team invitation
+        "league",
+        lambda league: Q(league=league) | _by_team("team")(league),
+    ),
+    "access.AccessRequest": (  # R4-7: a league or a team request
+        "league",
+        lambda league: Q(league=league) | _by_team("team")(league),
+    ),
+    "access.JoinLink": ("derived:slt", _by_team("team")),  # R4-8
+    "access.DenialAudit": ("league", _by_scope(teams=True)),  # R4-5
 }
 
 # label -> why it is not in a league export. Every project model is either here
@@ -335,10 +355,24 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(data, "sha256").hexdigest()
 
 
+def _kept_fields(model) -> Optional[List[str]]:
+    """Every field but the secrets (``SECRET_FIELDS``), or ``None`` for all."""
+    secret = SECRET_FIELDS.get(model._meta.label, ())
+    if not secret:
+        return None
+    return [
+        f.name
+        for f in model._meta.concrete_fields + model._meta.many_to_many
+        if f.name not in secret and not f.primary_key
+    ]
+
+
 def _dump(rows, path: Path) -> Tuple[Dict[str, object], _Counter]:
     counted = _Counter(rows.iterator(chunk_size=CHUNK), rows.model)
     with _private(path) as out:
-        serializers.serialize("json", counted, stream=out, indent=1)
+        serializers.serialize(
+            "json", counted, stream=out, indent=1, fields=_kept_fields(rows.model)
+        )
     entry = {
         "rows": counted.count,
         "file": path.name,

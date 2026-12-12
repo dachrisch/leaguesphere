@@ -292,6 +292,9 @@ READ_QUERIES = 4
 SEED_CHECK_QUERIES = 2
 # per new grant: the existing-grant lookup, savepoint, insert, audit, release
 PER_GRANT = 5
+# D42: one shared-account check per grant that carries people.manage or is a
+# TEAM_ACCOUNT (access.models.grant.refuse_shared_people_manage)
+D42_CHECK = 1
 # the outer transaction
 ATOMIC = 2
 # per revoke: the stored row, delete, audit
@@ -328,7 +331,9 @@ class SeedTest(TestCase):
     def test_seeds_the_reviewed_grants_and_their_sources(self):
         rows = self.read(REVIEWED)
         staff_before = list(User.objects.order_by("pk").values_list("is_staff"))
-        with self.assertNumQueries(SEED_CHECK_QUERIES + ATOMIC + GRANTED * PER_GRANT):
+        with self.assertNumQueries(
+            SEED_CHECK_QUERIES + ATOMIC + GRANTED * PER_GRANT + 5 * D42_CHECK
+        ):
             result = seeding.seed(rows)
         a, t1, t2 = self.w.a.pk, self.w.t1.pk, self.w.t2.pk
         assert self.held() == {
@@ -376,7 +381,7 @@ class SeedTest(TestCase):
 
     def test_a_row_twice_is_granted_once(self):
         rows = self.read(REVIEWED[:1] * 2 + STAFF)
-        with self.assertNumQueries(SEED_CHECK_QUERIES + ATOMIC + PER_GRANT):
+        with self.assertNumQueries(SEED_CHECK_QUERIES + ATOMIC + PER_GRANT + D42_CHECK):
             result = seeding.seed(rows)
         assert (len(result.created), len(result.existing)) == (1, 1)
 
@@ -392,13 +397,13 @@ class SeedTest(TestCase):
         assert not Grant.objects.filter(user=helper).exists()
 
     def test_other_grant_paths_leave_the_source_empty(self):
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(5 + D42_CHECK):
             grant, _ = Grant.objects.grant(
                 self.w.staff, by=SYSTEM, preset="SYSTEM_ADMIN"
             )
         with self.assertNumQueries(PER_REVOKE):
             Grant.objects.revoke(grant, by=SYSTEM)
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(4 + D42_CHECK):
             Grant.objects.bulk_create([Grant(user=self.w.boss, preset="SYSTEM_ADMIN")])
         assert set(RoleAudit.objects.values_list("change", "source")) == {
             ("grant", ""),
@@ -512,7 +517,9 @@ class SeedCommandTest(TestCase):
 
     def test_seeds_and_prints_ids_only(self):
         path = self.csv_file(REVIEWED[:1] + STAFF)
-        with self.assertNumQueries(1 + READ_QUERIES + SEED_CHECK_QUERIES + ATOMIC + 5):
+        with self.assertNumQueries(
+            1 + READ_QUERIES + SEED_CHECK_QUERIES + ATOMIC + 5 + D42_CHECK
+        ):
             lines = self.run_command("--csv", path)
         assert lines == [
             f"created user={self.w.boss.pk} SYSTEM_ADMIN sys source=named",
@@ -761,7 +768,7 @@ class SeedDemoTest(TestCase):
             },
         ]
         # leagues, rollout rows, one insert per missing row, then per grant
-        with self.assertNumQueries(2 + rows + 2 * PER_GRANT):
+        with self.assertNumQueries(2 + rows + 2 * PER_GRANT + 2 * D42_CHECK):
             assert seeding.seed_demo(specs) == 2
         assert set(RoleAudit.objects.values_list("source", flat=True)) == {"demo"}
         assert LeagueRollout.objects.count() == rows

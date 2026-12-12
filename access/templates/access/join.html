@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="py-3" style="max-width: 32rem">
+        <h1 class="h4 mb-1">{{ link.team.name }} beitreten</h1>
+        <p class="mb-4">Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem Team oder der Liga zustimmt.</p>
+        {% if error %}
+            <div class="alert alert-danger" role="alert" id="join-error">{{ error }}</div>
+        {% endif %}
+        {% if presets and link.is_usable %}
+            <form method="post" id="join-form" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="token" value="{{ token }}">
+                {% if user.is_authenticated %}
+                    <p>Du bist angemeldet als <strong>{{ user.username }}</strong>.</p>
+                {% else %}
+                    <p class="small">
+                        Du hast schon ein Konto?
+                        <a href="{% url 'login' %}?next={% url 'access-join' %}">Melde dich an</a>.
+                    </p>
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+                            {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="join-role">Rolle</label>
+                    <select class="form-select" id="join-role" name="role">
+                        {% for key, label in presets %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="join-reason">Wer bist du? (Begründung)</label>
+                    <textarea class="form-control" id="join-reason" name="reason" rows="2" maxlength="500"></textarea>
+                </div>
+                <button class="btn btn-primary w-100" type="submit">{% if user.is_authenticated %}Beantragen{% else %}Konto anlegen und beantragen{% endif %}</button>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

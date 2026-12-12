@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="py-3">
+        <h1 class="h4 mb-1">Anfragen</h1>
+        <p class="text-muted small mb-4">Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung gilt.</p>
+        {% if rows %}
+            {% for row, label in rows %}
+                <div class="card mb-3" data-request="{{ row.pk }}">
+                    <div class="card-body">
+                        <p class="mb-1"><strong>{{ row.requester.get_full_name|default:row.requester.username }}</strong> möchte <strong>{{ label }}</strong>
+                            für <strong>{% if row.team %}{{ row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}die Plattform{% endif %}</strong>.</p>
+                        {% if row.reason %}<p class="small text-muted mb-2">„{{ row.reason }}“</p>{% endif %}
+                        <p class="small text-muted mb-2">Offen bis {{ row.expires_at|date:"d.m.Y" }}</p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <label class="form-label small" for="note-{{ row.pk }}">Notiz (optional)</label>
+                            <input class="form-control form-control-sm mb-2" id="note-{{ row.pk }}" name="note" maxlength="500">
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-primary flex-fill" type="submit" name="approve" value="{{ row.pk }}">Zustimmen</button>
+                                <button class="btn btn-outline-danger flex-fill" type="submit" name="deny" value="{{ row.pk }}">Ablehnen</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+            {% if page.has_other_pages %}
+                <nav aria-label="Seiten" id="inbox-pages">
+                    <ul class="pagination">
+                        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Zurück</a></li>{% endif %}
+                        <li class="page-item disabled"><span class="page-link">Seite {{ page.number }} von {{ page.paginator.num_pages }}</span></li>
+                        {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Weiter</a></li>{% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="text-muted">Keine offenen Anfragen.</p>
+        {% endif %}
+    </div>
+{% endblock %}

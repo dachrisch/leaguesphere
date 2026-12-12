@@ -53,7 +53,8 @@ class TestCanPermission(AdapterBase):
 
     def test_team_manager_may_not(self):
         self.client.force_login(self.tm)
-        with self.assertNumQueries(4):
+        # + the rollout rows: does the refusal offer a request (R4-7)?
+        with self.assertNumQueries(5):
             response = self.client.get(f"/api/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         assert response.json()["detail"] == REFUSED_DETAIL
@@ -114,7 +115,8 @@ class TestCanPermission(AdapterBase):
         # knox's two, the slug, the grants
         with self.assertNumQueries(4):
             ok = self.client.get("/api/gamedays/new/", **auth, **{HEADER: "a"})
-        with self.assertNumQueries(4):
+        # + the rollout rows: does the refusal offer a request (R4-7)?
+        with self.assertNumQueries(5):
             other = self.client.get("/api/gamedays/new/", **auth, **{HEADER: "b"})
         assert (ok.status_code, other.status_code) == (200, 403)
 
@@ -152,8 +154,9 @@ class TestCanPermission(AdapterBase):
         session = self.client.session
         session["active_league"] = self.w.a.pk
         session.save()
-        # on: the kernel, without an object; a team manager edits no league
-        with self.assertNumQueries(4):  # session, user, rollout, grants
+        # on: the kernel, without an object; a team manager edits no league.
+        # + the sampled denial row (R4-5): savepoint, insert, release
+        with self.assertNumQueries(7):  # session, user, rollout, grants, 3
             assert self.client.get("/api/gamedays/").status_code == 403
 
     def test_collection_action_keeps_the_legacy_route_guard(self):
@@ -243,7 +246,8 @@ class TestCanRequiredMixin(AdapterBase):
         session["moodle_logged_in_user"] = self.w.official.pk
         session.save()
         # session, gameday, the signup check
-        with self.assertNumQueries(3):
+        # + the rollout rows: does the refusal offer a request (R4-7)?
+        with self.assertNumQueries(4):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
 
@@ -277,8 +281,9 @@ class TestTemplateTag(AdapterBase):
         return Template(source).render(RequestContext(request, values))
 
     def test_once_per_object(self):
-        # the site's league menu (a context processor), the grants
-        with counting() as can, self.assertNumQueries(2):
+        # the site's league menu (a context processor), the rollout rows (the
+        # "Rollen verwalten" entry, R4-1), the grants
+        with counting() as can, self.assertNumQueries(3):
             out = self.render(self.TEMPLATE, self.la, gd=self.w.gd, other=self.w.gd_b)
         assert out == "True True False"
         assert can.call_count == 2
@@ -306,7 +311,7 @@ class TestTemplateTag(AdapterBase):
 
     def test_explicit_league(self):
         source = '{% load access %}{% can "gameday.create" league=lg as a %}{{ a }}'
-        with self.assertNumQueries(2):  # league menu, grants
+        with self.assertNumQueries(3):  # league menu, rollout rows (R4-1), grants
             assert self.render(source, self.la, lg=self.w.a) == "True"
 
     def test_without_a_request_uses_the_context_actor(self):

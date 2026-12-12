@@ -13,11 +13,14 @@ one costs its insert.
 
 from typing import Any
 
+from django.db import IntegrityError, transaction
+
 from access import actions as catalogue
 from access import policy, predicates
-from access.models import AuditEvent
+from access.models import AuditEvent, DenialAudit
 from access.service.rollout import live_areas, modes_for, rollout_mode_for
 from core.authz import ON, Actor, register_write_audit
+from core.authz.views import refusal_scope, register_denial_audit
 
 SYSTEM_ADMIN = "SYSTEM_ADMIN"
 
@@ -78,5 +81,46 @@ def record_write(actor: Actor, action: str, obj: Any = None, league: Any = None)
     )
 
 
+def record_denial(actor: Actor, action: str, obj: Any, league: Any, route: str) -> None:
+    """A refusal the kernel decided (R4-5; R47, D24): its area is *on* for the
+    object (or the given league); a legacy refusal is not audited. The rollout
+    rows are cached on the actor."""
+    if rollout_mode_for(actor, action, obj, league) != ON:
+        return
+    _sampled(actor, action, refusal_scope(obj, league) or "sys", route)
+
+
+def record_forbidden(actor: Actor, action: str, scope_key: str, route: str) -> None:
+    """A 403 response no choke point noted (a view that raised it itself),
+    recorded by ``access.middleware``: only once some area is in *shadow* or
+    *on* (with every area *off* nothing is written), sampled like the rest."""
+    if not live_areas(actor):  # cached rows: no query
+        return
+    _sampled(actor, action, scope_key, route)
+
+
+def _sampled(actor: Actor, action: str, scope_key: str, route: str) -> None:
+    """At most one row per actor and route in each 10-minute window: one
+    insert, which the unique constraint refuses for a repeat (also for two
+    concurrent refusals). Its own savepoint keeps a refusal from breaking an
+    outer transaction."""
+    if actor.user_id is not None:
+        label = f"user:{actor.user_id}"
+    else:
+        label = f"official:{actor.official_id}"
+    try:
+        with transaction.atomic():
+            DenialAudit.objects.create(
+                actor_id=actor.user_id,
+                actor_label=label,
+                action=action[:64],
+                scope_key=scope_key[:32],
+                route=(route or "")[:200],
+            )
+    except IntegrityError:
+        pass  # sampled: this window already has its row
+
+
 def install() -> None:
     register_write_audit(record_write, applies)
+    register_denial_audit(record_denial)

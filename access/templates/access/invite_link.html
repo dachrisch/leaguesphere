@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="py-3" style="max-width: 40rem">
+        <h1 class="h4 mb-1">Einladungslink</h1>
+        <p>
+            Für <strong>{{ invitation.email }}</strong> als <strong>{{ role_label }}</strong>.
+            Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur jetzt angezeigt.
+        </p>
+        <div class="input-group mb-3">
+            <input class="form-control" id="invite-link" readonly value="{{ link }}">
+            <button class="btn btn-outline-secondary" type="button"
+                    onclick="navigator.clipboard.writeText(document.getElementById('invite-link').value)">Kopieren</button>
+        </div>
+        <a class="btn btn-primary w-100" href="{{ back_url }}">Zurück</a>
+    </div>
+{% endblock %}

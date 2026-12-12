@@ -1,4 +1,4 @@
-{% load static league_switch %}
+{% load static league_switch access_header %}
 <header class="site-header">
     <nav class="navbar navbar-expand-md navbar-dark bg-steel fixed-top">
         <div class="container">
@@ -87,6 +87,17 @@
                     </a>
                 </div>
                 {% if user.is_authenticated %}
+                {% access_header as access %}{% if access %}{% comment %}
+                    R6-6: only while some league's people area is on.
+                {% endcomment %}
+                <div class="navbar-nav" id="access-nav">
+                    <a class="nav-link" href="{{ access.my_url }}">Mein Zugang</a>
+                    {% if access.inbox_url %}
+                    <a class="nav-link" href="{{ access.inbox_url }}">Anfragen{% if access.count %}
+                        <span class="badge rounded-pill bg-danger" id="access-badge">{{ access.count }}<span class="visually-hidden"> offen</span></span>{% endif %}</a>
+                    {% endif %}
+                </div>
+                {% endif %}
                 {% if user.is_staff %}
                 <div class="navbar-nav">
                     <a class="nav-link" href="{% url 'clear-cache' %}">

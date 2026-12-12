@@ -36,6 +36,7 @@ from core.authz.adapters import check
 from core.authz.context import authz_scope, current_actor
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.port import decide
+from core.authz.views import record_denial, refusal
 from core.authz.sources import (
     NO_SOURCES,
     REQUEST_ATTR,
@@ -138,6 +139,9 @@ def bound(request) -> Tuple[Actor, Optional[int]]:
     if held is None:
         held = request_actor(request), request_league(request)
         request._authz_drf_bound = held
+        # the Django request too: access.middleware reads the actor after the
+        # view for the denial audit (R4-5)
+        request._request._authz_drf_bound = held
     return held
 
 
@@ -193,7 +197,9 @@ class CanPermission(BasePermission):
       *shadow* answer with the legacy class, *on* with the kernel. Without it the
       kernel decides at once, which only a new endpoint may do.
 
-    A refusal carries the shared ``REFUSED_DETAIL``.
+    A refusal carries the shared ``REFUSED_DETAIL``; where the object's
+    ``people`` area is *on*, also ``{"action", "scope"}`` so the client can
+    offer an access request (R4-7, D34), never for the anonymous (a 401).
     """
 
     message = REFUSED_DETAIL
@@ -211,6 +217,18 @@ class CanPermission(BasePermission):
             return None
         return lambda: ask(self.legacy())
 
+    def _answer(self, request, actor, allowed: bool, obj, league) -> bool:
+        """``allowed``, or a 403 that carries ``{action, scope}`` (R4-7) where
+        the ``people`` area offers an access request (``refusal``)."""
+        if allowed:
+            return True
+        record_denial(request, actor, self.action, obj, league)
+        offered = refusal(actor, self.action, obj, league)
+        if offered is not None:
+            # the refusal text stays what this permission says today
+            raise PermissionDenied({"detail": self.message, **offered})
+        return False
+
     def has_permission(self, request, view):
         actor, league = bound(request)
         if self.per_object and not _objectless(view):
@@ -221,7 +239,8 @@ class CanPermission(BasePermission):
             # runs this has_permission again while the area is off
             return not actor.is_anonymous or self.legacy().has_permission(request, view)
         legacy = self._legacy(lambda perm: perm.has_permission(request, view))
-        return check(actor, self.action, None, league, legacy)
+        allowed = check(actor, self.action, None, league, legacy)
+        return self._answer(request, actor, allowed, None, league)
 
     def has_object_permission(self, request, view, obj):
         actor, league = bound(request)
@@ -231,15 +250,17 @@ class CanPermission(BasePermission):
             # the legacy class may also judge the object: off and shadow keep
             # that; on, the kernel answers as in has_permission (not memoised,
             # or the memo would hand back the legacy has_permission answer)
-            return decide(
+            allowed = decide(
                 actor,
                 self.action,
                 None,
                 league,
                 legacy=lambda: self.legacy().has_object_permission(request, view, obj),
             )
+            return self._answer(request, actor, allowed, obj, league)
         legacy = self._legacy(
             lambda perm: perm.has_permission(request, view)
             and perm.has_object_permission(request, view, obj)
         )
-        return check(actor, self.action, obj, league, legacy)
+        allowed = check(actor, self.action, obj, league, legacy)
+        return self._answer(request, actor, allowed, obj, league)

@@ -32,6 +32,7 @@ slug (one query for both), and the session, which a view that never reads
 ``request.user`` would not have loaded otherwise.
 """
 
+import logging
 from typing import Optional
 
 from django.conf import settings
@@ -39,6 +40,7 @@ from django.http import Http404
 from django.urls import Resolver404, resolve
 
 from core.authz import Actor, authz_scope
+from core.authz.views import flush_denials, route_of
 from core.authz.sources import (
     HEADER,
     REQUEST_ATTR,
@@ -48,6 +50,8 @@ from core.authz.sources import (
 )
 from gamedays.models import League
 from officials.identity import acting_official_id
+
+logger = logging.getLogger("authz.audit")
 
 
 def authz_context_enabled() -> bool:
@@ -116,5 +120,53 @@ class AuthzContextMiddleware:
         sources = league_sources(request)
         setattr(request, REQUEST_ATTR, sources)
         # a plain request is never token-authenticated: the header waits for DRF
-        with authz_scope(provisional_actor(request), sources.league(token=False)):
-            return self.get_response(request)
+        actor = provisional_actor(request)
+        with authz_scope(actor, sources.league(token=False)):
+            response = self.get_response(request)
+        record_refusals(request, response, sources, actor)
+        return response
+
+
+def _deciding_actor(request, provisional: Actor) -> Optional[Actor]:
+    """The signed-in actor the request was decided for, if one of them has the
+    rollout rows cached: DRF's (``core.authz.drf.bound``), else the one this
+    middleware set (Django views, ``current_actor()``). ``None`` otherwise,
+    then nothing is recorded and no query is spent: a 403 nothing in the
+    kernel looked at (CSRF, a login gate) is no authorization refusal."""
+    drf = getattr(request, "_authz_drf_bound", None)
+    for actor in ((drf[0] if drf else None), provisional):
+        # the cache first: reading is_anonymous would load the session's user
+        if actor is not None and actor.cache.get("rollout") is not None:
+            if not actor.is_anonymous:
+                return actor
+    return None
+
+
+def record_refusals(request, response, sources, provisional: Actor) -> None:
+    """The denial audit after the response (R4-5; R47), outside the view's
+    transaction, so a refused write that rolled back still leaves its row.
+
+    The refusals a choke point noted (``core.authz.views.record_denial``) are
+    written first. A 403 that none noted (a view raised ``PermissionDenied``
+    itself) is recorded for the actor it was decided for (``_deciding_actor``),
+    with the 403 body's ``{action, scope}`` when it carries them, else the
+    active league. Both are sampled per actor and route. Never breaks the
+    response.
+    """
+    try:
+        if flush_denials(request) or getattr(response, "status_code", None) != 403:
+            return
+        actor = _deciding_actor(request, provisional)
+        if actor is None:
+            return
+        data = getattr(response, "data", None)
+        data = data if isinstance(data, dict) else {}
+        league = sources.league(token=False)
+        scope = data.get("scope") or (f"league:{league}" if league else "sys")
+        from access.audit import record_forbidden
+
+        record_forbidden(
+            actor, str(data.get("action") or "-"), str(scope), route_of(request)
+        )
+    except Exception:
+        logger.exception("authz denial audit failed path=%s", request.path)

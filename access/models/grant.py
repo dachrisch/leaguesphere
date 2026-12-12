@@ -97,6 +97,63 @@ def derive_and_validate(grant: "Grant") -> None:
 
 AUDIT_FIELDS = ("user_id", "preset", "action", "scope_key", "grant_key")
 
+PEOPLE = "people.manage"
+
+
+def shared_account_ids(user_ids) -> set:
+    """Users among ``user_ids`` whose account is shared (D42): a team account
+    (username = a team's name, or holding ``TEAM_ACCOUNT``) or an association
+    account (username = an association's abbreviation). One query."""
+    # an empty set asks nothing: Django answers ``pk__in=[]`` without a query
+    return set(_shared_users(set(user_ids)).values_list("pk", flat=True))
+
+
+def refuse_shared_people_manage(rows) -> None:
+    """D42 on every write path: a shared account never holds ``people.manage``
+    (anyone with its password could hand out roles).
+
+    Called after the write, inside its transaction, so the state it judges is
+    the combined one: a ``TEAM_ACCOUNT`` and a ``people.manage`` grant written
+    together (one ``bulk_create``, a two-row ``update``) are refused like
+    either written after the other; the transaction rolls back. One query, and
+    none unless a row carries ``people.manage`` or is a ``TEAM_ACCOUNT``.
+    """
+    from django.db.models import Exists, OuterRef
+
+    touched = {
+        r.user_id
+        for r in rows
+        if r.preset == "TEAM_ACCOUNT"
+        or PEOPLE in catalogue.actions_of(r.preset, r.action)
+    }
+    if not touched:
+        return
+    manages = Exists(
+        Grant.objects.filter(user=OuterRef("pk")).filter(
+            models.Q(preset__in=catalogue.PRESETS_WITH_PEOPLE) | models.Q(action=PEOPLE)
+        )
+    )
+    if _shared_users(touched).filter(manages).exists():
+        raise GrantError(
+            "a shared team or association account never holds people.manage (D42)"
+        )
+
+
+def _shared_users(user_ids):
+    """The users among ``user_ids`` whose account is shared (see
+    ``shared_account_ids``), as a queryset."""
+    from django.contrib.auth import get_user_model
+    from django.db.models import Exists, OuterRef
+
+    from gamedays.models import Association, Team
+
+    shared = (
+        Exists(Grant.objects.filter(user=OuterRef("pk"), preset="TEAM_ACCOUNT"))
+        | Exists(Team.objects.filter(name__iexact=OuterRef("username")))
+        | Exists(Association.objects.filter(abbr__iexact=OuterRef("username")))
+    )
+    return get_user_model().objects.filter(pk__in=user_ids).filter(shared)
+
 
 class GrantQuerySet(models.QuerySet):
     def bulk_create(self, objs, *args, **kwargs):
@@ -108,6 +165,7 @@ class GrantQuerySet(models.QuerySet):
             derive_and_validate(obj)
         with transaction.atomic():
             created = super().bulk_create(objs, *args, **kwargs)
+            refuse_shared_people_manage(objs)  # the combined state; rolls back
             _audit(objs, RoleAudit.GRANT)
         return created
 
@@ -124,6 +182,7 @@ class GrantQuerySet(models.QuerySet):
             fields = list(kwargs) + ["scope_key", "grant_key"]
             # a plain queryset: bulk_update calls .update() and would recurse here
             models.QuerySet(self.model, using=self.db).bulk_update(rows, fields)
+            refuse_shared_people_manage(rows)  # the combined state; rolls back
             _audit(old, RoleAudit.REVOKE)  # a re-scope is a revoke plus a grant
             _audit(rows, RoleAudit.GRANT)
         return len(rows)
@@ -363,6 +422,7 @@ class Grant(models.Model):
         with transaction.atomic():
             super().save(*args, **kwargs)
             if is_new:
+                refuse_shared_people_manage([self])  # after the write; rolls back
                 _audit([self], RoleAudit.GRANT, actor=self.created_by)
         self._loaded = self._identity()
 

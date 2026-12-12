@@ -40,8 +40,7 @@ from django.urls import Resolver404, resolve
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
-from access.api.views import _split, _World
-from access.policy import grants_for
+from access.service.membership import World, membership
 from core.authz import Actor
 from core.authz.sources import SESSION_KEY, URL_KWARG
 from core.authz.views import actor_for
@@ -51,29 +50,18 @@ NEXT = "next"
 CLEAR_SITE_DATA = '"cache"'
 
 
-def member_leagues(actor: Actor, slug: Optional[str] = None) -> Tuple[Dict, _World]:
+def member_leagues(actor: Actor, slug: Optional[str] = None) -> Tuple[Dict, World]:
     """``{league_id: (slug, name)}`` the actor belongs to, as ``/api/me/leagues/``
-    counts it: league grants, team grants in the team's current league (D32),
-    and every league for ``SYSTEM_ADMIN``. ``slug`` also loads that league, so a
-    caller can tell an unknown league from one the actor is not in.
+    counts it (``access.service.membership``). ``slug`` also loads that league,
+    so a caller can tell an unknown league from one the actor is not in.
 
     Two queries at most: the grants (cached on the actor) and one UNION.
     """
-    platform, league, team = _split(grants_for(actor))
-    system_admin = any(h.preset == "SYSTEM_ADMIN" for h in platform)
-    world = _World(
-        system_admin,
-        {h.league_id for h in league},
-        slug,
-        {h.team_id for h in team},
-    )
-    ids = set(world.leagues) if system_admin else {h.league_id for h in league}
-    for h in team:
-        ids |= world.teams[h.team_id].current_leagues
+    member = membership(actor, slug=slug)
+    world = member.world
     members = {
         pk: (world.leagues[pk].slug, world.leagues[pk].name)
-        for pk in ids
-        if pk in world.leagues
+        for pk in member.league_ids()
     }
     return members, world
 

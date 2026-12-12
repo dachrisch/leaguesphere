@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="py-3">
+        <h1 class="h4 mb-1">Mein Zugang</h1>
+        <p class="text-muted small mb-4">Deine Rollen und Anfragen. Ein fehlendes Recht kannst du hier beantragen.</p>
+
+        <h2 class="h6 text-uppercase text-muted">Meine Rollen</h2>
+        {% if grants %}
+            <ul class="list-group mb-4" id="my-grants">
+                {% for label, held in grants %}
+                    <li class="list-group-item">
+                        {{ label }}
+                        <span class="text-muted small">{% if held.team_id %}Team {{ held.team_id }}{% elif held.league_id %}Liga {{ held.league_id }}{% else %}Plattform{% endif %}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted">Noch keine Rollen.</p>
+        {% endif %}
+
+        {% if scopes %}
+            <h2 class="h6 text-uppercase text-muted">Recht beantragen</h2>
+            <form method="post" class="mb-4" id="request-form">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="request-scope">Wo</label>
+                    <select class="form-select" id="request-scope" name="scope" required>
+                        <option value="sys"{% if prefill_scope == "sys" %} selected{% endif %}>Plattform (Schiedsrichter-Koordination)</option>
+                        {% for league_name, choices in scopes %}
+                            <optgroup label="{{ league_name }}">
+                                {% for choice in choices %}<option value="{{ choice.key }}"{% if choice.key == prefill_scope %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+                            </optgroup>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="request-role">Was</label>
+                    <select class="form-select" id="request-role" name="role" required>
+                        {% if prefill_action_label %}<option value="{{ prefill_action }}" selected>{{ prefill_action_label }}</option>{% endif %}
+                        {% for key, label in presets %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                    </select>
+                    <div class="form-text">Teammanager und Spielwerter gibt es für ein Team, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="request-reason">Begründung</label>
+                    <textarea class="form-control" id="request-reason" name="reason" rows="2" maxlength="500"></textarea>
+                </div>
+                <button class="btn btn-primary w-100" type="submit">Beantragen</button>
+            </form>
+        {% endif %}
+
+        <h2 class="h6 text-uppercase text-muted">Meine Anfragen</h2>
+        {% if requests %}
+            <div class="table-responsive mb-4">
+                <table class="table table-sm align-middle" id="my-requests">
+                    <tbody>
+                    {% for row, label in requests %}
+                        <tr data-request="{{ row.pk }}">
+                            <td>{{ label }}</td>
+                            <td>{% if row.team %}{{ row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}Plattform{% endif %}</td>
+                            <td><span class="badge bg-light text-dark border">{% if row.is_open %}offen{% elif row.state == "open" %}abgelaufen{% else %}{{ row.get_state_display }}{% endif %}</span>{% if row.note %} <span class="small text-muted">{{ row.note }}</span>{% endif %}</td>
+                            <td class="text-end">
+                                {% if row.is_open %}
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="withdraw" value="{{ row.pk }}">Zurückziehen</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted">Keine Anfragen.</p>
+        {% endif %}
+    </div>
+{% endblock %}

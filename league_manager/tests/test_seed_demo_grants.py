@@ -14,21 +14,26 @@ from league_manager.management.commands.seed_scorecard_demo import DEMO_LEAGUE
 
 
 def _held():
+    """The preset grants (single actions are checked on their own)."""
     return set(
-        Grant.objects.values_list("user__username", "preset", "league_id", "team_id")
+        Grant.objects.filter(preset__isnull=False).values_list(
+            "user__username", "preset", "league_id", "team_id"
+        )
     )
 
 
 class SeedScorecardDemoGrantsTest(TestCase):
     # query-assertion-exempt: a whole demo seed; seed_demo's own queries are asserted in access/tests/test_seed_roles.py
-    def test_the_demo_user_is_a_team_account_and_league_admin(self):
+    def test_the_demo_user_is_a_team_account_running_the_league(self):
         call_command("seed_scorecard_demo", stdout=StringIO())
         league = League.objects.get(name=DEMO_LEAGUE)
         crew = Team.objects.get(name="scorecard-test")
-        assert _held() == {
-            ("scorecard-test", "TEAM_ACCOUNT", None, crew.pk),
-            ("scorecard-test", "LEAGUE_ADMIN", league.pk, None),
-        }
+        assert _held() == {("scorecard-test", "TEAM_ACCOUNT", None, crew.pk)}
+        # a league admin's actions one by one, never people.manage (D42)
+        actions = set(
+            Grant.objects.filter(league=league).values_list("action", flat=True)
+        )
+        assert actions == catalogue.PRESETS["LEAGUE_ADMIN"].actions - {"people.manage"}
         assert set(RoleAudit.objects.values_list("source", flat=True)) == {"demo"}
         assert LeagueRollout.objects.count() == len(expected_rows())
         assert set(LeagueRollout.objects.values_list("mode", flat=True)) == {"off"}
@@ -37,10 +42,11 @@ class SeedScorecardDemoGrantsTest(TestCase):
 
     # query-assertion-exempt: a whole demo seed run twice; the grant writes are asserted in access/tests/test_seed_roles.py
     def test_reseeding_adds_no_grant(self):
+        # runs cleanly twice under the kernel's D42 rule (idempotent)
         call_command("seed_scorecard_demo", stdout=StringIO())
-        audits = RoleAudit.objects.count()
+        audits, grants = RoleAudit.objects.count(), Grant.objects.count()
         call_command("seed_scorecard_demo", stdout=StringIO())
-        assert RoleAudit.objects.count() == audits
+        assert (RoleAudit.objects.count(), Grant.objects.count()) == (audits, grants)
 
 
 @override_settings(DEMO_MODE=True)
