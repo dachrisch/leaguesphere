@@ -89,10 +89,10 @@ class ApproversTest(RequestTestBase):
 
 class FileAndDecideTest(RequestTestBase):
     def test_file_then_approve_grants_and_audits(self):
-        # the team, rollout, its leagues, grants (no D42 check: SCOREKEEPER
-        # carries no people.manage), the open-request cap; savepoint, insert,
-        # release
-        with self.assertNumQueries(8):
+        # the team; savepoint, the requester's row lock, the open-request cap,
+        # rollout, its leagues, grants (no D42 check: SCOREKEEPER carries no
+        # people.manage), savepoint, insert, release, release
+        with self.assertNumQueries(11):
             row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
         assert row.is_open and row.open_key
         assert not Grant.objects.filter(user=self.target).exists()
@@ -467,12 +467,18 @@ class RoundTwoTest(RequestTestBase):
             AccessRequest.objects.filter(requester=self.target).count()
             == service.MAX_OPEN
         )
-        with self.assertNumQueries(2):  # the team, the cap (checked first)
+        # the team; savepoint, the requester's row lock, the cap, rollback,
+        # release (checked first: nothing else is asked)
+        with self.assertNumQueries(6):
             with self.assertRaises(service.RequestError):
                 self.file(self.target, "TEAM_MANAGER", f"team:{self.w.y.pk}")
-        assert U.objects.filter(pk=self.target.pk).exists()
+        # nothing was filed past the cap
+        assert (
+            AccessRequest.objects.filter(requester=self.target).count()
+            == service.MAX_OPEN
+        )
 
-    # query-assertion-exempt: page contents; the inbox's cost is measured in test_inbox_page_approves
+    # query-assertion-exempt: page contents; the inbox's cost is measured in InboxCostTest
     def test_inbox_is_paginated(self):
         from django.contrib.auth.models import User as U
 
@@ -486,3 +492,59 @@ class RoundTwoTest(RequestTestBase):
         assert 'id="inbox-pages"' in first.content.decode()
         second = self.client.get(reverse("access-inbox") + "?page=2")
         assert len(second.context["rows"]) == 2
+
+
+class InboxCostTest(RequestTestBase):
+    """The inbox costs the same at 1 and 20 requests (#2991 round 3)."""
+
+    def setUp(self):
+        super().setUp()
+        self.on(self.w.b)  # Z's league: its requests escalate to the system admin
+
+    def requests(self, n, team):
+        from django.contrib.auth.models import User as U
+
+        for i in range(n):
+            user = U.objects.create_user(f"q{team.pk}-{len(U.objects.all())}-{i}")
+            self.file(user, "SCOREKEEPER", f"team:{team.pk}")
+
+    def measure(self, actor_user, queries):
+        actor = Actor(user=actor_user)
+        # grants, the page count, the page, the teams' leagues (2), rollout
+        # rows; for a system admin the lower approvers too (holders, their
+        # grants, the users: one of them only when someone holds it)
+        with self.assertNumQueries(queries):
+            page = service.inbox_page(actor, 1, 25)
+        return page
+
+    def test_league_admin_constant(self):
+        self.requests(1, self.w.x)
+        assert len(self.measure(self.la, 6).object_list) == 1
+        self.requests(19, self.w.x)
+        assert len(self.measure(self.la, 6).object_list) == 20
+
+    def test_system_admin_constant(self):
+        # requests the league admin of A decides (X) and escalated ones (Z)
+        self.requests(1, self.w.z)
+        self.requests(1, self.w.x)
+        page = self.measure(self.sa, 9)
+        assert [r.team_id for r in page.object_list] == [self.w.z.pk]
+        self.requests(9, self.w.z)
+        self.requests(9, self.w.x)
+        page = self.measure(self.sa, 9)
+        assert len(page.object_list) == 10
+        assert {r.team_id for r in page.object_list} == {self.w.z.pk}
+
+    def test_badge_count_constant(self):
+        self.requests(1, self.w.z)
+        with self.assertNumQueries(6):
+            assert service.inbox_count(Actor(user=self.sa)) == 1
+        self.requests(19, self.w.z)
+        with self.assertNumQueries(6):
+            assert service.inbox_count(Actor(user=self.sa)) == 20
+
+    def test_a_candidate_whose_area_went_back_is_left_out(self):
+        self.requests(1, self.w.x)
+        set_rollout(league=self.w.a, area="people", mode="shadow")
+        with self.assertNumQueries(6):
+            assert service.inbox_page(Actor(user=self.la), 1, 25).object_list == []

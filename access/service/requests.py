@@ -22,7 +22,7 @@ also counts as closed before the command runs).
 """
 
 from dataclasses import dataclass
-from typing import Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -140,11 +140,22 @@ def file(actor: Actor, t: Target, reason: str = "") -> AccessRequest:
     if not actor.is_user:
         raise RequestError("Bitte zuerst anmelden.")
     t = _checked(t)
-    if AccessRequest.objects.open().filter(requester=actor.user).count() >= MAX_OPEN:
-        raise RequestError(
-            f"Du hast schon {MAX_OPEN} offene Anfragen. Warte auf eine Antwort "
-            "oder ziehe eine zurück."
-        )
+    with transaction.atomic():
+        # the requester's own row, locked: two filings at once cannot both
+        # pass the cap (each waits for the other's insert)
+        get_user_model().objects.select_for_update().filter(pk=actor.user_id).exists()
+        if (
+            AccessRequest.objects.open().filter(requester=actor.user).count()
+            >= MAX_OPEN
+        ):
+            raise RequestError(
+                f"Du hast schon {MAX_OPEN} offene Anfragen. Warte auf eine Antwort "
+                "oder ziehe eine zurück."
+            )
+        return _file(actor, t, reason)
+
+
+def _file(actor: Actor, t: Target, reason: str) -> AccessRequest:
     if not area_on(actor, t.scope):
         raise RequestError("Rechte kann man hier noch nicht beantragen.")
     if _holds_already(actor, t):
@@ -279,13 +290,15 @@ def may_decide(actor: Actor, row: AccessRequest) -> bool:
     return actor.user_id in {u.pk for u in approvers_for(t, row.requester_id)}
 
 
-def inbox(actor: Actor) -> List[AccessRequest]:
-    """Open requests the actor may decide, oldest first."""
+def _candidates(actor: Actor):
+    """The open requests the actor might decide, oldest first, as a queryset
+    (``None`` when the actor holds no ``people.manage``): the scopes their
+    grants reach. Who of them the actor decides is ``_decider``'s."""
     if not actor.is_user:
-        return []
+        return None
     held = [h for h in grants_for(actor) if PEOPLE in h.actions]
     if not held:
-        return []
+        return None
     rows = AccessRequest.objects.open().select_related("requester", "league", "team")
     if not any(h.scope == catalogue.PLATFORM for h in held):
         leagues = {h.league_id for h in held if h.scope == catalogue.LEAGUE}
@@ -295,11 +308,86 @@ def inbox(actor: Actor) -> List[AccessRequest]:
             | Q(team_id__in=teams)
             | Q(team__seasonleagueteam__league_id__in=leagues)
         ).distinct()
-    return [
-        row
-        for row in rows.exclude(requester_id=actor.user_id).order_by("created_at")
-        if area_on(actor, row.scope) and may_decide(actor, row)
-    ]
+    return rows.exclude(requester_id=actor.user_id).order_by("created_at", "pk")
+
+
+def _lower_approvers(rows, cache: dict) -> Dict[int, Set[int]]:
+    """``{request pk: users who could grant it at its own level}``, for many
+    rows at once: three queries (the holders, their grants, the users), with
+    the teams' leagues taken from ``cache`` (primed by the caller)."""
+    teams = {r.team_id for r in rows if r.team_id}
+    leagues = {r.league_id for r in rows if r.league_id}
+    for team_id in teams:
+        leagues |= cache[("current_season_leagues", team_id)]
+    holders = list(
+        Grant.objects.filter(Q(team_id__in=teams) | Q(league_id__in=leagues))
+        .filter(Q(preset__in=("TEAM_MANAGER", "LEAGUE_ADMIN")) | Q(action=PEOPLE))
+        .values_list("user_id", "league_id", "team_id")
+    )
+    actors = {a.user_id: a for a in _candidate_actors({h[0] for h in holders}, cache)}
+    found: Dict[int, Set[int]] = {}
+    for row in rows:
+        reach = (
+            cache[("current_season_leagues", row.team_id)]
+            if row.team_id
+            else {row.league_id}
+        )
+        t = _target_of(row)
+        found[row.pk] = {
+            user_id
+            for user_id, league_id, team_id in holders
+            if user_id != row.requester_id
+            and user_id in actors
+            and ((team_id is not None and team_id == row.team_id) or league_id in reach)
+            and _can_grant(actors[user_id], t)
+        }
+    return found
+
+
+def _decider(actor: Actor, rows):
+    """``may_decide`` and the area check for many rows with a constant number
+    of queries: the rows' teams are primed into the actor's cache once, and a
+    ``SYSTEM_ADMIN``'s escalation rule loads the lower approvers once."""
+    roles.prime_team_leagues(actor.cache, {r.team_id for r in rows if r.team_id})
+    system_admin = _is_system_admin(actor)
+    lower = _lower_approvers(rows, actor.cache) if system_admin else {}
+
+    def decides(row) -> bool:
+        if not area_on(actor, row.scope) or not _can_grant(actor, _target_of(row)):
+            return False
+        if not system_admin:
+            return True  # a league or team holder who can grant it: its level
+        # escalated (nobody below can grant it), or the actor is below too
+        return not lower[row.pk] or actor.user_id in lower[row.pk]
+
+    return decides
+
+
+def inbox(actor: Actor) -> List[AccessRequest]:
+    """Open requests the actor may decide, oldest first (the badge counts them)."""
+    rows = _candidates(actor)
+    if rows is None:
+        return []
+    rows = list(rows)
+    decides = _decider(actor, rows)
+    return [row for row in rows if decides(row)]
+
+
+def inbox_page(actor: Actor, number, per_page: int):
+    """One page of the inbox, paginated in the database: the candidates are
+    sliced first and only that page is decided (constant queries per page).
+    A candidate the actor may not decide is left out of its page, so a page
+    can show fewer than ``per_page`` rows; the page count counts candidates."""
+    from django.core.paginator import Paginator
+
+    rows = _candidates(actor)
+    page = Paginator(
+        rows if rows is not None else AccessRequest.objects.none(), per_page
+    ).get_page(number)
+    listed = list(page.object_list)
+    decides = _decider(actor, listed)
+    page.object_list = [row for row in listed if decides(row)]
+    return page
 
 
 def decide(actor: Actor, pk: int, approve: bool, note: str = "") -> AccessRequest:

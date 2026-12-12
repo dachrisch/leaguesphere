@@ -138,6 +138,49 @@ def _in_current_season(league_id: int, team_id: int) -> bool:
     )
 
 
+def prime_team_leagues(cache: dict, team_ids) -> None:
+    """Fill ``cache`` with the current leagues (D32) and the current-season
+    leagues (D10) of many teams at once: two queries for any number of teams,
+    where ``current_leagues``/``team_leagues`` would cost two or three each.
+
+    The rules are ``gamedays.service.season.current_league_ids`` and
+    ``current_season`` (D52), applied to rows loaded together: a team's
+    current leagues are those of the newest season it appears in; a league's
+    current season is its newest season with an SLT row.
+    """
+    team_ids = {t for t in team_ids if ("current_season_leagues", t) not in cache}
+    if not team_ids:
+        return
+    rows = list(
+        SeasonLeagueTeam.teams.through.objects.filter(team_id__in=team_ids).values_list(
+            "team_id", "seasonleagueteam__league_id", "seasonleagueteam__season__slug"
+        )
+    )
+    newest_of_team: Dict[int, str] = {}
+    for team_id, _league, slug in rows:
+        newest_of_team[team_id] = max(newest_of_team.get(team_id, slug), slug)
+    current = {
+        t: frozenset(
+            lg for tm, lg, slug in rows if tm == t and slug == newest_of_team[t]
+        )
+        for t in team_ids
+        if t in newest_of_team
+    }
+    leagues = set().union(*current.values()) if current else set()
+    newest_of_league: Dict[int, str] = {}
+    for league_id, slug in SeasonLeagueTeam.objects.filter(
+        league_id__in=leagues
+    ).values_list("league_id", "season__slug"):
+        newest_of_league[league_id] = max(newest_of_league.get(league_id, slug), slug)
+    listed = set(rows)
+    for team_id in team_ids:
+        mine = current.get(team_id, frozenset())
+        cache[("current_leagues", team_id)] = mine
+        cache[("current_season_leagues", team_id)] = frozenset(
+            lg for lg in mine if (team_id, lg, newest_of_league.get(lg)) in listed
+        )
+
+
 def reaches_team(actor: Actor, team_id: int) -> bool:
     """May the actor's ``people.manage`` act on this team under R66's season rule?"""
     everywhere, leagues, teams = _people_leagues(actor)
