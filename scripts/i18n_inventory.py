@@ -19,34 +19,79 @@ EXCLUDED_PARTS = {
     ".install",
     "htmlcov",
     "coverage",
-    "static",
     "migrations",
     "__tests__",
+    "dist",
+    "venv",
 }
 FRONTEND_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"}
 TEMPLATE_SUFFIXES = {".html", ".htm"}
-PYTHON_CALL_NAMES = {"ValidationError", "add_error", "HttpResponse"}
-PYTHON_KEYWORDS = {"label", "help_text", "error_messages", "verbose_name", "choices"}
+PYTHON_CALL_NAMES = {"ValidationError", "add_error", "HttpResponse", "JsonResponse"}
+PYTHON_KEYWORDS = {
+    "label",
+    "help_text",
+    "error_messages",
+    "verbose_name",
+    "verbose_name_plural",
+    "choices",
+}
 TRANSLATABLE_ATTRIBUTES = {"title", "alt", "aria-label", "placeholder"}
+BUNDLE_STATIC_DIRS = {
+    "gameday_designer/static/gameday_designer/js",
+    "journey/static/journey_dashboard",
+    "liveticker/static/liveticker/js",
+    "liveticker/static/liveticker/v2/js",
+    "passcheck/static/passcheck/js",
+    "scorecard/static/scorecard/js",
+    "scorecard_v2/static/scorecard_v2/js",
+    "share/static/share",
+}
+BUNDLE_SUFFIXES = {".js", ".css", ".woff", ".woff2", ".html"}
+HANDWRITTEN_STATIC = {
+    "league_manager/static/league_manager/js/live_nav.js",
+    "league_manager/static/league_manager/js/chat_agent.js",
+    "officials/static/officials/js/statistics_toggle.js",
+    "officials/static/officials/js/all_teams_search.js",
+    "scorecard_v2/static/scorecard_v2/sw.js",
+    "scorecard_v2/static/scorecard_v2/offline.html",
+    "scorecard_v2/static/scorecard_v2/app-shell.html",
+}
 
 
 def _string_values(node: ast.AST) -> list[str]:
-    """Return literal string values nested inside a call argument."""
+    """Return literal string values, excluding dict keys and nested call args."""
     values: list[str] = []
-    for child in ast.walk(node):
-        if isinstance(child, ast.Constant) and isinstance(child.value, str):
-            if child.value.strip():
-                values.append(child.value.strip())
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        if node.value.strip():
+            values.append(node.value.strip())
+    elif isinstance(node, ast.Dict):
+        for value in node.values:
+            values.extend(_string_values(value))
+    elif isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        for child in node.elts:
+            values.extend(_string_values(child))
+    return values
+
+
+def _choice_values(node: ast.AST) -> list[str]:
+    """Return labels (the second member) from Django choice pairs."""
+    values: list[str] = []
+    if isinstance(node, (ast.List, ast.Tuple)):
+        for choice in node.elts:
+            if isinstance(choice, (ast.List, ast.Tuple)) and len(choice.elts) > 1:
+                values.extend(_string_values(choice.elts[1]))
     return values
 
 
 def _call_name(node: ast.AST) -> str:
+    """Build a dotted call name iteratively to tolerate deeply nested attributes."""
+    parts: list[str] = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
     if isinstance(node, ast.Name):
-        return node.id
-    if isinstance(node, ast.Attribute):
-        parent = _call_name(node.value)
-        return f"{parent}.{node.attr}" if parent else node.attr
-    return ""
+        parts.append(node.id)
+    return ".".join(reversed(parts))
 
 
 def _python_strings(source: str) -> list[tuple[str, str]]:
@@ -54,23 +99,59 @@ def _python_strings(source: str) -> list[tuple[str, str]]:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", SyntaxWarning)
             tree = ast.parse(source)
-    except SyntaxError:
+    except (SyntaxError, RecursionError, ValueError):
         return []
 
     found: list[tuple[str, str]] = []
     for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        name = _call_name(node.func)
-        if name.startswith("messages.") or name.rsplit(".", 1)[-1] in PYTHON_CALL_NAMES:
-            for argument in [*node.args, *(keyword.value for keyword in node.keywords)]:
-                found.extend(("python", value) for value in _string_values(argument))
-        for keyword in node.keywords:
-            if keyword.arg in PYTHON_KEYWORDS:
-                found.extend(
-                    ("python", value) for value in _string_values(keyword.value)
+        if isinstance(node, ast.Call):
+            name = _call_name(node.func)
+            targeted_call = (
+                name.startswith("messages.")
+                or name.rsplit(".", 1)[-1] in PYTHON_CALL_NAMES
+            )
+            if targeted_call:
+                # For add_error(field, message) only the message is user-facing.
+                arguments = (
+                    node.args[-1:]
+                    if name.rsplit(".", 1)[-1] == "add_error"
+                    else node.args
                 )
+                for argument in arguments:
+                    found.extend(
+                        ("python", value) for value in _string_values(argument)
+                    )
+                for keyword in node.keywords:
+                    values = (
+                        _choice_values(keyword.value)
+                        if keyword.arg == "choices"
+                        else _string_values(keyword.value)
+                    )
+                    found.extend(("python", value) for value in values)
+            for keyword in node.keywords:
+                if keyword.arg in PYTHON_KEYWORDS and not targeted_call:
+                    values = (
+                        _choice_values(keyword.value)
+                        if keyword.arg == "choices"
+                        else _string_values(keyword.value)
+                    )
+                    found.extend(("python", value) for value in values)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = {target.id for target in targets if isinstance(target, ast.Name)}
+            value = node.value
+            for name in names & PYTHON_KEYWORDS:
+                values = (
+                    _choice_values(value)
+                    if name == "choices"
+                    else _string_values(value)
+                )
+                found.extend(("python", item) for item in values)
     return found
+
+
+def _strip_template_tokens(value: str) -> str:
+    return re.sub(r"{%.*?%}|{{.*?}}", " ", value, flags=re.DOTALL).strip()
 
 
 class _TemplateParser(HTMLParser):
@@ -81,18 +162,24 @@ class _TemplateParser(HTMLParser):
         self.style_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag.lower() == "script":
+        lowered = tag.lower()
+        if lowered == "script":
             self.script_depth += 1
-        elif tag.lower() == "style":
+        elif lowered == "style":
             self.style_depth += 1
         if self.style_depth:
             return
+        attr_map = {name.lower(): value for name, value in attrs}
         for name, value in attrs:
+            lowered_name = name.lower()
+            if lowered_name == "value" and lowered == "input":
+                if (attr_map.get("type") or "").lower() == "hidden":
+                    continue
             if value and (
-                name.lower() in TRANSLATABLE_ATTRIBUTES
-                or (name.lower() == "value" and tag.lower() in {"button", "input"})
+                lowered_name in TRANSLATABLE_ATTRIBUTES
+                or (lowered_name == "value" and lowered in {"button", "input"})
             ):
-                self._add(value)
+                self._add(_strip_template_tokens(value))
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         script_depth, style_depth = self.script_depth, self.style_depth
@@ -111,12 +198,11 @@ class _TemplateParser(HTMLParser):
         if self.script_depth:
             self.strings.extend(_frontend_strings(data))
             return
-        data = re.sub(r"{%.*?%}|{{.*?}}", " ", data, flags=re.DOTALL)
-        self._add(data)
+        self._add(_strip_template_tokens(data))
 
     def _add(self, value: str) -> None:
         value = value.strip()
-        if value and not value.startswith("{%") and not value.startswith("{{"):
+        if value:
             self.strings.append(("template", value))
 
 
@@ -138,27 +224,130 @@ def _template_strings(source: str) -> list[tuple[str, str]]:
     parser = _TemplateParser()
     try:
         parser.feed(source)
+        parser.close()
     except (ValueError, AssertionError):
-        pass
+        return []
     return parser.strings
 
 
-def _frontend_strings(source: str) -> list[tuple[str, str]]:
-    # Drop comments before the intentionally broad literal/JSX candidate scans.
-    source = re.sub(
-        r"/\*.*?\*/|(^|\s)//[^\n]*", " ", source, flags=re.DOTALL | re.MULTILINE
-    )
-    found: list[tuple[str, str]] = []
-    for match in re.finditer(r"(['\"])(?P<value>(?:\\.|(?!\1).)*)\1", source):
-        value = match.group("value").strip()
-        if value:
-            found.append(("frontend", value))
+def _strip_js_comments(source: str) -> str:
+    """Remove JS comments while preserving quoted strings and line positions."""
+    output: list[str] = []
+    index = 0
+    quote: str | None = None
+    escaped = False
+    while index < len(source):
+        char = source[index]
+        if quote:
+            output.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            index += 1
+            continue
+        if char in {"'", '"', "`"}:
+            quote = char
+            output.append(char)
+            index += 1
+            continue
+        if source.startswith("//", index):
+            end = source.find("\n", index)
+            if end == -1:
+                break
+            output.append("\n")
+            index = end + 1
+            continue
+        if source.startswith("/*", index):
+            end = source.find("*/", index + 2)
+            if end == -1:
+                break
+            output.extend("\n" for char in source[index : end + 2] if char == "\n")
+            index = end + 2
+            continue
+        output.append(char)
+        index += 1
+    return "".join(output)
 
-    # Plain JSX text is not quoted, so collect text between JSX tags separately.
-    for match in re.finditer(r">([^<>{}]+)<", source):
-        value = match.group(1).strip()
-        if value and not value.startswith("/"):
-            found.append(("frontend", value))
+
+def _template_literal_parts(value: str) -> list[str]:
+    """Return static template literal portions, omitting balanced ${...} spans."""
+    parts: list[str] = []
+    start = 0
+    index = 0
+    while index < len(value):
+        if value.startswith("${", index):
+            part = value[start:index].strip()
+            if part:
+                parts.append(part)
+            index += 2
+            depth = 1
+            quote: str | None = None
+            escaped = False
+            while index < len(value) and depth:
+                char = value[index]
+                if quote:
+                    if escaped:
+                        escaped = False
+                    elif char == "\\":
+                        escaped = True
+                    elif char == quote:
+                        quote = None
+                elif char in {"'", '"', "`"}:
+                    quote = char
+                elif char == "{":
+                    depth += 1
+                elif char == "}":
+                    depth -= 1
+                index += 1
+            start = index
+        else:
+            index += 1
+    part = value[start:].strip()
+    if part:
+        parts.append(part)
+    return parts
+
+
+def _frontend_strings(source: str) -> list[tuple[str, str]]:
+    source = _strip_js_comments(source)
+    found: list[tuple[str, str]] = []
+    index = 0
+    while index < len(source):
+        quote = source[index]
+        if quote not in {"'", '"', "`"}:
+            index += 1
+            continue
+        start = index + 1
+        index += 1
+        escaped = False
+        while index < len(source):
+            char = source[index]
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                value = source[start:index]
+                values = (
+                    _template_literal_parts(value) if quote == "`" else [value.strip()]
+                )
+                found.extend(("frontend", item) for item in values if item)
+                index += 1
+                break
+            index += 1
+        else:
+            continue
+
+    # JSX text may contain expressions between user-visible fragments.
+    for match in re.finditer(r">([^<>]+)<", source):
+        text = re.sub(r"{[^{}]*}", " ", match.group(1))
+        text = re.sub(r"\s+", " ", text).strip()
+        text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+        if text:
+            found.append(("frontend", text))
     return found
 
 
@@ -174,16 +363,61 @@ def scan_file(path: Path, source: str) -> list[tuple[str, str]]:
     return []
 
 
+def _is_generated_bundle(relative: Path) -> bool:
+    path = relative.as_posix()
+    if path in HANDWRITTEN_STATIC:
+        return False
+    parts = relative.parts
+    if "static" in parts:
+        index = parts.index("static")
+        if len(parts) > index + 2 and parts[index + 2] == "js":
+            return True
+    for directory in BUNDLE_STATIC_DIRS:
+        prefix = directory + "/"
+        if path.startswith(prefix):
+            remainder = path[len(prefix) :]
+            if Path(remainder).suffix.lower() in BUNDLE_SUFFIXES:
+                return True
+    return False
+
+
 def _excluded(relative: Path) -> bool:
     parts = relative.parts
-    if any(part in EXCLUDED_PARTS for part in parts):
+    if any(part in EXCLUDED_PARTS or part.startswith(".") for part in parts):
         return True
     if any(".test." in part for part in parts):
+        return True
+    if "public_golden" in parts and parts[:2] == ("scripts", "equivalence"):
+        return True
+    if any(
+        part == "generated"
+        and index + 1 < len(parts)
+        and parts[index + 1].endswith(".d.ts")
+        for index, part in enumerate(parts)
+    ):
+        return True
+    if relative.suffix == ".py" and (
+        "tests" in parts
+        or relative.name.startswith("test_")
+        or relative.name.endswith("_test.py")
+    ):
+        return True
+    if _is_generated_bundle(relative):
         return True
     for index in range(len(parts) - 2):
         if parts[index : index + 3] == ("src", "i18n", "locales"):
             return True
     return False
+
+
+def _read_source(path: Path) -> str:
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        if path.suffix.lower() == ".py":
+            return data.decode("latin-1")
+        raise
 
 
 def scan_repository(
@@ -196,14 +430,18 @@ def scan_repository(
         lambda: defaultdict(lambda: defaultdict(int))
     )
     suffixes = {".py", *TEMPLATE_SUFFIXES, *FRONTEND_SUFFIXES}
-    for directory, subdirectories, filenames in os.walk(root):
+    for directory, subdirectories, filenames in os.walk(root, followlinks=False):
         current = Path(directory)
         subdirectories[:] = [
-            name for name in subdirectories if name not in EXCLUDED_PARTS
+            name
+            for name in subdirectories
+            if name not in EXCLUDED_PARTS
+            and not name.startswith(".")
+            and not (current / name).is_symlink()
         ]
         for filename in sorted(filenames):
             path = current / filename
-            if path.suffix.lower() not in suffixes:
+            if path.is_symlink() or path.suffix.lower() not in suffixes:
                 continue
             relative = path.relative_to(root)
             if _excluded(relative):
@@ -212,7 +450,7 @@ def scan_repository(
             if app and app_name != app:
                 continue
             try:
-                source = path.read_text(encoding="utf-8")
+                source = _read_source(path)
             except (OSError, UnicodeError):
                 continue
             candidates = scan_file(relative, source)
@@ -246,7 +484,9 @@ def _markdown(inventory: dict[str, dict[str, dict[str, Any]]]) -> str:
     lines = [
         "# i18n String Inventory",
         "",
-        "Generated by `scripts/i18n_inventory.py`. Counts are heuristic candidate strings, not a reviewed translation catalog.",
+        "Regenerate with: `python3 scripts/i18n_inventory.py --root . --format markdown --output docs/topics/guides/i18n-inventory.md`.",
+        "",
+        "Counts are heuristic candidate strings, not a reviewed translation catalog. The scanner skips dot-directories, generated bundles, tests, migrations, and generated API declarations; handcrafted assets under `static/` are included. It does not parse JavaScript/TypeScript syntax fully, so comments, expressions, and generated-code boundaries may still produce false positives or misses.",
         "",
         "## Summary",
         "",
@@ -270,6 +510,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--app")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
+    if not args.root.is_dir():
+        parser.error(f"root is not a directory: {args.root}")
 
     inventory = scan_repository(args.root, args.app)
     if args.format == "json":
