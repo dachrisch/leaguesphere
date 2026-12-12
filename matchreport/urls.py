@@ -6,6 +6,8 @@ from .constants import (
     MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
     MATCHREPORT_GAMEDAY_DETAIL,
     MATCHREPORT_GAME_DETAIL,
+    MATCHREPORT_GAMEDAY_PRINT,
+    MATCHREPORT_GAME_PRINT,
     MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD,
     MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD,
     MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
@@ -14,6 +16,8 @@ from matchreport.views import (
     MatchreportGamedayListView,
     MatchreportGamedayDetailView,
     MatchreportGameDetailView,
+    MatchreportGamedayPrintView,
+    MatchreportGamePrintView,
     MatchreportGamedayPasscheckDownloadView,
     MatchreportGamedayListCsvDownloadView,
 )
@@ -49,6 +53,16 @@ urlpatterns = [
         "gameday/<int:pk>/game/<int:game_pk>/",
         MatchreportGameDetailView.as_view(),
         name=MATCHREPORT_GAME_DETAIL,
+    ),
+    path(
+        "gameday/<int:pk>/print/",
+        MatchreportGamedayPrintView.as_view(),
+        name=MATCHREPORT_GAMEDAY_PRINT,
+    ),
+    path(
+        "gameday/<int:pk>/game/<int:game_pk>/print/",
+        MatchreportGamePrintView.as_view(),
+        name=MATCHREPORT_GAME_PRINT,
     ),
     path(
         "gameday/<int:pk>/passcheck/download/",

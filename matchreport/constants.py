@@ -6,6 +6,8 @@ MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE = (
 )
 MATCHREPORT_GAMEDAY_DETAIL = "matchreport-gameday-detail"
 MATCHREPORT_GAME_DETAIL = "matchreport-game-detail"
+MATCHREPORT_GAMEDAY_PRINT = "matchreport-gameday-print"
+MATCHREPORT_GAME_PRINT = "matchreport-game-print"
 MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD = "matchreport-gameday-passcheck-download"
 MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD = "matchreport-gameday-list-csv-download"
 MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE = (
@@ -44,3 +46,6 @@ POSITION_ORDER = {
     "Side Judge": 3,
     "Scorecard Judge": 4,
 }
+
+# Rows of a printed roster: a team with fewer players gets empty ones to fill in.
+PRINT_ROSTER_ROWS = 12

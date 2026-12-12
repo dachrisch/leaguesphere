@@ -8,13 +8,16 @@ from django.utils.text import get_valid_filename
 from django.views import View
 
 from .constants import (
+    MATCHREPORT_GAME_DETAIL,
+    MATCHREPORT_GAMEDAY_DETAIL,
     MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
     MATCHREPORT_GAMEDAY_LIST_AND_YEAR,
     MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD,
     MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
+    PRINT_ROSTER_ROWS,
 )
 
-from gamedays.models import Gameday
+from gamedays.models import Gameday, Gameinfo
 from matchreport.authz import (
     GamedayReportMixin,
     LeagueReportsMixin,
@@ -26,7 +29,7 @@ from officials.service.officials_compliance_service import (
 )
 from .service.gameday_list_csv_service import build_gameday_list_csv
 from .service.matchreport_service import MatchreportService
-from .service.report_data import load_gameday_report
+from .service.report_data import GamedayReport, GameReport, load_gameday_report
 
 
 def _filtered_gamedays(year, league, only_violations, league_ids=None):
@@ -125,6 +128,41 @@ def _report_context(request, pk) -> dict:
     }
 
 
+def _game_or_404(report: GamedayReport, game_pk: int) -> GameReport:
+    # looked up among the gameday's games only: access to one gameday must not
+    # open the games of another
+    game = report.game(game_pk)
+    if game is None:
+        raise Http404
+    return game
+
+
+def _sides(report: GamedayReport, game: GameReport) -> list[dict]:
+    return [
+        {"label": label, "team": side, "players": report.players_of(side.team_id)}
+        for label, side in (("Heim", game.home), ("Gast", game.away))
+    ]
+
+
+def _print_sheet(report: GamedayReport, game: GameReport) -> dict:
+    """What one printed Spielberichtsbogen shows."""
+    sides = _sides(report, game)
+    for side in sides:
+        side["blank_rows"] = range(PRINT_ROSTER_ROWS - len(side["players"]))
+    referees = [row.name for row in game.officials if row.position == "Referee"]
+    return {
+        "game": game,
+        "sides": sides,
+        "referee": referees[0] if referees else "",
+        "finished": game.status == Gameinfo.STATUS_COMPLETED,
+    }
+
+
+def _back_url(request, url_name: str, *args) -> str:
+    extern = "?isExtern=1" if request.GET.get("isExtern") else ""
+    return reverse(url_name, args=args) + extern
+
+
 class MatchreportGamedayDetailView(GamedayReportMixin, View):
     """Spieltagsbericht."""
 
@@ -142,21 +180,38 @@ class MatchreportGameDetailView(GamedayReportMixin, View):
     def get(self, request, pk, game_pk):
         context = _report_context(request, pk)
         report = context["report"]
-        # looked up among the gameday's games only: access to one gameday
-        # must not open the games of another
-        game = report.game(game_pk)
-        if game is None:
-            raise Http404
+        game = _game_or_404(report, game_pk)
 
         index = game.number - 1
         context["game"] = game
         context["previous_game"] = report.games[index - 1] if index else None
         context["next_game"] = next(iter(report.games[index + 1 :]), None)
-        context["sides"] = [
-            {"label": label, "team": side, "players": report.players_of(side.team_id)}
-            for label, side in (("Heim", game.home), ("Gast", game.away))
-        ]
+        context["sides"] = _sides(report, game)
         return render(request, "matchreport/game_detail.html", context)
+
+
+class MatchreportGamedayPrintView(GamedayReportMixin, View):
+    """Printable Spieltagsbericht; ``?games=all`` adds every game's sheet."""
+
+    def get(self, request, pk):
+        context = _report_context(request, pk)
+        report = context["report"]
+        games = report.games if request.GET.get("games") == "all" else []
+        context["gameday_sheet"] = True
+        context["sheets"] = [_print_sheet(report, game) for game in games]
+        context["back_url"] = _back_url(request, MATCHREPORT_GAMEDAY_DETAIL, pk)
+        return render(request, "matchreport/print/base.html", context)
+
+
+class MatchreportGamePrintView(GamedayReportMixin, View):
+    """Printable Spielberichtsbogen of one game."""
+
+    def get(self, request, pk, game_pk):
+        context = _report_context(request, pk)
+        report = context["report"]
+        context["sheets"] = [_print_sheet(report, _game_or_404(report, game_pk))]
+        context["back_url"] = _back_url(request, MATCHREPORT_GAME_DETAIL, pk, game_pk)
+        return render(request, "matchreport/print/base.html", context)
 
 
 class MatchreportGamedayPasscheckDownloadView(PasscheckReportMixin, View):
