@@ -165,6 +165,7 @@ urlpatterns = [
     path("help/<slug:slug>/", HelpTopicView.as_view(), name="help-topic"),
     path("clear-cache/", ClearCacheView.as_view(), name=CLEAR_CACHE),
     path("admin/", admin.site.urls),
+    path("i18n/", include("django.conf.urls.i18n")),
     path("database-error/", database_error_view, name="database-error"),
     # OpenAPI schema (Phase 8, C1): staff-only. The schema is committed at
     # schema/openapi.yaml and checked for drift in CI; the route is for

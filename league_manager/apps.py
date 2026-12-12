@@ -6,4 +6,5 @@ class LeagueManagerConfig(AppConfig):
 
     def ready(self):
         # noinspection PyUnresolvedReferences
+        import league_manager.checks
         import league_manager.signals

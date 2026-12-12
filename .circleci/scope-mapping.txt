@@ -169,3 +169,15 @@ schema/.* run-images true
 # --- access (RBAC grants and kernel policy): core shard + image ---
 access/.* run-python-core true
 access/.* run-images true
+
+# Project gettext catalogs are shared by every backend shard and image.
+locale/.* run-python-core true
+locale/.* run-python-gamedays true
+locale/.* run-python-officials true
+locale/.* run-python-live true
+locale/.* run-python-designer true
+locale/.* run-python-cross true
+locale/.* run-images true
+
+# Backend i18n scanner and its tests run with the core Python shard.
+scripts/(check_i18n_backend\.py|i18n_allowlist\.txt|tests/test_check_i18n_backend\.py) run-python-core true

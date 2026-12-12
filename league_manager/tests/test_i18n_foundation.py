@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from django.conf import settings
+from django.template import engines
+from django.test import Client, SimpleTestCase
+from django.utils import translation
+from django.utils.translation import gettext_noop
+
+TEST_CATALOG_MESSAGE = gettext_noop("Hallo")
+
+
+class I18nFoundationTests(SimpleTestCase):
+    def test_settings_keep_german_as_the_only_public_language(self):
+        self.assertEqual(settings.LANGUAGES, [("de", "Deutsch")])
+        self.assertEqual(settings.LANGUAGE_CODE, "de")
+        self.assertEqual(settings.LOCALE_PATHS, [settings.BASE_DIR / "locale"])
+
+    def test_locale_middleware_is_between_session_and_common(self):
+        middleware = settings.MIDDLEWARE
+        self.assertLess(
+            middleware.index("django.contrib.sessions.middleware.SessionMiddleware"),
+            middleware.index("django.middleware.locale.LocaleMiddleware"),
+        )
+        self.assertLess(
+            middleware.index("django.middleware.locale.LocaleMiddleware"),
+            middleware.index("django.middleware.common.CommonMiddleware"),
+        )
+
+    def test_language_switch_rejects_english_while_it_is_not_enabled(self):
+        client = Client()
+        response = client.post("/i18n/setlang/", {"language": "en", "next": "/"})
+
+        self.assertNotEqual(response.status_code, 500)
+        self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
+        page = client.get("/health/version/")
+        self.assertEqual(page.wsgi_request.LANGUAGE_CODE, "de")
+
+    def test_english_translation_is_available_to_explicit_overrides(self):
+        template = engines["django"].from_string(
+            "{% load i18n %}{% translate 'Hallo' %}"
+        )
+
+        with translation.override("en"):
+            self.assertEqual(template.render(), "Hello")
+
+    def test_missing_compiled_catalog_is_reported_by_system_check(self):
+        from tempfile import TemporaryDirectory
+
+        from league_manager.checks import compiled_catalog_check
+
+        with TemporaryDirectory() as directory:
+            locale_path = Path(directory)
+            source = locale_path / "en/LC_MESSAGES/django.po"
+            source.parent.mkdir(parents=True)
+            source.write_text("", encoding="utf-8")
+            with self.settings(
+                LANGUAGES=[("de", "Deutsch"), ("en", "English")],
+                LOCALE_PATHS=[locale_path],
+            ):
+                errors = compiled_catalog_check(app_configs=None)
+                self.assertEqual([error.id for error in errors], ["i18n.E001"])
+                source.with_suffix(".mo").write_bytes(b"compiled")
+                self.assertEqual(compiled_catalog_check(app_configs=None), [])
