@@ -153,6 +153,8 @@ class RosterService:
             ),
             "seasons": seasons,
             "season": selected,
+            "is_current_season": selected is None
+            or (bool(seasons) and selected.pk == seasons[0].pk),
             "season_year": year,
             "carryover_source": carryover_source,
         }

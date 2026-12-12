@@ -378,7 +378,7 @@ class TestLeavePageSurvivesAnySeasonParameter(TestCase):
         return reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
 
     def _cancel_href(self, content):
-        match = re.search(r'<a href="([^"]+)" class="btn btn-outline-danger', content)
+        match = re.search(r'<a href="([^"]+)" class="btn btn-secondary', content)
         assert match is not None
         return match.group(1)
 
