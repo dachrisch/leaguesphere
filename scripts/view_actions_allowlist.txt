@@ -64,7 +64,6 @@ league_manager/chat_agent/views.py::job_detail
 league_manager/dal/views.py::TeamAutocompleteView
 league_manager/urls.py::HealthCheckView
 league_manager/urls.py::HealthVersionView
-league_manager/views.py::ClearCacheView
 league_manager/views.py::DemoInfoView
 league_manager/views.py::HelpIndexView
 league_manager/views.py::HelpTopicView

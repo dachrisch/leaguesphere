@@ -30,7 +30,6 @@ from rest_framework.permissions import IsAdminUser
 from gamedays.constants import LEAGUE_GAMEDAY_LIST
 from league_manager.constants import (
     LEAGUE_MANAGER_MAINTENANCE,
-    CLEAR_CACHE,
     MAINTENANCE_CONFIG_CACHE_KEY,
     static_info_url_pattern,
 )
@@ -77,7 +76,6 @@ class HealthVersionView(View):
 
 
 from league_manager.views import (
-    ClearCacheView,
     facts_json_view,
     agent_card_json_view,
     database_error_view,
@@ -86,6 +84,7 @@ from league_manager.views import (
     HelpIndexView,
     HelpTopicView,
 )
+from access.league_admin import league_admin_site
 from journey.progress_view import GameProgressPageView
 from liveticker.stream.views import liveticker_stream_health
 from league_manager.sitemaps import (
@@ -164,7 +163,6 @@ urlpatterns = [
     ),
     path("help/", HelpIndexView.as_view(), name="help-index"),
     path("help/<slug:slug>/", HelpTopicView.as_view(), name="help-topic"),
-    path("clear-cache/", ClearCacheView.as_view(), name=CLEAR_CACHE),
     path("admin/", admin.site.urls),
     path("i18n/setlang/", set_language, name="set_language"),
     path("database-error/", database_error_view, name="database-error"),
@@ -186,6 +184,13 @@ urlpatterns = [
     # ToDo: fix gameday urls
     path("api/me/", include("access.api.urls")),
     path("access/", include("access.urls")),
+    # R4-3: the league admins' configuration surface (D14, D22), a second
+    # admin site. Its instance namespace is "access", so the entry point
+    # reverses as `access:league-admin`.
+    path(
+        "league-admin/",
+        include((league_admin_site.get_urls(), "admin"), namespace="access"),
+    ),
     path("api/chat/", include("league_manager.chat_agent.urls")),
     path("api/", include("gameevents.api.urls")),
     path("api/", include("gamedays.api.urls")),

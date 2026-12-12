@@ -1,14 +1,12 @@
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import TestCase, RequestFactory
+from django.test import TestCase
 from django.urls import reverse
 from django_webtest import WebTest
 
 from gamedays.constants import LEAGUE_GAMEDAY_LIST
 from league_manager.constants import (
-    CLEAR_CACHE,
     LEAGUE_MANAGER_MAINTENANCE,
     MAINTENANCE_CONFIG_CACHE_KEY,
     MAINTENANCE_SCOPE_FULL,
@@ -17,7 +15,6 @@ from league_manager.constants import (
     MAINTENANCE_SCOPE_WRITES_ONLY,
 )
 from league_manager.models import SiteConfiguration
-from league_manager.views import ClearCacheView
 
 
 class TestMaintenanceScope(WebTest):
@@ -49,6 +46,7 @@ class TestMaintenanceScope(WebTest):
         else:
             self.assertNotEqual(response.status_code, 302)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_off_scope_allows_all_requests(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_OFF
         self.config.save()
@@ -61,6 +59,7 @@ class TestMaintenanceScope(WebTest):
         else:
             self.assertNotEqual(response.status_code, 302)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_full_scope_redirects_all_urls(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_FULL
         self.config.save()
@@ -70,6 +69,7 @@ class TestMaintenanceScope(WebTest):
         self._assert_redirect_to_maintenance("/liveticker/")
         self._assert_redirect_to_maintenance("/any/random/path/")
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_full_scope_exempts_admin_and_maintenance(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_FULL
         self.config.save()
@@ -84,6 +84,7 @@ class TestMaintenanceScope(WebTest):
         maint_response = self.client.get("/maintenance/")
         self.assertEqual(maint_response.status_code, 200)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_writes_only_scope_blocks_write_methods(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_WRITES_ONLY
         self.config.save()
@@ -94,6 +95,7 @@ class TestMaintenanceScope(WebTest):
         expected = reverse(LEAGUE_MANAGER_MAINTENANCE)
         self.assertIn(expected, post_response.url)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_writes_only_scope_allows_get_requests(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_WRITES_ONLY
         self.config.save()
@@ -106,6 +108,7 @@ class TestMaintenanceScope(WebTest):
         else:
             self.assertNotEqual(response.status_code, 302)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_writes_only_scope_allows_admin_writes(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_WRITES_ONLY
         self.config.save()
@@ -116,6 +119,7 @@ class TestMaintenanceScope(WebTest):
         if response.status_code == 302:
             self.assertNotIn(expected_maint, response.url)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_custom_scope_redirects_matching_patterns(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_CUSTOM
         self.config.maintenance_pages = [
@@ -130,6 +134,7 @@ class TestMaintenanceScope(WebTest):
         expected = reverse(LEAGUE_MANAGER_MAINTENANCE)
         self.assertIn(expected, response.url)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_custom_scope_passes_through_non_matching(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_CUSTOM
         self.config.maintenance_pages = ["/gamedays/gameday/new/"]
@@ -141,6 +146,7 @@ class TestMaintenanceScope(WebTest):
         if response.status_code == 302:
             self.assertNotIn(expected_maint, response.url)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_custom_scope_redirects_regex_matches(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_CUSTOM
         self.config.maintenance_pages = [r"^/gamedays/gameday/\d+/update$"]
@@ -150,6 +156,7 @@ class TestMaintenanceScope(WebTest):
         response = self.client.get("/gamedays/gameday/42/update")
         self.assertEqual(response.status_code, 302)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_maintenance_page_is_delivered(self):
         self.config.maintenance_scope = MAINTENANCE_SCOPE_CUSTOM
         maintenance_pages = [
@@ -184,6 +191,7 @@ class TestMaintenanceConfigCacheTTL(TestCase):
     def tearDown(self):
         cache.delete(MAINTENANCE_CONFIG_CACHE_KEY)
 
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_maintenance_config_cache_expires_within_a_minute(self):
         """A gunicorn deployment runs multiple worker processes, each with its
         own private LocMemCache. A stale entry only self-heals once it
@@ -204,6 +212,7 @@ class TestMaintenanceConfigCacheTTL(TestCase):
 
 
 class TestHomeView(TestCase):
+    # query-assertion-exempt: pre-existing maintenance-mode tests; only the clear-cache class was removed in this file (R4-3)
     def test_homeview_renders_correct_template(self):
         response = self.client.get("/")  # or the URL name for homeview
 
@@ -211,67 +220,3 @@ class TestHomeView(TestCase):
 
         expected_url = reverse(LEAGUE_GAMEDAY_LIST)
         self.assertEqual(response.url, expected_url)
-
-
-class TestClearCacheView(TestCase):
-    def setUp(self):
-        self.factory = RequestFactory()
-        self.user = User.objects.create_user(username="testuser", password="testpass")
-        self.staff_user = User.objects.create_user(
-            username="staffuser", password="testpass", is_staff=True
-        )
-        self.url = reverse(CLEAR_CACHE)
-
-    def test_clear_cache_requires_staff_permission(self):
-        request = self.factory.get(self.url)
-        request.user = self.user
-
-        view = ClearCacheView()
-        view.setup(request)
-
-        assert not view.test_func()
-
-    def test_clear_cache_allows_staff_users(self):
-        request = self.factory.get(self.url)
-        request.user = self.staff_user
-
-        view = ClearCacheView()
-        view.setup(request)
-
-        assert view.test_func()
-
-    def test_clear_cache_clears_cache_and_redirects_to_referer(self):
-        # Set up cache with some data
-        cache.set("test_key", "test_value", timeout=60)
-        assert cache.get("test_key") == "test_value"
-
-        # Use test client to send request with HTTP_REFERER
-        self.client.force_login(self.staff_user)
-        response = self.client.get(
-            self.url, HTTP_REFERER="http://testserver/some-page/"
-        )
-
-        # Cache should be cleared
-        assert cache.get("test_key") is None
-
-        # Should redirect to referer
-        assert response.status_code == 302
-        assert response.url == "http://testserver/some-page/"
-
-    def test_clear_cache_redirects_to_home_when_no_referer(self):
-        request = self.factory.get(self.url)
-        request.user = self.staff_user
-
-        response = ClearCacheView.as_view()(request)
-
-        assert response.status_code == 302
-        assert response.url == "/"
-
-    def test_clear_cache_redirects_to_home_when_referer_not_allowed(self):
-        request = self.factory.get(self.url, HTTP_REFERER="http://malicious-site.com/")
-        request.user = self.staff_user
-
-        response = ClearCacheView.as_view()(request)
-
-        assert response.status_code == 302
-        assert response.url == "/"

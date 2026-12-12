@@ -137,14 +137,10 @@ def facts_json_view(request):
     return JsonResponse(facts)
 
 
-from django.contrib.auth.mixins import UserPassesTestMixin
-from django.core.cache import cache
 from django.http import Http404, HttpResponseRedirect
-from django.shortcuts import redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
-from django.views import View
 from django.views.decorators.http import require_http_methods
 from django.views.i18n import LANGUAGE_QUERY_PARAMETER
 
@@ -195,18 +191,6 @@ def set_language(request):
 
 
 set_language.self_service = True
-
-
-class ClearCacheView(UserPassesTestMixin, View):
-    def get(self, request):
-        cache.clear()
-        referer = request.META.get("HTTP_REFERER", "/")
-        if url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()}):
-            return redirect(referer)
-        return redirect("/")
-
-    def test_func(self):
-        return self.request.user.is_staff
 
 
 class DemoInfoView(TemplateView):
