@@ -25,7 +25,7 @@ queries, so a roster page never grows a query with the number of rows.
 from django.db.models import Q
 
 from gamedays.models import Season
-from roster.models import Playerlist
+from roster.models import Playerlist, PlayerlistGameday
 
 # A season slug that is exactly a four-digit year: ``"2026"``, not ``"winter"``
 # and not ``"saison-2026"``. Only then can a legacy (``season`` is NULL) row be
@@ -86,12 +86,24 @@ class RosterSeasonService:
     def roster_for(team, season):
         """The roster of ``season`` as one queryset (1 query).
 
-        Rows tagged with the season, **plus** legacy rows (``season`` is NULL)
-        whose ``joined_on`` year is the season's slug, when that slug is a plain
-        four-digit year. Filtering happens in SQL — no Python-side merging —
-        because a legacy row must keep working after the backfill.
+        Rows tagged with the season, **plus** the rows that played a gameday of
+        that season, **plus** legacy rows (``season`` is NULL) whose ``joined_on``
+        year is the season's slug, when that slug is a plain four-digit year.
+        Filtering happens in SQL — no Python-side merging — because a legacy row
+        must keep working after the backfill.
+
+        The participation term is what keeps a long-serving player visible: a row
+        whose ``season`` is the one the player *joined* in (2024) would otherwise
+        disappear from every later season's page, even while the player is on the
+        field in that season. ``pk__in`` keeps the outer query free of the
+        gameday join, so a row with no participations is not dropped and the
+        per-league counters are untouched.
         """
-        scope = Q(season=season)
+        scope = Q(season=season) | Q(
+            pk__in=PlayerlistGameday.objects.filter(gameday__season=season).values(
+                "playerlist_id"
+            )
+        )
         year = _plain_year(season.slug)
         if year is not None:
             scope |= Q(season__isnull=True, joined_on__year=year)

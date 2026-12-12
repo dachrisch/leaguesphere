@@ -16,7 +16,11 @@ from django.urls import reverse
 from gamedays.models import Season, SeasonLeagueTeam
 from gamedays.service.season import current_league_ids, current_season
 from gamedays.tests.setup_factories.db_setup import DBSetup
-from gamedays.tests.setup_factories.factories import LeagueFactory, TeamFactory
+from gamedays.tests.setup_factories.factories import (
+    GamedayFactory,
+    LeagueFactory,
+    TeamFactory,
+)
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from roster.models import Playerlist
 from roster.service.roster_season_service import RosterSeasonService
@@ -234,6 +238,80 @@ class TestGetRosterForASeason(TestCase):
         with self.assertNumQueries(6):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+class TestASeasonShowsWhoPlayedIt(TestCase):
+    """A long-serving player stays visible on every season they played.
+
+    Their row is tagged with the season they *joined*; the page for a later
+    season asks for rows tagged with it, so without the participation term the
+    player vanishes while still being on the field (found on the dump: row 347,
+    17 gamedays across 2024-2026, tagged 2024).
+    """
+
+    def setUp(self):
+        pin_request_path_caches()
+        self.league = LeagueFactory(name="Played League")
+        self.s2024 = _season("Saison 2024", slug="2024")
+        self.s2026 = _season("Saison 2026", slug="2026")
+        self.team = _team_in(self.s2024, self.s2026, league=self.league)[0]
+        self.gameday_2026 = GamedayFactory(season=self.s2026, league=self.league)
+
+    def test_a_row_tagged_2024_is_listed_on_the_2026_page_after_playing_it(self):
+        row = PlayerlistFactory(
+            team=self.team,
+            jersey_number=7,
+            season=self.s2024,
+            joined_on=date(2024, 4, 1),
+            gamedays=[self.gameday_2026],
+            player__person__last_name="Just",
+        )
+
+        with self.assertNumQueries(1):
+            listed = list(
+                RosterSeasonService.roster_for(self.team, self.s2026).values_list(
+                    "pk", flat=True
+                )
+            )
+
+        assert row.pk in listed
+
+    def test_a_row_tagged_2024_without_a_2026_gameday_stays_off_the_page(self):
+        row = PlayerlistFactory(
+            team=self.team,
+            jersey_number=8,
+            season=self.s2024,
+            joined_on=date(2024, 4, 1),
+            player__person__last_name="Gone",
+        )
+
+        with self.assertNumQueries(1):
+            listed = list(
+                RosterSeasonService.roster_for(self.team, self.s2026).values_list(
+                    "pk", flat=True
+                )
+            )
+
+        assert row.pk not in listed
+
+    def test_a_row_without_any_participation_is_still_listed_for_its_season(self):
+        # guards the INNER-JOIN trap: the participation term must not drop rows
+        # that never played
+        row = PlayerlistFactory(
+            team=self.team,
+            jersey_number=9,
+            season=self.s2026,
+            player__person__last_name="Fresh",
+        )
+
+        with self.assertNumQueries(1):
+            listed = list(
+                RosterSeasonService.roster_for(self.team, self.s2026).values_list(
+                    "pk", flat=True
+                )
+            )
+
+        assert row.pk in listed
 
 
 class TestRosterListShowsTheCurrentSeason(TestCase):
