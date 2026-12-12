@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.15.0](https://github.com/dachrisch/leaguesphere/compare/v6.14.2...v6.15.0) (2026-12-12)
+
+
+### Features
+
+* **access:** access requests with derived approvers [W5 R4-7] ([ad95b9c](https://github.com/dachrisch/leaguesphere/commit/ad95b9c0a7e605bf1ed05104969ec80032f245bd))
+* **access:** audit view for league admins [W5 R4-5] ([c777726](https://github.com/dachrisch/leaguesphere/commit/c777726a0c419a7baf09e96189e020c5ae009c51))
+* **access:** audit view for league admins [W5 R4-5] ([a5d5e3b](https://github.com/dachrisch/leaguesphere/commit/a5d5e3bf626a8cdf5a8b36ff15cac5b7ec04e40d))
+* **access:** invite personal accounts [W5 R4-2] ([03a5be8](https://github.com/dachrisch/leaguesphere/commit/03a5be8262cf4952b81e5bfcdb663acef1aa4a9a))
+* **access:** league role management [W5 R4-1] ([3287f65](https://github.com/dachrisch/leaguesphere/commit/3287f6537d5517fcd0a1b43fd6934e644438afde))
+* **access:** record denials after the response, also for raised 403s [W5 R4-5] ([ccb9a4b](https://github.com/dachrisch/leaguesphere/commit/ccb9a4b3ed107e907a48022b555ebc4e5c5557b4))
+* **access:** team join link [W5 R4-8] ([5c9fb3a](https://github.com/dachrisch/leaguesphere/commit/5c9fb3a90b016bcedca81fa00185eacb749c925c))
+* **frontend,templates:** request access where an action is refused [W5 R6-6] ([3e41e50](https://github.com/dachrisch/leaguesphere/commit/3e41e50b3fdb4b26fbfdc6eac74ce5b0b11de33d))
+
+
+### Bug Fixes
+
+* **access:** a non-numeric link validity is refused [W5 R4-8] ([782aff2](https://github.com/dachrisch/leaguesphere/commit/782aff272004f9c6d59420dcc54e7b0fa0d27ab0))
+* **access:** bounded link validity; join token out of every URL [W5 R4-8] ([e4f0139](https://github.com/dachrisch/leaguesphere/commit/e4f0139c82d57b58487cad4e160f866b432c5aaf))
+* **access:** D42 in the kernel; current season through season.py [W5 R4-1] ([bea8a34](https://github.com/dachrisch/leaguesphere/commit/bea8a34b300eed7bc94bf7e86800585bccfc0ab6))
+* **access:** D42 judges the combined state of one write [W5 R4-1] ([ba5ea07](https://github.com/dachrisch/leaguesphere/commit/ba5ea07d74e36761667a884acf8d1842f21dff01))
+* **access:** inbox in constant queries; the cap under a row lock [W5 R4-7] ([eec6767](https://github.com/dachrisch/leaguesphere/commit/eec6767f3d1fb2da1f2ccc6fcdb08018e92cb833))
+* **access:** invite shell behind the people gate; drop the used token [W5 R4-2] ([f4c26f9](https://github.com/dachrisch/leaguesphere/commit/f4c26f9e30d436d7d86e494c778e84a58041de37))
+* **access:** keep the invitation token out of every URL [W5 R4-2] ([7b98049](https://github.com/dachrisch/leaguesphere/commit/7b980497553482f1b1dc727d1ee5277e27bef0be))
+* **access:** requests validate themselves; a cap and inbox pages [W5 R4-7] ([da416d7](https://github.com/dachrisch/leaguesphere/commit/da416d7b8b7d9a55cf0b9bb14f41c3f515cd9e3c))
+* **access:** scope_key index for the audit view; atomic sampling [W5 R4-5] ([2a3de77](https://github.com/dachrisch/leaguesphere/commit/2a3de77c688a2efbb355fd7beb7489a7c59e5ad5))
+
 ## [6.14.2](https://github.com/dachrisch/leaguesphere/compare/v6.14.1...v6.14.2) (2026-12-12)
 
 
