@@ -12,6 +12,7 @@ Both exist only while some league's ``people`` area is *on* (D33): before,
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.paginator import Paginator
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
@@ -23,6 +24,8 @@ from access.service import requests as service
 from access.service.roles import label_of
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
+
+PER_PAGE = 25
 
 PRESET_CHOICES = [
     (key, catalogue.PRESETS[key].label_de)
@@ -136,9 +139,12 @@ class InboxView(CanRequiredMixin, TemplateView):
         return TemplateView.dispatch(self, request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
-        rows = service.inbox(self.actor)
+        page = Paginator(service.inbox(self.actor), PER_PAGE).get_page(
+            self.request.GET.get("page")
+        )
         return super().get_context_data(
-            rows=[(row, label_of(row.preset, row.action)) for row in rows],
+            rows=[(row, label_of(row.preset, row.action)) for row in page],
+            page=page,
             **kwargs,
         )
 

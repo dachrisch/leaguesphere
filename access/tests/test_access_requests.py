@@ -42,8 +42,9 @@ class RequestTestBase(RolesTestBase):
 class ApproversTest(RequestTestBase):
     def test_team_request_goes_to_its_managers_and_league_admins(self):
         t = service.target("SCOREKEEPER", team=self.w.x)
-        # the team's leagues and seasons, the holders, their grants, the users
-        with self.assertNumQueries(5):
+        # the team's leagues, its league's season and its row (D52), the
+        # holders, their grants, the users
+        with self.assertNumQueries(6):
             found = service.approvers_for(t, requester_id=self.target.pk)
         assert self.names(found) == ["la", "tm"]
         # the requester never approves; the team account holds no people.manage
@@ -89,8 +90,9 @@ class ApproversTest(RequestTestBase):
 class FileAndDecideTest(RequestTestBase):
     def test_file_then_approve_grants_and_audits(self):
         # the team, rollout, its leagues, grants (no D42 check: SCOREKEEPER
-        # carries no people.manage); savepoint, insert, release
-        with self.assertNumQueries(7):
+        # carries no people.manage), the open-request cap; savepoint, insert,
+        # release
+        with self.assertNumQueries(8):
             row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
         assert row.is_open and row.open_key
         assert not Grant.objects.filter(user=self.target).exists()
@@ -265,12 +267,12 @@ class PagesTest(RequestTestBase):
         self.client.logout()
         assert self.client.get(reverse("access-my")).status_code == 302
 
-    # query-assertion-exempt: the page is measured through self.get(queries=8)
+    # query-assertion-exempt: the page is measured through self.get(queries=9)
     def test_inbox_page_approves(self):
         row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
-        # session, user, grants, rollout, open requests, team's leagues and
-        # seasons, the league menu
-        response = self.get(self.la, reverse("access-inbox"), queries=8)
+        # session, user, grants, rollout, open requests, team's leagues, its
+        # league's season and its row (D52), the league menu
+        response = self.get(self.la, reverse("access-inbox"), queries=9)
         assert [r.pk for r, _ in response.context["rows"]] == [row.pk]
         response = self.client.post(
             reverse("access-inbox"), {"approve": row.pk, "note": "gern"}, follow=True
@@ -420,3 +422,67 @@ class ReviewFindingsTest(RequestTestBase):
             with self.assertRaises(Denied) as caught:
                 perm._answer(Actor(user=self.tm), False, self.w.gd, None)
         assert caught.exception.detail["detail"] == "Legacy text."
+
+
+class RoundTwoTest(RequestTestBase):
+    """Chris's review: validation inside file()/decide(), a cap, paging."""
+
+    # query-assertion-exempt: validation outcomes, before any write
+    def test_file_validates_a_hand_built_target(self):
+        for t in (
+            service.Target("SYSTEM_ADMIN", None, None, None),
+            service.Target("TEAM_ACCOUNT", None, None, self.w.x),
+            service.Target(None, "league.create", self.w.a, None),
+        ):
+            with self.assertRaises(service.RequestError):
+                service.file(Actor(user=self.target), t)
+        assert not AccessRequest.objects.exists()
+
+    # query-assertion-exempt: a stored row validated again; decide's cost is measured in test_file_then_approve_grants_and_audits
+    def test_decide_validates_the_stored_row(self):
+        row = AccessRequest.objects.create(requester=self.target, preset="SYSTEM_ADMIN")
+        with self.assertRaises(service.RequestError):
+            service.decide(Actor(user=self.sa), row.pk, True)
+        assert not Grant.objects.filter(user=self.target).exists()
+        assert AccessRequest.objects.get(pk=row.pk).is_open
+
+    def test_open_requests_are_capped(self):
+        from django.contrib.auth.models import User as U
+
+        actions = [
+            "roster.read",
+            "roster.edit",
+            "transfer.approve",
+            "passcheck.read",
+            "passcheck.run",
+            "game.score",
+            "game.assign_officials",
+            "officials.read_unmasked",
+            "people.manage",
+        ]
+        for action in actions:
+            self.file(self.target, action, f"team:{self.w.x.pk}")
+        self.file(self.target, "SCOREKEEPER", f"team:{self.w.y.pk}")
+        assert (
+            AccessRequest.objects.filter(requester=self.target).count()
+            == service.MAX_OPEN
+        )
+        with self.assertNumQueries(2):  # the team, the cap (checked first)
+            with self.assertRaises(service.RequestError):
+                self.file(self.target, "TEAM_MANAGER", f"team:{self.w.y.pk}")
+        assert U.objects.filter(pk=self.target.pk).exists()
+
+    # query-assertion-exempt: page contents; the inbox's cost is measured in test_inbox_page_approves
+    def test_inbox_is_paginated(self):
+        from django.contrib.auth.models import User as U
+
+        from access.views.requests import PER_PAGE
+
+        for n in range(PER_PAGE + 2):
+            user = U.objects.create_user(f"r{n}")
+            self.file(user, "SCOREKEEPER", f"team:{self.w.x.pk}")
+        first = self.get(self.la, reverse("access-inbox"))
+        assert len(first.context["rows"]) == PER_PAGE
+        assert 'id="inbox-pages"' in first.content.decode()
+        second = self.client.get(reverse("access-inbox") + "?page=2")
+        assert len(second.context["rows"]) == 2

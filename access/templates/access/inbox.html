@@ -23,6 +23,15 @@
                     </div>
                 </div>
             {% endfor %}
+            {% if page.has_other_pages %}
+                <nav aria-label="Seiten" id="inbox-pages">
+                    <ul class="pagination">
+                        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Zurück</a></li>{% endif %}
+                        <li class="page-item disabled"><span class="page-link">Seite {{ page.number }} von {{ page.paginator.num_pages }}</span></li>
+                        {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Weiter</a></li>{% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
         {% else %}
             <p class="text-muted">Keine offenen Anfragen.</p>
         {% endif %}

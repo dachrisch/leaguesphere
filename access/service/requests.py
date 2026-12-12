@@ -45,6 +45,9 @@ REQUESTABLE_PRESETS = {
     catalogue.PLATFORM: ("OFFICIALS_COORDINATOR",),
 }
 PEOPLE = "people.manage"
+# Open requests a user may have at once: a request lands in other people's
+# inboxes, so one account must not flood them.
+MAX_OPEN = 10
 
 
 class RequestError(ValueError):
@@ -126,10 +129,22 @@ def _holds_already(actor: Actor, t: Target) -> bool:
     )
 
 
+def _checked(t: Target) -> Target:
+    """``t`` validated again by ``target()``: whatever built it, a request is
+    never for ``SYSTEM_ADMIN`` or ``TEAM_ACCOUNT``, nor a right outside its scope."""
+    return target(t.preset or t.action, t.league, t.team)
+
+
 def file(actor: Actor, t: Target, reason: str = "") -> AccessRequest:
     """File a request for ``t`` in the actor's own name."""
     if not actor.is_user:
         raise RequestError("Bitte zuerst anmelden.")
+    t = _checked(t)
+    if AccessRequest.objects.open().filter(requester=actor.user).count() >= MAX_OPEN:
+        raise RequestError(
+            f"Du hast schon {MAX_OPEN} offene Anfragen. Warte auf eine Antwort "
+            "oder ziehe eine zurück."
+        )
     if not area_on(actor, t.scope):
         raise RequestError("Rechte kann man hier noch nicht beantragen.")
     if _holds_already(actor, t):
@@ -298,7 +313,7 @@ def decide(actor: Actor, pk: int, approve: bool, note: str = "") -> AccessReques
         if not area_on(actor, row.scope) or not may_decide(actor, row):
             raise RequestError("Diese Anfrage kannst du nicht entscheiden.")
         if approve:
-            t = _target_of(row)
+            t = _checked(_target_of(row))  # a stored row is validated again
             try:
                 roles.check_subject(row.requester, t.kind)  # D42
             except RoleError as error:
