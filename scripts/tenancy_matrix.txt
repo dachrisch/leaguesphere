@@ -71,7 +71,7 @@ league_manager.ChatRun | global | non-public  # per-user chat run, owner-scoped,
 league_table.LeagueGroup | league | public
 league_table.LeagueRuleset | league | public  # nullable league FK (R4-3); NULL = shared default, read-only for league admins
 league_table.TieBreakStep | global | public  # planned: league (requirements §3.1.1)
-league_table.LeagueRulesetTieBreak | global | public  # planned: league (requirements §3.1.1)
+league_table.LeagueRulesetTieBreak | ruleset__league | public  # follows its ruleset (R4-3)
 league_table.LeagueSeasonConfig | league | public
 league_table.OverrideOfficialGamedaySetting | league | public
 league_table.TeamPointAdjustments | league | public

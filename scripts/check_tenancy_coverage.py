@@ -14,8 +14,8 @@ Rules:
   a class is a concrete model when it derives (directly or through a class in
   the same file) from `models.Model` / `Model` and is not `abstract = True`.
 - Matrix line: `app.Model | tenant path | visibility  # reason`.
-  Tenant path: `league`, `gameday__league`, `derived:slt`, `assignment`,
-  `global`. Visibility: `public`, `non-public`, `mixed:<field>`.
+  Tenant path: `league`, `gameday__league`, `ruleset__league`, `derived:slt`,
+  `assignment`, `global`. Visibility: `public`, `non-public`, `mixed:<field>`.
 - Fails: a model with no row, a row with no model, a malformed row, a
   duplicate row, and a `non-public`/`mixed` model whose tenant path is
   `global` without a `# reason`.
@@ -39,7 +39,14 @@ import re
 import sys
 
 DEFAULT_MATRIX = Path(__file__).resolve().parent / "tenancy_matrix.txt"
-TENANT_PATHS = ("league", "gameday__league", "derived:slt", "assignment", "global")
+TENANT_PATHS = (
+    "league",
+    "gameday__league",
+    "ruleset__league",
+    "derived:slt",
+    "assignment",
+    "global",
+)
 SKIP_DIRS = {
     "tests",
     "test",
