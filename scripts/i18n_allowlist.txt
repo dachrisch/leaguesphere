@@ -60,9 +60,6 @@ league_table/models.py	python	"Wenn WAHR, dann werden die Klartext Namen der Spi
 league_table/models.py	python	"Anzahl der Top N Spieler in der Saison Statistik"	pre-i18n baseline, extracted in Phase 1
 league_table/models.py	python	"Wenn WAHR, dann werden die Klartext Namen der Spieler in der Spieltags Statistik angezeigt"	pre-i18n baseline, extracted in Phase 1
 league_table/models.py	python	"Anzahl der Top N Spieler in der Spieltags Statistik"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Dieses Feld gewinnt gegenüber dem nachfolgenden Feld"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Dieses Feld verliert gegenüber dem vorherigen Feld"	pre-i18n baseline, extracted in Phase 1
 league_table/api/views.py	python	"Unknown league or season."	pre-i18n baseline, extracted in Phase 1
 officials/forms.py	python	"Spieleinträge"	pre-i18n baseline, extracted in Phase 1
 officials/forms.py	python	"Einträge in der folgenden Reihenfolge jeweils mit Komma separiert: gameinfo_id, official_id, Position (Referee, Down Judge, Field Judge, Side Judge)"	pre-i18n baseline, extracted in Phase 1
@@ -75,9 +72,6 @@ officials/forms.py	python	"Einsätze"	pre-i18n baseline, extracted in Phase 1
 officials/forms.py	python	"Nicht unterstütztes Dateiformat - bitte eine .csv- oder .xlsx-Datei hochladen."	pre-i18n baseline, extracted in Phase 1
 officials/forms_selfservice.py	python	"Spieltag"	pre-i18n baseline, extracted in Phase 1
 officials/forms_selfservice.py	python	"Spiel"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Position"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Verband"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Der Verband, unter dem das Spiel stattgefunden hat."	pre-i18n baseline, extracted in Phase 1
 officials/forms_selfservice.py	python	"Position"	pre-i18n baseline, extracted in Phase 1
 officials/forms_selfservice.py	python	"Verband"	pre-i18n baseline, extracted in Phase 1
 officials/forms_selfservice.py	python	"Der Verband, unter dem das Spiel stattgefunden hat."	pre-i18n baseline, extracted in Phase 1
@@ -97,7 +91,6 @@ officials/models.py	python	"Zählt dieses Feld für die Vollständigkeit der Cre
 officials/models.py	python	"Crew-Position"	pre-i18n baseline, extracted in Phase 1
 officials/models.py	python	"Crew-Positionen"	pre-i18n baseline, extracted in Phase 1
 officials/views.py	python	"gameinfo_id nicht gefunden!"	pre-i18n baseline, extracted in Phase 1
-officials/views.py	python	"official_id nicht gefunden!"	pre-i18n baseline, extracted in Phase 1
 officials/views.py	python	"official_id nicht gefunden!"	pre-i18n baseline, extracted in Phase 1
 officials/views.py	python	"Zu viele Einträge in der ersten Zeile! Maximal 3 erlaubt."	pre-i18n baseline, extracted in Phase 1
 officials/selfservice/policy.py	python	"Nur Staff kann diese Aktion ausführen."	pre-i18n baseline, extracted in Phase 1
@@ -140,21 +133,13 @@ league_manager/chat_agent/paths.py	python	"Hilfe"	pre-i18n baseline, extracted i
 league_manager/chat_agent/paths.py	python	"Bug"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/paths.py	python	"Feature"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"chat_unavailable"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"chat_unavailable"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"not_found"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"chat_unavailable"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"not_found"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"conversation_closed"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"invalid_message"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"message_too_long"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"rate_limited"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"chat_unavailable"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"not_found"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"chat_unavailable"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"not_found"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"invalid_json"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"invalid_attachment"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/views.py	python	"not_found"	pre-i18n baseline, extracted in Phase 1
 passcheck/forms.py	python	"Vorname"	pre-i18n baseline, extracted in Phase 1
 passcheck/forms.py	python	"Nachname"	pre-i18n baseline, extracted in Phase 1
 passcheck/forms.py	python	"Geburtsjahr"	pre-i18n baseline, extracted in Phase 1
@@ -177,7 +162,6 @@ gameday_designer/views_swiss.py	python	"Swiss reset is only available in draft s
 gameday_designer/views_swiss.py	python	"Swiss round times can only be changed in draft status"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/views_templates.py	python	"name is required"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/views_templates.py	python	"count is required"	pre-i18n baseline, extracted in Phase 1
-gameday_designer/views_templates.py	python	"count must be between 1 and 50"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/views_templates.py	python	"count must be between 1 and 50"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/views_templates.py	python	"Failed to apply template"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/views_templates.py	python	"count must be an integer"	pre-i18n baseline, extracted in Phase 1
@@ -217,9 +201,7 @@ gameevents/api/views.py	python	"after must be a non-negative integer"	pre-i18n b
 gameevents/api/views.py	python	"gameId does not match the game in the URL"	pre-i18n baseline, extracted in Phase 1
 matchreport/apps.py	python	"Matchreport"	pre-i18n baseline, extracted in Phase 1
 matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
-matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
 journey/serializers.py	python	"event_name must contain only letters, digits and underscores."	pre-i18n baseline, extracted in Phase 1
-journey/views.py	python	"Permission denied."	pre-i18n baseline, extracted in Phase 1
 journey/views.py	python	"Permission denied."	pre-i18n baseline, extracted in Phase 1
 journey/api/creation_stats.py	python	"Must be comma-separated integers (e.g., \"7,30,90\")"	pre-i18n baseline, extracted in Phase 1
 accounts/serializers.py	python	"Incorrect Credentials"	pre-i18n baseline, extracted in Phase 1

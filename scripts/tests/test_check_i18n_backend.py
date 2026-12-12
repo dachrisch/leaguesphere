@@ -99,6 +99,23 @@ def test_allowlist_parser_ignores_comments_and_rejects_bad_entries():
             checker.parse_allowlist(value)
 
 
+def test_allowlist_parser_rejects_duplicate_keys():
+    duplicate_entries = (
+        'a.py\tpython\t"Text"\tfirst review\n' 'a.py\tpython\t"Text"\tsecond review\n'
+    )
+
+    with pytest.raises(ValueError, match="duplicate"):
+        checker.parse_allowlist(duplicate_entries)
+
+
+def test_check_rejects_stale_allowlist_entries(tmp_path):
+    write(tmp_path, "example/views.py", 'messages.success(request, "Current")\n')
+    stale_entry = 'example/views.py\tpython\t"Removed"\treviewed baseline\n'
+
+    with pytest.raises(ValueError, match="stale"):
+        checker.check(tmp_path, stale_entry)
+
+
 def test_main_handles_clean_dirty_and_missing_allowlists(tmp_path, capsys):
     write(tmp_path, "example/views.py", 'messages.success(request, "New")\n')
     allowlist = tmp_path / "allowlist.txt"
@@ -188,8 +205,12 @@ def test_script_entrypoint_runs_as_a_program(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_update_allowlist_prints_candidates_without_writing(tmp_path, capsys):
-    write(tmp_path, "example/views.py", 'messages.success(request, "Neu")\n')
+def test_update_allowlist_deduplicates_occurrences_without_writing(tmp_path, capsys):
+    write(
+        tmp_path,
+        "example/views.py",
+        'messages.success(request, "Neu")\nmessages.error(request, "Neu")\n',
+    )
     allowlist = tmp_path / "allowlist.txt"
     allowlist.write_text("", encoding="utf-8")
 
@@ -197,6 +218,7 @@ def test_update_allowlist_prints_candidates_without_writing(tmp_path, capsys):
         ["--root", str(tmp_path), "--allowlist", str(allowlist), "--update-allowlist"]
     )
 
+    output = capsys.readouterr().out
     assert result == 0
-    assert 'example/views.py\tpython\t"Neu"' in capsys.readouterr().out
+    assert output.count('example/views.py\tpython\t"Neu"') == 1
     assert allowlist.read_text(encoding="utf-8") == ""

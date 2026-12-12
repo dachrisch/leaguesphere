@@ -37,6 +37,14 @@ class I18nFoundationTests(SimpleTestCase):
         page = client.get("/health/version/")
         self.assertEqual(page.wsgi_request.LANGUAGE_CODE, "de")
 
+    def test_compiled_catalog_check_is_registered(self):
+        from django.core.checks import Tags
+        from django.core.checks.registry import registry
+
+        from league_manager.checks import compiled_catalog_check
+
+        self.assertIn(compiled_catalog_check, registry.get_checks(Tags.translation))
+
     def test_english_translation_is_available_to_explicit_overrides(self):
         template = engines["django"].from_string(
             "{% load i18n %}{% translate 'Hallo' %}"

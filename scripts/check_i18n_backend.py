@@ -82,14 +82,25 @@ def parse_allowlist(content: str) -> set[tuple[str, str, str]]:
             raise ValueError(
                 f"allowlist line {line_number} must describe a Python string"
             )
-        entries.add((fields[0], fields[1], text))
+        entry = (fields[0], fields[1], text)
+        if entry in entries:
+            raise ValueError(
+                f"allowlist line {line_number} duplicates an earlier entry"
+            )
+        entries.add(entry)
     return entries
 
 
 def check(root: Path, allowlist_text: str) -> list[Finding]:
-    """Find candidates not covered by an exact, reviewed allowlist entry."""
+    """Find unreviewed candidates and reject reviewed entries that went stale."""
     allowed = parse_allowlist(allowlist_text)
-    return [item for item in candidates(root) if item.key() not in allowed]
+    found = candidates(root)
+    current_keys = {item.key() for item in found}
+    stale_entries = sorted(allowed - current_keys)
+    if stale_entries:
+        details = ", ".join(f"{path}: {text!r}" for path, _area, text in stale_entries)
+        raise ValueError(f"stale allowlist entries: {details}")
+    return [item for item in found if item.key() not in allowed]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -120,9 +131,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.update_allowlist:
         print("New candidates (not written):")
+        seen = set()
         for item in findings:
+            if item.key() in seen:
+                continue
+            seen.add(item.key())
             print(item.allowlist_line())
-        if not findings:
+        if not seen:
             print("No new candidates.")
         return 0
 
