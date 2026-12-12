@@ -18,9 +18,29 @@ from django.utils.functional import SimpleLazyObject
 from rest_framework.exceptions import NotAuthenticated
 from rest_framework.permissions import IsAuthenticated
 
-from core.authz import can
+from core.authz import can, mode_for
 from gamedays.models import Gameday, Gameinfo, Team
 from passcheck.models import TeamRelationship
+
+# The ``visibility`` area's canonical action (R5-2, D12).
+#
+# ``mode_for`` keys its lookup off a catalogue action, and
+# ``access.actions.ACTION_AREA`` maps ``gameday.read_draft`` to ``visibility``.
+# R5-2's roster and pass-check read isolation is a ``visible_to`` check in that
+# area, not a ``roster.*``/``passcheck.*`` action (``access/actions.py`` says so
+# next to ``ACTION_AREA``). A test pins the mapping, so moving the catalogue
+# action fails the suite instead of silently gating nothing.
+VISIBILITY_ACTION = "gameday.read_draft"
+
+
+def visibility_mode(actor, obj=None, league=None) -> str:
+    """The ``visibility`` area's rollout mode for ``obj`` (R5-2).
+
+    *On* means non-public rosters and pass checks are read by grant; *off* and
+    *shadow* leave today's rule in charge. ``obj`` is a gameday or a team, so
+    its own league decides (D33); pass ``league`` only for an object-less check.
+    """
+    return mode_for(actor, VISIBILITY_ACTION, obj, league)
 
 
 def related_team_ids(team_id) -> set:
