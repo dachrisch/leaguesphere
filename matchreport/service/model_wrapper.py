@@ -1,7 +1,4 @@
-from datetime import timedelta
-
 import pandas as pd
-from django.db.models import OuterRef, Subquery
 from django.urls import reverse
 from django.utils.html import escape, format_html
 from django.utils.http import urlencode
@@ -18,8 +15,7 @@ from gamedays.models import (
     TeamLog,
 )
 from gameevents.service.vocabulary import PENALTY
-from officials.models import OfficialLicenseHistory
-from officials.service.license_validity import validity_lower_bound
+from matchreport.service.licenses import annotate_licenses, expired_on
 from passcheck.models import PasscheckVerification, PlayerlistGameday
 
 # Global (unnamespaced) self-service URL names - the claim/unassign views
@@ -237,41 +233,6 @@ class MachtreportModelWrapper:
         # "Aktion" columns, not rendered as columns of their own.
         extra_fields = ["official_id", "id"]
 
-        # Correlated subquery so every official's license is resolved in the
-        # same query as the officials table, instead of one query per
-        # official (N+1). A license is valid on the gameday if the gameday
-        # falls within the license validity period: training date (created_at)
-        # to approximately one year later (created_at + 365 days), as defined
-        # by OfficialLicenseHistory.valid_until() - validity_lower_bound()
-        # shares this window with
-        # officials/service/officials_compliance_service.py so the two can't
-        # independently drift apart. When more than one license is valid at
-        # once, the highest-ranked one wins (F1 over F2 over F3...) - never
-        # whichever was issued more recently, so no date field is passed to
-        # order_by_rank() here.
-        latest_license = (
-            OfficialLicenseHistory.objects.filter(
-                official_id=OuterRef("official"),
-                created_at__lte=self.gameday_date,
-                created_at__gt=validity_lower_bound(self.gameday_date),
-            )
-            .order_by_rank()
-            .values("license__name")[:1]
-        )
-        # When there's no currently valid license, this resolves the most
-        # recently *started* one as of the gameday (regardless of whether
-        # it's still valid) so the "Lizenz" cell can show when it expired,
-        # instead of just going blank. Ordered by recency, not rank - this
-        # is "what did they last hold", not "what's their best license".
-        last_started_license_date = (
-            OfficialLicenseHistory.objects.filter(
-                official_id=OuterRef("official"),
-                created_at__lte=self.gameday_date,
-            )
-            .order_by("-created_at")
-            .values("created_at")[:1]
-        )
-
         position_order = {
             "Referee": 0,
             "Down Judge": 1,
@@ -293,12 +254,9 @@ class MachtreportModelWrapper:
         ]
 
         officials_df = pd.DataFrame(
-            GameOfficial.objects.filter(gameinfo=gameinfo)
-            .annotate(
-                latest_license=Subquery(latest_license),
-                last_started_license_date=Subquery(last_started_license_date),
-            )
-            .values(*db_fields, *extra_fields)
+            annotate_licenses(
+                GameOfficial.objects.filter(gameinfo=gameinfo), self.gameday_date
+            ).values(*db_fields, *extra_fields)
         )
 
         if not officials_df.empty:
@@ -374,12 +332,11 @@ class MachtreportModelWrapper:
             # *_does_not_render_as_the_text_nan regression tests.
             return ""
 
-        expired_on = pd.Timestamp(last_started_license_date).date() + timedelta(
-            days=365
-        )
         return format_html(
             '<span class="text-muted fst-italic">abgelaufen seit {}</span>',
-            expired_on.strftime("%d.%m.%Y"),
+            expired_on(pd.Timestamp(last_started_license_date).date()).strftime(
+                "%d.%m.%Y"
+            ),
         )
 
     @staticmethod
