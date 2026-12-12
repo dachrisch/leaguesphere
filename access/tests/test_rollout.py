@@ -10,7 +10,7 @@ from django.test import RequestFactory, TestCase
 
 from access import actions as catalogue
 from access.admin import LeagueRolloutAdmin
-from access.models import LeagueRollout, RolloutAudit
+from access.models import SYSTEM, Grant, LeagueRollout, RolloutAudit
 from access.service import rollout
 from access.service.rollout import RolloutError, set_rollout
 from access.tests.world import World
@@ -22,6 +22,12 @@ class RolloutBase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.w = World()
+
+    def two_system_admins(self):
+        """R4-6: the admin area needs two active SYSTEM_ADMIN grants."""
+        for name in ("sys-one", "sys-two"):
+            user = User.objects.create_user(name)
+            Grant.objects.grant(user, preset="SYSTEM_ADMIN", by=SYSTEM)
 
     def mode(self, league, area):
         return LeagueRollout.objects.get(
@@ -152,6 +158,7 @@ class TestMode(RolloutBase):
         assert rollout.rollout_mode_for(Actor(), "roster.edit", w.x, None) == SHADOW
 
     def test_platform_actions_use_the_platform_row(self):
+        self.two_system_admins()
         set_rollout(league="platform", area="admin", mode=ON)
         assert rollout.rollout_mode_for(Actor(), "league.create", None, None) == ON
         assert rollout.rollout_mode_for(Actor(), "officials.manage", None, None) == OFF
@@ -262,12 +269,15 @@ class TestSetRollout(RolloutBase):
     # query-assertion-exempt: rollout rule outcome; the budget is asserted in test_rows_load_in_one_query_per_request and test_budget_is_the_rows_plus_the_grants
     def test_all_sets_every_league_and_the_platform(self):
         rows = set_rollout(league="all", area="all", mode=SHADOW)
-        assert len(rows) == 2 * 7 + 3  # not team-accounts: it has its own command
+        # not team-accounts (its own command) or admin (its own guards, R4-6)
+        assert len(rows) == 2 * 7 + 2
         assert LeagueRollout.objects.count() == 2 * 8 + 3
-        others = LeagueRollout.objects.exclude(area="team-accounts")
+        others = LeagueRollout.objects.exclude(area__in=("team-accounts", "admin"))
         assert set(others.values_list("mode", flat=True)) == {SHADOW}
-        accounts = LeagueRollout.objects.filter(area="team-accounts")
-        assert set(accounts.values_list("mode", flat=True)) == {OFF}
+        for area in ("team-accounts", "admin"):
+            assert set(
+                LeagueRollout.objects.filter(area=area).values_list("mode", flat=True)
+            ) == {OFF}
 
     def test_one_area_across_all_leagues(self):
         rows = set_rollout(league="all", area="scoring", mode=ON)
@@ -340,6 +350,7 @@ class TestCommandAndAdmin(RolloutBase):
         )
         assert "1 row(s) set to shadow" in out.getvalue()
         assert self.mode(self.w.a, "scoring") == SHADOW
+        self.two_system_admins()
         call_command(
             "set_rollout", league="platform", area="admin", mode="on", stdout=out
         )
