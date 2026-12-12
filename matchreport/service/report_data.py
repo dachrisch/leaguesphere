@@ -16,19 +16,12 @@ from gamedays.models import (
     GameSetup,
     TeamLog,
 )
+from matchreport.constants import POSITION_ORDER
 from matchreport.service.licenses import annotate_licenses, expired_on
 from officials.service.officials_compliance_service import (
     GamedayComplianceStatus,
     compute_gameday_officials_compliance,
 )
-
-POSITION_ORDER = {
-    "Referee": 0,
-    "Down Judge": 1,
-    "Field Judge": 2,
-    "Side Judge": 3,
-    "Scorecard Judge": 4,
-}
 
 
 @dataclass
@@ -124,7 +117,7 @@ def load_gameday_report(gameday: Gameday, *, rosters: bool) -> GamedayReport:
                 status=gameinfo.status,
                 started=gameinfo.gameStarted,
                 finished=gameinfo.gameFinished,
-                officiating_team=gameinfo.officials.description,
+                officiating_team=gameinfo.officials.name,
                 home=_team_side(
                     results.get((gameinfo.pk, True)),
                     setup.homeCaptain if setup else "",

@@ -8,6 +8,7 @@ from gamedays.models import (
     GameOfficial,
     Gameresult,
     GameSetup,
+    Team,
     TeamLog,
 )
 from gamedays.tests.setup_factories.factories import (
@@ -87,6 +88,22 @@ class TestLoadGamedayReport(TestCase):
         )
         assert (official.license, official.license_expired_on) == ("", None)
         assert game.violations == []
+
+    def test_officiating_team_uses_name_and_other_teams_description(self):
+        gameday = report_gameday()
+        for team in Team.objects.all():
+            Team.objects.filter(pk=team.pk).update(description=f"{team.name} e.V.")
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+        game = report.games[0]
+
+        assert game.officiating_team == "Falken Demo"
+        assert (game.home.name, game.away.name) == (
+            "Adler Demo e.V.",
+            "Bären Demo e.V.",
+        )
+        assert game.penalties[0].team == "Bären Demo e.V."
 
     def test_query_count_does_not_grow_with_games(self):
         gameday = report_gameday(games=6)

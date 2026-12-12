@@ -15,6 +15,7 @@ from gamedays.models import (
     TeamLog,
 )
 from gameevents.service.vocabulary import PENALTY
+from matchreport.constants import POSITION_ORDER
 from matchreport.service.licenses import annotate_licenses, expired_on
 from passcheck.models import PasscheckVerification, PlayerlistGameday
 
@@ -233,14 +234,6 @@ class MachtreportModelWrapper:
         # "Aktion" columns, not rendered as columns of their own.
         extra_fields = ["official_id", "id"]
 
-        position_order = {
-            "Referee": 0,
-            "Down Judge": 1,
-            "Field Judge": 2,
-            "Side Judge": 3,
-            "Scorecard Judge": 4,
-        }
-
         # Raw DB fields to select - column_mapping's "license_cell"/
         # "license_number_cell" keys are computed columns built below, not
         # real fields, so they are deliberately left out of this values()
@@ -260,7 +253,7 @@ class MachtreportModelWrapper:
         )
 
         if not officials_df.empty:
-            officials_df["order"] = officials_df.position.apply(position_order.get)
+            officials_df["order"] = officials_df.position.apply(POSITION_ORDER.get)
             officials_df.sort_values("order", ascending=True, inplace=True)
             officials_df.drop(columns=["order"], inplace=True)
             # Rendered with escape=False for the license cells' markup, so

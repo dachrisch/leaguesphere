@@ -36,3 +36,12 @@ REPORT_TABLE_RENDER_CONFIG = {
     # actual blank cell instead.
     "na_rep": "",
 }
+
+# Display order of the officials of a game; other positions come last.
+POSITION_ORDER = {
+    "Referee": 0,
+    "Down Judge": 1,
+    "Field Judge": 2,
+    "Side Judge": 3,
+    "Scorecard Judge": 4,
+}
