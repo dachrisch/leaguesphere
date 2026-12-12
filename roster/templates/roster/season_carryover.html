@@ -21,38 +21,41 @@
         </ul>
         {% endif %}
         <p>
-            Spieler aus der <strong>{{ source_season.name }}</strong>
-            nach <strong>{{ season.name }}</strong> übernehmen. Abgewählte
-            Spieler bleiben in der alten Saison und werden nicht übernommen.
+            Alle Spieler:innen, die in der <strong>{{ source_season.name }}</strong> gespielt
+            haben, werden nach <strong>{{ season.name }}</strong> übernommen. Wer die Saison
+            verlassen hat, wird als ausgetreten übernommen und kann danach einzeln
+            reaktiviert werden.
         </p>
         <form method="POST">
             {% csrf_token %}
             {% if source_season %}<input type="hidden" name="source" value="{{ source_season.pk }}">{% endif %}
-            <p class="text-muted">{{ selected_count }} von {{ candidates|length }} Spielern ausgewählt</p>
+            <p class="text-muted">
+                {{ carry_count }} Spieler:in{{ carry_count|pluralize:"nen" }} werden übernommen{% if left_count %},
+                davon {{ left_count }} als ausgetreten{% endif %}.
+            </p>
             <table class="table table-hover align-middle">
                 <thead>
                 <tr>
-                    <th scope="col">Übernehmen</th>
                     <th scope="col">Trikot</th>
                     <th scope="col">Vorname</th>
                     <th scope="col">Nachname</th>
+                    <th scope="col">Status</th>
                 </tr>
                 </thead>
                 <tbody>
                 {% for candidate in candidates %}
                 <tr>
-                    <td>
-                        <input class="form-check-input" type="checkbox" name="player"
-                               id="player-{{ candidate.playerlist_id }}"
-                               value="{{ candidate.playerlist_id }}"
-                               {% if candidate.selected %}checked{% endif %}
-                               {% if candidate.note %}disabled{% endif %}>
-                    </td>
                     <td>{% if candidate.jersey_number is None %}-{% else %}{{ candidate.jersey_number }}{% endif %}</td>
                     <td>{{ candidate.first_name }}</td>
+                    <td>{{ candidate.last_name }}</td>
                     <td>
-                        {{ candidate.last_name }}
-                        {% if candidate.note %}<span class="badge bg-secondary">{{ candidate.note }}</span>{% endif %}
+                        {% if candidate.already_present %}
+                        <span class="badge bg-secondary">Bereits in dieser Saison</span>
+                        {% elif candidate.left %}
+                        <span class="badge bg-warning text-dark">Ausgetreten ({{ candidate.left_reason }})</span>
+                        {% else %}
+                        <span class="badge bg-success">Aktiv</span>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
@@ -60,7 +63,7 @@
             </table>
             <div class="d-flex align-items-center gap-2 mt-3">
                 <button type="submit" class="btn btn-success flex-grow-1">
-                    {{ selected_count }} Spieler übernehmen
+                    {{ carry_count }} Spieler:in{{ carry_count|pluralize:"nen" }} übernehmen
                 </button>
                 <a class="btn btn-outline-danger"
                    href="{% url 'roster-list-for-season' pk=pk season_id=season.pk %}">Abbrechen</a>

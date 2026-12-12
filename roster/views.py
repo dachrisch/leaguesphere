@@ -33,6 +33,7 @@ from roster.forms import (
 )
 from roster.models import Playerlist, PlayerlistTransfer
 from roster.service.history_service import RosterHistoryService
+from roster.service.repositories.playerlist_repository import TEAM_CHANGE
 from roster.service.roster_authz import (
     roster_edit_allowed,
     roster_read_allowed,
@@ -154,6 +155,8 @@ def carryover_summary(result):
             else f"{result['created']} Spieler übernommen"
         )
     ]
+    if result.get("carried_left"):
+        parts.append(f"{result['carried_left']} davon als ausgetreten übernommen")
     if result["skipped_existing"]:
         parts.append(f"{result['skipped_existing']} waren bereits in dieser Saison")
     if result["skipped_conflict"]:
@@ -203,8 +206,13 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
                     self.team, self.season
                 ),
                 "candidates": candidates,
-                "selected_count": sum(
-                    1 for candidate in candidates if candidate.selected
+                "carry_count": sum(
+                    1 for candidate in candidates if not candidate.already_present
+                ),
+                "left_count": sum(
+                    1
+                    for candidate in candidates
+                    if candidate.left and not candidate.already_present
                 ),
             },
         )
@@ -213,7 +221,6 @@ class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
         result = SeasonCarryoverService.apply(
             self.team,
             self.season,
-            request.POST.getlist("player"),
             request.user,
             date.today(),
             source=self._source(),
@@ -513,6 +520,20 @@ class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
         if playerlist.left_on is None:
             # Already active: a retried/double-clicked POST must not append a
             # second "Zurückgekehrt" entry.
+            return roster_redirect(
+                request,
+                playerlist.team_id,
+                _requested_season_id(request, kwargs.get("season_id"))
+                or playerlist.season_id,
+            )
+        if playerlist.left_reason == TEAM_CHANGE:
+            # The player moved to another team: reactivating this row would put
+            # one player on two rosters. The player has to be traded back.
+            messages.warning(
+                request,
+                f"{playerlist} ist per Transfer gewechselt und kann nicht reaktiviert "
+                f"werden. Bitte zurücktransferieren.",
+            )
             return roster_redirect(
                 request,
                 playerlist.team_id,

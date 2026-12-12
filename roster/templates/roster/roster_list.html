@@ -71,22 +71,20 @@
                 {% for league in all_leagues %}
                 <th scope="col">#{{league.gamedays__league__name}}</th>
                 {% endfor %}
+                {% if is_user_or_staff %}
+                <th scope="col" class="text-end">Aktionen</th>
+                {% endif %}
             </tr>
             </thead>
             <tbody>
             {% for player in team.roster %}
             <tr>
-                {% if is_user_or_staff  %}
+                {% if is_user_or_staff %}
                     {% if player.left_on is None %}
                     <td>
                         <a href="{% if season %}{% url 'roster-player-update' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-update' pk=player.id %}{% endif %}" role="button" class="btn btn-primary"
                            title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
                             class="bi bi-pencil"></i></a>
-                        <a href="{% if season %}{% url 'roster-player-leave' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=player.id %}{% endif %}" role="button" class="btn btn-danger"
-                           title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
-                            class="bi bi-person-dash"></i></a>
-                        <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
-                           title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% else %}
                     <td>
@@ -96,8 +94,6 @@
                                 <i class="bi bi-person-up"></i>
                             </button>
                         </form>
-                        <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
-                           title="Verlauf"><i class="bi bi-clock-history"></i></a>
                     </td>
                     {% endif %}
                 {% endif %}
@@ -118,6 +114,17 @@
                 </td>
                 {% endwith %}
                 {% endfor %}
+                {% if is_user_or_staff %}
+                <td class="text-end text-nowrap">
+                    <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
+                       title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                    {% if player.left_on is None %}
+                    <a href="{% if season %}{% url 'roster-player-leave' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=player.id %}{% endif %}" role="button" class="btn btn-danger"
+                       title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
+                        class="bi bi-person-dash"></i></a>
+                    {% endif %}
+                </td>
+                {% endif %}
             </tr>
             {% endfor %}
             </tbody>
