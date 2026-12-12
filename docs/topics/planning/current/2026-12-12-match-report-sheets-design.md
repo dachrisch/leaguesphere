@@ -123,7 +123,8 @@ The licence lookup now inside `model_wrapper.py` is shared with it, not copied.
 
 - **No roster** (youth leagues have no passcheck): the screen says so; the print
   view leaves empty rows to fill in by hand. It is marked as a warning only if
-  other teams on that gameday were checked.
+  other teams on that gameday were checked and the team has started or finished a
+  game, so placeholder teams on playoff days are not flagged.
 - **No `passcheck.read`:** the roster area says the content is not permitted, on
   screen and in print.
 - **Unfinished game:** score and times stay blank, not zero.
