@@ -158,29 +158,33 @@ def _python_strings(source: str) -> list[tuple[str, str]]:
     return found
 
 
-def _looks_like_ui_text(value: str) -> bool:
+def _looks_like_ui_text(value: str, *, allow_lowercase_word: bool = False) -> bool:
     """Reject empty, punctuation-only, URL, path, and code-shaped frontend text."""
     value = value.strip()
     if not value:
         return False
     if not any(char.isalpha() for char in value):
         return False
-    if re.search(r"https?://", value, flags=re.IGNORECASE):
-        return False
-    if "/" in value or "\\" in value:
-        return False
+    if not re.search(r"\s", value):
+        if re.search(r"https?://", value, flags=re.IGNORECASE):
+            return False
+        if "/" in value or "\\" in value:
+            return False
     if re.search(r"\.(?:ts|js|json|css|html)$", value, flags=re.IGNORECASE):
         return False
     if re.fullmatch(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+", value):
         return False
-    if value == "A":
+    if len(value) == 1:
         return False
     if re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+", value):
         return False
     if re.fullmatch(r"[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*", value):
         return False
-    if re.fullmatch(r"[a-z][A-Za-z0-9]*", value):
-        # Lowercase ASCII identifiers and camelCase ids are not prose.
+    if re.fullmatch(r"[a-z]+", value):
+        if not allow_lowercase_word:
+            return False
+    elif re.fullmatch(r"[a-z][A-Za-z0-9]*", value):
+        # camelCase identifiers are not prose, even in text-node contexts.
         return False
     if re.fullmatch(r"[a-z]+(?:-[a-z0-9]+)+", value):
         return False
@@ -245,11 +249,14 @@ class _TemplateParser(HTMLParser):
         if self.script_depth:
             self.strings.extend(_frontend_strings(data))
             return
-        self._add(_strip_template_tokens(data))
+        self._add(
+            _strip_template_tokens(data),
+            allow_lowercase_word=True,
+        )
 
-    def _add(self, value: str) -> None:
+    def _add(self, value: str, *, allow_lowercase_word: bool = False) -> None:
         value = value.strip()
-        if _looks_like_ui_text(value):
+        if _looks_like_ui_text(value, allow_lowercase_word=allow_lowercase_word):
             self.strings.append(("template", value))
 
 
@@ -405,7 +412,7 @@ def _frontend_strings(source: str) -> list[tuple[str, str]]:
         text = re.sub(r"{[^{}]*}", " ", match.group(1))
         text = re.sub(r"\s+", " ", text).strip()
         text = re.sub(r"\s+([,.;:!?])", r"\1", text)
-        if _looks_like_ui_text(text):
+        if _looks_like_ui_text(text, allow_lowercase_word=True):
             found.append(("frontend", text))
     return found
 

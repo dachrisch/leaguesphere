@@ -137,7 +137,7 @@ const residue = ")} : - 0";
 const url = "https://example.invalid";
 const file = "types.ts";
 const staticCode = `react ${name}`;
-const markup = <div>-<span>0</span><span>)}</span><span>:</span></div>;
+const markup = <div>-<span>0</span><span>)}</span><span>:</span><span>offen</span></div>;
 const ok = "OK";
 const start = "Start";
 const team = "Team";
@@ -146,6 +146,9 @@ const save = "Speichern";
 const yes = "Ja";
 const all = "Alle Spiele anzeigen";
 const lowerPhrase = "alle spiele anzeigen";
+const slashPhrase = "Raumgewinn / Verlust";
+const slashTitle = "Summe aller Spiele (DFFL Spiele / Spiele außerhalb der DFFL)";
+const urlTitle = "Read https://example.invalid/help for details";
 const point = "1-Extra-Punkt";
 const german = "grüße";
 const standaloneA = "A";
@@ -160,14 +163,17 @@ const standaloneB = "B";
         "Ja",
         "Alle Spiele anzeigen",
         "alle spiele anzeigen",
+        "Raumgewinn / Verlust",
+        "Summe aller Spiele (DFFL Spiele / Spiele außerhalb der DFFL)",
+        "Read https://example.invalid/help for details",
         "1-Extra-Punkt",
         "grüße",
-        "B",
+        "offen",
     ]
     assert values_for(
         "app/templates/page.html",
-        "<p>-</p><p>0</p><p>/</p><p>:</p><p>Klick mich</p>",
-    ) == ["Klick mich"]
+        "<p>-</p><p>0</p><p>/</p><p>:</p><p>Klick mich</p><p>unbekannt</p>",
+    ) == ["Klick mich", "unbekannt"]
 
 
 def test_frontend_counts_template_literal_static_segments_and_ignores_comments():
