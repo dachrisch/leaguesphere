@@ -1,6 +1,8 @@
 """Using a team join link (R4-8; R74, D45).
 
-``/access/join/<token>/``: a signed-out visitor creates an account with their
+``/access/join/#<token>`` (also as the QR code): the token travels in the
+fragment, which no request carries, so no access log holds it; the page's
+script posts it, and every later step posts it again. A signed-out visitor creates an account with their
 own password and files an access request for the team; a signed-in user only
 files the request. Either way the person picks a preset the link's creator
 could grant (``SCOREKEEPER`` first by default) and gives a reason; nothing is
@@ -10,11 +12,9 @@ otherwise (``/auth/register/`` is staff-only).
 **Rate limit (D45).** Failed attempts (a form error, a refusal) count per
 link and client address; after ``JOIN_RATE_LIMIT`` of them (default 20) in an
 hour that client gets 429 on that link. Successful uses are bounded by the
-link's own ``max_uses``. The address is ``REMOTE_ADDR``: the app has no
-trusted client-IP resolution behind its proxies (a raw ``X-Forwarded-For``
-is the client's to forge), so behind one shared proxy address the count is
-shared per link; a junk sender can then only block the one link they hold.
-The cache is per process (``LocMemCache``).
+link's own ``max_uses``. The address is nginx's ``X-Real-IP`` (the real client since
+#2998), else ``REMOTE_ADDR``; a junk sender can only block the one link they
+hold, from their own address. The cache is per process (``LocMemCache``).
 
 Exists only where every area of the team's leagues is *on*
 (``access.service.join.links_work``); a 404 otherwise.
@@ -36,11 +36,19 @@ from access.views.invite import SignupForm
 from core.authz.views import actor_for
 
 TEMPLATE = "access/join.html"
+OPEN_TEMPLATE = "access/join_open.html"
 WINDOW = 3600
 
 
 def _key(request, link) -> str:
-    return f"access-join-fail:{link.pk}:{request.META.get('REMOTE_ADDR', '')}"
+    return f"access-join-fail:{link.pk}:{client_address(request)}"
+
+
+def client_address(request) -> str:
+    """The client's address: ``X-Real-IP`` as nginx sets it (it overwrites any
+    value a client sent, and since #2998 resolves the real client behind
+    Traefik), else ``REMOTE_ADDR`` (no nginx: the development server)."""
+    return request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
 
 
 def _over_limit(request, link) -> bool:
@@ -71,19 +79,33 @@ class JoinTeamView(View):
     self_service = True
     http_method_names = ["get", "post"]
 
-    def dispatch(self, request, token, *args, **kwargs):
-        self.link = JoinLink.objects.by_token(token)
+    def get(self, request):
+        """The shell: the token is in the link's fragment (the QR code holds
+        the same link), which no request carries; the script posts it."""
+        return render(request, OPEN_TEMPLATE)
+
+    def post(self, request):
+        self.token = request.POST.get("token", "")
+        self.link = JoinLink.objects.by_token(self.token)
         if self.link is None:
             raise Http404("unknown join link")
         actor, _ = actor_for(request)
         if not join.links_work(actor, self.link.team):
             raise Http404("unknown join link")
-        return super().dispatch(request, token, *args, **kwargs)
+        if request.POST.get("step") == "open":
+            return self.render_page(request)
+        if _over_limit(request, self.link):
+            return HttpResponse("Zu viele Versuche. Bitte später erneut.", status=429)
+        response = self._post(request)
+        if response.status_code >= 400:
+            _failed(request, self.link)
+        return response
 
     def render_page(self, request, status=200, **extra):
         presets = join.offered_presets(self.link)
         context = {
             "link": self.link,
+            "token": self.token,
             "presets": [(p, label_of(p, None)) for p in presets],
             "form": extra.pop("form", None) or SignupForm(),
             **extra,
@@ -91,17 +113,6 @@ class JoinTeamView(View):
         if not self.link.is_usable or not presets:
             context["error"] = "Dieser Beitrittslink gilt nicht mehr."
         return render(request, TEMPLATE, context, status=status)
-
-    def get(self, request, token):
-        return self.render_page(request)
-
-    def post(self, request, token):
-        if _over_limit(request, self.link):
-            return HttpResponse("Zu viele Versuche. Bitte später erneut.", status=429)
-        response = self._post(request)
-        if response.status_code >= 400:
-            _failed(request, self.link)
-        return response
 
     def _post(self, request):
         preset = request.POST.get("role", "")

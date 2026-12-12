@@ -116,7 +116,10 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
             _int(request.POST.get("max_uses")),
         )
         url = request.build_absolute_uri(
-            reverse("access-join", kwargs={"token": token})
+            # the token in the fragment: never sent to the server, so never logged
+            reverse("access-join")
+            + "#"
+            + token
         )
         response = render(
             request,

@@ -84,9 +84,11 @@ def create(
         raise RoleError(
             "Beitrittslinks gibt es erst, wenn alle Bereiche der Liga umgestellt sind."
         )
-    valid = timedelta(hours=hours) if hours else DEFAULT_VALID
-    if not timedelta(hours=1) <= valid <= MAX_VALID:
+    # bounded before timedelta(): a huge number would overflow it (a 500)
+    max_hours = int(MAX_VALID.total_seconds() // 3600)
+    if hours and not 1 <= hours <= max_hours:
         raise RoleError("Ein Beitrittslink gilt höchstens 7 Tage.")
+    valid = timedelta(hours=hours) if hours else DEFAULT_VALID
     if not 1 <= max_uses <= MAX_USES:
         raise RoleError(f"Ein Beitrittslink kann 1 bis {MAX_USES}-mal benutzt werden.")
     link = JoinLink(

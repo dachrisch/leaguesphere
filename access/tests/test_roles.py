@@ -211,7 +211,7 @@ class TeamPageTest(RolesTestBase):
         # team, rollout, team's leagues, session, user, grants, list grants,
         # sources, the team's current-season leagues (its season and its row,
         # D52), pending invitations (R4-2), join links (R4-8), the league menu
-        response = self.get(self.la, self.team_url(), queries=12)
+        response = self.get(self.la, self.team_url(), queries=13)
         assert response.status_code == 200
         rows = {r.username: r for r in response.context["grants"]}
         account = rows["X-account"]
@@ -415,14 +415,14 @@ class ReviewFindingsTest(RolesTestBase):
         flags = {r.username: r.revocable for r in response.context["grants"]}
         assert flags == {"la": False, "c1": True, "c2": True, "c3": True}
 
-    # query-assertion-exempt: the page is measured through self.get(queries=12)
+    # query-assertion-exempt: the page is measured through self.get(queries=13)
     def test_source_follows_the_newest_grant(self):
         account = Grant.objects.get(user=self.account)
         Grant.objects.revoke(account, by=SYSTEM)
         Grant.objects.grant(
             self.account, preset="TEAM_ACCOUNT", team=self.w.x, by=SYSTEM
         )
-        response = self.get(self.la, self.team_url(), queries=12)
+        response = self.get(self.la, self.team_url(), queries=13)
         row = next(r for r in response.context["grants"] if r.username == "X-account")
         assert row.source == ""
 

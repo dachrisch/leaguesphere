@@ -21,5 +21,5 @@ urlpatterns = [
     ),
     path("people/team/<int:pk>/", TeamRolesView.as_view(), name="access-roles-team"),
     path("invite/", AcceptInvitationView.as_view(), name="access-invite"),
-    path("join/<str:token>/", JoinTeamView.as_view(), name="access-join"),
+    path("join/", JoinTeamView.as_view(), name="access-join"),
 ]

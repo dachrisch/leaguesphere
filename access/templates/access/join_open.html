@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="py-3" style="max-width: 32rem">
+        <h1 class="h4 mb-1">Team beitreten</h1>
+        <form method="post" id="join-open">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="open">
+            <input type="hidden" name="token" id="join-token">
+            <noscript><p>Bitte JavaScript einschalten, um den Beitrittslink zu öffnen.</p></noscript>
+            <p id="join-missing" hidden>Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal.</p>
+        </form>
+    </div>
+    <script>
+        // The token is in the fragment, which no request carries (R4-2, R4-8): keep it
+        // for this tab (a detour through the login page returns here without
+        // it), drop it from the address bar, and post it.
+        (function () {
+            var key = "ls-join-token";
+            var token = window.location.hash.slice(1) || window.sessionStorage.getItem(key);
+            if (window.location.hash) {
+                window.sessionStorage.setItem(key, token);
+                window.history.replaceState(null, "", window.location.pathname);
+            }
+            if (!token) {
+                document.getElementById("join-missing").hidden = false;
+                return;
+            }
+            document.getElementById("join-token").value = token;
+            document.getElementById("join-open").submit();
+        })();
+    </script>
+{% endblock %}
