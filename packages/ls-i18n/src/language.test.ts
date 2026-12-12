@@ -21,6 +21,11 @@ describe('readLanguageCookie', () => {
     expect(readLanguageCookie('django_language=fr')).toBeNull();
     expect(readLanguageCookie('django_language=%E0%A4%A')).toBeNull();
   });
+
+  it('returns null when called without a document', () => {
+    vi.stubGlobal('document', undefined);
+    expect(readLanguageCookie()).toBeNull();
+  });
 });
 
 describe('detectLanguage', () => {
@@ -61,6 +66,29 @@ describe('writeLanguage', () => {
     expect(document.cookie).toContain('django_language=en');
     expect(localStorage.getItem('i18nextLng')).toBe('en');
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('keeps the UI language in sync if localStorage rejects a write', () => {
+    vi.stubGlobal('localStorage', {
+      setItem: () => { throw new Error('storage disabled'); },
+    });
+
+    expect(() => writeLanguage('en')).not.toThrow();
+    expect(document.cookie).toContain('django_language=en');
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('writes safely without a document and still updates available localStorage', () => {
+    vi.stubGlobal('document', undefined);
+    expect(() => writeLanguage('en')).not.toThrow();
+    expect(localStorage.getItem('i18nextLng')).toBe('en');
+  });
+
+  it('writes safely without a window while keeping document state in sync', () => {
+    vi.stubGlobal('window', undefined);
+    expect(() => writeLanguage('de')).not.toThrow();
+    expect(document.cookie).toContain('django_language=de');
+    expect(document.documentElement.lang).toBe('de');
   });
 
   it('adds Secure only for HTTPS', () => {

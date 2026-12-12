@@ -79,7 +79,10 @@ export function createClient(config: ClientConfig = {}) {
       if (options.headers !== undefined) {
         Object.assign(headers, options.headers);
       }
-      if (languageProvider !== undefined && headers['Accept-Language'] === undefined) {
+      const hasAcceptLanguage = Object.keys(headers).some(
+        (name) => name.toLowerCase() === 'accept-language'
+      );
+      if (languageProvider !== undefined && !hasAcceptLanguage) {
         headers['Accept-Language'] = languageProvider();
       }
       if (config.authorization !== undefined) {

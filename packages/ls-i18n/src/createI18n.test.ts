@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createI18n, I18N_NAMESPACES } from './createI18n';
 
@@ -18,8 +18,20 @@ describe('createI18n', () => {
     expect(instance.options.ns).toEqual(I18N_NAMESPACES);
     expect(instance.options.detection?.order).toEqual(['cookie', 'localStorage', 'navigator']);
     expect(instance.options.detection?.lookupCookie).toBe('django_language');
+    expect(instance.options.detection?.caches).toEqual(['localStorage']);
     expect(instance.options.defaultNS).toBe('common');
     expect(instance.t('greeting', { ns: 'common', lng: 'de' })).toBe('Hallo');
+  });
+
+  it('initializes safely when no document exists', async () => {
+    vi.stubGlobal('document', undefined);
+    try {
+      const instance = await createI18n({ resources, lng: 'de' });
+      expect(instance.language).toBe('de');
+      await instance.changeLanguage('en');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('uses the first requested namespace when common is not included', async () => {
@@ -41,6 +53,8 @@ describe('createI18n', () => {
 
     expect(instance.language).toBe('en');
     expect(instance.options.detection?.order).toEqual(['localStorage', 'navigator']);
+    await instance.changeLanguage('de');
+    expect(document.documentElement.lang).toBe('de');
   });
 
   it('registers the strict missing-key handler only when requested', async () => {

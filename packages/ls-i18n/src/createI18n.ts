@@ -58,8 +58,12 @@ export async function createI18n({
 
   await instance.use(LanguageDetector).use(initReactI18next).init(initOptions);
   instance.on('languageChanged', (language) => {
-    document.documentElement.lang = language;
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+    }
   });
-  document.documentElement.lang = instance.language;
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = instance.language;
+  }
   return instance;
 }

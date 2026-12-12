@@ -13,8 +13,9 @@ function supportedLanguage(value: string | null | undefined): Language | null {
   return null;
 }
 
-export function readLanguageCookie(cookie = document.cookie): Language | null {
-  const value = cookie
+export function readLanguageCookie(cookie?: string): Language | null {
+  const cookieValue = cookie ?? (typeof document === 'undefined' ? '' : document.cookie);
+  const value = cookieValue
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${LANGUAGE_COOKIE}=`))
@@ -48,8 +49,17 @@ export function detectLanguage(): Language {
 }
 
 export function writeLanguage(language: Language): void {
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${LANGUAGE_COOKIE}=${language}; Path=/; SameSite=Lax${secure}`;
-  localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-  document.documentElement.lang = language;
+  const secure =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  if (typeof document !== 'undefined') {
+    document.cookie = `${LANGUAGE_COOKIE}=${language}; Path=/; SameSite=Lax${secure}`;
+  }
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // Storage can be disabled by browser privacy settings.
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = language;
+  }
 }

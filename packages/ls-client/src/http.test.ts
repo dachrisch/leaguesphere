@@ -103,6 +103,17 @@ describe('headers, auth, csrf, device and credentials', () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
+  it('preserves a lowercase accept-language header without adding a duplicate', async () => {
+    const provider = vi.fn(() => 'de');
+    const { fetcher, calls } = capture();
+    setLanguageProvider(provider);
+    await createClient({ fetcher }).request('GET', '/x', {
+      headers: { 'accept-language': 'en' },
+    });
+    expect(calls[0].init?.headers).toEqual({ 'accept-language': 'en' });
+    expect(provider).not.toHaveBeenCalled();
+  });
+
   it('adds an Authorization header only when configured', async () => {
     const withAuth = capture();
     await createClient({ fetcher: withAuth.fetcher, authorization: 'Token abc' }).request(

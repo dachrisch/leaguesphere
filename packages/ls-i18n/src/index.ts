@@ -4,8 +4,6 @@ export { LanguageSelector } from './LanguageSelector';
 export type { LanguageSelectorProps } from './LanguageSelector';
 export { detectLanguage, readLanguageCookie, writeLanguage } from './language';
 export type { Language } from './language';
-export { renderWithI18n } from './renderWithI18n';
-export type { RenderWithI18nOptions } from './renderWithI18n';
 export { testConfig } from './testConfig';
 export type { TestI18nOptions } from './testConfig';
 export { useTypedTranslation } from './useTypedTranslation';
