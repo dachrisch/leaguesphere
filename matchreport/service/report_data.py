@@ -4,8 +4,8 @@ One query per table, whatever the number of games; the rows are grouped here.
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
-from datetime import date, time
+from dataclasses import dataclass, replace
+from datetime import date, datetime, time
 
 from gameevents.service.vocabulary import PENALTY
 from gamedays.models import (
@@ -14,6 +14,7 @@ from gamedays.models import (
     GameOfficial,
     Gameresult,
     GameSetup,
+    Person,
     TeamLog,
 )
 from matchreport.constants import POSITION_ORDER
@@ -21,6 +22,11 @@ from matchreport.service.licenses import annotate_licenses, expired_on
 from officials.service.officials_compliance_service import (
     GamedayComplianceStatus,
     compute_gameday_officials_compliance,
+)
+from passcheck.models import (
+    PasscheckVerification,
+    PlayerlistGameday,
+    TeamRelationship,
 )
 
 
@@ -85,10 +91,55 @@ class GameReport:
 
 
 @dataclass
+class TeamSummary:
+    team_id: int
+    name: str
+    players: list[PlayerRow]
+
+
+@dataclass
+class PasscheckRow:
+    created_at: datetime
+    official_name: str
+    account: str
+    team: str
+    note: str
+
+
+@dataclass
+class OfficialSummary:
+    official_id: int | None
+    name: str
+    license: str
+    license_expired_on: date | None
+    games: list[int]
+
+
+@dataclass
 class GamedayReport:
     gameday: Gameday
     games: list[GameReport]
     compliance: GamedayComplianceStatus
+    rosters_visible: bool
+    teams: list[TeamSummary]
+    passchecks: list[PasscheckRow]
+    officials: list[OfficialSummary]
+
+    @property
+    def has_any_roster(self) -> bool:
+        return any(team.players for team in self.teams)
+
+    @property
+    def penalty_totals(self) -> list[tuple[str, int]]:
+        totals = defaultdict(int)
+        for game in self.games:
+            for side in (game.home, game.away):
+                if side.team_id:
+                    totals[side.name] += side.penalties_fh + side.penalties_sh
+        return sorted(totals.items())
+
+    def players_of(self, team_id: int | None) -> list[PlayerRow]:
+        return next((t.players for t in self.teams if t.team_id == team_id), [])
 
     def game(self, gameinfo_id: int) -> GameReport | None:
         return next((g for g in self.games if g.gameinfo_id == gameinfo_id), None)
@@ -135,7 +186,19 @@ def load_gameday_report(gameday: Gameday, *, rosters: bool) -> GamedayReport:
             )
         )
 
-    return GamedayReport(gameday=gameday, games=games, compliance=compliance)
+    playing = _playing_teams(games)
+    # a permission gate: without it no player data is queried at all
+    names, players = _rosters(gameday, playing) if rosters else ({}, {})
+
+    return GamedayReport(
+        gameday=gameday,
+        games=games,
+        compliance=compliance,
+        rosters_visible=rosters,
+        teams=_team_summaries(playing, names, players),
+        passchecks=_passchecks(gameday) if rosters else [],
+        officials=_officials_summary(games),
+    )
 
 
 def _team_name(team) -> str:
@@ -236,3 +299,123 @@ def _team_side(result, captain: str, penalties: list) -> TeamSide:
         penalties_fh=halves.count(1),
         penalties_sh=halves.count(2),
     )
+
+
+def _playing_teams(games: list[GameReport]) -> dict[int, str]:
+    return {
+        side.team_id: side.name
+        for game in games
+        for side in (game.home, game.away)
+        if side.team_id
+    }
+
+
+def _rosters(gameday: Gameday, playing: dict) -> tuple[dict, dict]:
+    """Team names and players by team id, borrowed players moved to the teams
+    that borrowed them."""
+    names = {}
+    players = defaultdict(list)
+    for entry in (
+        PlayerlistGameday.objects.filter(gameday=gameday)
+        .select_related("playerlist__team", "playerlist__player__person")
+        .order_by("gameday_jersey", "pk")
+    ):
+        team = entry.playerlist.team
+        names[team.pk] = team.description
+        players[team.pk].append(_player_row(entry))
+    _move_borrowed_players(players, names, playing)
+    return names, players
+
+
+def _player_row(entry: PlayerlistGameday) -> PlayerRow:
+    player = entry.playerlist.player
+    person = player.person
+    return PlayerRow(
+        jersey=entry.gameday_jersey,
+        name=f"{person.last_name}, {person.first_name}",
+        pass_number=player.pass_number,
+        year_of_birth=person.year_of_birth,
+        sex=dict(Person.SEX_CHOICES).get(person.sex, ""),
+    )
+
+
+def _move_borrowed_players(players: dict, names: dict, playing: dict) -> None:
+    """The passcheck saves a lent player under the lending team, without a
+    record of the borrower, so the partner relationships decide."""
+    borrowers = _borrowers(playing)
+    for lender_id in list(players):
+        if lender_id in playing or lender_id not in borrowers:
+            continue
+        lent = [replace(p, lent_from=names[lender_id]) for p in players.pop(lender_id)]
+        for borrower_id in borrowers[lender_id]:
+            players[borrower_id] = sorted(
+                players[borrower_id] + lent, key=lambda p: p.jersey
+            )
+
+
+def _borrowers(playing: dict) -> dict:
+    """Playing team ids by the id of each team they may borrow from, as the
+    relationships are today."""
+    borrowers = defaultdict(list)
+    for (
+        borrower_id,
+        lender_id,
+    ) in TeamRelationship.additional_teams.through.objects.filter(
+        teamrelationship__team_id__in=playing
+    ).values_list(
+        "teamrelationship__team_id", "team_id"
+    ):
+        borrowers[lender_id].append(borrower_id)
+    return borrowers
+
+
+def _team_summaries(playing: dict, names: dict, players: dict) -> list[TeamSummary]:
+    all_names = {**names, **playing}
+    teams = [
+        TeamSummary(
+            team_id=team_id,
+            name=all_names[team_id],
+            players=players.get(team_id, []),
+        )
+        for team_id in playing.keys() | players.keys()
+    ]
+    return sorted(teams, key=lambda team: team.name)
+
+
+def _passchecks(gameday: Gameday) -> list[PasscheckRow]:
+    return [
+        PasscheckRow(
+            created_at=passcheck.created_at,
+            official_name=passcheck.official_name,
+            account=passcheck.user.username if passcheck.user else "",
+            team=passcheck.team.name,
+            note=passcheck.note or "",
+        )
+        for passcheck in PasscheckVerification.objects.filter(gameday=gameday)
+        .select_related("user", "team")
+        .order_by("created_at", "pk")
+    ]
+
+
+def _officials_summary(games: list[GameReport]) -> list[OfficialSummary]:
+    summaries = {}
+    for game in games:
+        for row in game.officials:
+            # an id is an int and a name a str, so the two never collide
+            key = row.official_id or row.name
+            if not key:
+                continue
+            summary = summaries.setdefault(
+                key,
+                OfficialSummary(
+                    official_id=row.official_id,
+                    name=row.name,
+                    license=row.license,
+                    license_expired_on=row.license_expired_on,
+                    games=[],
+                ),
+            )
+            summary.name = summary.name or row.name
+            if game.number not in summary.games:
+                summary.games.append(game.number)
+    return sorted(summaries.values(), key=lambda summary: summary.name)

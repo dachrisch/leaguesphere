@@ -3,7 +3,7 @@
 from datetime import date, time
 
 from gameevents.service.vocabulary import PENALTY
-from gamedays.models import Gameday, Gameinfo, Team
+from gamedays.models import Gameday, Gameinfo, Person, Team
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     GameinfoFactory,
@@ -11,7 +11,15 @@ from gamedays.tests.setup_factories.factories import (
     GameresultFactory,
     GameSetupFactory,
     TeamFactory,
+    PersonFactory,
     TeamLogFactory,
+    UserFactory,
+)
+from passcheck.models import PasscheckVerification
+from passcheck.tests.setup_factories.factories_passcheck import (
+    PlayerFactory,
+    PlayerlistFactory,
+    PlayerlistGamedayFactory,
 )
 
 
@@ -20,13 +28,55 @@ def _team(name: str) -> Team:
     return TeamFactory(name=name, description=name)
 
 
-def report_gameday(games: int = 1) -> Gameday:
+def roster_player(
+    gameday: Gameday,
+    team: Team,
+    jersey: int,
+    first_name: str,
+    last_name: str,
+    pass_number: str,
+    sex: int | None = Person.MALE,
+    year_of_birth: int | None = 1999,
+):
+    person = PersonFactory(
+        first_name=first_name,
+        last_name=last_name,
+        sex=sex,
+        year_of_birth=year_of_birth,
+    )
+    # the factory's jersey_number (10-89) is not the number worn on the gameday
+    return PlayerlistGamedayFactory(
+        playerlist=PlayerlistFactory(
+            team=team,
+            player=PlayerFactory(person=person, pass_number=pass_number),
+        ),
+        gameday=gameday,
+        gameday_jersey=jersey,
+    )
+
+
+def _add_rosters(gameday: Gameday, home: Team, away: Team) -> None:
+    roster_player(gameday, home, 7, "Kim", "Beispiel", "10402", sex=Person.FEMALE)
+    roster_player(gameday, home, 3, "Alex", "Muster", "10401")
+    roster_player(gameday, away, 9, "Sascha", "Fiktiv", "20409")
+    PasscheckVerification.objects.create(
+        gameday=gameday,
+        team=home,
+        user=UserFactory(username="passchecker"),
+        official_name="Schmidt",
+        note="nachgereicht",
+    )
+
+
+def report_gameday(games: int = 1, with_rosters: bool = False) -> Gameday:
     """A gameday of finished games, each with a result, setup, referee and
-    one penalty."""
+    one penalty; optionally with both rosters and a passcheck for home."""
     gameday = GamedayFactory(date=date(2027, 5, 1))
     home = _team("Adler Demo")
     away = _team("Bären Demo")
     officiating = _team("Falken Demo")
+    if with_rosters:
+        _add_rosters(gameday, home, away)
 
     for index in range(games):
         gameinfo = GameinfoFactory(

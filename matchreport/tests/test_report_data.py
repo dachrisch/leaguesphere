@@ -8,6 +8,7 @@ from gamedays.models import (
     GameOfficial,
     Gameresult,
     GameSetup,
+    Person,
     Team,
     TeamLog,
 )
@@ -16,6 +17,7 @@ from gamedays.tests.setup_factories.factories import (
     GameOfficialFactory,
     TeamFactory,
     TeamLogFactory,
+    UserFactory,
 )
 from league_table.models import LeagueSeasonConfig
 from league_table.tests.setup_factories.factories_leaguetable import (
@@ -23,16 +25,19 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 )
 from matchreport.service.licenses import expired_on
 from matchreport.service.report_data import load_gameday_report
-from matchreport.tests.report_fixtures import report_gameday
+from matchreport.tests.report_fixtures import report_gameday, roster_player
 from officials.tests.setup_factories.factories_officials import (
     OfficialFactory,
     OfficialLicenseFactory,
     OfficialLicenseHistoryFactory,
 )
+from passcheck.models import PasscheckVerification, TeamRelationship
 
 # game infos, results, setups, officials, penalties + 2 for the compliance
 # check of a gameday without a LeagueSeasonConfig
 EXPECTED = 7
+# + rosters, passchecks, team relationships
+EXPECTED_WITH_ROSTERS = EXPECTED + 3
 
 
 def _official_with_licence(created_at, name="F2"):
@@ -305,6 +310,309 @@ class TestLoadGamedayReport(TestCase):
         with self.assertNumQueries(EXPECTED):
             report = load_gameday_report(gameday, rosters=False)
         assert report.games == []
+
+
+def _team(name: str) -> Team:
+    return TeamFactory(name=name, description=name)
+
+
+def _relationship(gameday, team_name: str, *additional: Team) -> None:
+    relationship = TeamRelationship.objects.create(
+        team=Team.objects.get(name=team_name), league=gameday.league
+    )
+    relationship.additional_teams.add(*additional)
+
+
+class TestRosters(TestCase):
+    def _team_id(self, name):
+        return Team.objects.get(name=name).pk
+
+    def _lent_player(self, gameday):
+        lender = _team("Luchse Demo")
+        roster_player(gameday, lender, 5, "Robin", "Leih", "30405")
+        return lender
+
+    def test_rosters_and_passchecks(self):
+        gameday = report_gameday(with_rosters=True)
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert report.rosters_visible
+        assert [t.name for t in report.teams] == ["Adler Demo", "Bären Demo"]
+        adler = report.teams[0]
+        assert adler.team_id == self._team_id("Adler Demo")
+        assert [p.jersey for p in adler.players] == [3, 7]
+        first, second = adler.players
+        assert (first.name, first.pass_number) == ("Muster, Alex", "10401")
+        assert (first.year_of_birth, first.sex) == (1999, "Männlich")
+        assert (second.sex, first.lent_from) == ("Weiblich", "")
+        assert report.players_of(adler.team_id) == adler.players
+        passcheck = report.passchecks[0]
+        assert (passcheck.team, passcheck.official_name, passcheck.note) == (
+            "Adler Demo",
+            "Schmidt",
+            "nachgereicht",
+        )
+        assert passcheck.account == "passchecker"
+        assert passcheck.created_at == PasscheckVerification.objects.get().created_at
+        assert report.has_any_roster
+
+    def test_without_permission_nothing_about_players_is_loaded(self):
+        gameday = report_gameday(with_rosters=True)
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert not report.rosters_visible
+        assert report.passchecks == []
+        assert [(t.name, t.players) for t in report.teams] == [
+            ("Adler Demo", []),
+            ("Bären Demo", []),
+        ]
+        assert not report.has_any_roster
+
+    def test_query_count_does_not_grow_with_games(self):
+        gameday = report_gameday(games=6, with_rosters=True)
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert len(report.games) == 6
+        assert len(report.teams[0].players) == 2
+
+    def test_no_roster_at_all(self):
+        gameday = report_gameday()
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert report.has_any_roster is False
+        assert report.passchecks == []
+        assert [t.name for t in report.teams] == ["Adler Demo", "Bären Demo"]
+
+    def test_players_of_no_or_unknown_team(self):
+        gameday = report_gameday(with_rosters=True)
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert report.players_of(None) == []
+        assert report.players_of(self._team_id("Falken Demo")) == []
+
+    def test_unknown_person_data_is_blank(self):
+        gameday = report_gameday()
+        roster_player(
+            gameday,
+            Team.objects.get(name="Adler Demo"),
+            1,
+            "Toni",
+            "Ohne",
+            "10499",
+            sex=None,
+            year_of_birth=None,
+        )
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+        player = report.teams[0].players[0]
+
+        assert (player.sex, player.year_of_birth) == ("", None)
+
+    def test_passcheck_uses_team_name_and_rosters_the_description(self):
+        gameday = report_gameday(with_rosters=True)
+        for team in Team.objects.all():
+            Team.objects.filter(pk=team.pk).update(description=f"{team.name} e.V.")
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert report.passchecks[0].team == "Adler Demo"
+        assert report.teams[0].name == "Adler Demo e.V."
+
+    def test_passcheck_without_user_and_note_is_blank(self):
+        gameday = report_gameday(with_rosters=True)
+        PasscheckVerification.objects.update(user=None, note=None)
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+        passcheck = report.passchecks[0]
+
+        assert (passcheck.account, passcheck.note) == ("", "")
+
+    def test_passchecks_are_in_time_order(self):
+        gameday = report_gameday(with_rosters=True)
+        PasscheckVerification.objects.create(
+            gameday=gameday,
+            team=Team.objects.get(name="Bären Demo"),
+            user=UserFactory(username="passchecker"),
+            official_name="Meier",
+        )
+        PasscheckVerification.objects.filter(official_name="Meier").update(
+            created_at="2027-05-01T08:00:00Z"
+        )
+        PasscheckVerification.objects.filter(official_name="Schmidt").update(
+            created_at="2027-05-01T09:00:00Z"
+        )
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert [p.official_name for p in report.passchecks] == ["Meier", "Schmidt"]
+
+    def test_non_playing_team_with_a_roster_is_listed_by_name(self):
+        gameday = report_gameday(with_rosters=True)
+        lender = self._lent_player(gameday)
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert [t.name for t in report.teams] == [
+            "Adler Demo",
+            "Bären Demo",
+            "Luchse Demo",
+        ]
+        assert [p.lent_from for p in report.players_of(lender.pk)] == [""]
+
+    def test_borrowed_player_is_listed_under_the_borrowing_team(self):
+        gameday = report_gameday(with_rosters=True)
+        _relationship(gameday, "Adler Demo", self._lent_player(gameday))
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert [t.name for t in report.teams] == ["Adler Demo", "Bären Demo"]
+        adler = report.players_of(self._team_id("Adler Demo"))
+        assert [(p.jersey, p.lent_from) for p in adler] == [
+            (3, ""),
+            (5, "Luchse Demo"),
+            (7, ""),
+        ]
+        assert [p.jersey for p in report.players_of(self._team_id("Bären Demo"))] == [9]
+
+    def test_borrowed_player_is_listed_under_every_borrowing_team(self):
+        gameday = report_gameday()
+        lender = self._lent_player(gameday)
+        _relationship(gameday, "Adler Demo", lender)
+        _relationship(gameday, "Bären Demo", lender)
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert [(t.name, [p.lent_from for p in t.players]) for t in report.teams] == [
+            ("Adler Demo", ["Luchse Demo"]),
+            ("Bären Demo", ["Luchse Demo"]),
+        ]
+
+    def test_playing_lender_keeps_its_players(self):
+        gameday = report_gameday(with_rosters=True)
+        _relationship(gameday, "Adler Demo", Team.objects.get(name="Bären Demo"))
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert [p.jersey for p in report.players_of(self._team_id("Adler Demo"))] == [
+            3,
+            7,
+        ]
+        assert [p.jersey for p in report.players_of(self._team_id("Bären Demo"))] == [9]
+
+    def test_relationship_without_additional_teams_lends_nothing(self):
+        gameday = report_gameday()
+        lender = self._lent_player(gameday)
+        _relationship(gameday, "Adler Demo")
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert [p.jersey for p in report.players_of(lender.pk)] == [5]
+
+    def test_gameday_without_games(self):
+        gameday = GamedayFactory()
+
+        # no playing team, so there are no relationships to look up
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS - 1):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert (report.teams, report.passchecks, report.officials) == ([], [], [])
+        assert report.penalty_totals == []
+
+
+class TestSummaries(TestCase):
+    def test_officials_summary_lists_games(self):
+        gameday = report_gameday(games=2)
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert [(o.name, o.official_id, o.games) for o in report.officials] == [
+            ("Schmidt", None, [1, 2])
+        ]
+
+    def test_officials_are_grouped_by_id_and_sorted_by_name(self):
+        gameday = report_gameday(games=2)
+        official = _official_with_licence(date(2027, 3, 1))
+        first, second = Gameinfo.objects.order_by("scheduled")
+        # the first row has no name, a later one fills it in
+        for gameinfo, name in ((first, None), (second, "Zander, Z.")):
+            GameOfficialFactory(
+                gameinfo=gameinfo,
+                official=official,
+                name=name,
+                position="Down Judge",
+            )
+        # a second position in the same game counts the game once
+        GameOfficialFactory(
+            gameinfo=first, official=official, name="Zander", position="Side Judge"
+        )
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert [o.name for o in report.officials] == ["Schmidt", "Zander"]
+        summary = report.officials[1]
+        assert (summary.official_id, summary.games) == (official.pk, [1, 2])
+        assert (summary.license, summary.license_expired_on) == ("F2", None)
+
+    def test_unnamed_unassigned_position_is_no_official(self):
+        gameday = report_gameday()
+        GameOfficial.objects.update(name=None)
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert report.officials == []
+
+    def test_expired_licence_is_summarised(self):
+        gameday = report_gameday()
+        GameOfficial.objects.update(official=_official_with_licence(date(2026, 1, 10)))
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+        summary = report.officials[0]
+
+        assert (summary.license, summary.license_expired_on) == (
+            "",
+            date(2027, 1, 10),
+        )
+
+    def test_penalty_totals(self):
+        gameday = report_gameday()
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert report.penalty_totals == [("Adler Demo", 0), ("Bären Demo", 1)]
+
+    def test_penalty_totals_add_up_games_and_skip_missing_teams(self):
+        gameday = report_gameday(games=2)
+        first = Gameinfo.objects.order_by("scheduled").first()
+        Gameresult.objects.filter(gameinfo=first, isHome=True).update(team=None)
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert report.penalty_totals == [("Adler Demo", 0), ("Bären Demo", 2)]
 
 
 class TestExpiredOn(SimpleTestCase):
