@@ -82,6 +82,34 @@ describe("useSyncStatus without a game", () => {
     expect(await runtime.outbox.failed(1)).toEqual([]);
     expect(flushAll).toHaveBeenCalled();
   });
+
+  it("keeps the engine's refusal count when the store cannot be read", async () => {
+    const runtime = getRuntime();
+    const broken = vi
+      .spyOn(runtime.outbox, "refusedAll")
+      .mockRejectedValue(new Error("IndexedDB weg"));
+    const { result } = renderHook(() => useSyncStatus(null));
+
+    await waitFor(() => expect(broken).toHaveBeenCalled());
+    // No rows to show, but the engine's aggregate is still a count, not zero by
+    // accident (the failed/pending counts read the same way).
+    expect(result.current.refused).toBe(runtime.sync.state().refused);
+    expect(result.current.refusedOps).toEqual([]);
+  });
+
+  it("lists every refused op of every game, for the notice and the export", async () => {
+    const runtime = getRuntime();
+    await runtime.outbox.enqueue(op({ id: "a", gameId: 1 }));
+    await runtime.outbox.enqueue(op({ id: "b", gameId: 2 }));
+    await runtime.outbox.markRefused("b", "Rechte geändert.");
+    const { result } = renderHook(() => useSyncStatus(null));
+
+    await waitFor(() => expect(result.current.refused).toBe(1));
+    expect(result.current.refusedOps.map((entry) => entry.id)).toEqual(["b"]);
+    // A refusal is not a failure.
+    expect(result.current.failed).toBe(0);
+    expect(result.current.failedOps).toEqual([]);
+  });
 });
 
 describe("useSyncStatus for one game", () => {
@@ -95,8 +123,34 @@ describe("useSyncStatus for one game", () => {
 
     await waitFor(() => expect(result.current.pending).toBe(1));
     expect(result.current.failed).toBe(1);
+    expect(result.current.refused).toBe(0);
     expect(result.current.pendingOps.map((entry) => entry.id)).toEqual(["a"]);
     expect(result.current.failedOps.map((entry) => entry.id)).toEqual(["b"]);
+    expect(result.current.refusedOps).toEqual([]);
+  });
+
+  it("lists a refused row apart from the failures and never requeues it", async () => {
+    const runtime = getRuntime();
+    await runtime.outbox.enqueue(op({ id: "a", gameId: 42 }));
+    await runtime.outbox.markRefused("a", "Rechte geändert.");
+    const flush = vi.spyOn(runtime.sync, "flush").mockResolvedValue();
+    const { result } = renderHook(() => useSyncStatus(42));
+
+    await waitFor(() => expect(result.current.refused).toBe(1));
+    expect(result.current.refusedOps.map((entry) => entry.id)).toEqual(["a"]);
+    expect(result.current.failedOps).toEqual([]);
+
+    await act(async () => {
+      await result.current.retry("a");
+    });
+
+    // The badge never offers a retry for a refusal; the outbox would ignore it
+    // anyway, so the row must stay out of the FIFO.
+    expect(await runtime.outbox.pending(42)).toEqual([]);
+    expect((await runtime.outbox.refused(42)).map((entry) => entry.id)).toEqual([
+      "a",
+    ]);
+    expect(flush).toHaveBeenCalledWith(42);
   });
 
   it("resumes that game's pause and retries through its queue", async () => {

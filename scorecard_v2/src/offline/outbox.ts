@@ -13,6 +13,11 @@
  * not reorder game 2. Failed ops are flagged, not deleted: they leave the FIFO
  * so a rejected payload cannot block the ops behind it, but the UI can still
  * show, retry or drop them.
+ *
+ * A *refused* op (R64: a 403 after a role change) leaves the FIFO too, but it
+ * is terminal: {@link Outbox.retry} never puts it back, so the sync engine can
+ * never replay it, and it stays on the device (and in {@link Outbox.refusedAll})
+ * so the official can export it.
  */
 import {
   GAME_INDEX,
@@ -39,6 +44,16 @@ export interface Outbox {
   markFailed(id: string, reason: string): Promise<void>;
   /** Rejected ops of one game, oldest first. */
   failed(gameId: number): Promise<StoredOp[]>;
+  /**
+   * The server refused the op with a permission 403 (R64): take it out of the
+   * FIFO for good. Unlike {@link markFailed} this is terminal — {@link retry}
+   * will not requeue it — and the row is kept for export.
+   */
+  markRefused(id: string, reason: string): Promise<void>;
+  /** Refused ops of one game, oldest first, for the notice and the export. */
+  refused(gameId: number): Promise<StoredOp[]>;
+  /** Every refused op of every game, oldest first per game (export). */
+  refusedAll(): Promise<StoredOp[]>;
   /** Put a failed op back into the FIFO, at its original position. */
   retry(id: string): Promise<void>;
   /** Drop every op of one game, pending and failed. */
@@ -66,6 +81,11 @@ export class DuplicateOpError extends Error {
     this.name = "DuplicateOpError";
     this.id = id;
   }
+}
+
+/** Rows a drain may still send: not failed and not refused. */
+function inQueue(row: StoredOp): boolean {
+  return !row.failed && row.refused !== true;
 }
 
 function queueOrder(a: StoredOp, b: StoredOp): number {
@@ -173,6 +193,9 @@ export function createOutbox(open: DatabaseFactory = openOutboxDatabase): Outbox
           failed: false,
           failedReason: null,
           failedAt: null,
+          refused: false,
+          refusedReason: null,
+          refusedAt: null,
         };
         // `add`, not `put`: IndexedDB rejects an existing key, which turns the
         // duplicate check into part of the same atomic write.
@@ -191,11 +214,11 @@ export function createOutbox(open: DatabaseFactory = openOutboxDatabase): Outbox
     },
 
     async pending(gameId: number): Promise<StoredOp[]> {
-      return (await rows(gameId)).filter((row) => !row.failed).sort(queueOrder);
+      return (await rows(gameId)).filter(inQueue).sort(queueOrder);
     },
 
     async peek(gameId: number): Promise<StoredOp | undefined> {
-      return (await rows(gameId)).filter((row) => !row.failed).sort(queueOrder)[0];
+      return (await rows(gameId)).filter(inQueue).sort(queueOrder)[0];
     },
 
     async get(id: string): Promise<StoredOp | undefined> {
@@ -236,7 +259,41 @@ export function createOutbox(open: DatabaseFactory = openOutboxDatabase): Outbox
       return (await rows(gameId)).filter((row) => row.failed).sort(queueOrder);
     },
 
+    async markRefused(id: string, reason: string): Promise<void> {
+      await update(id, {
+        refused: true,
+        refusedReason: reason,
+        refusedAt: Date.now(),
+        // A refused row leaves the FIFO exactly like a failed one; the two
+        // flags are exclusive so the UI never lists it twice.
+        failed: false,
+        failedReason: null,
+        failedAt: null,
+      });
+    },
+
+    async refused(gameId: number): Promise<StoredOp[]> {
+      return (await rows(gameId))
+        .filter((row) => row.refused === true)
+        .sort(queueOrder);
+    },
+
+    async refusedAll(): Promise<StoredOp[]> {
+      const db = await database();
+      const all = await db.transaction(OPS_STORE).store.getAll();
+      return all
+        .filter((row) => row.refused === true)
+        .sort((a, b) => a.gameId - b.gameId || queueOrder(a, b));
+    },
+
     async retry(id: string): Promise<void> {
+      const db = await database();
+      const record = await db.get(OPS_STORE, id);
+      // A refusal is terminal (R64): the same payload will never be accepted
+      // after the role change, so a retry must not put it back in the FIFO.
+      if (record === undefined || record.refused === true) {
+        return;
+      }
       await update(id, { failed: false, failedReason: null, failedAt: null });
     },
 

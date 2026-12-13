@@ -84,6 +84,13 @@ React/TypeScript field-entry app. Run `npm ci`, then `npm run test:run`,
   main score is the server's while the device's own number is labelled as not
   official (`session/stranded.ts`). This is display only — delivering, retrying
   or dropping stranded entries is the open Q4 take-over decision.
+- A write the server refuses with a **403 after a role change** (R64) is
+  terminal: `offline/sync/conflict.ts` classifies it as `refused`, the outbox
+  keeps it out of the FIFO and `retry` never requeues it, so it is never
+  replayed. `components/RefusedWrites.tsx` shows it with its game and the
+  gameday's league on the finalise screen and the games list, and
+  `offline/refusal.ts` turns it into the export the official keeps. A payload
+  rejection (`400`/`422`) stays a retryable failure; only the 403 is terminal.
 
 ## Offline scenario tests
 

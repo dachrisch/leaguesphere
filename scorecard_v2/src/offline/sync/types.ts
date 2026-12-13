@@ -25,6 +25,11 @@ export interface SyncState {
   pending: number;
   /** Ops the server rejected; they need a retry or a drop. */
   failed: number;
+  /**
+   * Ops the server refused after a role change (R64): terminal, kept on the
+   * device for export, never replayed. They need no action from the official.
+   */
+  refused: number;
   syncing: boolean;
   /**
    * The pause blocking the game in question (see {@link Sync.stateFor}), or the
@@ -38,6 +43,8 @@ export type PauseReason = NonNullable<SyncState["paused"]>;
 export interface SyncCounts {
   pending: number;
   failed: number;
+  /** Terminal 403 refusals (R64); never sent again. */
+  refused: number;
 }
 
 export interface Sync {
@@ -96,5 +103,6 @@ export interface Sync {
 export type Outcome =
   | { kind: "sent" }
   | { kind: "rejected" }
+  | { kind: "refused" }
   | { kind: "stopped"; reason: "offline" | "server"; retryAfterMs?: number }
   | { kind: "paused" };

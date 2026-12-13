@@ -139,7 +139,11 @@ describe("offline writes", () => {
     });
     expect(shown.home.score).toBe(7);
     expect(shown.events?.[0].event).toBe("1-Extra-Punkt");
-    await expect(session.counts()).resolves.toEqual({ pending: 1, failed: 0 });
+    await expect(session.counts()).resolves.toEqual({
+      pending: 1,
+      failed: 0,
+      refused: 0,
+    });
   });
 
   it("removes a queued op on undo and never calls DELETE", async () => {

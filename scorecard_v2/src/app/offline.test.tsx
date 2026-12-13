@@ -17,6 +17,7 @@ import {
   writeSnapshot,
 } from "../offline/snapshot";
 import { getRuntime, resetRuntime } from "../session/runtime";
+import type { PendingOp } from "../offline/types";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
@@ -306,6 +307,66 @@ describe("offline capture", () => {
         screen.queryByRole("button", { name: "Verwerfen" }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it("shows a write the server refused after a role change, kept and never replayed", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: /Herbsttag/ }));
+
+    // A queued tap from before the role change (R64): the official lost
+    // `game.score` while this device still held the entry.
+    const queued: PendingOp = {
+      id: "refused-1",
+      gameId: 42,
+      kind: "event",
+      payload: {
+        events: [
+          {
+            type: "series",
+            code: "first_down",
+            side: "home",
+            player: null,
+            period: 1,
+          },
+        ],
+      },
+      createdAt: 1,
+      attempts: 0,
+      deviceId: null,
+    };
+    await getRuntime().outbox.enqueue(queued);
+
+    const detail = "You are not allowed to do this.";
+    online = true;
+    apiPostMock.mockRejectedValueOnce(
+      new ApiError(403, { detail, action: "game.score", scope: "league:2" }, detail),
+    );
+    // The network came back (the engine still holds its offline pause), so the
+    // queue drains and meets the new rules.
+    await getRuntime().sync.resume();
+
+    // The games screen shows it with its game and the active league; there is
+    // no retry that could replay it.
+    const section = await screen.findByRole("region", {
+      name: "Verweigerte Einträge",
+    });
+    expect(section).toHaveTextContent("Ravens – Wolves");
+    expect(section).toHaveTextContent("Liga: Landesliga");
+    expect(section).toHaveTextContent(detail);
+    expect(
+      screen.queryByRole("button", { name: "Erneut versuchen" }),
+    ).toBeNull();
+
+    // Terminal: still on the device, out of the queue, and a second flush (or
+    // a resume) sends nothing again.
+    expect(await getRuntime().outbox.pending(42)).toEqual([]);
+    expect((await getRuntime().outbox.refused(42)).map((op) => op.id)).toEqual([
+      "refused-1",
+    ]);
+    await getRuntime().sync.flushAll();
+    await getRuntime().sync.resume();
+    expect(apiPostMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the undo of an unsynced event local", async () => {

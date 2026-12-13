@@ -755,11 +755,13 @@ function Flow() {
         allGames={allGames || gamesFallback}
         fallback={gamesFallback}
         games={games.data}
+        leagueLabel={gameday.league_display}
         onBack={handleBack}
         onLogout={doLogout}
         onResume={(game) => void resumeGame(game)}
         onSelect={(game) => dispatch({ type: "setup", game })}
         onToggleAll={toggleAll}
+        refused={syncStatus}
         staleSince={gamesStaleSince}
         subtitle={subtitle}
         title={gameday.name}

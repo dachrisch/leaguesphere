@@ -817,6 +817,9 @@ export interface paths {
          *     later), and a number with the wrong surname — field feedback: every number
          *     of a team showed the same name — is worse than a number with none. The pad
          *     then shows plain numbers the official types against the paper sheet.
+         *
+         *     ``IsAuthenticated``, or the acting official who may score the game (R6-5,
+         *     D30): the scorecard picks players from this list before its first write.
          */
         get: operations["game_roster_retrieve"];
         put?: never;
@@ -898,7 +901,9 @@ export interface paths {
          *     answer here, or the link would 404 exactly when it is needed.
          *
          *     Authenticated on purpose: the link opens the scorecard, which is
-         *     login-gated, and the row carries the crew.
+         *     login-gated, and the row carries the crew. A Moodle-only referee reads it
+         *     when they may score the game (R6-5, D30) — the scorecard needs it before
+         *     the first write.
          */
         get: operations["game_summary_retrieve"];
         put?: never;

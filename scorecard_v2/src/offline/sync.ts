@@ -10,10 +10,10 @@
  * - **Pauses instead of deletions.** `401`, a `403` about the session/CSRF and
  *   a `409` device-lock answer must not destroy a game's events; they pause the
  *   queue until the app calls {@link Sync.resume} (`"device"` also means
- *   read-only). A `403` with an actionable detail ("not your row to undo") is
- *   not a session problem: it fails that one op so it lands in `failed` with
- *   retry/drop instead of wedging the game's queue forever. A device lock is
- *   recorded per game, so it never makes another game read-only.
+ *   read-only). Any other `403` is a refusal (R64: a role change, a reassigned
+ *   game, a league switch): it leaves the FIFO for good and is kept for export
+ *   instead of wedging the game's queue forever, and it is never replayed. A
+ *   device lock is recorded per game, so it never makes another game read-only.
  * - **One drainer.** An in-module promise per game stops a double tap from
  *   sending twice, and `navigator.locks` stops a second tab from draining the
  *   same game. When a browser has no lock manager, a module-level guard shared
@@ -82,7 +82,13 @@ export function createSync(
   // Counted, not a flag: two games (or two `flushAll` callers) can be in
   // flight at once and the state must stay "syncing" until the last one ends.
   let activeFlushes = 0;
-  let last: SyncState = { pending: 0, failed: 0, syncing: false, paused };
+  let last: SyncState = {
+    pending: 0,
+    failed: 0,
+    refused: 0,
+    syncing: false,
+    paused,
+  };
   // One retry timer per game: game 1 backing off after a 503 must not be
   // cancelled by a successful flush of game 2.
   const retries = new Map<
@@ -103,15 +109,18 @@ export function createSync(
   async function totals(): Promise<SyncCounts> {
     let pending = 0;
     let failed = 0;
+    let refused = 0;
     for (const gameId of knownGames) {
-      const [waiting, rejected] = await Promise.all([
+      const [waiting, rejected, blocked] = await Promise.all([
         outbox.pending(gameId),
         outbox.failed(gameId),
+        outbox.refused(gameId),
       ]);
       pending += waiting.length;
       failed += rejected.length;
+      refused += blocked.length;
     }
-    return { pending, failed };
+    return { pending, failed, refused };
   }
 
   async function emit(): Promise<void> {
@@ -271,6 +280,12 @@ export function createSync(
         // Only this game is held: the others keep draining.
         pauseDevice(op.gameId);
         return { kind: "paused" };
+      }
+      if (verdict.kind === "refused") {
+        // Terminal (R64): kept on the device for export, never sent again.
+        await outbox.markRefused(op.id, verdict.reason);
+        broadcast({ type: "changed", gameId: op.gameId });
+        return { kind: "refused" };
       }
       await outbox.markFailed(op.id, verdict.reason);
       broadcast({ type: "changed", gameId: op.gameId });
@@ -495,11 +510,16 @@ export function createSync(
     flushAll,
 
     async counts(gameId: number): Promise<SyncCounts> {
-      const [waiting, rejected] = await Promise.all([
+      const [waiting, rejected, blocked] = await Promise.all([
         outbox.pending(gameId),
         outbox.failed(gameId),
+        outbox.refused(gameId),
       ]);
-      return { pending: waiting.length, failed: rejected.length };
+      return {
+        pending: waiting.length,
+        failed: rejected.length,
+        refused: blocked.length,
+      };
     },
 
     refresh(): void {

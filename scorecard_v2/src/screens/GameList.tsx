@@ -4,7 +4,9 @@ import type { Game } from "../api/types";
 import Screen from "../components/Screen";
 import SnapshotHint from "../components/SnapshotHint";
 import TeamLogo from "../components/TeamLogo";
+import RefusedWrites from "../components/RefusedWrites";
 import { gameTag, type GameTag } from "../components/tag";
+import type { SyncStatus } from "../session/useSyncStatus";
 import {
   daySummary,
   formatGameTime,
@@ -21,6 +23,14 @@ interface GameListProps {
   title?: string;
   /** Gameday date and venue, shown under the title. */
   subtitle?: string;
+  /** The gameday's league, shown beside the refused entries (R64). */
+  leagueLabel?: string | null;
+  /**
+   * The queue state, for the refused entries: an op the server rejected after
+   * a role change is shown here with its game, so it is visible without
+   * opening the finalise screen.
+   */
+  refused?: SyncStatus;
   /** True while the whole gameday is shown, not only the user's crew. */
   allGames?: boolean;
   /** Switches between "my games" and the whole gameday (`?team=*`). */
@@ -330,6 +340,8 @@ export default function GameList({
   onResume,
   title,
   subtitle,
+  leagueLabel = null,
+  refused,
   allGames = false,
   onToggleAll,
   fallback = false,
@@ -361,6 +373,13 @@ export default function GameList({
       title={title ?? "Spiele"}
     >
       <SnapshotHint updatedAt={staleSince} />
+      {refused === undefined ? null : (
+        <RefusedWrites
+          games={games}
+          league={leagueLabel}
+          status={refused}
+        />
+      )}
       {onToggleAll === undefined ? null : (
         <>
           <div aria-label="Spiele anzeigen" className="scopeseg" role="group">
