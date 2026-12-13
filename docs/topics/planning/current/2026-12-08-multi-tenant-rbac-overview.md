@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Every decision confirmed (last ones 2026-12-10); nothing open |
+| **Status** | Every decision confirmed (last ones 2026-12-12); nothing open |
 | **Date** | 2026-12-08 |
 | **Extract of** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md), [requirements](./2026-11-27-multi-tenant-rbac-requirements-and-plan.md) §4, [business design](./2026-12-01-multi-tenant-rbac-business-design.md), [plan review](./2026-12-05-multi-tenant-rbac-plan-review.md), [regression check](./2026-12-08-multi-tenant-rbac-regression-check.md). If this page and those docs disagree, the docs win |
 
@@ -11,7 +11,7 @@
 Today one "staff" switch gives full rights in all 13 leagues. The plan gives each league its own
 admins, team managers and scorekeepers, with personal logins. Everything is built first while every
 league keeps working as today; then, after a pre-season rehearsal on the stage (D55), every league is switched over
-on the same day (D33). 53 decisions are confirmed, eight of them to keep what works today
+on the same day (D33). 56 decisions are confirmed, eight of them to keep what works today
 (D35–D42). **55 small PRs, then one switch for all leagues; no open questions.**
 
 ## The route
@@ -125,6 +125,14 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D23 | Defer nested URLs, error format, per-league throttles |
 | D24 | Refusals logged sparingly; kept 90 days, role changes 12 months |
 | D54 | A page that only changes your own settings (league switch, account link) declares itself as self-service for the view check |
+
+### W5 readings, 2026-12-12 (3)
+
+| D | Decision |
+|---|---|
+| D56 | `gameday_designer/views_templates.py` belongs to R5-3 before R6-4 (one open PR per file) |
+| D57 | `/league-admin/` — route, URL line and menu entry — ships entirely in R4-3; R6-3 drops the entry |
+| D58 | A league-owned ruleset is tenant data and is exported with the league; a shared (NULL-league) ruleset stays unexported |
 
 ## Holes found on today's master, closed first (R0)
 
