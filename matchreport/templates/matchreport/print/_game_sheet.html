@@ -17,7 +17,7 @@
     </div>
 
     <table>
-        <thead><tr><th></th><th>Team</th><th>1. HZ</th><th>2. HZ</th><th>Total</th><th>Strafen 1. HZ</th><th>Strafen 2. HZ</th></tr></thead>
+        <thead><tr><th></th><th>Team</th><th>1. HZ</th><th>2. HZ</th><th>Total</th><th>Strafen 1. HZ</th><th>Strafen 2. HZ</th><th>Strafen gesamt</th></tr></thead>
         <tbody>
         <tr>
             <th>Heim</th>
@@ -27,6 +27,7 @@
             <td data-score="total-home">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }}{% endif %}</td>
             <td data-penalties="home-fh">{% if game.is_completed or game.penalties %}{{ game.home.penalties_fh }}{% endif %}</td>
             <td data-penalties="home-sh">{% if game.is_completed or game.penalties %}{{ game.home.penalties_sh }}{% endif %}</td>
+            <td data-penalties="home-total">{% if game.is_completed or game.penalties %}{{ game.home.penalties_total }}{% endif %}</td>
         </tr>
         <tr>
             <th>Gast</th>
@@ -36,6 +37,7 @@
             <td data-score="total-away">{% if game.is_completed %}{{ game.away.total|default_if_none:"" }}{% endif %}</td>
             <td data-penalties="away-fh">{% if game.is_completed or game.penalties %}{{ game.away.penalties_fh }}{% endif %}</td>
             <td data-penalties="away-sh">{% if game.is_completed or game.penalties %}{{ game.away.penalties_sh }}{% endif %}</td>
+            <td data-penalties="away-total">{% if game.is_completed or game.penalties %}{{ game.away.penalties_total }}{% endif %}</td>
         </tr>
         </tbody>
     </table>

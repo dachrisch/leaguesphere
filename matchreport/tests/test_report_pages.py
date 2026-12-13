@@ -26,6 +26,7 @@ from matchreport.constants import (
 )
 from matchreport.tests.report_fixtures import (
     add_conduct_penalty,
+    add_second_half_penalty,
     add_placeholder_game,
     report_gameday,
     roster_player,
@@ -176,7 +177,7 @@ class TestGamePage(StaffPages):
 
         self.assertContains(running, '<td data-penalties="away-fh">1</td>')
         self.assertContains(running, '<td data-penalties="home-fh">0</td>')
-        for cell in ("home-fh", "home-sh", "away-fh", "away-sh"):
+        for cell in ("home-fh", "home-sh", "away-fh", "away-sh", "away-total"):
             self.assertContains(untouched, f'<td data-penalties="{cell}"></td>')
 
     def test_a_finished_game_without_penalties_counts_zero(self):
@@ -240,6 +241,17 @@ class TestGamePage(StaffPages):
         self.assertContains(
             resp, f'href="{reverse(CLAIM, args=[row.pk])}?next={path}%3FisExtern%3D1"'
         )
+
+    def test_penalty_total_per_team(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        add_second_half_penalty(game)
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        self.assertContains(resp, "<th>Strafen gesamt</th>")
+        self.assertContains(resp, '<td data-penalties="away-total">2</td>')
+        self.assertContains(resp, '<td data-penalties="home-total">0</td>')
 
     def test_conduct_numbers_are_shown(self):
         gameday = report_gameday()
@@ -342,6 +354,19 @@ class TestGamedayPage(StaffPages):
         self.assertContains(resp, "nachgereicht")
         self.assertContains(resp, "01.05.2027")
         self.assertNotContains(resp, "Kein Passcheck</span></td>")
+
+    def test_half_time_score_of_finished_games_only(self):
+        gameday = report_gameday(games=2)
+        first, second = gameday.gameinfo_set.order_by("scheduled")
+        second.status = "2. Halbzeit"
+        second.save()
+        second.gameresult_set.update(fh=19)
+
+        resp = self.get(gameday_url(gameday), GAMEDAY_QUERIES)
+
+        self.assertContains(resp, "<th>Halbzeit</th>")
+        self.assertContains(resp, "<td data-halftime>13 : 6</td>", count=1)
+        self.assertContains(resp, "<td data-halftime></td>", count=1)
 
     def test_the_query_count_does_not_grow_with_the_games(self):
         for games in (1, 3):

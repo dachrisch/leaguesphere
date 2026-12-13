@@ -22,6 +22,7 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 )
 from matchreport.tests.report_fixtures import (
     add_conduct_penalty,
+    add_second_half_penalty,
     add_placeholder_game,
     report_gameday,
     roster_player,
@@ -343,6 +344,29 @@ class TestPrintPages(PrintPages):
         assert "keine Strafen" not in sheet
         assert "0 : 0" not in overview
         assert "None" not in sheet + overview
+
+    def test_penalty_total_per_team_is_printed(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        add_second_half_penalty(game)
+
+        html = self.page(game_print_url(gameday, game))
+
+        assert "<th>Strafen gesamt</th>" in html
+        assert '<td data-penalties="away-total">2</td>' in html
+        assert '<td data-penalties="home-total">0</td>' in html
+
+    def test_half_time_score_is_printed_for_finished_games_only(self):
+        gameday = report_gameday(games=2)
+        second = gameday.gameinfo_set.order_by("scheduled").last()
+        second.status = "2. Halbzeit"
+        second.save()
+
+        html = self.page(gameday_print_url(gameday))
+
+        assert "<th>Halbzeit</th>" in html
+        assert html.count("<td data-halftime>13 : 6</td>") == 1
+        assert html.count("<td data-halftime></td>") == 1
 
     def test_conduct_numbers_are_printed(self):
         gameday = report_gameday()

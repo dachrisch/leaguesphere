@@ -77,6 +77,10 @@ class TeamSide:
     penalties_fh: int
     penalties_sh: int
 
+    @property
+    def penalties_total(self) -> int:
+        return self.penalties_fh + self.penalties_sh
+
 
 @dataclass
 class GameReport:

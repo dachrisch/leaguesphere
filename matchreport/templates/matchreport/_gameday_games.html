@@ -7,7 +7,7 @@
         <table class="table table-sm table-hover align-middle mb-0 text-nowrap">
             <thead class="table-light">
             <tr>
-                <th>Zeit</th><th>Feld</th><th class="text-end">Heim</th><th></th><th>Gast</th>
+                <th>Zeit</th><th>Feld</th><th class="text-end">Heim</th><th></th><th>Gast</th><th>Halbzeit</th>
                 <th>Status</th><th>Schiri-Team</th><th></th><th></th>
             </tr>
             </thead>
@@ -20,13 +20,14 @@
                     <td class="text-end fw-semibold">{{ game.home.name }}</td>
                     <td class="text-center">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
                     <td class="fw-semibold">{{ game.away.name }}</td>
+                    <td data-halftime>{% if game.is_completed %}{{ game.home.fh|default_if_none:"" }} : {{ game.away.fh|default_if_none:"" }}{% endif %}</td>
                     <td>{% include "matchreport/_status.html" %}</td>
                     <td>{{ game.officiating_team }}</td>
                     <td>{% if game.violations %}<span class="badge text-bg-danger" title="{{ game.violations|join:' / ' }}"><i class="bi bi-exclamation-triangle-fill"></i> Offizielle unvollständig</span>{% endif %}</td>
                     <td><a href="{{ game_url }}{% if request.GET.isExtern %}?isExtern=1{% endif %}" aria-label="Spiel {{ game.number }} öffnen"><i class="bi bi-chevron-right"></i></a></td>
                 </tr>
             {% empty %}
-                <tr><td colspan="9" class="text-muted">An diesem Spieltag gibt es keine Spiele.</td></tr>
+                <tr><td colspan="10" class="text-muted">An diesem Spieltag gibt es keine Spiele.</td></tr>
             {% endfor %}
             </tbody>
         </table>

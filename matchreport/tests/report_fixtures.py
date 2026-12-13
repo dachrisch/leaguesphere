@@ -133,6 +133,21 @@ def add_placeholder_game(gameday: Gameday) -> Gameinfo:
     return gameinfo
 
 
+def add_second_half_penalty(game: Gameinfo) -> None:
+    """A second penalty of the away team, in the second half."""
+    log = game.teamlog_set.get()
+    TeamLogFactory(
+        gameinfo=game,
+        team=log.team,
+        sequence=2,
+        player=4,
+        event=PENALTY,
+        input="Holding",
+        half=2,
+        created_time=time(11, 35),
+    )
+
+
 def add_conduct_penalty(game: Gameinfo, payload: dict, player=None) -> None:
     """Give the game's penalty the event scorecard v2 writes it from."""
     log = game.teamlog_set.get()
