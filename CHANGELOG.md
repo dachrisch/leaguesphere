@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.16.1](https://github.com/dachrisch/leaguesphere/compare/v6.16.0...v6.16.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** update dependency i18next to v27.2.12 ([b76685e](https://github.com/dachrisch/leaguesphere/commit/b76685e2a07b1db710e7b6287575600fe5d28ddb))
+
 ## [6.16.0](https://github.com/dachrisch/leaguesphere/compare/v6.15.0...v6.16.0) (2026-12-13)
 
 
