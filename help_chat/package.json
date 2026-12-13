@@ -12,7 +12,9 @@
     "test:run": "vitest run --coverage",
     "test:watch": "vitest",
     "eslint": "eslint ./src",
-    "eslint:junit": "eslint ./src --format junit -o /tmp/eslint/js-lint-results-help_chat.xml"
+    "eslint:junit": "eslint ./src --format junit -o /tmp/eslint/js-lint-results-help_chat.xml",
+    "i18n:extract": "npm --loglevel=error exec --prefix ../packages/ls-i18n --no -- i18next 'src/**/*.{ts,tsx,js,jsx}' '!src/**/__tests__/**' --config ../packages/ls-i18n/i18next-parser.config.mjs",
+    "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   },
   "dependencies": {
     "react": "19.3.1",

@@ -1,5 +1,7 @@
 export { createI18n, I18N_NAMESPACES } from './createI18n';
 export type { CreateI18nOptions, Namespace } from './createI18n';
+export { EVENT_CODES } from './eventKeys';
+export type { EventCode } from './eventKeys';
 export { LanguageSelector } from './LanguageSelector';
 export type { LanguageSelectorProps } from './LanguageSelector';
 export { detectLanguage, readLanguageCookie, writeLanguage } from './language';

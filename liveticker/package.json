@@ -69,6 +69,8 @@
     "build:v2": "vite build --config vite.config.v2.mjs",
     "start:v2": "vite --config vite.config.v2.mjs",
     "typecheck": "tsc -p tsconfig.v2.json --noEmit",
-    "verify": "python3 ../scripts/verify_app.py --app liveticker"
+    "verify": "python3 ../scripts/verify_app.py --app liveticker",
+    "i18n:extract": "npm --loglevel=error exec --prefix ../packages/ls-i18n --no -- i18next 'src/**/*.{ts,tsx,js,jsx}' '!src/**/__tests__/**' --config ../packages/ls-i18n/i18next-parser.config.mjs",
+    "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   }
 }
