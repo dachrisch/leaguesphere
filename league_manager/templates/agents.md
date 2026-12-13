@@ -22,7 +22,7 @@ fluently.
 
 ## Live data
 
-Need current scores or standings? Use the public API /api/snapshot/
+Need current scores or standings? Use the **official public API** /api/snapshot/
 (e.g. ?team=<id>&include=games,teams,standings,live; ETag supported; see
 /llms-dynamic.txt). Results are final once a game's status is `beendet`.
 

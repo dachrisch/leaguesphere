@@ -4,6 +4,9 @@
 # AI search/retrieval crawlers may index LeagueSphere for answering user
 # queries; crawlers used primarily for model training are blocked.
 #
+# Official public API: /api/snapshot/ (anonymous, read-only, cross-origin).
+# Other /api/ paths are internal.
+#
 # Information for AI agents:
 #   /llms.txt        - curated site overview (llmstxt.org spec)
 #   /llms-full.txt   - extended page and API descriptions
@@ -39,6 +42,7 @@ Disallow: /*/upload*
 Disallow: /*/transfer/
 
 # Allow specific public read-only sections
+Allow: /api/snapshot/
 Allow: /leaguetable/
 Allow: /liveticker/
 Allow: /scorecard/
@@ -60,6 +64,7 @@ Disallow: /*/upload*
 Disallow: /*/transfer/
 
 # Allow specific public read-only sections
+Allow: /api/snapshot/
 Allow: /leaguetable/
 Allow: /liveticker/
 Allow: /scorecard/
