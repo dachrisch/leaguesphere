@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.20.1](https://github.com/dachrisch/leaguesphere/compare/v6.20.0...v6.20.1) (2026-12-13)
+
+
+### Documentation
+
+* **rbac:** record W5 close and fix the /league-admin/ attribution ([db182ec](https://github.com/dachrisch/leaguesphere/commit/db182ec7af68781e374665d7c91cebb52b150ca6))
+* **rbac:** record W5 close and fix the /league-admin/ attribution ([f809a3e](https://github.com/dachrisch/leaguesphere/commit/f809a3e22d8e6b58d2cafdbe2c84fdc5578640aa))
+
 ## [6.20.0](https://github.com/dachrisch/leaguesphere/compare/v6.19.0...v6.20.0) (2026-12-13)
 
 
