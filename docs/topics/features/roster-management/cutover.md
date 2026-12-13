@@ -2,9 +2,10 @@
 
 > **Status:** Phase R3 of the rev3 plan
 > ([roster management plan](../../planning/current/2026-12-01-roster-management-plan.md)) is
-> implemented. The **alpha gate** is the owner's sign-off on the
-> [walkthrough](#alpha-walkthrough) below; only then may Phase C drop passcheck's frozen roster
-> tables.
+> implemented, and the **alpha gate is signed off (2026-12-13)**: the independent verification
+> passed at tiers 3.1 and 3.3 (static gates, CI, parity on the stage clone, walkthrough team 23 as
+> staff). Phase C — dropping passcheck's frozen roster tables — is in progress on
+> `feat/roster-c-contract`.
 
 ## What the alpha state is
 

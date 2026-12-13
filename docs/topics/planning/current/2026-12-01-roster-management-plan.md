@@ -268,6 +268,13 @@ walkthrough are in `docs/topics/features/roster-management/cutover.md`.
 rollback proven. The user signs off before any contract step. Feature phases 3–10 proceed during
 alpha; the contract (Phase C) waits for sign-off.
 
+**Signed off 2026-12-13** by the owner (coordination issue #3036, RC-5). Evidence: alpha verified
+at tiers 3.1 and 3.3 — static gates 10/10 and #3032 CI green; parity on the stage clone clean
+(`--gameday 632` and `--league 4`: 0 missing, 0 roster-only, 0 drifted reads, 14012/14012 Player
+rows); UI walkthrough team 23 as staff, carry-over submit + scoped undo. The 3 `left_on` diffs exist
+only on the owner's working clone and are accepted as alpha writes. Phase C starts on
+`feat/roster-c-contract`.
+
 ### Phase 3 — Two-sided transfer workflow (roster, no bans yet)
 
 As rev2 Phase 3, but in `roster` on `roster.PlayerlistTransfer`. `TransferService.initiate/accept/
