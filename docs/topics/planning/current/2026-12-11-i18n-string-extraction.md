@@ -19,6 +19,29 @@ Django backend and all frontend apps.
 - Full stack, staged.
 - Frontends share one i18n package (`packages/ls-i18n`) built on i18next.
 
+## Status (2026-12-13)
+
+- **P0 foundation merged** as `115658c75` (#3011): 0.1 inventory scanner, 0.2 gettext
+  foundation, 0.3 `packages/ls-i18n`, 0.4 ADR 0032 + contributor guide.
+- **Catalog redesign decided and merged** in stack #3041 as `eda4f5a10`: ADR 0033
+  (dotted semantic keys `<app>.<area>.<snake_case>`, app-scoped catalogs with the root
+  `locale/` kept for `league_manager`, `de` = current displayed text, `en` =
+  translation, `.po` hygiene through `scripts/update_i18n_catalogs.py`, guards in
+  `scripts/check_po_catalogs.py`). P1 #3039, P2 #3040, the 1.1 rework #3020 and 3.1
+  #3022 all merged in that stack.
+- **1.1 START NOW subset done:** `accounts`, `share` and `league_manager` backend
+  extraction with semantic keys and app catalogs; `core`/`home`/`journey` remain
+  parked for RBAC W5.
+- **3.1 done:** `i18next-parser` config, key parity script, generated `eventKeys`.
+- **Duplication analysis** (filtered inventory): 28.7% duplicate share (7,148
+  candidates, 5,099 unique) versus 54.7% on the old noisy 18,302 set.
+- **Next START NOW work** per the detailed plan: 2.1 (base/errors/shells except the 403
+  template), 3.2 `journey_dashboard`, 3.3 `help_chat`, 5.2 translation completion; the
+  1.1 remainder and the other WAIT tasks only after RBAC W5/W6 are merged.
+- **RBAC snapshot caveat:** the concurrency table below is dated 2026-12-11; W5 is
+  landing (R6-3 #3012 merged, #3004 matchreport still open) and W6 is not started -
+  re-verify with the RBAC coordinator before starting a WAIT task.
+
 ---
 
 ## 1. Current state

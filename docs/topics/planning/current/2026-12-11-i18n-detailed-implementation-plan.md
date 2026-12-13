@@ -11,6 +11,12 @@
 > German prose or says "one project catalog", follow ADR 0033. Language state,
 > visibility gates and frontend guidance stand.
 
+> **Status (2026-12-13):** the master plan's
+> [Status (2026-12-13)](2026-12-11-i18n-string-extraction.md#status-2026-12-13) section
+> records what has merged (P0, the ADR 0033 catalog redesign, the 1.1 START NOW subset,
+> 3.1), the duplication numbers and the next START NOW tasks. Read it before picking a
+> task; the RBAC marks below are a 2026-12-11 snapshot.
+
 **Goal:** every user-facing string in LeagueSphere is extractable into a translation
 catalog (German source, English first target), across the Django backend and all
 frontend apps.
@@ -126,6 +132,8 @@ state before execution, the RBAC docs on `origin/master` win.
 
 ## Task 0.1: String inventory scanner
 
+**Done 2026-12-13** - merged in `115658c75` (P0 foundation).
+
 **Files:**
 - Create: `scripts/i18n_inventory.py`
 - Create: `scripts/tests/test_i18n_inventory.py`
@@ -164,6 +172,8 @@ state before execution, the RBAC docs on `origin/master` win.
 ---
 
 ## Task 0.2: Backend runtime foundation (no visible change)
+
+**Done 2026-12-13** - merged in `115658c75` (P0 foundation).
 
 **Depends on:** 0.1.
 
@@ -230,6 +240,8 @@ state before execution, the RBAC docs on `origin/master` win.
 
 ## Task 0.3: Frontend shared package `packages/ls-i18n`
 
+**Done 2026-12-13** - merged in `115658c75` (P0 foundation).
+
 **Depends on:** 0.1. Can run in parallel with 0.2 (different files).
 
 **Files:**
@@ -281,6 +293,8 @@ state before execution, the RBAC docs on `origin/master` win.
 
 ## Task 0.4: ADR and contributor guide
 
+**Done 2026-12-13** - merged in `115658c75` (P0); ADR 0033 later superseded the catalog/key part.
+
 **Files:**
 - Create: `docs/topics/architecture/adr/00XX-i18n-strategy.md` (next free number)
 - Modify: `docs/topics/architecture/adr/README.md` (index)
@@ -322,6 +336,8 @@ Every task in this phase follows the same procedure; per-task notes list the spe
 10. Commit: `feat(i18n): extract backend strings from <apps>`
 
 ## Task 1.1: `core`, `league_manager`, `accounts`, `home`, `share`, `journey`
+
+**Done 2026-12-13 (START NOW subset)** - `accounts`, `share` and `league_manager` merged with semantic keys and app catalogs (rework #3020); `core`/`home`/`journey` parked for RBAC W5.
 
 **Notes:** menu labels (`core/base_menu.py`, `league_manager/constants.py`), home
 cards, share views/templates context, journey progress API error text, maintenance and
@@ -432,6 +448,8 @@ clean.
 **RBAC: START NOW** - `help_chat`, `journey_dashboard` and the tooling are not in any RBAC lane.
 
 ## Task 3.1: Extraction tooling and key parity
+
+**Done 2026-12-13** - merged in `eda4f5a10` (#3022): `i18next-parser` config, key parity script, generated `eventKeys`.
 
 **Files:**
 - Create: `packages/ls-i18n/i18next-parser.config.mjs`
