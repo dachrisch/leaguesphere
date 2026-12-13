@@ -45,7 +45,7 @@ describe('TemplateLibraryModal swiss flow (#1970)', () => {
     vi.mocked(designerApi.listTemplates).mockResolvedValue(mockEmpty);
     vi.mocked(designerApi.getConfig).mockResolvedValue({
       mock_teams: false,
-      is_staff: true,
+      permissions: { 'template.share': true, 'template.share_global': true, 'team.create_mock': true },
       username: 'testuser',
       avatar_url: null,
     });

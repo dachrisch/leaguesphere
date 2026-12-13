@@ -14,7 +14,8 @@ export interface TournamentConfig {
 interface TemplatePreviewProps {
   selected: SelectedTemplate | null;
   currentUserId: number;
-  isStaff?: boolean;
+  /** The user holds the permission that currently gates applying (R6-4). */
+  canApply?: boolean;
   isLocked?: boolean;
   onApply: (selected: SelectedTemplate, config?: TournamentConfig) => void;
   onClone: (selected: SelectedTemplate) => void;
@@ -23,7 +24,7 @@ interface TemplatePreviewProps {
 }
 
 const TemplatePreview: React.FC<TemplatePreviewProps> = ({
-  selected, currentUserId, isStaff = false, isLocked = false, onApply, onClone, onDelete,
+  selected, currentUserId, canApply = false, isLocked = false, onApply, onClone, onDelete,
 }) => {
   const [startTime, setStartTime] = useState('09:00');
   const [gameDuration, setGameDuration] = useState(() => {
@@ -120,7 +121,7 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       </div>
 
       <div className="p-3 border-top bg-light d-flex gap-2">
-        {isStaff && (
+        {canApply && (
           <Button
             variant="primary"
             data-testid="apply-template-button"

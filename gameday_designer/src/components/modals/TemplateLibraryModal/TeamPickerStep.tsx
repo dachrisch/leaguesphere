@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Modal, Button, Badge, Alert } from 'react-bootstrap';
 import { GlobalTeam } from '../../../types/flowchart';
 import { useTemplateLibraryActions } from '../../../hooks/api/useTemplateLibraryActions';
+import type { DesignerPermissions } from '../../../api/designerApiTypes';
+import { NO_DESIGNER_PERMISSIONS } from '../../../hooks/useDesignerPermissions';
 
 interface TeamPickerStepProps {
   requiredTeams: number;
@@ -31,17 +33,17 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
   const [associationFilter, setAssociationFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [mockTeams, setMockTeams] = useState<boolean>(false);
-  const [isStaff, setIsStaff] = useState<boolean>(false);
+  const [permissions, setPermissions] = useState<DesignerPermissions>(NO_DESIGNER_PERMISSIONS);
 
   useEffect(() => {
     designerApi.getConfig()
       .then(config => {
         setMockTeams(config.mock_teams);
-        setIsStaff(config.is_staff);
+        setPermissions(config.permissions);
       })
       .catch(() => {
         setMockTeams(false);
-        setIsStaff(false);
+        setPermissions(NO_DESIGNER_PERMISSIONS);
       });
   }, [designerApi]);
 
@@ -180,7 +182,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
           </div>
         )}
 
-        {onAutoGenerateTeams && selectedIds.length < requiredTeams && mockTeams && isStaff && (
+        {onAutoGenerateTeams && selectedIds.length < requiredTeams && mockTeams && permissions['team.create_mock'] && (
           <Button
             size="sm"
             variant="outline-primary"

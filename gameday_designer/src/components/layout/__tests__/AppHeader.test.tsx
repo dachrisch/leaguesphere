@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AppHeader from '../AppHeader';
 import { GamedayProvider, useGamedayContext } from '../../../context/GamedayContext';
 import { designerApi } from '../../../api/designerApi';
+import { NO_DESIGNER_PERMISSIONS } from '../../../hooks/useDesignerPermissions';
 import i18n from '../../../i18n/testConfig';
 
 // Mock LanguageSelector since it's tested separately
@@ -18,7 +19,7 @@ describe('AppHeader', () => {
     vi.restoreAllMocks();
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: NO_DESIGNER_PERMISSIONS,
       username: '',
       avatar_url: null,
     });
@@ -74,7 +75,7 @@ describe('AppHeader', () => {
   it('shows the avatar image and real username once loaded', async () => {
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: NO_DESIGNER_PERMISSIONS,
       username: 'jdoe',
       avatar_url: '/media/avatars/jdoe.png',
     });

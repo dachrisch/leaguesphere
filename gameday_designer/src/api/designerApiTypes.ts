@@ -14,9 +14,18 @@ export interface TeamRecord {
   association_name?: string | null;
 }
 
+/** The designer actions `/api/designer/config/` answers (R3-8, R6-4). */
+export type DesignerPermission =
+  | 'template.share'
+  | 'template.share_global'
+  | 'team.create_mock';
+
+/** Which designer actions the signed-in user holds; a hint for the UI only. */
+export type DesignerPermissions = Record<DesignerPermission, boolean>;
+
 export interface DesignerConfig {
   mock_teams: boolean;
-  is_staff: boolean;
+  permissions: DesignerPermissions;
   username: string;
   avatar_url: string | null;
 }

@@ -652,8 +652,8 @@ class ConfigView(APIView):
     decided as the server decides the designer's own request: the sharing
     actions as saving a new template with that sharing (no league and no
     association yet), mock teams as creating one. While the areas are off that
-    is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
-    frontend reads ``permissions`` (R6-4).
+    is staff only. It is the designer's only authorization signal since R6-4:
+    the legacy ``is_staff`` key is gone.
     """
 
     permission_classes = [IsAuthenticated]
@@ -688,7 +688,6 @@ class ConfigView(APIView):
         return Response(
             {
                 "mock_teams": getattr(settings, "MOCK_TEAMS", False),
-                "is_staff": is_staff,
                 "permissions": permissions,
                 "username": request.user.username,
                 "avatar_url": avatar_url,

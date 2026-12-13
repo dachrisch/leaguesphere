@@ -43,7 +43,7 @@ describe('TemplateManagementUpdate Reproduction', () => {
     render(<TemplatePreview
         selected={selected}
         currentUserId={1}
-        isStaff={true}
+        canApply={true}
         onApply={onApply}
         onClone={vi.fn()}
         onDelete={vi.fn()}

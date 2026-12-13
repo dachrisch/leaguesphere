@@ -355,20 +355,18 @@ class TestConfig(Base):
     def config(self, user):
         return self.api(user).get("/api/designer/config/")
 
-    def test_off_the_permissions_follow_is_staff(self):
+    def test_off_the_permissions_follow_the_legacy_staff_rule(self):
         with self.assertNumQueries(2):  # profile, rollout rows
             data = self.config(self.staff).data
-        assert data["is_staff"] is True
+        assert "is_staff" not in data  # R6-4: `permissions` is the only signal
         assert set(data["permissions"].values()) == {True}
         data = self.config(self.la).data
-        assert data["is_staff"] is False
         assert set(data["permissions"].values()) == {False}
 
     def test_on_the_permissions_come_from_the_grants(self):
         self.on()
         with self.assertNumQueries(3):  # profile, rollout rows, grants
             data = self.config(self.sa).data
-        assert data["is_staff"] is False
         assert data["permissions"] == {
             "template.share": True,
             "template.share_global": True,

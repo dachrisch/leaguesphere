@@ -6,7 +6,7 @@ import TeamPickerStep from './TemplateLibraryModal/TeamPickerStep';
 import SwissSetupStep from './TemplateLibraryModal/SwissSetupStep';
 import SaveTemplateSheet from './TemplateLibraryModal/SaveTemplateSheet';
 import { useTemplateLibraryActions } from '../../hooks/api/useTemplateLibraryActions';
-import { useIsStaff } from '../../hooks/useIsStaff';
+import { useDesignerPermissions } from '../../hooks/useDesignerPermissions';
 import { GlobalTeam } from '../../types/flowchart';
 import { ScheduleTemplate } from '../../types/api';
 import { TournamentTemplate } from '../../utils/tournamentTemplates';
@@ -58,7 +58,11 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
   onGenerateFromBuiltin, onGenerateFromSavedTemplate, onGenerateSwiss, dayStartTime,
   onSaveTemplate, onNotify,
 }) => {
-  const isStaff = useIsStaff();
+  const permissions = useDesignerPermissions();
+  // Applying is still the viewset's staff-only write (IsStaffOrReadOnly), and
+  // is_staff means SYSTEM_ADMIN (D14) - the holder of template.share_global.
+  // Until apply is decided by gameday.edit, its visibility follows that grant.
+  const canApply = permissions['template.share_global'];
   const designerApi = useTemplateLibraryActions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<SelectedTemplate | null>(null);
@@ -319,7 +323,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
                   key={selectedId ?? 'none'}
                   selected={selected}
                   currentUserId={currentUserId}
-                  isStaff={isStaff}
+                  canApply={canApply}
                   isLocked={isLocked}
                   onApply={handleApply}
                   onClone={handleClone}
@@ -355,7 +359,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         show={showSave}
         onHide={() => setShowSave(false)}
         onSave={handleSave}
-        isStaff={isStaff}
+        permissions={permissions}
       />
 
       <Modal show={showCloneModal} onHide={() => setShowCloneModal(false)} centered>

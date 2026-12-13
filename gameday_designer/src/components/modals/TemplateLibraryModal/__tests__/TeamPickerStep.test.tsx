@@ -1,6 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import TeamPickerStep from '../TeamPickerStep';
+import { NO_DESIGNER_PERMISSIONS } from '../../../../hooks/useDesignerPermissions';
+
+const CAN_CREATE_MOCK = { ...NO_DESIGNER_PERMISSIONS, 'team.create_mock': true };
 
 
 // Mock designerApi
@@ -25,7 +28,7 @@ const mockTeams = [
 describe('TeamPickerStep', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, is_staff: true, username: 'testuser', avatar_url: null });
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, permissions: CAN_CREATE_MOCK, username: 'testuser', avatar_url: null });
   });
 
   it('shows required team count', () => {
@@ -107,8 +110,8 @@ describe('TeamPickerStep', () => {
     expect(selectedButtons.length).toBe(4);
   });
 
-  it('hides auto-generate button when is_staff is false', async () => {
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, is_staff: false, username: 'testuser', avatar_url: null });
+  it('hides auto-generate button without team.create_mock', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, permissions: NO_DESIGNER_PERMISSIONS, username: 'testuser', avatar_url: null });
     const onAutoGenerate = vi.fn();
     render(<TeamPickerStep requiredTeams={4} availableTeams={mockTeams} onConfirm={vi.fn()} onBack={vi.fn()} onAutoGenerateTeams={onAutoGenerate} />);
 

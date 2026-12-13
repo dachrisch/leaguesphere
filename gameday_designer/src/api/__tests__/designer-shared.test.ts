@@ -182,7 +182,7 @@ describe('designer shared-back request signatures', () => {
 
   it('memoises getConfig and resets it after a failure', async () => {
     const api = createDesignerApi({ fetcher: stub() });
-    const config = { mock_teams: false, is_staff: true, username: 'u', avatar_url: null };
+    const config = { mock_teams: false, permissions: { 'template.share': true, 'template.share_global': true, 'team.create_mock': true }, username: 'u', avatar_url: null };
     fetchMock.mockResolvedValueOnce(response(config));
 
     expect(await api.getConfig()).toEqual(config);

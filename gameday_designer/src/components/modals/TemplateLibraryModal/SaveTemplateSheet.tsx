@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
+import type { DesignerPermissions } from '../../../api/designerApiTypes';
+import { NO_DESIGNER_PERMISSIONS } from '../../../hooks/useDesignerPermissions';
 
 interface SaveTemplateSheetProps {
   show: boolean;
   onHide: () => void;
   onSave: (data: { name: string; description: string; sharing: 'PRIVATE' | 'ASSOCIATION' | 'GLOBAL' }) => void;
-  isStaff?: boolean;
+  permissions?: DesignerPermissions;
 }
 
 const SCOPE_OPTIONS = [
@@ -14,15 +16,20 @@ const SCOPE_OPTIONS = [
   { value: 'GLOBAL' as const, icon: <i className="bi bi-globe me-1"></i>, label: 'Global', desc: 'Visible to all users' },
 ];
 
-const SaveTemplateSheet: React.FC<SaveTemplateSheetProps> = ({ show, onHide, onSave, isStaff = false }) => {
+const SaveTemplateSheet: React.FC<SaveTemplateSheetProps> = ({ show, onHide, onSave, permissions = NO_DESIGNER_PERMISSIONS }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [sharing, setSharing] = useState<'PRIVATE' | 'ASSOCIATION' | 'GLOBAL'>('PRIVATE');
   const [validated, setValidated] = useState(false);
 
-  // Non-staff users may only own PRIVATE templates — the backend rejects
-  // ASSOCIATION/GLOBAL sharing from non-staff, so those options aren't offered.
-  const scopeOptions = isStaff ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter(opt => opt.value === 'PRIVATE');
+  // Each non-private scope needs its own permission (R6-4): the backend
+  // decides ASSOCIATION/GLOBAL sharing separately, so only offer what the
+  // user holds. PRIVATE needs none.
+  const scopeOptions = SCOPE_OPTIONS.filter(opt => {
+    if (opt.value === 'ASSOCIATION') return permissions['template.share'];
+    if (opt.value === 'GLOBAL') return permissions['template.share_global'];
+    return true;
+  });
 
   const handleSave = () => {
     setValidated(true);

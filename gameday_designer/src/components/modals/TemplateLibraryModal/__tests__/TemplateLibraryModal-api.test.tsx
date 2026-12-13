@@ -53,7 +53,7 @@ describe('TemplateLibraryModal backend calls', () => {
     );
     vi.mocked(designerApi.getConfig).mockResolvedValue({
       mock_teams: true,
-      is_staff: true,
+      permissions: { 'template.share': true, 'template.share_global': true, 'team.create_mock': true },
       username: 'testuser',
       avatar_url: null,
     });

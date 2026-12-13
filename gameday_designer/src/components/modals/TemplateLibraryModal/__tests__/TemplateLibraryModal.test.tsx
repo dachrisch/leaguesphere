@@ -1,6 +1,14 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import TemplateLibraryModal from '../../TemplateLibraryModal';
+import { NO_DESIGNER_PERMISSIONS } from '../../../../hooks/useDesignerPermissions';
+
+const ALL_PERMISSIONS = {
+  ...NO_DESIGNER_PERMISSIONS,
+  'template.share': true,
+  'template.share_global': true,
+  'team.create_mock': true,
+};
 
 const { designerApi } = vi.hoisted(() => ({
   designerApi: {
@@ -25,7 +33,7 @@ const mockEmpty = { results: [], count: 0, next: null, previous: null };
 describe('TemplateLibraryModal', () => {
   beforeEach(() => {
     vi.mocked(designerApi.listTemplates).mockResolvedValue(mockEmpty);
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, is_staff: true, username: 'testuser', avatar_url: null });
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, permissions: ALL_PERMISSIONS, username: 'testuser', avatar_url: null });
   });
 
   it('renders when show=true', () => {
@@ -39,15 +47,15 @@ describe('TemplateLibraryModal', () => {
     expect(screen.getByText('All')).toBeInTheDocument();
   });
 
-  it('shows "Save current as template" button in titlebar for staff', async () => {
+  it('shows "Save current as template" button in titlebar for a user with permissions', async () => {
     render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /save current/i })).toBeInTheDocument();
     });
   });
 
-  it('shows "Save current as template" button for non-staff too', async () => {
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, is_staff: false, username: 'testuser', avatar_url: null });
+  it('shows "Save current as template" button for a user without permissions too', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, permissions: NO_DESIGNER_PERMISSIONS, username: 'testuser', avatar_url: null });
     render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
     await waitFor(() => {
       expect(designerApi.getConfig).toHaveBeenCalled();
@@ -55,8 +63,8 @@ describe('TemplateLibraryModal', () => {
     expect(screen.getByRole('button', { name: /save current/i })).toBeInTheDocument();
   });
 
-  it('lets a non-staff user open the save dialog with only Personal selectable', async () => {
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, is_staff: false, username: 'testuser', avatar_url: null });
+  it('lets a user without sharing permissions open the save dialog with only Personal selectable', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, permissions: NO_DESIGNER_PERMISSIONS, username: 'testuser', avatar_url: null });
     render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
 
     await waitFor(() => {
@@ -71,8 +79,8 @@ describe('TemplateLibraryModal', () => {
     expect(screen.queryByTestId('sharing-option-global')).not.toBeInTheDocument();
   });
 
-  it('lets a staff user open the save dialog with all sharing options selectable', async () => {
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, is_staff: true, username: 'testuser', avatar_url: null });
+  it('lets a system admin open the save dialog with all sharing options selectable', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, permissions: ALL_PERMISSIONS, username: 'testuser', avatar_url: null });
     render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
 
     await waitFor(() => {

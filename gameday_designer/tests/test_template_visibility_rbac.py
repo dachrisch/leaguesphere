@@ -8,7 +8,8 @@ another league's admin still does not. A template without a league stays the
 owner's and staff's (R3-8). With every area *off* the library is exactly
 today's query; *shadow* keeps it and records the comparison.
 
-``ConfigView`` is untouched here (D56: R6-4 removes its ``is_staff`` key).
+``ConfigView`` is untouched here (D56 kept the two rows off one file; R6-4
+later removed its ``is_staff`` key).
 """
 
 from django.contrib.auth.models import User

@@ -18,19 +18,26 @@ class TestConfigView:
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
-    def test_is_staff_true_for_staff_user(self, api_client, staff_user):
+    def test_is_staff_key_is_gone(self, api_client, staff_user):
+        # R6-4: the frontend reads `permissions`; the legacy flag is not sent.
         api_client.force_authenticate(user=staff_user)
         response = api_client.get("/api/designer/config/")
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data["is_staff"] is True
+        assert "is_staff" not in response.data
 
-    def test_is_staff_false_for_regular_user(self, api_client, association_user):
-        api_client.force_authenticate(user=association_user)
+    def test_permissions_cover_the_designer_actions(self, api_client, staff_user):
+        api_client.force_authenticate(user=staff_user)
         response = api_client.get("/api/designer/config/")
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data["is_staff"] is False
+        assert set(response.data["permissions"]) == {
+            "template.share",
+            "template.share_global",
+            "team.create_mock",
+        }
+        # every area is off, so the legacy staff rule answers
+        assert set(response.data["permissions"].values()) == {True}
 
     @override_settings(MOCK_TEAMS=False)
     def test_mock_teams_reflects_settings_when_false(
@@ -63,23 +70,25 @@ class TestConfigView:
         assert response.data["avatar_url"] is None
 
     def test_avatar_url_is_none_when_profile_has_no_avatar_file(
-        self, api_client, association_user
+        self, api_client, association_user, django_assert_num_queries
     ):
         UserProfile.objects.create(user=association_user)
         api_client.force_authenticate(user=association_user)
 
-        response = api_client.get("/api/designer/config/")
+        with django_assert_num_queries(2):  # profile, rollout rows
+            response = api_client.get("/api/designer/config/")
 
         assert response.data["avatar_url"] is None
 
     def test_avatar_url_returns_file_url_when_avatar_is_set(
-        self, api_client, association_user
+        self, api_client, association_user, django_assert_num_queries
     ):
         profile = UserProfile.objects.create(user=association_user)
         profile.avatar.name = "media/teammanager/avatars/test-avatar.png"
         profile.save()
         api_client.force_authenticate(user=association_user)
 
-        response = api_client.get("/api/designer/config/")
+        with django_assert_num_queries(2):  # profile, rollout rows
+            response = api_client.get("/api/designer/config/")
 
         assert response.data["avatar_url"] == profile.avatar.url

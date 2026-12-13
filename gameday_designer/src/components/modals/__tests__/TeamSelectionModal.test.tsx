@@ -11,6 +11,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TeamSelectionModal from '../TeamSelectionModal';
 import { getTeamColor } from '../../../utils/tournamentConstants';
+import { NO_DESIGNER_PERMISSIONS } from '../../../hooks/useDesignerPermissions';
 
 const { designerApi } = vi.hoisted(() => ({
   designerApi: {
@@ -37,7 +38,7 @@ describe('TeamSelectionModal', () => {
     vi.mocked(designerApi.getLeagueTeams).mockResolvedValue(LEAGUE_TEAMS);
     vi.mocked(designerApi.getConfig).mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: NO_DESIGNER_PERMISSIONS,
       username: 'u',
       avatar_url: null,
     });

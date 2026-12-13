@@ -15,7 +15,7 @@ import { TEMPLATE_SWISS, TEMPLATE_F6_2_2 } from '../../../../utils/tournamentTem
 
 const baseProps = {
   currentUserId: 1,
-  isStaff: true,
+  canApply: true,
   isLocked: false,
   onApply: vi.fn(),
   onClone: vi.fn(),

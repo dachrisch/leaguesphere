@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { designerApi } from '../../api/designerApi';
 import { useCurrentUser } from '../useCurrentUser';
+import { NO_DESIGNER_PERMISSIONS } from '../useDesignerPermissions';
 
 describe('useCurrentUser', () => {
   beforeEach(() => vi.restoreAllMocks());
@@ -9,7 +10,7 @@ describe('useCurrentUser', () => {
   it('returns username and avatarUrl from config when an avatar is set', async () => {
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: NO_DESIGNER_PERMISSIONS,
       username: 'jdoe',
       avatar_url: '/media/avatars/jdoe.png',
     });
@@ -24,7 +25,7 @@ describe('useCurrentUser', () => {
   it('returns a null avatarUrl when config has no avatar', async () => {
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: NO_DESIGNER_PERMISSIONS,
       username: 'jdoe',
       avatar_url: null,
     });
