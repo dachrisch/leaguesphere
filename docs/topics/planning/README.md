@@ -37,6 +37,7 @@ See [current/](./current/) for active planning work.
 - [2026-12-13 Match Report Sheets — BSO Gap Analysis](./current/2026-12-13-match-report-bso-gap-analysis.md): what the sheets still lack against the Flag-BSO 2026, split into existing data, blank print fields and new data
 - [2026-12-13 Match Report — Conduct Jersey Numbers, Fix Plan](./current/2026-12-13-match-report-unv-jersey-plan.md): show the numbers of unsportsmanlike conduct calls from scorecard v2
 - [2026-12-13 Match Report — BSO Existing Data Plan](./current/2026-12-13-match-report-bso-existing-data-plan.md): penalty totals, half-time scores, pass check entries and ejections
+- [2026-12-13 Match Report — PR Feedback Plan](./current/2026-12-13-match-report-pr-feedback-plan.md): review findings of #3004 and the items still open before merge
 
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
