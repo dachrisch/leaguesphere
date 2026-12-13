@@ -39,4 +39,4 @@ class LoginSerializer(serializers.Serializer):
         user = authenticate(**attrs)
         if user and user.is_active:
             return user
-        raise serializers.ValidationError(gettext("Incorrect Credentials"))
+        raise serializers.ValidationError(gettext("accounts.login.invalid_credentials"))

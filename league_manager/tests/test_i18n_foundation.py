@@ -14,7 +14,7 @@ from league_manager.constants import (
     MAINTENANCE_SCOPE_OFF,
 )
 
-TEST_CATALOG_MESSAGE = gettext_noop("Hallo")
+TEST_CATALOG_MESSAGE = gettext_noop("league_manager.foundation.test_greeting")
 
 
 class I18nFoundationTests(SimpleTestCase):
@@ -90,7 +90,7 @@ class I18nFoundationTests(SimpleTestCase):
 
     def test_english_translation_is_available_to_explicit_overrides(self):
         template = engines["django"].from_string(
-            "{% load i18n %}{% translate 'Hallo' %}"
+            "{% load i18n %}{% translate 'league_manager.foundation.test_greeting' %}"
         )
 
         with translation.override("en"):

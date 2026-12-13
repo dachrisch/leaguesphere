@@ -48,15 +48,10 @@ ERROR_HTML = """<!DOCTYPE html>
 def _error_html():
     return ERROR_HTML % {
         "lang": get_language(),
-        "title": gettext("Datenbank nicht erreichbar"),
-        "lead": gettext(
-            "LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen."
-        ),
-        "working": gettext(
-            "Wir arbeiten bereits an einer Lösung. "
-            "Bitte versuche es in ein paar Minuten erneut."
-        ),
-        "thanks": gettext("Vielen Dank für dein Verständnis."),
+        "title": gettext("league_manager.db_error.title"),
+        "lead": gettext("league_manager.db_error.lead"),
+        "working": gettext("league_manager.db_error.working"),
+        "thanks": gettext("league_manager.db_error.thanks"),
     }
 
 

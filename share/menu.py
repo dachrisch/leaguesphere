@@ -19,7 +19,7 @@ class ShareMenu(BaseMenu):
     def get_menu_items(self, request):
         return [
             MenuItem.create(
-                name=gettext("📺 Widget einbetten"),
+                name=gettext("share.menu.embed_widget"),
                 url="share-generator",
             ),
         ]

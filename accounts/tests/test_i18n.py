@@ -31,5 +31,8 @@ class LoginErrorMessageTranslationTests(TestCase):
             )
 
         assert response.status_code == 400
-        assert response.data["non_field_errors"][0] == "[en] Incorrect Credentials"
-        gettext.assert_called_once_with("Incorrect Credentials")
+        assert (
+            response.data["non_field_errors"][0]
+            == "[en] accounts.login.invalid_credentials"
+        )
+        gettext.assert_called_once_with("accounts.login.invalid_credentials")

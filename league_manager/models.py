@@ -13,19 +13,16 @@ class SiteConfiguration(models.Model):
     maintenance_scope = models.CharField(
         max_length=20,
         choices=[
-            ("off", _("Off")),
-            ("full", _("Full App (replace with maintenance screen)")),
-            ("writes_only", _("Writes Only (block POST/PUT/PATCH/DELETE)")),
-            ("custom", _("Custom (use page patterns below)")),
+            ("off", _("league_manager.maintenance.scope.off")),
+            ("full", _("league_manager.maintenance.scope.full")),
+            ("writes_only", _("league_manager.maintenance.scope.writes_only")),
+            ("custom", _("league_manager.maintenance.scope.custom")),
         ],
         default="off",
     )
     maintenance_pages = models.JSONField(
         default=list,
-        help_text=_(
-            'List of regex strings (only used when scope is "Custom"), '
-            'e.g., ["^/api/.*", "^/dashboard/.*"]'
-        ),
+        help_text=_("league_manager.maintenance.pages_help"),
     )
 
     def save(self, *args, **kwargs):

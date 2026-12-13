@@ -198,7 +198,7 @@ def create_message(request, conversation_id):
         answer = {
             "intent": "help",
             "action": "queued",
-            "reply": gettext("Frage wird bearbeitet …"),
+            "reply": gettext("league_manager.chat.reply.queued"),
             "login_url": None,
             "topic_slug": None,
             "suggestions": [],

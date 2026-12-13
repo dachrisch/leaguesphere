@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 02:34+0100\n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,96 +18,71 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: accounts/serializers.py:42
-msgid "Incorrect Credentials"
-msgstr ""
+msgid "league_manager.chat.path.help.label"
+msgstr "Hilfe"
 
-#: league_manager/chat_agent/paths.py:25
-msgid "Hilfe"
-msgstr ""
+msgid "league_manager.chat.path.bug.label"
+msgstr "Bug"
 
-#: league_manager/chat_agent/paths.py:38
-msgid "Bug"
+msgid "league_manager.chat.path.question.category"
 msgstr ""
-
-#: league_manager/chat_agent/paths.py:54 league_manager/chat_agent/paths.py:83
-msgid ""
 "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch (eine neue "
 "Funktion)?"
-msgstr ""
 
-#: league_manager/chat_agent/paths.py:58 league_manager/chat_agent/paths.py:87
-msgid "Worum geht es? Beschreibe es kurz in einem Satz."
-msgstr ""
+msgid "league_manager.chat.path.question.title"
+msgstr "Worum geht es? Beschreibe es kurz in einem Satz."
 
-#: league_manager/chat_agent/paths.py:59
-msgid "Was hast du gemacht, bevor das Problem aufgetreten ist?"
-msgstr ""
+msgid "league_manager.chat.path.bug.question.steps"
+msgstr "Was hast du gemacht, bevor das Problem aufgetreten ist?"
 
-#: league_manager/chat_agent/paths.py:60
-msgid "Was hast du erwartet?"
-msgstr ""
+msgid "league_manager.chat.path.bug.question.expected"
+msgstr "Was hast du erwartet?"
 
-#: league_manager/chat_agent/paths.py:67
-msgid "Feature"
-msgstr ""
+msgid "league_manager.chat.path.feature.label"
+msgstr "Feature"
 
-#: league_manager/chat_agent/paths.py:88
-msgid "Was möchtest du tun, und warum ist das wichtig?"
-msgstr ""
+msgid "league_manager.chat.path.feature.question.steps"
+msgstr "Was möchtest du tun, und warum ist das wichtig?"
 
-#: league_manager/chat_agent/paths.py:89
-msgid "Wie soll die Funktion aussehen?"
-msgstr ""
+msgid "league_manager.chat.path.feature.question.expected"
+msgstr "Wie soll die Funktion aussehen?"
 
-#: league_manager/chat_agent/views.py:201
-msgid "Frage wird bearbeitet …"
-msgstr ""
+msgid "league_manager.chat.reply.queued"
+msgstr "Frage wird bearbeitet …"
 
-#: league_manager/middleware/db_guard.py:50 league_manager/views.py:42
-msgid "Datenbank nicht erreichbar"
-msgstr ""
+msgid "league_manager.chat.path.question.fallback"
+msgstr "Bitte beschreibe das etwas konkreter."
 
-#: league_manager/middleware/db_guard.py:52 league_manager/views.py:44
-msgid "LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen."
-msgstr ""
+msgid "league_manager.db_error.title"
+msgstr "Datenbank nicht erreichbar"
 
-#: league_manager/middleware/db_guard.py:55 league_manager/views.py:47
-msgid ""
+msgid "league_manager.db_error.lead"
+msgstr "LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen."
+
+msgid "league_manager.db_error.working"
+msgstr ""
 "Wir arbeiten bereits an einer Lösung. Bitte versuche es in ein paar Minuten "
 "erneut."
-msgstr ""
 
-#: league_manager/middleware/db_guard.py:58 league_manager/views.py:50
-msgid "Vielen Dank für dein Verständnis."
-msgstr ""
+msgid "league_manager.db_error.thanks"
+msgstr "Vielen Dank für dein Verständnis."
 
-#: league_manager/models.py:16
-msgid "Off"
-msgstr ""
+msgid "league_manager.maintenance.scope.off"
+msgstr "Off"
 
-#: league_manager/models.py:17
-msgid "Full App (replace with maintenance screen)"
-msgstr ""
+msgid "league_manager.maintenance.scope.full"
+msgstr "Full App (replace with maintenance screen)"
 
-#: league_manager/models.py:18
-msgid "Writes Only (block POST/PUT/PATCH/DELETE)"
-msgstr ""
+msgid "league_manager.maintenance.scope.writes_only"
+msgstr "Writes Only (block POST/PUT/PATCH/DELETE)"
 
-#: league_manager/models.py:19
-msgid "Custom (use page patterns below)"
-msgstr ""
+msgid "league_manager.maintenance.scope.custom"
+msgstr "Custom (use page patterns below)"
 
-#: league_manager/models.py:26
-msgid ""
+msgid "league_manager.maintenance.pages_help"
+msgstr ""
 "List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
 "api/.*\", \"^/dashboard/.*\"]"
-msgstr ""
 
-#: league_manager/tests/test_i18n_foundation.py:17
-msgid "Hallo"
-msgstr ""
-
-#: share/menu.py:22
-msgid "📺 Widget einbetten"
-msgstr ""
+msgid "league_manager.foundation.test_greeting"
+msgstr "Hallo"
