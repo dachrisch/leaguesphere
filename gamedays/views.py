@@ -70,6 +70,8 @@ from .permissions import (
     target_league_allowed,
 )
 from .service.draft_visibility import hide_drafts
+from core.authz.menu import menu_can
+from .service.detail_permissions import detail_permissions
 from .service.gameday_settings import ID
 from .service.league_statistics_service import LeagueStatisticsService
 from .service.tournament_service import TournamentService
@@ -148,6 +150,14 @@ class GamedayListView(View):
                 "selected_season": year,
                 "leagues": leagues,
                 "selected_league": league,
+                # R6-3: the season/league setup link is ``league.configure``
+                # (staff while the gamedays area is off), so a league admin
+                # without ``is_staff`` gets it once the area is on.
+                "can_manage_seasons": menu_can(
+                    request,
+                    "league.configure",
+                    legacy=lambda: request.user.is_staff,
+                ),
                 "season_year_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR,
                 "league_year_url_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
                 "season_year_league_statistic_pattern": LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
@@ -249,6 +259,7 @@ class GamedayDetailView(DetailView):
             legacy=lambda: is_staff_or_author(user, gameday),
         )
         context["can_edit_schedule"] = user_could_see_button
+        context.update(detail_permissions(self.request, gameday, user))
         if user_could_see_button and not hasattr(gameday, "designer_state"):
             from gamedays.service.gameday_migration_service import (
                 GamedayMigrationError,

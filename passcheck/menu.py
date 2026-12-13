@@ -1,4 +1,5 @@
 from gamedays.menu import GamedaysMenuAdmin
+from core.authz.menu import menu_can
 from core.base_menu import BaseMenu, MenuItem, MenuDivider
 from liveticker.constants import LIVETICKER_V2_HOME
 from passcheck.urls import (
@@ -24,7 +25,9 @@ class PasscheckMenu(BaseMenu):
                 url=PASSCHECK_TRANSFER_LIST,
             ),
         ]
-        if request.user.is_authenticated:
+        if request.user.is_authenticated and menu_can(
+            request, "roster.edit", legacy=lambda: True
+        ):
             default_menu.append(
                 MenuItem.create(name="Player erstellen", url=PASSCHECK_PLAYER_CREATE)
             )
@@ -56,7 +59,9 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
         return GamedaysMenuAdmin.get_name()
 
     def get_menu_items(self, request):
-        if not request.user.is_staff:
+        if not menu_can(
+            request, "transfer.approve", legacy=lambda: request.user.is_staff
+        ):
             return []
         return [
             MenuItem.create(

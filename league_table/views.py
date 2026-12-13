@@ -3,6 +3,7 @@ import json
 from django.shortcuts import render
 from django.views import View
 
+from core.authz.menu import menu_can
 from gamedays.service.builders import TableContextBuilder
 from league_table.constants import LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE
 from league_table.service.league_table_service import LeagueTableService
@@ -26,6 +27,18 @@ class LeagueTableView(View):
             "current_league_name": league_table_service.get_league_name(),
             "seasons": league_table_service.get_seasons_for_league_slug(league_slug),
             "url_pattern": LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE,
+            # R6-3: the Team-ID column is ``team.manage`` for the table's league
+            # (staff while the gamedays area is off). The anonymous pay no
+            # rollout lookup.
+            "show_team_ids": request.user.is_authenticated
+            and menu_can(
+                request,
+                "team.manage",
+                league=getattr(
+                    league_table_service.league_season_config, "league", None
+                ),
+                legacy=lambda: request.user.is_staff,
+            ),
         }
         context["league_ld"] = self._build_league_ld(context)
         return render(request, self.template_name, context)
