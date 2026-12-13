@@ -79,6 +79,39 @@ describe('TemplateLibraryModal', () => {
     expect(screen.queryByTestId('sharing-option-global')).not.toBeInTheDocument();
   });
 
+  // The Apply button is admin-only on the backend, so its visibility must
+  // follow template.share_global - not the template.share that an
+  // association admin holds. These two pin that mapping through the modal
+  // (a wrong mapping would still pass the all/nothing tests above).
+  const selectFirstBuiltin = async () => {
+    render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
+    fireEvent.click((await screen.findAllByTestId(/builtin-template-/))[0]);
+    // the preview's Configure section renders once a template is selected
+    expect(await screen.findByLabelText(/number of fields/i)).toBeInTheDocument();
+  };
+
+  it('hides Apply from an association admin holding only template.share', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({
+      mock_teams: false,
+      permissions: { ...NO_DESIGNER_PERMISSIONS, 'template.share': true },
+      username: 'testuser',
+      avatar_url: null,
+    });
+    await selectFirstBuiltin();
+    expect(screen.queryByRole('button', { name: /apply/i })).not.toBeInTheDocument();
+  });
+
+  it('shows Apply to a holder of template.share_global', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({
+      mock_teams: false,
+      permissions: { ...NO_DESIGNER_PERMISSIONS, 'template.share_global': true },
+      username: 'testuser',
+      avatar_url: null,
+    });
+    await selectFirstBuiltin();
+    expect(screen.getByRole('button', { name: /apply/i })).toBeInTheDocument();
+  });
+
   it('lets a system admin open the save dialog with all sharing options selectable', async () => {
     vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: false, permissions: ALL_PERMISSIONS, username: 'testuser', avatar_url: null });
     render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
