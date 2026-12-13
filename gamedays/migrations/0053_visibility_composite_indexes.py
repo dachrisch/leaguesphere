@@ -55,5 +55,8 @@ class Migration(migrations.Migration):
                 name="gameday_league_status_date",
             ),
         ),
-        migrations.RunPython(create_slt_index, drop_slt_index),
+        # atomic=False: RunPython is otherwise wrapped in a transaction on
+        # backends without transactional DDL (MySQL/MariaDB), where creating
+        # an index inside that transaction is refused.
+        migrations.RunPython(create_slt_index, drop_slt_index, atomic=False),
     ]
