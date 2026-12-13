@@ -8,6 +8,7 @@ from datetime import datetime
 
 from dal import autocomplete
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Person, Team
 from roster.models import LEFT_REASON_CHOICES, Player, Playerlist, PlayerlistTransfer
@@ -15,7 +16,7 @@ from roster.service.transfer_service import TransferService
 
 
 class PlayerlistLeaveForm(forms.Form):
-    reason = forms.ChoiceField(choices=LEFT_REASON_CHOICES, label="Grund")
+    reason = forms.ChoiceField(choices=LEFT_REASON_CHOICES, label=_("Grund"))
 
 
 class PlayerlistCreateForm(forms.ModelForm):

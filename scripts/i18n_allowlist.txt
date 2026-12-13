@@ -132,13 +132,13 @@ league_manager/chat_agent/views.py	python	"message_too_long"	pre-i18n baseline, 
 league_manager/chat_agent/views.py	python	"rate_limited"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"invalid_json"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"invalid_attachment"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Vorname"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Nachname"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Geburtsjahr"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Geschlecht"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Passnummer"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Neues Team"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Notiz für Grund Genehmigung/Ablehung"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Vorname"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Nachname"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Geburtsjahr"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Geschlecht"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Passnummer"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Neues Team"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Notiz für Grund Genehmigung/Ablehung"	pre-i18n baseline, extracted in Phase 1
 passcheck/service/eligibility_validation.py	python	"Person darf nicht an Relegation teilnehmen, weil sie in einer höheren Liga gemeldet ist."	pre-i18n baseline, extracted in Phase 1
 passcheck/service/eligibility_validation.py	python	"Person darf nicht an Finaltag teilnehmen, weil sie nicht Mindestanzahl an Spiele erreicht hat."	pre-i18n baseline, extracted in Phase 1
 teammanager/views.py	python	"THIS IS NOT A CSV FILE"	pre-i18n baseline, extracted in Phase 1
