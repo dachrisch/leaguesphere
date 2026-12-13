@@ -6,6 +6,7 @@ edit itself in ``gamedays/service/result_update_service.py``.
 """
 
 from django.shortcuts import get_object_or_404
+from django.utils.functional import SimpleLazyObject
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -102,9 +103,25 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
     def get(self, request, *args, **kwargs):
         game_id = kwargs.get("pk")
         raise_if_game_hidden(authz_actor(request), game_id)
+        # R38 (W5 R5-3): the crew's names as the caller may see them, the same
+        # decision the PUT below takes (D37: the officiating team and the teams
+        # playing that day; X9: the referees signed up for the gameday; the
+        # game's league admin and the officials department). The game is named
+        # lazily: while the `officials` area is off, today's answer (every
+        # caller, anonymous included) is decided without loading it.
+        game = SimpleLazyObject(
+            lambda: Gameinfo.objects.select_related("gameday")
+            .filter(pk=game_id)
+            .first()
+        )
+        unmasked = decide(
+            authz_actor(request), "officials.read_unmasked", game, legacy=lambda: True
+        )
         try:
             officials = list(
-                GameOfficial.objects.filter(gameinfo_id=game_id).order_by("pk")
+                GameOfficial.objects.filter(gameinfo_id=game_id)
+                .select_related("official")
+                .order_by("pk")
             )
             serializer = GameOfficialSerializer(instance=officials, many=True)
             # The scorecard cannot read a licence from the officials team's
@@ -115,12 +132,12 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
                 row.official_id for row in officials if row.official_id is not None
             )
             data = []
-            for row in serializer.data:
+            for row, official in zip(serializer.data, officials):
                 official_id = row.get("official")
                 license_data = (
                     licenses[official_id] if official_id is not None else None
                 )
-                data.append({**row, **(license_data or {})})
+                data.append(_shown({**row, **(license_data or {})}, official, unmasked))
             return Response(data, status=status.HTTP_200_OK)
         except GameOfficial.DoesNotExist:
             raise NotFound(detail=f"No officials found for gameId {game_id}")

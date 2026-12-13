@@ -45,8 +45,10 @@ class ApiContextCharacterization(WebTest):
         url = reverse(API_GAME_OFFICIALS, kwargs={"pk": game.pk})
         self.app.get(url)
         # Two officials must cost one crew query and one bulk licence join,
-        # never one licence query per official.
-        with self.assertNumQueries(3) as queries:
+        # never one licence query per official. R5-3 adds the one
+        # authorization query every choke point pays (the rollout rows); the
+        # masking decision's game is lazy and never loaded while the area is off.
+        with self.assertNumQueries(4) as queries:
             response = self.app.get(url)
         assert response.status_code == 200
         assert {row["license"] for row in response.json} == {"F1", "F2"}
