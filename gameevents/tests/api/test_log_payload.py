@@ -46,13 +46,15 @@ def event_payloads(client, game):
 
 
 @pytest.mark.django_db
-def test_a_play_row_publishes_its_structured_payload(client):
+def test_a_play_row_publishes_its_structured_payload(client, django_assert_num_queries):
     game, _home, _away = make_game("payload-play")
     login(client)
 
     assert post_events(client, game, play(1)).status_code == 201
 
-    rows = event_payloads(client, game)
+    pin_request_path_caches()
+    with django_assert_num_queries(10):
+        rows = event_payloads(client, game)
     assert rows == [
         (
             "Pass",
@@ -67,13 +69,15 @@ def test_a_play_row_publishes_its_structured_payload(client):
 
 
 @pytest.mark.django_db
-def test_a_row_without_an_event_has_no_payload(client):
+def test_a_row_without_an_event_has_no_payload(client, django_assert_num_queries):
     game, _home, _away = make_game("payload-empty")
     login(client)
 
     # Nothing was appended: the events list is empty, and the scoring entries
     # fall back to the old payload shape.
-    assert event_payloads(client, game) == []
+    pin_request_path_caches()
+    with django_assert_num_queries(9):
+        assert event_payloads(client, game) == []
 
 
 @pytest.mark.django_db
@@ -90,7 +94,7 @@ def test_a_claiming_row_reads_without_a_query_per_row(
         assert post_events(client, game, body).status_code == 201
 
     pin_request_path_caches()
-    with django_assert_num_queries(9):
+    with django_assert_num_queries(10):
         rows = event_payloads(client, game)
 
     assert all(row[1]["offline_recorded_by"] == "original-official" for row in rows)

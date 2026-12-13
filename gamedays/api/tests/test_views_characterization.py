@@ -25,7 +25,6 @@ Q_PUBLISH = 8
 Q_PUBLISH_RESULTS = 3
 Q_DESIGNER_GET = 7
 Q_DESIGNER_PUT = 2
-Q_MIGRATION_FORBIDDEN = 1
 
 
 @pytest.fixture(autouse=True)
@@ -346,12 +345,14 @@ class TestDesignerStateCharacterization:
 
 @pytest.mark.django_db
 class TestMigrationPlanCharacterization:
-    def test_anonymous_is_forbidden(self, gameday):
+    def test_anonymous_gets_404_for_a_hidden_draft(self, gameday):
+        # R5-1: the object lookup hides the draft, so it 404s before the
+        # migration plan's own 403.
         api = APIClient()
 
         response = api.get(reverse("gameday-migration-plan", kwargs={"pk": gameday.pk}))
 
-        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_already_migrated_is_a_400(
         self, client, gameday, django_assert_num_queries
@@ -389,7 +390,7 @@ class TestQuerysetAndScheduleBranches:
     def test_schedule_view_unknown_selector_returns_the_error_body(
         self, client, gameday, django_assert_num_queries
     ):
-        with django_assert_num_queries(7):
+        with django_assert_num_queries(6):
             response = client.get(
                 reverse("api-gameday-schedule", kwargs={"pk": gameday.pk}),
                 {"get": "unknown"},

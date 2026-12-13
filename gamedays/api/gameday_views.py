@@ -311,8 +311,10 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
 
     def _hides_drafts(self) -> bool:
         """Drafts are hidden on the public reads; writes keep their own 401/403
-        (permission classes) so their answers do not change."""
-        return self.action in ("list", "retrieve") or (
+        (permission classes) so their answers do not change. ``migration_plan``
+        is a GET that exposes results, but a hidden draft must 404 like every
+        other detail route (R5-1), before its own 403."""
+        return self.action in ("list", "retrieve", "migration_plan") or (
             self.action == "designer_state" and self.request.method in ("GET", "HEAD")
         )
 
@@ -374,8 +376,9 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
         # point for the rest of this viewset), but this plan exposes real
         # team-to-slot mappings from the gameday's actual results, so it
         # needs the write-style ownership check even though it's a GET. It
-        # asks ``gameday.edit`` itself, so an anonymous caller keeps its 403
-        # (a permission class would answer 401); once ``gamedays`` is on, a
+        # asks ``gameday.edit`` itself, so an anonymous caller on a visible
+        # gameday gets its 403 (a permission class would answer 401); a hidden
+        # draft 404s in ``get_object`` first (R5-1). Once ``gamedays`` is on, a
         # league admin without ``is_staff`` may run it (R3-2).
         gameday = self.get_object()
         user = request.user
@@ -465,7 +468,7 @@ class GamedayRetrieveUpdate(ActorDependentMixin, RetrieveUpdateAPIView):
 class GamedayScheduleView(ActorDependentMixin, APIView):
     # noinspection PyMethodMayBeStatic
     def get(self, request: Request, *args, **kwargs):
-        raise_if_gameday_hidden(request.user, kwargs["pk"])
+        raise_if_gameday_hidden(authz_actor(request), kwargs["pk"])
         gs = GamedayService.create(kwargs["pk"])
         get = request.query_params.get("get")
         response = '{"error": "Please use parameter - get "}'

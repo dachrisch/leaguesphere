@@ -79,7 +79,7 @@ class GameinfoUpdateAPIView(ActorDependentMixin, RetrieveUpdateAPIView):
     def get_queryset(self):
         queryset = Gameinfo.objects.prefetch_related("gameresult_set")
         if self.request.method in ("GET", "HEAD"):
-            queryset = hide_drafts(queryset, self.request.user, "gameday__")
+            queryset = hide_drafts(queryset, authz_actor(self.request), "gameday__")
         return queryset
 
 
@@ -101,7 +101,7 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
 
     def get(self, request, *args, **kwargs):
         game_id = kwargs.get("pk")
-        raise_if_game_hidden(request.user, game_id)
+        raise_if_game_hidden(authz_actor(request), game_id)
         try:
             officials = list(
                 GameOfficial.objects.filter(gameinfo_id=game_id).order_by("pk")

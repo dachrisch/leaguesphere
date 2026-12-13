@@ -373,9 +373,17 @@ class TestDraftVisibilityOn(TestCase):
     # query-assertion-exempt: route/state coverage; the rule's query budget is pinned in test_off_costs_one_rollout_query_and_on_adds_the_grant_query and the R0-3 pins.
     def test_anonymous_never_sees_a_draft_or_its_games(self):
         self._on(self.w.a, self.w.b)
+        login_gated = {"/api/game/{}/summary", "/api/game/{}/roster"}
         for path in self.draft_paths(self.w.draft, self.draft_game):
             with self.subTest(path=path):
-                assert self.get(None, path).status_code in (404, 401, 403)
+                status = self.get(None, path).status_code
+                if any(
+                    path.startswith(p.format(self.draft_game.pk)) for p in login_gated
+                ):
+                    # those routes answer the login first for an anonymous user
+                    assert status in (401, 403), path
+                else:
+                    assert status == 404, path
 
     # query-assertion-exempt: route/state coverage; the rule's query budget is pinned in test_off_costs_one_rollout_query_and_on_adds_the_grant_query and the R0-3 pins.
     def test_author_and_granted_league_admin_see_the_draft(self):
@@ -450,8 +458,13 @@ class TestDraftVisibilityOn(TestCase):
 
         set_rollout(league=self.w.a, area="visibility", mode="shadow")
         seen = []
+        from core.authz import port
+
+        previous = port._shadow
         register_shadow(lambda *args: seen.append(args))
-        self.addCleanup(unregister_shadow)
+        self.addCleanup(
+            lambda: register_shadow(previous) if previous else unregister_shadow()
+        )
         list(Gameday.objects.visible_to(self.la_a))
         # la_a is the league admin of A, not the author: legacy refuses the
         # draft, the kernel allows it in the shadow league -> a widening.
@@ -539,6 +552,12 @@ class TestRuleBranches(TestCase):
         assert "author" not in scope and "staff" not in scope
         assert not scope.startswith("sys") and not scope.startswith("grant")
 
+    def test_a_public_feed_costs_no_lookup(self):
+        from gamedays.service.draft_visibility import visible_q
+
+        with self.assertNumQueries(0):
+            visible_q(self.plain, legacy_public=True)
+
     def test_raise_helpers_pass_an_unknown_id(self):
         with self.assertNumQueries(2):
             raise_if_game_hidden(None, 999_999)
@@ -566,14 +585,11 @@ class TestRuleBranches(TestCase):
         assert ids(self.system) == published | {self.b_draft.pk}
         # staff see every draft except the on league (B)
         assert ids(self.staff) == published | {self.w.draft.pk}
-        # the author sees a draft in the on league; legacy_public keeps it off
+        # the author sees a draft in the on league
         assert ids(self.w.author) == published | {self.w.draft.pk, self.b_draft.pk}
-        assert ids(self.w.author, legacy_public=True) == published | {self.b_draft.pk}
-        # at least one on league, non-author: legacy_public hides the off drafts
-        assert ids(self.la_b, legacy_public=True) == published | {self.b_draft.pk}
-        # a platform grant and a grant whose league is off, legacy_public
-        assert ids(self.system, legacy_public=True) == published | {self.b_draft.pk}
-        assert ids(self.la_a, legacy_public=True) == published
+        # a public route (D3) never widens: drafts stay hidden in every mode
+        for who in (self.w.author, self.la_b, self.system, self.la_a):
+            assert ids(who, legacy_public=True) == published
 
     # query-assertion-exempt: per-actor semantic matrix; the rule's budget is pinned in test_off_costs_one_rollout_query_and_on_adds_the_grant_query.
     def test_visible_q_staff_sees_all_drafts_when_every_league_is_off(self):
@@ -596,8 +612,90 @@ class TestRuleBranches(TestCase):
 
         set_rollout(league=self.w.a, area="visibility", mode="shadow")
         seen = []
+        from core.authz import port
+
+        previous = port._shadow
         register_shadow(lambda *args: seen.append(args))
-        self.addCleanup(unregister_shadow)
+        self.addCleanup(
+            lambda: register_shadow(previous) if previous else unregister_shadow()
+        )
         with self.assertNumQueries(3):
             hide_drafts(Gameinfo.objects.all(), self.la_a, "gameday__")
         assert len(seen) == 1  # two games, one gameday id
+
+
+class TestRuleCacheBranches(TestCase):
+    """The two defensive branches of the single rule: a ``None`` actor and a
+    warm rollout map (the ETag and the view share one per-request actor)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from access.tests.world import World
+
+        cls.w = World()
+        cls.plain = User.objects.create_user("cache-plain")
+
+    def test_none_actor_and_a_warm_rollout_map(self):
+        from core.authz import Actor, mode_for
+        from gamedays.service.draft_visibility import _league_modes
+
+        assert visible_scope(None) == ""
+        actor = Actor(user=self.plain)
+        # the first mode_for loads the map; the second _league_modes sees it
+        with self.assertNumQueries(1):
+            mode_for(actor, "gameday.read_draft", None, self.w.a.pk)
+            assert isinstance(_league_modes(actor), dict)
+
+
+class TestDetailShadow(TestCase):
+    """R5-1: the detail routes' 404 decision also reaches the shadow counters."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from access.tests.world import World
+
+        User.objects.create_user(pk=LEGACY_DEFAULT_AUTHOR_ID, username="legacy-default")
+        cls.w = World()
+        cls.la_a = cls.w.user_with("detail-la", preset="LEAGUE_ADMIN", league=cls.w.a)
+        cls.staff = User.objects.create_user("detail-staff", is_staff=True)
+
+    def test_a_detail_404_is_recorded_as_a_widening(self):
+        from django.http import Http404
+
+        from access.service.rollout import set_rollout
+        from core.authz import port, register_shadow, unregister_shadow
+
+        set_rollout(league=self.w.a, area="visibility", mode="shadow")
+        seen = []
+        previous = port._shadow
+        register_shadow(lambda *args: seen.append(args))
+        self.addCleanup(
+            lambda: register_shadow(previous) if previous else unregister_shadow()
+        )
+        with self.assertNumQueries(3):  # rollout + grants + the row
+            with self.assertRaises(Http404):
+                raise_if_gameday_hidden(self.la_a, self.w.draft.pk)
+        assert any(
+            legacy is False and new is True
+            for _actor, _action, _obj, _league, legacy, new in seen
+        )
+
+    def test_a_staff_detail_in_shadow_also_records(self):
+        from access.service.rollout import set_rollout
+        from core.authz import port, register_shadow, unregister_shadow
+
+        set_rollout(league=self.w.a, area="visibility", mode="shadow")
+        seen = []
+        previous = port._shadow
+        register_shadow(lambda *args: seen.append(args))
+        self.addCleanup(
+            lambda: register_shadow(previous) if previous else unregister_shadow()
+        )
+        with self.assertNumQueries(3):  # rollout + grants + the row (no early return)
+            raise_if_gameday_hidden(self.staff, self.w.draft.pk)  # legacy: visible
+        # a raw staff actor is a narrowing under the new rule (no grant), but
+        # the legacy answer decides and the comparison is still recorded.
+        assert any(
+            legacy is True and new is False
+            for _actor, _action, _obj, _league, legacy, new in seen
+        )

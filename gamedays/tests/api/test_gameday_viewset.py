@@ -310,6 +310,9 @@ class TestGamedayPermissions(APITestCase):
     """
 
     def setUp(self):
+        # pk 1 is the deleted-author ``Gameday.author`` default; R0-3's draft
+        # rule keeps it out of the author rule (the user-1 trap).
+        User.objects.create_user(pk=1, username="legacy-default")
         self.season = Season.objects.create(name="2026")
         self.league = League.objects.create(name="DFFL")
         self.author = User.objects.create_user(
@@ -504,19 +507,19 @@ class TestGamedayPermissions(APITestCase):
     # team-to-slot mappings reconstructed from the gameday's actual results,
     # so it deliberately does NOT get the SAFE_METHODS-are-public treatment.
 
-    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
-    def test_anonymous_cannot_read_migration_plan(self):
+    # query-assertion-exempt: R5-1 behavior test (403 -> 404); its query count is pinned by the detail/schedule pins.
+    def test_anonymous_gets_404_for_a_hidden_migration_plan(self):
         self.client.force_authenticate(user=None)
         url = f"/api/gamedays/{self.gameday_author.id}/migration-plan/"
         response = self.client.get(url)
-        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
-    def test_non_staff_non_author_cannot_read_migration_plan(self):
+    # query-assertion-exempt: R5-1 behavior test (403 -> 404); its query count is pinned by the detail/schedule pins.
+    def test_non_staff_non_author_gets_404_for_a_hidden_migration_plan(self):
         self.client.force_authenticate(user=self.non_author)
         url = f"/api/gamedays/{self.gameday_author.id}/migration-plan/"
         response = self.client.get(url)
-        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_author_can_read_migration_plan_of_own_gameday(self):
