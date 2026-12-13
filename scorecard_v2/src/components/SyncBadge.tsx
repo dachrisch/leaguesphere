@@ -15,6 +15,9 @@
  *
  * - A rejected write is visible as "1 Eintrag abgelehnt" with a retry and a
  *   drop, so a bad payload cannot disappear quietly between two flushes.
+ * - A refused write (R64: a 403 after a role change) is listed with its game
+ *   and the reason, kept for export and never offered for a retry
+ *   ({@link RefusedWrites}).
  * - A queue blocked by an expired session lists its ops with "Verwerfen":
  *   without that, a game whose session died on a shared device could never be
  *   finalised.
@@ -24,6 +27,7 @@ import { getRuntime } from "../session/runtime";
 import type { PauseReason } from "../offline/sync";
 import { opLabel } from "../offline/opLabel";
 import type { StoredOp } from "../offline/types";
+import RefusedWrites from "./RefusedWrites";
 
 interface SyncBadgeProps {
   /** The open game. Without one the engine-wide total is shown. */
@@ -45,6 +49,7 @@ interface LabelState {
   paused: PauseReason | null;
   pending: number;
   failed: number;
+  refused: number;
   online: boolean;
 }
 
@@ -53,6 +58,7 @@ export function syncLabel({
   paused,
   pending,
   failed,
+  refused,
   online,
 }: LabelState): string {
   if (paused === "device") {
@@ -67,7 +73,9 @@ export function syncLabel({
   }
   const waiting = pending > 0 ? `${pending} warten` : null;
   const rejected = failed > 0 ? `${failed} abgelehnt` : null;
-  const parts = [waiting, rejected].filter(
+  // A refusal is terminal, not a failure the official can retry (R64).
+  const refusedLabel = refused > 0 ? `${refused} verweigert` : null;
+  const parts = [waiting, rejected, refusedLabel].filter(
     (part): part is string => part !== null,
   );
   return parts.length === 0 ? "Synchron" : parts.join(" · ");
@@ -108,7 +116,7 @@ export interface BadgeState {
  */
 export function badgeState(status: SyncStatus): BadgeState {
   const paused = status.paused !== null || !status.online;
-  const queued = status.pending > 0 || status.failed > 0;
+  const queued = status.pending > 0 || status.failed > 0 || status.refused > 0;
   return {
     label: syncLabel(status),
     tone: paused ? "off" : queued ? "wait" : "ok",
@@ -123,7 +131,9 @@ export function badgeState(status: SyncStatus): BadgeState {
 /** Whether the chip alone hides something only the details can resolve. */
 export function hasDetails(status: SyncStatus): boolean {
   const { reason, droppable } = badgeState(status);
-  return reason !== null || droppable.length > 0 || status.failed > 0;
+  return (
+    reason !== null || droppable.length > 0 || status.failed > 0 || status.refused > 0
+  );
 }
 
 /** The dot plus one word: the whole sync state at a glance. */
@@ -244,6 +254,8 @@ function Details({
           </ul>
         </div>
       ) : null}
+
+      <RefusedWrites status={status} />
     </>
   );
 }
@@ -306,7 +318,12 @@ function DetailsView({
 }) {
   const { droppable } = badgeState(status);
   const hasReason = withReason && badgeState(status).reason !== null;
-  if (!hasReason && droppable.length === 0 && status.failed === 0) {
+  if (
+    !hasReason &&
+    droppable.length === 0 &&
+    status.failed === 0 &&
+    status.refused === 0
+  ) {
     return null;
   }
 

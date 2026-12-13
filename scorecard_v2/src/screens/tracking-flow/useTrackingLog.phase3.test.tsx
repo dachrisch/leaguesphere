@@ -13,8 +13,8 @@ import type { LogRow } from "../../components/EventLog";
 const h = vi.hoisted(() => ({
   status: {
     pending: 0,
-    failed: 0,
-    failedOps: [],
+    failed: 0, refused: 0,
+    failedOps: [], refusedOps: [],
     pendingOps: [],
     syncing: false,
     paused: null as string | null,

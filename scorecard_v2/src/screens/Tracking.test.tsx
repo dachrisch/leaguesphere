@@ -4391,13 +4391,14 @@ describe("Tracking sync state", () => {
       })),
     );
     vi.spyOn(runtime.outbox, "failed").mockResolvedValue([]);
+    vi.spyOn(runtime.outbox, "refused").mockResolvedValue([]); // R64 list
     vi.spyOn(runtime.sync, "counts").mockResolvedValue({
       pending: state.pending,
-      failed: state.failed,
+      failed: state.failed, refused: 0,
     });
     vi.spyOn(runtime.sync, "stateFor").mockReturnValue({
       pending: state.pending,
-      failed: state.failed,
+      failed: state.failed, refused: 0,
       syncing: false,
       paused: state.paused,
     });
@@ -4540,12 +4541,11 @@ describe("Tracking header and action icons", () => {
   it("keeps a paused queue's details below the header, not in the bar", async () => {
     const runtime = getRuntime();
     vi.spyOn(runtime.sync, "counts").mockResolvedValue({
-      pending: 0,
-      failed: 0,
+      pending: 0, failed: 0, refused: 0,
     });
     vi.spyOn(runtime.sync, "stateFor").mockReturnValue({
       pending: 0,
-      failed: 0,
+      failed: 0, refused: 0,
       syncing: false,
       paused: "auth",
     });
@@ -4713,8 +4713,8 @@ describe("SyncStrip", () => {
   function status(overrides: Partial<SyncStatus> = {}): SyncStatus {
     return {
       pending: 0,
-      failed: 0,
-      failedOps: [],
+      failed: 0, refused: 0,
+      failedOps: [], refusedOps: [],
       pendingOps: [],
       syncing: false,
       paused: null,

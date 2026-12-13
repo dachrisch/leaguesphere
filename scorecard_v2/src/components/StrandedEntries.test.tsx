@@ -46,7 +46,9 @@ function status(overrides: Partial<SyncStatus> = {}): SyncStatus {
   return {
     pending: 1,
     failed: 0,
+    refused: 0,
     failedOps: [],
+    refusedOps: [],
     pendingOps: [op("a")],
     syncing: false,
     paused: "device",

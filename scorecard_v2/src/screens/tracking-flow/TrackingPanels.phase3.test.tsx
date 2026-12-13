@@ -61,7 +61,9 @@ const GAME: Game = {
 const syncStatus = (overrides: Partial<SyncStatus> = {}): SyncStatus => ({
   pending: 0,
   failed: 0,
+  refused: 0,
   failedOps: [],
+  refusedOps: [],
   pendingOps: [],
   syncing: false,
   paused: null,

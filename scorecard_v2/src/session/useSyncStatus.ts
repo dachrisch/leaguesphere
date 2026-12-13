@@ -6,6 +6,10 @@
  * a device lock on one game says nothing about another. Every sync notification
  * refreshes both, so a drained queue updates the badge without a re-render of
  * the whole flow.
+ *
+ * Refused ops (R64: a 403 after a role change) are read here too: apart from
+ * failures, because they are terminal and kept for export, and — without a
+ * game — from every game, so the games screen can show them with their game.
  */
 import { useCallback, useEffect, useState } from "react";
 
@@ -16,8 +20,15 @@ import { getRuntime } from "./runtime";
 export interface SyncStatus {
   pending: number;
   failed: number;
+  /** Terminal permission refusals (R64); never replayed, kept for export. */
+  refused: number;
   /** The rejected ops themselves, oldest first, for retry/drop. */
   failedOps: StoredOp[];
+  /**
+   * The refused ops themselves, oldest first: shown with their game, exported,
+   * never retried. Without a game these are the refusals of every game.
+   */
+  refusedOps: StoredOp[];
   /**
    * The pending ops of the game, oldest first. A session pause blocks them all,
    * and the badge offers "Verwerfen" so an official can move on from a game
@@ -37,7 +48,9 @@ export interface SyncStatus {
 interface Counts {
   pending: number;
   failed: number;
+  refused: number;
   failedOps: StoredOp[];
+  refusedOps: StoredOp[];
   pendingOps: StoredOp[];
   syncing: boolean;
   paused: PauseReason | null;
@@ -47,7 +60,9 @@ interface Counts {
 const EMPTY: Counts = {
   pending: 0,
   failed: 0,
+  refused: 0,
   failedOps: [],
+  refusedOps: [],
   pendingOps: [],
   syncing: false,
   paused: null,
@@ -64,10 +79,20 @@ export function useSyncStatus(gameId: number | null): SyncStatus {
       gameId === null ? runtime.sync.state() : runtime.sync.stateFor(gameId);
     const online = globalThis.navigator?.onLine !== false;
     if (gameId === null) {
+      // Without a game the refused ops still need their game on screen: read
+      // them from every game (the failed list deliberately stays empty here).
+      let refusedOps: StoredOp[] = [];
+      try {
+        refusedOps = await runtime.outbox.refusedAll();
+      } catch {
+        // IndexedDB unavailable: the engine's aggregate count still shows.
+      }
       return {
         pending: state.pending,
         failed: state.failed,
+        refused: refusedOps.length,
         failedOps: [],
+        refusedOps,
         pendingOps: [],
         syncing: state.syncing,
         paused: state.paused,
@@ -75,15 +100,18 @@ export function useSyncStatus(gameId: number | null): SyncStatus {
       };
     }
     try {
-      const [game, failedOps, pendingOps] = await Promise.all([
+      const [game, failedOps, refusedOps, pendingOps] = await Promise.all([
         runtime.sync.counts(gameId),
         runtime.outbox.failed(gameId),
+        runtime.outbox.refused(gameId),
         runtime.outbox.pending(gameId),
       ]);
       return {
         pending: game.pending,
         failed: game.failed,
+        refused: game.refused,
         failedOps,
+        refusedOps,
         pendingOps,
         syncing: state.syncing,
         paused: state.paused,
@@ -95,7 +123,9 @@ export function useSyncStatus(gameId: number | null): SyncStatus {
       return {
         pending: state.pending,
         failed: state.failed,
+        refused: state.refused,
         failedOps: [],
+        refusedOps: [],
         pendingOps: [],
         syncing: state.syncing,
         paused: state.paused,
@@ -144,6 +174,7 @@ export function useSyncStatus(gameId: number | null): SyncStatus {
       await runtime.outbox.retry(id);
       // A rejected op goes back into the FIFO at its original position; the
       // engine's own pause (if any) is what the badge's "Erneut prüfen" lifts.
+      // A refused op stays out of it: the outbox ignores the retry (R64).
       if (gameId !== null) {
         await runtime.sync.flush(gameId);
       } else {

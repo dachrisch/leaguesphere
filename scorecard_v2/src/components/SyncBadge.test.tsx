@@ -28,7 +28,9 @@ function makeStatus(overrides: Partial<SyncStatus> = {}): SyncStatus {
   return {
     pending: 0,
     failed: 0,
+    refused: 0,
     failedOps: [],
+    refusedOps: [],
     pendingOps: [],
     syncing: false,
     paused: null,
@@ -51,22 +53,22 @@ beforeEach(() => {
 
 describe("syncLabel", () => {
   it("names every contract state", () => {
-    expect(syncLabel({ paused: null, pending: 0, failed: 0, online: true })).toBe(
+    expect(syncLabel({ paused: null, pending: 0, failed: 0, refused: 0, online: true })).toBe(
       "Synchron",
     );
-    expect(syncLabel({ paused: null, pending: 3, failed: 0, online: true })).toBe(
+    expect(syncLabel({ paused: null, pending: 3, failed: 0, refused: 0, online: true })).toBe(
       "3 warten",
     );
-    expect(syncLabel({ paused: null, pending: 2, failed: 0, online: false })).toBe(
+    expect(syncLabel({ paused: null, pending: 2, failed: 0, refused: 0, online: false })).toBe(
       "Offline · 2",
     );
-    expect(syncLabel({ paused: "offline", pending: 0, failed: 0, online: false })).toBe(
+    expect(syncLabel({ paused: "offline", pending: 0, failed: 0, refused: 0, online: false })).toBe(
       "Offline",
     );
-    expect(syncLabel({ paused: "device", pending: 1, failed: 0, online: true })).toBe(
+    expect(syncLabel({ paused: "device", pending: 1, failed: 0, refused: 0, online: true })).toBe(
       "Nur lesen",
     );
-    expect(syncLabel({ paused: "auth", pending: 1, failed: 0, online: true })).toBe(
+    expect(syncLabel({ paused: "auth", pending: 1, failed: 0, refused: 0, online: true })).toBe(
       "Pausiert · Anmeldung",
     );
   });
@@ -83,12 +85,15 @@ describe("syncLabel", () => {
   });
 
   it("names rejected entries in the badge itself", () => {
-    expect(syncLabel({ paused: null, pending: 0, failed: 1, online: true })).toBe(
+    expect(syncLabel({ paused: null, pending: 0, failed: 1, refused: 0, online: true })).toBe(
       "1 abgelehnt",
     );
-    expect(syncLabel({ paused: null, pending: 2, failed: 1, online: true })).toBe(
+    expect(syncLabel({ paused: null, pending: 2, failed: 1, refused: 0, online: true })).toBe(
       "2 warten · 1 abgelehnt",
     );
+    expect(
+      syncLabel({ paused: null, pending: 0, failed: 0, refused: 2, online: true }),
+    ).toBe("2 verweigert");
   });
 });
 
@@ -357,6 +362,39 @@ describe("SyncDetails", () => {
     render(<SyncDetails gameId={42} />);
 
     expect(screen.getByText("Unbekannter Fehler")).toBeInTheDocument();
+  });
+
+  it("lists a refusal with its game and keeps retry away from it", async () => {
+    const refused = op({
+      id: "op-refused",
+      refused: true,
+      refusedReason: "Keine Berechtigung für dieses Spiel.",
+      refusedAt: 5,
+    });
+    const current = makeStatus({ refused: 1, refusedOps: [refused] });
+    use(current);
+    render(<SyncDetails gameId={42} />);
+
+    const section = screen.getByRole("region", { name: "Verweigerte Einträge" });
+    expect(section).toHaveTextContent("1 Eintrag verweigert");
+    expect(section).toHaveTextContent("Spiel #42");
+    expect(section).toHaveTextContent("Keine Berechtigung für dieses Spiel.");
+    // Only the refusal's own drop is offered: retrying it would replay it.
+    expect(
+      screen.queryByRole("button", { name: "Erneut versuchen" }),
+    ).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Verwerfen" }));
+    expect(current.drop).toHaveBeenCalledWith("op-refused");
+    expect(current.retry).not.toHaveBeenCalled();
+  });
+
+  it("keeps the chip actionable while a refusal is listed", () => {
+    use(makeStatus({ refused: 1, refusedOps: [op({ refused: true })] }));
+    render(<SyncBadge gameId={42} variant="inline" />);
+
+    expect(screen.getByRole("button", { name: /1 verweigert/ })).toBeInTheDocument();
+    expect(hasDetails(makeStatus({ refused: 1 }))).toBe(true);
   });
 });
 

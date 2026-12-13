@@ -10,6 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Game } from "../api/types";
 import { TeamLogosProvider } from "../app/teamLogos";
 import { gameTag } from "../components/tag";
+import type { StoredOp } from "../offline/types";
+import type { SyncStatus } from "../session/useSyncStatus";
 import GameList, {
   WIDE_LIST_QUERY,
   formatGameScore,
@@ -785,5 +787,72 @@ describe("GameList — wide timetable", () => {
     );
     expect(screen.queryByRole("region", { name: "Feldplan" })).toBeNull();
     expect(document.querySelector(".game-list")).not.toBeNull();
+  });
+});
+
+describe("refused entries (R64)", () => {
+  function refusedOp(overrides: Partial<StoredOp> = {}): StoredOp {
+    return {
+      id: "op-refused",
+      gameId: 1,
+      kind: "event",
+      payload: { events: [{ type: "score", code: "touchdown" }] },
+      createdAt: 1,
+      attempts: 1,
+      deviceId: "device-a",
+      seq: 1,
+      failed: false,
+      failedReason: null,
+      failedAt: null,
+      refused: true,
+      refusedReason: "Keine Berechtigung für dieses Spiel.",
+      refusedAt: 1_700_000_000_000,
+      ...overrides,
+    };
+  }
+
+  function syncStatus(ops: StoredOp[]): SyncStatus {
+    return {
+      pending: 0,
+      failed: 0,
+      refused: ops.length,
+      failedOps: [],
+      refusedOps: ops,
+      pendingOps: [],
+      syncing: false,
+      paused: null,
+      online: true,
+      resume: vi.fn(async () => undefined),
+      retry: vi.fn(async () => undefined),
+      drop: vi.fn(async () => undefined),
+      refresh: vi.fn(),
+    };
+  }
+
+  it("shows no notice while the queue holds no refusal (kind S, area off)", () => {
+    renderList([makeGame({ id: 1 })], {});
+    expect(
+      screen.queryByRole("region", { name: "Verweigerte Einträge" }),
+    ).toBeNull();
+  });
+
+  it("shows a refused op with its game and league on the games screen", () => {
+    render(
+      <GameList
+        games={[makeGame({ id: 1 })]}
+        leagueLabel="Landesliga"
+        onResume={vi.fn()}
+        onSelect={vi.fn()}
+        refused={syncStatus([refusedOp()])}
+      />,
+    );
+
+    const section = screen.getByRole("region", { name: "Verweigerte Einträge" });
+    expect(section).toHaveTextContent("Ravens – Wolves");
+    expect(section).toHaveTextContent("Liga: Landesliga");
+    expect(section).toHaveTextContent("Keine Berechtigung für dieses Spiel.");
+    expect(
+      screen.queryByRole("button", { name: "Erneut versuchen" }),
+    ).toBeNull();
   });
 });

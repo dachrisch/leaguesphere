@@ -4113,6 +4113,37 @@ button.syncbadge {
   cursor: pointer;
 }
 
+/* The export of refused ops (R64): a copyable, read-only document. */
+.syncexport {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.syncexport summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--amber);
+  cursor: pointer;
+}
+
+.syncexport pre {
+  max-height: 240px;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  overflow: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface, transparent);
+  border: 1px solid var(--line, currentColor);
+  border-radius: var(--radius-md, 8px);
+  user-select: all;
+}
+
 .syncstop {
   display: flex;
   flex: 0 0 auto;
