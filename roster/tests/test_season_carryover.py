@@ -116,8 +116,8 @@ class TestPreview(CarryoverBase):
             row.last_name for row in SeasonCarryoverService.preview(self.team, self.new)
         ] == ["Harry", "Albers"]
 
-    # query-assertion-exempt: asserts the order
-    def test_the_squad_is_sorted_like_the_roster_page(self):
+    # query-assertion-exempt: asserts the order and the numbering
+    def test_the_squad_is_numbered_in_jersey_order(self):
         self._played("Zoe", "Zander", 3)
         self._played("Anna", "Albers", 7)
         PlayerlistFactory(
@@ -131,6 +131,34 @@ class TestPreview(CarryoverBase):
         rows = SeasonCarryoverService.preview(self.team, self.new)
 
         assert [row.last_name for row in rows] == ["Zander", "Albers", "Numberless"]
+        assert [row.import_number for row in rows] == [1, 2, 3]
+
+    # query-assertion-exempt: asserts the order and the numbering
+    def test_the_leavers_come_last_and_get_no_number(self):
+        self._played("Anna", "Albers", 7)
+        self._played(
+            "Carla", "Claus", 2, left_on=date(2025, 6, 30), left_reason="retired"
+        )
+
+        rows = SeasonCarryoverService.preview(self.team, self.new)
+
+        # the leaver has the lower jersey but still sorts after the import
+        assert [(row.last_name, row.import_number) for row in rows] == [
+            ("Albers", 1),
+            ("Claus", None),
+        ]
+
+    # query-assertion-exempt: asserts the order and the numbering
+    def test_a_player_already_in_the_target_is_unumbered_after_the_import(self):
+        self._played("Anna", "Albers", 7)
+        self._played("Berta", "Bauer", 9, season=self.new, gamedays=[self.gameday_old])
+
+        rows = SeasonCarryoverService.preview(self.team, self.new)
+
+        assert [(row.last_name, row.import_number) for row in rows] == [
+            ("Albers", 1),
+            ("Bauer", None),
+        ]
 
     # query-assertion-exempt: asserts the marker
     def test_preview_marks_a_player_who_is_already_in_the_target(self):

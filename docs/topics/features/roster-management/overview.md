@@ -60,7 +60,9 @@ Two practical consequences of the split, worth knowing before touching a consume
   with the reason and never copied (copying left rows forward would pile up old players year after
   year). No season picker and no selection: the source is the newest prior season with players, an
   empty registered season is skipped. Players already in the target season are skipped and jersey
-  collisions reported instead of renumbered; the table is ordered like the roster page. Concurrent
+  collisions reported instead of renumbered; the table numbers the imports 1..N in jersey order,
+  then lists rows already in the target season and leavers unnumbered (leavers with *Nicht aktiv*
+  and the reason). Concurrent
   POSTs are serialised on the target season row.
 - **URL continuity**: every old `/passcheck/team|player/…` management path answers with a 302 to
   its `/roster/…` twin (302, not 301 — the alpha rollback must stay possible).

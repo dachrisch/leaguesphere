@@ -22,7 +22,7 @@ reported instead of silently renumbered. Every write is one bulk statement per
 table, so the cost does not grow with the size of the squad.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Optional
 
 from django.db import transaction
@@ -61,6 +61,10 @@ class CarryoverCandidate:
     left_reason_display: str
     played: bool
     already_present: bool
+    # 1..N over the players the copy will create, in table order. ``None`` for
+    # a left player and for one already in the target season: they are shown,
+    # not imported.
+    import_number: Optional[int] = None
 
     @property
     def left(self) -> bool:
@@ -137,15 +141,25 @@ class SeasonCarryoverService:
             )
             for row in rows
         ]
-        # the roster page's order: jersey number, "no number" last, name breaks ties
+        # The importable squad first, then the rows already in the target season,
+        # then the leavers, each group in jersey order ("no number" last). The
+        # manager reads the table top-down: the numbered block is the copy.
         candidates.sort(
             key=lambda candidate: (
+                candidate.left,
+                candidate.already_present,
                 candidate.jersey_number is None,
                 candidate.jersey_number if candidate.jersey_number is not None else 0,
                 candidate.last_name,
                 candidate.first_name,
             )
         )
+        number = 0
+        for index, candidate in enumerate(candidates):
+            if candidate.left or candidate.already_present:
+                continue
+            number += 1
+            candidates[index] = replace(candidate, import_number=number)
         return candidates, used_numbers
 
     @staticmethod

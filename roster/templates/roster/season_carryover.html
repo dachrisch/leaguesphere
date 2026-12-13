@@ -25,6 +25,7 @@
             <table class="table table-hover align-middle">
                 <thead>
                 <tr>
+                    <th scope="col">Nr.</th>
                     <th scope="col">Trikot</th>
                     <th scope="col">Vorname</th>
                     <th scope="col">Nachname</th>
@@ -36,6 +37,7 @@
                 <tbody>
                 {% for candidate in candidates %}
                 <tr>
+                    <td>{{ candidate.import_number|default_if_none:"" }}</td>
                     <td>{% if candidate.jersey_number is None %}-{% else %}{{ candidate.jersey_number }}{% endif %}</td>
                     <td>{{ candidate.first_name }}</td>
                     <td>{{ candidate.last_name }}</td>

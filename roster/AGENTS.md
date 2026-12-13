@@ -62,8 +62,11 @@ roster's tables and never writes to passcheck.
 - **The carry-over copies the active squad, no selection**: the rows of the source season plus
   the rows that played it (a squad member on holiday is still in the squad), and **never a player
   who left** — copying left rows forward piles up old players year after year. Bringing a player
-  back means reactivating them in the season where they left. The wizard offers every prior
-  season as a source, default newest.
+  back means reactivating them in the season where they left. The source is the last season the
+  team had players in (no picker; an empty registration is skipped). The wizard lists the whole
+  squad: imports numbered 1..N in jersey order, then rows already in the target season unnumbered,
+  then leavers unnumbered with *Nicht aktiv* and the reason label — the numbered block is exactly
+  what the button copies.
 - **A team change is a transfer**: choosing "Hat das Team gewechselt" on the leave form opens the
   transfer form instead of closing the row. A transfer closes the giving row with
   `left_reason="team_change"`, and reactivating such a row refuses while an **approved transfer**
