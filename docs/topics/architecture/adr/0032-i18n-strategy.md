@@ -2,7 +2,10 @@
 
 ## Status
 
-**Accepted 2026-12-11.** Tracking issue: #2962.
+**Accepted 2026-12-11.** Tracking issue: #2962. Catalog layout and key
+conventions are superseded by [0033](0033-i18n-catalog-keys.md); this ADR remains
+authoritative for language state, visibility gates, event labels and the
+never-translate list.
 
 ## Context
 

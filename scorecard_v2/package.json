@@ -14,6 +14,8 @@
     "typecheck": "tsc -b --noEmit",
     "test:phase3": "vitest run --config vitest.phase3.config.ts --coverage",
     "verify": "python3 ../scripts/verify_app.py --app scorecard-v2",
+    "i18n:extract": "npm --loglevel=error exec --prefix ../packages/ls-i18n --no -- i18next 'src/**/*.{ts,tsx,js,jsx}' '!src/**/__tests__/**' --config ../packages/ls-i18n/i18next-parser.config.mjs",
+    "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs .",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {

@@ -12,7 +12,9 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "eslint": "eslint ./src",
-    "verify": "python3 ../scripts/verify_app.py --app share"
+    "verify": "python3 ../scripts/verify_app.py --app share",
+    "i18n:extract": "npm --loglevel=error exec --prefix ../packages/ls-i18n --no -- i18next 'src/**/*.{ts,tsx,js,jsx}' '!src/**/__tests__/**' --config ../packages/ls-i18n/i18next-parser.config.mjs",
+    "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   },
   "dependencies": {
     "ls-client": "file:../packages/ls-client",

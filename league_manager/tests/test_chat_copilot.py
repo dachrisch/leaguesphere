@@ -5,9 +5,9 @@ import sys
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from league_manager.chat_agent.models import ChatConversation, ChatJob, ChatMessage
 import pytest
@@ -84,6 +84,29 @@ class ChatFoundationTests(TestCase):
         assert message.role == "user"
         assert ChatJob.objects.get().message == message
         assert response.json()["job_id"] == ChatJob.objects.get().pk
+
+    @override_settings(
+        OPENCODE_BASE_URL="https://opencode.example", OPENCODE_API_KEY="key"
+    )
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_queued_reply_is_translatable(self):
+        from league_manager.chat_agent.views import create_message
+
+        conversation = ChatConversation.objects.create(
+            owner=self.user,
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+        request = RequestFactory().post(
+            reverse("chat-message-list", args=[conversation.pk]),
+            data=json.dumps({"message": "Wie erfasse ich Ergebnisse?"}),
+            content_type="application/json",
+        )
+        request.user = self.user
+
+        with translation.override("en"):
+            response = create_message(request, conversation.pk)
+
+        assert json.loads(response.content)["reply"] == "Processing your question …"
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_message_rejects_invalid_payload(self):

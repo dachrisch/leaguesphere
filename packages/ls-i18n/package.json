@@ -16,7 +16,8 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "eslint": "eslint ./src"
+    "eslint": "eslint ./src",
+    "check:parity": "node scripts/check-parity.mjs"
   },
   "peerDependencies": {
     "i18next": "27.2.12",
@@ -34,6 +35,7 @@
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
+    "i18next-parser": "9.4.0",
     "jsdom": "31.3.0",
     "react": "19.3.1",
     "react-i18next": "18.0.3",

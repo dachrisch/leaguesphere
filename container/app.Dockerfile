@@ -22,10 +22,18 @@ ADD . /app
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable --extra prod
 
-RUN msgfmt /app/locale/de/LC_MESSAGES/django.po -o /app/locale/de/LC_MESSAGES/django.mo && \
-    msgfmt /app/locale/en/LC_MESSAGES/django.po -o /app/locale/en/LC_MESSAGES/django.mo && \
-    test -s /app/locale/de/LC_MESSAGES/django.mo && \
-    test -s /app/locale/en/LC_MESSAGES/django.mo
+# Compile every backend catalog (the project catalog and each app's own
+# locale/) and fail on an empty .mo; collect them under /app/locale-bundle so
+# the runtime stage can copy them all with one COPY.
+RUN set -e; \
+    find /app \( -path /app/.venv -o -path '*/.worktrees' \) -prune -o \
+        -path '*/locale/*/LC_MESSAGES/django.po' -print | while IFS= read -r po; do \
+        mo="${po%.po}.mo"; \
+        msgfmt "$po" -o "$mo" || exit 1; \
+        test -s "$mo" || exit 1; \
+        mkdir -p "/app/locale-bundle/$(dirname "${po#/app/}")" || exit 1; \
+        cp "$mo" "/app/locale-bundle/${mo#/app/}" || exit 1; \
+    done
 
 # Third-party notices for the Python dependencies that are shipped in the
 # runtime image (AGPL-3.0-or-later §6 — the notices travel with the binary
@@ -64,7 +72,9 @@ COPY --from=app-builder --chown=${APP_USER}:${APP_USER} /app/.venv ${APP_DIR}/.v
 
 # Copy the application code
 COPY --chown=${APP_USER}:${APP_USER} . ${APP_DIR}
-COPY --from=app-builder --chown=${APP_USER}:${APP_USER} /app/locale ${APP_DIR}/locale
+# Compiled catalogs for the project locale/ and every app locale/ (the source
+# tree above only carries the .po files).
+COPY --from=app-builder --chown=${APP_USER}:${APP_USER} /app/locale-bundle/ ${APP_DIR}/
 COPY --chown=${APP_USER}:${APP_USER} container/entrypoint.sh /app/entrypoint.sh
 COPY --chown=${APP_USER}:${APP_USER} container/entrypoint.demo.sh /app/entrypoint.demo.sh
 

@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from league_manager.chat_agent import data_access, help_tools
 from league_manager.chat_agent.models import (
@@ -270,7 +271,7 @@ def _next_missing(payload):
 
 
 def _question_for(payload, field, path):
-    return path.questions.get(field, "Bitte beschreibe das etwas konkreter.")
+    return path.questions.get(field, _("league_manager.chat.path.question.fallback"))
 
 
 def _review(job, intake):
@@ -298,6 +299,9 @@ def _review(job, intake):
 
 
 def _ask(job, intake, question):
+    # path.questions holds gettext_lazy proxies; the reply is persisted in a
+    # JSONField, and json.dumps rejects lazy objects. Resolve at the boundary.
+    question = str(question)
     payload = intake.payload or {}
     if not payload.get("hinted"):
         if not payload.get("attachments"):

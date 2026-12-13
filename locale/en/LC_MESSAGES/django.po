@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 23:36+0100\n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,69 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-#: league_manager/tests/test_i18n_foundation.py:11
-msgid "Hallo"
+
+msgid "league_manager.chat.path.help.label"
+msgstr "Help"
+
+msgid "league_manager.chat.path.bug.label"
+msgstr "Bug"
+
+msgid "league_manager.chat.path.question.category"
+msgstr "Is it a bug (something does not work) or a wish (a new feature)?"
+
+msgid "league_manager.chat.path.question.title"
+msgstr "What is it about? Describe it briefly in one sentence."
+
+msgid "league_manager.chat.path.bug.question.steps"
+msgstr "What did you do before the problem occurred?"
+
+msgid "league_manager.chat.path.bug.question.expected"
+msgstr "What did you expect?"
+
+msgid "league_manager.chat.path.feature.label"
+msgstr "Feature"
+
+msgid "league_manager.chat.path.feature.question.steps"
+msgstr "What do you want to do, and why does it matter?"
+
+msgid "league_manager.chat.path.feature.question.expected"
+msgstr "What should the feature look like?"
+
+msgid "league_manager.chat.reply.queued"
+msgstr "Processing your question …"
+
+msgid "league_manager.chat.path.question.fallback"
+msgstr "Please describe it a bit more concretely."
+
+msgid "league_manager.db_error.title"
+msgstr "Database unreachable"
+
+msgid "league_manager.db_error.lead"
+msgstr "LeagueSphere cannot connect to the database right now."
+
+msgid "league_manager.db_error.working"
+msgstr ""
+"We are already working on a solution. Please try again in a few minutes."
+
+msgid "league_manager.db_error.thanks"
+msgstr "Thank you for your understanding."
+
+msgid "league_manager.maintenance.scope.off"
+msgstr "Off"
+
+msgid "league_manager.maintenance.scope.full"
+msgstr "Full App (replace with maintenance screen)"
+
+msgid "league_manager.maintenance.scope.writes_only"
+msgstr "Writes Only (block POST/PUT/PATCH/DELETE)"
+
+msgid "league_manager.maintenance.scope.custom"
+msgstr "Custom (use page patterns below)"
+
+msgid "league_manager.maintenance.pages_help"
+msgstr ""
+"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
+"api/.*\", \"^/dashboard/.*\"]"
+
+msgid "league_manager.foundation.test_greeting"
 msgstr "Hello"

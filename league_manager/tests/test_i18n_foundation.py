@@ -14,7 +14,7 @@ from league_manager.constants import (
     MAINTENANCE_SCOPE_OFF,
 )
 
-TEST_CATALOG_MESSAGE = gettext_noop("Hallo")
+TEST_CATALOG_MESSAGE = gettext_noop("league_manager.foundation.test_greeting")
 
 
 class I18nFoundationTests(SimpleTestCase):
@@ -90,7 +90,7 @@ class I18nFoundationTests(SimpleTestCase):
 
     def test_english_translation_is_available_to_explicit_overrides(self):
         template = engines["django"].from_string(
-            "{% load i18n %}{% translate 'Hallo' %}"
+            "{% load i18n %}{% translate 'league_manager.foundation.test_greeting' %}"
         )
 
         with translation.override("en"):
@@ -98,6 +98,7 @@ class I18nFoundationTests(SimpleTestCase):
 
     def test_missing_compiled_catalog_is_reported_by_system_check(self):
         from tempfile import TemporaryDirectory
+        from unittest.mock import patch
 
         from django.core.checks import Warning
 
@@ -108,12 +109,69 @@ class I18nFoundationTests(SimpleTestCase):
             source = locale_path / "en/LC_MESSAGES/django.po"
             source.parent.mkdir(parents=True)
             source.write_text("", encoding="utf-8")
-            with self.settings(
-                LANGUAGES=[("de", "Deutsch"), ("en", "English")],
-                LOCALE_PATHS=[locale_path],
+            with (
+                self.settings(
+                    LANGUAGES=[("de", "Deutsch"), ("en", "English")],
+                    LOCALE_PATHS=[locale_path],
+                ),
+                patch("league_manager.checks.apps.get_app_configs", return_value=[]),
             ):
                 warnings = compiled_catalog_check(app_configs=None)
                 self.assertEqual([warning.id for warning in warnings], ["i18n.W001"])
                 self.assertTrue(all(isinstance(w, Warning) for w in warnings))
                 source.with_suffix(".mo").write_bytes(b"compiled")
                 self.assertEqual(compiled_catalog_check(app_configs=None), [])
+
+    def test_missing_compiled_catalog_in_an_app_locale_is_reported(self):
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from league_manager.checks import compiled_catalog_check
+
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "locale/en/LC_MESSAGES/django.po"
+            source.parent.mkdir(parents=True)
+            source.write_text("", encoding="utf-8")
+            app_config = SimpleNamespace(path=directory)
+            with (
+                self.settings(
+                    LANGUAGES=[("en", "English")],
+                    LOCALE_PATHS=[],
+                ),
+                patch(
+                    "league_manager.checks.apps.get_app_configs",
+                    return_value=[app_config],
+                ),
+            ):
+                warnings = compiled_catalog_check(app_configs=None)
+                self.assertEqual([warning.id for warning in warnings], ["i18n.W001"])
+                self.assertIn(str(source.with_suffix(".mo")), warnings[0].msg)
+                source.with_suffix(".mo").write_bytes(b"compiled")
+                self.assertEqual(compiled_catalog_check(app_configs=None), [])
+
+    def test_app_locale_already_in_locale_paths_is_not_duplicated(self):
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from league_manager.checks import compiled_catalog_check
+
+        with TemporaryDirectory() as directory:
+            locale_path = Path(directory) / "locale"
+            source = locale_path / "en/LC_MESSAGES/django.po"
+            source.parent.mkdir(parents=True)
+            source.write_text("", encoding="utf-8")
+            app_config = SimpleNamespace(path=directory)
+            with (
+                self.settings(
+                    LANGUAGES=[("en", "English")],
+                    LOCALE_PATHS=[locale_path],
+                ),
+                patch(
+                    "league_manager.checks.apps.get_app_configs",
+                    return_value=[app_config],
+                ),
+            ):
+                warnings = compiled_catalog_check(app_configs=None)
+                self.assertEqual([warning.id for warning in warnings], ["i18n.W001"])
