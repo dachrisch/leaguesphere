@@ -19,7 +19,7 @@
     "eslint": "eslint ./src"
   },
   "peerDependencies": {
-    "i18next": "27.2.11",
+    "i18next": "27.2.12",
     "react": ">=18.0.0",
     "react-i18next": "18.0.3"
   },
