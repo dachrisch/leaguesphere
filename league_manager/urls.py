@@ -227,6 +227,19 @@ urlpatterns = [
         name="logout",
     ),
     # path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
+    # /accounts/login/ never existed in this URLconf, but stale links,
+    # bookmarks and bundles from before the designer took its login route from
+    # the server still point there. Redirect them to the real login page,
+    # keeping ?next=, so an expired session lands on a 200, not a 404 (#3021).
+    path(
+        "accounts/login/",
+        RedirectView.as_view(pattern_name="login", query_string=True),
+        name="legacy-login",
+    ),
+    path(
+        "accounts/login",
+        RedirectView.as_view(pattern_name="login", query_string=True),
+    ),
     path("accounts/", include("accounts.urls")),
     path(r"health/", HealthCheckView.as_view()),
     path(r"health/version/", HealthVersionView.as_view(), name="health-version"),

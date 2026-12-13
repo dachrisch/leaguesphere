@@ -118,3 +118,40 @@ def test_all_registered_urls_resolve(authenticated_client, url_test_fixtures):
 
     # If we got here, all URLs resolved successfully
     assert len(broken_urls) == 0, f"Found {len(broken_urls)} broken URLs: {broken_urls}"
+
+
+@pytest.mark.django_db
+# query-assertion-exempt: routing test; the redirect view runs no queryset.
+def test_legacy_accounts_login_path_redirects_to_the_login_route():
+    """`/accounts/login/` is a compatibility route, not a 404 (#3021).
+
+    Stale links, bookmarks and bundles from before the designer took its
+    login route from the server point at this path; `/login/` is the only
+    login route the URLconf serves.
+    """
+    client = Client()
+
+    response = client.get("/accounts/login/?next=/gamedays/gameday/design/")
+
+    assert response.status_code == 302
+    assert response.url == "/login/?next=/gamedays/gameday/design/"
+
+
+@pytest.mark.django_db
+# query-assertion-exempt: routing test; the redirect view runs no queryset.
+def test_legacy_accounts_login_path_without_slash_also_redirects():
+    """The slash-less variant redirects as well, without a CommonMiddleware detour."""
+    response = Client().get("/accounts/login?next=/gamedays/gameday/design/")
+
+    assert response.status_code == 302
+    assert response.url == "/login/?next=/gamedays/gameday/design/"
+
+
+@pytest.mark.django_db
+# query-assertion-exempt: routing test; asserting the login page itself is unchanged.
+def test_login_route_still_serves_the_login_page():
+    """`/login/` keeps answering 200 — the compatibility route must not loop."""
+    response = Client().get("/login/")
+
+    assert response.status_code == 200
+    assert response.get("Location") is None

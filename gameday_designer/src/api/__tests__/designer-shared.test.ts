@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Fetcher } from 'ls-client';
 
 import { createDesignerApi } from '../designerApi.shared';
+import { DEFAULT_LOGIN_URL } from '../apiSupport';
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   localStorage.clear();
   setCookie('');
+  delete window.__LS_LOGIN_URL__;
   Object.defineProperty(window, 'location', {
     configurable: true,
     writable: true,
@@ -120,12 +122,24 @@ describe('designer shared-back request signatures', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
-  it('redirects to the login page on a 401 with the default policy', async () => {
+  it('redirects to the server-provided login page on a 401', async () => {
+    window.__LS_LOGIN_URL__ = '/anmelden/';
     const api = createDesignerApi({ fetcher: stub() });
     fetchMock.mockResolvedValueOnce(response({}, 401));
 
     await expect(api.getTemplate(1)).rejects.toBeInstanceOf(Error);
-    expect(window.location.href).toBe('/accounts/login/');
+    expect(window.location.href).toBe('/anmelden/');
+  });
+
+  it('falls back to the server login route when the page injects none', async () => {
+    const api = createDesignerApi({ fetcher: stub() });
+    fetchMock.mockResolvedValueOnce(response({}, 401));
+
+    await expect(api.getTemplate(1)).rejects.toBeInstanceOf(Error);
+    expect(window.location.href).toBe('/login/');
+    // The designer's Django test pins this value against reverse("login");
+    // the fallback only covers runs without the index template (#3021).
+    expect(DEFAULT_LOGIN_URL).toBe('/login/');
   });
 
   it('keeps the axios-like response shape on a failed request', async () => {

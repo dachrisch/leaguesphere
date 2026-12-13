@@ -61,5 +61,10 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        // The SPA cannot know the server's login route: hand it `reverse("login")`
+        // so an expired session redirects to a page that exists (issue #3021).
+        window.__LS_LOGIN_URL__ = "{% url 'login' %}";
+    </script>
     <script type="module" src="{% static 'gameday_designer/js/index.js' %}"></script>
 {% endblock %}
