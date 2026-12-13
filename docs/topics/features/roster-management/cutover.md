@@ -117,11 +117,29 @@ during the alpha. That is the trade the alpha phase buys, and why sign-off comes
 ## What Phase C will delete (after sign-off only)- passcheck's `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer` models + tables
   (they have no `PlayerHistoryEntry`), and their admin/migration state;
 - `roster/legacy_copy.py`, `sync_roster_from_passcheck`, `roster_parity_check` and
-  `test_consumer_audit.py` with it (nothing left to compare or copy);
-- the frozen fallbacks in `PasscheckService`, the `/passcheck/…` 302 redirects, the `?season=`
-  fallback, the export's `_FROZEN_ROSTER` exclusion entries, and
+  `test_consumer_audit.py` with it (nothing left to compare or copy). `0002_copy_from_passcheck`
+  must be squashed or carry its own copy loop first, or a fresh database breaks;
+- the frozen fallbacks in `PasscheckService`; **all 14** `/passcheck/…` 302 redirects and the
+  `?season=` fallback, removed outright — owner decision 2026-12-13: no redirect, no shim, the
+  parameter was the first version of the season-scoped URL and nobody uses it;
+- the export's `_FROZEN_ROSTER` exclusion entries, and
   `access/service/identity_matching.py`'s `get_model` indirection where it exists only to avoid the
   frozen name.
+
+## If Phase C waits for the feature phases and the rollout
+
+The owner may keep the frozen tables until phases 3–10 are implemented and rolled out. Nothing in
+those phases needs the passcheck tables gone, and roster is already the system of record, so the
+cutover can wait — with three consequences to keep in mind:
+
+- **The rollback decays.** The frozen copy is the roster *as of the cutover*; a rollback months
+  later loses every roster change since then. Treat it as an archive, not a rollback, once the alpha
+  weeks are over.
+- **`sync_roster_from_passcheck` becomes dangerous.** It truncates roster and recopies the frozen
+  rows — correct during expand/alpha, destructive afterwards. Do not run it after the cutover.
+- **The legacy surface keeps costing rebases**: the fallback, the redirects, the `?season=` read,
+  the export labels and the copy tests all stay live until C.
+
 
 ## Alpha walkthrough
 
