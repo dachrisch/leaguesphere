@@ -124,6 +124,8 @@ when extracting it:
       name = forms.CharField(label=_("Name"))
   ```
 
+- Use `format_lazy()` when composing translated fragments instead of formatting a
+  lazy string eagerly (an f-string or `%` on a lazy string evaluates it at import time).
 - Use `gettext` for request-time strings, such as view messages:
 
   ```python
@@ -168,17 +170,21 @@ value in the app's matching namespace JSON file, then use the semantic key in th
 component:
 
 ```tsx
-import { useTranslation } from 'react-i18next'
+import { useTypedTranslation } from 'ls-i18n'
 
 function AddFieldButton() {
-  const { t } = useTranslation('ui')
+  const { t } = useTypedTranslation('ui')
   return <button>{t('button.addField')}</button>
 }
 ```
 
 Use named interpolation placeholders (for example, `t('welcome', { name })`) and
-standard i18next plural keys (`_one`/`_other`). Dynamic event labels use the generated
-stable event code as the key (for example `event.<code>`), never the event wire value.
+standard i18next plural keys (`_one`/`_other`). Dynamic event labels use the prescribed
+`t('event.' + code, labelOf(code))` call shape: the German vocabulary label is the
+fallback so a missing translation displays German instead of the raw key. Task 4.0 adds
+the `eventLabelKey(code)` helper to construct the key. Check that every generated event
+code has a label in both language catalogs before enabling English; event wire values
+remain unchanged and untranslated.
 
 After the frontend extraction and parity tooling from Phase 3.1 is present, run each
 app's scripts after changing strings:

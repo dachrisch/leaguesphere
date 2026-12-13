@@ -24,7 +24,9 @@ through `LOCALE_PATHS = [BASE_DIR / "locale"]`. Each language has
 `locale/<language>/LC_MESSAGES/django.po`, with compiled `django.mo` catalogs. Use
 `gettext_lazy` (`_`) for text evaluated at import time (for example, model, form,
 serializer, and choice declarations), and `gettext` for text evaluated while handling
-a request (for example, view messages). Django templates load `i18n` and use
+a request (for example, view messages). Use `format_lazy()` when composing translated
+fragments instead of formatting a lazy string eagerly (an f-string or `%` on a lazy
+string evaluates it at import time). Django templates load `i18n` and use
 `{% translate %}` or `{% blocktranslate %}`. Do not embed template translation tags in
 inline JavaScript: pass translated values in a mapping serialized with Django's
 `json_script` filter.
@@ -80,8 +82,11 @@ catalog has been wired.
 
 ### Event labels
 
-Translate an event's display label using its stable event `code`, with the generated
-code list and a translation key such as `event.<code>`. Check that each generated code
+Translate an event's display label using its stable event `code` and generated code
+list, with a translation key such as `event.<code>`. Use
+`t('event.' + code, labelOf(code))` so the German vocabulary label is the default if a
+translation is missing, rather than displaying the raw key. Task 4.0 adds the
+`eventLabelKey(code)` helper for constructing this key. Check that each generated code
 has labels in both language catalogs before enabling English. Keep event `wire` values
 stable and untranslated; they are persisted and exchanged as machine values, not display
 copy.
