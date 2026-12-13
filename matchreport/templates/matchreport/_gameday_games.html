@@ -20,7 +20,7 @@
                     <td class="text-end fw-semibold">{{ game.home.name }}</td>
                     <td class="text-center">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
                     <td class="fw-semibold">{{ game.away.name }}</td>
-                    <td>{% include "matchreport/_status.html" with status=game.status %}</td>
+                    <td>{% include "matchreport/_status.html" %}</td>
                     <td>{{ game.officiating_team }}</td>
                     <td>{% if game.violations %}<span class="badge text-bg-danger" title="{{ game.violations|join:' / ' }}"><i class="bi bi-exclamation-triangle-fill"></i> Offizielle unvollständig</span>{% endif %}</td>
                     <td><a href="{{ game_url }}{% if request.GET.isExtern %}?isExtern=1{% endif %}" aria-label="Spiel {{ game.number }} öffnen"><i class="bi bi-chevron-right"></i></a></td>

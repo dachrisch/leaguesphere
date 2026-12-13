@@ -1,1 +1,1 @@
-<span class="badge rounded-pill {% if status == 'beendet' %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ status }}</span>
+<span class="badge rounded-pill {% if game.is_completed %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ game.status_label }}</span>

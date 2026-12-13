@@ -8,7 +8,7 @@ from django.urls import reverse
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON
-from gamedays.models import Gameday, GameOfficial, GameSetup
+from gamedays.models import Gameday, Gameinfo, GameOfficial, GameSetup
 from gamedays.tests.setup_factories.factories import TeamFactory, UserFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from matchreport.constants import (
@@ -342,6 +342,19 @@ class TestPrintPages(PrintPages):
         assert "keine Strafen" not in sheet
         assert "0 : 0" not in overview
         assert "None" not in sheet + overview
+
+    def test_a_draft_game_reads_entwurf(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        game.status = Gameinfo.STATUS_DRAFT
+        game.save()
+
+        sheet = self.page(game_print_url(gameday, game))
+        overview = self.page(gameday_print_url(gameday))
+
+        assert "<i>Status</i>Entwurf</div>" in sheet
+        assert "<td>Entwurf</td>" in overview
+        assert "DRAFT" not in sheet + overview
 
     def test_penalty_counts_of_an_unfinished_game(self):
         gameday = report_gameday()

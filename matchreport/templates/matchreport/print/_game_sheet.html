@@ -12,7 +12,7 @@
         <div><i>Kick-off</i>{% if game.is_completed %}{{ game.started|time:"H:i" }}{% endif %}</div>
         <div><i>Spielende</i>{% if game.is_completed %}{{ game.finished|time:"H:i" }}{% endif %}</div>
         <div><i>Ansetzung</i>{{ game.scheduled|time:"H:i" }}</div>
-        <div><i>Status</i>{{ game.status }}</div>
+        <div><i>Status</i>{{ game.status_label }}</div>
         <div><i>Schiri-Team</i>{{ game.officiating_team }}</div>
     </div>
 

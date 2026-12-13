@@ -1,6 +1,6 @@
 <div class="card mb-3">
     <div class="card-body text-center">
-        {% include "matchreport/_status.html" with status=game.status %}
+        {% include "matchreport/_status.html" %}
         <span class="small text-muted ms-2">Ansetzung {{ game.scheduled|time:"H:i" }}</span>
         <div class="row align-items-center mt-2">
             <div class="col h4 text-end mb-0">{{ game.home.name }}</div>

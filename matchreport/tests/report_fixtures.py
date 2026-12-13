@@ -15,6 +15,8 @@ from gamedays.tests.setup_factories.factories import (
     TeamLogFactory,
     UserFactory,
 )
+
+# TODO(#2925): switch to the roster models together with service/report_data.py
 from passcheck.models import PasscheckVerification
 from passcheck.tests.setup_factories.factories_passcheck import (
     PlayerFactory,

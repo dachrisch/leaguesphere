@@ -25,7 +25,7 @@
                 <td>{{ game.home.name }}</td>
                 <td>{{ game.away.name }}</td>
                 <td>{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
-                <td>{{ game.status }}</td>
+                <td>{{ game.status_label }}</td>
                 <td>{{ game.officiating_team }}</td>
                 <td class="mark">{% if game.violations %}<span class="warn">!</span>{% endif %}</td>
             </tr>

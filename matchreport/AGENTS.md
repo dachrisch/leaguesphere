@@ -66,6 +66,9 @@ that does not belong to the gameday answers 404.
   lists them under the playing team via `TeamRelationship`, as the relationships are today.
   A lent player appears under every borrowing team that plays that day, because the
   passcheck does not record whom they played for.
+  **Limitation:** if the lending team plays that day too, its lent players stay on its
+  own sheets and are missing on the borrower's: nothing tells them apart from the
+  lender's own players. Fixing this needs the borrower stored with the roster entry.
 - Scores and times on screen and paper stay blank until a game is `beendet`; penalty
   counts too, unless the game already has penalties.
 - A team is warned about a missing pass-check only once one of its games has begun (status

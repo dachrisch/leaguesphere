@@ -24,6 +24,9 @@ from officials.service.officials_compliance_service import (
     compute_gameday_officials_compliance,
 )
 from officials.service.official_profile import official_profile_gamelist_url
+
+# TODO(#2925): once rosters are written through ``roster.models``, read them from
+# there (here and in tests/report_fixtures.py); the passcheck tables freeze.
 from passcheck.models import (
     PasscheckVerification,
     PlayerlistGameday,
@@ -95,6 +98,11 @@ class GameReport:
     def is_completed(self) -> bool:
         """Only a completed game shows its score and times."""
         return self.status == Gameinfo.STATUS_COMPLETED
+
+    @property
+    def status_label(self) -> str:
+        # the only stored status that is not German
+        return "Entwurf" if self.status == Gameinfo.STATUS_DRAFT else self.status
 
     @property
     def has_begun(self) -> bool:

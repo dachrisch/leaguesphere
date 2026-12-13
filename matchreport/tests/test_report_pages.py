@@ -228,6 +228,32 @@ class TestGamePage(StaffPages):
         )
         self.assertNotContains(resp, reverse(UNASSIGN, args=[free_text.pk]))
 
+    def test_action_links_keep_extern_mode(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        row = GameOfficial.objects.get(gameinfo=game)
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES, {"isExtern": "1"})
+
+        path = game_url(gameday, game).replace("/", "%2F")
+        self.assertContains(
+            resp, f'href="{reverse(CLAIM, args=[row.pk])}?next={path}%3FisExtern%3D1"'
+        )
+
+    def test_a_draft_game_reads_entwurf(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        game.status = Gameinfo.STATUS_DRAFT
+        game.save()
+
+        for url, queries in (
+            (game_url(gameday, game), GAME_QUERIES),
+            (gameday_url(gameday), GAMEDAY_QUERIES),
+        ):
+            resp = self.get(url, queries)
+            self.assertContains(resp, ">Entwurf</span>")
+            self.assertNotContains(resp, ">DRAFT<")
+
     def test_officials_show_licence_number_and_expiry(self):
         gameday = report_gameday()
         game = gameday.gameinfo_set.get()
