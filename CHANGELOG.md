@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.17.2](https://github.com/dachrisch/leaguesphere/compare/v6.17.1...v6.17.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* name /api/snapshot/ the official public API ([#3043](https://github.com/dachrisch/leaguesphere/issues/3043)) ([5dbf3ff](https://github.com/dachrisch/leaguesphere/commit/5dbf3ff95ffaaa85c390736c3c42a6ace2cb335f))
+
 ## [6.17.1](https://github.com/dachrisch/leaguesphere/compare/v6.17.0...v6.17.1) (2026-12-13)
 
 
