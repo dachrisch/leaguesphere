@@ -13,7 +13,7 @@
                         <td>{{ penalty.half }}</td>
                         <td>{{ penalty.time|time:"H:i:s" }}</td>
                         <td>{{ penalty.team }}</td>
-                        <td>{{ penalty.player|default_if_none:"" }}</td>
+                        <td>{{ penalty.jersey }}</td>
                         <td>{{ penalty.penalty }}</td>
                     </tr>
                 {% endfor %}

@@ -25,6 +25,7 @@ from matchreport.constants import (
     MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD,
 )
 from matchreport.tests.report_fixtures import (
+    add_conduct_penalty,
     add_placeholder_game,
     report_gameday,
     roster_player,
@@ -42,14 +43,14 @@ CLAIM = "view-officials-selfservice-claim"
 UNASSIGN = "view-officials-selfservice-unassign"
 
 # both pages load the whole gameday, so they cost the same
-GAMEDAY_QUERIES = 15
-GAME_QUERIES = 15
+GAMEDAY_QUERIES = 16
+GAME_QUERIES = 16
 # without playing teams there is nobody who could have lent a player
-NO_TEAMS_QUERIES = 14
+NO_TEAMS_QUERIES = 15
 # an officials check that runs also reads the officials and their licences
-CHECKED_QUERIES = 18
-DENIED_GAMEDAY_QUERIES = 14
-DENIED_GAME_QUERIES = 14
+CHECKED_QUERIES = 19
+DENIED_GAMEDAY_QUERIES = 15
+DENIED_GAME_QUERIES = 15
 
 
 def gameday_url(gameday):
@@ -239,6 +240,15 @@ class TestGamePage(StaffPages):
         self.assertContains(
             resp, f'href="{reverse(CLAIM, args=[row.pk])}?next={path}%3FisExtern%3D1"'
         )
+
+    def test_conduct_numbers_are_shown(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        add_conduct_penalty(game, {"unsportsmanlike": "12, 14"})
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        self.assertContains(resp, "<td>12, 14</td>")
 
     def test_a_draft_game_reads_entwurf(self):
         gameday = report_gameday()

@@ -1,8 +1,10 @@
 from datetime import date, time
+from http import HTTPStatus
 
 from django.test import SimpleTestCase, TestCase
 
 from gameevents.service.vocabulary import PENALTY
+from gameevents.tests.api.support import login, make_game, post_events, sub_id
 from gamedays.models import (
     Gameinfo,
     GameOfficial,
@@ -25,7 +27,11 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 )
 from matchreport.service.licenses import expired_on
 from matchreport.service.report_data import load_gameday_report
-from matchreport.tests.report_fixtures import report_gameday, roster_player
+from matchreport.tests.report_fixtures import (
+    add_conduct_penalty,
+    report_gameday,
+    roster_player,
+)
 from officials.tests.setup_factories.factories_officials import (
     OfficialFactory,
     OfficialLicenseFactory,
@@ -35,7 +41,7 @@ from passcheck.models import PasscheckVerification, TeamRelationship
 
 # game infos, results, setups, officials, penalties + 2 for the compliance
 # check of a gameday without a LeagueSeasonConfig
-EXPECTED = 7
+EXPECTED = 8
 # + rosters, passchecks, team relationships
 EXPECTED_WITH_ROSTERS = EXPECTED + 3
 
@@ -65,7 +71,7 @@ class TestLoadGamedayReport(TestCase):
         assert (game.started, game.finished) == (time(11, 2), time(11, 41))
         assert (game.home.captain, game.note) == ("Muster", "Unterbrechung")
         assert [o.position for o in game.officials] == ["Referee"]
-        assert game.penalties[0].player == 9
+        assert game.penalties[0].jersey == "9"
 
     def test_maps_the_remaining_fields(self):
         gameday = report_gameday()
@@ -164,7 +170,7 @@ class TestLoadGamedayReport(TestCase):
 
         assert (game.away.team_id, game.away.name) == (None, "")
         penalty = game.penalties[0]
-        assert (penalty.team, penalty.player, penalty.penalty) == ("", None, "")
+        assert (penalty.team, penalty.jersey, penalty.penalty) == ("", "", "")
         # a penalty without a team belongs to no side, not to the teamless one
         assert (game.away.penalties_fh, game.away.penalties_sh) == (0, 0)
 
@@ -211,7 +217,7 @@ class TestLoadGamedayReport(TestCase):
             report = load_gameday_report(gameday, rosters=False)
         game = report.games[0]
 
-        assert [p.player for p in game.penalties] == [2, 9, 3]
+        assert [p.jersey for p in game.penalties] == ["2", "9", "3"]
         assert (game.away.penalties_fh, game.away.penalties_sh) == (2, 1)
         assert (game.home.penalties_fh, game.home.penalties_sh) == (0, 0)
 
@@ -288,7 +294,7 @@ class TestLoadGamedayReport(TestCase):
         )
 
         # + excluded gamedays, game infos, officials, licence history
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             report = load_gameday_report(gameday, rosters=False)
 
         assert report.compliance.is_checked
@@ -310,6 +316,62 @@ class TestLoadGamedayReport(TestCase):
         with self.assertNumQueries(EXPECTED):
             report = load_gameday_report(gameday, rosters=False)
         assert report.games == []
+
+
+class TestConductNumbers(TestCase):
+    def _jersey(self, payload, player=None) -> str:
+        gameday = report_gameday()
+        add_conduct_penalty(gameday.gameinfo_set.get(), payload, player)
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+        return report.games[0].penalties[0].jersey
+
+    def test_numbers_come_from_the_payload(self):
+        assert self._jersey({"unsportsmanlike": " 12, 14 "}) == "12, 14"
+
+    def test_the_number_on_the_row_wins(self):
+        assert self._jersey({"unsportsmanlike": "12"}, player=9) == "9"
+
+    def test_number_zero_is_shown(self):
+        assert self._jersey({}, player=0) == "0"
+
+    def test_no_payload_entry_is_blank(self):
+        assert self._jersey({}) == ""
+
+    def test_a_number_instead_of_text_is_blank(self):
+        assert self._jersey({"unsportsmanlike": 5}) == ""
+
+    def test_blank_text_is_blank(self):
+        assert self._jersey({"unsportsmanlike": "  "}) == ""
+
+    def test_a_penalty_submitted_by_the_field_app_keeps_its_numbers(self):
+        gameday = GamedayFactory()
+        game, _home, _away = make_game("conduct")
+        Gameinfo.objects.filter(pk=game.pk).update(gameday=gameday)
+        login(self.client)
+        item = {
+            "type": "penalty",
+            "code": "Unsportliches Verhalten Defense",
+            "side": "away",
+            "player": None,
+            "period": 1,
+            "payload": {
+                "yardage": 10,
+                "nextDown": "repeat",
+                "unsportsmanlike": "12 14",
+            },
+        }
+        # query-assertion-exempt: the write is the events API's, tested there
+        response = post_events(
+            self.client, game, {"events": [item], "client_id": sub_id(1)}
+        )
+        assert response.status_code == HTTPStatus.CREATED
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert [p.jersey for p in report.games[0].penalties] == ["12 14"]
 
 
 class TestOfficialNames(TestCase):

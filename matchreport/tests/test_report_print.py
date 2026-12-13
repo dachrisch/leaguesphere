@@ -21,6 +21,7 @@ from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
 )
 from matchreport.tests.report_fixtures import (
+    add_conduct_penalty,
     add_placeholder_game,
     report_gameday,
     roster_player,
@@ -33,12 +34,12 @@ SHEET = 'class="sheet"'
 BLANK_ROW = "<tr data-blank>"
 
 # the print views load the same report as the screen pages, so cost the same
-PRINT_QUERIES = 15
+PRINT_QUERIES = 16
 # without playing teams there is nobody who could have lent a player
-NO_TEAMS_PRINT_QUERIES = 14
-DENIED_PRINT_QUERIES = 14
+NO_TEAMS_PRINT_QUERIES = 15
+DENIED_PRINT_QUERIES = 15
 # an officials check that runs also reads the officials and their licences
-CHECKED_PRINT_QUERIES = 18
+CHECKED_PRINT_QUERIES = 19
 
 
 def gameday_print_url(gameday, games_all=False):
@@ -342,6 +343,13 @@ class TestPrintPages(PrintPages):
         assert "keine Strafen" not in sheet
         assert "0 : 0" not in overview
         assert "None" not in sheet + overview
+
+    def test_conduct_numbers_are_printed(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        add_conduct_penalty(game, {"unsportsmanlike": "12, 14"})
+
+        assert "<td>12, 14</td>" in self.page(game_print_url(gameday, game))
 
     def test_a_draft_game_reads_entwurf(self):
         gameday = report_gameday()

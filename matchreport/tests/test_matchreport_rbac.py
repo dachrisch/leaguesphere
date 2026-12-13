@@ -111,7 +111,7 @@ class TestReportBody(Base):
             official_name="Schmidt",
         )
         client = self.as_(self.staff)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = client.get(self.detail(self.w.gd))
         assert response.status_code == HTTPStatus.OK
         assert response.context["permissions"].names
@@ -129,7 +129,7 @@ class TestSections(Base):
     def test_with_their_areas_off_the_sections_stay_closed(self):
         self.on()
         client = self.as_(self.la)
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = client.get(self.detail(self.w.gd))
         assert response.context["report"].rosters_visible is False
         assert response.context["report"].passchecks == []
@@ -141,7 +141,7 @@ class TestSections(Base):
         for area in ("rosters", "officials"):
             set_rollout(league="all", area=area, mode=ON)
         client = self.as_(self.la)
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(18):
             response = client.get(self.detail(self.w.gd))
         assert response.context["report"].rosters_visible is True
         assert response.context["permissions"].names is True
@@ -152,7 +152,7 @@ class TestOn(Base):
     def test_the_league_admin_reads_their_leagues_reports(self):
         self.on()
         client = self.as_(self.la)
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = client.get(self.detail(self.w.gd))
         assert response.status_code == HTTPStatus.OK
         assert self.as_(self.la).get(self.detail(self.w.gd_b)).status_code == 403

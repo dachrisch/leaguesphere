@@ -99,7 +99,7 @@ class TestMatchreportGamedayDetailPermissions(WebTest):
         gameday = DBSetup().g62_with_tiebreak_finished()
         self.app.set_user(UserFactory(is_staff=True))
         pin_request_path_caches()
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(25):
             resp = self.app.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
@@ -119,7 +119,7 @@ class TestMatchreportGamedayDetailView(TestCase):
         num_games = len(gameday.gameinfo_set.all())
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
@@ -157,7 +157,7 @@ class TestMatchreportGamedayDetailView(TestCase):
         # CircleCI, pipeline 6267).
         pin_request_path_caches()
 
-        with self.assertNumQueries(18):  # + the rollout rows (R3-9)
+        with self.assertNumQueries(19):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
@@ -188,7 +188,7 @@ class TestMatchreportGamedayDetailView(TestCase):
         # under parallel (xdist) runs.
         self.client.get(reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}))
 
-        with self.assertNumQueries(16):  # + the rollout rows (R3-9)
+        with self.assertNumQueries(17):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )

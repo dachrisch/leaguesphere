@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time
 
+from gameevents.models import GameEvent
 from gameevents.service.vocabulary import PENALTY
 from gamedays.models import (
     Gameday,
@@ -61,7 +62,7 @@ class PenaltyRow:
     half: int
     time: time
     team: str
-    player: int | None
+    jersey: str
     penalty: str
 
 
@@ -191,6 +192,7 @@ def load_gameday_report(
     setups = _setups(gameday)
     officials = _officials(gameday, names)
     penalties = _penalties(gameday)
+    numbers = _conduct_numbers(gameday)
     compliance = compute_gameday_officials_compliance([gameday.pk])[gameday.pk]
 
     games = []
@@ -221,7 +223,7 @@ def load_gameday_report(
                 ),
                 note=(setup.note or "") if setup else "",
                 officials=officials.get(gameinfo.pk, []),
-                penalties=[_penalty_row(log) for log in game_penalties],
+                penalties=[_penalty_row(log, numbers) for log in game_penalties],
                 violations=compliance.game_violations.get(gameinfo.pk, []),
             )
         )
@@ -332,12 +334,37 @@ def _penalties(gameday: Gameday) -> dict:
     return penalties
 
 
-def _penalty_row(log: TeamLog) -> PenaltyRow:
+def _conduct_numbers(gameday: Gameday) -> dict[int, str]:
+    """The numbers of unsportsmanlike conduct calls by ``TeamLog`` pk.
+
+    Scorecard v2 takes them as free text and sends no player, so only the event
+    has them.
+    """
+    payloads = GameEvent.objects.filter(
+        game__gameday=gameday,
+        type=GameEvent.Type.PENALTY,
+        team_log__isnull=False,
+    ).values_list("team_log_id", "payload")
+    numbers = {}
+    for log_id, payload in payloads:
+        text = payload.get("unsportsmanlike")
+        if isinstance(text, str) and text.strip():
+            numbers[log_id] = text.strip()
+    return numbers
+
+
+def _jersey(log: TeamLog, numbers: dict[int, str]) -> str:
+    if log.player is not None:
+        return str(log.player)
+    return numbers.get(log.pk, "")
+
+
+def _penalty_row(log: TeamLog, numbers: dict[int, str]) -> PenaltyRow:
     return PenaltyRow(
         half=log.half,
         time=log.created_time,
         team=_team_name(log.team),
-        player=log.player,
+        jersey=_jersey(log, numbers),
         penalty=log.input or "",
     )
 

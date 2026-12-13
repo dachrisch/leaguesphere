@@ -1,9 +1,13 @@
 """Shared test data for the match report sheets."""
 
+import uuid
 from datetime import date, time
 
+from django.utils import timezone
+
+from gameevents.models import GameEvent
 from gameevents.service.vocabulary import PENALTY
-from gamedays.models import Gameday, Gameinfo, Person, Team
+from gamedays.models import Gameday, Gameinfo, Person, Team, TeamLog
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     GameinfoFactory,
@@ -127,3 +131,21 @@ def add_placeholder_game(gameday: Gameday) -> Gameinfo:
             gameinfo=gameinfo, team=_team(name), fh=None, sh=None, isHome=is_home
         )
     return gameinfo
+
+
+def add_conduct_penalty(game: Gameinfo, payload: dict, player=None) -> None:
+    """Give the game's penalty the event scorecard v2 writes it from."""
+    log = game.teamlog_set.get()
+    TeamLog.objects.filter(pk=log.pk).update(player=player)
+    GameEvent.objects.create(
+        game=game,
+        seq=1,
+        client_id=uuid.uuid4(),
+        type=GameEvent.Type.PENALTY,
+        code=log.input,
+        side="away",
+        source="v2",
+        client_at=timezone.now(),
+        payload=payload,
+        team_log=log,
+    )
