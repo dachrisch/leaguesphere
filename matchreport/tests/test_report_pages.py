@@ -26,6 +26,7 @@ from matchreport.constants import (
 )
 from matchreport.tests.report_fixtures import (
     add_conduct_penalty,
+    add_home_passchecks,
     add_second_half_penalty,
     add_placeholder_game,
     report_gameday,
@@ -252,6 +253,23 @@ class TestGamePage(StaffPages):
         self.assertContains(resp, "<th>Strafen gesamt</th>")
         self.assertContains(resp, '<td data-penalties="away-total">2</td>')
         self.assertContains(resp, '<td data-penalties="home-total">0</td>')
+
+    def test_pass_check_entries_under_the_roster_of_their_team(self):
+        gameday = report_gameday(with_rosters=True)
+        add_home_passchecks(gameday)
+        game = gameday.gameinfo_set.get()
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        html = resp.content.decode()
+        first = html.index("Passcheck: 01.05.2027 09:30, Schmidt")
+        later = html.index("Passcheck: 01.05.2027 12:30, Nachtrag")
+        assert html.index("Kader Adler Demo") < first < later
+        assert later < html.index("Kader Bären Demo")
+        assert html.count("Passcheck: ") == 2
+        assert html.count("Notiz: nachgereicht") == 1
+        assert html.count("Notiz: ") == 1
+        self.assertNotContains(resp, "passchecker")
 
     def test_conduct_numbers_are_shown(self):
         gameday = report_gameday()
@@ -534,6 +552,7 @@ class TestAccess(TestCase):
             self.assertNotContains(resp, "Muster, Alex")
             self.assertNotContains(resp, "Kein Passcheck")
             self.assertNotContains(resp, "passchecker")
+            self.assertNotContains(resp, "nachgereicht")
             self.assertNotContains(resp, "Passcheck CSV")
             # without officials.read_unmasked: no actions
             self.assertNotContains(resp, "Zuordn")

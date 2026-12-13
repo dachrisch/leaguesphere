@@ -13,6 +13,9 @@
                 {% elif side.team.team_id %}
                     <div class="card-body">{% include "matchreport/_no_roster.html" with team_id=side.team.team_id %}</div>
                 {% endif %}
+                {% if side.passchecks %}
+                    <div class="card-footer">{% include "matchreport/_passcheck_entries.html" with passchecks=side.passchecks %}</div>
+                {% endif %}
             </div>
         </div>
     {% endfor %}

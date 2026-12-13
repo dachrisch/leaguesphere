@@ -22,6 +22,7 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 )
 from matchreport.tests.report_fixtures import (
     add_conduct_penalty,
+    add_home_passchecks,
     add_second_half_penalty,
     add_placeholder_game,
     report_gameday,
@@ -367,6 +368,21 @@ class TestPrintPages(PrintPages):
         assert "<th>Halbzeit</th>" in html
         assert html.count("<td data-halftime>13 : 6</td>") == 1
         assert html.count("<td data-halftime></td>") == 1
+
+    def test_pass_check_entries_are_printed_under_their_roster(self):
+        gameday = report_gameday(with_rosters=True)
+        add_home_passchecks(gameday)
+        game = gameday.gameinfo_set.get()
+
+        html = self.page(game_print_url(gameday, game))
+
+        first = html.index("Passcheck: 01.05.2027 09:30, Schmidt")
+        later = html.index("Passcheck: 01.05.2027 12:30, Nachtrag")
+        assert html.index("Kader Adler Demo") < first < later
+        assert later < html.index("Kader Bären Demo")
+        assert html.count("Passcheck: ") == 2
+        assert html.count("Notiz: ") == 1
+        assert "passchecker" not in html
 
     def test_conduct_numbers_are_printed(self):
         gameday = report_gameday()

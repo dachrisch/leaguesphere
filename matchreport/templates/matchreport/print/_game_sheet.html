@@ -68,6 +68,7 @@
                         {% endfor %}
                         </tbody>
                     </table>
+                    {% include "matchreport/_passcheck_entries.html" with passchecks=side.passchecks %}
                     <div class="sigs initials">
                         <div class="late">Nach dem Cointoss nachgetragen (Nr.):</div>
                         <div>Kürzel Schiedsrichter</div>

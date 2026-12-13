@@ -127,6 +127,7 @@ class PasscheckRow:
     created_at: datetime
     official_name: str
     account: str
+    team_id: int
     team: str
     note: str
 
@@ -181,6 +182,9 @@ class GamedayReport:
 
     def players_of(self, team_id: int | None) -> list[PlayerRow]:
         return next((t.players for t in self.teams if t.team_id == team_id), [])
+
+    def passchecks_of(self, team_id: int | None) -> list[PasscheckRow]:
+        return [p for p in self.passchecks if p.team_id == team_id]
 
     def game(self, gameinfo_id: int) -> GameReport | None:
         return next((g for g in self.games if g.gameinfo_id == gameinfo_id), None)
@@ -478,6 +482,7 @@ def _passchecks(gameday: Gameday) -> list[PasscheckRow]:
             created_at=passcheck.created_at,
             official_name=passcheck.official_name,
             account=passcheck.user.username if passcheck.user else "",
+            team_id=passcheck.team_id,
             team=passcheck.team.name,
             note=passcheck.note or "",
         )

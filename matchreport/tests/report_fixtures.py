@@ -1,7 +1,7 @@
 """Shared test data for the match report sheets."""
 
 import uuid
-from datetime import date, time
+from datetime import date, datetime, time
 
 from django.utils import timezone
 
@@ -131,6 +131,22 @@ def add_placeholder_game(gameday: Gameday) -> Gameinfo:
             gameinfo=gameinfo, team=_team(name), fh=None, sh=None, isHome=is_home
         )
     return gameinfo
+
+
+def add_home_passchecks(gameday: Gameday) -> None:
+    """A second, later pass check entry for home, both with fixed local times."""
+    first = PasscheckVerification.objects.get(gameday=gameday)
+    later = PasscheckVerification.objects.create(
+        gameday=gameday,
+        team=first.team,
+        user=first.user,
+        official_name="Nachtrag",
+        note=None,
+    )
+    for entry, hour in ((first, 9), (later, 12)):
+        PasscheckVerification.objects.filter(pk=entry.pk).update(
+            created_at=timezone.make_aware(datetime(2027, 5, 1, hour, 30))
+        )
 
 
 def add_second_half_penalty(game: Gameinfo) -> None:
