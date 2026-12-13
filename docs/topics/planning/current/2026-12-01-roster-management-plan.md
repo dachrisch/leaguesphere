@@ -1,14 +1,15 @@
 # Roster Management Implementation Plan (rev3, 2026-12-10)
 
-> **Status:** Approved direction. rev3 switches from "evolve passcheck in place" (rev2) to
-> **a new `roster` domain app that OWNS the roster tables**, via a non-destructive
-> expand → migrate → alpha → contract. User decision 2026-12-10: "go for the hard part:
-> roster to own the tables … leave the tables in passcheck for now … migration without
+> **Status:** Approved direction, delivered through the contract. rev3 switched from "evolve
+> passcheck in place" (rev2) to **a new `roster` domain app that OWNS the roster tables**, via a
+> non-destructive expand → migrate → alpha → contract. User decision 2026-12-10: "go for the hard
+> part: roster to own the tables … leave the tables in passcheck for now … migration without
 > deleting … after an alpha phase … we delete the tables."
-> **Baseline:** master `51f1f2be6`. Implemented phases 1–2 live on `feat/roster-phase-1`
-> (`c39925f94`) and `feat/roster-phase-2` (`2db9b7a40`, worktree
-> `.local/worktrees/roster-management`) — they are the SOURCE for relocation, not a permanent
-> passcheck change.
+> **Cutover state (2026-12-13):** R1–R3, the alpha gate and **Phase C are done** — passcheck no
+> longer has roster tables, and the feature phases 3–10 build on `roster` alone.
+> **Baseline:** master `51f1f2be6`. The rev2 phases 1–2 lived on `feat/roster-phase-1`
+> (`c39925f94`) and `feat/roster-phase-2` (`2db9b7a40`); they were the SOURCE for relocation, and
+> both branches (and the worktree) are retired.
 > **Origin:** https://github.com/dachrisch/leaguesphere.git
 > **Supersedes:** rev2 (`.opencode/plan` + repo `c54255c24`/`d93daee6a`). On agent switch,
 > replace `docs/topics/planning/current/2026-12-01-roster-management-plan.md` with this file.
@@ -341,22 +342,22 @@ to roster models or the port; passcheck verification fully on the port (no froze
 in this phase — no redirect and no compatibility shim. It was the first version of the
 season-scoped URL and nobody uses it.
 
-- [ ] Failing test: no app imports `passcheck.Player/Playerlist/PlayerlistGameday/
+- [x] Failing test: no app imports `passcheck.Player/Playerlist/PlayerlistGameday/
       PlayerlistTransfer/PlayerHistoryEntry` (audit grep empty); passcheck verification uses the port.
-- [ ] Migrate remaining consumers (string FKs `"passcheck.*"` → `"roster.*"`; imports → roster
+- [x] Migrate remaining consumers (string FKs `"passcheck.*"` → `"roster.*"`; imports → roster
       or port). Re-run parity + full suite.
-- [ ] Make `0002_copy_from_passcheck` self-contained (its own copy loop) **before** deleting
+- [x] Make `0002_copy_from_passcheck` self-contained (its own copy loop) **before** deleting
       `roster/legacy_copy.py`: the migration imports it, so deleting the module breaks a fresh
       database and CI.
-- [ ] Migration removing passcheck's old roster models (state) + dropping their tables
+- [x] Migration removing passcheck's old roster models (state) + dropping their tables
       (database). Keep `PasscheckVerification`/`EligibilityRule`/`TeamRelationship`. Order:
       `RemoveField(Playerlist, "gamedays")` **before** `DeleteModel(PlayerlistGameday)` (the M2M
       names it as its through model), then the other `DeleteModel`s; the migration must
       `depend on ("roster", "0002_copy_from_passcheck")` so a fresh install copies before the
       source tables go.
-- [ ] Remove URL continuity outright: the 14 `/passcheck/…` 302 redirects **and** the `?season=`
+- [x] Remove URL continuity outright: the 14 `/passcheck/…` 302 redirects **and** the `?season=`
       fallback in `roster/views.py` (the path segment is the only form from then on).
-- [ ] Remove frozen counterparts / legacy fallbacks; update tenancy matrix, scope mapping, docs.
+- [x] Remove frozen counterparts / legacy fallbacks; update tenancy matrix, scope mapping, docs.
       Inventory the RC-4 audit added: the 5 dead passcheck roster templates
       (`templates/passcheck/{roster_list,player_gamedays_list,playerlist_transfer_list}.html`,
       `templates/passcheck/forms/playerlist{,_transfer}_form.html`), the roster URL in
@@ -365,7 +366,22 @@ season-scoped URL and nobody uses it.
       `access/tests/test_league_admin.py` and `roster/tests/test_player_leave.py` (`?season=`
       cases), and keeping the boundary half of `passcheck/tests/test_roster_port.py` (only the
       frozen pin and fallback tests go).
-- [ ] Verify + commit `refactor(passcheck)!: drop the legacy roster tables after roster cutover`.
+- [x] Verify + commit `refactor(passcheck)!: drop the legacy roster tables after roster cutover`.
+
+**As built (2026-12-13).** Complete. `passcheck/migrations/0011_drop_frozen_roster.py` does the
+drop in the required order and depends on roster's `0002`, which now carries its own frozen copy
+loop (`legacy_copy.py` and `sync_roster_from_passcheck` deleted). The R3 consumer audit became
+`roster/tests/test_contract.py`: the four models must not resolve (`LookupError`) and no module
+outside `roster/` may import or name them, with an empty allowlist. The 14 redirect routes and the
+`?season=` read are gone; the season is a path segment only. Frozen decoys and fallback tests
+removed; the fail-loud port contract kept. Also cleaned up: the 5 dead templates, the `/llms.txt`
+and `/llms-full.txt` roster URLs, `robots.txt`'s `/roster/team/` allowance, the tenancy matrix rows
+and the regenerated i18n inventory. Rulings: `access/service/identity_matching.py` keeps its
+`apps.get_model("roster", …)` style (it is the module's pattern and names the real app now); the
+`test_contract.py` guard replaces the deleted `test_consumer_audit.py` rather than disappearing
+with it. Verified: 1736 passed / 1 skipped, branch gate 116 functions / 0 missing, query assertions
+206/206, a fresh database replays every migration (`--create-db`, no `--nomigrations`), scope, i18n,
+boundaries, tenancy, view actions, events, size, complexity, black and `lint-imports` green.
 
 **RC-5 (open, coordination issue #3036):** (a) inline copy loop — forced by the migration import;
 (b) accept the 3 `left_on` diffs as alpha writes; (d) delete `sync_roster_from_passcheck`. The R3
@@ -452,7 +468,7 @@ sign-off is forbidden.
 |---|---|
 | roster owns the tables (hard path) | R1 |
 | Non-destructive migration, keep passcheck tables | R1 |
-| Alpha verification then delete | R3 + alpha gate + C |
+| Alpha verification then delete | R3 + alpha gate + C (done 2026-12-13) |
 | Relocate implemented phases 1–2 | R2 |
 | passcheck↔roster exchange via API/port | R2 (port+REST), 5/6 |
 | Season roster + carry-over | R2 (relocated) |
@@ -466,5 +482,5 @@ sign-off is forbidden.
 | Pass-number approval | 9 |
 | Import interface | 10 |
 | RBAC authz port (off) | R2 + all |
-| URL continuity (redirects) | R2 |
-| Drop legacy tables after sign-off | C |
+| URL continuity (redirects) | R2 (removed in C) |
+| Drop legacy tables after sign-off | C (done 2026-12-13) |

@@ -2,8 +2,8 @@
 
 From Phase R2 the roster tables belong to ``roster``, so selecting players for a
 gameday writes *roster's* participation rows through ``core.roster_port``;
-passcheck only writes its own ``PasscheckVerification``. Passcheck's frozen
-``PlayerlistGameday`` rows must not move any more.
+passcheck only writes its own ``PasscheckVerification``. Phase C removed
+passcheck's frozen tables entirely.
 """
 
 from django.contrib.auth.models import User
@@ -11,7 +11,6 @@ from django.test import TestCase
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from passcheck.models import PasscheckVerification
-from passcheck.models import PlayerlistGameday as FrozenPlayerlistGameday
 from passcheck.service.passcheck_service import PasscheckServicePlayers
 from roster.models import PlayerlistGameday
 from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
@@ -41,8 +40,6 @@ class TestPasscheckServicePlayersParticipation(TestCase):
         assert last_entry.gameday_id == gameday.pk
         assert last_entry.gameday_jersey == 7
         assert last_entry.playerlist_id == female.pk
-        # passcheck's frozen table is not written any more.
-        assert FrozenPlayerlistGameday.objects.count() == 0
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_entries_playerlist_gameday_are_replaced_not_appended(self):

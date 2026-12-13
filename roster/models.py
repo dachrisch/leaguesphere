@@ -27,6 +27,7 @@ from django.db import models
 from django.db.models import Q, QuerySet
 
 from gamedays.models import Gameday, Person, Season, Team
+from gamedays.service.roster_visibility import visible_team_ids
 
 LEFT_REASON_CHOICES = [
     ("retired", "Hat aufgehört zu spielen"),
@@ -53,13 +54,29 @@ HISTORY_ACTIONS = [
 ]
 
 
+class PlayerQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """The players on a visible team's roster (R5-2)."""
+        ids = visible_team_ids(actor)
+        if ids is None:
+            return self
+        return self.filter(roster_entries__team_id__in=ids).distinct()
+
+
 class Player(models.Model):
     person = models.ForeignKey(
         Person, on_delete=models.CASCADE, related_name="roster_players"
     )
     pass_number = models.CharField(max_length=20, validators=[integer_validator])
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PlayerQuerySet.as_manager()
+
+
+class PlayerlistQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """The roster rows of a visible team (R5-2)."""
+        ids = visible_team_ids(actor)
+        return self if ids is None else self.filter(team_id__in=ids)
 
 
 class Playerlist(models.Model):
@@ -88,7 +105,7 @@ class Playerlist(models.Model):
         Gameday, through="PlayerlistGameday", related_name="roster_entries"
     )
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PlayerlistQuerySet.as_manager()
 
     class Meta:
         constraints = [
@@ -131,6 +148,17 @@ class PlayerlistGameday(models.Model):
     objects: QuerySet = models.Manager()
 
 
+class PlayerlistTransferQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """A transfer from either side (D26): the giving and receiving team."""
+        ids = visible_team_ids(actor)
+        if ids is None:
+            return self
+        return self.filter(
+            Q(current_team__team_id__in=ids) | Q(new_team_id__in=ids)
+        ).distinct()
+
+
 class PlayerlistTransfer(models.Model):
     TRANSFER_STATUS = (
         ("pending", "Pending"),
@@ -156,7 +184,7 @@ class PlayerlistTransfer(models.Model):
     status = models.CharField(max_length=20, choices=TRANSFER_STATUS, default="pending")
     note = models.TextField(default=None, blank=True, null=True)
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PlayerlistTransferQuerySet.as_manager()
 
     def __str__(self):
         return f"{self.current_team} -> {self.new_team} ({self.status})"

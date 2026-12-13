@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.urls import get_resolver
 from league_manager.tests.conftest import collect_all_url_patterns
 from gamedays.tests.setup_factories.factories import TeamFactory, GamedayFactory
-from passcheck.tests.setup_factories.factories_passcheck import PlayerlistFactory
+from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 User = get_user_model()
 

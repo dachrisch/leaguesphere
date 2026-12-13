@@ -225,8 +225,8 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
 
     They used to redirect to ``passcheck-roster-list``, the team's *current*
     season, so acting on a player in the 2025 view landed the user in 2026. The
-    season now travels as a path segment (``.../leave/season/5/``); the older
-    ``?season=`` form is still read, and both fall back to the row's own season.
+    season travels as a path segment (``.../leave/season/5/``); Phase C removed
+    the older ``?season=`` form, so the segment is the only source.
     """
 
     def test_a_season_scoped_action_url_returns_to_that_season(self):
@@ -259,25 +259,17 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
             kwargs={"pk": self.team.pk, "season_id": self.season.pk},
         )
 
-    def test_leaving_a_row_from_a_season_roster_returns_to_that_season(self):
-        url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
-
-        with self.assertNumQueries(12):
-            response = self.client.post(
-                f"{url}?season={self.season.pk}", {"reason": "retired"}
-            )
-
-        assert response.status_code == HTTPStatus.FOUND
-        assert response.url == self._season_url()
-
-    def test_reactivating_returns_to_the_posted_season(self):
+    def test_reactivating_returns_to_the_route_season(self):
         self.playerlist.left_on = date(2026, 1, 1)
         self.playerlist.left_reason = "retired"
         self.playerlist.save(update_fields=["left_on", "left_reason"])
-        url = reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": self.playerlist.pk})
+        url = reverse(
+            ROSTER_PLAYER_REACTIVATE,
+            kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
+        )
 
         with self.assertNumQueries(13):
-            response = self.client.post(url, {"season": str(self.season.pk)})
+            response = self.client.post(url)
 
         assert response.status_code == HTTPStatus.FOUND
         assert response.url == self._season_url()
@@ -305,19 +297,6 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         assert response.status_code == HTTPStatus.FOUND
         assert response.url == self._season_url()
 
-    def test_a_junk_season_parameter_falls_back_to_the_rows_season(self):
-        self.playerlist.season = self.season
-        self.playerlist.save(update_fields=["season"])
-        url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
-
-        with self.assertNumQueries(12):
-            response = self.client.post(
-                f"{url}?season=keine-saison", {"reason": "retired"}
-            )
-
-        assert response.status_code == HTTPStatus.FOUND
-        assert response.url == self._season_url()
-
     def test_a_row_without_any_season_returns_to_the_plain_roster(self):
         url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
 
@@ -328,20 +307,26 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         assert response.url == reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
 
     def test_the_history_back_link_keeps_the_season(self):
-        url = reverse(ROSTER_PLAYER_HISTORY, kwargs={"pk": self.playerlist.pk})
+        url = reverse(
+            ROSTER_PLAYER_HISTORY,
+            kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
+        )
 
         with self.assertNumQueries(10):
-            response = self.client.get(f"{url}?season={self.season.pk}")
+            response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.OK
         assert f'href="{self._season_url()}"' in response.content.decode()
 
     def test_the_delete_redirect_keeps_the_season(self):
-        url = reverse(ROSTER_PLAYER_DELETE, kwargs={"pk": self.playerlist.pk})
+        url = reverse(
+            ROSTER_PLAYER_DELETE,
+            kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
+        )
 
         # the delete gate resolves the row and the caller's team, then redirects
         with self.assertNumQueries(6):
-            response = self.client.get(f"{url}?season={self.season.pk}")
+            response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.FOUND
         # the season is a path segment on the action URLs now
@@ -351,13 +336,8 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         )
 
 
-class TestLeavePageSurvivesAnySeasonParameter(TestCase):
-    """A junk ``?season=`` must degrade like the POST path, never 500.
-
-    The cancel link reversed the raw query parameter, so
-    ``?season=keine-saison`` raised ``NoReverseMatch`` — the regression this
-    round fixes.
-    """
+class TestLeavePageCancelTarget(TestCase):
+    """The cancel link goes to the season in the URL, else to the row's season."""
 
     def setUp(self):
         pin_request_path_caches()
@@ -382,21 +362,18 @@ class TestLeavePageSurvivesAnySeasonParameter(TestCase):
         assert match is not None
         return match.group(1)
 
-    def test_a_junk_season_parameter_still_renders_the_form(self):
+    def test_the_season_in_the_url_is_the_cancel_target(self):
+        url = reverse(
+            ROSTER_PLAYER_LEAVE,
+            kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
+        )
         with self.assertNumQueries(8):
-            response = self.client.get(f"{self.url}?season=keine-saison")
-
-        assert response.status_code == HTTPStatus.OK
-        assert self._cancel_href(response.content.decode()) == self._plain_url()
-
-    def test_a_valid_season_parameter_is_the_cancel_target(self):
-        with self.assertNumQueries(8):
-            response = self.client.get(f"{self.url}?season={self.season.pk}")
+            response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.OK
         assert self._cancel_href(response.content.decode()) == self._season_url()
 
-    def test_the_rows_own_season_is_the_cancel_target_without_a_parameter(self):
+    def test_the_rows_own_season_is_the_cancel_target_without_one(self):
         self.playerlist.season = self.season
         self.playerlist.save(update_fields=["season"])
 

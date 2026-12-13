@@ -12,8 +12,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from core.authz import OFF, ON, SHADOW, decide, shadow_compare
 from core.authz.views import actor_for, can_required
+from gamedays.service.roster_visibility import visible_team_ids
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
-from passcheck.models import visible_team_ids
 
 import gamedays.models
 

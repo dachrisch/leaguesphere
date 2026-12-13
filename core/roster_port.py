@@ -5,10 +5,12 @@ only this module -- never ``roster`` -- so the two apps stay siblings in
 ``.importlinter`` while verification still reads the roster the management UI
 writes.
 
-The row shape is a *transitional* contract: it is the dict today's serializers
+The row shape is the *transitional* contract: it is the dict today's serializers
 consume (``player__person__first_name``, ``gameday_jersey``, ...), so the
-verification wire format did not change when ownership moved. Phase C rewrites
-verification onto roster's models and deletes this module.
+verification wire format did not change when ownership moved. The port itself
+stays after the cutover: passcheck and roster are siblings in ``.importlinter``,
+so this module is the boundary between them, not scaffolding. Phase C removed
+only passcheck's frozen tables and its fallback, never the port.
 
 An unregistered port raises ``RosterPortNotRegistered``: a missing
 ``INSTALLED_APPS`` entry or ``ready()`` wiring must fail loudly, never serve an

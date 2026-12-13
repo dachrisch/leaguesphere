@@ -22,12 +22,8 @@ from gamedays.tests.setup_factories.factories import (
     SeasonLeagueTeamFactory,
     TeamFactory,
 )
-from passcheck.models import Player as FrozenPlayer
-from passcheck.models import Playerlist as FrozenPlayerlist
-from passcheck.models import PlayerlistGameday as FrozenPlayerlistGameday
 from passcheck.service.passcheck_service import PasscheckService
 from passcheck.tests.setup_factories.factories_passcheck import EligibilityRuleFactory
-from roster.management.commands.roster_parity_check import frozen_read
 from roster.models import Playerlist
 from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 
@@ -129,36 +125,3 @@ class TestRosterPortParity(TestCase):
     @pytest.mark.query_assertion_exempt("asserts the registration, no query")
     def test_the_port_is_registered_by_the_roster_app(self):
         assert roster_port.reader_registered() is True
-
-    def test_the_parity_harness_reads_what_the_verification_fallback_reads(self):
-        """The harness's frozen read must be the read the alpha rollback serves.
-
-        `roster_parity_check` cannot import passcheck, so it re-expresses the
-        pre-R2 read over passcheck's models by name. If the two ever disagree,
-        the harness would certify a read nobody serves.
-        """
-        frozen = FrozenPlayer.objects.create(
-            person=self.female.player.person, pass_number="1"
-        )
-        entry = FrozenPlayerlist.objects.create(
-            team=self.team, player=frozen, jersey_number=9
-        )
-        FrozenPlayerlistGameday.objects.create(
-            playerlist=entry, gameday=self.gameday, gameday_jersey=19
-        )
-        with self.assertNumQueries(4):
-            harness = frozen_read(
-                FrozenPlayerlist, FrozenPlayerlistGameday, self.team.pk, self.gameday
-            )
-            fallback = {
-                row["id"]: row
-                for row in PasscheckService()._frozen_roster(
-                    self.team.pk, self.gameday.pk
-                )
-            }
-        assert set(harness) == set(fallback) == {entry.pk}
-        assert harness[entry.pk] == {
-            "jersey_number": fallback[entry.pk]["jersey_number"],
-            "gameday_jersey": fallback[entry.pk]["gameday_jersey"],
-            "is_selected": bool(fallback[entry.pk]["is_selected"]),
-        }

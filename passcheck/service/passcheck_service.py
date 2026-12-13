@@ -1,13 +1,11 @@
 import datetime
-import logging
 
 from django.conf import settings
 from rest_framework.exceptions import APIException
-from django.db.models import Count, Q, Value, OuterRef, Exists, Subquery, IntegerField
+from django.db.models import OuterRef, Exists
 
 from gamedays.api.serializers import GamedayInfoSerializer
 from core import roster_port
-from core.roster_port import RosterPortNotRegistered
 from gamedays.models import Team, Gameinfo, Gameday, Gameresult
 from gamedays.service.model_helper import GameresultHelper
 from gamedays.service.team_permission import UserRequestPermission
@@ -17,16 +15,12 @@ from passcheck.api.serializers import (
     RosterValidationSerializer,
 )
 from passcheck.models import (
-    Playerlist,
-    PlayerlistGameday,
     TeamRelationship,
     PasscheckVerification,
     EmptyPasscheckVerification,
     EligibilityRule,
 )
 from passcheck.service.eligibility_validation import EligibilityValidator
-
-logger = logging.getLogger(__name__)
 
 
 class PasscheckException(Exception):
@@ -276,66 +270,18 @@ class PasscheckService:
         return relationship
 
     def _roster_rows(self, team_id, gameday_id, count_league_ids=(), on_date=None):
-        """The roster for a gameday: through the port, else the frozen tables.
+        """The roster for a gameday, through ``core.roster_port``.
 
-        Roster owns the roster tables from Phase R2 on, so verification asks
-        `core.roster_port`. The frozen fallback exists for the alpha rollback
-        (unwire the port) and is logged, because a silent fallback would hide a
-        deployment where roster never registered.
+        Roster owns the roster tables since Phase R2, so verification asks the
+        port. Phase C removed passcheck's frozen tables and with them the logged
+        fallback: an unregistered port now fails loud instead of serving a stale
+        copy.
         """
-        try:
-            return roster_port.roster_for_gameday(
-                team_id,
-                gameday_id,
-                count_league_ids=count_league_ids,
-                on_date=on_date,
-            )
-        except RosterPortNotRegistered:
-            logger.warning(
-                "roster port not registered; serving team %s on gameday %s "
-                "from passcheck's frozen roster tables",
-                team_id,
-                gameday_id,
-            )
-            return list(self._frozen_roster(team_id, gameday_id, count_league_ids))
-
-    def _frozen_roster(self, team_id, gameday_id, count_league_ids=()):
-        """The pre-R2 read of passcheck's own tables (deleted in Phase C)."""
-        gameday = Gameday.objects.get(pk=gameday_id)
-        annotations = {
-            str(league_id): Count(
-                "gamedays__league",
-                filter=Q(gamedays__league=league_id) & ~Q(gamedays=gameday_id),
-            )
-            for league_id in count_league_ids
-        }
-        return (
-            Playerlist.objects.filter(team_id=team_id, joined_on__lte=gameday.date)
-            .filter(Q(left_on__isnull=True) | Q(left_on__gt=gameday.date))
-            .annotate(
-                **annotations,
-                is_selected=self._is_selected_query(gameday_id),
-                gameday_jersey=self._get_gameday_jersey_query(gameday_id),
-            )
-            .values(*RosterSerializer.ALL_FIELD_VALUES, *list(annotations.keys()))
-        )
-
-    def _is_selected_query(self, gameday_id):
-        if gameday_id is None:
-            is_selected_query = Value(False)
-        else:
-            is_selected_query = Exists(
-                PlayerlistGameday.objects.filter(
-                    playerlist=OuterRef("id"), gameday=gameday_id
-                )
-            )
-        return is_selected_query
-
-    def _get_gameday_jersey_query(self, gameday_id):
-        return Subquery(
-            PlayerlistGameday.objects.filter(
-                playerlist=OuterRef("id"), gameday=gameday_id
-            ).values("gameday_jersey")
+        return roster_port.roster_for_gameday(
+            team_id,
+            gameday_id,
+            count_league_ids=count_league_ids,
+            on_date=on_date,
         )
 
     def get_passcheck_status(
