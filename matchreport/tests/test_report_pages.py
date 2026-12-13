@@ -238,7 +238,8 @@ class TestGamePage(StaffPages):
         game = gameday.gameinfo_set.get()
         row = GameOfficial.objects.get(gameinfo=game)
 
-        resp = self.get(game_url(gameday, game), GAME_QUERIES, {"isExtern": "1"})
+        with self.assertNumQueries(GAME_QUERIES):
+            resp = self.client.get(game_url(gameday, game), {"isExtern": "1"})
 
         path = game_url(gameday, game).replace("/", "%2F")
         self.assertContains(

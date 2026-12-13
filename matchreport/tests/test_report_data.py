@@ -6,6 +6,7 @@ from django.test import SimpleTestCase, TestCase
 from gameevents.service.vocabulary import PENALTY
 from gameevents.tests.api.support import login, make_game, post_events, sub_id
 from gamedays.models import (
+    Gameday,
     Gameinfo,
     GameOfficial,
     Gameresult,
@@ -322,31 +323,44 @@ class TestLoadGamedayReport(TestCase):
 
 
 class TestConductNumbers(TestCase):
-    def _jersey(self, payload, player=None) -> str:
+    def _gameday(self, payload, player=None) -> Gameday:
         gameday = report_gameday()
         add_conduct_penalty(gameday.gameinfo_set.get(), payload, player)
+        return gameday
 
-        with self.assertNumQueries(EXPECTED):
-            report = load_gameday_report(gameday, rosters=False)
+    def _jersey(self, gameday) -> str:
+        report = load_gameday_report(gameday, rosters=False)
         return report.games[0].penalties[0].jersey
 
     def test_numbers_come_from_the_payload(self):
-        assert self._jersey({"unsportsmanlike": " 12, 14 "}) == "12, 14"
+        gameday = self._gameday({"unsportsmanlike": " 12, 14 "})
+        with self.assertNumQueries(EXPECTED):
+            assert self._jersey(gameday) == "12, 14"
 
     def test_the_number_on_the_row_wins(self):
-        assert self._jersey({"unsportsmanlike": "12"}, player=9) == "9"
+        gameday = self._gameday({"unsportsmanlike": "12"}, player=9)
+        with self.assertNumQueries(EXPECTED):
+            assert self._jersey(gameday) == "9"
 
     def test_number_zero_is_shown(self):
-        assert self._jersey({}, player=0) == "0"
+        gameday = self._gameday({}, player=0)
+        with self.assertNumQueries(EXPECTED):
+            assert self._jersey(gameday) == "0"
 
     def test_no_payload_entry_is_blank(self):
-        assert self._jersey({}) == ""
+        gameday = self._gameday({})
+        with self.assertNumQueries(EXPECTED):
+            assert self._jersey(gameday) == ""
 
     def test_a_number_instead_of_text_is_blank(self):
-        assert self._jersey({"unsportsmanlike": 5}) == ""
+        gameday = self._gameday({"unsportsmanlike": 5})
+        with self.assertNumQueries(EXPECTED):
+            assert self._jersey(gameday) == ""
 
     def test_blank_text_is_blank(self):
-        assert self._jersey({"unsportsmanlike": "  "}) == ""
+        gameday = self._gameday({"unsportsmanlike": "  "})
+        with self.assertNumQueries(EXPECTED):
+            assert self._jersey(gameday) == ""
 
     def test_a_penalty_submitted_by_the_field_app_keeps_its_numbers(self):
         gameday = GamedayFactory()
@@ -383,55 +397,64 @@ class TestEjections(TestCase):
         self.game = self.gameday.gameinfo_set.get()
 
     def _ejections(self) -> list[tuple[str, str, str]]:
-        with self.assertNumQueries(EXPECTED):
-            report = load_gameday_report(self.gameday, rosters=False)
+        report = load_gameday_report(self.gameday, rosters=False)
         return [(e.team, e.jersey, e.reason) for e in report.games[0].ejections]
 
     def test_a_disqualification_ejects(self):
         add_penalty(self.game, GROSS_CONDUCT, player=4)
 
-        assert self._ejections() == [("Bären Demo", "4", GROSS_CONDUCT)]
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == [("Bären Demo", "4", GROSS_CONDUCT)]
 
     def test_the_second_conduct_call_ejects_once(self):
         add_penalty(self.game, CONDUCT, player=12)
         add_penalty(self.game, CONDUCT, player=12)
         add_penalty(self.game, CONDUCT, player=12)
 
-        assert self._ejections() == [
-            ("Bären Demo", "12", "Zweites Unsportliches Verhalten")
-        ]
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == [
+                ("Bären Demo", "12", "Zweites Unsportliches Verhalten")
+            ]
 
     def test_numbers_of_the_free_text_count(self):
         add_conduct_penalty(self.game, {"unsportsmanlike": "12, 7"})
         TeamLog.objects.filter(gameinfo=self.game).update(input=CONDUCT)
         add_penalty(self.game, CONDUCT, player=7)
 
-        assert self._ejections() == [
-            ("Bären Demo", "7", "Zweites Unsportliches Verhalten")
-        ]
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == [
+                ("Bären Demo", "7", "Zweites Unsportliches Verhalten")
+            ]
 
     def test_a_number_twice_in_one_call_counts_once(self):
         add_conduct_penalty(self.game, {"unsportsmanlike": "12 und 12"})
         TeamLog.objects.filter(gameinfo=self.game).update(input=CONDUCT)
 
-        assert self._ejections() == []
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == []
 
     def test_the_same_number_on_both_teams_does_not_add_up(self):
         add_penalty(self.game, CONDUCT, player=12)
         add_penalty(self.game, CONDUCT, player=12, team="Adler Demo")
 
-        assert self._ejections() == []
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == []
 
     def test_text_that_is_no_jersey_number_is_ignored(self):
-        for _ in range(2):
-            add_penalty(self.game, CONDUCT)
-        assert self._ejections() == []
+        # 120 is no jersey number
+        add_conduct_penalty(self.game, {"unsportsmanlike": "120"})
+        TeamLog.objects.filter(gameinfo=self.game).update(input=CONDUCT)
+        add_penalty(self.game, CONDUCT)
+        add_penalty(self.game, CONDUCT)
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == []
 
     def test_an_unknown_penalty_name_is_ignored(self):
         for _ in range(2):
             add_penalty(self.game, "Alte Strafe", player=12)
 
-        assert self._ejections() == []
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == []
 
 
 class TestOfficialNames(TestCase):
