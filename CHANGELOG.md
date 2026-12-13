@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.17.0](https://github.com/dachrisch/leaguesphere/compare/v6.16.1...v6.17.0) (2026-12-13)
+
+
+### Features
+
+* **access:** /league-admin/ site for league configuration [W5 R4-3] ([33dc64b](https://github.com/dachrisch/leaguesphere/commit/33dc64bb6926fff8b1e097458b899a4496f2cf9d))
+* **access:** Django admin needs a SYSTEM_ADMIN grant [W5 R4-6] ([598223d](https://github.com/dachrisch/leaguesphere/commit/598223d255e9d6f112805ad8a09c20ec773b582b))
+* **access:** Django admin needs a SYSTEM_ADMIN grant [W5 R4-6] ([382c34c](https://github.com/dachrisch/leaguesphere/commit/382c34c0593e981e437c6ded6612127f1be3c949))
+* **gamedays:** draft gamedays visible to their league only [W5 R5-1] ([c049be4](https://github.com/dachrisch/leaguesphere/commit/c049be4c48cd68bbb003c63e39e3a15a6595b7e4))
+* **templates:** permission-driven menus [W5 R6-3] ([d7dd071](https://github.com/dachrisch/leaguesphere/commit/d7dd07188aedcd1e3dc5a9535ec8832672cad111))
+* **templates:** permission-driven menus [W5 R6-3] ([2fb2535](https://github.com/dachrisch/leaguesphere/commit/2fb2535bd45c06d59e922b3f88ca2c8e826d7136))
+
+
+### Bug Fixes
+
+* **access:** a league admin without is_staff can log in [W5 R4-3] ([a683217](https://github.com/dachrisch/leaguesphere/commit/a683217ba7cea2a6bcc90b3ed10f7f4ac10d6af9))
+* **access:** close the review's escalation paths and cover all cache writes [W5 R4-3] ([54ddf67](https://github.com/dachrisch/leaguesphere/commit/54ddf6775bbfc804316db22d64c8aeef0ed1b832))
+* **access:** D32 players, no team deletes, a locked forward override [W5 R4-3] ([eb97b91](https://github.com/dachrisch/leaguesphere/commit/eb97b91e0aeb0d256037c2b381c050a283b63fae))
+* **access:** export league-owned rulesets; record the ruleset tenant path [W5 R4-3] ([f8145d7](https://github.com/dachrisch/leaguesphere/commit/f8145d79e6fa68fa92bdec61aa0f050d417503ef))
+* **access:** the admin-on tests need two SYSTEM_ADMIN grants [W5 R4-6] ([f392432](https://github.com/dachrisch/leaguesphere/commit/f392432ec9e911ce78e6ec9dc041148c6e0819cf))
+* **access:** the journey admin-on test needs a second SYSTEM_ADMIN [W5 R4-6] ([fff0247](https://github.com/dachrisch/leaguesphere/commit/fff024720c2284aa7719f378d36e304d59a512b3))
+* **access:** wrap the new user-facing strings for i18n [W5 R4-3] ([8be0a10](https://github.com/dachrisch/leaguesphere/commit/8be0a10597f66268e3cf1e286889e7e832c184c8))
+* **designer:** 401 redirects to the real login route [prod 404] ([9d66e59](https://github.com/dachrisch/leaguesphere/commit/9d66e59b0646222c5b21402817713cbdf936183a))
+* **designer:** 401 redirects to the real login route [prod 404] ([b994ec4](https://github.com/dachrisch/leaguesphere/commit/b994ec4e51ce5a9286e42e24a74067ca4a03b4f5)), closes [#3021](https://github.com/dachrisch/leaguesphere/issues/3021)
+* **gamedays:** the menu admin-on tests need a second SYSTEM_ADMIN [W5 R6-3] ([69b04be](https://github.com/dachrisch/leaguesphere/commit/69b04be4eb139c67f9e9408cf315d3075752ff0a))
+* **gamedays:** the menu admin-on tests need a second SYSTEM_ADMIN [W5 R6-3] ([b2c9e01](https://github.com/dachrisch/leaguesphere/commit/b2c9e01867b59836ef1669d25a5c4a54c01b85f9))
+
 ## [6.16.1](https://github.com/dachrisch/leaguesphere/compare/v6.16.0...v6.16.1) (2026-12-13)
 
 
