@@ -266,13 +266,17 @@ jobs:
             - run:
                 name: Compile gettext catalogs
                 command: |
-                  # The en-catalog test needs compiled .mo files; they are
-                  # gitignored, so the shard compiles them like the Docker builder.
+                  # The en-catalog tests need compiled .mo files for the root
+                  # catalog and every app catalog; they are gitignored, so the
+                  # shard compiles them like the Docker builder.
+                  set -e
                   command -v msgfmt >/dev/null || { sudo apt-get update -qq && sudo apt-get install -qq -y gettext; }
-                  msgfmt locale/de/LC_MESSAGES/django.po -o locale/de/LC_MESSAGES/django.mo
-                  msgfmt locale/en/LC_MESSAGES/django.po -o locale/en/LC_MESSAGES/django.mo
-                  test -s locale/de/LC_MESSAGES/django.mo
-                  test -s locale/en/LC_MESSAGES/django.mo
+                  find . \( -path ./.venv -o -path '*/.worktrees' \) -prune -o \
+                      -path '*/locale/*/LC_MESSAGES/django.po' -print | while IFS= read -r po; do \
+                      mo="${po%.po}.mo"; \
+                      msgfmt "$po" -o "$mo" || exit 1; \
+                      test -s "$mo" || exit 1; \
+                  done
             - python_shard_test:
                 paths: "league_manager/tests/ core/tests/ share/tests/ home/tests/ dbaccess/tests/ access/tests/"
                 junit: "test-results-core.xml"
