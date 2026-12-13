@@ -103,12 +103,20 @@ def facts_json_view(request):
         "sport": "American flag football",
         "locale": "de-DE",
         "entities": ["Season", "League", "Gameday", "Game", "Team", "Official"],
-        # The snapshot is the only public API; other /api/ paths are internal.
+        # The snapshot is the only official public API; other /api/ paths are internal.
+        "publicApi": {
+            "url": "/api/snapshot/",
+            "official": True,
+            "description": (
+                "The official public API; anonymous, read-only, cross-origin. "
+                "Other /api/ paths are internal."
+            ),
+        },
         "dynamicEndpoints": [
             {
                 "url": "/api/snapshot/",
                 "description": (
-                    "Public API: gamedays filtered by team, league, season, year "
+                    "Official public API: gamedays filtered by team, league, season, year "
                     "or date, with opt-in games, logs, teams (full names, logos), "
                     "standings and today's live scores via ?include="
                 ),
