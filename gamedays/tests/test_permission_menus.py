@@ -12,6 +12,7 @@ from django.contrib.auth.models import AnonymousUser, User
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
+from access.models import SYSTEM, Grant
 from access.service.rollout import set_rollout
 from core.authz import Actor, authz_scope
 from core.authz.menu import menu_can
@@ -37,6 +38,10 @@ class MenuBase(TestCase):
         cls.tm = cls.w.user_with("menu-tm", preset="TEAM_MANAGER", team=cls.w.x)
         cls.la = cls.w.user_with("menu-la", preset="LEAGUE_ADMIN", league=cls.w.a)
         cls.sys = cls.w.user_with("menu-sys", preset="SYSTEM_ADMIN")
+        # R4-6: the platform admin area cannot be switched on with only one
+        # SYSTEM_ADMIN, and the admin-on tests below turn it on.
+        cls.sys2 = User.objects.create_user("menu-sys2")
+        Grant.objects.grant(cls.sys2, preset="SYSTEM_ADMIN", by=SYSTEM)
         cls.coordinator = cls.w.user_with("menu-coord", preset="OFFICIALS_COORDINATOR")
 
     @contextmanager
