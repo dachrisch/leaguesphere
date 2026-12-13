@@ -79,7 +79,7 @@ class TestScoringOn(ScorecardReadsBase):
         super().setUp()
         self.scoring(ON)
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_a_signed_up_referee_reads_summary_and_roster(self):
         self.w.signup(self.w.gd)
 
@@ -89,7 +89,7 @@ class TestScoringOn(ScorecardReadsBase):
         assert roster.status_code == HTTPStatus.OK, roster.content
         assert summary.json()["game"]["id"] == self.w.g1.pk
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_a_referee_without_a_signup_is_refused(self):
         summary, roster = self.both(self.as_referee())
 
@@ -97,7 +97,7 @@ class TestScoringOn(ScorecardReadsBase):
             assert response.status_code == HTTPStatus.FORBIDDEN
             assert response.json() == {"detail": REFUSED}
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_a_referee_signed_up_for_another_gameday_is_refused(self):
         self.w.signup(self.w.other_gd)
 
@@ -106,7 +106,7 @@ class TestScoringOn(ScorecardReadsBase):
         assert summary.status_code == HTTPStatus.FORBIDDEN
         assert roster.status_code == HTTPStatus.FORBIDDEN
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_a_django_account_without_the_action_keeps_reading(self):
         # nobody else's access changes: no grant, still the scorecard's reader
         summary, roster = self.both(self.as_user(self.plain))
@@ -114,7 +114,7 @@ class TestScoringOn(ScorecardReadsBase):
         assert summary.status_code == HTTPStatus.OK
         assert roster.status_code == HTTPStatus.OK
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_the_anonymous_stays_refused(self):
         summary, roster = self.both(self.as_user(None))
 
@@ -122,7 +122,7 @@ class TestScoringOn(ScorecardReadsBase):
         assert roster.status_code == HTTPStatus.UNAUTHORIZED
 
     @override_settings(AUTHZ_CONTEXT=True)
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_the_refusal_offers_an_access_request_where_people_is_on(self):
         set_rollout(league="all", area="people", mode=ON)
 
@@ -139,7 +139,7 @@ class TestScoringOn(ScorecardReadsBase):
 class TestScoringOff(ScorecardReadsBase):
     """``scoring`` off (and shadow): every caller answers as before."""
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_a_referee_is_not_authenticated_as_before(self):
         self.w.signup(self.w.gd)
 
@@ -151,14 +151,14 @@ class TestScoringOff(ScorecardReadsBase):
         assert summary.status_code == HTTPStatus.UNAUTHORIZED
         assert roster.status_code == HTTPStatus.UNAUTHORIZED
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_a_django_account_keeps_reading(self):
         summary, roster = self.both(self.as_user(self.plain))
 
         assert summary.status_code == HTTPStatus.OK
         assert roster.status_code == HTTPStatus.OK
 
-    # query-assertion-exempt: full requests through the middleware (see module docstring)
+    # query-assertion-exempt: full requests through the middleware (see module docstring); the query budget lives in the kernel's decision tests, as in test_game_score.py
     def test_shadow_keeps_the_legacy_answer_and_compares(self):
         self.scoring(SHADOW)
         self.w.signup(self.w.gd)
