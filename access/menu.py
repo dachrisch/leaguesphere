@@ -1,10 +1,14 @@
-"""The "Rollen verwalten" menu entry (R4-1).
+"""The "Rollen verwalten" menu entry (R4-1) and the "Liga-Verwaltung" entry (R4-3).
 
 Shown only where the page would open: with ``AUTHZ_CONTEXT`` on (D49), for a
 signed-in user who manages roles in a league or team whose ``people`` area is
 *on*. While ``AUTHZ_CONTEXT`` is off it costs no query and adds nothing; while
 every ``people`` row is *off* or in *shadow* it costs the cached rollout query
 alone and adds nothing, so no page changes before the go-live.
+
+``/league-admin/`` is gated by the same ``people`` area (D57, R4-3) and a
+league-scoped league-admin/``team.manage`` grant; the route belongs to this PR,
+so ``MenuItem.create`` can reverse ``access:league-admin`` here.
 """
 
 from django.conf import settings
@@ -62,6 +66,18 @@ class AccessMenu(BaseMenu):
         return "Orga"
 
     def get_menu_items(self, request):
-        if not shows_entry(request):
-            return []
-        return [MenuItem.create(name="Rollen verwalten", url="access-people")]
+        items = []
+        if shows_entry(request):
+            items.append(MenuItem.create(name="Rollen verwalten", url="access-people"))
+        if shows_league_admin_entry(request):
+            items.append(
+                MenuItem.create(name="Liga-Verwaltung", url="access:league-admin")
+            )
+        return items
+
+
+def shows_league_admin_entry(request) -> bool:
+    """The ``/league-admin/`` entry: the site's own gate (R4-3, D57)."""
+    from access.league_admin import site_visible
+
+    return site_visible(request)

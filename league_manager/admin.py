@@ -98,3 +98,27 @@ class SiteConfigurationAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+# --- R4-6: the Django admin needs an active SYSTEM_ADMIN grant -------------
+#
+# With the platform area ``admin`` *on*, opening ``/admin/`` is decided by
+# ``platform.configure`` (its area is ``admin``), not by ``is_staff``; with the
+# area *off* the legacy rule decides, exactly as before. The gate is patched
+# onto the default site here because the site instance is created in
+# ``django.contrib.admin`` before this app loads, and the settings' app list is
+# not this PR's.
+def _admin_has_permission(request):
+    user = getattr(request, "user", None)
+    if user is None or not user.is_active:
+        return False
+    # The legacy rule this replaces, as a thunk (D33): is_staff decided.
+    legacy = bool(user.is_authenticated and user.is_staff)
+    from core.authz import decide
+    from core.authz.views import actor_for
+
+    actor, _ = actor_for(request)
+    return decide(actor, "platform.configure", legacy=lambda: legacy)
+
+
+admin.site.has_permission = _admin_has_permission

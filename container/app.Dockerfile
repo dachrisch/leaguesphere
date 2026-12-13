@@ -2,7 +2,7 @@ FROM python:3.15-slim AS app-builder
 
 # Install build dependencies
 RUN apt -y update && \
-    apt -y install pkg-config python3-dev build-essential default-libmysqlclient-dev
+    apt -y install pkg-config python3-dev build-essential default-libmysqlclient-dev gettext
 
 # Copy uv from official image
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
@@ -21,6 +21,11 @@ ADD . /app
 # Sync the project (installs the local package)
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable --extra prod
+
+RUN msgfmt /app/locale/de/LC_MESSAGES/django.po -o /app/locale/de/LC_MESSAGES/django.mo && \
+    msgfmt /app/locale/en/LC_MESSAGES/django.po -o /app/locale/en/LC_MESSAGES/django.mo && \
+    test -s /app/locale/de/LC_MESSAGES/django.mo && \
+    test -s /app/locale/en/LC_MESSAGES/django.mo
 
 # Third-party notices for the Python dependencies that are shipped in the
 # runtime image (AGPL-3.0-or-later §6 — the notices travel with the binary
@@ -59,6 +64,7 @@ COPY --from=app-builder --chown=${APP_USER}:${APP_USER} /app/.venv ${APP_DIR}/.v
 
 # Copy the application code
 COPY --chown=${APP_USER}:${APP_USER} . ${APP_DIR}
+COPY --from=app-builder --chown=${APP_USER}:${APP_USER} /app/locale ${APP_DIR}/locale
 COPY --chown=${APP_USER}:${APP_USER} container/entrypoint.sh /app/entrypoint.sh
 COPY --chown=${APP_USER}:${APP_USER} container/entrypoint.demo.sh /app/entrypoint.demo.sh
 

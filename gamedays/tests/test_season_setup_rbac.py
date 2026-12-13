@@ -56,6 +56,9 @@ class SetupBase(TestCase):
 
     def on(self):
         set_rollout(league="all", area="gamedays", mode=ON)
+        # R4-6: the admin area cannot be switched on with only one system admin
+        second, _ = User.objects.get_or_create(username="sa2")
+        Grant.objects.grant(second, preset="SYSTEM_ADMIN", by=SYSTEM)
         set_rollout(league="platform", area="admin", mode=ON)
 
     def as_user(self, user):

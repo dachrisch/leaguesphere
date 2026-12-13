@@ -8,6 +8,7 @@
 import * as client from './index';
 
 const RUNTIME_EXPORTS = [
+  'DEFAULT_LOGIN_URL',
   'EVENTS',
   'EVENT_CODES',
   'LEAGUE_BOOT_ID',
@@ -27,10 +28,12 @@ const RUNTIME_EXPORTS = [
   'offerAccessRequest',
   'parseRetryAfter',
   'readLeagueBoot',
+  'readLoginUrl',
   'readToken',
   'refusalOf',
   'requestAccessUrl',
   'selectTrackEvent',
+  'setLanguageProvider',
   'snapshotUrl',
   'wireOf',
   'writeToken',

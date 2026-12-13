@@ -6,6 +6,8 @@ from rest_framework import viewsets, filters
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from gamedays.models import Gameday, Gameresult
+from gamedays.permissions import authz_actor
+from gamedays.service.draft_visibility import hide_drafts
 from .progress_serializers import GamedayProgressSerializer
 
 
@@ -45,18 +47,16 @@ class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
         start_date = today - timedelta(days=7)
         end_date = today + timedelta(days=14)
 
-        queryset = (
+        queryset = hide_drafts(
             Gameday.objects.filter(
                 date__gte=start_date,
                 date__lte=end_date,
-            )
-            .exclude(
-                status=Gameday.STATUS_DRAFT,
-            )
-            .annotate(
-                distance_from_today=Abs(
-                    ExpressionWrapper(F("date") - today, output_field=DurationField())
-                )
+            ),
+            authz_actor(self.request),
+            legacy_public=True,
+        ).annotate(
+            distance_from_today=Abs(
+                ExpressionWrapper(F("date") - today, output_field=DurationField())
             )
         )
 

@@ -23,7 +23,7 @@ import type {
 } from '../types';
 import type { GameResultsDisplay } from '../types/designer';
 import { mockGamedayService } from './mockGamedayApi';
-import { readCsrfCookie, toAxiosLikeError } from './apiSupport';
+import { loginUrl, readCsrfCookie, toAxiosLikeError } from './apiSupport';
 
 type GameResultPayload = {
   halftime_score: { home: number; away: number };
@@ -117,7 +117,7 @@ export function createRealBackend(options: GamedayApiOptions = {}): GamedayApi {
     onUnauthorized:
       options.onUnauthorized ??
       (() => {
-        window.location.href = '/accounts/login/';
+        window.location.href = loginUrl();
       }),
   });
 

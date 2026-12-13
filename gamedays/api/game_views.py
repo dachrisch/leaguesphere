@@ -108,7 +108,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
 
     def get(self, request: Request, *args, **kwargs):
         game_id = kwargs.get("id")
-        raise_if_game_hidden(request.user, game_id)
+        raise_if_game_hidden(authz_actor(request), game_id)
         if request.query_params.get("other") is not None:
             try:
                 gamelog = GameService(game_id).get_gamelog()
@@ -413,7 +413,7 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
 
     def get(self, request, *args, **kwargs):
         game_id = kwargs.get("pk")
-        raise_if_game_hidden(request.user, game_id)
+        raise_if_game_hidden(authz_actor(request), game_id)
         # ``order_by("pk").first()`` instead of ``get``: a historic duplicate
         # setup row must not 500 this read.
         game_setup = (
@@ -530,7 +530,7 @@ class GamesToWhistleAPIView(ActorDependentMixin, APIView):
     public_read = True
 
     def get(self, request, *args, **kwargs):
-        raise_if_gameday_hidden(request.user, kwargs["pk"])
+        raise_if_gameday_hidden(authz_actor(request), kwargs["pk"])
         gs = GamedayService.create(kwargs["pk"])
         games_to_whistle = self._games(request, gs, kwargs["pk"], kwargs.get("team"))
         games_to_whistle = games_to_whistle.to_json(orient="records")
@@ -588,7 +588,7 @@ class GameSummaryAPIView(ActorDependentMixin, APIView):
         try:
             game = hide_drafts(
                 Gameinfo.objects.select_related("gameday__league"),
-                request.user,
+                authz_actor(request),
                 "gameday__",
             ).get(pk=pk)
         except Gameinfo.DoesNotExist:
@@ -669,7 +669,9 @@ class GameRosterAPIView(ActorDependentMixin, APIView):
     def get(self, request, pk):
         try:
             game = hide_drafts(
-                Gameinfo.objects.select_related("gameday"), request.user, "gameday__"
+                Gameinfo.objects.select_related("gameday"),
+                authz_actor(request),
+                "gameday__",
             ).get(pk=pk)
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")

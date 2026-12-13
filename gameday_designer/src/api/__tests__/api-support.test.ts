@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
-import { LsApiError } from 'ls-client';
+import { DEFAULT_LOGIN_URL, LsApiError } from 'ls-client';
 
-import { readCsrfCookie, toAxiosLikeError } from '../apiSupport';
+import { loginUrl, readCsrfCookie, toAxiosLikeError } from '../apiSupport';
 
 function setCookie(value: string): void {
   Object.defineProperty(document, 'cookie', {
@@ -11,6 +11,43 @@ function setCookie(value: string): void {
     value,
   });
 }
+
+/** The page global the index template renders (`{% url 'login' %}`). */
+function setLoginRoute(value: string | null): void {
+  if (value === null) {
+    delete window.__LS_LOGIN_URL__;
+    return;
+  }
+  window.__LS_LOGIN_URL__ = value;
+}
+
+const DESIGN_PAGE = { pathname: '/gamedays/gameday/design/', search: '?season=5' };
+
+describe('loginUrl', () => {
+  it('sends an expired session back to the server login route with next', () => {
+    setLoginRoute('/anmelden/');
+    expect(loginUrl(DESIGN_PAGE)).toBe(
+      '/anmelden/?next=%2Fgamedays%2Fgameday%2Fdesign%2F%3Fseason%3D5'
+    );
+    setLoginRoute(null);
+  });
+
+  it('falls back to the server route when the page carries none', () => {
+    setLoginRoute(null);
+    expect(loginUrl(DESIGN_PAGE)).toBe(
+      '/login/?next=%2Fgamedays%2Fgameday%2Fdesign%2F%3Fseason%3D5'
+    );
+    expect(DEFAULT_LOGIN_URL).toBe('/login/');
+  });
+
+  it('joins next with & when the login route already has a query', () => {
+    setLoginRoute('/login/?lang=de');
+    expect(loginUrl(DESIGN_PAGE)).toBe(
+      '/login/?lang=de&next=%2Fgamedays%2Fgameday%2Fdesign%2F%3Fseason%3D5'
+    );
+    setLoginRoute(null);
+  });
+});
 
 describe('readCsrfCookie', () => {
   it('decodes a matching cookie and ignores the others', () => {

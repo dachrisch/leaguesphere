@@ -1,4 +1,5 @@
 from core.base_menu import BaseMenu, MenuItem, MenuDivider
+from core.authz.menu import menu_can
 from officials.urls import (
     OFFICIALS_LIST_FOR_ALL_TEAMS,
     OFFICIALS_STATISTICS,
@@ -28,7 +29,9 @@ class OfficialsMenu(BaseMenu):
                 url=OFFICIALS_GAME_OFFICIALS_APPEARANCE,
             ),
         ]
-        if request.user.is_superuser:
+        if menu_can(
+            request, "officials.manage", legacy=lambda: request.user.is_superuser
+        ):
             # Single entry point for all official entries - the upload
             # page itself offers the file upload plus both manual-entry
             # fallbacks (internal/external without file), so the two

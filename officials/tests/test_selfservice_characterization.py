@@ -13,7 +13,7 @@ query-count witnesses and the branch matrix that the move needs.
 from datetime import date, datetime
 
 from django.contrib.auth.models import AnonymousUser
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 
@@ -341,6 +341,57 @@ class TestSeasonAndFormErrorHelpers(_Base):
             errors = {}
 
         assert _form_error_message(_Empty()) == "Bitte Eingaben prüfen."
+
+
+class TestOfficialsListCacheInvalidation(_Base):
+    """R4-3: a crew write bumps the shared list-cache version on every path."""
+
+    def version(self):
+        from officials.views import GAME_OFFICIALS_LIST_CACHE_VERSION
+
+        return caches["snapshot"].get(GAME_OFFICIALS_LIST_CACHE_VERSION, 0)
+
+    # query-assertion-exempt: cache state only; the view budgets are pinned in TestWriteViewQueryCounts
+    def test_a_gameofficial_save_bumps_the_version(self):
+        before = self.version()
+        _game_with_row(official=self.official)
+        assert self.version() > before
+
+    # query-assertion-exempt: cache state only; the view budgets are pinned in TestWriteViewQueryCounts
+    def test_a_claim_bumps_the_version(self):
+        _gameinfo, row = _game_with_row()
+        self.login_moodle()
+        before = self.version()
+        assert (
+            self.client.post(reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk})).status_code
+            == 302
+        )
+        assert self.version() > before
+
+    # query-assertion-exempt: cache state only; the view budgets are pinned in TestWriteViewQueryCounts
+    def test_an_unassign_bumps_the_version(self):
+        _gameinfo, row = _game_with_row(official=self.official)
+        staff = Client()
+        staff.force_login(_staff_user())
+        before = self.version()
+        assert (
+            staff.post(reverse(UNASSIGN_URL_NAME, kwargs={"pk": row.pk})).status_code
+            == 302
+        )
+        assert self.version() > before
+
+    # query-assertion-exempt: cache state only; the view budgets are pinned in TestWriteViewQueryCounts
+    def test_a_dffl_delete_bumps_the_version(self):
+        _gameinfo, row = _game_with_row(official=self.official)
+        self.login_moodle()
+        before = self.version()
+        assert (
+            self.client.post(
+                reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
+            ).status_code
+            == 302
+        )
+        assert self.version() > before
 
 
 class TestWriteViewQueryCounts(_Base):

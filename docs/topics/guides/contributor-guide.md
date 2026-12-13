@@ -99,6 +99,120 @@ Before reporting a task as finished, you MUST pass all of the following:
 
 5.  **Production Approval**: Manually approve the `hold_production` job in the CircleCI dashboard to complete the deployment.
 
+## Internationalization
+
+LeagueSphere uses German (`de`) as the source language and English (`en`) as its first
+translation target. The backend catalog is the single project catalog at `locale/`:
+`locale/de/LC_MESSAGES/django.po` and `locale/en/LC_MESSAGES/django.po`. Frontend
+applications using `packages/ls-i18n` keep namespace JSON catalogs at
+`<app>/src/i18n/locales/<language>/<namespace>.json`. The architecture, language-state
+rules, visibility gates, event-label convention, and never-translate list are recorded
+in [ADR 0032](../architecture/adr/0032-i18n-strategy.md).
+
+### Add a backend string
+
+Use Django gettext for user-visible static copy, preserving the existing German wording
+when extracting it:
+
+- Use `gettext_lazy` for strings evaluated at import time, such as model/form labels,
+  serializer text, and choices. It is commonly aliased as `_`:
+
+  ```python
+  from django.utils.translation import gettext_lazy as _
+
+  class ExampleForm(forms.Form):
+      name = forms.CharField(label=_("Name"))
+  ```
+
+- Use `format_lazy()` when composing translated fragments instead of formatting a
+  lazy string eagerly (an f-string or `%` on a lazy string evaluates it at import time).
+- Use `gettext` for request-time strings, such as view messages:
+
+  ```python
+  from django.contrib import messages
+  from django.utils.translation import gettext as _
+
+  messages.success(request, _("Änderungen gespeichert"))
+  ```
+
+- In templates, load the tag library and wrap plain text with `{% translate %}` or
+  variable/plural text with `{% blocktranslate %}`:
+
+  ```django
+  {% load i18n %}
+  {% translate "Speichern" %}
+  {% blocktranslate trimmed with name=team.name %}Team {{ name }} gespeichert{% endblocktranslate %}
+  ```
+
+- For strings needed in inline JavaScript, construct a translated mapping in the view
+  or template context and serialize it with `{{ i18n_strings|json_script:"i18n-strings" }}`.
+  Read the JSON from that element in JavaScript; do not put Django translation tags
+  inside a script block.
+
+Run extraction and compile the catalogs from the repository root:
+
+```bash
+python manage.py makemessages -l de -l en \
+  --ignore=node_modules --ignore=.venv --ignore=.install \
+  --ignore=htmlcov --ignore=coverage --ignore='*/coverage/*'
+python manage.py compilemessages
+```
+
+Review the `.po` changes: German is the source, English translations are added to the
+English catalog, and there must be no fuzzy entries. The same `locale/` files are shared
+across apps, so coordinate catalog edits rather than editing them concurrently.
+
+### Add a frontend string
+
+Use `ls-i18n` and the namespace appropriate to the string (`common`, `ui`, `domain`,
+`validation`, `modal`, or `error`). Add the German source value and corresponding English
+value in the app's matching namespace JSON file, then use the semantic key in the
+component:
+
+```tsx
+import { useTypedTranslation } from 'ls-i18n'
+
+function AddFieldButton() {
+  const { t } = useTypedTranslation('ui')
+  return <button>{t('button.addField')}</button>
+}
+```
+
+Use named interpolation placeholders (for example, `t('welcome', { name })`) and
+standard i18next plural keys (`_one`/`_other`). Dynamic event labels use the prescribed
+`t('event.' + code, labelOf(code))` call shape: the German vocabulary label is the
+fallback so a missing translation displays German instead of the raw key. Task 4.0 adds
+the `eventLabelKey(code)` helper to construct the key. Check that every generated event
+code has a label in both language catalogs before enabling English; event wire values
+remain unchanged and untranslated.
+
+After the frontend extraction and parity tooling from Phase 3.1 is present, run each
+app's scripts after changing strings:
+
+```bash
+npm --prefix <app> run i18n:extract
+npm --prefix <app> run i18n:check
+```
+
+Extraction updates the locale JSON catalogs from source usage. For a direct parity
+check, run `npm --prefix packages/ls-i18n run check:parity -- --app <app-dir>`.
+These checks verify that the German and English key sets match; resolve missing entries
+before exposing English for that surface. To validate the shared package itself, run
+`npm --prefix packages/ls-i18n run test:coverage` and
+`npm --prefix packages/ls-i18n run eslint`. Apps using the sibling `file:` package must
+also have Vite/Vitest `resolve.dedupe` configured for `react`, `react-dom`, `i18next`,
+`react-i18next`, and `i18next-browser-languagedetector`.
+
+### Do not translate
+
+Translate user-visible static copy only. Do not translate log messages, exception class
+names, database values, API field names, event wire names, URLs, or user-entered data
+(including team, league, and gameday names). Keep machine-facing identifiers stable;
+translate event display labels using their stable generated code. Extraction alone must
+not expose English or change existing language-selector/detection behavior. English is
+enabled per surface only after its catalogs pass parity and the reachable backend copy
+is translated; until Phase 5, keep new language selectors and public English exposure off.
+
 ## 🛠 Maintenance
 
 ### Version Management (Automated via release-please)

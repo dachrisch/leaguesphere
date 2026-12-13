@@ -89,7 +89,9 @@ class TestWrites(Base):
             response = client.delete(f"/api/journey/journeys/{others.pk}/")
         assert response.status_code == HTTPStatus.NOT_FOUND
         assert Journey.objects.filter(pk=others.pk).exists()
-        # ``platform.configure`` follows the platform ``admin`` switch
+        # ``platform.configure`` follows the platform ``admin`` switch; it needs
+        # two active SYSTEM_ADMIN grants before it can go on (R4-6)
+        self.w.user_with("sa2", preset="SYSTEM_ADMIN")
         set_rollout(league="platform", area="admin", mode=ON)
         deleted = self.api(self.sa).delete(f"/api/journey/journeys/{others.pk}/")
         assert deleted.status_code == HTTPStatus.NO_CONTENT

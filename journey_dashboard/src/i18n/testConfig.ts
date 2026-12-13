@@ -1,45 +1,37 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import { testConfig } from 'ls-i18n';
 
-// Import translations synchronously for tests
-import uiDE from './locales/de/ui.json';
-import domainDE from './locales/de/domain.json';
-import validationDE from './locales/de/validation.json';
-import modalDE from './locales/de/modal.json';
-import errorDE from './locales/de/error.json';
+import deDomain from './locales/de/domain.json';
+import deError from './locales/de/error.json';
+import deModal from './locales/de/modal.json';
+import deUi from './locales/de/ui.json';
+import deValidation from './locales/de/validation.json';
+import enDomain from './locales/en/domain.json';
+import enError from './locales/en/error.json';
+import enModal from './locales/en/modal.json';
+import enUi from './locales/en/ui.json';
+import enValidation from './locales/en/validation.json';
 
-import uiEN from './locales/en/ui.json';
-import domainEN from './locales/en/domain.json';
-import validationEN from './locales/en/validation.json';
-import modalEN from './locales/en/modal.json';
-import errorEN from './locales/en/error.json';
+const resources = {
+  de: {
+    ui: deUi,
+    domain: deDomain,
+    validation: deValidation,
+    modal: deModal,
+    error: deError,
+  },
+  en: {
+    ui: enUi,
+    domain: enDomain,
+    validation: enValidation,
+    modal: enModal,
+    error: enError,
+  },
+};
 
-i18n
-  .use(initReactI18next)
-  .init({
-    resources: {
-      de: {
-        ui: uiDE,
-        domain: domainDE,
-        validation: validationDE,
-        modal: modalDE,
-        error: errorDE,
-      },
-      en: {
-        ui: uiEN,
-        domain: domainEN,
-        validation: validationEN,
-        modal: modalEN,
-        error: errorEN,
-      },
-    },
-    lng: 'en', // Set language explicitly for tests
-    fallbackLng: 'en', // Use English for tests
-    defaultNS: 'ui',
-    ns: ['ui', 'domain', 'validation', 'modal', 'error'],
-    interpolation: {
-      escapeValue: false,
-    },
-  });
-
-export default i18n;
+export default testConfig({
+  resources,
+  lng: 'en',
+  fallbackLng: 'en',
+  namespaces: ['ui', 'domain', 'validation', 'modal', 'error'],
+  detectionOrder: [],
+});

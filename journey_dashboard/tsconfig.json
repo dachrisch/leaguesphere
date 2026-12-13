@@ -12,6 +12,10 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    /* ls-i18n/ls-client are file: symlinks; do not follow them to the
+       packages src folders, or their peer imports resolve from there
+       (where nothing is installed) instead of from this app. */
+    "preserveSymlinks": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,

@@ -137,14 +137,12 @@ def facts_json_view(request):
     return JsonResponse(facts)
 
 
-from django.contrib.auth.mixins import UserPassesTestMixin
-from django.core.cache import cache
-from django.http import Http404
-from django.shortcuts import redirect
+from django.http import Http404, HttpResponseRedirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
-from django.views import View
+from django.views.decorators.http import require_http_methods
+from django.views.i18n import LANGUAGE_QUERY_PARAMETER
 
 from league_manager.help import loader
 from league_manager.help.registry import (
@@ -157,16 +155,42 @@ from league_manager.help.registry import (
 )
 
 
-class ClearCacheView(UserPassesTestMixin, View):
-    def get(self, request):
-        cache.clear()
-        referer = request.META.get("HTTP_REFERER", "/")
-        if url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()}):
-            return redirect(referer)
-        return redirect("/")
+@require_http_methods(["GET", "POST"])
+def set_language(request):
+    """Change only the visitor's own language cookie.
 
-    def test_func(self):
-        return self.request.user.is_staff
+    Self-service: the cookie is the visitor's own context, and this view
+    checks here that the requested language is enabled in
+    settings.LANGUAGES before setting it. Django's own view accepts
+    English unconditionally (check_for_language always passes for "en"),
+    which would defeat that gate while English is not enabled yet. URLs
+    in this project are not language-prefixed, so no translated redirect
+    is needed.
+    """
+    next_url = request.POST.get("next", request.GET.get("next"))
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = "/"
+    response = HttpResponseRedirect(next_url)
+    lang_code = request.POST.get(LANGUAGE_QUERY_PARAMETER)
+    if lang_code in dict(settings.LANGUAGES):
+        response.set_cookie(
+            settings.LANGUAGE_COOKIE_NAME,
+            lang_code,
+            max_age=settings.LANGUAGE_COOKIE_AGE,
+            path=settings.LANGUAGE_COOKIE_PATH,
+            domain=settings.LANGUAGE_COOKIE_DOMAIN,
+            secure=settings.LANGUAGE_COOKIE_SECURE,
+            httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
+            samesite=settings.LANGUAGE_COOKIE_SAMESITE,
+        )
+    return response
+
+
+set_language.self_service = True
 
 
 class DemoInfoView(TemplateView):

@@ -36,19 +36,39 @@ def authz_actor(request) -> Actor:
     actor per request keeps the rollout rows and grants to one query each.
     """
     if not isinstance(request, Request):
-        return actor_for(request)[0]
+        return _remember_on_user(request, actor_for(request)[0])
     bound = getattr(request, "_authz_drf_bound", None)
     if bound is not None:
-        return bound[0]
-    actor = getattr(request, "_authz_actor", None)
-    if actor is None:
-        if hasattr(request, "_authenticator"):
-            actor = request_actor(request)
-        else:
-            # not authenticated by a view (a direct call): asking DRF for the
-            # authenticator would authenticate again and reset ``request.user``
-            actor = Actor(user=getattr(request, "_user", None))
-        request._authz_actor = actor
+        actor = bound[0]
+    else:
+        actor = getattr(request, "_authz_actor", None)
+        if actor is None:
+            if hasattr(request, "_authenticator"):
+                actor = request_actor(request)
+            else:
+                # not authenticated by a view (a direct call): asking DRF for the
+                # authenticator would authenticate again and reset ``request.user``
+                actor = Actor(user=getattr(request, "_user", None))
+            request._authz_actor = actor
+    return _remember_on_user(request, actor)
+
+
+def _remember_on_user(request, actor):
+    """Let ``draft_visibility._actor(user)`` reuse this request's actor.
+
+    The legacy read helpers take ``request.user``; the draft rule persists the
+    actor there, so the ETag, a view adapter and those helpers share one
+    rollout/grant cache per request. Read ``_user`` directly: touching
+    ``request.user`` on an unauthenticated DRF request would run ``_authenticate()``.
+    A caveat: a user object that outlives the request would keep the actor (and
+    its caches), so this relies on ``request.user`` being per-request, as Django
+    and DRF build it.
+    """
+    if not hasattr(request, "_user"):
+        return actor
+    user = request._user
+    if user is not None and getattr(user, "is_authenticated", False):
+        user._authz_actor = actor
     return actor
 
 

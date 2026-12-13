@@ -12,6 +12,7 @@ from core.authz.views import CanRequiredMixin
 from gamedays.models import Gameinfo, GameOfficial
 from officials.forms_selfservice import AddAssignmentForm
 from officials.identity import acting_official_id
+from officials.views import invalidate_game_officials_list_cache
 from officials.models import Official
 
 from ..navigation import (
@@ -189,6 +190,7 @@ class UnassignGameOfficialView(
     def post(self, request, pk):
         row = get_object_or_404(GameOfficial, pk=pk)
         GameOfficial.objects.filter(pk=row.pk).update(official=None)
+        invalidate_game_officials_list_cache()
         messages.success(request, "Zuordnung aufgehoben - der Name bleibt erhalten.")
         return redirect(assignments_return_url(request))
 

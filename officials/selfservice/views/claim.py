@@ -8,6 +8,7 @@ from django.views import View
 from core.serializer_utils import Obfuscator
 from gamedays.models import GameOfficial
 from officials.identity import acting_official_id
+from officials.views import invalidate_game_officials_list_cache
 from officials.models import Official
 
 from ..navigation import (
@@ -121,6 +122,7 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
                 pk=row.pk, official__isnull=True
             ).update(official=target)
         if claimed:
+            invalidate_game_officials_list_cache()
             messages.success(
                 request,
                 f"Einsatz für {target.first_name} {target.last_name} zugeordnet.",

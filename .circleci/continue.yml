@@ -263,6 +263,16 @@ jobs:
           steps:
             - checkout
             - setup_uv
+            - run:
+                name: Compile gettext catalogs
+                command: |
+                  # The en-catalog test needs compiled .mo files; they are
+                  # gitignored, so the shard compiles them like the Docker builder.
+                  command -v msgfmt >/dev/null || { sudo apt-get update -qq && sudo apt-get install -qq -y gettext; }
+                  msgfmt locale/de/LC_MESSAGES/django.po -o locale/de/LC_MESSAGES/django.mo
+                  msgfmt locale/en/LC_MESSAGES/django.po -o locale/en/LC_MESSAGES/django.mo
+                  test -s locale/de/LC_MESSAGES/django.mo
+                  test -s locale/en/LC_MESSAGES/django.mo
             - python_shard_test:
                 paths: "league_manager/tests/ core/tests/ share/tests/ home/tests/ dbaccess/tests/ access/tests/"
                 junit: "test-results-core.xml"
@@ -1309,6 +1319,9 @@ jobs:
             # JSON, tests and migrations; code reads them from the
             # vocabulary. Stdlib only.
             python3 scripts/check_event_literals.py
+      - run:
+          name: Check backend i18n strings
+          command: python3 scripts/check_i18n_backend.py --root .
       - run:
           name: Check complexity budget
           command: |

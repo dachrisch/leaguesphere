@@ -7,6 +7,7 @@ lives in the "Spieltage" dropdown owned by gamedays/menu.py.
 
 from core.base_menu import BaseMenu, MenuItem
 from gamedays.menu import GamedaysMenuAdmin
+from core.authz.menu import menu_can
 
 
 class Gameday_designerMenuOrgaEntry(BaseMenu):
@@ -31,8 +32,9 @@ class Gameday_designerMenuOrgaEntry(BaseMenu):
         Returns:
             List of menu item dictionaries, empty if user lacks permission
         """
-        # Only show to staff users
-        if not request.user.is_staff:
+        # Only for editors of the active league: ``gameday.edit`` (staff while
+        # the gamedays area is off).
+        if not menu_can(request, "gameday.edit", legacy=lambda: request.user.is_staff):
             return []
 
         return [

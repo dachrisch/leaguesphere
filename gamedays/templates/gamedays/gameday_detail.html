@@ -15,7 +15,7 @@
 <!-- METADATA AND EXTERNAL URLS SECTION -->
 <div class="row mb-3 g-3">
     <!-- LEFT: METADATA BOX -->
-    <div class="col-12 {% if user.is_staff %} col-lg-4 {% else %} col-lg-8 {% endif %}">
+    <div class="col-12 {% if show_admin_options %} col-lg-4 {% else %} col-lg-8 {% endif %}">
         <div class="card h-100">
             <div class="card-header">
                 <h5 class="mb-0"><i class="bi bi-info-circle"></i> Spieltag Informationen</h5>
@@ -45,7 +45,7 @@
             </div>
         </div>
     </div>
-    {% if user.is_staff %}
+    {% if show_admin_options %}
     <div class="col-12 col-lg-4">
         <div class="card h-100">
             <div class="card-header">
@@ -142,7 +142,7 @@
                 <i class="bi bi-arrow-repeat"></i> <span class="d-none d-md-inline">Zu Designer migrieren</span>
             </a>
             {% endif %}
-            {% if user.is_staff %}
+            {% if show_admin_options %}
             <a href="{% url 'league-gameday-gameinfos-update' pk=object.id%}" class="btn btn-primary">
                 <i class="bi bi-table"></i> <span class="d-none d-md-inline">Spielplan {% if info.schedule == None %}erstellen{% else %}bearbeiten{% endif %}</span>
             </a>

@@ -48,7 +48,7 @@
 
         <thead>
         <tr>
-            {% if user.is_staff %}
+            {% if show_team_ids %}
             <th>Team-ID</th>
             {% endif %}
 
@@ -138,7 +138,7 @@
         {% for row in info.table %}
         <tr class="{{ row.bg_class }}"
             x-show="fuzzyMatch(search, `{{ row.team__description }}`)">
-            {% if user.is_staff %}
+            {% if show_team_ids %}
             <td>{{ row.team_id }}</td>
             {% endif %}
 

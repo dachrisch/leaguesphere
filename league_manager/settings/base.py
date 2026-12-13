@@ -1,5 +1,6 @@
 import os
 import tempfile
+from pathlib import Path
 
 from django.contrib import messages
 
@@ -8,7 +9,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = Path(__file__).resolve().parents[2]
 
 SECRET_KEY = os.environ.get("SECRET_KEY")
 
@@ -86,6 +87,7 @@ MIDDLEWARE = [
     "league_manager.middleware.db_guard.DatabaseGuardMiddleware",
     "league_manager.middleware.maintenance.MaintenanceModeMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -187,7 +189,9 @@ SITEMAP_DOMAIN = "example.com"  # Default for tests
 # Internationalization
 # https://docs.djangoproject.com/en/3.0/topics/i18n/
 
-LANGUAGE_CODE = "de-de"
+LANGUAGE_CODE = "de"
+LANGUAGES = [("de", "Deutsch")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 USE_I18N = True
 TIME_ZONE = "Europe/Berlin"
@@ -195,15 +199,15 @@ TIME_ZONE = "Europe/Berlin"
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/3.0/howto/static-files/
 STATIC_URL = "/static/"
-STATIC_ROOT = os.path.join(BASE_DIR, "league_manager/static")
+STATIC_ROOT = BASE_DIR / "league_manager/league_manager/static"
 STATICFILES_DIRS = [
-    os.path.join(os.path.dirname(BASE_DIR), "journey_dashboard/static"),
-    os.path.join(os.path.dirname(BASE_DIR), "gamedays/static"),
-    os.path.join(os.path.dirname(BASE_DIR), "officials/static"),
-    os.path.join(os.path.dirname(BASE_DIR), "share/static"),
+    BASE_DIR / "journey_dashboard/static",
+    BASE_DIR / "gamedays/static",
+    BASE_DIR / "officials/static",
+    BASE_DIR / "share/static",
 ]
 
-MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_ROOT = BASE_DIR / "league_manager/media"
 MEDIA_URL = "/media/"
 
 # Crispy

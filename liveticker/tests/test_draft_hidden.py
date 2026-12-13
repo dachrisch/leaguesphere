@@ -48,7 +48,7 @@ class TestDraftHidden(TestCase):
         )
         author = Client()
         author.force_login(self.author)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             assert self.client.get(day).status_code == 404
             assert self.client.get(game).status_code == 404
             assert author.get(day).status_code == 200
