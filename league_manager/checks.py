@@ -7,12 +7,15 @@ from django.core.checks import Tags, Warning, register
 
 def _catalog_directories() -> list[Path]:
     """Configured locale paths plus every app's own ``locale/`` directory."""
-    directories = [Path(path) for path in settings.LOCALE_PATHS]
-    for app_config in apps.get_app_configs():
-        path = Path(app_config.path) / "locale"
-        if path not in directories:
-            directories.append(path)
-    return directories
+    return list(
+        dict.fromkeys(
+            [Path(path) for path in settings.LOCALE_PATHS]
+            + [
+                Path(app_config.path) / "locale"
+                for app_config in apps.get_app_configs()
+            ]
+        )
+    )
 
 
 @register(Tags.translation)
