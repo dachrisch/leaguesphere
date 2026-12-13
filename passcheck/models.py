@@ -5,14 +5,58 @@ from django.core.validators import integer_validator
 from django.db import models
 from django.db.models import QuerySet, Q
 
+from core.authz import scopes_for
 from gamedays.models import Gameday, Team, League, Person
+from gamedays.service.season import teams_currently_in
+
+
+def visible_team_ids(actor):
+    """The teams whose rosters/players ``actor`` may see (D12, R36, R5-2).
+
+    ``None`` means every team (a platform grant). Otherwise the teams the actor
+    holds ``roster.read`` on, plus, for each league it administers, the teams
+    whose **current league** is that league (D10/D32, read once per league by
+    ``gamedays.service.season.teams_currently_in``; R4-3 owns that rule).
+
+    The set is ``roster.read`` only: a SCOREKEEPER or a signed-up referee holds
+    ``passcheck.read`` on a *game*, not on a team, so they read pass checks
+    through ``can()`` (D30/D35) and get the empty set here — this is the roster
+    visibility, not the whole pass-check visibility.
+
+    Cost: the grants (cached on the actor) and one query per grant league; it
+    never grows with the number of teams or players. An actor without a grant
+    gets the empty set.
+    """
+    scopes = scopes_for(actor, "roster.read")
+    if scopes.platform:
+        return None
+    ids = set(scopes.team_ids)
+    for league_id in scopes.league_ids:
+        ids.update(teams_currently_in(league_id).values_list("pk", flat=True))
+    return frozenset(ids)
+
+
+class PlayerQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """The players on a visible team's roster (R5-2)."""
+        ids = visible_team_ids(actor)
+        if ids is None:
+            return self
+        return self.filter(playerlist__team_id__in=ids).distinct()
 
 
 class Player(models.Model):
     person = models.ForeignKey(Person, on_delete=models.CASCADE)
     pass_number = models.CharField(max_length=20, validators=[integer_validator])
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PlayerQuerySet.as_manager()
+
+
+class PlayerlistQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """The roster rows of a visible team (R5-2)."""
+        ids = visible_team_ids(actor)
+        return self if ids is None else self.filter(team_id__in=ids)
 
 
 class Playerlist(models.Model):
@@ -23,7 +67,7 @@ class Playerlist(models.Model):
     left_on = models.DateField(null=True, blank=True, default=None)
     gamedays = models.ManyToManyField(Gameday, through="PlayerlistGameday")
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PlayerlistQuerySet.as_manager()
 
     class Meta:
         constraints = [
@@ -62,6 +106,17 @@ class PlayerlistGameday(models.Model):
     objects: QuerySet = models.Manager()
 
 
+class PlayerlistTransferQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """A transfer from either side (D26): the giving and receiving team."""
+        ids = visible_team_ids(actor)
+        if ids is None:
+            return self
+        return self.filter(
+            Q(current_team__team_id__in=ids) | Q(new_team_id__in=ids)
+        ).distinct()
+
+
 class PlayerlistTransfer(models.Model):
     TRANSFER_STATUS = (
         ("pending", "Pending"),
@@ -78,7 +133,7 @@ class PlayerlistTransfer(models.Model):
     status = models.CharField(max_length=20, choices=TRANSFER_STATUS, default="pending")
     note = models.TextField(default=None, blank=True, null=True)
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PlayerlistTransferQuerySet.as_manager()
 
     def __str__(self):
         return f"{self.current_team} -> {self.new_team} ({self.status})"
@@ -87,6 +142,13 @@ class PlayerlistTransfer(models.Model):
 class EmptyPasscheckVerification:
     official_name = ""
     note = ""
+
+
+class PasscheckVerificationQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """The verifications of a visible team (R5-2)."""
+        ids = visible_team_ids(actor)
+        return self if ids is None else self.filter(team_id__in=ids)
 
 
 class PasscheckVerification(models.Model):
@@ -109,7 +171,7 @@ class PasscheckVerification(models.Model):
     gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
     note = models.TextField(default=None, blank=True, null=True)
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PasscheckVerificationQuerySet.as_manager()
 
     def __str__(self):
         # an official-only verification (R3-5) has no user: name the official

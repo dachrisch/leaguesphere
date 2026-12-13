@@ -12,16 +12,18 @@ from rest_framework.views import APIView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 
-from core.authz import can, decide, scopes_for
+from core.authz import ON, SHADOW, can, decide, scopes_for, shadow_compare
 from core.authz.drf import CanPermission, OfficialAuthentication, bound
 from gamedays.models import Gameday, Gameinfo
 from gamedays.permissions import audited_write
 from passcheck.api.authz import (
     LEGACY_PERMISSION,
+    VISIBILITY_ACTION,
     lazy_game,
     lazy_gameday,
     lazy_team,
     require_user,
+    visibility_mode,
 )
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from gamedays.service.team_permission import UserRequestPermission
@@ -150,7 +152,6 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
         team_id = kwargs.get("pk")
         gameday_id = kwargs.get("gameday")
         user_permission: UserRequestPermission = kwargs.get("user_permission")
-        user_permission.is_user = True
         if team_id is None or gameday_id is None:
             raise ValidationError(detail=f"Team-ID and Gameday-ID is required!")
         actor, league = bound(request)
@@ -170,7 +171,30 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
             require_user(request)
             return True
 
-        if not decide(actor, action, obj, league, legacy=legacy):
+        # R5-2 closes R0-5's read gap under the ``visibility`` area (D12): *on*
+        # the same object-bound kernel rule decides, so the officiating team's
+        # TM/SCOREKEEPER (D35), the acting signed-up referee (D30) and the
+        # league's LA still read while a login with no right does not. *off*
+        # keeps R3-5's ``rosters`` decision and adds no query:
+        # ``visibility_mode`` returns without resolving the object while no
+        # ``visibility`` row is live.
+        visibility = visibility_mode(actor, obj, league)
+        if visibility == ON:
+            allowed = can(actor, action, obj, league)
+        else:
+            allowed = decide(actor, action, obj, league, legacy=legacy)
+            if visibility == SHADOW:
+                # today (any login) versus the grant: the visibility area's
+                # shadow evidence (R5-2, plan §2.1), counted under its area.
+                shadow_compare(
+                    actor,
+                    VISIBILITY_ACTION,
+                    obj,
+                    league,
+                    True,
+                    can(actor, action, obj, league),
+                )
+        if not allowed:
             raise PermissionDenied(
                 detail=f"Permission denied for Gameday: {gameday_id}"
             )
@@ -181,6 +205,8 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
             user_permission.is_staff = can(
                 actor, "roster.edit", lazy_gameday(gameday_id), league
             )
+        # only an admitted reader gets here: it reads the roster unmasked
+        user_permission.is_user = True
         passcheck = PasscheckService(user_permission)
         try:
             return Response(
