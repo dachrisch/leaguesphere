@@ -81,6 +81,7 @@ from league_manager.views import (
     facts_json_view,
     agent_card_json_view,
     database_error_view,
+    set_language,
     DemoInfoView,
     HelpIndexView,
     HelpTopicView,
@@ -165,6 +166,7 @@ urlpatterns = [
     path("help/<slug:slug>/", HelpTopicView.as_view(), name="help-topic"),
     path("clear-cache/", ClearCacheView.as_view(), name=CLEAR_CACHE),
     path("admin/", admin.site.urls),
+    path("i18n/setlang/", set_language, name="set_language"),
     path("database-error/", database_error_view, name="database-error"),
     # OpenAPI schema (Phase 8, C1): staff-only. The schema is committed at
     # schema/openapi.yaml and checked for drift in CI; the route is for

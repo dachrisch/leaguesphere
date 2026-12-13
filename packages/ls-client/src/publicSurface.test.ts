@@ -31,6 +31,7 @@ const RUNTIME_EXPORTS = [
   'refusalOf',
   'requestAccessUrl',
   'selectTrackEvent',
+  'setLanguageProvider',
   'snapshotUrl',
   'wireOf',
   'writeToken',

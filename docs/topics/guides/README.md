@@ -14,6 +14,7 @@ Step-by-step how-to guides, setup instructions, and workflows.
 - [Code Style Guides](./code-style/) — Language-specific coding standards
 - [UI Button Patterns](./ui-button-patterns.md) — Full-width primary action, `btn-outline-danger` cancel, one shared button row
 - [Product Guidelines](./product.md) — Product philosophy and principles
+- [i18n String Inventory](./i18n-inventory.md) — Generated candidate-string counts per app, the baseline for the i18n extraction plan
 
 ## Overview
 

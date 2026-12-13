@@ -6,7 +6,7 @@
  * until its own migration layer, which keeps this layer merge-safe.
  */
 
-export { createClient, parseRetryAfter } from './http';
+export { createClient, parseRetryAfter, setLanguageProvider } from './http';
 export { LsApiError } from './error';
 export {
   clearToken,

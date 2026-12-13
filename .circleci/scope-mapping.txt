@@ -134,6 +134,9 @@ packages/ls-client/.* run-liveticker true
 packages/ls-client/.* run-scorecard true
 packages/ls-client/.* run-scorecard-v2 true
 packages/ls-client/.* run-images true
+# Shared frontend translations currently consumed by journey_dashboard.
+packages/ls-i18n/.* run-journey true
+packages/ls-i18n/.* run-images true
 # --- help_chat (global in-app chat client): built into Django static ---
 help_chat/.* run-help-chat true
 help_chat/.* run-images true
@@ -169,3 +172,15 @@ schema/.* run-images true
 # --- access (RBAC grants and kernel policy): core shard + image ---
 access/.* run-python-core true
 access/.* run-images true
+
+# Project gettext catalogs are shared by every backend shard and image.
+locale/.* run-python-core true
+locale/.* run-python-gamedays true
+locale/.* run-python-officials true
+locale/.* run-python-live true
+locale/.* run-python-designer true
+locale/.* run-python-cross true
+locale/.* run-images true
+
+# Backend i18n scanner and its tests run with the core Python shard.
+scripts/(check_i18n_backend\.py|i18n_allowlist\.txt|tests/test_check_i18n_backend\.py) run-python-core true
