@@ -1,5 +1,36 @@
 # Changelog
 
+## [6.16.0](https://github.com/dachrisch/leaguesphere/compare/v6.15.0...v6.16.0) (2026-12-13)
+
+
+### Features
+
+* **i18n:** add shared ls-i18n package ([0ac5638](https://github.com/dachrisch/leaguesphere/commit/0ac56389abd7b2d9f7f45059acb119b1d08512d9))
+* **i18n:** add string inventory scanner ([bc3feff](https://github.com/dachrisch/leaguesphere/commit/bc3fefff19d15960db729419a40b70f545d948a1))
+* **i18n:** wire Django gettext foundation ([e3af650](https://github.com/dachrisch/leaguesphere/commit/e3af650579a1b8fb5e311d4b5bd4ba05b53e7db2))
+
+
+### Bug Fixes
+
+* **deps:** update dependency i18next to v27.2.12 ([#3017](https://github.com/dachrisch/leaguesphere/issues/3017)) ([ae697c7](https://github.com/dachrisch/leaguesphere/commit/ae697c76d9e8c273927a7c0c616cd9213a0780a1))
+* **deps:** update dependency i18next to v27.2.12 ([#3018](https://github.com/dachrisch/leaguesphere/issues/3018)) ([857bfa0](https://github.com/dachrisch/leaguesphere/commit/857bfa02c1b7ffb950c770fca782f8d22427054a))
+* **i18n:** address review findings on the inventory scanner ([10e7919](https://github.com/dachrisch/leaguesphere/commit/10e7919acf043aefd2771a165e10e9c6b3191976))
+* **i18n:** filter code fragments from the string inventory ([daa4f71](https://github.com/dachrisch/leaguesphere/commit/daa4f714a67f2d73c97a3284305a0b5045da4f71))
+* **i18n:** make the 0.2 backend foundation pass CI ([2f5645d](https://github.com/dachrisch/leaguesphere/commit/2f5645db34127b6b4831b4a6908baa45bc5f6d20))
+* **i18n:** resolve ls-i18n peers for TypeScript ([5fe4fff](https://github.com/dachrisch/leaguesphere/commit/5fe4fff015d5bf85003392add1854a335dd8fe03))
+* **i18n:** resolve peers from the consuming app ([ffd9d2e](https://github.com/dachrisch/leaguesphere/commit/ffd9d2ec61415ca851a325f289dd0232701597a6))
+* **i18n:** review round on the backend foundation ([b097203](https://github.com/dachrisch/leaguesphere/commit/b09720353ccc29274488a3c787aded53ee71020e))
+* **i18n:** review round on the shared package ([ebfce76](https://github.com/dachrisch/leaguesphere/commit/ebfce76cf811aa2765772e454717a44bf7325645))
+* **i18n:** review round on the text filter ([139cfdc](https://github.com/dachrisch/leaguesphere/commit/139cfdcef6eb7d88f7ba342f09993bf029498e95))
+* **i18n:** second review round on the inventory scanner ([c5a7139](https://github.com/dachrisch/leaguesphere/commit/c5a71398067cc76dcfa5d19beeb53f5f1dfd7201))
+
+
+### Documentation
+
+* **i18n:** add i18n strategy ADR and contributor guide ([115658c](https://github.com/dachrisch/leaguesphere/commit/115658c7500dcc3929fface1446d1de1054080cd))
+* **i18n:** add i18n strategy ADR and contributor guide ([a55b12a](https://github.com/dachrisch/leaguesphere/commit/a55b12aab768f17a8205a9bae980cbc1451151c6))
+* **i18n:** review round on the ADR and guide ([ecd5968](https://github.com/dachrisch/leaguesphere/commit/ecd596813329388915cfaffb2c3031b2b273c60b))
+
 ## [6.15.0](https://github.com/dachrisch/leaguesphere/compare/v6.14.2...v6.15.0) (2026-12-12)
 
 
