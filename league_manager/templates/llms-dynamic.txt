@@ -4,7 +4,7 @@
 
 ## The public API: GET /api/snapshot/
 
-LeagueSphere has one public API: `/api/snapshot/`. It is anonymous, read-only, returns JSON, and may be read cross-origin from any website (CORS `*`, no credentials). Use it instead of fetching HTML pages. Other `/api/` paths are internal to LeagueSphere's own pages and may change without notice.
+LeagueSphere has one **official public API**: `/api/snapshot/`. It is anonymous, read-only, returns JSON, and may be read cross-origin from any website (CORS `*`, no credentials). Use it instead of fetching HTML pages. Other `/api/` paths are internal to LeagueSphere's own pages and may change without notice.
 
 ### Scope (filters; repeat a parameter for OR, combine parameters for AND)
 
