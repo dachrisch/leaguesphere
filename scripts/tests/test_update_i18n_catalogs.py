@@ -25,10 +25,13 @@ def write(root: Path, relative: str, content: str) -> Path:
 def test_league_manager_scans_only_itself_and_writes_the_root_locale(tmp_path):
     (tmp_path / "manage.py").write_text("", encoding="utf-8")
     (tmp_path / "league_manager").mkdir()
+    (tmp_path / "gamedays").mkdir()
 
     command = updater.makemessages_command(tmp_path, "league_manager")
 
-    assert command[-1] == "league_manager"
+    assert "league_manager" not in command
+    index = command.index("gamedays/**")
+    assert command[index - 1] == "--ignore"
     assert updater.command_cwd(tmp_path, "league_manager") == tmp_path
     assert updater.locale_directory(tmp_path, "league_manager") == tmp_path / "locale"
     assert updater.catalog_paths(tmp_path, "league_manager") == [

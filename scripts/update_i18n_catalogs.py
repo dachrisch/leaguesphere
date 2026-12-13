@@ -73,6 +73,22 @@ def _ignore_arguments() -> list[str]:
     return arguments
 
 
+def _root_app_ignore_arguments(root: Path) -> list[str]:
+    """Ignore the contents of every top-level directory except the root app's.
+
+    The patterns are anchored with ``/**``: a bare directory name would also
+    match same-named nested directories (a top-level ``tests/`` would hide
+    ``league_manager/tests/``), because makemessages matches both the full
+    path and the basename - and Django strips a trailing ``/*`` back to the
+    bare name.
+    """
+    arguments: list[str] = []
+    for entry in sorted(root.iterdir()):
+        if entry.is_dir() and entry.name != ROOT_APP and not entry.name.startswith("."):
+            arguments.extend(["--ignore", f"{entry.name}/**"])
+    return arguments
+
+
 def makemessages_command(root: Path, app: str) -> list[str]:
     command = [
         sys.executable,
@@ -85,8 +101,9 @@ def makemessages_command(root: Path, app: str) -> list[str]:
     ]
     if app == ROOT_APP:
         # Scan only league_manager: the project catalog must not absorb
-        # strings from apps that own their own locale directory.
-        command.append(ROOT_APP)
+        # strings from apps that own their own locale directory. makemessages
+        # has no app argument, so the siblings are excluded as directories.
+        command.extend(_root_app_ignore_arguments(root))
     return command
 
 
