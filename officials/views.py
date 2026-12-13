@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.db.models import Subquery, OuterRef, Q
 from django.db.models.signals import post_delete, post_save
@@ -228,14 +228,29 @@ class OfficialsTeamListView(View):
 
 GAME_OFFICIALS_LIST_CACHE_SECONDS = 60 * 60 * 24
 # The public list's cache is versioned: a GameOfficial write bumps the version
-# (R4-3), so only this page's cached copies go stale, not the whole cache.
+# (R4-3), so only this page's cached copies go stale, not the whole cache. The
+# version lives in the shared file-backed cache (the default cache is per
+# worker, and production runs several), so every worker sees the bump.
 GAME_OFFICIALS_LIST_CACHE_VERSION = "officials_game_officials_list_cache_version"
 LEAGUE_ID_C = "gameinfo__gameday__league_id"
 
 
+def _officials_list_version_cache():
+    return caches["snapshot"]
+
+
 def _game_officials_list_cache_prefix() -> str:
-    version = cache.get(GAME_OFFICIALS_LIST_CACHE_VERSION, 0)
+    version = _officials_list_version_cache().get(GAME_OFFICIALS_LIST_CACHE_VERSION, 0)
     return f"game-officials-list-{version}"
+
+
+def invalidate_game_officials_list_cache() -> None:
+    """Drop the public officials list on every worker (R4-3)."""
+    shared = _officials_list_version_cache()
+    try:
+        shared.incr(GAME_OFFICIALS_LIST_CACHE_VERSION)
+    except ValueError:  # no version yet: any value newer than "0" will do
+        shared.set(GAME_OFFICIALS_LIST_CACHE_VERSION, 1, None)
 
 
 def _revealed_rows(actor, raw_rows, team_name, is_staff) -> dict:
@@ -844,10 +859,7 @@ def _invalidate_game_officials_list_cache(sender, instance, **kwargs):
     copies on the next request; this replaces the staff "Clear cache" button
     (removed in R4-3) without clearing unrelated caches.
     """
-    try:
-        cache.incr(GAME_OFFICIALS_LIST_CACHE_VERSION)
-    except ValueError:  # no version yet: any value newer than "0" will do
-        cache.set(GAME_OFFICIALS_LIST_CACHE_VERSION, 1, None)
+    invalidate_game_officials_list_cache()
 
 
 post_save.connect(

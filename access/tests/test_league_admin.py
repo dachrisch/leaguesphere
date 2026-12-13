@@ -25,6 +25,8 @@ from league_table.models import (
     LeagueRuleset,
     LeagueRulesetTieBreak,
     LeagueSeasonConfig,
+    OverrideOfficialGamedaySetting,
+    TeamPointAdjustments,
     TieBreakStep,
 )
 from passcheck.models import EligibilityRule, Player, Playerlist, TeamRelationship
@@ -297,6 +299,7 @@ class SharedRulesetTest(LeagueAdminBase):
         assert response.status_code == 302
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     def test_the_copy_action_gives_the_league_its_own_ruleset(self):
         response = self.client.post(
             reverse("access:league_table_leagueruleset_changelist"),
@@ -309,6 +312,24 @@ class SharedRulesetTest(LeagueAdminBase):
         copy = LeagueRuleset.objects.get(league=self.w.a, name__startswith="Vorgabe (")
         assert copy.leaguerulesettiebreak_set.count() == 1
         assert self.shared.league_id is None  # the default is untouched
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_the_copy_keeps_every_scoring_field(self):
+        self.shared.points_loss_same_league = 3
+        self.shared.points_loss_other_league = 4
+        self.shared.points_win_same_league = 2
+        self.shared.save()
+        self.client.post(
+            reverse("access:league_table_leagueruleset_changelist"),
+            {"action": "copy_to_my_league", "_selected_action": [self.shared.pk]},
+        )
+        copy = LeagueRuleset.objects.get(league=self.w.a, name__startswith="Vorgabe (")
+        for field in LeagueRuleset._meta.concrete_fields:
+            if field.name in ("id", "name", "league"):
+                continue
+            assert getattr(copy, field.name) == getattr(
+                self.shared, field.name
+            ), field.name
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
@@ -819,6 +840,233 @@ class PassNumberTest(LeagueAdminBase):
         assert response.status_code == 302
         self.player.refresh_from_db()
         assert self.player.pass_number == "456"
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class SingleActionGrantTest(LeagueAdminBase):
+    """The site gate admits either action; each model still needs its own."""
+
+    def setUp(self):
+        self.on()
+        self.tm_only = User.objects.create_user("tm-only")
+        Grant.objects.grant(
+            self.tm_only, action="team.manage", league=self.w.a, by=SYSTEM
+        )
+        self.cfg_only = User.objects.create_user("cfg-only")
+        Grant.objects.grant(
+            self.cfg_only, action="league.configure", league=self.w.a, by=SYSTEM
+        )
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_team_manage_only_cannot_add_league_configuration(self):
+        self.sa(self.tm_only)
+        assert (
+            self.client.get(reverse("access:league_table_leaguegroup_add")).status_code
+            == 403
+        )
+        assert self.client.get(reverse("access:gamedays_team_add")).status_code == 200
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_league_configure_only_cannot_add_a_team(self):
+        self.sa(self.cfg_only)
+        assert self.client.get(reverse("access:gamedays_team_add")).status_code == 403
+        assert (
+            self.client.get(reverse("access:league_table_leaguegroup_add")).status_code
+            == 200
+        )
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_team_manage_only_cannot_change_a_pass_number(self):
+        from gamedays.models import Person
+
+        person = Person.objects.create(
+            first_name="Pia", last_name="Spieler", year_of_birth=2000, sex=Person.FEMALE
+        )
+        self.player = Player.objects.create(person=person, pass_number="123")
+        Playerlist.objects.create(team=self.w.x, player=self.player, jersey_number=7)
+        self.sa(self.tm_only)
+        response = self.client.get(
+            reverse("access:passcheck_player_change", args=[self.player.pk])
+        )
+        assert response.status_code == 403
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class TeamRelationshipTeamGuardTest(LeagueAdminBase):
+    def setUp(self):
+        self.on()
+        self.relationship = TeamRelationship.objects.create(
+            team=self.w.x, league=self.w.a
+        )
+        self.sa()
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_foreign_primary_team_cannot_be_chosen(self):
+        response = self.client.post(
+            reverse(
+                "access:passcheck_teamrelationship_change", args=[self.relationship.pk]
+            ),
+            {
+                "team": self.w.z.pk,
+                "league": self.w.a.pk,
+                "additional_teams": [],
+            },
+        )
+        assert response.status_code == 200  # the form refuses B's team
+        self.relationship.refresh_from_db()
+        assert self.relationship.team_id == self.w.x.pk
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_its_own_team_is_accepted(self):
+        response = self.client.post(
+            reverse(
+                "access:passcheck_teamrelationship_change", args=[self.relationship.pk]
+            ),
+            {
+                "team": self.w.y.pk,
+                "league": self.w.a.pk,
+                "additional_teams": [self.w.x.pk],
+            },
+        )
+        assert response.status_code == 302
+        self.relationship.refresh_from_db()
+        assert self.relationship.team_id == self.w.y.pk
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class RemainingRegistrationsTest(LeagueAdminBase):
+    def setUp(self):
+        self.on()
+        self.config = LeagueSeasonConfig.objects.create(
+            league=self.w.a, season=self.w.season
+        )
+        self.step = TieBreakStep.objects.get(key="win_points")
+        self.sa()
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_the_override_add_page_renders_for_the_league(self):
+        assert (
+            self.client.get(
+                reverse("access:league_table_overrideofficialgamedaysetting_add")
+            ).status_code
+            == 200
+        )
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_an_override_for_the_configs_gameday_is_saved(self):
+        response = self.client.post(
+            reverse("access:league_table_overrideofficialgamedaysetting_add"),
+            {
+                "league_season_config": self.config.pk,
+                "gameday": self.w.gd.pk,
+                "allow_officials_to_register": "on",
+                "officials_per_gameday_per_field": 2,
+                "officials_per_gameday_number": 0,
+            },
+        )
+        assert response.status_code == 302
+        row = OverrideOfficialGamedaySetting.objects.get()
+        assert row.gameday_id == self.w.gd.pk
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_an_override_for_another_leagues_gameday_is_refused(self):
+        response = self.client.post(
+            reverse("access:league_table_overrideofficialgamedaysetting_add"),
+            {
+                "league_season_config": self.config.pk,
+                "gameday": self.w.gd_b.pk,
+                "allow_officials_to_register": "on",
+                "officials_per_gameday_per_field": 2,
+                "officials_per_gameday_number": 0,
+            },
+        )
+        assert response.status_code == 403
+        assert not OverrideOfficialGamedaySetting.objects.exists()
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_point_adjustment_for_the_leagues_team_is_saved(self):
+        response = self.client.post(
+            reverse("access:league_table_teampointadjustments_add"),
+            {
+                "league_season_config": self.config.pk,
+                "team": self.w.x.pk,
+                "sum_points": "1.5",
+                "tie_step_for_sum_points": self.step.pk,
+            },
+        )
+        assert response.status_code == 302
+        assert TeamPointAdjustments.objects.get().team_id == self.w.x.pk
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_point_adjustment_for_another_leagues_team_is_refused(self):
+        response = self.client.post(
+            reverse("access:league_table_teampointadjustments_add"),
+            {
+                "league_season_config": self.config.pk,
+                "team": self.w.z.pk,
+                "sum_points": "1.5",
+                "tie_step_for_sum_points": self.step.pk,
+            },
+        )
+        assert response.status_code == 403
+        assert not TeamPointAdjustments.objects.exists()
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class SystemAdminSiteTest(LeagueAdminBase):
+    """D5/D14: a system admin's cross-league surface is /admin/; the tenant
+    site opens only for the leagues it also administers, and D31 lets it name
+    any league as a reference."""
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_pure_system_admin_stays_out(self):
+        self.on()
+        self.sa(self.system)
+        response = self.client.get(reverse("access:league-admin"))
+        assert response.status_code == 302
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_system_admin_who_administers_a_league_can_name_any_league(self):
+        self.on()
+        self.on(self.w.b)
+        Grant.objects.grant(
+            self.system, preset="LEAGUE_ADMIN", league=self.w.a, by=SYSTEM
+        )
+        self.sa(self.system)
+        assert self.client.get(reverse("access:league-admin")).status_code == 200
+        rule = EligibilityRule.objects.create(
+            league=self.w.a, max_gamedays=4, minimum_player_strength=7
+        )
+        response = self.client.post(
+            reverse("access:passcheck_eligibilityrule_change", args=[rule.pk]),
+            {
+                "league": self.w.a.pk,
+                "eligible_in": [self.w.a.pk, self.w.b.pk],
+                "max_gamedays": 4,
+                "max_subs_in_other_leagues": "",
+                "minimum_player_strength": 7,
+                "maximum_player_strength": "",
+                "is_relegation_allowed": "",
+                "min_gamedays_for_final": 2,
+                "ignore_player_age_until": 19,
+                "except_for_women": "on",
+            },
+        )
+        assert response.status_code == 302
+        assert set(rule.eligible_in.values_list("pk", flat=True)) == {
+            self.w.a.pk,
+            self.w.b.pk,
+        }
+        # B's rows stay out of the tenant site: only A is administered there
+        foreign = LeagueGroup.objects.create(
+            league=self.w.b, season=self.w.season, name="B-Gruppe"
+        )
+        assert (
+            self.client.get(
+                reverse("access:league_table_leaguegroup_change", args=[foreign.pk])
+            ).status_code
+            == 302
+        )
 
 
 @override_settings(AUTHZ_CONTEXT=True)

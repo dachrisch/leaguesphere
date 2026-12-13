@@ -192,7 +192,13 @@ class TenantModelAdmin(admin.ModelAdmin):
         return site_leagues(self._actor(request))
 
     def editable_leagues(self, request) -> frozenset:
-        """Site leagues whose area for this admin's action is *on*."""
+        """Site leagues where the actor holds this admin's action, area *on*.
+
+        The site gate admits a league admin through either site action; this
+        also requires *this* model's action, so a ``team.manage``-only grant
+        cannot add league configuration, and ``league.configure`` alone cannot
+        add teams.
+        """
         actor = self._actor(request)
         area = catalogue.ACTION_AREA[self.tenant_action]
         modes = modes_for(actor)
@@ -200,6 +206,20 @@ class TenantModelAdmin(admin.ModelAdmin):
             league_id
             for league_id in site_leagues(actor)
             if modes.get((f"league:{league_id}", area), OFF) == ON
+            and may_action(request, self.tenant_action, league_id)
+        )
+
+    def configurable_leagues(self, request) -> frozenset:
+        """Leagues a foreign reference may name (D31): own ones, or any for a
+        system admin (its platform grant answers ``may`` for every league)."""
+        editable = self.editable_leagues(request)
+        actor = self._actor(request)
+        if not any(held.preset == "SYSTEM_ADMIN" for held in grants_for(actor)):
+            return editable
+        return frozenset(
+            league_id
+            for league_id in League.objects.values_list("pk", flat=True)
+            if may_action(request, self.tenant_action, league_id)
         )
 
     def may(self, request, league_id) -> bool:
@@ -368,14 +388,15 @@ class LeagueRulesetAdmin(TenantModelAdmin):
         for source in queryset.filter(league__isnull=True).prefetch_related(
             "leaguerulesettiebreak_set"
         ):
+            copied_fields = {
+                field.name: getattr(source, field.name)
+                for field in LeagueRuleset._meta.concrete_fields
+                if field.name not in ("id", "name", "league")
+            }
             copy = LeagueRuleset.objects.create(
                 league=league,
                 name=self._copy_name(source, league),
-                league_quotient_precision=source.league_quotient_precision,
-                **{
-                    field: getattr(source, field)
-                    for field in LeagueRuleset.LEAGUE_POINT_FIELDS
-                },
+                **copied_fields,
             )
             for step in source.leaguerulesettiebreak_set.all():
                 LeagueRulesetTieBreak.objects.create(
@@ -545,10 +566,10 @@ class SeasonLeagueTeamAdmin(TenantModelAdmin):
                     raise PermissionDenied(REFUSED_DETAIL)
         # D31: a team whose current league is another league needs that
         # league's admin (or a system admin).
-        editable = self.editable_leagues(request)
+        configurable = self.configurable_leagues(request)
         for team in teams:
             foreign = current_league_ids(team) - {obj.league_id}
-            if foreign - editable:
+            if foreign - configurable:
                 raise PermissionDenied(REFUSED_DETAIL)
 
     @staticmethod
@@ -656,15 +677,15 @@ class EligibilityRuleAdmin(TenantModelAdmin):
         if db_field.name == "eligible_in":
             # D31: naming another league needs that league's admin.
             kwargs["queryset"] = League.objects.filter(
-                pk__in=self.editable_leagues(request)
+                pk__in=self.configurable_leagues(request)
             ).order_by("name")
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def guard(self, request, obj, form, change):
         super().guard(request, obj, form, change)
-        editable = self.editable_leagues(request)
+        configurable = self.configurable_leagues(request)
         named = form.cleaned_data.get("eligible_in")
-        if named is not None and any(league.pk not in editable for league in named):
+        if named is not None and any(league.pk not in configurable for league in named):
             raise PermissionDenied(REFUSED_DETAIL)
 
 
@@ -674,9 +695,19 @@ class TeamRelationshipAdmin(TenantModelAdmin):
     list_select_related = ("league", "team")
     filter_horizontal = ("additional_teams",)
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "team":
+            # the relationship's own team must currently play in one of the
+            # actor's leagues (D31: no hijacking another league's team)
+            league_ids = self.configurable_leagues(request)
+            kwargs["queryset"] = Team.objects.filter(
+                seasonleagueteam__league_id__in=league_ids
+            ).distinct()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "additional_teams":
-            league_ids = self.editable_leagues(request)
+            league_ids = self.configurable_leagues(request)
             kwargs["queryset"] = Team.objects.filter(
                 Q(seasonleagueteam__league_id__in=league_ids)
                 | Q(seasonleagueteam__isnull=True)
@@ -685,10 +716,12 @@ class TeamRelationshipAdmin(TenantModelAdmin):
 
     def guard(self, request, obj, form, change):
         super().guard(request, obj, form, change)
-        editable = self.editable_leagues(request)
+        configurable = self.configurable_leagues(request)
+        if not (current_league_ids(obj.team) & configurable):
+            raise PermissionDenied(REFUSED_DETAIL)
         teams = form.cleaned_data.get("additional_teams")
         for team in teams or ():
-            if current_league_ids(team) - editable:
+            if current_league_ids(team) - configurable:
                 raise PermissionDenied(REFUSED_DETAIL)
 
 
@@ -714,20 +747,24 @@ class PlayerAdmin(TenantModelAdmin):
             playerlist__team__seasonleagueteam__league_id__in=league_ids
         ).distinct()
 
+    def _leagues_of(self, obj) -> frozenset:
+        return frozenset(
+            SeasonLeagueTeam.objects.filter(
+                teams__playerlist__player_id=obj.pk
+            ).values_list("league_id", flat=True)
+        )
+
     def has_view_permission(self, request, obj=None):
         if obj is None:
             return bool(self.site_leagues(request))
-        return (
-            bool(self.editable_leagues(request))
-            and self.get_queryset(request).filter(pk=obj.pk).exists()
-        )
+        return any(self.may(request, pk) for pk in self._leagues_of(obj))
 
     def has_change_permission(self, request, obj=None):
         if not self.editable_leagues(request):
             return False
         if obj is None:
             return True
-        return self.get_queryset(request).filter(pk=obj.pk).exists()
+        return any(self.may(request, pk) for pk in self._leagues_of(obj))
 
     def has_add_permission(self, request):
         return False
@@ -736,7 +773,7 @@ class PlayerAdmin(TenantModelAdmin):
         return False
 
     def guard(self, request, obj, form, change):
-        if not self.get_queryset(request).filter(pk=obj.pk).exists():
+        if not any(self.may(request, pk) for pk in self._leagues_of(obj)):
             raise PermissionDenied(REFUSED_DETAIL)
 
 
