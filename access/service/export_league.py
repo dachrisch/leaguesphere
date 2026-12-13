@@ -272,8 +272,6 @@ NOT_EXPORTED: Dict[str, str] = {
         " state, and the log is dropped with the feature's own tables in Phase C"
         " if a league ever needs it, export it explicitly"
     ),
-    "league_table.LeagueRuleset": _SHARED,
-    "league_table.LeagueRulesetTieBreak": _SHARED,
     "league_table.TieBreakStep": _SHARED,
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
     "officials.OfficialLicense": _SHARED,
