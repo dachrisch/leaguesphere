@@ -1,12 +1,12 @@
 from django.http import HttpResponse, JsonResponse
-from django.utils.translation import gettext
+from django.utils.translation import get_language, gettext
 from django.views.generic import TemplateView
 from django.conf import settings
 
 from league_manager.constants import STATIC_INFO_PATHS
 
 DATABASE_ERROR_HTML = """<!DOCTYPE html>
-<html lang="de">
+<html lang="%(lang)s">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,6 +39,7 @@ DATABASE_ERROR_HTML = """<!DOCTYPE html>
 def database_error_html():
     # Static response to avoid any context processors or database-dependent template rendering
     return DATABASE_ERROR_HTML % {
+        "lang": get_language(),
         "title": gettext("Datenbank nicht erreichbar"),
         "lead": gettext(
             "LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen."

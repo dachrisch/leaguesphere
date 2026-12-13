@@ -298,6 +298,9 @@ def _review(job, intake):
 
 
 def _ask(job, intake, question):
+    # path.questions holds gettext_lazy proxies; the reply is persisted in a
+    # JSONField, and json.dumps rejects lazy objects. Resolve at the boundary.
+    question = str(question)
     payload = intake.payload or {}
     if not payload.get("hinted"):
         if not payload.get("attachments"):

@@ -5,7 +5,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from league_manager.chat_agent.models import (
     ChatConversation,
@@ -808,6 +808,49 @@ class TicketIntakeTests(TestCase):
         answer = self.answer(job)
         assert answer["action"] == "ticket_review"
         assert "Punkte falsch" in answer["reply"]
+
+    def _ask_with_payload(self, payload):
+        from league_manager.chat_agent.paths import BUG_PATH
+        from league_manager.chat_agent.worker import _ask
+
+        ChatRun.objects.filter(action="ticket.intake").delete()
+        ChatRun.objects.create(
+            owner=self.user,
+            conversation=self.conversation,
+            action="ticket.intake",
+            state=ChatRun.State.DRAFT,
+            payload=payload,
+            payload_hash="",
+        )
+        job = self.send("Ich möchte ein Problem melden.")
+        with translation.override("en"):
+            _ask(job, self.intake(), BUG_PATH.questions["steps"])
+        return self.answer(job)
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_lazy_question_is_serialized_when_the_hint_is_skipped(self):
+        # Without str() at the JSONField boundary, the gettext_lazy question
+        # proxy makes json.dumps raise TypeError and the job fails.
+        for payload in (
+            {"path": "bug", "hinted": True},
+            {"path": "bug", "attachments": [{"name": "a.png"}]},
+        ):
+            with self.subTest(payload=payload):
+                response = self._ask_with_payload(payload)
+
+                json.dumps(response)
+                assert (
+                    response["reply"] == "What did you do before the problem occurred?"
+                )
+
+    # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
+    def test_lazy_question_keeps_the_screenshot_hint(self):
+        response = self._ask_with_payload({"path": "bug"})
+
+        json.dumps(response)
+        assert response["reply"].endswith(
+            "Du kannst jederzeit einen Screenshot anhängen."
+        )
 
     # query-assertion-exempt: behavior test; query budgets are asserted elsewhere.
     def test_intake_asks_the_agents_questions_and_digs_into_vague_answers(self):

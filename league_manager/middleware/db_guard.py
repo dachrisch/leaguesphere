@@ -4,7 +4,7 @@ from django.core.cache import cache
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.http import HttpResponse
-from django.utils.translation import gettext
+from django.utils.translation import get_language, gettext
 
 from league_manager.constants import (
     SERVICE_WORKER_PATHS,
@@ -15,7 +15,7 @@ from league_manager.constants import (
 logger = logging.getLogger(__name__)
 
 ERROR_HTML = """<!DOCTYPE html>
-<html lang="de">
+<html lang="%(lang)s">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,6 +47,7 @@ ERROR_HTML = """<!DOCTYPE html>
 
 def _error_html():
     return ERROR_HTML % {
+        "lang": get_language(),
         "title": gettext("Datenbank nicht erreichbar"),
         "lead": gettext(
             "LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen."

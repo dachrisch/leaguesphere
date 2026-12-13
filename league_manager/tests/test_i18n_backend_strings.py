@@ -18,6 +18,8 @@ def test_database_error_view_is_translatable(rf):
         english = database_error_view(request)
 
     assert german.status_code == english.status_code == 503
+    assert '<html lang="de">' in german.content.decode()
+    assert '<html lang="en">' in english.content.decode()
     assert "Datenbank nicht erreichbar" in german.content.decode()
     assert "Database unreachable" in english.content.decode()
     assert "Datenbank nicht erreichbar" not in english.content.decode()
@@ -34,6 +36,7 @@ def test_db_guard_error_page_uses_the_active_language(client):
         cache.delete("db_connection_status")
 
     assert response.status_code == 503
+    assert b'<html lang="en">' in response.content
     assert b"Database unreachable" in response.content
     assert b"Datenbank nicht erreichbar" not in response.content
 
