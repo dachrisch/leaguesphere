@@ -13,7 +13,7 @@
 <div class="d-flex gap-2 mb-3 flex-wrap">
 {% include 'utils/season_filter.html' with url_pattern=season_year_pattern  %}
 {% include 'utils/league_filter.html' with  url_pattern=league_year_url_pattern %}
-    {% if request.user.is_staff %}
+    {% if can_manage_seasons %}
         <a class="btn btn-outline-secondary btn-sm"
            href="{% url 'league-season-list' %}"
            title="Saisons, Ligen und Teams verwalten">
