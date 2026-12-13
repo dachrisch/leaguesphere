@@ -15,6 +15,7 @@ to `0024`. Gaps do not imply missing decisions.
 | [0029](0029-dual-progression-logic.md) | Dual-Logic Tournament Progression | Accepted (historical design) |
 | [0030](0030-shared-api-contract-and-event-vocabulary.md) | Shared API Contract and Event Vocabulary | Accepted |
 | [0031](0031-rbac-grant-model.md) | RBAC Grant Model: Presets, Single Actions and Derived Roles | Accepted (stub, completed in R1-2/R1-3) |
+| [0032](0032-i18n-strategy.md) | Internationalization Strategy | Accepted |
 
 The index is checked by `scripts/check_adr_index.py` (always-on in the
 `scope_coverage` job): every `adr/*.md` must have an allowed Status and be
