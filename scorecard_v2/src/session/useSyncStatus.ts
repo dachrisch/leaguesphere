@@ -82,15 +82,18 @@ export function useSyncStatus(gameId: number | null): SyncStatus {
       // Without a game the refused ops still need their game on screen: read
       // them from every game (the failed list deliberately stays empty here).
       let refusedOps: StoredOp[] = [];
+      let refused = state.refused;
       try {
         refusedOps = await runtime.outbox.refusedAll();
+        // The rows are the truth once the store answered.
+        refused = refusedOps.length;
       } catch {
         // IndexedDB unavailable: the engine's aggregate count still shows.
       }
       return {
         pending: state.pending,
         failed: state.failed,
-        refused: refusedOps.length,
+        refused,
         failedOps: [],
         refusedOps,
         pendingOps: [],

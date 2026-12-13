@@ -446,11 +446,10 @@ describe("pauses", () => {
     },
   );
 
-  it("refuses a 403 about this op, and keeps draining", async () => {
+  it("fails a 403 whose detail is about this op, and keeps draining", async () => {
     // The per-row permission check (`_can_delete_team_log`) answers 403 with an
     // actionable detail. That op can never succeed, so it must not pause the
-    // queue of the whole game — and since R64 it is a refusal, not a failure:
-    // terminal, kept for export, never replayed.
+    // queue of the whole game — it belongs in `failed`, with retry/drop.
     const reason = "You do not have permission to delete this game log entry.";
     const send = vi.fn<Transport["send"]>(async (sent: Op) => {
       if (sent.id === "undo") {
@@ -467,11 +466,9 @@ describe("pauses", () => {
 
     expect(send.mock.calls.map(([sent]) => sent.id)).toEqual(["undo", "next"]);
     expect(await outbox.pending(1)).toEqual([]);
-    expect(await outbox.failed(1)).toEqual([]);
-    const [refused] = await outbox.refused(1);
-    expect(refused?.id).toBe("undo");
-    expect(refused?.refusedReason).toBe(reason);
-    expect(sync.state()).toMatchObject({ pending: 0, failed: 0, refused: 1 });
+    expect((await outbox.failed(1)).map((entry) => entry.id)).toEqual(["undo"]);
+    expect((await outbox.failed(1))[0]?.failedReason).toBe(reason);
+    expect(sync.state()).toMatchObject({ pending: 0, failed: 1, paused: null });
   });
 
   it("pauses on a 403 without a detail, the old expired-session answer", async () => {
@@ -1203,21 +1200,21 @@ describe("classify", () => {
     });
   });
 
-  it("classifies 401 as the session and a per-row 403 as a refusal", () => {
+  it("classifies 401 as the session and a per-row 403 as a rejection", () => {
     expect(classify({ status: 401 })).toEqual({ kind: "auth" });
     expect(
       classify({ status: 403, detail: "Nicht dein Eintrag." }),
-    ).toEqual({ kind: "refused", reason: "Nicht dein Eintrag." });
+    ).toEqual({ kind: "rejected", reason: "Nicht dein Eintrag." });
   });
 
   it("treats a 403 whose detail is not text as a session problem", () => {
     expect(classify({ status: 403, body: { detail: 42 } })).toEqual({
       kind: "auth",
     });
-    // A DRF field error names no session: a refusal, not a retry (R64).
+    // A DRF field error names no session, so it is a rejection.
     expect(
       classify({ status: 403, body: { event: ["Unbekanntes Ereignis."] } }),
-    ).toEqual({ kind: "refused", reason: "Unbekanntes Ereignis." });
+    ).toEqual({ kind: "rejected", reason: "Unbekanntes Ereignis." });
   });
 
   it("falls back to the status when a 403 carries no detail", () => {
@@ -1680,7 +1677,7 @@ describe("retry timers", () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps the queue when a delete is refused for another reason", async () => {
+  it("keeps the queue when a delete is rejected for another reason", async () => {
     const reason = "Eintrag gehört zu einem anderen Team.";
     const send = vi.fn<Transport["send"]>(async () => {
       throw new ApiError(403, { detail: reason }, reason);
@@ -1690,8 +1687,7 @@ describe("retry timers", () => {
 
     await sync.flush(1);
 
-    // A per-row permission answer is terminal (R64) but stays on the device.
-    expect((await outbox.refused(1))[0]?.refusedReason).toBe(reason);
+    expect((await outbox.failed(1))[0]?.failedReason).toBe(reason);
   });
 });
 

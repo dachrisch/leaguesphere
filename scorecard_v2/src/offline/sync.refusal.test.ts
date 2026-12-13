@@ -166,6 +166,28 @@ describe("a refused offline op (R64)", () => {
     expect(sync.state()).toMatchObject({ refused: 2, paused: null });
   });
 
+  it("keeps an unmarked 403 retryable, unlike the kernel's refusal", async () => {
+    // The legacy per-row rule answers 403 with a detail but no `{action,
+    // scope}`: with every area off that is all a device meets, and its screen
+    // must stay as it is (ablehnt + retry).
+    const reason = "You do not have permission to delete this game log entry.";
+    const send = vi.fn<Transport["send"]>(async () => {
+      throw new ApiError(403, { detail: reason }, reason);
+    });
+    const sync = start({ send });
+    await outbox.enqueue(op({ id: "a", kind: "delete", payload: { team_log_id: 9 } }));
+
+    await sync.flush(1);
+
+    expect((await outbox.failed(1)).map((entry) => entry.id)).toEqual(["a"]);
+    expect(await outbox.refused(1)).toEqual([]);
+
+    send.mockResolvedValue(undefined);
+    await outbox.retry("a");
+    await sync.flush(1);
+    expect(seen(send).map((sent) => sent.id)).toEqual(["a", "a"]);
+  });
+
   it("keeps a payload rejection retryable, unlike the refusal", async () => {
     const send = vi.fn<Transport["send"]>(async () => {
       throw new ApiError(422, { event: ["Unbekanntes Ereignis."] }, "Unbekanntes Ereignis.");

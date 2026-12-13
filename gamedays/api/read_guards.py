@@ -28,11 +28,12 @@ class AuthenticatedOrScorecardOfficial(BasePermission):
     official, no Django user) reads them when they may score the game
     (``game.score``, D30) — the scorecard needs both before its first write.
 
-    ``legacy`` is ``False``: while ``scoring`` is *off* or in *shadow* the
-    official is refused the status this view gave them before it knew their
-    session — a 401, because for this view they were simply not authenticated.
-    With the area *on* a referee without the right gets the shared 403, with
-    ``{action, scope}`` where ``people`` offers an access request (R4-7, D34).
+    ``legacy`` is a thunk that answers ``False``: while ``scoring`` is *off* or
+    in *shadow* the official is refused the status this view gave them before
+    it knew their session — a 401, because for this view they were simply not
+    authenticated. With the area *on* a referee without the right gets the
+    shared 403, with ``{action, scope}`` where ``people`` offers an access
+    request (R4-7, D34).
     """
 
     message = REFUSED_DETAIL

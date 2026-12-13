@@ -83,6 +83,20 @@ describe("useSyncStatus without a game", () => {
     expect(flushAll).toHaveBeenCalled();
   });
 
+  it("keeps the engine's refusal count when the store cannot be read", async () => {
+    const runtime = getRuntime();
+    const broken = vi
+      .spyOn(runtime.outbox, "refusedAll")
+      .mockRejectedValue(new Error("IndexedDB weg"));
+    const { result } = renderHook(() => useSyncStatus(null));
+
+    await waitFor(() => expect(broken).toHaveBeenCalled());
+    // No rows to show, but the engine's aggregate is still a count, not zero by
+    // accident (the failed/pending counts read the same way).
+    expect(result.current.refused).toBe(runtime.sync.state().refused);
+    expect(result.current.refusedOps).toEqual([]);
+  });
+
   it("lists every refused op of every game, for the notice and the export", async () => {
     const runtime = getRuntime();
     await runtime.outbox.enqueue(op({ id: "a", gameId: 1 }));
