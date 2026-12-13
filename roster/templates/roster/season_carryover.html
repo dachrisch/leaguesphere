@@ -40,7 +40,7 @@
                     <td>{{ candidate.first_name }}</td>
                     <td>{{ candidate.last_name }}</td>
                     <td>{{ candidate.joined_on }}</td>
-                    <td>{% if candidate.left_on is not None %}{{ candidate.left_on }}{% if candidate.left_reason %} ({{ candidate.left_reason }}){% endif %}{% endif %}</td>
+                    <td>{% if candidate.left_on is not None %}{{ candidate.left_on }}{% if candidate.left_reason_display %} ({{ candidate.left_reason_display }}){% endif %}{% endif %}</td>
                     <td>
                         {% if candidate.left %}
                         <span class="badge bg-warning text-dark">Nicht aktiv</span>

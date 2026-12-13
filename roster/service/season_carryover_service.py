@@ -43,6 +43,8 @@ class CarryoverCandidate:
     """One player of the source season's squad.
 
     ``left`` says the player has left the team: shown, never copied.
+    ``left_reason_display`` is the human label of the reason ("Hat aufgehört
+    zu spielen"), never the stored value ("retired").
     ``played`` says they appeared in a gameday of that season (a squad member on
     holiday still belongs to the squad). ``already_present`` says they already
     have a row in the target season (shown, never duplicated).
@@ -56,6 +58,7 @@ class CarryoverCandidate:
     joined_on: Optional[object]
     left_on: Optional[object]
     left_reason: str
+    left_reason_display: str
     played: bool
     already_present: bool
 
@@ -128,6 +131,7 @@ class SeasonCarryoverService:
                 joined_on=row.joined_on,
                 left_on=row.left_on,
                 left_reason=row.left_reason,
+                left_reason_display=row.get_left_reason_display(),
                 played=row.pk in played_ids,
                 already_present=row.player_id in existing_players,
             )

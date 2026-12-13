@@ -165,6 +165,7 @@ class TestPreview(CarryoverBase):
         }
         assert rows["Claus"].left is True
         assert rows["Claus"].left_reason == "retired"
+        assert rows["Claus"].left_reason_display == "Hat aufgehört zu spielen"
         assert rows["Albers"].left is False
 
 
@@ -395,6 +396,16 @@ class TestSeasonCarryoverView(CarryoverBase):
         assert "Anna" in body and "Albers" in body
         assert 'type="checkbox"' not in response.content.decode()
         assert response.context["carry_count"] == 1
+
+    # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
+    def test_the_wizard_shows_the_reason_label_not_the_stored_value(self):
+        self._played(
+            "Carla", "Claus", 11, left_on=date(2025, 6, 30), left_reason="retired"
+        )
+        self._login()
+        body = _rendered(self.client.get(self.url).content.decode())
+        assert "Hat aufgehört zu spielen" in body
+        assert "(retired)" not in body
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
     def test_post_carries_the_whole_squad_over(self):
