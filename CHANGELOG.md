@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.17.1](https://github.com/dachrisch/leaguesphere/compare/v6.17.0...v6.17.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jsdom to v31.3.0 ([#3033](https://github.com/dachrisch/leaguesphere/issues/3033)) ([065b57f](https://github.com/dachrisch/leaguesphere/commit/065b57f5558dfaf745f511e639fcd6e7a6952eb2))
+
 ## [6.17.0](https://github.com/dachrisch/leaguesphere/compare/v6.16.1...v6.17.0) (2026-12-13)
 
 
