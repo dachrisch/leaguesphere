@@ -46,6 +46,33 @@ resolve: {
 }
 ```
 
+### TypeScript consumers
+
+TypeScript needs the same treatment as Vite, in `tsconfig.json`. `tsc`
+follows the `file:` symlink to the package's real path
+(`packages/ls-i18n/src/`), so peer imports (`i18next`, `react-i18next`,
+`react` including `react/jsx-runtime`) are looked up upward from there —
+where no `node_modules` is installed when only the consuming app ran
+`npm ci` — and fail with TS2307. Set `preserveSymlinks` so resolution
+stays under the consuming app's `node_modules/ls-i18n/` and the peers
+resolve to the app's installed copies. Copy both this and the dedupe
+block above; neither alone covers the other tool:
+
+```jsonc
+{
+  "compilerOptions": {
+    "preserveSymlinks": true
+  }
+}
+```
+
+Do not enumerate the peers with `paths` instead: the list would have to
+be kept in sync with the dedupe list (including subpaths such as
+`react/jsx-runtime`) whenever a peer changes, mapping `react` to
+`node_modules/react` bypasses `@types/react` (react ships no types of
+its own), and `baseUrl` is deprecated in TypeScript 6. One flag covers
+every current and future peer without drift.
+
 `writeLanguage()` persists the selected `de`/`en` value in the root-path
 `django_language` cookie and `i18nextLng` localStorage, and syncs the document
 `lang`. The exported `LanguageSelector` is hidden with `hidden`; it is not
