@@ -1323,6 +1323,9 @@ jobs:
           name: Check backend i18n strings
           command: python3 scripts/check_i18n_backend.py --root .
       - run:
+          name: Check gettext catalogs
+          command: python3 scripts/check_po_catalogs.py --root .
+      - run:
           name: Check complexity budget
           command: |
             # Also always-on (N4 gate G, issue #2729): no changed Python

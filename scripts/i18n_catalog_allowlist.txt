@@ -1,0 +1,6 @@
+# Legacy catalog gaps excused from scripts/check_po_catalogs.py.
+#
+# Shrink-only: every entry must still match a finding, so fixing a gap
+# forces its line to be deleted (a stale line fails the check).
+# Format: <po path>\t<language>\t<JSON msgid>\t<reason>
+locale/de/LC_MESSAGES/django.po	de	"Hallo"	German source entry from the i18n foundation; the catalog redesign fills it
