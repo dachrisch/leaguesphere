@@ -29,7 +29,9 @@ from league_table.models import (
     TeamPointAdjustments,
     TieBreakStep,
 )
-from passcheck.models import EligibilityRule, Player, Playerlist, TeamRelationship
+from passcheck.models import EligibilityRule, TeamRelationship
+from passcheck.models import Player as FrozenPlayer
+from roster.models import Player, Playerlist
 
 ADMIN_AREAS = ("people", "gamedays")
 
@@ -871,7 +873,7 @@ class PassNumberTest(LeagueAdminBase):
         self.on(self.w.b)
         self.sa(self.la_b)
         response = self.client.post(
-            reverse("access:passcheck_player_change", args=[self.player.pk]),
+            reverse("access:roster_player_change", args=[self.player.pk]),
             {"pass_number": "999"},
         )
         assert response.status_code == 302  # the admin's "object is gone" redirect
@@ -882,12 +884,26 @@ class PassNumberTest(LeagueAdminBase):
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     def test_the_league_office_corrects_the_pass_number(self):
         response = self.client.post(
-            reverse("access:passcheck_player_change", args=[self.player.pk]),
+            reverse("access:roster_player_change", args=[self.player.pk]),
             {"pass_number": "456"},
         )
         assert response.status_code == 302
         self.player.refresh_from_db()
         assert self.player.pass_number == "456"
+
+    def test_the_fix_lands_in_the_roster_and_not_the_frozen_copy(self):
+        # passcheck's copy is frozen since the R2 cutover and verification reads
+        # the roster row; a fix written to the frozen table would never be seen
+        frozen = FrozenPlayer.objects.create(person=self.person, pass_number="123")
+        with self.assertNumQueries(18):
+            response = self.client.post(
+                reverse("access:roster_player_change", args=[self.player.pk]),
+                {"pass_number": "456"},
+            )
+        assert response.status_code == 302
+        self.player.refresh_from_db()
+        frozen.refresh_from_db()
+        assert (self.player.pass_number, frozen.pass_number) == ("456", "123")
 
 
 @override_settings(AUTHZ_CONTEXT=True)
@@ -936,13 +952,13 @@ class SingleActionGrantTest(LeagueAdminBase):
         # a read follows the site gate (the player page opens read-only) ...
         assert (
             self.client.get(
-                reverse("access:passcheck_player_change", args=[self.player.pk])
+                reverse("access:roster_player_change", args=[self.player.pk])
             ).status_code
             == 200
         )
         # ... but writing the pass number needs league.configure
         response = self.client.post(
-            reverse("access:passcheck_player_change", args=[self.player.pk]),
+            reverse("access:roster_player_change", args=[self.player.pk]),
             {"pass_number": "999"},
         )
         assert response.status_code == 403

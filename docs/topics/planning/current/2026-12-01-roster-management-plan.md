@@ -237,13 +237,32 @@ oster.views.TransferListView). A gated request costs one constant
 **Files:** create `roster/management/commands/roster_parity_check.py`,
 `roster/tests/test_parity.py`; audit doc `docs/topics/features/roster-management/cutover.md`.
 
-- [ ] Parity command: compare roster vs passcheck frozen tables row-for-row (players, entries,
+- [x] Parity command: compare roster vs passcheck frozen tables row-for-row (players, entries,
       participation, transfers, history) and report diffs; exit non-zero on drift.
-- [ ] Consumer audit: grep every app for imports of `passcheck.Player/Playerlist/…` and string
+- [x] Consumer audit: grep every app for imports of `passcheck.Player/Playerlist/…` and string
       FKs `"passcheck.*"`; list each consumer and its migration target (roster model or port).
       Record in cutover.md. (gamedays/teammanager/league_table/journey/snapshot are candidates.)
-- [ ] Document the rollback: flip passcheck reads back to its frozen tables; roster writes pause.
-- [ ] Verify + commit `test(roster): alpha parity harness and consumer audit`.
+- [x] Document the rollback: flip passcheck reads back to its frozen tables; roster writes pause.
+- [x] Verify + commit `test(roster): alpha parity harness and consumer audit`.
+
+**As built (2026-12-13).** `roster_parity_check` does two comparisons over the same pks: the
+**snapshot** (every frozen row present in roster, column by column; roster-only rows are reported
+as expected alpha writes, not drift) and the **read** (per gameday/team, the port's answer against
+passcheck's frozen read — jerseys, gameday jersey, selection), with `--gameday/--season/--league/
+--all-gamedays` and exit code 1 on drift. `passcheck/tests/test_roster_port.py` pins the harness's
+frozen read to `PasscheckService._frozen_roster` and the API row to the port's row. The audit
+(`roster/tests/test_consumer_audit.py`, AST-based so it also sees `apps.get_model` and string
+references) found and R3 fixed **three real alpha bugs**, all in `access`: the league office's
+pass-number admin registered `passcheck.Player` (a fix written to the frozen table verification no
+longer reads; the admin URL is now `/league-admin/roster/player/…`), `identity_matching` audited
+and unlinked people on the frozen roster, and `seed_roles` proposed a `transfer_approver` from
+frozen transfers. Everything else already read roster (home, chat, matchreport, the gamedays
+registry hooks, the league export, both demo seeds); journey/progress reads no roster data. The one
+allowed reference is the export's `_FROZEN_ROSTER` exclusion map, which must name the frozen models
+until Phase C. Ruling: the port stays passcheck's single read path; apps above both layers import
+`roster.models` directly, because the port's dict shape is verification's wire contract, not a
+general read API (routing a page through it would duplicate every field). Rollback and the
+walkthrough are in `docs/topics/features/roster-management/cutover.md`.
 
 **ALPHA GATE (user):** run the full management + verification flow on roster; parity clean;
 rollback proven. The user signs off before any contract step. Feature phases 3–10 proceed during

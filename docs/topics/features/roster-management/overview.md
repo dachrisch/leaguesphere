@@ -1,9 +1,9 @@
 # Roster management
 
-> **Status:** implemented through Phase R2 of the rev3 plan
+> **Status:** implemented through Phase R3 of the rev3 plan
 > ([roster management plan](../../planning/current/2026-12-01-roster-management-plan.md)).
-> The alpha phase (R3) and the contract step (C, dropping passcheck's old tables) are pending
-> the user's alpha sign-off.
+> The alpha gate (the owner's walkthrough in [cutover.md](./cutover.md#alpha-walkthrough)) and the
+> contract step (C, dropping passcheck's old tables) are pending the user's sign-off.
 
 ## What it is
 
@@ -44,7 +44,9 @@ Two practical consequences of the split, worth knowing before touching a consume
   passcheck's defaults.
 - Everything that *shows* roster data reads `roster` now: the home page's roster card, the chat
   copilot's team view, the match report's player list, the gameday data hooks
-  (`gamedays.service.roster_hooks`) and the league export (`access.service.export_league`).
+  (`gamedays.service.roster_hooks`), the league export (`access.service.export_league`) and the
+  league office's pass-number fix (`access/league_admin.py`). The audit, the three bugs it found
+  and the parity harness are in [cutover.md](./cutover.md).
 
 ## Behaviour kept from the feature work
 
@@ -68,6 +70,10 @@ Two practical consequences of the split, worth knowing before touching a consume
   its `/roster/…` twin (302, not 301 — the alpha rollback must stay possible).
 
 ## Rollback (alpha)
+
+Alpha parity is checked with `python manage.py roster_parity_check` (snapshot) and
+`… --gameday <id>` (the verification read); exit code 1 means drift. The operator's procedure,
+the consumer audit and the harness semantics are in [cutover.md](./cutover.md).
 
 1. Point passcheck's verification back at its frozen tables: remove the roster reader
    registration (the port's logged fallback already serves the frozen rows).
