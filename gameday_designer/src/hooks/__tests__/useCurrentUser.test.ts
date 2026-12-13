@@ -9,7 +9,11 @@ describe('useCurrentUser', () => {
   it('returns username and avatarUrl from config when an avatar is set', async () => {
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: {
+        'template.share': false,
+        'template.share_global': false,
+        'team.create_mock': false,
+      },
       username: 'jdoe',
       avatar_url: '/media/avatars/jdoe.png',
     });
@@ -24,7 +28,11 @@ describe('useCurrentUser', () => {
   it('returns a null avatarUrl when config has no avatar', async () => {
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: {
+        'template.share': false,
+        'template.share_global': false,
+        'team.create_mock': false,
+      },
       username: 'jdoe',
       avatar_url: null,
     });

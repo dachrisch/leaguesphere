@@ -18,7 +18,11 @@ describe('AppHeader', () => {
     vi.restoreAllMocks();
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: {
+        'template.share': false,
+        'template.share_global': false,
+        'team.create_mock': false,
+      },
       username: '',
       avatar_url: null,
     });
@@ -74,7 +78,11 @@ describe('AppHeader', () => {
   it('shows the avatar image and real username once loaded', async () => {
     vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: {
+        'template.share': false,
+        'template.share_global': false,
+        'team.create_mock': false,
+      },
       username: 'jdoe',
       avatar_url: '/media/avatars/jdoe.png',
     });

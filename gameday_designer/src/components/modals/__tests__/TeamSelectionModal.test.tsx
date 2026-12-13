@@ -37,7 +37,11 @@ describe('TeamSelectionModal', () => {
     vi.mocked(designerApi.getLeagueTeams).mockResolvedValue(LEAGUE_TEAMS);
     vi.mocked(designerApi.getConfig).mockResolvedValue({
       mock_teams: false,
-      is_staff: false,
+      permissions: {
+        'template.share': false,
+        'template.share_global': false,
+        'team.create_mock': false,
+      },
       username: 'u',
       avatar_url: null,
     });

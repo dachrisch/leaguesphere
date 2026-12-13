@@ -23,6 +23,7 @@ describe('TemplateManagementUpdate Reproduction', () => {
     render(<TemplatePreview 
         selected={selected} 
         currentUserId={1} 
+        permissions={{ 'template.share': false, 'template.share_global': false, 'team.create_mock': false }}
         onApply={vi.fn()} 
         onClone={vi.fn()} 
         onDelete={vi.fn()} 
@@ -43,7 +44,7 @@ describe('TemplateManagementUpdate Reproduction', () => {
     render(<TemplatePreview
         selected={selected}
         currentUserId={1}
-        isStaff={true}
+        permissions={{ 'template.share': true, 'template.share_global': true, 'team.create_mock': true }}
         onApply={onApply}
         onClone={vi.fn()}
         onDelete={vi.fn()}

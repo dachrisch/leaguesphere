@@ -106,8 +106,9 @@ export interface paths {
          *     decided as the server decides the designer's own request: the sharing
          *     actions as saving a new template with that sharing (no league and no
          *     association yet), mock teams as creating one. While the areas are off that
-         *     is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
-         *     frontend reads ``permissions`` (R6-4).
+         *     is today's staff rule, so the designer renders the same buttons as before
+         *     R6-4 dropped the ``is_staff`` key (D56). No ``is_staff`` key: this payload
+         *     is the SPA's only permission source, and the actions replace it (C18).
          */
         get: operations["designer_config_retrieve"];
         put?: never;

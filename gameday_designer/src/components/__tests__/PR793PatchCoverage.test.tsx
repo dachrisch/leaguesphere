@@ -17,7 +17,14 @@ vi.mock('../../api/gamedayApi', () => ({
 vi.mock('../../api/designerApi', () => ({
   designerApi: {
     getLeagueTeams: vi.fn(),
-    getConfig: vi.fn().mockResolvedValue({ mock_teams: true }),
+    getConfig: vi.fn().mockResolvedValue({
+      mock_teams: true,
+      permissions: {
+        'template.share': false,
+        'template.share_global': false,
+        'team.create_mock': false,
+      },
+    }),
   },
 }));
 
