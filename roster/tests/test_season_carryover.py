@@ -424,6 +424,7 @@ class TestSeasonCarryoverView(CarryoverBase):
         body = _rendered(self.client.post(self.url, follow=True).content.decode())
         assert "weil ausgetreten" in body
 
+    # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
     def test_post_reports_already_present_players(self):
         self._played("Anna", "Albers", 7)
         self._played("Berta", "Bauer", 9, season=self.new, gamedays=[self.gameday_old])
