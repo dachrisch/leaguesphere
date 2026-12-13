@@ -118,10 +118,18 @@ during the alpha. That is the trade the alpha phase buys, and why sign-off comes
   (they have no `PlayerHistoryEntry`), and their admin/migration state;
 - `roster/legacy_copy.py`, `sync_roster_from_passcheck`, `roster_parity_check` and
   `test_consumer_audit.py` with it (nothing left to compare or copy). `0002_copy_from_passcheck`
-  must be squashed or carry its own copy loop first, or a fresh database breaks;
+  must carry its own copy loop first (it imports the copier), or a fresh database breaks;
+- the drop migration: `RemoveField(Playerlist, "gamedays")` before `DeleteModel(PlayerlistGameday)`
+  (the M2M names it as its through model), the other deletes after it, and a dependency on
+  `("roster", "0002_copy_from_passcheck")` so a fresh install copies before the source goes;
 - the frozen fallbacks in `PasscheckService`; **all 14** `/passcheck/…` 302 redirects and the
   `?season=` fallback, removed outright — owner decision 2026-12-13: no redirect, no shim, the
   parameter was the first version of the season-scoped URL and nobody uses it;
+- the leftovers the RC-4 audit found: the 5 dead passcheck roster templates, the roster URL in
+  `league_manager/templates/llms.txt` / `llms-full.txt` (`/passcheck/team/{id}/list/` →
+  `/roster/team/{id}/list/`), `Allow: /roster/team/` in `robots.txt`, the R3 frozen decoys in
+  `access/tests/test_league_admin.py`, the `?season=` cases in `roster/tests/test_player_leave.py`,
+  and the frozen half of `passcheck/tests/test_roster_port.py` (the port/API boundary tests stay);
 - the export's `_FROZEN_ROSTER` exclusion entries, and
   `access/service/identity_matching.py`'s `get_model` indirection where it exists only to avoid the
   frozen name.

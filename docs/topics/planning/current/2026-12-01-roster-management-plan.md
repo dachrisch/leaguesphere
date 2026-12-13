@@ -338,19 +338,41 @@ season-scoped URL and nobody uses it.
       PlayerlistTransfer/PlayerHistoryEntry` (audit grep empty); passcheck verification uses the port.
 - [ ] Migrate remaining consumers (string FKs `"passcheck.*"` → `"roster.*"`; imports → roster
       or port). Re-run parity + full suite.
+- [ ] Make `0002_copy_from_passcheck` self-contained (its own copy loop) **before** deleting
+      `roster/legacy_copy.py`: the migration imports it, so deleting the module breaks a fresh
+      database and CI.
 - [ ] Migration removing passcheck's old roster models (state) + dropping their tables
-      (database). Keep `PasscheckVerification`/`EligibilityRule`/`TeamRelationship`.
+      (database). Keep `PasscheckVerification`/`EligibilityRule`/`TeamRelationship`. Order:
+      `RemoveField(Playerlist, "gamedays")` **before** `DeleteModel(PlayerlistGameday)` (the M2M
+      names it as its through model), then the other `DeleteModel`s; the migration must
+      `depend on ("roster", "0002_copy_from_passcheck")` so a fresh install copies before the
+      source tables go.
 - [ ] Remove URL continuity outright: the 14 `/passcheck/…` 302 redirects **and** the `?season=`
       fallback in `roster/views.py` (the path segment is the only form from then on).
 - [ ] Remove frozen counterparts / legacy fallbacks; update tenancy matrix, scope mapping, docs.
+      Inventory the RC-4 audit added: the 5 dead passcheck roster templates
+      (`templates/passcheck/{roster_list,player_gamedays_list,playerlist_transfer_list}.html`,
+      `templates/passcheck/forms/playerlist{,_transfer}_form.html`), the roster URL in
+      `league_manager/templates/llms.txt` + `llms-full.txt` (`/passcheck/team/{id}/list/` →
+      `/roster/team/{id}/list/`), `Allow: /roster/team/` in `robots.txt`, the R3 frozen decoys in
+      `access/tests/test_league_admin.py` and `roster/tests/test_player_leave.py` (`?season=`
+      cases), and keeping the boundary half of `passcheck/tests/test_roster_port.py` (only the
+      frozen pin and fallback tests go).
 - [ ] Verify + commit `refactor(passcheck)!: drop the legacy roster tables after roster cutover`.
+
+**RC-5 (open, coordination issue #3036):** (a) inline copy loop — forced by the migration import;
+(b) accept the 3 `left_on` diffs as alpha writes; (d) delete `sync_roster_from_passcheck`. The R3
+agent and the RC-4 audit recommend all three; the owner's RC-5 answer closes the item.
 
 **Migration note:** `roster/migrations/0002_copy_from_passcheck.py` calls `roster/legacy_copy.py`.
 Deleting the copier breaks a fresh database / CI, so the migration is squashed or gets its own
 frozen copy of the copy loop before `legacy_copy.py`, its command and the parity harness go.
 
-**Run order:** on a prod-clone stage, `sync_roster_from_passcheck` then `roster_parity_check` (that
-is the last rollback snapshot), then the destructive migration on that clone, then production.
+**Run order:** on a prod-clone stage, and **before** the destructive migrate: run
+`sync_roster_from_passcheck` then `roster_parity_check` (that is the last rollback snapshot), and
+record the `left_on` decision in this plan — both the command and the harness are deleted by the
+same phase. Then the destructive migration on that clone, smoke-test verification + management,
+then production.
 
 
 **Acceptance:** passcheck no longer owns roster tables; all roster data lives in roster;
