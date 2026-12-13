@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.19.0](https://github.com/dachrisch/leaguesphere/compare/v6.18.0...v6.19.0) (2026-12-13)
+
+
+### Features
+
+* **i18n:** add frontend extraction and key parity tooling ([eda4f5a](https://github.com/dachrisch/leaguesphere/commit/eda4f5a1077627f57041e6a2f8707fa3f16dd23a))
+
+
+### Documentation
+
+* **i18n:** record plan status after the P0 and catalog redesign merges ([a0da0ac](https://github.com/dachrisch/leaguesphere/commit/a0da0ac9ab11af39b6337469740d07973749390d))
+* **i18n:** record plan status after the P0 and catalog redesign merges ([141d87e](https://github.com/dachrisch/leaguesphere/commit/141d87e84ca53c1cd7f2393f76787da64e274459))
+
 ## [6.18.0](https://github.com/dachrisch/leaguesphere/compare/v6.17.2...v6.18.0) (2026-12-13)
 
 
