@@ -5,6 +5,8 @@ find the embed code without knowing the URL. The menu system discovers this
 class automatically via ``<AppName>Menu`` naming.
 """
 
+from django.utils.translation import gettext
+
 from core.base_menu import BaseMenu, MenuItem
 
 TEAM_MENU_NAME = "Team"
@@ -17,7 +19,7 @@ class ShareMenu(BaseMenu):
     def get_menu_items(self, request):
         return [
             MenuItem.create(
-                name="📺 Widget einbetten",
+                name=gettext("📺 Widget einbetten"),
                 url="share-generator",
             ),
         ]

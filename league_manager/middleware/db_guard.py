@@ -4,6 +4,7 @@ from django.core.cache import cache
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.http import HttpResponse
+from django.utils.translation import gettext
 
 from league_manager.constants import (
     SERVICE_WORKER_PATHS,
@@ -13,18 +14,13 @@ from league_manager.constants import (
 
 logger = logging.getLogger(__name__)
 
-
-class DatabaseGuardMiddleware:
-    def __init__(self, get_response):
-        self.get_response = get_response
-        self.db_status_cache_key = "db_connection_status"
-        self.error_html = """<!DOCTYPE html>
+ERROR_HTML = """<!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="10">
-    <title>Datenbank nicht erreichbar - LeagueSphere</title>
+    <title>%(title)s - LeagueSphere</title>
     <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { background-color: #f8f9fa; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
@@ -34,19 +30,39 @@ class DatabaseGuardMiddleware:
 </head>
 <body>
     <div class="error-container">
-        <h1>Datenbank nicht erreichbar</h1>
+        <h1>%(title)s</h1>
         <p class="lead mt-4">
-            LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen.
+            %(lead)s
         </p>
         <div class="alert alert-warning mt-4" role="alert">
-            Wir arbeiten bereits an einer Lösung. Bitte versuche es in ein paar Minuten erneut.
+            %(working)s
         </div>
         <p class="text-muted small mt-4">
-            Vielen Dank für dein Verständnis.
+            %(thanks)s
         </p>
     </div>
 </body>
 </html>"""
+
+
+def _error_html():
+    return ERROR_HTML % {
+        "title": gettext("Datenbank nicht erreichbar"),
+        "lead": gettext(
+            "LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen."
+        ),
+        "working": gettext(
+            "Wir arbeiten bereits an einer Lösung. "
+            "Bitte versuche es in ein paar Minuten erneut."
+        ),
+        "thanks": gettext("Vielen Dank für dein Verständnis."),
+    }
+
+
+class DatabaseGuardMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.db_status_cache_key = "db_connection_status"
 
     def __call__(self, request):
         # The worker must stay reachable during an outage: a redirect here
@@ -92,9 +108,7 @@ class DatabaseGuardMiddleware:
             # If we are on the error page, return the response directly to bypass the rest of the stack
             # (bypasses SessionMiddleware, AuthenticationMiddleware, and DebugToolbarMiddleware)
             if request.path.startswith(error_url):
-                return HttpResponse(
-                    self.error_html, content_type="text/html", status=503
-                )
+                return HttpResponse(_error_html(), content_type="text/html", status=503)
 
             # Allow health check to proceed but with the db_online=False flag set
             if request.path.startswith("/health/"):

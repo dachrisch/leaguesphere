@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 23:36+0100\n"
+"POT-Creation-Date: 2026-12-13 02:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,100 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-#: league_manager/tests/test_i18n_foundation.py:11
+
+#: accounts/serializers.py:42
+msgid "Incorrect Credentials"
+msgstr "Incorrect Credentials"
+
+#: league_manager/chat_agent/paths.py:25
+msgid "Hilfe"
+msgstr "Help"
+
+#: league_manager/chat_agent/paths.py:38
+msgid "Bug"
+msgstr "Bug"
+
+#: league_manager/chat_agent/paths.py:54 league_manager/chat_agent/paths.py:83
+msgid ""
+"Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch (eine neue "
+"Funktion)?"
+msgstr "Is it a bug (something does not work) or a wish (a new feature)?"
+
+#: league_manager/chat_agent/paths.py:58 league_manager/chat_agent/paths.py:87
+msgid "Worum geht es? Beschreibe es kurz in einem Satz."
+msgstr "What is it about? Describe it briefly in one sentence."
+
+#: league_manager/chat_agent/paths.py:59
+msgid "Was hast du gemacht, bevor das Problem aufgetreten ist?"
+msgstr "What did you do before the problem occurred?"
+
+#: league_manager/chat_agent/paths.py:60
+msgid "Was hast du erwartet?"
+msgstr "What did you expect?"
+
+#: league_manager/chat_agent/paths.py:67
+msgid "Feature"
+msgstr "Feature"
+
+#: league_manager/chat_agent/paths.py:88
+msgid "Was möchtest du tun, und warum ist das wichtig?"
+msgstr "What do you want to do, and why does it matter?"
+
+#: league_manager/chat_agent/paths.py:89
+msgid "Wie soll die Funktion aussehen?"
+msgstr "What should the feature look like?"
+
+#: league_manager/chat_agent/views.py:201
+msgid "Frage wird bearbeitet …"
+msgstr "Processing your question …"
+
+#: league_manager/middleware/db_guard.py:50 league_manager/views.py:42
+msgid "Datenbank nicht erreichbar"
+msgstr "Database unreachable"
+
+#: league_manager/middleware/db_guard.py:52 league_manager/views.py:44
+msgid "LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen."
+msgstr "LeagueSphere cannot connect to the database right now."
+
+#: league_manager/middleware/db_guard.py:55 league_manager/views.py:47
+msgid ""
+"Wir arbeiten bereits an einer Lösung. Bitte versuche es in ein paar Minuten "
+"erneut."
+msgstr ""
+"We are already working on a solution. Please try again in a few minutes."
+
+#: league_manager/middleware/db_guard.py:58 league_manager/views.py:50
+msgid "Vielen Dank für dein Verständnis."
+msgstr "Thank you for your understanding."
+
+#: league_manager/models.py:16
+msgid "Off"
+msgstr "Off"
+
+#: league_manager/models.py:17
+msgid "Full App (replace with maintenance screen)"
+msgstr "Full App (replace with maintenance screen)"
+
+#: league_manager/models.py:18
+msgid "Writes Only (block POST/PUT/PATCH/DELETE)"
+msgstr "Writes Only (block POST/PUT/PATCH/DELETE)"
+
+#: league_manager/models.py:19
+msgid "Custom (use page patterns below)"
+msgstr "Custom (use page patterns below)"
+
+#: league_manager/models.py:26
+msgid ""
+"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
+"api/.*\", \"^/dashboard/.*\"]"
+msgstr ""
+"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
+"api/.*\", \"^/dashboard/.*\"]"
+
+#: league_manager/tests/test_i18n_foundation.py:17
 msgid "Hallo"
 msgstr "Hello"
+
+#: share/menu.py:22
+msgid "📺 Widget einbetten"
+msgstr "📺 Embed widget"

@@ -7,6 +7,8 @@ the quality bar before it can hand the ticket over for review.
 
 from dataclasses import dataclass
 
+from django.utils.translation import gettext_lazy as _
+
 
 @dataclass(frozen=True)
 class AgentPath:
@@ -20,7 +22,7 @@ class AgentPath:
 
 HELP_PATH = AgentPath(
     key="help",
-    label="Hilfe",
+    label=_("Hilfe"),
     instructions=(
         "Answer the user's LeagueSphere help question using ONLY the supplied "
         "help text. Return one JSON object with the reply and one allowed "
@@ -33,7 +35,7 @@ HELP_PATH = AgentPath(
 
 BUG_PATH = AgentPath(
     key="bug",
-    label="Bug",
+    label=_("Bug"),
     instructions=(
         "You are the bug-report agent. Your goal is a complete, reproducible "
         "bug report for LeagueSphere. The app records the page URL and any "
@@ -48,19 +50,21 @@ BUG_PATH = AgentPath(
     required=("title", "steps", "expected"),
     questions={
         "category": (
-            "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch "
-            "(eine neue Funktion)?"
+            _(
+                "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch "
+                "(eine neue Funktion)?"
+            )
         ),
-        "title": "Worum geht es? Beschreibe es kurz in einem Satz.",
-        "steps": "Was hast du gemacht, bevor das Problem aufgetreten ist?",
-        "expected": "Was hast du erwartet?",
+        "title": _("Worum geht es? Beschreibe es kurz in einem Satz."),
+        "steps": _("Was hast du gemacht, bevor das Problem aufgetreten ist?"),
+        "expected": _("Was hast du erwartet?"),
     },
     min_words={"title": 2, "steps": 4, "expected": 3},
 )
 
 FEATURE_PATH = AgentPath(
     key="feature",
-    label="Feature",
+    label=_("Feature"),
     instructions=(
         "You are the feature-request agent. Your goal is a concrete, "
         "actionable feature request for LeagueSphere. The app records the page "
@@ -75,12 +79,14 @@ FEATURE_PATH = AgentPath(
     required=("title", "steps", "expected"),
     questions={
         "category": (
-            "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch "
-            "(eine neue Funktion)?"
+            _(
+                "Ist es ein Fehler (etwas funktioniert nicht) oder ein Wunsch "
+                "(eine neue Funktion)?"
+            )
         ),
-        "title": "Worum geht es? Beschreibe es kurz in einem Satz.",
-        "steps": "Was möchtest du tun, und warum ist das wichtig?",
-        "expected": "Wie soll die Funktion aussehen?",
+        "title": _("Worum geht es? Beschreibe es kurz in einem Satz."),
+        "steps": _("Was möchtest du tun, und warum ist das wichtig?"),
+        "expected": _("Wie soll die Funktion aussehen?"),
     },
     min_words={"title": 2, "steps": 4, "expected": 3},
 )
