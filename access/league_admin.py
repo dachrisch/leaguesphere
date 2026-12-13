@@ -28,6 +28,7 @@ from django.contrib.admin import AdminSite, TabularInline
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.admin.options import ActionLocation
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.utils.translation import gettext_lazy as _
 from django.db.models import Count, Q
 from django.urls import path
 
@@ -125,7 +126,6 @@ class LeagueAdminAuthenticationForm(AdminAuthenticationForm):
         if not user.is_active:
             raise ValidationError(
                 self.error_messages["invalid_login"],
-                code="invalid_login",
                 params={"username": self.username_field.verbose_name},
             )
 
@@ -597,8 +597,8 @@ class TeamAdminForm(forms.ModelForm):
 
     league = forms.ModelChoiceField(
         queryset=League.objects.none(),
-        label="Liga",
-        help_text="Das Team wird der aktuellen Saison dieser Liga zugeordnet.",
+        label=_("Liga"),
+        help_text=_("Das Team wird der aktuellen Saison dieser Liga zugeordnet."),
     )
 
     class Meta:

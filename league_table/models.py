@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import League, Season, Gameday, Team
 from league_table.service.leaguetable_settings import SHOW_PLAYER_NAMES, TOP_N_PLAYER
@@ -36,7 +37,9 @@ class LeagueRuleset(models.Model):
         related_name="rulesets",
         null=True,
         blank=True,
-        help_text="Leer = geteilte Vorgabe (nur lesbar); eine Liga bearbeitet ihre eigene Kopie.",
+        help_text=_(
+            "Leer = geteilte Vorgabe (nur lesbar); eine Liga bearbeitet ihre eigene Kopie."
+        ),
     )
 
     league_quotient_precision = models.PositiveSmallIntegerField(default=3)
@@ -152,7 +155,9 @@ class LeagueSeasonConfig(models.Model):
         null=True,
         blank=True,
         default=None,
-        help_text="= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt.",
+        help_text=_(
+            "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
+        ),
     )
     ruleset = models.ForeignKey(LeagueRuleset, on_delete=models.SET_NULL, null=True)
     exclude_gamedays = models.ManyToManyField(

@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Gameday, Season
 from gamedays.service.season import current_season
@@ -31,8 +32,8 @@ class LeagueSeasonConfigForm(forms.ModelForm):
 
     is_current = forms.BooleanField(
         required=False,
-        label="Aktuelle Saison dieser Liga",
-        help_text=(
+        label=_("Aktuelle Saison dieser Liga"),
+        help_text=_(
             "Überschreibt die abgeleitete aktuelle Saison (die neueste Saison "
             "mit einer Teamzuordnung). Nur vorwärts, nie auf eine ältere Saison."
         ),
@@ -62,9 +63,11 @@ class LeagueSeasonConfigForm(forms.ModelForm):
                 derived = derived_current_season(instance.league)
                 if derived is not None and instance.season.slug > derived.slug:
                     raise ValidationError(
-                        "Diese Zeile setzt die aktuelle Saison vor die "
-                        "abgeleitete Saison; das Häkchen kann nicht entfernt "
-                        "werden (D10: nur vorwärts)."
+                        _(
+                            "Diese Zeile setzt die aktuelle Saison vor die "
+                            "abgeleitete Saison; das Häkchen kann nicht entfernt "
+                            "werden (D10: nur vorwärts)."
+                        )
                     )
             return cleaned
         # the instance's FKs may be unset on an add form; read the ids so a
@@ -77,7 +80,7 @@ class LeagueSeasonConfigForm(forms.ModelForm):
         )
         if league is None or season is None:
             raise ValidationError(
-                "Für die aktuelle Saison werden Liga und Saison benötigt."
+                _("Für die aktuelle Saison werden Liga und Saison benötigt.")
             )
         other = (
             LeagueSeasonConfig.objects.filter(current_for_league=league.pk)
@@ -86,15 +89,25 @@ class LeagueSeasonConfigForm(forms.ModelForm):
         )
         if other is not None:
             raise ValidationError(
-                f"Die Saison {other.season.name} ist bereits als aktuelle Saison "
-                f"von {league.name} markiert. Entferne dort zuerst das Häkchen."
+                _(
+                    "Die Saison %(season)s ist bereits als aktuelle Saison "
+                    "von %(league)s markiert. Entferne dort zuerst das Häkchen."
+                )
+                % {"season": other.season.name, "league": league.name}
             )
         derived = current_season(league)
         if derived is not None and season.slug < derived.slug:
             raise ValidationError(
-                f"Die aktuelle Saison von {league.name} kann nur vorwärts "
-                f"gesetzt werden, nicht auf {season.name} (aktuell: "
-                f"{derived.name})."
+                _(
+                    "Die aktuelle Saison von %(league)s kann nur vorwärts "
+                    "gesetzt werden, nicht auf %(season)s (aktuell: "
+                    "%(current)s)."
+                )
+                % {
+                    "league": league.name,
+                    "season": season.name,
+                    "current": derived.name,
+                }
             )
         return cleaned
 
