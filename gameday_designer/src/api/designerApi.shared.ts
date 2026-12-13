@@ -29,7 +29,7 @@ import type {
   SwissRoundPreview,
   SwissStandings,
 } from './designerApiTypes';
-import { readCsrfCookie, toAxiosLikeError } from './apiSupport';
+import { loginUrl, readCsrfCookie, toAxiosLikeError } from './apiSupport';
 
 export type {
   TeamRecord,
@@ -75,7 +75,7 @@ export function createDesignerApi(options: DesignerApiOptions = {}) {
     onUnauthorized:
       options.onUnauthorized ??
       (() => {
-        window.location.href = '/accounts/login/';
+        window.location.href = loginUrl();
       }),
   });
 
