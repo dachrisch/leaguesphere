@@ -91,7 +91,7 @@ Each row has a proposal that keeps today's behaviour, and an alternative. **All 
 | R3-9 | Home "Saisons" link (`home_service.py:116,173`), chat help filter (`help_tools.py:75`), the staff home context's newest gameday across all leagues, drafts included | Add to R3-9 |
 | R4-3 | `/league-admin/` (D22) lacks `LeagueGroup` (`league_table/admin.py:17`), `TeamRelationship` (`passcheck/admin.py:13`, with D31's guard), the `LeagueRulesetTieBreak` inline and the pass-number fix that `passcheck/forms.py:89-96` sends to the league office | Register them for the LA |
 | R4-3 | "Clear cache" (`league_manager/views.py:160-169`) refreshes the 24 h officials-list cache (`officials/views.py:198`); new LAs lack it | Invalidate the cache on `GameOfficial` save |
-| R6-3 | Staff-only UI sites are not listed: Orga menu, schedule buttons, ID columns (`gamedays/menu.py:19,35`, `gameday_detail.html:18,48,145`, `gameday_list.html:16`, `league_table.html:51,141`), the officials menu (`officials/menu.py:31`, superuser) and a `/league-admin/` entry | List them in R6-3 |
+| R6-3 | Staff-only UI sites are not listed: Orga menu, schedule buttons, ID columns (`gamedays/menu.py:19,35`, `gameday_detail.html:18,48,145`, `gameday_list.html:16`, `league_table.html:51,141`), the officials menu (`officials/menu.py:31`, superuser) and a `/league-admin/` entry | List them in R6-3; the `/league-admin/` entry itself is R4-3's (D57) |
 | R2-5/R43 | Seeded people who legacy denies (UP-TMs, authors as LA, referees by D30) show as **widening** in the shadow rehearsal (D55) | Declare these grants as intended widenings on the reviewed list |
 | Seeds | Demo seeds create staff users and a team account without grants or rollout rows | Seeds write grants and rollout rows |
 
