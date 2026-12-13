@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-11
 **Status:** Revised after second-agent review (DeepAI sidecar, gpt-6-luna)
+
+> **Revised 2026-12-13:** backend catalog and key guidance is superseded by
+> [ADR 0033](../architecture/adr/0033-i18n-catalog-keys.md). Strings use semantic keys
+> (`<app>.<area>.<snake_case_name>`) and each app owns its catalog under
+> `<app>/locale/`; the root `locale/` stays for `league_manager`. Where this plan wraps
+> German prose or says "one project catalog", follow ADR 0033. Language state,
+> visibility gates and frontend guidance stand.
+
 **Goal:** Every user-facing string in LeagueSphere is extractable into a translation
 catalog, with German as the source language and English as the first target, across the
 Django backend and all frontend apps.
