@@ -2,7 +2,8 @@ import { retryAfterMsOf } from "./retry";
 
 /**
  * How a failed send is judged: not delivered (retry), the session or
- * another device (pause), or a rejection the op can never get past.
+ * another device (pause), a permission refusal (terminal, R64), or any other
+ * rejection the op can never get past (retryable by hand).
  */
 
 /** The server's answer when another device holds the game lock. */
@@ -16,6 +17,12 @@ export type Verdict =
     }
   | { kind: "auth" }
   | { kind: "device" }
+  /**
+   * A 403 the new rules answer: a role change, a reassigned game, a league
+   * switch (R64). Signing in again cannot change it, so it is terminal — the
+   * op is kept for export and never sent again.
+   */
+  | { kind: "refused"; reason: string }
   | { kind: "rejected"; reason: string };
 
 export function statusOf(error: unknown): number {
@@ -99,13 +106,14 @@ export function isDeviceLockError(error: unknown): boolean {
 }
 
 /**
- * What separates "the session is gone" from "this one row is not yours".
+ * What separates "the session is gone" from "this op is refused".
  *
  * `401` is always the session. `403` is ambiguous: Django/DRF use it for an
- * expired session, a missing CSRF token, *and* the per-row permission check
- * (`_can_delete_team_log`), which comes with an actionable `detail`. Only a
- * message that names the session/CSRF — or one with no detail at all, the old
- * server's answer — may pause the queue.
+ * expired session, a missing CSRF token, *and* the permission check — the
+ * kernel's refusal (R1-1's shared detail, R3-4) and the per-row
+ * `_can_delete_team_log`. Only a message that names the session/CSRF — or one
+ * with no detail at all, the old server's answer — may pause the queue; every
+ * other 403 is a refusal (R64).
  */
 const SESSION_DETAIL =
   /(csrf|session|sitzung|abgelaufen|expired|anmeld|auslogg|log\s?in|login|authenticat|authentifizier|credentials|sign\s?in)/i;
@@ -154,14 +162,16 @@ export function classify(error: unknown): Verdict {
     return { kind: "auth" };
   }
   if (status === 403) {
-    // A per-row "not yours to undo" is a rejection: the op can never succeed,
-    // and pausing would wedge the whole game's queue for good.
+    // A per-row "not yours to undo" is a permission answer: the op can never
+    // succeed, and pausing would wedge the whole game's queue for good. Since
+    // R64 it is a *refusal* — terminal and kept for export, not a retryable
+    // payload failure.
     if (isSessionError(error)) {
       return { kind: "auth" };
     }
     const detail = detailOf(error);
     return {
-      kind: "rejected",
+      kind: "refused",
       reason: detail === null ? `HTTP ${status}` : shortReason(detail),
     };
   }
