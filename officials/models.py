@@ -71,12 +71,29 @@ class MoodleRememberToken(models.Model):
         )
 
 
+class OfficialGamedaySignupQuerySet(QuerySet):
+    """Gameday signups by the actor (R5-3, D12, R37).
+
+    A signup is personal data and, under D30, a grant: the referee sees their
+    own, the officials department every league's, a league admin their own
+    league's gamedays. The default manager stays unfiltered, so every existing
+    ``OfficialGamedaySignup.objects`` query is unchanged (D12).
+    """
+
+    def visible_to(self, actor):
+        # one rule, in ``officials.service.visibility`` (no import cycle: the
+        # rule needs no model, and the caller applies the switch)
+        from officials.service.visibility import signup_q
+
+        return self.filter(signup_q(actor))
+
+
 class OfficialGamedaySignup(models.Model):
     gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
     official = models.ForeignKey(Official, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = OfficialGamedaySignupQuerySet.as_manager()
 
     def __str__(self):
         return f"{self.gameday.name} - {self.official.first_name} {self.official.last_name}"

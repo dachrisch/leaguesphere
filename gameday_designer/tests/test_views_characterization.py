@@ -449,7 +449,9 @@ class TestQuerysetBranches:
         )
         api_client.force_authenticate(user=association_user)
 
-        with django_assert_num_queries(3):
+        # R5-3 adds the `visibility` switch lookup (one cached query: the
+        # rollout rows) to the non-staff library query.
+        with django_assert_num_queries(4):
             response = api_client.get(
                 f"/api/designer/templates/?association={association.pk}"
             )

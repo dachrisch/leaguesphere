@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 
 from gamedays.models import Gameday, Team
 from gameday_designer.models import ScheduleTemplate
-from core.authz import decide
+from core.authz import ON, SHADOW, decide, mode_for, scopes_for, shadow_compare
 from core.authz.drf import CanPermission
 from gamedays.permissions import audited_write, authz_actor, legacy_message
 from gameday_designer.permissions import (
@@ -66,6 +66,91 @@ _TEMPLATE_ACTION_FALLBACK_ERROR = "The template could not be saved."
 
 class TemplatePagination(PageNumberPagination):
     page_size = 1000
+
+
+# The ``visibility`` area's canonical action (R5-2/R5-3, D12): ``mode_for`` keys
+# its lookup off a catalogue action, and ``access.actions.ACTION_AREA`` maps
+# ``gameday.read_draft`` to ``visibility``. A test pins that mapping, so moving
+# the catalogue action fails the suite instead of silently gating nothing.
+VISIBILITY_ACTION = "gameday.read_draft"
+# The rollout map ``access.service.rollout.modes_for`` caches on the actor for
+# the request: ``{(scope_key, area): mode}``. Reading it is how a lower app
+# sees the switch per league without importing ``access``; ``mode_for`` loads
+# and caches it (one query, as ``gamedays.service.draft_visibility`` does).
+_ROLLOUT_KEY = "rollout"
+
+
+def _visibility_modes(actor) -> dict:
+    """``{league_id: mode}`` for leagues with a ``visibility`` row, one query.
+
+    A league without a row is *off*. The map is this request's cached rollout
+    load, so the call costs one query the first time and nothing after.
+    """
+    if _ROLLOUT_KEY not in actor.cache:
+        # prime the shared per-request map through the port (one query, or none
+        # when no policy/rows are registered: then everything is off)
+        mode_for(actor, VISIBILITY_ACTION, None, None)
+    cached = actor.cache.get(_ROLLOUT_KEY) or {}
+    modes = {}
+    for (scope_key, area), mode in cached.items():
+        if area != "visibility" or scope_key == "sys":
+            continue
+        try:
+            modes[int(scope_key.split(":", 1)[1])] = mode
+        except (AttributeError, IndexError, ValueError):
+            # scope_key is model-owned (`league:<id>`); a malformed one is no row
+            continue
+    return modes
+
+
+def private_templates_q(actor, user) -> Q:
+    """The PRIVATE templates the actor may see besides their own (R5-3).
+
+    A private template belongs to its league (R3-8): with the ``visibility``
+    area *on* for that league, the holder of ``template.share`` there (its
+    league admin) sees it, and a platform grant (``SYSTEM_ADMIN``) sees every
+    league's. Another league's admin gets nothing. A template without a league
+    follows the platform ``misc`` row (R3-8), and the ``visibility`` area has
+    no platform row, so this rule leaves it with the owner and staff. *Shadow*
+    keeps today's library and records the comparison for the R43 evidence (one
+    ids query).
+    """
+    modes = _visibility_modes(actor)
+    shadow_leagues = sorted(
+        league_id for league_id, mode in modes.items() if mode == SHADOW
+    )
+    on_leagues = sorted(league_id for league_id, mode in modes.items() if mode == ON)
+    if not shadow_leagues and not on_leagues:
+        return Q(pk__in=[])
+    shared = scopes_for(actor, "template.share")
+    if shadow_leagues:
+        _record_template_shadow(actor, shared, shadow_leagues, user)
+    if not on_leagues:
+        return Q(pk__in=[])
+    if shared.platform:
+        return Q(sharing=ScheduleTemplate.SHARING_PRIVATE, league_id__in=on_leagues)
+    mine = [league_id for league_id in on_leagues if league_id in shared.league_ids]
+    if not mine:
+        return Q(pk__in=[])
+    return Q(sharing=ScheduleTemplate.SHARING_PRIVATE, league_id__in=mine)
+
+
+def _record_template_shadow(actor, shared, league_ids, user) -> None:
+    """Record the private templates of the *shadow* leagues (R5-3, D33)."""
+    rows = ScheduleTemplate.objects.filter(
+        sharing=ScheduleTemplate.SHARING_PRIVATE, league_id__in=league_ids
+    ).values_list("pk", "league_id", "created_by_id")
+    for pk, league_id, created_by_id in rows:
+        legacy = bool(user.is_authenticated and created_by_id == user.pk)
+        new = bool(shared.platform or league_id in shared.league_ids)
+        shadow_compare(
+            actor,
+            VISIBILITY_ACTION,
+            ScheduleTemplate(pk=pk, league_id=league_id),
+            league_id,
+            legacy,
+            new,
+        )
 
 
 @login_required
@@ -131,7 +216,8 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         Filter templates based on sharing settings:
         - GLOBAL templates (visible to everyone)
         - ASSOCIATION templates (visible to all authenticated users, but restricted write)
-        - PRIVATE templates (visible to creator and staff)
+        - PRIVATE templates (visible to creator and staff; R5-3: also the
+          template's league admin while the ``visibility`` area is *on*)
         Staff users see all templates.
 
         Supports ?sharing=personal|association|global to narrow results further.
@@ -167,6 +253,10 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
                         association=user_association,
                         sharing=ScheduleTemplate.SHARING_ASSOCIATION,
                     )
+
+                # R5-3: a private template belongs to its league - its league
+                # admin sees it while that league's `visibility` area is *on*.
+                query |= private_templates_q(authz_actor(self.request), user)
 
             # Support filtering by association if provided in query params
             assoc_id = self.request.query_params.get("association")

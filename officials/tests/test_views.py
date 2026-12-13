@@ -1086,7 +1086,8 @@ class TestOfficialSignUpPostOnly(TestCase):
         assert OfficialGamedaySignup.objects.count() == 0
 
     def test_list_renders_forms_with_csrf_token(self):
-        with self.assertNumQueries(7):
+        # R5-3 adds the `visibility` switch lookup (one query: the rollout rows)
+        with self.assertNumQueries(8):
             response = self.client.get(reverse(OFFICIALS_SIGN_UP_LIST))
         content = response.content.decode()
         assert 'method="post"' in content

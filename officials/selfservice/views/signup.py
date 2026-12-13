@@ -38,6 +38,7 @@ from officials.service.signup_service import (
     SignupClosedError,
     SignupLicenseError,
 )
+from officials.service.visibility import signup_actor
 
 from ..identity import (
     delete_remember_cookie as _delete_remember_cookie,
@@ -153,7 +154,9 @@ class OfficialSignUpListView(View):
         )
 
         context = {
-            **OfficialSignupService.get_signup_data(official_id, league),
+            **OfficialSignupService.get_signup_data(
+                official_id, league, actor=signup_actor(request)
+            ),
             "official_id": official_id,
             "url_pattern_gameday": LEAGUE_GAMEDAY_DETAIL,
             "url_pattern_signup": OFFICIALS_SIGN_UP_FOR_GAMEDAY,
