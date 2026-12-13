@@ -3,6 +3,7 @@
 **Status:** approved 2026-12-12. Plan: [2026-12-12-match-report-sheets-plan.md](./2026-12-12-match-report-sheets-plan.md).
 **Mockup:** [Spielbericht sheets draft](https://claude.ai/artifact/PtUnSMQm6jyQmSStHH4V73) (private, sample data).
 **Reference:** [AFVD Spielberichtsbogen](https://afvd.de/wp-content/uploads/2025/08/AFVD_SPIELBERICHTSBOGEN.pdf).
+**Rules check:** [gap analysis against Flag-BSO 2026](./2026-12-13-match-report-bso-gap-analysis.md).
 
 ## Intent
 
@@ -23,8 +24,8 @@ Today "Spielberichtsbogen Lite" is one long accordion page per gameday
 
 - No new data collection, models or migrations.
 - No server-side PDF generation.
-- No coaches, medical staff or cheerleader sheet (AFVD page 2): there is no data for it.
-- No "A" column from the AFVD sheet.
+- No data for coaches, medical staff or cheerleaders (AFVD page 2) or for the "A" column.
+  Since 2026-12-13 the sheet has empty fields for coaches and the "A" column, to fill in by hand.
 - The gameday list, the referee CSV export and the officials team list do not change.
 
 ## Anti-goals
