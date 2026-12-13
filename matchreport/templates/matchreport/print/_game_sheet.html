@@ -111,6 +111,24 @@
         </table>
     {% endif %}
 
+    <h2>Platzverweise</h2>
+    <table>
+        <thead><tr><th>Team</th><th>Trikotnr.</th><th>Grund</th><th>Begründung</th></tr></thead>
+        <tbody>
+        {% for ejection in game.ejections %}
+            <tr>
+                <td>{{ ejection.team }}</td>
+                <td>{{ ejection.jersey }}</td>
+                <td data-ejection>{{ ejection.reason }}</td>
+                <td></td>
+            </tr>
+        {% empty %}
+            <tr data-no-ejection><td>&nbsp;</td><td></td><td></td><td></td></tr>
+            <tr data-no-ejection><td>&nbsp;</td><td></td><td></td><td></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
     <h2>Schiedsrichter</h2>
     <table>
         <thead><tr><th>Position</th><th>Name</th><th>Lizenz</th><th>Lizenznr.</th></tr></thead>

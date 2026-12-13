@@ -25,7 +25,9 @@ from matchreport.constants import (
     MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD,
 )
 from matchreport.tests.report_fixtures import (
+    GROSS_CONDUCT,
     add_conduct_penalty,
+    add_penalty,
     add_home_passchecks,
     add_second_half_penalty,
     add_placeholder_game,
@@ -270,6 +272,18 @@ class TestGamePage(StaffPages):
         assert html.count("Notiz: nachgereicht") == 1
         assert html.count("Notiz: ") == 1
         self.assertNotContains(resp, "passchecker")
+
+    def test_ejections_are_listed_only_if_there_are_any(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+
+        without = self.get(game_url(gameday, game), GAME_QUERIES)
+        add_penalty(game, GROSS_CONDUCT, player=4)
+        with_one = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        self.assertNotContains(without, "Platzverweise")
+        self.assertContains(with_one, "Platzverweise")
+        self.assertContains(with_one, f"<td data-ejection>{GROSS_CONDUCT}</td>")
 
     def test_conduct_numbers_are_shown(self):
         gameday = report_gameday()

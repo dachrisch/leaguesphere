@@ -3,11 +3,13 @@
 One query per table, whatever the number of games; the rows are grouped here.
 """
 
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time
 
 from gameevents.models import GameEvent
+from gameevents.service.rules import penalty_rows
 from gameevents.service.vocabulary import PENALTY
 from gamedays.models import (
     Gameday,
@@ -67,6 +69,41 @@ class PenaltyRow:
 
 
 @dataclass
+class Ejection:
+    team: str
+    jersey: str
+    reason: str
+
+
+def _ejections(penalties: list[PenaltyRow]) -> list[Ejection]:
+    """Players sent off (BSO § 126): by the penalty itself, or by the second
+    unsportsmanlike conduct call against their number in this game."""
+    catalogue = penalty_rows()
+    ejecting = {row["name"] for row in catalogue if row.get("disqualification")}
+    conduct = {row["name"] for row in catalogue if row.get("short") == "UNV"}
+
+    ejections = []
+    calls = Counter()
+    for penalty in penalties:
+        if penalty.penalty in ejecting:
+            ejections.append(Ejection(penalty.team, penalty.jersey, penalty.penalty))
+        elif penalty.penalty in conduct and penalty.team:
+            # one call may name several players, each counted once
+            for number in dict.fromkeys(map(int, re.findall(r"\d+", penalty.jersey))):
+                if number <= 99:
+                    calls[penalty.team, number] += 1
+                    if calls[penalty.team, number] == 2:
+                        ejections.append(
+                            Ejection(
+                                penalty.team,
+                                str(number),
+                                "Zweites Unsportliches Verhalten",
+                            )
+                        )
+    return ejections
+
+
+@dataclass
 class TeamSide:
     team_id: int | None
     name: str
@@ -98,6 +135,10 @@ class GameReport:
     officials: list[OfficialRow]
     penalties: list[PenaltyRow]
     violations: list[str]
+
+    @property
+    def ejections(self) -> list[Ejection]:
+        return _ejections(self.penalties)
 
     @property
     def is_completed(self) -> bool:

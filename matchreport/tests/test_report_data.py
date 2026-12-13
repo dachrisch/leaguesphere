@@ -28,6 +28,9 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 from matchreport.service.licenses import expired_on
 from matchreport.service.report_data import load_gameday_report
 from matchreport.tests.report_fixtures import (
+    CONDUCT,
+    GROSS_CONDUCT,
+    add_penalty,
     add_conduct_penalty,
     report_gameday,
     roster_player,
@@ -372,6 +375,63 @@ class TestConductNumbers(TestCase):
             report = load_gameday_report(gameday, rosters=False)
 
         assert [p.jersey for p in report.games[0].penalties] == ["12 14"]
+
+
+class TestEjections(TestCase):
+    def setUp(self):
+        self.gameday = report_gameday()
+        self.game = self.gameday.gameinfo_set.get()
+
+    def _ejections(self) -> list[tuple[str, str, str]]:
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(self.gameday, rosters=False)
+        return [(e.team, e.jersey, e.reason) for e in report.games[0].ejections]
+
+    def test_a_disqualification_ejects(self):
+        add_penalty(self.game, GROSS_CONDUCT, player=4)
+
+        assert self._ejections() == [("Bären Demo", "4", GROSS_CONDUCT)]
+
+    def test_the_second_conduct_call_ejects_once(self):
+        add_penalty(self.game, CONDUCT, player=12)
+        add_penalty(self.game, CONDUCT, player=12)
+        add_penalty(self.game, CONDUCT, player=12)
+
+        assert self._ejections() == [
+            ("Bären Demo", "12", "Zweites Unsportliches Verhalten")
+        ]
+
+    def test_numbers_of_the_free_text_count(self):
+        add_conduct_penalty(self.game, {"unsportsmanlike": "12, 7"})
+        TeamLog.objects.filter(gameinfo=self.game).update(input=CONDUCT)
+        add_penalty(self.game, CONDUCT, player=7)
+
+        assert self._ejections() == [
+            ("Bären Demo", "7", "Zweites Unsportliches Verhalten")
+        ]
+
+    def test_a_number_twice_in_one_call_counts_once(self):
+        add_conduct_penalty(self.game, {"unsportsmanlike": "12 und 12"})
+        TeamLog.objects.filter(gameinfo=self.game).update(input=CONDUCT)
+
+        assert self._ejections() == []
+
+    def test_the_same_number_on_both_teams_does_not_add_up(self):
+        add_penalty(self.game, CONDUCT, player=12)
+        add_penalty(self.game, CONDUCT, player=12, team="Adler Demo")
+
+        assert self._ejections() == []
+
+    def test_text_that_is_no_jersey_number_is_ignored(self):
+        for _ in range(2):
+            add_penalty(self.game, CONDUCT)
+        assert self._ejections() == []
+
+    def test_an_unknown_penalty_name_is_ignored(self):
+        for _ in range(2):
+            add_penalty(self.game, "Alte Strafe", player=12)
+
+        assert self._ejections() == []
 
 
 class TestOfficialNames(TestCase):

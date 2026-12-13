@@ -133,6 +133,24 @@ def add_placeholder_game(gameday: Gameday) -> Gameinfo:
     return gameinfo
 
 
+CONDUCT = "Unsportliches Verhalten Defense"
+GROSS_CONDUCT = "Grob unsportliches Verhalten Defense"
+
+
+def add_penalty(game: Gameinfo, name: str, player=None, team: str = "Bären Demo"):
+    """One more penalty of ``team``."""
+    return TeamLogFactory(
+        gameinfo=game,
+        team=Team.objects.get(name=team),
+        sequence=game.teamlog_set.count() + 1,
+        player=player,
+        event=PENALTY,
+        input=name,
+        half=2,
+        created_time=time(11, 30),
+    )
+
+
 def add_home_passchecks(gameday: Gameday) -> None:
     """A second, later pass check entry for home, both with fixed local times."""
     first = PasscheckVerification.objects.get(gameday=gameday)

@@ -21,7 +21,9 @@ from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
 )
 from matchreport.tests.report_fixtures import (
+    GROSS_CONDUCT,
     add_conduct_penalty,
+    add_penalty,
     add_home_passchecks,
     add_second_half_penalty,
     add_placeholder_game,
@@ -383,6 +385,20 @@ class TestPrintPages(PrintPages):
         assert html.count("Passcheck: ") == 2
         assert html.count("Notiz: ") == 1
         assert "passchecker" not in html
+
+    def test_the_sheet_always_has_the_ejections_section(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+
+        empty = self.page(game_print_url(gameday, game))
+        add_penalty(game, GROSS_CONDUCT, player=4)
+        listed = self.page(game_print_url(gameday, game))
+
+        assert "<h2>Platzverweise</h2>" in empty
+        assert "<th>Begründung</th>" in empty
+        assert empty.count("<tr data-no-ejection>") == 2
+        assert f"<td data-ejection>{GROSS_CONDUCT}</td>" in listed
+        assert "<tr data-no-ejection>" not in listed
 
     def test_conduct_numbers_are_printed(self):
         gameday = report_gameday()
