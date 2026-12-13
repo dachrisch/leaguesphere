@@ -376,7 +376,7 @@ action can also be granted on its own (R66, R67).
 Each decision records its status. **D1 is settled by the thesis (§4.1)**, **D6 is settled by the
 technical constraints**, and the tenancy-library half of **D9 is settled by the thesis's library
 survey (§3.3)**; these are recorded so the plan has one source of truth, not reopened. The
-remaining decisions are all confirmed by Chris (the last ones on 2026-12-10); each
+remaining decisions are all confirmed by Chris (the last ones on 2026-12-12); each
 records what it changes.
 
 ### Decision log

@@ -52,11 +52,11 @@ files under them and their tests). The PR rows, files and tests are in
 | **L6** frontend permissions | R6-1 → R6-2 | `packages/ls-client/src/permissions.ts`, `access/views/switch.py`, `league_manager/templates/includes/site_header.html` | W3 |
 | **L7** gamedays | R3-2 → R3-3 → R5-1 → R6-3 | `gamedays/views.py`, `gamedays/api/gameday_views.py`, `gamedays/permissions.py`, `gamedays/season_rollover_views.py`, result views, `gamedays/templates/`, `gamedays/menu.py`, `journey/api/progress_views.py` | W4 (R3-2, R3-3), W5 (R5-1, R6-3) |
 | **L8** scoring | R3-4 → R6-5 | `gamedays/api/game_views.py`, `gamedays/api/game_device_views.py`, `gameevents/api/views.py`, `officials/api/views.py`, `scorecard_v2/` | W4 (R3-4), W5 (R6-5) |
-| **L9** officials | R3-6 → R3-7 → R5-3 | `officials/views.py`, `officials/import_views.py`, `officials/selfservice/`, `officials/api/serializers.py`, `officials/menu.py`, `core/serializer_utils.py`; for R5-3 also the private-template and journey queries | W4 (R3-6, R3-7), W5 (R5-3) |
+| **L9** officials | R3-6 → R3-7 → R5-3 | `officials/views.py`, `officials/import_views.py`, `officials/selfservice/`, `officials/api/serializers.py`, `officials/menu.py`, `core/serializer_utils.py`; for R5-3 also `gameday_designer/views_templates.py` (the template-library visibility, D56) and `journey/views.py` (the staff views) | W4 (R3-6, R3-7), W5 (R5-3) |
 | **L10** passcheck and team managers | R3-5 → R5-2 → R4-4 → R6-7 | `passcheck/`, `teammanager/`; for R6-7 also `scorecard_v2/` (handed over from L8 after W5) | W4 (R3-5), W5 (R5-2), W6 (R4-4, R6-7) |
-| **L11** designer and remaining gates | R3-8 → R3-9 → R6-4 | `gameday_designer/`, `matchreport/`, `journey/views.py`, `dbaccess/views.py`, `home/service/`, `league_manager/chat_agent/`, `league_manager/help/` | W4 (R3-8, R3-9), W5 (R6-4) |
+| **L11** designer and remaining gates | R3-8 → R3-9 → R6-4 | `gameday_designer/`, `matchreport/`, `dbaccess/views.py`, `home/service/`, `league_manager/chat_agent/`, `league_manager/help/` | W4 (R3-8, R3-9), W5 (R6-4) |
 | **L12** people | R4-1 → R4-2 → R4-7 → R4-8 → R6-6 → R4-5 | `access/views/` (roles, invite, requests, audit), `access/urls.py`, `access/templates/access/`, `access/service/requests.py`, `access/migrations/` from now on | W5 |
-| **L13** league settings and admin gate | R4-3 → R4-6 | `access/league_admin.py`, `league_manager/admin.py`, `league_table/admin.py`, `passcheck/admin.py`, `passcheck/forms.py` | W5 |
+| **L13** league settings and admin gate | R4-3 → R4-6 | `access/league_admin.py`, `access/menu.py`, `league_manager/urls.py`, `league_manager/admin.py`, `league_table/admin.py`, `passcheck/admin.py`, `passcheck/forms.py` | W5 |
 | **L14** isolation | R5-4 → R5-5 | `access/tests/isolation/`, the index migrations | W6 |
 | **L15** export | R7-3 | `access/management/commands/export_league.py` | W2 |
 | **L16** contract | R7-1 → R7-2 → R7-4 → R7-5 | everything the old permission code touches | W7, after the go-live |
@@ -157,7 +157,7 @@ over the plan's life; the rule says who goes first.
 | `access/service/rollout.py` | L2 (R1-8) → L13 (R4-6) | The two-`SYSTEM_ADMIN` refusal goes into `apply_rollout`, the single write path, so the admin action and the `set_rollout` command both pass it |
 | `gamedays/models.py` | L4 (R2-1, R2-2) → L8 (R3-4: `TeamLog`) → L7 (R5-1: `GamedayQuerySet.visible_to`, queryset only) → L16 (R7-1) | Same as the first row |
 | `journey/api/progress_views.py`, `journey/views.py` | L7 owns the progress API (R5-1); L9 owns the staff views (R5-3) | Two files, one wave; neither lane touches the other's |
-| `scripts/tenancy_matrix.txt`, `.circleci/scope-mapping.txt` | any lane that adds a model or a top-level path | Append-only in its block; on a conflict keep both lines |
+| `scripts/tenancy_matrix.txt`, `.circleci/scope-mapping.txt` | any lane that adds a model or a top-level path | Append-only in its block; on a conflict keep both lines. Carve-out: D58 lets R4-3 rewrite the two `LeagueRuleset*` rows in place (`global` → `league` / `ruleset__league`) |
 | `.circleci/continue.yml` (shard `paths:` and check steps), `scripts/check_branch_coverage.py` (OWNERS) | any lane that adds an app, a test directory or a CI check (L2 for `access` in R1-2, L1 for R0-4's step) | One-line additions only, each in its own hunk; on a conflict keep both sides |
 | `packages/ls-client/src/permissions.ts` | L6 (R6-1) → L12 (R6-6) | Same as the first row |
 | `scorecard_v2/` | L8 (R3-4, R6-5) → L10 (R6-7) | Different waves: L10 takes it over in W6, after R6-5 is merged |
