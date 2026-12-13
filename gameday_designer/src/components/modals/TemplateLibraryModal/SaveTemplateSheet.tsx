@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
+import type { DesignerPermissions } from '../../../api/designerApiTypes';
 
 interface SaveTemplateSheetProps {
   show: boolean;
   onHide: () => void;
   onSave: (data: { name: string; description: string; sharing: 'PRIVATE' | 'ASSOCIATION' | 'GLOBAL' }) => void;
-  isStaff?: boolean;
+  permissions: DesignerPermissions;
 }
 
 const SCOPE_OPTIONS = [
@@ -14,15 +15,21 @@ const SCOPE_OPTIONS = [
   { value: 'GLOBAL' as const, icon: <i className="bi bi-globe me-1"></i>, label: 'Global', desc: 'Visible to all users' },
 ];
 
-const SaveTemplateSheet: React.FC<SaveTemplateSheetProps> = ({ show, onHide, onSave, isStaff = false }) => {
+const SaveTemplateSheet: React.FC<SaveTemplateSheetProps> = ({ show, onHide, onSave, permissions }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [sharing, setSharing] = useState<'PRIVATE' | 'ASSOCIATION' | 'GLOBAL'>('PRIVATE');
   const [validated, setValidated] = useState(false);
 
-  // Non-staff users may only own PRIVATE templates — the backend rejects
-  // ASSOCIATION/GLOBAL sharing from non-staff, so those options aren't offered.
-  const scopeOptions = isStaff ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter(opt => opt.value === 'PRIVATE');
+  // Every user may own PRIVATE templates; ASSOCIATION needs template.share and
+  // GLOBAL template.share_global (R3-8, D39). The guard only hides options
+  // (R60) — the server decides the save on the template's sharing level.
+  const allowed = {
+    PRIVATE: true,
+    ASSOCIATION: permissions['template.share'],
+    GLOBAL: permissions['template.share_global'],
+  };
+  const scopeOptions = SCOPE_OPTIONS.filter(opt => allowed[opt.value]);
 
   const handleSave = () => {
     setValidated(true);

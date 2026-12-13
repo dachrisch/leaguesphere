@@ -6,7 +6,7 @@ import TeamPickerStep from './TemplateLibraryModal/TeamPickerStep';
 import SwissSetupStep from './TemplateLibraryModal/SwissSetupStep';
 import SaveTemplateSheet from './TemplateLibraryModal/SaveTemplateSheet';
 import { useTemplateLibraryActions } from '../../hooks/api/useTemplateLibraryActions';
-import { useIsStaff } from '../../hooks/useIsStaff';
+import { useDesignerPermissions } from '../../hooks/useDesignerPermissions';
 import { GlobalTeam } from '../../types/flowchart';
 import { ScheduleTemplate } from '../../types/api';
 import { TournamentTemplate } from '../../utils/tournamentTemplates';
@@ -58,7 +58,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
   onGenerateFromBuiltin, onGenerateFromSavedTemplate, onGenerateSwiss, dayStartTime,
   onSaveTemplate, onNotify,
 }) => {
-  const isStaff = useIsStaff();
+  const permissions = useDesignerPermissions();
   const designerApi = useTemplateLibraryActions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<SelectedTemplate | null>(null);
@@ -319,7 +319,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
                   key={selectedId ?? 'none'}
                   selected={selected}
                   currentUserId={currentUserId}
-                  isStaff={isStaff}
+                  permissions={permissions}
                   isLocked={isLocked}
                   onApply={handleApply}
                   onClone={handleClone}
@@ -355,7 +355,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         show={showSave}
         onHide={() => setShowSave(false)}
         onSave={handleSave}
-        isStaff={isStaff}
+        permissions={permissions}
       />
 
       <Modal show={showCloneModal} onHide={() => setShowCloneModal(false)} centered>

@@ -14,9 +14,23 @@ export interface TeamRecord {
   association_name?: string | null;
 }
 
+/**
+ * The designer actions `ConfigView` decides for the signed-in user (R3-8).
+ *
+ * They are hints for the UI only (R60): a guard hides or disables, the server
+ * decides every write on its own grants.
+ */
+export type DesignerPermission =
+  | 'template.share'
+  | 'template.share_global'
+  | 'team.create_mock';
+
+/** `ConfigView.permissions`: every designer action, answered. */
+export type DesignerPermissions = Record<DesignerPermission, boolean>;
+
 export interface DesignerConfig {
   mock_teams: boolean;
-  is_staff: boolean;
+  permissions: DesignerPermissions;
   username: string;
   avatar_url: string | null;
 }
