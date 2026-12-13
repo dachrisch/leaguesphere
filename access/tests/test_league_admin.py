@@ -104,6 +104,28 @@ class SiteAccessTest(LeagueAdminBase):
         assert response.status_code == 302
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_league_admin_without_is_staff_logs_in_here(self):
+        self.on()
+        user = User.objects.create_user("la-login", password="pw-12345")
+        Grant.objects.grant(user, preset="LEAGUE_ADMIN", league=self.w.a, by=SYSTEM)
+        response = self.client.post(
+            reverse("access:login"),
+            {"username": "la-login", "password": "pw-12345"},
+        )
+        assert response.status_code == 302
+        assert self.client.get(reverse("access:league-admin")).status_code == 200
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_an_inactive_league_admin_stays_out(self):
+        self.on()
+        self.la.is_active = False
+        self.la.save(update_fields=["is_active"])
+        self.sa()
+        response = self.client.get(reverse("access:league-admin"))
+        assert response.status_code == 302
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     def test_a_league_admin_cannot_open_the_django_admin(self):
         self.on()
         self.sa()
@@ -290,6 +312,20 @@ class SharedRulesetTest(LeagueAdminBase):
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_the_bulk_delete_removes_the_leagues_own_ruleset(self):
+        response = self.client.post(
+            reverse("access:league_table_leagueruleset_changelist"),
+            {
+                "action": "delete_selected",
+                "_selected_action": [self.own.pk],
+                "post": "yes",
+            },
+        )
+        assert response.status_code == 302
+        assert not LeagueRuleset.objects.filter(pk=self.own.pk).exists()
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     def test_the_bulk_delete_refuses_a_shared_ruleset(self):
         response = self.client.post(
             reverse("access:league_table_leagueruleset_changelist"),
@@ -301,6 +337,35 @@ class SharedRulesetTest(LeagueAdminBase):
         )
         assert response.status_code == 302  # back to the list, nothing deleted
         assert LeagueRuleset.objects.filter(pk=self.shared.pk).exists()
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_second_copy_gets_a_distinct_name(self):
+        for _ in range(2):
+            self.client.post(
+                reverse("access:league_table_leagueruleset_changelist"),
+                {"action": "copy_to_my_league", "_selected_action": [self.shared.pk]},
+            )
+        names = sorted(
+            LeagueRuleset.objects.filter(league=self.w.a).values_list("name", flat=True)
+        )
+        assert names == ["A-Regeln", "Vorgabe (A)", "Vorgabe (A) 2"]
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_the_copy_is_refused_with_two_editable_leagues(self):
+        Grant.objects.grant(self.la, preset="LEAGUE_ADMIN", league=self.w.b, by=SYSTEM)
+        set_rollout(league=self.w.b, area="people", mode="on")
+        set_rollout(league=self.w.b, area="gamedays", mode="on")
+        response = self.client.post(
+            reverse("access:league_table_leagueruleset_changelist"),
+            {"action": "copy_to_my_league", "_selected_action": [self.shared.pk]},
+        )
+        assert response.status_code == 302
+        assert not LeagueRuleset.objects.filter(league=self.w.a).exists() or not (
+            LeagueRuleset.objects.filter(
+                league=self.w.a, name__startswith="Vorgabe ("
+            ).exists()
+        )
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     def test_the_tie_break_inline_is_editable_for_the_leagues_ruleset(self):
@@ -577,6 +642,21 @@ class SeasonLeagueTeamRulesTest(LeagueAdminBase):
         assert SeasonLeagueTeam.objects.filter(pk=row.pk).exists()
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_past_season_row_cannot_be_changed(self):
+        past = Season.objects.create(name="2029")
+        row = SeasonLeagueTeam.objects.create(season=past, league=self.w.a)
+        response = self.client.post(
+            reverse("access:gamedays_seasonleagueteam_change", args=[row.pk]),
+            {
+                "league": self.w.a.pk,
+                "season": past.pk,
+                "teams": [self.w.x.pk],
+            },
+        )
+        assert response.status_code == 403
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     def test_a_system_admin_may_delete_an_slt_row(self):
         second = User.objects.create_user("sys-two")
         Grant.objects.grant(second, preset="SYSTEM_ADMIN", by=SYSTEM)
@@ -739,6 +819,19 @@ class PassNumberTest(LeagueAdminBase):
         assert response.status_code == 302
         self.player.refresh_from_db()
         assert self.player.pass_number == "456"
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class HelperTest(LeagueAdminBase):
+    # query-assertion-exempt: a direct helper call, no page
+    def test_no_league_is_never_editable(self):
+        from django.test import RequestFactory
+
+        from access.league_admin import may_action
+
+        request = RequestFactory().get("/")
+        request.user = self.la
+        assert may_action(request, "league.configure", None) is False
 
 
 @override_settings(AUTHZ_CONTEXT=True)

@@ -25,8 +25,9 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin import AdminSite, TabularInline
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.admin.options import ActionLocation
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
 from django.urls import path
 
@@ -110,6 +111,23 @@ def may_action(request, action: str, league_id) -> bool:
     return decide(actor, action, League(pk=league_id), legacy=lambda: False)
 
 
+class LeagueAdminAuthenticationForm(AdminAuthenticationForm):
+    """The league admins' login form: no ``is_staff`` requirement (D14).
+
+    Django's admin form refuses a non-staff account before ``has_permission``
+    runs; that would keep every league admin without ``is_staff`` out of the
+    surface. The site's own gate decides instead.
+    """
+
+    def confirm_login_allowed(self, user):
+        if not user.is_active:
+            raise ValidationError(
+                self.error_messages["invalid_login"],
+                code="invalid_login",
+                params={"username": self.username_field.verbose_name},
+            )
+
+
 class LeagueAdminSite(AdminSite):
     """The league admins' admin site. Mounted at ``/league-admin/``.
 
@@ -123,6 +141,7 @@ class LeagueAdminSite(AdminSite):
     site_header = "Liga-Verwaltung"
     site_title = "Liga-Verwaltung"
     index_title = "Liga-Verwaltung"
+    login_form = LeagueAdminAuthenticationForm
 
     def has_permission(self, request):
         return site_visible(request)
