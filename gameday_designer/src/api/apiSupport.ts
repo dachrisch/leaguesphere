@@ -4,29 +4,24 @@
  * These are app-side adapters: the core owns the request, the app keeps the
  * axios-visible error shape its callers still expect.
  */
-import { LsApiError } from 'ls-client';
+import { LsApiError, readLoginUrl } from 'ls-client';
 
 /**
- * The login route, as the server serves it.
+ * Where to send an expired session: the server-provided login route with
+ * `?next=` back to the page whose session expired, so signing in returns the
+ * user to the designer instead of `LOGIN_REDIRECT_URL` (`home`).
  *
- * A static bundle cannot know where the Django URLconf puts the login page, so
- * the index template injects `{% url 'login' %}` into
- * `window.__LS_LOGIN_URL__`. The fallback only covers pages that run the
- * bundle without that template (unit tests, an isolated dev server); it must
- * stay equal to `reverse("login")`, which the designer's Django test pins.
+ * The route itself is never hard-coded. The index template renders
+ * `{% url 'login' %}` into `window.__LS_LOGIN_URL__` and `readLoginUrl()`
+ * reads it (#3021); its fallback covers pages that run the bundle without the
+ * template.
  */
-export const DEFAULT_LOGIN_URL = '/login/';
-
-declare global {
-  interface Window {
-    /** Rendered by `gameday_designer/templates/gameday_designer/index.html`. */
-    __LS_LOGIN_URL__?: string;
-  }
-}
-
-/** Where to send an expired session: the server-provided route, else the fallback. */
-export function loginUrl(): string {
-  return window.__LS_LOGIN_URL__ || DEFAULT_LOGIN_URL;
+export function loginUrl(
+  screen: Pick<Location, 'pathname' | 'search'> = window.location
+): string {
+  const target = readLoginUrl();
+  const next = encodeURIComponent(`${screen.pathname}${screen.search}`);
+  return `${target}${target.includes('?') ? '&' : '?'}next=${next}`;
 }
 
 /** axios' `xsrfCookieName` reader, without the global `axios.defaults` mutation. */

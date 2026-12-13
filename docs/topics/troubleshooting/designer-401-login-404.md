@@ -33,8 +33,9 @@ Only a session that expires *while the bundle runs* hit the bad path.
 
 ## What to do
 
-1. Log in at `/login/` and open the designer again — nothing is lost, the
-   draft lives in the gameday's designer state.
+1. Log in at `/login/` — the redirect carries `?next=` back to the designer, so
+   the page you lost comes back. Nothing is lost: the draft lives in the
+   gameday's designer state.
 2. If a bookmark or an old link still points at `/accounts/login/`, it now
    redirects (302) to `/login/` with `?next=` preserved, so it heals instead
    of dead-ending.
@@ -42,24 +43,33 @@ Only a session that expires *while the bundle runs* hit the bad path.
 ## The rule this encodes
 
 **Static bundles take auth URLs from the server, never hard-code routes.**
-The designer index template injects `{% url 'login' %}`:
+The designer index template renders `{% url 'login' %}` into a page global:
 
 ```html
-<script>window.__LS_LOGIN_URL__ = "{% url 'login' %}";</script>
+{% url 'login' as login_url %}
+<script>window.__LS_LOGIN_URL__ = "{{ login_url|escapejs }}";</script>
 ```
 
-Both shared clients read it (`loginUrl()` in `src/api/apiSupport.ts`), with
-`/login/` as the fallback for runs without the template. Two tests keep the
-two sides in step:
+`readLoginUrl()` in `packages/ls-client` reads it (`DEFAULT_LOGIN_URL` is the
+fallback for runs without the template), and the designer's `loginUrl()` in
+`src/api/apiSupport.ts` appends `?next=` back to the page whose session
+expired, so signing in returns the user to the designer instead of
+`LOGIN_REDIRECT_URL` (`home`). Three tests keep the sides in step:
 
-- `gameday_designer/tests/test_integration.py` asserts the index carries
-  `reverse("login")` and that it is `/login/`,
-- `src/api/__tests__/*-shared.test.ts` assert the fallback constant is
-  `/login/` and that an injected value wins.
+- `gameday_designer/tests/test_index_login_url.py` decodes the rendered global
+  and asserts it equals `reverse("login")`, and that it is `/login/`,
+- `packages/ls-client/src/loginUrl.test.ts` covers the reader and the
+  `/login/` fallback,
+- `src/api/__tests__/*-shared.test.ts` assert a 401 lands on the injected
+  route and on the `/login/` fallback, both with `?next=`.
 
-When adding another auth-related URL to any SPA on this project, follow the
-same shape — inject it from the template, keep a fallback, and pin both in
-tests.
+The route travels as a plain global rather than as a `json_script` payload
+read back through the DOM: CodeQL's `js/xss-through-dom` treats DOM text as
+untrusted for a `location.href` assignment, and that two-hop flow is not worth
+endorsing. When adding another auth-related URL to any SPA on this project,
+follow the same shape — render it from the template, read it in `ls-client`,
+keep a fallback, and pin all of it in tests.
+
 
 ## Related
 

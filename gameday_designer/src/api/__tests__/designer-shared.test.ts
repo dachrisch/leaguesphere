@@ -1,9 +1,8 @@
 /// <reference types="vite/client" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Fetcher } from 'ls-client';
+import { DEFAULT_LOGIN_URL, type Fetcher } from 'ls-client';
 
 import { createDesignerApi } from '../designerApi.shared';
-import { DEFAULT_LOGIN_URL } from '../apiSupport';
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
@@ -25,6 +24,15 @@ function setCookie(value: string): void {
   });
 }
 
+/** The page global the index template renders (`{% url 'login' %}`). */
+function setLoginRoute(value: string | null): void {
+  if (value === null) {
+    delete window.__LS_LOGIN_URL__;
+    return;
+  }
+  window.__LS_LOGIN_URL__ = value;
+}
+
 let fetchMock: FetchMock;
 
 beforeEach(() => {
@@ -32,11 +40,11 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   localStorage.clear();
   setCookie('');
-  delete window.__LS_LOGIN_URL__;
+  setLoginRoute(null);
   Object.defineProperty(window, 'location', {
     configurable: true,
     writable: true,
-    value: { href: '' },
+    value: { href: '', pathname: '/gamedays/gameday/design/', search: '' },
   });
 });
 
@@ -123,12 +131,14 @@ describe('designer shared-back request signatures', () => {
   });
 
   it('redirects to the server-provided login page on a 401', async () => {
-    window.__LS_LOGIN_URL__ = '/anmelden/';
+    setLoginRoute('/anmelden/');
     const api = createDesignerApi({ fetcher: stub() });
     fetchMock.mockResolvedValueOnce(response({}, 401));
 
     await expect(api.getTemplate(1)).rejects.toBeInstanceOf(Error);
-    expect(window.location.href).toBe('/anmelden/');
+    expect(window.location.href).toBe(
+      '/anmelden/?next=%2Fgamedays%2Fgameday%2Fdesign%2F'
+    );
   });
 
   it('falls back to the server login route when the page injects none', async () => {
@@ -136,7 +146,9 @@ describe('designer shared-back request signatures', () => {
     fetchMock.mockResolvedValueOnce(response({}, 401));
 
     await expect(api.getTemplate(1)).rejects.toBeInstanceOf(Error);
-    expect(window.location.href).toBe('/login/');
+    expect(window.location.href).toBe(
+      '/login/?next=%2Fgamedays%2Fgameday%2Fdesign%2F'
+    );
     // The designer's Django test pins this value against reverse("login");
     // the fallback only covers runs without the index template (#3021).
     expect(DEFAULT_LOGIN_URL).toBe('/login/');

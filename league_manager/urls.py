@@ -228,17 +228,28 @@ urlpatterns = [
     ),
     # path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     # /accounts/login/ never existed in this URLconf, but stale links,
-    # bookmarks and bundles from before the designer took its login route from
-    # the server still point there. Redirect them to the real login page,
-    # keeping ?next=, so an expired session lands on a 200, not a 404 (#3021).
+    # bookmarks, cached HTML and bundles from before the designer took its
+    # login route from the server still point there. Redirect them to the real
+    # login page, keeping ?next=, so an expired session lands on a 200, not a
+    # 404 (#3021).
     path(
         "accounts/login/",
-        RedirectView.as_view(pattern_name="login", query_string=True),
+        RedirectView.as_view(
+            pattern_name="login",
+            permanent=False,
+            query_string=True,
+        ),
         name="legacy-login",
     ),
+    # The slash-less spelling, so that link does not detour through
+    # CommonMiddleware's APPEND_SLASH redirect first.
     path(
         "accounts/login",
-        RedirectView.as_view(pattern_name="login", query_string=True),
+        RedirectView.as_view(
+            pattern_name="login",
+            permanent=False,
+            query_string=True,
+        ),
     ),
     path("accounts/", include("accounts.urls")),
     path(r"health/", HealthCheckView.as_view()),

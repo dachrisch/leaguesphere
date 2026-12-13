@@ -155,3 +155,15 @@ def test_login_route_still_serves_the_login_page():
 
     assert response.status_code == 200
     assert response.get("Location") is None
+
+
+@pytest.mark.django_db
+# query-assertion-exempt: routing test; the redirect view runs no queryset.
+def test_legacy_accounts_login_path_lands_on_a_login_page():
+    """The whole chain a stale link walks: 302 with ?next=, then a 200 (#3021)."""
+    response = Client().get(
+        "/accounts/login/?next=/gamedays/gameday/design/", follow=True
+    )
+
+    assert response.status_code == 200
+    assert response.redirect_chain == [("/login/?next=/gamedays/gameday/design/", 302)]
