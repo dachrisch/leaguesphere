@@ -8,7 +8,12 @@ in league B, and asserts the same invariants at the rule:
 1. an actor of one league never sees the other league's row;
 2. the on league's actor sees its own row;
 3. the off league's actor sees exactly the all-off baseline;
-4. an anonymous actor sees nothing non-public.
+4. an anonymous actor sees neither non-public row.
+
+``gamedays.Gameday`` is the one rule here that reads the rollout switch, so
+invariant 2 fails if the switch is dead. The other rules read grants only --
+the switch gates their *views* -- so for them the ON/OFF loop asserts
+invariance: turning an area on must not widen the set.
 """
 
 import pytest
@@ -24,7 +29,9 @@ def reset(world) -> None:
         set_rollout(league=league, area="visibility", mode=OFF)
 
 
-def visible_pks(model, actor) -> set:
+def visible_pks(world, model, side) -> set:
+    """The model's visible set for a league admin, on a fresh request cache."""
+    actor = world.fresh(world.actor(side))
     return set(model._default_manager.visible_to(actor).values_list("pk", flat=True))
 
 
@@ -38,14 +45,14 @@ def test_queryset_isolation(label):
     model = apps.get_model(label)
     row_a, row_b = world.rows[label]
     reset(world)
-    baseline = {side: visible_pks(model, world.actor(side)) for side in "ab"}
+    baseline = {side: visible_pks(world, model, side) for side in "ab"}
     for side in "ab":
         reset(world)
         set_rollout(league=world.league(side), area="visibility", mode=ON)
         other = "b" if side == "a" else "a"
         mine, theirs = (row_a, row_b) if side == "a" else (row_b, row_a)
-        own = visible_pks(model, world.actor(side))
-        cross = visible_pks(model, world.actor(other))
+        own = visible_pks(world, model, side)
+        cross = visible_pks(world, model, other)
         # 1 + 2: the on league's row is visible to it, the other's never is
         assert mine.pk in own, (label, side)
         assert theirs.pk not in own, (label, side)
@@ -53,4 +60,7 @@ def test_queryset_isolation(label):
         # 3: the off league's answer is today's
         assert cross == baseline[other], (label, side)
     # 4: anonymous sees no non-public row
-    assert visible_pks(model, Actor()) == set()
+    anonymous = set(
+        model._default_manager.visible_to(Actor()).values_list("pk", flat=True)
+    )
+    assert {row_a.pk, row_b.pk} & anonymous == set()

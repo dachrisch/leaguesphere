@@ -101,6 +101,34 @@ def test_isolation(label):
                 )
 
 
+@pytest.mark.query_assertion_exempt(
+    "two rule evaluations, not a route: the switch's effect is the property"
+)
+@pytest.mark.django_db
+def test_the_switch_is_not_dead():
+    """Regression guard: a no-op rollout switch must fail here.
+
+    The isolation assertions only mean something if turning a league on
+    actually changes what its actor sees. This pins the one rule the suite
+    exercises through the switch: with the area off, a league admin does not
+    see their league's draft; with it on, they do (each lookup a fresh request
+    cache, as in a real request).
+    """
+    from gamedays.models import Gameday
+
+    world = IsolationWorld()
+    reset(world)
+    off = set(
+        Gameday.objects.visible_to(world.fresh(world.la_a)).values_list("pk", flat=True)
+    )
+    set_rollout(league=world.a, area="visibility", mode=ON)
+    on = set(
+        Gameday.objects.visible_to(world.fresh(world.la_a)).values_list("pk", flat=True)
+    )
+    assert world.draft_a.pk not in off
+    assert world.draft_a.pk in on
+
+
 def test_every_visibility_rule_is_covered():
     """Every tenant-scoped matrix row is either probed or explained.
 

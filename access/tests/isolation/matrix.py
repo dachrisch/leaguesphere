@@ -92,8 +92,11 @@ def league_rows() -> tuple[Row, ...]:
 def skipped_rows() -> dict[str, str]:
     """Rows the suite does not parameterise, with the reason it may not.
 
-    Public rows are read by everyone; a non-public row with no league on it
-    has no tenant boundary to test.
+    That is every public row (read by everyone) and every non-public row with
+    no league on it (no tenant boundary to test). League-scoped rows without a
+    case are not listed here: they are proved by a case or explained by
+    ``cases.skip_reason`` (31 of the 39 tenant-scoped rows today). The matrix
+    is 71 model rows in a 108-line file.
     """
     skipped = {}
     for row in rows():

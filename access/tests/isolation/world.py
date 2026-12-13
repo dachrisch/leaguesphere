@@ -20,8 +20,11 @@ from passcheck.models import (
 )
 
 # The models whose default manager carries a visible_to rule (D12), and so
-# the ones the queryset-level isolation test parametrises over.
+# the ones the queryset-level isolation test parametrises over. Gameday is the
+# one rule there that reads the rollout switch: for the others, turning an area
+# on must not widen the set.
 VISIBILITY_MODELS = (
+    "gamedays.Gameday",
     "passcheck.Player",
     "passcheck.Playerlist",
     "passcheck.PasscheckVerification",
@@ -39,11 +42,12 @@ class IsolationWorld(World):
         self.la_b = self.user_with("la-b", preset="LEAGUE_ADMIN", league=self.b)
         self.today = datetime.date.today()
 
-        # Gameday is mixed:status -- a DRAFT is the non-public row. Each draft
-        # is authored by its own league's admin, so the *off* league keeps the
-        # legacy author read and "today's behaviour" is not vacuous.
-        self.draft_a = self.make_draft(self.a, "draft-a-marker", self.la_a.user)
-        self.draft_b = self.make_draft(self.b, "draft-b-marker", self.la_b.user)
+        # Gameday is mixed:status -- a DRAFT is the non-public row. Both are
+        # authored by the same third party (the world's author), never by the
+        # league admin who probes them: otherwise the admin would already see
+        # them in the all-off baseline, and the ON layout would prove nothing.
+        self.draft_a = self.make_draft(self.a, "draft-a-marker", self.author)
+        self.draft_b = self.make_draft(self.b, "draft-b-marker", self.author)
         self.draft_game_a = self.game(
             self.draft_a, officials=self.x, plays=(self.y, self.z)
         )
@@ -52,13 +56,10 @@ class IsolationWorld(World):
         )
 
         # ScheduleTemplate is mixed:sharing -- a PRIVATE template is the
-        # non-public row, owned by its league's admin.
-        self.template_a = self.make_template(
-            self.a, "template-a-marker", self.la_a.user
-        )
-        self.template_b = self.make_template(
-            self.b, "template-b-marker", self.la_b.user
-        )
+        # non-public row; also owned by the third party, so only the switch
+        # can show it to a league admin.
+        self.template_a = self.make_template(self.a, "template-a-marker", self.author)
+        self.template_b = self.make_template(self.b, "template-b-marker", self.author)
 
         # One row per league for every model whose queryset carries a
         # visible_to rule, so the queryset-level isolation test is generative
@@ -100,6 +101,7 @@ class IsolationWorld(World):
             gameday=self.gd_b, official=self.official
         )
         self.rows = {
+            "gamedays.Gameday": (self.draft_a, self.draft_b),
             "passcheck.Player": (self.player_a, self.player_b),
             "passcheck.Playerlist": (self.roster_a, self.roster_b),
             "passcheck.PasscheckVerification": (
