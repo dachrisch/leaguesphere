@@ -75,6 +75,13 @@ class Ejection:
     reason: str
 
 
+def _jersey_numbers(text: str) -> list[int]:
+    """The jersey numbers (0 to 99) named in free text, each once, as the field
+    app reads them. The text is unbounded, so only short matches are converted."""
+    digits = (match.lstrip("0") or "0" for match in re.findall(r"[0-9]+", text))
+    return list(dict.fromkeys(int(number) for number in digits if len(number) <= 2))
+
+
 def _ejections(penalties: list[PenaltyRow]) -> list[Ejection]:
     """Players sent off (BSO § 126): by the penalty itself, or by the second
     unsportsmanlike conduct call against their number in this game."""
@@ -89,17 +96,16 @@ def _ejections(penalties: list[PenaltyRow]) -> list[Ejection]:
             ejections.append(Ejection(penalty.team, penalty.jersey, penalty.penalty))
         elif penalty.penalty in conduct and penalty.team:
             # one call may name several players, each counted once
-            for number in dict.fromkeys(map(int, re.findall(r"\d+", penalty.jersey))):
-                if number <= 99:
-                    calls[penalty.team, number] += 1
-                    if calls[penalty.team, number] == 2:
-                        ejections.append(
-                            Ejection(
-                                penalty.team,
-                                str(number),
-                                "Zweites Unsportliches Verhalten",
-                            )
+            for number in _jersey_numbers(penalty.jersey):
+                calls[penalty.team, number] += 1
+                if calls[penalty.team, number] == 2:
+                    ejections.append(
+                        Ejection(
+                            penalty.team,
+                            str(number),
+                            "Zweites Unsportliches Verhalten",
                         )
+                    )
     return ejections
 
 

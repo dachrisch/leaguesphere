@@ -449,6 +449,25 @@ class TestEjections(TestCase):
         with self.assertNumQueries(EXPECTED):
             assert self._ejections() == []
 
+    def test_an_endless_digit_string_is_ignored(self):
+        # Python refuses to convert more than 4300 digits
+        add_conduct_penalty(self.game, {"unsportsmanlike": "1" * 5000})
+        TeamLog.objects.filter(gameinfo=self.game).update(input=CONDUCT)
+
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == []
+
+    def test_leading_zeros_count_and_other_scripts_do_not(self):
+        add_conduct_penalty(self.game, {"unsportsmanlike": "007, \u0661\u0662"})
+        TeamLog.objects.filter(gameinfo=self.game).update(input=CONDUCT)
+        add_penalty(self.game, CONDUCT, player=7)
+        add_penalty(self.game, CONDUCT, player=12)
+
+        with self.assertNumQueries(EXPECTED):
+            assert self._ejections() == [
+                ("Bären Demo", "7", "Zweites Unsportliches Verhalten")
+            ]
+
     def test_an_unknown_penalty_name_is_ignored(self):
         for _ in range(2):
             add_penalty(self.game, "Alte Strafe", player=12)
