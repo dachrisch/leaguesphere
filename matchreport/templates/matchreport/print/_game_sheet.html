@@ -4,7 +4,7 @@
         <small>LeagueSphere · Spiel {{ game.number }} von {{ report.games|length }}</small>
     </header>
 
-    <div class="meta">
+    <div class="meta game">
         <div><i>Liga</i>{{ report.gameday.league.name }}</div>
         <div><i>Datum</i>{{ report.gameday.date|date:"d.m.Y" }}</div>
         <div><i>Spielort</i>{{ report.gameday.address }}</div>
@@ -51,24 +51,38 @@
                         <p class="warn">Kein Passcheck</p>
                     {% endif %}
                     <table>
-                        <thead><tr><th>Nr</th><th>Name</th><th>Passnr.</th></tr></thead>
+                        <thead><tr><th>Nr</th><th>Name</th><th>Passnr.</th><th class="mark">A</th></tr></thead>
                         <tbody>
                         {% for player in side.players %}
                             <tr>
                                 <td>{{ player.jersey|default_if_none:"" }}</td>
                                 <td>{{ player.name }}{% if player.lent_from %} (aus {{ player.lent_from }}){% endif %}</td>
                                 <td>{{ player.pass_number|default_if_none:"" }}</td>
+                                <td class="mark"></td>
                             </tr>
                         {% endfor %}
                         {% for _ in side.blank_rows %}
-                            <tr data-blank><td>&nbsp;</td><td></td><td></td></tr>
+                            <tr data-blank><td>&nbsp;</td><td></td><td></td><td></td></tr>
                         {% endfor %}
                         </tbody>
                     </table>
+                    <div class="sigs initials">
+                        <div class="late">Nach dem Cointoss nachgetragen (Nr.):</div>
+                        <div>Kürzel Schiedsrichter</div>
+                        <div>Kürzel Gegner</div>
+                    </div>
                 {% endif %}
+                <table class="staff">
+                    <thead><tr><th>Trainer / Betreuer</th><th>Funktion</th></tr></thead>
+                    <tbody>
+                        <tr><td>&nbsp;</td><td></td></tr>
+                        <tr><td>&nbsp;</td><td></td></tr>
+                    </tbody>
+                </table>
             </div>
         {% endfor %}
     </div>
+    <p>A: A = Ausländer, 2 = unteres Team, J = Jugendpass</p>
 
     <h2>Strafen</h2>
     {% if game.is_completed and not game.penalties %}
@@ -111,8 +125,21 @@
         </tbody>
     </table>
 
-    <h2>Bemerkungen</h2>
-    <div class="box">{{ game.note|linebreaksbr }}</div>
+    <div class="two">
+        <div>
+            <h2>Bemerkungen</h2>
+            <div class="box">{{ game.note|linebreaksbr }}</div>
+        </div>
+        <div>
+            <h2>Beanstandungen</h2>
+            <div class="box"></div>
+            <div class="sigs initials">
+                <div>Unterschrift Referee</div>
+                <div>Unterschrift Heim</div>
+                <div>Unterschrift Gast</div>
+            </div>
+        </div>
+    </div>
 
     <div class="sigs">
         <div>Kapitän Heim: {{ game.home.captain }}</div>

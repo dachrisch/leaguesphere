@@ -9,7 +9,7 @@
                 {% if not permissions.passchecks %}
                     <div class="card-body">{% include "matchreport/_no_permission.html" %}</div>
                 {% elif side.players %}
-                    <div class="card-body p-0 table-responsive">{% include "matchreport/_players.html" with players=side.players %}</div>
+                    <div class="card-body p-0 table-responsive">{% include "matchreport/_players.html" with players=side.players a_column=True %}</div>
                 {% elif side.team.team_id %}
                     <div class="card-body">{% include "matchreport/_no_roster.html" with team_id=side.team.team_id %}</div>
                 {% endif %}

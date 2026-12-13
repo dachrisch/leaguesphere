@@ -48,4 +48,4 @@ POSITION_ORDER = {
 }
 
 # Rows of a printed roster: a team with fewer players gets empty ones to fill in.
-PRINT_ROSTER_ROWS = 12
+PRINT_ROSTER_ROWS = 15

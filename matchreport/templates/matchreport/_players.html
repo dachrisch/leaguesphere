@@ -1,5 +1,5 @@
 <table class="table table-sm mb-0">
-    <thead><tr><th>Nr</th><th>Name</th><th>Passnr.</th><th>Geburtsjahr</th><th>Geschlecht</th></tr></thead>
+    <thead><tr><th>Nr</th><th>Name</th><th>Passnr.</th><th>Geburtsjahr</th><th>Geschlecht</th>{% if a_column %}<th data-column="a">A</th>{% endif %}</tr></thead>
     <tbody>
     {% for player in players %}
         <tr>
@@ -8,6 +8,7 @@
             <td>{{ player.pass_number|default_if_none:"" }}</td>
             <td>{{ player.year_of_birth|default_if_none:"" }}</td>
             <td>{{ player.sex }}</td>
+            {% if a_column %}<td></td>{% endif %}
         </tr>
     {% endfor %}
     </tbody>

@@ -145,6 +145,30 @@ class TestPrintPages(PrintPages):
         assert "Zuordn" not in html
         assert "None" not in html
 
+    def test_game_sheet_has_the_blank_fields_of_the_official_form(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+
+        html = self.page(game_print_url(gameday, game))
+
+        # once per team
+        for text in (
+            '<th>Passnr.</th><th class="mark">A</th>',
+            "Nach dem Cointoss nachgetragen (Nr.):",
+            "Kürzel Schiedsrichter",
+            "Kürzel Gegner",
+            "<th>Trainer / Betreuer</th><th>Funktion</th>",
+        ):
+            assert html.count(text) == 2, text
+        for text in (
+            "A = Ausländer, 2 = unteres Team, J = Jugendpass",
+            "<h2>Beanstandungen</h2>",
+            "Unterschrift Referee",
+            "Unterschrift Heim",
+            "Unterschrift Gast",
+        ):
+            assert html.count(text) == 1, text
+
     def test_without_a_referee_the_signature_name_is_blank(self):
         gameday = report_gameday()
         game = gameday.gameinfo_set.get()
@@ -207,7 +231,7 @@ class TestPrintPages(PrintPages):
 
         assert f"Leih, Lee (aus {lender.description})" in html
 
-    def test_an_unchecked_gameday_has_twelve_empty_rows_per_team(self):
+    def test_an_unchecked_gameday_has_fifteen_empty_rows_per_team(self):
         gameday = report_gameday()
         game = gameday.gameinfo_set.get()
 
@@ -217,17 +241,17 @@ class TestPrintPages(PrintPages):
         ):
             html = self.page(url)
 
-            assert html.count(BLANK_ROW) == 24
+            assert html.count(BLANK_ROW) == 30
             assert "Kein Passcheck" not in html
 
-    def test_a_short_roster_is_padded_to_twelve_rows(self):
+    def test_a_short_roster_is_padded_to_fifteen_rows(self):
         gameday = report_gameday(with_rosters=True)
         game = gameday.gameinfo_set.get()
 
         html = self.page(game_print_url(gameday, game))
 
         # two home players and one away player
-        assert html.count(BLANK_ROW) == 10 + 11
+        assert html.count(BLANK_ROW) == 13 + 14
 
     def test_no_passcheck_is_marked_only_at_the_team_without_a_roster(self):
         gameday = report_gameday()
@@ -298,7 +322,7 @@ class TestPrintPages(PrintPages):
 
         for jersey in range(1, 31):
             assert f"3{jersey:04}" in html
-        assert html.count(BLANK_ROW) == 12
+        assert html.count(BLANK_ROW) == 15
 
     def test_an_unfinished_game_has_blank_score_and_times(self):
         gameday = report_gameday()
@@ -462,6 +486,7 @@ class TestPrintAccess(TestCase):
                 "20409",
                 "Kein Passcheck",
                 "passchecker",
+                "Kürzel Gegner",
                 BLANK_ROW,
             ):
                 self.assertNotContains(resp, secret)

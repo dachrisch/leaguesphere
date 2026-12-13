@@ -56,6 +56,9 @@ redirected to the login; a signed-in user without the right gets 403. A `game_pk
 that does not belong to the gameday answers 404.
 
 ## Conventions & gotchas
+- The printed game sheet carries empty fields the BSO asks for and LeagueSphere has no data
+  for ("A" column, coaches, initials, objections). It is laid out to fit one A4 page with 15
+  players per team; check with a printed PDF after changing `print/`.
 - No `models.py` — all data comes from gamedays; do not add domain models here, extend
   `service/report_data.py` instead.
 - Reporting logic belongs in `service/`, presentation in `templates/`.

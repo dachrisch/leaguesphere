@@ -41,6 +41,10 @@ Den Spielbericht findest du im Menü **Orga** unter **Spielberichtsbogen Lite**
 (für Staff). Wähle einen Spieltag: Der **Spieltagsbericht** fasst ihn zusammen,
 und ein Klick auf ein Spiel öffnet dessen **Spielberichtsbogen**.
 
+Der Ausdruck hat leere Felder für Angaben, die LeagueSphere noch nicht erfasst
+(Spalte „A“, Trainer, Kürzel und Unterschriften, Beanstandungen). Fülle sie von
+Hand aus.
+
 So speicherst du ihn als PDF:
 
 1. Klicke im Spielberichtsbogen auf **Als PDF**. Im Spieltagsbericht gibt es

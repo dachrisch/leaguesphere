@@ -94,6 +94,19 @@ class TestGamePage(StaffPages):
         assert resp.context["previous_game"] is None
         assert resp.context["next_game"] is None
 
+    def test_game_page_has_the_blank_fields(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+
+        html = self.get(game_url(gameday, game), GAME_QUERIES).content.decode()
+        overview = self.get(gameday_url(gameday), GAMEDAY_QUERIES).content.decode()
+
+        assert html.count('<th data-column="a">A</th>') == 2
+        assert "Trainer / Betreuer" in html
+        assert "Noch nicht erfasst" in html
+        # the gameday's player lists are not a sheet
+        assert 'data-column="a"' not in overview
+
     def test_game_of_another_gameday_is_404(self):
         first, other = report_gameday(), report_gameday()
         url = reverse(
