@@ -41,11 +41,13 @@ from gamedays.models import Gameinfo, League, SeasonLeagueTeam, Team
 from gamedays.service.season import (
     current_league_ids,
     current_season,
+    teams_currently_in,
     teams_for,
 )
 from league_table.forms import (
     LeagueSeasonConfigForm,
     OverrideOfficialGamedaySettingForm,
+    derived_current_season,
 )
 from league_table.models import (
     LeagueGroup,
@@ -55,7 +57,7 @@ from league_table.models import (
     OverrideOfficialGamedaySetting,
     TeamPointAdjustments,
 )
-from passcheck.models import EligibilityRule, Player, TeamRelationship
+from passcheck.models import EligibilityRule, Player, Playerlist, TeamRelationship
 
 # The site gate (D57): the plan's area table puts ``/league-admin/`` in `people`.
 SITE_AREA = "people"
@@ -441,6 +443,13 @@ class LeagueSeasonConfigAdmin(TenantModelAdmin):
     def current(self, obj):
         return obj.current_for_league == obj.league_id
 
+    def can_delete(self, request, obj):
+        """D10: deleting a forward override row would roll the season back."""
+        if obj.current_for_league is None:
+            return True
+        derived = derived_current_season(obj.league)
+        return not (derived is not None and obj.season.slug > derived.slug)
+
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "ruleset":
             kwargs["queryset"] = LeagueRuleset.objects.filter(
@@ -608,7 +617,11 @@ class TeamAdminForm(forms.ModelForm):
 
 
 class TeamAdmin(TenantModelAdmin):
-    """D40: create, rename and set the logo of the league's teams."""
+    """D40: create, rename and set the logo of the league's teams.
+
+    Deleting a team is not part of ``team.manage`` (and would need the SLT and
+    roster consequences checked); only the platform admin removes teams.
+    """
 
     tenant_action = TEAM_ACTION
     form = TeamAdminForm
@@ -626,6 +639,9 @@ class TeamAdmin(TenantModelAdmin):
             return bool(self.site_leagues(request))
         return bool(self.object_league_ids(obj) & self.site_leagues(request))
 
+    def has_delete_permission(self, request, obj=None):
+        return False  # D40: create, rename and logo only
+
     def get_form(self, request, obj=None, change=False, **kwargs):
         form_class = super().get_form(request, obj, change, **kwargs)
         league_ids = self.editable_leagues(request)
@@ -637,9 +653,9 @@ class TeamAdmin(TenantModelAdmin):
                     pk__in=league_ids
                 ).order_by("name")
                 self.fields["league"].required = self.instance.pk is None
-                if self.instance.pk and not self.fields["league"].initial:
-                    own = sorted(current_league_ids(self.instance))
-                    self.fields["league"].initial = own[0] if own else None
+                if self.instance.pk:
+                    # renaming never moves a team between leagues (D40/D31)
+                    self.fields.pop("league", None)
 
         return BoundForm
 
@@ -674,7 +690,7 @@ class EligibilityRuleAdmin(TenantModelAdmin):
     filter_horizontal = ("eligible_in",)
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
-        if db_field.name == "eligible_in":
+        if db_field.name == "eligible_in":  # pragma: no branch - the model's only m2m
             # D31: naming another league needs that league's admin.
             kwargs["queryset"] = League.objects.filter(
                 pk__in=self.configurable_leagues(request)
@@ -706,7 +722,7 @@ class TeamRelationshipAdmin(TenantModelAdmin):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
-        if db_field.name == "additional_teams":
+        if db_field.name == "additional_teams":  # pragma: no branch - only m2m
             league_ids = self.configurable_leagues(request)
             kwargs["queryset"] = Team.objects.filter(
                 Q(seasonleagueteam__league_id__in=league_ids)
@@ -743,21 +759,26 @@ class PlayerAdmin(TenantModelAdmin):
         return f"{obj.person.first_name} {obj.person.last_name}"
 
     def tenant_queryset(self, queryset, league_ids):
-        return queryset.filter(
-            playerlist__team__seasonleagueteam__league_id__in=league_ids
-        ).distinct()
+        # D32: only teams whose *current* league is one of these (a player who
+        # left with their team is not the league's row any more).
+        current = Team.objects.none()
+        for league_id in league_ids:
+            current = current | teams_currently_in(league_id)
+        return queryset.filter(playerlist__team__in=current).distinct()
 
     def _leagues_of(self, obj) -> frozenset:
-        return frozenset(
-            SeasonLeagueTeam.objects.filter(
-                teams__playerlist__player_id=obj.pk
-            ).values_list("league_id", flat=True)
-        )
+        leagues = set()
+        for team_id in Playerlist.objects.filter(player_id=obj.pk).values_list(
+            "team_id", flat=True
+        ):
+            leagues |= current_league_ids(team_id)
+        return frozenset(leagues)
 
     def has_view_permission(self, request, obj=None):
         if obj is None:
             return bool(self.site_leagues(request))
-        return any(self.may(request, pk) for pk in self._leagues_of(obj))
+        # a read follows the site gate, as every other registration does
+        return bool(self._leagues_of(obj) & self.site_leagues(request))
 
     def has_change_permission(self, request, obj=None):
         if not self.editable_leagues(request):

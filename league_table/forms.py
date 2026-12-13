@@ -1,9 +1,23 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from gamedays.models import Gameday
+from gamedays.models import Gameday, Season
 from gamedays.service.season import current_season
 from league_table.models import LeagueSeasonConfig, OverrideOfficialGamedaySetting
+
+
+def derived_current_season(league):
+    """The newest season with an SLT row for ``league``, ignoring any override.
+
+    The override may only move this forward; clearing it (or deleting its row)
+    moves the league back to this answer, which is exactly the rollback D10
+    forbids once the override is ahead.
+    """
+    return (
+        Season.objects.filter(seasonleagueteam__league_id=league.pk)
+        .order_by("-slug")
+        .first()
+    )
 
 
 class LeagueSeasonConfigForm(forms.ModelForm):
@@ -42,6 +56,16 @@ class LeagueSeasonConfigForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         if not cleaned.get("is_current"):
+            # clearing a forward override would move the current season back
+            instance = self.instance
+            if instance.pk and instance.current_for_league is not None:
+                derived = derived_current_season(instance.league)
+                if derived is not None and instance.season.slug > derived.slug:
+                    raise ValidationError(
+                        "Diese Zeile setzt die aktuelle Saison vor die "
+                        "abgeleitete Saison; das Häkchen kann nicht entfernt "
+                        "werden (D10: nur vorwärts)."
+                    )
             return cleaned
         league = cleaned.get("league") or self.instance.league
         season = cleaned.get("season") or self.instance.season
