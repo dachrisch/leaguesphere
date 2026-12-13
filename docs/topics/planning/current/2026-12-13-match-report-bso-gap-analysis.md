@@ -34,6 +34,9 @@ details can be entered on it. The missing pieces are below.
 | A4 | 126 | An ejection is only an ordinary penalty row. It must be noted with its reason. A second UNV warns in scorecard v2 but records no disqualification. | penalty name, numbers from A1 | M |
 | A5 | 106 | Gameday results lack the half-time score the result report needs | `Gameresult.fh` | S |
 
+A1 to A5 were added to #3004 on 2026-12-13. Ejections are derived from the penalty names
+and jersey numbers; the reason ("Begründung") stays for the Referee to fill in.
+
 ## B. Blank fields for the print view, no new data
 
 Added to #3004 on 2026-12-13 (B1 to B6). Plans for section A:
