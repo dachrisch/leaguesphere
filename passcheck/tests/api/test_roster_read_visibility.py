@@ -24,7 +24,7 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 from officials.constants import MOODLE_LOGGED_IN_USER
 from passcheck.api.urls import API_PASSCHECK_SERVICE_PLAYERS
 from passcheck.models import EligibilityRule
-from passcheck.tests.setup_factories.factories_passcheck import PlayerlistFactory
+from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 WORLD_DATE = datetime.date(2030, 5, 4)
 ROSTER = "response.data"
