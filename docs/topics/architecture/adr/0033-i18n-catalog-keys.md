@@ -133,17 +133,17 @@ Catalogs are generated and updated only through `scripts/update_i18n_catalogs.py
     python3 scripts/update_i18n_catalogs.py --check         # CI: fail if an update would change anything
 
 The helper runs `makemessages --no-location`, normalizes `POT-Creation-Date`, removes
-obsolete (`#~`) entries, sorts entries by msgid, and never overwrites existing msgstr
-values. `--check` fails when a catalog is stale, still has obsolete entries or is not
-normalized. Do not run `makemessages` by hand.
+obsolete (`#~`) entries, and never overwrites existing msgstr values. `--check` fails
+when a catalog is stale, still has obsolete entries or is not normalized. Do not run
+`makemessages` by hand.
 
 ### Guardrails
 
 - `scripts/check_po_catalogs.py` validates the committed catalogs:
   - no fuzzy entries (header excepted);
-  - no empty `de` msgstr;
-  - no empty `en` msgstr, unless the msgid is in a shrink-only allowlist (entries may
-    only be removed, never added);
+  - no empty `de` or `en` msgstr; a missing translation may only be excused through
+    the shrink-only allowlist (entries may only be removed, never added, and every
+    entry must still match a finding);
   - ownership: for dotted-key msgids the app prefix must match the owning catalog.
     German-prose msgids are legacy-valid and are not ownership-checked.
 - `scripts/check_i18n_backend.py` stays msgid-agnostic: it verifies that user-facing
