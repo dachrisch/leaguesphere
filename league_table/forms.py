@@ -67,8 +67,14 @@ class LeagueSeasonConfigForm(forms.ModelForm):
                         "werden (D10: nur vorwärts)."
                     )
             return cleaned
-        league = cleaned.get("league") or self.instance.league
-        season = cleaned.get("season") or self.instance.season
+        # the instance's FKs may be unset on an add form; read the ids so a
+        # missing field is the validation error below, not a descriptor error
+        league = cleaned.get("league") or (
+            self.instance.league if self.instance.league_id else None
+        )
+        season = cleaned.get("season") or (
+            self.instance.season if self.instance.season_id else None
+        )
         if league is None or season is None:
             raise ValidationError(
                 "Für die aktuelle Saison werden Liga und Saison benötigt."

@@ -264,7 +264,9 @@ class SharedRulesetTest(LeagueAdminBase):
         self.on()
         self.shared = LeagueRuleset.objects.create(name="Vorgabe")
         self.own = LeagueRuleset.objects.create(name="A-Regeln", league=self.w.a)
-        self.step = TieBreakStep.objects.get(key="win_points")
+        self.step = TieBreakStep.objects.get_or_create(
+            key="win_points", defaults={"label": "Siegpunkte"}
+        )[0]
         LeagueRulesetTieBreak.objects.create(
             ruleset=self.shared, step=self.step, order=1
         )
@@ -995,7 +997,9 @@ class RemainingRegistrationsTest(LeagueAdminBase):
         self.config = LeagueSeasonConfig.objects.create(
             league=self.w.a, season=self.w.season
         )
-        self.step = TieBreakStep.objects.get(key="win_points")
+        self.step = TieBreakStep.objects.get_or_create(
+            key="win_points", defaults={"label": "Siegpunkte"}
+        )[0]
         self.sa()
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest

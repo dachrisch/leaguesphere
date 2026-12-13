@@ -263,7 +263,9 @@ class OverrideAndAdjustmentGuardTest(BranchBase):
             league_season_config=self.config,
             team=self.w.x,
             sum_points=1,
-            tie_step_for_sum_points=TieBreakStep.objects.get(key="win_points"),
+            tie_step_for_sum_points=TieBreakStep.objects.get_or_create(
+                key="win_points", defaults={"label": "Siegpunkte"}
+            )[0],
         )
         admin.guard(request, row, _form(), False)
         row.team = self.w.z
@@ -340,6 +342,8 @@ class TeamAdminBranchesTest(BranchBase):
             admin.guard(request, self.w.x, _form(league=self.w.b), False)
         with self.assertRaises(PermissionDenied):
             admin.guard(request, self.w.x, _form(league=None), False)
+        with self.assertRaises(PermissionDenied):
+            admin.guard(request, self.w.z, _form(), True)  # B's team, not editable
         admin.guard(request, self.w.x, _form(), True)
 
     # query-assertion-exempt: direct admin method calls, no pages
@@ -388,6 +392,13 @@ class EligibilityAndRelationshipGuardTest(BranchBase):
             _form(additional_teams=[self.w.y]),
             True,
         )
+        with self.assertRaises(PermissionDenied):
+            admin.guard(
+                request,
+                self.relationship,
+                _form(additional_teams=[self.w.z]),
+                True,
+            )
         # the hooks narrow their fields; the FK hook leaves another FK alone
         assert (
             admin.formfield_for_foreignkey(

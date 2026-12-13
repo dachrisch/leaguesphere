@@ -690,7 +690,7 @@ class EligibilityRuleAdmin(TenantModelAdmin):
     filter_horizontal = ("eligible_in",)
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
-        if db_field.name == "eligible_in":  # pragma: no branch - the model's only m2m
+        if db_field.name == "eligible_in":  # pragma: no branch -- the model's only m2m
             # D31: naming another league needs that league's admin.
             kwargs["queryset"] = League.objects.filter(
                 pk__in=self.configurable_leagues(request)
@@ -722,7 +722,7 @@ class TeamRelationshipAdmin(TenantModelAdmin):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
-        if db_field.name == "additional_teams":  # pragma: no branch - only m2m
+        if db_field.name == "additional_teams":  # pragma: no branch -- only m2m
             league_ids = self.configurable_leagues(request)
             kwargs["queryset"] = Team.objects.filter(
                 Q(seasonleagueteam__league_id__in=league_ids)
