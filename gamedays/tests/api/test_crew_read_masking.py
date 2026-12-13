@@ -93,9 +93,9 @@ class TestOff(Base):
     def _sql(self, user=None):
         with CaptureQueriesContext(connection) as queries:
             assert self.get(user).status_code == HTTPStatus.OK
-        return len(queries.captured_queries), " ".join(
-            query["sql"] for query in queries.captured_queries
-        )
+        # normalize identifier quoting: MySQL uses `...`, SQLite "..."
+        sql = " ".join(query["sql"] for query in queries.captured_queries)
+        return len(queries.captured_queries), sql.replace("`", '"')
 
     def test_the_game_is_not_loaded_for_the_decision(self):
         """The lazy game stays unread while the area is off.
