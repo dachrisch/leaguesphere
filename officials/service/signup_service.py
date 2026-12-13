@@ -135,7 +135,7 @@ class OfficialSignupService:
         ).delete()
 
     @staticmethod
-    def get_signup_data(official_id, league):
+    def get_signup_data(official_id, league, actor=None):
         signed_up_officials = OfficialGamedaySignup.objects.filter(
             gameday_id=OuterRef("pk"), official_id=official_id
         ).values("gameday_id")
@@ -217,13 +217,17 @@ class OfficialSignupService:
             )
             .order_by("date", "pk")
         )
-        return {
-            "gamedays": OfficialGamedaySignupSerializer(
-                all_gamedays.values(*OfficialGamedaySignupSerializer.ALL_FIELD_VALUES),
-                many=True,
-            ).data,
-            "leagues": relevant_leagues,
-        }
+        rows = all_gamedays.values(
+            *OfficialGamedaySignupSerializer.ALL_FIELD_VALUES, "league_id"
+        )
+        data = OfficialGamedaySignupSerializer(rows, many=True).data
+        if actor is not None:
+            # R5-3: the badges of the signed-up officials by the actor; the
+            # count and limit above stay (fullness, not personal data).
+            from officials.service.visibility import visible_signup_names
+
+            data = visible_signup_names(list(rows), data, actor)
+        return {"gamedays": data, "leagues": relevant_leagues}
 
     @staticmethod
     def get_signed_up_officials(gameday_id, show_officials_names):

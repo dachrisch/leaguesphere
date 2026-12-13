@@ -1344,7 +1344,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return aggregate event counts for the last 7 days. */
+        /**
+         * @description Return aggregate event counts for the last 7 days.
+         *
+         *     The counts cover everybody's events, so reading them is
+         *     ``analytics.read`` (R5-3, R3-9); while the platform ``misc`` area is
+         *     *off* any signed-in user reads them, as before.
+         */
         get: operations["journey_events_stats_retrieve"];
         put?: never;
         post?: never;
@@ -1995,7 +2001,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return aggregate event counts for the last 7 days. */
+        /**
+         * @description Return aggregate event counts for the last 7 days.
+         *
+         *     The counts cover everybody's events, so reading them is
+         *     ``analytics.read`` (R5-3, R3-9); while the platform ``misc`` area is
+         *     *off* any signed-in user reads them, as before.
+         */
         get: operations["journeys_events_stats_retrieve"];
         put?: never;
         post?: never;
