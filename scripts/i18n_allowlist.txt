@@ -153,6 +153,13 @@ teammanager/views.py	python	"THIS IS NOT A CSV FILE"	pre-i18n baseline, extracte
 teammanager/views.py	python	"TEAM not Found"	pre-i18n baseline, extracted in Phase 1
 access/models/audit.py	python	"grant"	pre-i18n baseline, extracted in Phase 1
 access/models/audit.py	python	"revoke"	pre-i18n baseline, extracted in Phase 1
+access/models/audit.py	python	"link"	pre-i18n baseline, extracted in Phase 1
+access/views/invite.py	python	"Vorname"	pre-i18n baseline, extracted in Phase 1
+access/views/invite.py	python	"Nachname"	pre-i18n baseline, extracted in Phase 1
+access/views/join.py	python	"Zu viele Versuche. Bitte später erneut."	pre-i18n baseline, extracted in Phase 1
+access/views/join.py	python	"Dieser Benutzername ist schon vergeben."	pre-i18n baseline, extracted in Phase 1
+access/views/requests.py	python	"Anfrage zurückgezogen."	pre-i18n baseline, extracted in Phase 1
+access/views/roles.py	python	"Beitrittslink zurückgezogen."	pre-i18n baseline, extracted in Phase 1
 gameday_designer/apps.py	python	"Gameday Designer"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/serializers.py	python	"Only staff can set sharing to association or global."	pre-i18n baseline, extracted in Phase 1
 gameday_designer/serializers.py	python	"You may not share this template with that association."	pre-i18n baseline, extracted in Phase 1

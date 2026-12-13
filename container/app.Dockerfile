@@ -22,7 +22,8 @@ ADD . /app
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable --extra prod
 
-RUN league_manager=dev /app/.venv/bin/python manage.py compilemessages && \
+RUN msgfmt /app/locale/de/LC_MESSAGES/django.po -o /app/locale/de/LC_MESSAGES/django.mo && \
+    msgfmt /app/locale/en/LC_MESSAGES/django.po -o /app/locale/en/LC_MESSAGES/django.mo && \
     test -s /app/locale/de/LC_MESSAGES/django.mo && \
     test -s /app/locale/en/LC_MESSAGES/django.mo
 

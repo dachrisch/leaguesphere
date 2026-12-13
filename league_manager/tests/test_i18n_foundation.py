@@ -3,15 +3,37 @@ from __future__ import annotations
 from pathlib import Path
 
 from django.conf import settings
+from django.core.cache import cache
 from django.template import engines
 from django.test import Client, SimpleTestCase
 from django.utils import translation
 from django.utils.translation import gettext_noop
 
+from league_manager.constants import (
+    MAINTENANCE_CONFIG_CACHE_KEY,
+    MAINTENANCE_SCOPE_OFF,
+)
+
 TEST_CATALOG_MESSAGE = gettext_noop("Hallo")
 
 
 class I18nFoundationTests(SimpleTestCase):
+    def setUp(self):
+        super().setUp()
+        # DatabaseGuardMiddleware otherwise intercepts every request in a
+        # SimpleTestCase (its SELECT 1 probe is blocked) and the language
+        # view is never reached. Prime its cached probe, and the maintenance
+        # config it would otherwise load from the DB, so requests reach the
+        # view without touching the database.
+        cache.set("db_connection_status", True, 60)
+        cache.set(
+            MAINTENANCE_CONFIG_CACHE_KEY,
+            {"scope": MAINTENANCE_SCOPE_OFF, "patterns": []},
+            60,
+        )
+        self.addCleanup(cache.delete, "db_connection_status")
+        self.addCleanup(cache.delete, MAINTENANCE_CONFIG_CACHE_KEY)
+
     def test_settings_keep_german_as_the_only_public_language(self):
         self.assertEqual(settings.LANGUAGES, [("de", "Deutsch")])
         self.assertEqual(settings.LANGUAGE_CODE, "de")
@@ -28,14 +50,35 @@ class I18nFoundationTests(SimpleTestCase):
             middleware.index("django.middleware.common.CommonMiddleware"),
         )
 
+    # query-assertion-exempt: SimpleTestCase, no database access
+    def test_language_switch_accepts_german(self):
+        client = Client()
+        response = client.post("/i18n/setlang/", {"language": "de", "next": "/"})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/")
+        self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "de")
+
+    # query-assertion-exempt: SimpleTestCase, no database access
     def test_language_switch_rejects_english_while_it_is_not_enabled(self):
         client = Client()
         response = client.post("/i18n/setlang/", {"language": "en", "next": "/"})
 
         self.assertNotEqual(response.status_code, 500)
+        self.assertEqual(response["Location"], "/")
         self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
         page = client.get("/health/version/")
         self.assertEqual(page.wsgi_request.LANGUAGE_CODE, "de")
+
+    # query-assertion-exempt: SimpleTestCase, no database access
+    def test_language_switch_rejects_open_redirect_next(self):
+        client = Client()
+        response = client.post(
+            "/i18n/setlang/",
+            {"language": "de", "next": "https://evil.example/phish"},
+        )
+
+        self.assertEqual(response["Location"], "/")
 
     def test_compiled_catalog_check_is_registered(self):
         from django.core.checks import Tags
@@ -56,6 +99,8 @@ class I18nFoundationTests(SimpleTestCase):
     def test_missing_compiled_catalog_is_reported_by_system_check(self):
         from tempfile import TemporaryDirectory
 
+        from django.core.checks import Warning
+
         from league_manager.checks import compiled_catalog_check
 
         with TemporaryDirectory() as directory:
@@ -67,7 +112,8 @@ class I18nFoundationTests(SimpleTestCase):
                 LANGUAGES=[("de", "Deutsch"), ("en", "English")],
                 LOCALE_PATHS=[locale_path],
             ):
-                errors = compiled_catalog_check(app_configs=None)
-                self.assertEqual([error.id for error in errors], ["i18n.E001"])
+                warnings = compiled_catalog_check(app_configs=None)
+                self.assertEqual([warning.id for warning in warnings], ["i18n.W001"])
+                self.assertTrue(all(isinstance(w, Warning) for w in warnings))
                 source.with_suffix(".mo").write_bytes(b"compiled")
                 self.assertEqual(compiled_catalog_check(app_configs=None), [])
