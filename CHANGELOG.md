@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.18.0](https://github.com/dachrisch/leaguesphere/compare/v6.17.2...v6.18.0) (2026-12-13)
+
+
+### Features
+
+* **officials,designer,journey:** personal data and private templates [W5 R5-3] ([77cc1ff](https://github.com/dachrisch/leaguesphere/commit/77cc1ff5012f1c2c8e48c392d04a75e9bf03da24))
+* **passcheck,teammanager:** rosters and pass checks by grant [W5 R5-2] ([25962f4](https://github.com/dachrisch/leaguesphere/commit/25962f412978ee526f74b735bb0a817a068030a8))
+* **scorecard_v2:** show refused ops and the active league [W5 R6-5] ([78cf3c5](https://github.com/dachrisch/leaguesphere/commit/78cf3c5b1fcf7bfce71a2226a9fad42e0d3b2000))
+
+
+### Bug Fixes
+
+* **gamedays:** the scorecard crew read masks officials by role [W5 R5-3] ([c0aad47](https://github.com/dachrisch/leaguesphere/commit/c0aad471176074150a28a9c7d9b3e314b1cef644))
+* **gamedays:** the scorecard crew read masks officials by role [W5 R5-3] ([23eb03d](https://github.com/dachrisch/leaguesphere/commit/23eb03d5599840bca3ffdef5be136f3fc690a84b))
+
 ## [6.17.2](https://github.com/dachrisch/leaguesphere/compare/v6.17.1...v6.17.2) (2026-12-13)
 
 
