@@ -70,6 +70,8 @@ from gamedays.models import (
 from gameevents.models import GameEvent, GameState
 from league_table.models import (
     LeagueGroup,
+    LeagueRuleset,
+    LeagueRulesetTieBreak,
     LeagueSeasonConfig,
     OverrideOfficialGamedaySetting,
     TeamPointAdjustments,
@@ -203,6 +205,13 @@ def _seed(season, tag):
     )
     add(GameState.objects.create(game=game))
     add(LeagueGroup.objects.create(league=league, season=season, name=tag))
+    step = TieBreakStep.objects.create(key=tag, label=tag)
+    ruleset = add(LeagueRuleset.objects.create(name=tag, league=league))
+    add(
+        LeagueRulesetTieBreak.objects.create(
+            ruleset=ruleset, step=step, order=1, sort_order="descending"
+        )
+    )
     config = add(LeagueSeasonConfig.objects.create(league=league, season=season))
     config.exclude_gamedays.add(gameday)
     add(
@@ -215,7 +224,7 @@ def _seed(season, tag):
             league_season_config=config,
             team=home,
             sum_points=1,
-            tie_step_for_sum_points=TieBreakStep.objects.create(key=tag, label=tag),
+            tie_step_for_sum_points=step,
         )
     )
     add(OfficialGamedaySignup.objects.create(gameday=gameday, official=signed_up))
@@ -393,6 +402,19 @@ class TestTwoLeagues(ExportBase):
                 "slug": league.slug,
                 "name": league.name,
             }
+
+    def test_a_shared_ruleset_is_not_exported(self):
+        step = TieBreakStep.objects.create(key="shared", label="shared")
+        shared = LeagueRuleset.objects.create(name="shared")
+        row = LeagueRulesetTieBreak.objects.create(
+            ruleset=shared, step=step, order=1, sort_order="descending"
+        )
+        with self.assertNumQueries(QUERIES):
+            export_league(self.a, self.out)
+        assert shared.pk not in _exported_pks(self.out, "league_table.LeagueRuleset")
+        assert row.pk not in _exported_pks(
+            self.out, "league_table.LeagueRulesetTieBreak"
+        )
 
     def test_manifest_counts_checksums_and_left_out_models(self):
         with self.assertNumQueries(QUERIES):
@@ -616,6 +638,7 @@ class TestPersonalData(ExportBase):
             "gamedays.Gameday.name",
             "gamedays.Gameday.address",
             "league_table.LeagueGroup.name",
+            "league_table.LeagueRuleset.name",
             "officials.CrewPosition.label",
             "gamedays.ResourceUrl.description",
             "gameevents.GameState.reconciliation_note",  # written by the projector

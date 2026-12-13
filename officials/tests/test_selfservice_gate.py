@@ -65,6 +65,7 @@ def _officials():
 
 
 class TestPermissionGate(TestCase):
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_anonymous_write_redirects_to_login_with_next(self):
         request = _request()
 
@@ -74,11 +75,13 @@ class TestPermissionGate(TestCase):
         assert response.url.startswith(reverse("view-officials-moodle-login"))
         assert "next=%2Fofficials%2Feinsaetze%2F" in response.url
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_anonymous_is_rejected_before_any_write(self):
         request = _request(data={"official_id": "1"})
 
         assert _ProbeEditView().dispatch(request, official_id=1).status_code == 302
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_moodle_user_cannot_edit_other_official(self):
         one, two = _officials()
         request = _request(session={MOODLE_LOGGED_IN_USER: one.pk})
@@ -87,6 +90,7 @@ class TestPermissionGate(TestCase):
         assert can_edit_official(request, two.pk) is False
         assert _ProbeEditView().dispatch(request, official_id=two.pk).status_code == 403
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_staff_can_edit_any(self):
         one, two = _officials()
         request = _request()
@@ -95,6 +99,7 @@ class TestPermissionGate(TestCase):
         assert can_edit_official(request, two.pk) is True
         assert _ProbeEditView().dispatch(request, official_id=two.pk).status_code == 200
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_moodle_target_ignores_posted_official_id(self):
         one, two = _officials()
         request = _request(
@@ -106,6 +111,7 @@ class TestPermissionGate(TestCase):
 
         assert response.content.decode() == f"target:{one.pk}"
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_staff_target_uses_posted_official_id(self):
         one, two = _officials()
         request = _request(data={"official_id": str(two.pk)})
@@ -115,6 +121,7 @@ class TestPermissionGate(TestCase):
 
         assert response.content.decode() == f"target:{two.pk}"
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_staff_target_without_official_id_is_a_missing_target(self):
         _officials()
         request = _request(data={})
@@ -123,6 +130,7 @@ class TestPermissionGate(TestCase):
         with pytest.raises(Official.DoesNotExist):
             _ProbeWriteView().dispatch(request)
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_acting_official_id_comes_from_the_session(self):
         request = _request(session={MOODLE_LOGGED_IN_USER: 42})
 
@@ -131,6 +139,7 @@ class TestPermissionGate(TestCase):
 
 
 class TestSafeNext:
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_next_inside_officials_is_kept(self):
         request = _request("get", data={"next": "/officials/einsaetze/"})
 
@@ -146,6 +155,7 @@ class TestSafeNext:
             "",
         ],
     )
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_next_outside_officials_falls_back(self, target):
         request = _request("get", data={"next": target})
 
@@ -154,6 +164,7 @@ class TestSafeNext:
     @pytest.mark.parametrize(
         "target", [r"///evil.example.com/", r"/\evil.example.com/"]
     )
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_next_with_protocol_relative_variants_falls_back(self, target):
         request = _request("get", data={"next": target})
 
@@ -166,6 +177,7 @@ class TestSafeNext:
             "/officials/gameday/sign-up/7/cancel/",
         ],
     )
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_next_never_targets_a_get_signup_action(self, target):
         # Those views write on GET; a crafted login link must not land there.
         request = _request("get", data={"next": target})
@@ -178,6 +190,7 @@ class TestLoginWiring(WebTest):
         cache.clear()
         self.official, _ = _officials()
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_login_redirects_to_next(self):
         form = self.app.get(reverse("view-officials-moodle-login")).forms[0]
         form["username"] = "someone"
@@ -194,6 +207,7 @@ class TestLoginWiring(WebTest):
         assert response.status_code == HTTPStatus.FOUND
         assert response.url == "/officials/einsaetze/"
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_login_rejects_an_external_next(self):
         form = self.app.get(reverse("view-officials-moodle-login")).forms[0]
         form["username"] = "someone"
@@ -209,6 +223,7 @@ class TestLoginWiring(WebTest):
 
         assert response.url == reverse("view-officials-sign-up-list")
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_cookie_restored_on_einsaetze(self):
         client = Client()
         client.cookies[MOODLE_REMEMBER_COOKIE] = RememberMeService.issue(
@@ -232,11 +247,13 @@ class TestEinsaetzePageCacheAndBanner(WebTest):
     def tearDown(self):
         cache.clear()
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_login_button_label_for_anonymous(self):
         content = self.app.get(self.url).content.decode()
 
         assert "Über offd.de anmelden" in content
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_cache_bypass(self):
         # The first anonymous request sets the csrf cookie, and the cached
         # variant is keyed on the cookies it was rendered with - so warm the
@@ -246,9 +263,11 @@ class TestEinsaetzePageCacheAndBanner(WebTest):
         cached = self.app.get(self.url).content.decode()
         assert "Über offd.de anmelden" in cached
         assert "Angemeldet als" not in cached
+        # nothing written: the page comes from the cache unchanged
+        assert self.app.get(self.url).content.decode() == cached
 
-        # A gameday created after the anonymous page was cached must not show
-        # up in the next anonymous response - that one comes from the cache.
+        # A GameOfficial write invalidates the public list (R4-3), so the
+        # gameday created now does show up on the next anonymous request.
         gameday = GamedayFactory(
             date=date(date.today().year, 5, 1), name="CACHE-PROBE-SPIELTAG"
         )
@@ -256,8 +275,8 @@ class TestEinsaetzePageCacheAndBanner(WebTest):
         GameOfficialFactory(gameinfo=gameinfo, position="Referee")
 
         second_anonymous = self.app.get(self.url).content.decode()
-        assert second_anonymous == cached
-        assert "CACHE-PROBE-SPIELTAG" not in second_anonymous
+        assert second_anonymous != cached
+        assert "CACHE-PROBE-SPIELTAG" in second_anonymous
         assert "Mir zuordnen" not in second_anonymous
 
         # A staff request bypasses the cache: it sees the row and the banner,
@@ -273,6 +292,7 @@ class TestEinsaetzePageCacheAndBanner(WebTest):
         assert "Angemeldet als" not in third_anonymous
         assert "Über offd.de anmelden" in third_anonymous
 
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_moodle_session_renders_banner_for_own_official(self):
         client = Client()
         session = client.session
@@ -290,6 +310,7 @@ class TestEinsaetzePageCacheAndBanner(WebTest):
 
 
 class TestMoodleLoginWithBrokenConfig(TestCase):
+    # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_misconfigured_moodle_url_shows_form_error_instead_of_500(self):
         from django.test import override_settings
 

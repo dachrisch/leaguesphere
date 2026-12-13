@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import League, Season, Gameday, Team
 from league_table.service.leaguetable_settings import SHOW_PLAYER_NAMES, TOP_N_PLAYER
@@ -28,6 +29,18 @@ class LeagueRuleset(models.Model):
     ]
 
     name = models.CharField(max_length=50, unique=True)
+    # D22/D31 (R4-3): a league-owned ruleset. NULL is a shared default that
+    # league admins only read; editing one gives the league its own copy.
+    league = models.ForeignKey(
+        League,
+        on_delete=models.CASCADE,
+        related_name="rulesets",
+        null=True,
+        blank=True,
+        help_text=_(
+            "Leer = geteilte Vorgabe (nur lesbar); eine Liga bearbeitet ihre eigene Kopie."
+        ),
+    )
 
     league_quotient_precision = models.PositiveSmallIntegerField(default=3)
     points_win_same_league = models.DecimalField(
@@ -134,6 +147,17 @@ class LeagueSeasonConfig(models.Model):
     )
     season = models.ForeignKey(
         Season, on_delete=models.CASCADE, related_name="config_season"
+    )
+    # D10 (R4-3): = league_id when this row names the league's current season,
+    # else NULL. A plain unique constraint works on MariaDB, where a
+    # conditional one is ignored (W036); NULLs never collide.
+    current_for_league = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text=_(
+            "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
+        ),
     )
     ruleset = models.ForeignKey(LeagueRuleset, on_delete=models.SET_NULL, null=True)
     exclude_gamedays = models.ManyToManyField(
@@ -251,7 +275,18 @@ class LeagueSeasonConfig(models.Model):
             models.UniqueConstraint(
                 fields=["league", "season"],
                 name="unique_leagueseasonconfig_per_league_season",
-            )
+            ),
+            # D10 (R4-3): at most one override row per league. A plain unique
+            # constraint: MariaDB ignores a conditional one (W036).
+            models.UniqueConstraint(
+                fields=["current_for_league"],
+                name="unique_current_for_league",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(current_for_league__isnull=True)
+                | models.Q(current_for_league=models.F("league")),
+                name="current_for_league_matches_league",
+            ),
         ]
 
 

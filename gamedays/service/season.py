@@ -8,11 +8,29 @@ season names share one format (``2024``, ``2025``); mixed formats would rank
 wrongly. ``SeasonLeagueTeam`` is unique per ``(season, league)`` since R2-1.
 """
 
-from typing import FrozenSet, Optional, Union
+from typing import Callable, FrozenSet, Optional, Union
 
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q, Subquery
 
 from gamedays.models import Association, League, Season, SeasonLeagueTeam, Team
+
+# D10's league override (R4-3) is injected from ``league_table``: that app is
+# above this one, so the edge may not point down. The provider returns a ``Q``
+# for ``Season`` (or ``None``), merged into the one query below.
+_override_provider: Optional[Callable[[int], Optional[Q]]] = None
+
+
+def register_season_override(provider: Optional[Callable[[int], Optional[Q]]]) -> None:
+    """Install the league's current-season override provider (D10, R4-3)."""
+    global _override_provider
+    _override_provider = provider
+
+
+def _override_query(league_id: int) -> Q:
+    if _override_provider is None:
+        return Q(pk__in=[])
+    query = _override_provider(league_id)
+    return Q(pk__in=[]) if query is None else query
 
 
 def _pk(obj: Union[int, League, Team, Season]) -> int:
@@ -20,9 +38,18 @@ def _pk(obj: Union[int, League, Team, Season]) -> int:
 
 
 def current_season(league: Union[int, League]) -> Optional[Season]:
-    """The newest season with a ``SeasonLeagueTeam`` row for ``league`` (1 query)."""
+    """The current season of ``league`` (1 query).
+
+    The newest season (by ``slug``) with a ``SeasonLeagueTeam`` row for the
+    league. A stored concentration override (D10, ``LeagueSeasonConfig
+    .current_for_league``, written forward only by R4-3) that names a newer
+    season wins; one that names an older season never moves the answer back.
+    """
+    league_id = _pk(league)
     return (
-        Season.objects.filter(seasonleagueteam__league_id=_pk(league))
+        Season.objects.filter(
+            Q(seasonleagueteam__league_id=league_id) | _override_query(league_id)
+        )
         .order_by("-slug")
         .first()
     )
@@ -55,6 +82,31 @@ def current_league_ids(team: Union[int, Team]) -> FrozenSet[int]:
         return frozenset()
     newest = max(slug for slug, _ in rows)
     return frozenset(league_id for slug, league_id in rows if slug == newest)
+
+
+def teams_currently_in(league: Union[int, League]):
+    """The teams whose current league (D32) includes ``league`` (1 query).
+
+    A team belongs to the league only when the league is among the leagues of
+    the team's newest ``SeasonLeagueTeam`` season (by ``season__slug``): a team
+    that moved from L1 (2023) to L2 (2024) is not returned for L1, and a league
+    that registered an empty newer season keeps the teams that did not move.
+    The D32 rule is one correlated subquery, not a Python loop, so the query
+    count does not grow with the rows.
+    """
+    newest_slug = (
+        SeasonLeagueTeam.objects.filter(teams=OuterRef("pk"))
+        .order_by("-season__slug")
+        .values("season__slug")[:1]
+    )
+    return (
+        Team.objects.filter(
+            seasonleagueteam__league_id=_pk(league),
+            seasonleagueteam__season__slug=Subquery(newest_slug),
+        )
+        .distinct()
+        .order_by("pk")
+    )
 
 
 def association_league_ids(

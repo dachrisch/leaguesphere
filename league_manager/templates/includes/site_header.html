@@ -98,13 +98,6 @@
                     {% endif %}
                 </div>
                 {% endif %}
-                {% if user.is_staff %}
-                <div class="navbar-nav">
-                    <a class="nav-link" href="{% url 'clear-cache' %}">
-                        <button class="btn btn-warning" type="button">Clear Cache</button>
-                    </a>
-                </div>
-                {% endif %}
                 <div class="navbar-nav">
                     <form id="logout-form" method="post" action="{% url 'logout' %}">
                         {% csrf_token %}

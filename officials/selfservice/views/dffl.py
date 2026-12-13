@@ -7,6 +7,8 @@ from django.views import View
 
 from gamedays.models import GameOfficial
 
+from officials.views import invalidate_game_officials_list_cache
+
 from ..lookup import get_object_or_404
 from ..navigation import dffl_return_url, selfservice_banner_context
 from ..policy import RECLAIM_ERROR, SelfServiceWriteMixin, can_edit_game_official
@@ -64,6 +66,7 @@ class DfflGameDeleteView(SelfServiceWriteMixin, View):
             pk=row.pk, official_id=row.official_id
         ).update(official=None)
         if cleared:
+            invalidate_game_officials_list_cache()
             messages.success(
                 request, "Zuordnung aufgehoben - der Einsatz bleibt erhalten."
             )
