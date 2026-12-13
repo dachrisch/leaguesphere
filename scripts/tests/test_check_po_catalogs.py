@@ -387,3 +387,42 @@ def test_main_reports_a_parse_error(tmp_path, capsys):
 
     assert checker.main(["--root", str(tmp_path)]) == 2
     assert "unsupported line" in capsys.readouterr().out
+
+
+def test_key_prefix_ownership_applies_to_placeholder_and_plural_keys(tmp_path):
+    own = (
+        'msgid "gamedays.detail.team_saved %(name)s"\n'
+        'msgstr "Team %(name)s gespeichert"\n\n'
+        'msgid "gamedays.detail.count %(count)s"\n'
+        'msgid_plural "gamedays.detail.count_plural %(count)s"\n'
+        'msgstr[0] "%(count)s Team"\nmsgstr[1] "%(count)s Teams"\n'
+    )
+    foreign = 'msgid "gamedays.detail.team_saved %(name)s"\nmsgstr "Team gespeichert"\n'
+    write_catalog(tmp_path, "gamedays/locale", "de", own)
+    write_catalog(tmp_path, "gamedays/locale", "en", own)
+    write_catalog(tmp_path, "officials/locale", "de", foreign)
+    write_catalog(tmp_path, "officials/locale", "en", foreign)
+
+    assert kinds(tmp_path) == [
+        ("ownership", "de", "gamedays.detail.team_saved %(name)s"),
+        ("ownership", "en", "gamedays.detail.team_saved %(name)s"),
+    ]
+
+
+def test_own_prefixed_placeholder_key_passes(tmp_path):
+    entries = 'msgid "gamedays.detail.team_saved %(name)s"\nmsgstr "Gespeichert"\n'
+    write_catalog(tmp_path, "gamedays/locale", "de", entries)
+    write_catalog(tmp_path, "gamedays/locale", "en", entries)
+
+    assert kinds(tmp_path) == []
+
+
+def test_prose_msgids_with_dots_are_not_ownership_checked(tmp_path):
+    prose = (
+        'msgid "z.B. gespeichert"\nmsgstr "z.B. gespeichert"\n\n'
+        'msgid "Team 1. Liga"\nmsgstr "Team 1. Liga"\n'
+    )
+    write_catalog(tmp_path, "locale", "de", prose)
+    write_catalog(tmp_path, "locale", "en", prose)
+
+    assert kinds(tmp_path) == []

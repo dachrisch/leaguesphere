@@ -27,7 +27,7 @@ import sys
 LANGUAGES = ("de", "en")
 ROOT_OWNER = "league_manager"
 DEFAULT_ALLOWLIST = Path(__file__).resolve().with_name("i18n_catalog_allowlist.txt")
-_DOTTED_KEY = re.compile(r"^([a-z][a-z0-9_]*)(?:\.[A-Za-z0-9_]+)+$")
+_DOTTED_KEY_PREFIX = re.compile(r"^([a-z][a-z0-9_]*)(?:\.[A-Za-z0-9_]+)+(?=$|[ %(])")
 _IGNORED_DIRECTORY_NAMES = {
     ".git",
     ".worktrees",
@@ -161,6 +161,19 @@ def parse_po(path: Path) -> list[Entry]:
     return entries
 
 
+def dotted_key_prefix(msgid: str) -> str | None:
+    """Return the app prefix of a dotted-key msgid, or None for prose.
+
+    A key may carry placeholders or a plural suffix after the key proper
+    (``gamedays.detail.team_saved %(name)s``), so only the leading dotted
+    prefix is matched; it must end at a word boundary (end, space or a
+    ``%(`` placeholder) so prose such as ``z.B. gespeichert`` stays
+    legacy-valid.
+    """
+    match = _DOTTED_KEY_PREFIX.match(msgid)
+    return match.group(1) if match else None
+
+
 def catalog_locations(root: Path) -> list[Path]:
     """Return root ``locale/`` plus every top-level ``<app>/locale/``."""
     locations: list[Path] = []
@@ -230,8 +243,8 @@ def check_catalog(root: Path, locale: Path) -> list[Finding]:
                 findings.append(
                     Finding(relative, language, entry.key, "fuzzy", entry.line)
                 )
-            match = _DOTTED_KEY.match(entry.msgid)
-            if match and match.group(1) != owner:
+            match = dotted_key_prefix(entry.msgid)
+            if match and match != owner:
                 findings.append(
                     Finding(relative, language, entry.key, "ownership", entry.line)
                 )
