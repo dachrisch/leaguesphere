@@ -46,7 +46,7 @@ Added to #3004 on 2026-12-13 (B1 to B6). Plans for section A:
 | B2 | 102.1, 102.2 | Initials under each roster's last player: Referee and the opposing team's official | S |
 | B3 | 102.3 | Beanstandungen box signed by Referee, home and away | S |
 | B4 | 98 | Coaches block (Zusatzbogen) | S |
-| B5 | 99 | 15 roster rows instead of 12 (`PRINT_ROSTER_ROWS`). Check that the sheet still fits one page. | S |
+| B5 | 99 | At least 15 roster rows instead of 12 (`PRINT_ROSTER_ROWS`). A minimum, not a limit. | S |
 | B6 | 101 | A mark or rows for players added after the coin toss | S |
 
 ## C. Needs new data (later)
@@ -55,7 +55,7 @@ Added to #3004 on 2026-12-13 (B1 to B6). Plans for section A:
 |---|---|---|
 | 98, 55, 16, 68 | "A" / "2" / "J" per player | No nationality or youth-pass data. "2" is only partly guessable: `TeamRelationship` names partner teams but not whether one is a lower team of the same club. |
 | 98 | Coaches, other sideline persons (Zusatzbogen) | No model |
-| 99, 76 | Nomination per game | We print the gameday roster on every game, possibly more than 15. Being on a sheet counts as taking part, and a borrowed player appears under every partner team playing that day. |
+| 99, 76 | Nomination per game | We print the gameday roster on every game. The number of players is deliberately not limited: § 99 names 15 but lets league operators decide otherwise. Being on a sheet counts as taking part, and a borrowed player appears under every partner team playing that day. |
 | 69, 55 | Limits: at most three "A" and two "2" players per game | Follows from the markers |
 | 101 | Who arrived late, and from which half they may play | |
 | 102.2, 102.3 | Opposing official at the pass check, objections as such | |

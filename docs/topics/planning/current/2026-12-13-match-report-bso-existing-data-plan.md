@@ -16,6 +16,7 @@
 - Pass check data only with `passcheck.read`.
 - After each task the game sheet with 15 players per team still fits one A4 page. Check with
   headless Chrome `--print-to-pdf` and `pdfinfo`, not by eye.
+- Never limit or cut a roster: leagues may allow more than 15 players.
 - German copy. Sign commits, run `black .`.
 
 ## Review focus

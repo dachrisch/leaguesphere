@@ -40,6 +40,8 @@
         .sigs.initials div { font-size: 9px; }
         .staff { margin-top: 4px; }
         .sigs.initials div.late { flex: 1.6; border-top: 0; }
+        /* nobody should sign a page that holds nothing but signature lines */
+        .closing { break-inside: avoid; }
         .warn { color: #a40000; font-weight: bold; }
         .mark { width: 1%; white-space: nowrap; text-align: center; }
     </style>

@@ -47,5 +47,6 @@ POSITION_ORDER = {
     "Scorecard Judge": 4,
 }
 
-# Rows of a printed roster: a team with fewer players gets empty ones to fill in.
+# Smallest number of rows of a printed roster: a team with fewer players gets empty
+# ones to fill in. Not a limit, leagues may allow more players and all are printed.
 PRINT_ROSTER_ROWS = 15
