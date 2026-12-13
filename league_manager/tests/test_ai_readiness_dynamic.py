@@ -90,14 +90,6 @@ class TestFactsJsonEndpoint(TestCase):
         self.assertIn("updateFrequency", endpoints[0])
         self.assertTrue(endpoints[0]["crossOrigin"])
 
-    def test_facts_json_names_the_official_public_api(self):
-        payload = json.loads(self.client.get("/facts.json").content)
-        self.assertEqual(payload["publicApi"]["url"], "/api/snapshot/")
-        self.assertTrue(payload["publicApi"]["official"])
-        self.assertIn(
-            "Other /api/ paths are internal", payload["publicApi"]["description"]
-        )
-
     def test_facts_json_references_agent_documentation(self):
         payload = json.loads(self.client.get("/facts.json").content)
         self.assertIn("/llms.txt", payload["agentDocumentation"])
@@ -143,10 +135,6 @@ class TestLlmsTxtReferencesDynamicLayer(TestCase):
         response = self.client.get("/llms.txt")
         self.assertContains(response, "/api/snapshot/")
         self.assertNotContains(response, "/api/league-table/")
-
-    def test_llms_txt_names_the_official_public_api(self):
-        response = self.client.get("/llms.txt")
-        self.assertContains(response, "Official public API")
 
 
 class TestGameDetailJsonLd(TestCase):

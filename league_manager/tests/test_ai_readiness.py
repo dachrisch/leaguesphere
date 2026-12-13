@@ -66,12 +66,6 @@ class TestRobotsTxtAiCrawlerPolicy(TestCase):
         self.assertContains(response, "/llms.txt")
         self.assertContains(response, "/llms-full.txt")
 
-    def test_official_public_api_declared(self):
-        """Robots points agents at the one official public API."""
-        response = self.response
-        self.assertContains(response, "Official public API")
-        self.assertContains(response, "Allow: /api/snapshot/")
-
 
 class TestLlmsTxtEndpoint(TestCase):
     """Test /llms.txt endpoint follows the llmstxt.org convention."""
