@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.20.0](https://github.com/dachrisch/leaguesphere/compare/v6.19.0...v6.20.0) (2026-12-13)
+
+
+### Features
+
+* **gameday_designer:** replace useIsStaff [W5 R6-4] ([7109fdc](https://github.com/dachrisch/leaguesphere/commit/7109fdcb19ff0a628617ad8f717a1a9399382ec0))
+* **gameday_designer:** replace useIsStaff [W5 R6-4] ([14272bc](https://github.com/dachrisch/leaguesphere/commit/14272bc6369625337e56f75eacac44aaf3d812c9))
+
 ## [6.19.0](https://github.com/dachrisch/leaguesphere/compare/v6.18.0...v6.19.0) (2026-12-13)
 
 
