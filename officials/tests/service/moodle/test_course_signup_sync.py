@@ -1,0 +1,141 @@
+import time
+from datetime import date
+from unittest.mock import patch
+
+from django.test import TestCase
+from django.utils import timezone
+
+from officials.models import MoodleCourseSignup, Official, OfficialLicenseHistory
+from officials.service.moodle.course_signup_sync import sync_course_signups
+from officials.service.moodle.moodle_api import (
+    LicenseCourse,
+    MoodleApi,
+    MoodleApiException,
+)
+from officials.tests.setup_factories.db_setup_officials import DbSetupOfficials
+
+
+def course(course_id):
+    return LicenseCourse(
+        course_id=course_id,
+        name=f"Kurs {course_id}",
+        license_level="F2",
+        start_date=date(2027, 1, 17),
+        end_date=date(2027, 1, 17),
+    )
+
+
+class FakeApi:
+    """Course id -> student ids, or an exception to raise, or seconds to sleep."""
+
+    def __init__(self, students, courses=None):
+        self.students = students
+        self.courses = courses
+
+    def list_license_courses(self, year, today):
+        if isinstance(self.courses, Exception):
+            raise self.courses
+        return [course(course_id) for course_id in self.courses or self.students]
+
+    def get_course_student_ids(self, course_id):
+        answer = self.students[course_id]
+        if isinstance(answer, Exception):
+            raise answer
+        if isinstance(answer, float):
+            time.sleep(answer)
+            return []
+        return answer
+
+
+def stored():
+    return sorted(MoodleCourseSignup.objects.values_list("course_id", "external_id"))
+
+
+def store(course_id, external_id):
+    MoodleCourseSignup.objects.create(
+        external_id=external_id,
+        course_id=course_id,
+        course_name="alt",
+        license_level="F2",
+        synced_at=timezone.now(),
+    )
+
+
+class SyncCourseSignupsTest(TestCase):
+    def sync(self, api, **kwargs):
+        return sync_course_signups(2027, api=api, today=date(2026, 12, 14), **kwargs)
+
+    def test_stores_signups_and_counts_unmatched(self):
+        DbSetupOfficials().create_officials_and_team()
+        official = Official.objects.exclude(external_id=None).first()
+
+        # per course: savepoint, delete, insert, release - then one for officials
+        with self.assertNumQueries(9):
+            result = self.sync(FakeApi({1: [official.external_id, "999"], 2: ["999"]}))
+
+        assert (result.courses_synced, result.signups_stored) == (2, 3)
+        assert result.unmatched_signups == 2
+        assert result.failed_courses == []
+        signup = MoodleCourseSignup.objects.get(course_id=1, external_id="999")
+        assert signup.course_name == "Kurs 1"
+        assert signup.license_level == "F2"
+        assert signup.course_end_date == date(2027, 1, 17)
+
+    def test_resync_removes_unenrolled_and_adds_no_duplicates(self):
+        self.sync(FakeApi({1: ["11", "12"]}))
+        with self.assertNumQueries(5):
+            self.sync(FakeApi({1: ["12"]}))
+        assert stored() == [(1, "12")]
+
+    def test_course_not_returned_keeps_rows(self):
+        store(5, "11")
+        with self.assertNumQueries(5):
+            self.sync(FakeApi({1: ["12"]}))
+        assert stored() == [(1, "12"), (5, "11")]
+
+    def test_failed_course_keeps_rows_others_continue(self):
+        store(1, "11")
+        store(3, "13")
+        api = FakeApi(
+            {
+                1: MoodleApiException("keine Rollen geliefert"),
+                2: ["12"],
+                3: KeyError("id"),
+            }
+        )
+        with self.assertNumQueries(5):
+            result = self.sync(api)
+
+        assert stored() == [(1, "11"), (2, "12"), (3, "13")]
+        assert result.courses_synced == 1
+        assert [(f.course_id, f.name, f.reason) for f in result.failed_courses] == [
+            (1, "Kurs 1", "keine Rollen geliefert"),
+            (3, "Kurs 3", "KeyError"),
+        ]
+
+    def test_course_list_failure_changes_nothing(self):
+        store(1, "11")
+        with self.assertNumQueries(0):
+            with self.assertRaises(MoodleApiException):
+                self.sync(FakeApi({}, courses=MoodleApiException("invalidtoken")))
+        assert stored() == [(1, "11")]
+
+    def test_slow_course_is_reported_as_timeout(self):
+        store(2, "11")
+        with self.assertNumQueries(5):
+            result = self.sync(FakeApi({1: ["12"], 2: 1.0}), time_budget=0.2)
+        assert [(f.course_id, f.reason) for f in result.failed_courses] == [
+            (2, "Zeitlimit")
+        ]
+        assert stored() == [(1, "12"), (2, "11")]
+
+    def test_never_updates_users_or_officials(self):
+        DbSetupOfficials().create_officials_and_team()
+        officials = list(Official.objects.values().order_by("pk"))
+        histories = OfficialLicenseHistory.objects.count()
+        with patch.object(MoodleApi, "update_user") as update_user:
+            with self.assertNumQueries(5):
+                self.sync(FakeApi({1: ["999"]}))
+        update_user.assert_not_called()
+        assert list(Official.objects.values().order_by("pk")) == officials
+        assert OfficialLicenseHistory.objects.count() == histories
