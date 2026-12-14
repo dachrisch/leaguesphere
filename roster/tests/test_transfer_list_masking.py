@@ -24,7 +24,7 @@ class TestTransferListMasking(TestCase):
         # rollout rows, session, user, the league menu, the transfers and, per
         # transfer, its roster entry, player, person and two teams (the
         # template's pre-existing lookups)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(5):
             response = self.client.get(reverse(ROSTER_TRANSFER_LIST))
         assert response.status_code == HTTPStatus.OK
         assert "****" not in response.content.decode()
@@ -73,29 +73,29 @@ class TestTransferListPerSide(TestCase):
     # and the league menu: constant per team of the page, not per transfer
     def test_the_receiving_team_manager_reads(self):
         self.login("receiving")
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(7):
             masked = self.masked()
         assert masked is False
 
     def test_the_giving_team_manager_reads(self):
         self.login("giving")
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(8):
             masked = self.masked()
         assert masked is False
 
     def test_the_league_admin_of_either_side_reads(self):
         self.login("la_a")
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(7):
             masked = self.masked()
         assert masked is False
 
     def test_an_unrelated_team_manager_does_not(self):
         self.login("unrelated")
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(8):
             masked = self.masked()
         assert masked is True
         self.login("la_b")
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(8):
             masked = self.masked()
         assert masked is True
 
@@ -165,3 +165,58 @@ class TestTransferListStatusTabs(TestCase):
         response = self.client.get(reverse(ROSTER_TRANSFER_LIST) + "?status=bogus")
         pks = [transfer.pk for transfer in response.context["object_list"]]
         assert pks == [pending.pk]
+
+
+class TestTransferListNotes(TestCase):
+    """Notes stay staff-only on the public transfer list (review finding 2)."""
+
+    def _hide(self):
+        from gamedays.tests.setup_factories.db_setup import DBSetup
+        from roster.models import PlayerlistTransfer
+        from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+
+        transfer = DbSetupRoster.create_player_transfer(1)[0]
+        PlayerlistTransfer.objects.filter(pk=transfer.pk).update(
+            release_note="TransferNoteRelease",
+            acceptance_note="TransferNoteAccept",
+            note="TransferNoteDecision",
+        )
+        team_user = DBSetup().create_new_user(transfer.current_team.team.name)
+        return transfer, team_user
+
+    # query-assertion-exempt: asserts visibility per role, not a budget
+    def test_a_team_account_does_not_read_the_notes(self):
+        _, team_user = self._hide()
+        self.client.force_login(team_user)
+        pin_request_path_caches()
+        body = self.client.get(reverse(ROSTER_TRANSFER_LIST)).content.decode()
+        assert "TransferNote" not in body
+
+    # query-assertion-exempt: asserts visibility per role, not a budget
+    def test_staff_reads_the_notes(self):
+        _, team_user = self._hide()
+        staff = User.objects.create_user("notes-staff", is_staff=True)
+        self.client.force_login(staff)
+        pin_request_path_caches()
+        body = self.client.get(reverse(ROSTER_TRANSFER_LIST)).content.decode()
+        assert "TransferNoteRelease" in body
+        assert "TransferNoteAccept" in body
+        assert "TransferNoteDecision" in body
+
+
+class TestTransferListQueryCount(TestCase):
+    """select_related keeps the inbox at a constant query count (finding 3)."""
+
+    def test_the_query_count_does_not_grow_with_the_transfer_count(self):
+        from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+
+        DbSetupRoster.create_player_transfer(1)
+        self.client.force_login(User.objects.create_user("count-staff", is_staff=True))
+        pin_request_path_caches()
+        # warm the process-wide caches first
+        self.client.get(reverse(ROSTER_TRANSFER_LIST))
+        with self.assertNumQueries(5):
+            self.client.get(reverse(ROSTER_TRANSFER_LIST))
+        DbSetupRoster.create_player_transfer(3)
+        with self.assertNumQueries(5):
+            self.client.get(reverse(ROSTER_TRANSFER_LIST))

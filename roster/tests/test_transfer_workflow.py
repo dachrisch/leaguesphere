@@ -25,6 +25,7 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
 )
 from league_table.tests.setup_factories.factories_leaguetable import (
+    LeagueRulesetFactory,
     LeagueSeasonConfigFactory,
 )
 from roster.constants import ROSTER_PLAYER_HISTORY
@@ -97,7 +98,7 @@ class TestInitiate(TransferWorkflowFixture):
             assert PlayerlistTransfer.objects.count() == 0
 
     def test_release_stamps_the_sending_side(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(12):
             transfer = self.released(note="LV informiert")
         assert transfer.status == "pending"
         assert transfer.team_confirmed_at is not None
@@ -149,7 +150,7 @@ class TestInitiate(TransferWorkflowFixture):
 class TestAccept(TransferWorkflowFixture):
     def test_accept_moves_the_player_on_the_roster_tables(self):
         transfer = self.released()
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(18):
             decided = self.service(user=self.receiver).accept(note="Willkommen")
         assert decided.status == "approved"
         assert decided.accepted_by == self.receiver
@@ -165,6 +166,10 @@ class TestAccept(TransferWorkflowFixture):
         assert moved.season == self.season
         assert moved.joined_on == business_day
         assert moved.jersey_number is None
+        record = NotificationRecord.objects.get(kind="transfer_decided")
+        assert record.recipient == "liga@example.org"
+        assert record.status == "recorded"
+        assert "angenommen" in record.subject
 
     # query-assertion-exempt: asserts the recorded side effects, not a budget
     def test_accept_records_acceptance_history(self):
@@ -221,7 +226,7 @@ class TestAccept(TransferWorkflowFixture):
 class TestLeagueApprove(TransferWorkflowFixture):
     def test_league_override_completes_without_acceptance(self):
         self.released()
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(18):
             decided = self.service(user=self.league_admin).league_approve(
                 note="Override"
             )
@@ -254,12 +259,14 @@ class TestLeagueApprove(TransferWorkflowFixture):
 class TestReject(TransferWorkflowFixture):
     def test_reject_records_the_decider_and_the_note(self):
         self.released()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(12):
             decided = self.service(user=self.receiver).reject("Passt nicht")
         assert decided.status == "rejected"
         assert decided.approved_by == self.receiver
         assert decided.approval_date is not None
         assert decided.note == "Passt nicht"
+        record = NotificationRecord.objects.get(kind="transfer_decided")
+        assert "abgelehnt" in record.subject
         self.entry.refresh_from_db()
         assert self.entry.left_on is None
         assert not Playerlist.objects.filter(team=self.receiving_team).exists()
@@ -317,3 +324,65 @@ class TestStatsAndHistoryAcrossRows(TransferWorkflowFixture):
             action_names = [row.action for row in response.context["entries"]]
             assert "transfer_release_confirmed" in action_names
             assert "transfer_accepted" in action_names
+
+
+class TestNotificationRecipient(TransferWorkflowFixture):
+    # query-assertion-exempt: asserts the recorded recipient, not a budget
+    def test_an_older_season_transfer_reaches_that_seasons_league(self):
+        # The receiving team plays in the fixture league in 2026; the transfer
+        # belongs to 2025, where another league configured an address.
+        self.season.slug = "2026"
+        self.season.save(update_fields=["slug"])
+        old_season = SeasonFactory(name="2025")
+        old_season.slug = "2025"
+        old_season.save(update_fields=["slug"])
+        old_league = LeagueFactory(name="Old League")
+        SeasonLeagueTeamFactory(
+            season=old_season, league=old_league, teams=[self.receiving_team]
+        )
+        LeagueSeasonConfigFactory(
+            league=old_league,
+            season=old_season,
+            staff_notification_email="old@example.org",
+            ruleset=LeagueRulesetFactory(name="Old League RuleSet"),
+        )
+        self.entry.season = old_season
+        self.entry.save(update_fields=["season"])
+        self.released()
+        record = NotificationRecord.objects.get(kind="transfer_initiated")
+        assert record.recipient == "old@example.org"
+
+
+class TestLegacyPendingRelease(TestCase):
+    # query-assertion-exempt: one UPDATE, asserted by its effect on three rows
+    def test_a_legacy_pending_transfer_is_stamped_released_from_created_at(self):
+        import importlib
+
+        from django.apps import apps as django_apps
+
+        migration = importlib.import_module(
+            "roster.migrations.0005_release_legacy_pending_transfers"
+        )
+        entry = PlayerlistFactory(team=TeamFactory(name="Legacy Team"))
+        receiving = TeamFactory(name="Legacy Receiving")
+        legacy = PlayerlistTransfer.objects.create(
+            current_team=entry, new_team=receiving
+        )
+        released = PlayerlistTransfer.objects.create(
+            current_team=entry, new_team=receiving, team_confirmed_at=timezone.now()
+        )
+        decided = PlayerlistTransfer.objects.create(
+            current_team=entry, new_team=receiving, status="approved"
+        )
+        released_at = released.team_confirmed_at
+
+        with self.assertNumQueries(1):
+            migration.release_legacy_pending(django_apps, None)
+
+        legacy.refresh_from_db()
+        released.refresh_from_db()
+        decided.refresh_from_db()
+        assert legacy.team_confirmed_at is not None
+        assert abs((legacy.team_confirmed_at - legacy.created_at).total_seconds()) < 1
+        assert released.team_confirmed_at == released_at
+        assert decided.team_confirmed_at is None

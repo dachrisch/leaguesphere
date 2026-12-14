@@ -16,7 +16,6 @@
 
 {% block submit_area %}
 <div class="form-group">
-    {% if has_transfer_status %}
     {% if pending_transfer %}
     <div class="alert alert-info" role="alert">
         Transfer zu <b>{{ pending_transfer.new_team.description }}</b>
@@ -28,7 +27,6 @@
         – noch nicht vom abgebenden Team freigegeben
         {% endif %}
     </div>
-    {% endif %}
     <div class="row g-2">
         {% if can_accept %}
         <div class="col-6">

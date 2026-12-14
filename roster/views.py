@@ -22,7 +22,8 @@ from core.authz import decide
 from core.authz.views import CanRequiredMixin
 from gamedays.permissions import authz_actor
 from core.serializer_utils import Obfuscator
-from gamedays.models import Season, Team
+from gamedays.models import Season, SeasonLeagueTeam, Team
+from gamedays.service.season import current_league_ids
 from gamedays.service.team_permission import PermissionHelper
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from gamedays.service.team_repository_service import TeamRepositoryService
@@ -636,6 +637,39 @@ class PlayerlistTransferView(
             )
         return self._pending_transfer
 
+    def decision_league(self):
+        """The league a transfer decision is scoped to.
+
+        ``core.authz`` matches an explicit league grant against the league it
+        is given: with ``league=None`` and a decision that has no object (the
+        Liga-Admin override), the grant can never match. A pending transfer is
+        scoped to the receiving team's league in the transfer's season (the
+        league that owns the acceptance); without one, to the player's team's
+        current league.
+        """
+        if not hasattr(self, "_decision_league"):
+            league_id = None
+            pending = self.pending_transfer()
+            if pending is not None:
+                if pending.season_id is not None:
+                    league_id = (
+                        SeasonLeagueTeam.objects.filter(
+                            teams=pending.new_team_id,
+                            season_id=pending.season_id,
+                        )
+                        .order_by("league_id")
+                        .values_list("league_id", flat=True)
+                        .first()
+                    )
+                if league_id is None:
+                    league_ids = current_league_ids(pending.new_team_id)
+                    league_id = min(league_ids) if league_ids else None
+            if league_id is None:
+                league_ids = current_league_ids(self.player.team_id)
+                league_id = min(league_ids) if league_ids else None
+            self._decision_league = league_id
+        return self._decision_league
+
     def post(self, request, *args, **kwargs):
         # D26: the sending side releases, the receiving side accepts or
         # rejects, a Liga-Admin approves or rejects at league scope. The gate
@@ -644,20 +678,21 @@ class PlayerlistTransferView(
         action = request.POST.get("action_type")
         player = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
         pending = self.pending_transfer()
+        league = self.decision_league()
         if action == "pending":
-            allowed = transfer_release_allowed(request, player)
+            allowed = transfer_release_allowed(request, player, league)
         elif action == "accept":
             allowed = pending is not None and transfer_accept_allowed(
-                request, pending.new_team
+                request, pending.new_team, league
             )
         elif action in ("approved", "league_approve"):
-            allowed = transfer_league_allowed(request, None)
+            allowed = transfer_league_allowed(request, league)
         elif action == "rejected":
-            allowed = transfer_league_allowed(request, None) or (
+            allowed = transfer_league_allowed(request, league) or (
                 pending is not None
                 and (
-                    transfer_accept_allowed(request, pending.new_team)
-                    or transfer_release_allowed(request, player)
+                    transfer_accept_allowed(request, pending.new_team, league)
+                    or transfer_release_allowed(request, player, league)
                 )
             )
         else:
@@ -674,11 +709,12 @@ class PlayerlistTransferView(
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         pending = self.pending_transfer()
+        league = self.decision_league()
         context["pending_transfer"] = pending
         context["can_accept"] = pending is not None and transfer_accept_allowed(
-            self.request, pending.new_team
+            self.request, pending.new_team, league
         )
-        context["can_league_decide"] = transfer_league_allowed(self.request, None)
+        context["can_league_decide"] = transfer_league_allowed(self.request, league)
         return context
 
     def get_success_url(self):
@@ -687,18 +723,19 @@ class PlayerlistTransferView(
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
             try:
-                player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
+                self.player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
             except Playerlist.DoesNotExist:
                 self._test_func_answer = False
             else:
                 pending = self.pending_transfer()
+                league = self.decision_league()
                 self._test_func_answer = transfer_release_allowed(
-                    self.request, player
+                    self.request, self.player, league
                 ) or (
                     pending is not None
                     and (
-                        transfer_accept_allowed(self.request, pending.new_team)
-                        or transfer_league_allowed(self.request, None)
+                        transfer_accept_allowed(self.request, pending.new_team, league)
+                        or transfer_league_allowed(self.request, league)
                     )
                 )
         return self._test_func_answer
@@ -735,7 +772,13 @@ class TransferListView(RosterReadGate, ListView):
         queryset = super().get_queryset()
         if self.status() != "all":
             queryset = queryset.filter(status=self.status())
-        queryset = queryset.order_by("-pk")
+        # The inbox renders the player, both teams and the person per row: join
+        # them so the query count does not grow with the number of transfers.
+        queryset = queryset.select_related(
+            "current_team__player__person",
+            "current_team__team",
+            "new_team",
+        ).order_by("-pk")
         user = self.request.user
         # R3-7: a transfer's player names show to whoever may approve either
         # side (D26): transfer.approve on the receiving or the giving team,

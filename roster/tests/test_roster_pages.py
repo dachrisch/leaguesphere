@@ -185,7 +185,7 @@ class TestTransferApprovalGate(TestCase):
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(user)
         pin_request_path_caches()
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(11):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )
@@ -198,7 +198,7 @@ class TestTransferApprovalGate(TestCase):
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(staff)
         pin_request_path_caches()
-        with self.assertNumQueries(35):
+        with self.assertNumQueries(37):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )

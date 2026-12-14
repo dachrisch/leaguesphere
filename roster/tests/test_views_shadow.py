@@ -57,7 +57,7 @@ class TestRosterWriteGates(TestCase):
     # query-assertion-exempt: the budget is asserted in gate()
     def test_transfer_compares_transfer_approve(self):
         # + the approved-transfer check the gate runs first
-        line = self.gate(PlayerlistTransferView, 6)
+        line = self.gate(PlayerlistTransferView, 7)
         assert "action=transfer.approve" in line
 
     def test_an_approved_transfer_no_longer_refuses_the_form(self):
@@ -70,5 +70,5 @@ class TestRosterWriteGates(TestCase):
         request.user = self.staff
         view = PlayerlistTransferView()
         view.setup(request, pk=self.player.pk)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             assert view.test_func() is True

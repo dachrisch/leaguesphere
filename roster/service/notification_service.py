@@ -10,7 +10,7 @@ season; without a configured address the record is kept with
 
 from django.utils.translation import gettext
 
-from gamedays.service.season import current_league_ids
+from gamedays.models import SeasonLeagueTeam
 from league_table.models import LeagueSeasonConfig
 from roster.models import NotificationRecord, PlayerlistTransfer
 
@@ -35,16 +35,18 @@ class NotificationService:
     def recipient_for(transfer: PlayerlistTransfer) -> str:
         """The receiving league's staff address for the transfer's season.
 
-        The receiving team's current leagues (D32) are intersected with the
-        transfer's season: a team that moved leagues is only notified through
-        the league it plays in now. Empty when the transfer has no season, the
-        team no current league, or the league configured no address.
+        The receiving team's leagues are taken *in the transfer's own season*
+        (``SeasonLeagueTeam``), not from its newest season: an older transfer
+        must reach the league it belonged to back then, even if the team has
+        moved on since. Empty when the transfer has no season, the team was
+        not registered in a league that season, or the league configured no
+        address.
         """
         if transfer.season_id is None:
             return ""
-        league_ids = current_league_ids(transfer.new_team)
-        if not league_ids:
-            return ""
+        league_ids = SeasonLeagueTeam.objects.filter(
+            teams=transfer.new_team_id, season_id=transfer.season_id
+        ).values_list("league_id", flat=True)
         return (
             LeagueSeasonConfig.objects.filter(
                 league_id__in=league_ids, season_id=transfer.season_id

@@ -9,6 +9,7 @@ from http import HTTPStatus
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import (
@@ -213,3 +214,92 @@ class TestSecondTransfer(TransferViewFixture):
         assert PlayerlistTransfer.objects.filter(
             current_team=moved, status="pending"
         ).exists()
+
+
+class TestTransferFormRendering(TransferViewFixture):
+    """The decision block must actually render (review finding 1).
+
+    The old view tests POSTed the URL directly, so a template gate on a context
+    key the view no longer sets went unnoticed.
+    """
+
+    def get(self, user):
+        self.login(user)
+        return self.client.get(self.url)
+
+    # query-assertion-exempt: renders per role, asserted by the buttons
+    def test_the_sending_manager_sees_the_release(self):
+        body = self.get(self.giving_user).content.decode()
+        assert "Transfer freigeben" in body
+        assert "Annehmen" not in body
+
+    # query-assertion-exempt: renders per role, asserted by the buttons
+    def test_the_receiving_manager_sees_accept(self):
+        self.released()
+        body = self.get(self.receiving_user).content.decode()
+        assert "Annehmen" in body
+        assert "Genehmigen (Liga)" not in body
+
+    # query-assertion-exempt: renders per role, asserted by the buttons
+    def test_the_sending_manager_sees_the_released_state_without_accept(self):
+        self.released()
+        body = self.get(self.giving_user).content.decode()
+        assert "freigegeben am" in body
+        assert "Annehmen" not in body
+        assert "Ablehnen" in body
+
+    # query-assertion-exempt: renders per role, asserted by the buttons
+    def test_the_league_admin_sees_the_league_decision(self):
+        self.released()
+        body = self.get(self.staff).content.decode()
+        assert "Genehmigen (Liga)" in body
+
+    # query-assertion-exempt: asserts the refusal, not a budget
+    def test_an_outsider_sees_no_decision_actions(self):
+        self.released()
+        response = self.get(self.outsider)
+        assert response.status_code == HTTPStatus.FORBIDDEN
+
+
+class TestLeagueDecisionUnderRbac(TransferViewFixture):
+    """The league grant needs the real league, not ``None`` (finding 5)."""
+
+    # query-assertion-exempt: asserts the RBAC-ON decision, not a budget
+    def test_a_league_admin_may_override_with_rbac_on(self):
+        from access.service.rollout import set_rollout
+        from access.tests.world import World
+        from core.authz import ON
+
+        world = World()
+        entry = PlayerlistFactory(
+            team=world.x,
+            season=world.season,
+            player__person__year_of_birth=1990,
+        )
+        PlayerlistTransfer.objects.create(
+            current_team=entry,
+            new_team=world.y,
+            season=world.season,
+            team_confirmed_at=timezone.now(),
+        )
+        league_admin = world.user_with(
+            "rbac-league-admin", preset="LEAGUE_ADMIN", league=world.a
+        ).user
+        set_rollout(league="all", area="rosters", mode=ON)
+        # the regression itself: with league=None the grant cannot match
+        from django.test import RequestFactory
+
+        from roster.service.roster_authz import transfer_league_allowed
+
+        request = RequestFactory().get("/")
+        request.user = league_admin
+        assert transfer_league_allowed(request, None) is False
+        assert transfer_league_allowed(request, world.a) is True
+        self.client.force_login(league_admin)
+        pin_request_path_caches()
+        response = self.client.post(
+            reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": entry.pk}),
+            {"action_type": "league_approve"},
+        )
+        assert response.status_code == HTTPStatus.FOUND
+        assert PlayerlistTransfer.objects.get(current_team=entry).status == "approved"
