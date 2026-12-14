@@ -60,7 +60,9 @@ class TestRosterWriteGates(TestCase):
         line = self.gate(PlayerlistTransferView, 6)
         assert "action=transfer.approve" in line
 
-    def test_an_approved_transfer_refuses_before_any_decision(self):
+    def test_an_approved_transfer_no_longer_refuses_the_form(self):
+        # Plan Phase 3: the old approved-transfer block is gone; the completed
+        # transfer closed the row (left_on), which the service checks.
         PlayerlistTransfer.objects.create(
             current_team=self.player, new_team=self.w.y, status="approved"
         )
@@ -68,5 +70,5 @@ class TestRosterWriteGates(TestCase):
         request.user = self.staff
         view = PlayerlistTransferView()
         view.setup(request, pk=self.player.pk)
-        with self.assertNumQueries(1):
-            assert view.test_func() is False
+        with self.assertNumQueries(6):
+            assert view.test_func() is True

@@ -1,0 +1,319 @@
+"""Two-sided transfer workflow (plan Phase 3, D26).
+
+The service's four operations and their state machine, exercised end to end:
+release -> accept moves the player, the league override completes without
+acceptance, reject moves nothing, a second transfer is allowed, and the
+player's games/history aggregate across the old and the new roster row.
+"""
+
+from datetime import date
+from unittest import mock
+
+from django.contrib.auth.models import User
+from django.db.models import QuerySet
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from gamedays.tests.setup_factories.db_setup import DBSetup
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from gamedays.tests.setup_factories.factories import (
+    GamedayFactory,
+    LeagueFactory,
+    SeasonFactory,
+    SeasonLeagueTeamFactory,
+    TeamFactory,
+)
+from league_table.tests.setup_factories.factories_leaguetable import (
+    LeagueSeasonConfigFactory,
+)
+from roster.constants import ROSTER_PLAYER_HISTORY
+from roster.models import (
+    NotificationRecord,
+    PlayerHistoryEntry,
+    Playerlist,
+    PlayerlistTransfer,
+)
+from roster.service.repositories.playerlist_repository import TEAM_CHANGE
+from roster.service.roster_service import RosterService
+from roster.service.transfer_service import (
+    TransferAlreadyPending,
+    TransferNotPending,
+    TransferNotReleased,
+    TransferReleaseNotConfirmed,
+    TransferService,
+    TransferSourceInactive,
+)
+from roster.tests.setup_factories.factories_roster import (
+    PlayerlistFactory,
+    PlayerlistGamedayFactory,
+)
+
+
+class TransferWorkflowFixture(TestCase):
+    def setUp(self):
+        self.league = LeagueFactory(name="Transfer League")
+        self.season = SeasonFactory(name="2026")
+        self.giving_team = TeamFactory(name="Giving Team", description="Giving Team")
+        self.receiving_team = TeamFactory(
+            name="Receiving Team", description="Receiving Team"
+        )
+        SeasonLeagueTeamFactory(
+            season=self.season,
+            league=self.league,
+            teams=[self.receiving_team],
+        )
+        self.config = LeagueSeasonConfigFactory(
+            league=self.league,
+            season=self.season,
+            staff_notification_email="liga@example.org",
+        )
+        self.entry = PlayerlistFactory(
+            team=self.giving_team, season=self.season, jersey_number=7
+        )
+        self.sender = DBSetup().create_new_user("transfer-sender")
+        self.receiver = DBSetup().create_new_user("transfer-receiver")
+        self.league_admin = DBSetup().create_new_user(
+            "transfer-league-admin", is_staff=True
+        )
+
+    def service(self, user=None, note=None, entry=None, new_team=None):
+        return TransferService(
+            entry or self.entry,
+            new_team or self.receiving_team,
+            user=user or self.sender,
+            note=note,
+        )
+
+    def released(self, note=None):
+        return self.service(note=note).initiate(confirmed=True)
+
+
+class TestInitiate(TransferWorkflowFixture):
+    def test_release_requires_the_landesverband_confirmation(self):
+        with self.assertNumQueries(1):
+            with self.assertRaises(TransferReleaseNotConfirmed):
+                self.service().initiate(confirmed=False)
+            assert PlayerlistTransfer.objects.count() == 0
+
+    def test_release_stamps_the_sending_side(self):
+        with self.assertNumQueries(13):
+            transfer = self.released(note="LV informiert")
+        assert transfer.status == "pending"
+        assert transfer.team_confirmed_at is not None
+        assert transfer.initiated_by == self.sender
+        assert transfer.season == self.season
+        assert transfer.release_note == "LV informiert"
+        assert transfer.current_team == self.entry
+        assert transfer.new_team == self.receiving_team
+
+    # query-assertion-exempt: asserts the recorded side effects, not a budget
+    def test_release_records_history_and_a_notification(self):
+        transfer = self.released()
+        assert PlayerHistoryEntry.objects.filter(
+            action="transfer_release_confirmed", player=self.entry.player
+        ).exists()
+        record = NotificationRecord.objects.get(kind="transfer_initiated")
+        assert record.recipient == "liga@example.org"
+        assert record.status == "recorded"
+        assert "Giving Team" in record.body
+        assert "Receiving Team" in record.body
+
+    # query-assertion-exempt: asserts the recorded side effects, not a budget
+    def test_without_a_configured_address_the_notification_is_kept_as_no_recipient(
+        self,
+    ):
+        self.config.staff_notification_email = ""
+        self.config.save(update_fields=["staff_notification_email"])
+        self.released()
+        record = NotificationRecord.objects.get(kind="transfer_initiated")
+        assert record.recipient == ""
+        assert record.status == "no_recipient"
+
+    def test_a_second_pending_release_is_refused(self):
+        self.released()
+        with self.assertNumQueries(6):
+            with self.assertRaises(TransferAlreadyPending):
+                self.released()
+            assert PlayerlistTransfer.objects.count() == 1
+
+    def test_a_row_that_already_left_cannot_release(self):
+        self.entry.left_on = date(2026, 1, 1)
+        self.entry.save(update_fields=["left_on"])
+        with self.assertNumQueries(5):
+            with self.assertRaises(TransferSourceInactive):
+                self.released()
+            assert PlayerlistTransfer.objects.count() == 0
+
+
+class TestAccept(TransferWorkflowFixture):
+    def test_accept_moves_the_player_on_the_roster_tables(self):
+        transfer = self.released()
+        with self.assertNumQueries(19):
+            decided = self.service(user=self.receiver).accept(note="Willkommen")
+        assert decided.status == "approved"
+        assert decided.accepted_by == self.receiver
+        assert decided.accepted_at is not None
+        assert decided.approved_by == self.receiver
+        assert decided.acceptance_note == "Willkommen"
+        self.entry.refresh_from_db()
+        business_day = timezone.localdate()
+        assert self.entry.left_on == business_day
+        assert self.entry.left_reason == TEAM_CHANGE
+        moved = Playerlist.objects.get(team=self.receiving_team)
+        assert moved.player == self.entry.player
+        assert moved.season == self.season
+        assert moved.joined_on == business_day
+        assert moved.jersey_number is None
+
+    # query-assertion-exempt: asserts the recorded side effects, not a budget
+    def test_accept_records_acceptance_history(self):
+        self.released()
+        self.service(user=self.receiver).accept()
+        assert PlayerHistoryEntry.objects.filter(
+            action="transfer_accepted", player=self.entry.player
+        ).exists()
+
+    def test_accept_before_release_is_refused(self):
+        PlayerlistTransfer.objects.create(
+            current_team=self.entry, new_team=self.receiving_team
+        )
+        with self.assertNumQueries(5):
+            with self.assertRaises(TransferNotReleased):
+                self.service(user=self.receiver).accept()
+            assert Playerlist.objects.filter(team=self.receiving_team).count() == 0
+
+    def test_a_stale_accept_after_a_reject_does_not_move(self):
+        self.released()
+        self.service(user=self.sender).reject("Nein")
+        with self.assertNumQueries(5):
+            with self.assertRaises(TransferNotPending):
+                self.service(user=self.receiver).accept()
+            assert Playerlist.objects.filter(team=self.receiving_team).count() == 0
+
+    def test_a_second_accept_does_not_move_twice(self):
+        self.released()
+        self.service(user=self.receiver).accept()
+        with self.assertNumQueries(5):
+            with self.assertRaises(TransferNotPending):
+                self.service(user=self.receiver).accept()
+            assert (
+                Playerlist.objects.filter(
+                    team=self.receiving_team, player=self.entry.player
+                ).count()
+                == 1
+            )
+
+    def test_accept_locks_the_transfer_and_the_source_row(self):
+        self.released()
+        locked = []
+        original = QuerySet.select_for_update
+
+        def spy(queryset, *args, **kwargs):
+            locked.append(queryset.model)
+            return original(queryset, *args, **kwargs)
+
+        with mock.patch.object(QuerySet, "select_for_update", spy):
+            self.service(user=self.receiver).accept()
+        assert locked == [PlayerlistTransfer, Playerlist]
+
+
+class TestLeagueApprove(TransferWorkflowFixture):
+    def test_league_override_completes_without_acceptance(self):
+        self.released()
+        with self.assertNumQueries(19):
+            decided = self.service(user=self.league_admin).league_approve(
+                note="Override"
+            )
+        assert decided.status == "approved"
+        assert decided.accepted_by is None
+        assert decided.approved_by == self.league_admin
+        assert decided.note == "Override"
+        self.entry.refresh_from_db()
+        assert self.entry.left_on == timezone.localdate()
+        assert Playerlist.objects.filter(team=self.receiving_team).exists()
+
+    # query-assertion-exempt: asserts the recorded side effects, not a budget
+    def test_league_override_works_on_an_unreleased_row(self):
+        PlayerlistTransfer.objects.create(
+            current_team=self.entry, new_team=self.receiving_team
+        )
+        decided = self.service(user=self.league_admin).league_approve()
+        assert decided.status == "approved"
+        assert Playerlist.objects.filter(team=self.receiving_team).exists()
+
+    # query-assertion-exempt: asserts the recorded hardship note, not a budget
+    def test_league_override_records_a_hardship_note(self):
+        self.released()
+        decided = self.service(user=self.league_admin).league_approve(
+            hardship_note="Härtefall nach §60b"
+        )
+        assert decided.hardship_note == "Härtefall nach §60b"
+
+
+class TestReject(TransferWorkflowFixture):
+    def test_reject_records_the_decider_and_the_note(self):
+        self.released()
+        with self.assertNumQueries(13):
+            decided = self.service(user=self.receiver).reject("Passt nicht")
+        assert decided.status == "rejected"
+        assert decided.approved_by == self.receiver
+        assert decided.approval_date is not None
+        assert decided.note == "Passt nicht"
+        self.entry.refresh_from_db()
+        assert self.entry.left_on is None
+        assert not Playerlist.objects.filter(team=self.receiving_team).exists()
+
+    # query-assertion-exempt: asserts the recorded side effects, not a budget
+    def test_reject_records_history(self):
+        self.released()
+        self.service(user=self.receiver).reject("Nein")
+        assert PlayerHistoryEntry.objects.filter(
+            action="transfer_rejected", player=self.entry.player
+        ).exists()
+
+
+class TestSecondTransfer(TransferWorkflowFixture):
+    # query-assertion-exempt: asserts the recorded side effects, not a budget
+    def test_a_second_transfer_after_the_first_is_allowed(self):
+        self.released()
+        self.service(user=self.receiver).accept()
+        moved = Playerlist.objects.get(team=self.receiving_team)
+        third_team = TeamFactory(name="Third Team", description="Third Team")
+        second = TransferService(moved, third_team, user=self.receiver).initiate(
+            confirmed=True
+        )
+        decided = TransferService(moved, third_team, user=self.receiver).accept()
+        assert second.current_team == moved
+        assert PlayerlistTransfer.objects.filter(current_team=moved).count() == 1
+        assert decided.status == "approved"
+        assert Playerlist.objects.filter(team=third_team, player=moved.player).exists()
+
+
+class TestStatsAndHistoryAcrossRows(TransferWorkflowFixture):
+    # query-assertion-exempt: asserts the recorded side effects, not a budget
+    def test_gamedays_aggregate_across_the_old_and_the_new_row(self):
+        for _ in range(3):
+            PlayerlistGamedayFactory(playerlist=self.entry, gameday=GamedayFactory())
+        self.released()
+        self.service(user=self.receiver).accept()
+        moved = Playerlist.objects.get(team=self.receiving_team)
+        PlayerlistGamedayFactory(playerlist=moved, gameday=GamedayFactory())
+        payload = RosterService().player_gamedays(moved.pk)
+        total = sum(len(entry["gamedays"]) for entry in payload["entries"])
+        assert total == 4
+
+    # query-assertion-exempt: asserts the aggregated history entries, not a budget
+    def test_history_is_readable_from_either_row(self):
+        self.released()
+        self.service(user=self.receiver).accept()
+        moved = Playerlist.objects.get(team=self.receiving_team)
+        self.client.force_login(self.league_admin)
+        pin_request_path_caches()
+        for entry in (self.entry, moved):
+            response = self.client.get(
+                reverse(ROSTER_PLAYER_HISTORY, kwargs={"pk": entry.pk})
+            )
+            action_names = [row.action for row in response.context["entries"]]
+            assert "transfer_release_confirmed" in action_names
+            assert "transfer_accepted" in action_names

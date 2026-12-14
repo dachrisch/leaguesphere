@@ -1,4 +1,9 @@
-from datetime import datetime
+"""The pre-D26 action dispatcher of ``TransferService`` (plan Phase 3).
+
+The two-sided workflow itself is covered by ``test_transfer_workflow.py``;
+this file keeps the old form action names working (release / league override /
+reject) and is the query-asserted service contract.
+"""
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -11,69 +16,64 @@ from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 
 
 class TestTransferService(TestCase):
-    def test_initialize_transfer(self):
-        _, female, _, _ = DbSetupRoster.create_playerlist_for_team()
-        transferred_team = DBSetup().create_teams(
+    def setUp(self):
+        _, self.female, _, _ = DbSetupRoster.create_playerlist_for_team()
+        self.transferred_team = DBSetup().create_teams(
             name="Transferred_Team", number_teams=1
         )[0]
-        user = User.objects.first()
-        transfer_service = TransferService(female, transferred_team, user=user)
-        transfer_service.handle_transfer("pending")
-        with self.assertNumQueries(1):
-            assert PlayerlistTransfer.objects.count() == 1
-        transferred_playerlist = PlayerlistTransfer.objects.all()
-        player_to_transfer: PlayerlistTransfer = transferred_playerlist.last()
-        assert player_to_transfer.current_team == female
-        assert player_to_transfer.new_team == transferred_team
+        self.user = User.objects.first()
+
+    def service(self):
+        return TransferService(self.female, self.transferred_team, user=self.user)
+
+    def test_handle_pending_releases_the_transfer(self):
+        with self.assertNumQueries(10):
+            self.service().handle_transfer("pending", confirmed=True)
+        player_to_transfer = PlayerlistTransfer.objects.last()
+        assert player_to_transfer.current_team == self.female
+        assert player_to_transfer.new_team == self.transferred_team
         assert player_to_transfer.status == "pending"
+        assert player_to_transfer.team_confirmed_at is not None
+        assert player_to_transfer.initiated_by == self.user
+        assert player_to_transfer.accepted_by is None
         assert player_to_transfer.approved_by is None
         assert player_to_transfer.approval_date is None
 
-    def test_approve_transfer(self):
-        _, female, _, _ = DbSetupRoster.create_playerlist_for_team()
-        transferred_team = DBSetup().create_teams(
-            name="Transferred_Team", number_teams=1
-        )[0]
-        user = User.objects.first()
+    def test_handle_approved_is_the_league_override_and_moves_the_player(self):
         PlayerlistTransfer.objects.create(
-            current_team=female,
-            new_team=transferred_team,
+            current_team=self.female,
+            new_team=self.transferred_team,
         )
-        transfer_service = TransferService(female, transferred_team, user=user)
-        transfer_service.handle_transfer("approved")
-        with self.assertNumQueries(1):
-            player_to_transfer = PlayerlistTransfer.objects.first()
-        assert player_to_transfer.current_team == female
-        assert player_to_transfer.new_team == transferred_team
+        with self.assertNumQueries(16):
+            self.service().handle_transfer("approved")
+        player_to_transfer = PlayerlistTransfer.objects.first()
+        assert player_to_transfer.current_team == self.female
+        assert player_to_transfer.new_team == self.transferred_team
         assert player_to_transfer.status == "approved"
+        assert player_to_transfer.accepted_by is None
+        assert player_to_transfer.approved_by == self.user
         business_day = timezone.localdate()
         assert player_to_transfer.approval_date.date() == timezone.now().date()
-        assert Playerlist.objects.get(pk=female.pk).left_on == business_day
-        transferred_team_playerlist = Playerlist.objects.filter(team=transferred_team)
+        assert Playerlist.objects.get(pk=self.female.pk).left_on == business_day
+        transferred_team_playerlist = Playerlist.objects.filter(
+            team=self.transferred_team
+        )
         assert transferred_team_playerlist.count() == 1
         transferred_player = transferred_team_playerlist.first()
-        assert transferred_player.player == female.player
+        assert transferred_player.player == self.female.player
         assert transferred_player.jersey_number is None
         assert transferred_player.joined_on == business_day
 
-    def test_reject_transfer(self):
-        _, female, _, _ = DbSetupRoster.create_playerlist_for_team()
-        transferred_team = DBSetup().create_teams(
-            name="Transferred_Team", number_teams=1
-        )[0]
-        user = User.objects.first()
+    def test_handle_rejected_records_the_decider_and_moves_nothing(self):
         PlayerlistTransfer.objects.create(
-            current_team=female,
-            new_team=transferred_team,
+            current_team=self.female,
+            new_team=self.transferred_team,
         )
-        transfer_service = TransferService(female, transferred_team, user=user)
-        transfer_service.handle_transfer("rejected")
-        with self.assertNumQueries(1):
-            player_to_transfer = PlayerlistTransfer.objects.first()
-        assert player_to_transfer.current_team == female
-        assert player_to_transfer.new_team == transferred_team
+        with self.assertNumQueries(11):
+            self.service().handle_transfer("rejected")
+        player_to_transfer = PlayerlistTransfer.objects.first()
         assert player_to_transfer.status == "rejected"
-        assert player_to_transfer.approval_date.date() == timezone.now().date()
-        assert Playerlist.objects.get(pk=female.pk).left_on is None
-        transferred_team_playerlist = Playerlist.objects.filter(team=transferred_team)
-        assert transferred_team_playerlist.exists() is False
+        assert player_to_transfer.approved_by == self.user
+        assert player_to_transfer.approval_date is not None
+        assert Playerlist.objects.get(pk=self.female.pk).left_on is None
+        assert Playerlist.objects.filter(team=self.transferred_team).exists() is False

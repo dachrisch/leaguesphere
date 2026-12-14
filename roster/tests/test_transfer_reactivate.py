@@ -33,29 +33,34 @@ BERLIN_NEXT_DAY = date(2026, 1, 2)
 
 
 class TestTransferMarksATeamChange(TestCase):
+    def _approved_transfer(self, receiving, user):
+        service = TransferService(self.entry, receiving, user=user)
+        service.initiate(confirmed=True)
+        return service.accept()
+
     # query-assertion-exempt: asserts the leave state, not a budget
     def test_approving_a_transfer_closes_the_row_as_a_team_change(self):
-        _, entry, _, _ = DbSetupRoster.create_playerlist_for_team()
+        _, self.entry, _, _ = DbSetupRoster.create_playerlist_for_team()
         receiving = TeamFactory(name="Receiving Team")
         user = DBSetup().create_new_user("transfer-approver", is_staff=True)
 
         with mock.patch("django.utils.timezone.now", return_value=AFTER_UTC_MIDNIGHT):
-            TransferService(entry, receiving, user=user).handle_transfer("approved")
+            self._approved_transfer(receiving, user)
 
-        entry.refresh_from_db()
-        assert entry.left_on == BERLIN_NEXT_DAY
-        assert entry.left_reason == TEAM_CHANGE
+        self.entry.refresh_from_db()
+        assert self.entry.left_on == BERLIN_NEXT_DAY
+        assert self.entry.left_reason == TEAM_CHANGE
 
     # query-assertion-exempt: asserts that the new row carries the season
     def test_the_receiving_row_keeps_the_season(self):
-        _, entry, _, _ = DbSetupRoster.create_playerlist_for_team()
+        _, self.entry, _, _ = DbSetupRoster.create_playerlist_for_team()
         receiving = TeamFactory(name="Receiving Team")
         user = DBSetup().create_new_user("transfer-approver-2", is_staff=True)
 
-        TransferService(entry, receiving, user=user).handle_transfer("approved")
+        self._approved_transfer(receiving, user)
 
-        moved = Playerlist.objects.get(team=receiving, player=entry.player)
-        assert moved.season_id == entry.season_id
+        moved = Playerlist.objects.get(team=receiving, player=self.entry.player)
+        assert moved.season_id == self.entry.season_id
 
 
 class TestLeaveWithTeamChangeOpensTheTransfer(TestCase):

@@ -98,3 +98,70 @@ class TestTransferListPerSide(TestCase):
         with self.assertNumQueries(13):
             masked = self.masked()
         assert masked is True
+
+
+class TestTransferListDecisionCache(TestCase):
+    """The per-team decision is made once per page, not once per transfer."""
+
+    # query-assertion-exempt: counts decide() calls, not queries
+    def test_the_decision_is_made_once_per_team(self):
+        from unittest import mock
+
+        from django.test import RequestFactory
+
+        from core.authz import decide
+        from gamedays.tests.setup_factories.factories import TeamFactory
+        from roster.tests.setup_factories.factories_roster import (
+            PlayerlistFactory,
+            PlayerlistTransferFactory,
+        )
+        from roster.views import TransferListView
+
+        giving = TeamFactory(name="Cache Giving")
+        receiving = TeamFactory(name="Cache Receiving")
+        for _ in range(2):
+            PlayerlistTransferFactory(
+                current_team=PlayerlistFactory(team=giving), new_team=receiving
+            )
+        request = RequestFactory().get("/")
+        request.user = User.objects.create_user("cache-staff", is_staff=True)
+        view = TransferListView()
+        view.setup(request)
+        with mock.patch("roster.views.decide", wraps=decide) as decision:
+            list(view.get_queryset())
+        # two transfers over the same two teams: the second transfer reuses
+        # the first team's decision instead of deciding again
+        assert decision.call_count == 1
+
+
+class TestTransferListStatusTabs(TestCase):
+    """The inbox filters by status; an unknown status falls back to pending."""
+
+    # query-assertion-exempt: asserts the listed rows, not a query budget
+    def test_the_all_tab_lists_a_decided_transfer(self):
+        from roster.tests.setup_factories.factories_roster import (
+            PlayerlistTransferFactory,
+        )
+
+        decided = PlayerlistTransferFactory(status="approved")
+        self.client.force_login(User.objects.create_user("tabs-staff", is_staff=True))
+        pin_request_path_caches()
+        response = self.client.get(reverse(ROSTER_TRANSFER_LIST) + "?status=all")
+        pks = [transfer.pk for transfer in response.context["object_list"]]
+        assert decided.pk in pks
+
+    # query-assertion-exempt: asserts the fallback filter, not a query budget
+    def test_an_unknown_status_falls_back_to_pending(self):
+        from roster.tests.setup_factories.factories_roster import (
+            PlayerlistTransferFactory,
+        )
+
+        pending = PlayerlistTransferFactory(status="pending")
+        PlayerlistTransferFactory(status="approved")
+        self.client.force_login(
+            User.objects.create_user("tabs-fallback-staff", is_staff=True)
+        )
+        pin_request_path_caches()
+        response = self.client.get(reverse(ROSTER_TRANSFER_LIST) + "?status=bogus")
+        pks = [transfer.pk for transfer in response.context["object_list"]]
+        assert pks == [pending.pk]
