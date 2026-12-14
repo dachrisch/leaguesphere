@@ -31,6 +31,7 @@ def test_probe_reports_structure_without_personal_data(fake_url):
     assert "core_enrol_get_enrolled_users" in out
     assert "901 category=3" in out
     assert "participants: 3" in out
+    assert "participants without the userfields limit: 3" in out
     assert "roles returned: yes" in out
     assert "fullname" in out
     for secret in ("424201", "Geheim", "SECRET-TOKEN"):

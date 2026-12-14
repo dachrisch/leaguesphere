@@ -1,3 +1,4 @@
+import time
 import traceback
 from datetime import date, datetime
 from unittest.mock import patch
@@ -84,7 +85,17 @@ def test_course_15_included_for_current_year_only():
     assert list_courses(courses, year=2027) == []
 
 
-def test_midnight_berlin_keeps_the_day():
+@pytest.fixture
+def process_in_utc(monkeypatch):
+    """Django sets the process to Europe/Berlin, which hides a naive conversion."""
+    monkeypatch.setenv("TZ", "UTC")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_midnight_berlin_keeps_the_day(process_in_utc):
     courses = list_courses([course(1, 4, end=ts(2027, 1, 17))])
     assert courses[0].end_date == date(2027, 1, 17)
 

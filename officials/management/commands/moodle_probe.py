@@ -68,6 +68,9 @@ class Command(BaseCommand):
         has_roles = any(user.get("roles") for user in minimal)
         self.stdout.write(f"course {course_id}")
         self.stdout.write(f"participants: {len(minimal)}")
+        # A lower number above would mean Moodle drops users from the narrow
+        # request, and the sync would delete their sign-ups.
+        self.stdout.write(f"participants without the userfields limit: {len(full)}")
         self.stdout.write(f"roles returned: {'yes' if has_roles else 'no'}")
         self.stdout.write(f"fields: {', '.join(fields)}")
 
