@@ -12,12 +12,8 @@ from access.tests.world import World
 from gameday_designer.models import ScheduleTemplate
 from gamedays.models import Gameday, Person
 from officials.models import OfficialGamedaySignup
-from passcheck.models import (
-    PasscheckVerification,
-    Player,
-    Playerlist,
-    PlayerlistTransfer,
-)
+from passcheck.models import PasscheckVerification
+from roster.models import Player, Playerlist, PlayerlistTransfer
 
 # The models whose default manager carries a visible_to rule (D12), and so
 # the ones the queryset-level isolation test parametrises over. Gameday is the
@@ -25,10 +21,10 @@ from passcheck.models import (
 # on must not widen the set.
 VISIBILITY_MODELS = (
     "gamedays.Gameday",
-    "passcheck.Player",
-    "passcheck.Playerlist",
+    "roster.Player",
+    "roster.Playerlist",
     "passcheck.PasscheckVerification",
-    "passcheck.PlayerlistTransfer",
+    "roster.PlayerlistTransfer",
     "officials.OfficialGamedaySignup",
 )
 
@@ -104,13 +100,13 @@ class IsolationWorld(World):
         )
         self.rows = {
             "gamedays.Gameday": (self.draft_a, self.draft_b),
-            "passcheck.Player": (self.player_a, self.player_b),
-            "passcheck.Playerlist": (self.roster_a, self.roster_b),
+            "roster.Player": (self.player_a, self.player_b),
+            "roster.Playerlist": (self.roster_a, self.roster_b),
             "passcheck.PasscheckVerification": (
                 self.verification_a,
                 self.verification_b,
             ),
-            "passcheck.PlayerlistTransfer": (self.transfer_a, self.transfer_b),
+            "roster.PlayerlistTransfer": (self.transfer_a, self.transfer_b),
             "officials.OfficialGamedaySignup": (self.signup_a, self.signup_b),
         }
         assert set(self.rows) == set(VISIBILITY_MODELS)

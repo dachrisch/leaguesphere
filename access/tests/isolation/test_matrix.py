@@ -31,7 +31,7 @@ def test_the_known_shape_of_the_matrix():
     assert by_label["gamedays.Gameday"].visibility == "mixed:status"
     assert by_label["gamedays.Gameday"].tenant == "league"
     assert by_label["gamedays.League"].visibility == "public"
-    assert by_label["passcheck.Player"].tenant == "derived:slt"
+    assert by_label["roster.Player"].tenant == "derived:slt"
     assert by_label["journey.Journey"].tenant == "global"
 
 
@@ -46,7 +46,7 @@ def test_non_public_drops_the_public_rows():
 def test_league_rows_keep_only_tenant_scoped_rows():
     labels = {row.label for row in league_rows()}
     assert "gamedays.Gameday" in labels
-    assert "passcheck.Player" in labels
+    assert "roster.Player" in labels
     # platform-scoped rows have no league to isolate
     assert "journey.Journey" not in labels
     assert "league_manager.ChatMessage" not in labels
