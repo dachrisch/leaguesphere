@@ -105,6 +105,23 @@ commands:
             - ~/.cache/ms-playwright
           key: v1-playwright-{{ checksum "uv.lock" }}
 
+  # The en-catalog tests need compiled .mo files for the root catalog and
+  # every app catalog; they are gitignored, so the shards compile them like
+  # the Docker builder. gettext is installed on demand.
+  compile_gettext_catalogs:
+    steps:
+      - run:
+          name: Compile gettext catalogs
+          command: |
+            set -e
+            command -v msgfmt >/dev/null || { sudo apt-get update -qq && sudo apt-get install -qq -y gettext; }
+            find . \( -path ./.venv -o -path '*/.worktrees' \) -prune -o \
+                -path '*/locale/*/LC_MESSAGES/django.po' -print | while IFS= read -r po; do \
+                mo="${po%.po}.mo"; \
+                msgfmt "$po" -o "$mo" || exit 1; \
+                test -s "$mo" || exit 1; \
+            done
+
   # Report-on-every-push wrapper for a path-scoped job.
   #
   # CI is path-scoped (docs/topics/deployment/scoped-ci.md): a diff that
@@ -263,20 +280,7 @@ jobs:
           steps:
             - checkout
             - setup_uv
-            - run:
-                name: Compile gettext catalogs
-                command: |
-                  # The en-catalog tests need compiled .mo files for the root
-                  # catalog and every app catalog; they are gitignored, so the
-                  # shard compiles them like the Docker builder.
-                  set -e
-                  command -v msgfmt >/dev/null || { sudo apt-get update -qq && sudo apt-get install -qq -y gettext; }
-                  find . \( -path ./.venv -o -path '*/.worktrees' \) -prune -o \
-                      -path '*/locale/*/LC_MESSAGES/django.po' -print | while IFS= read -r po; do \
-                      mo="${po%.po}.mo"; \
-                      msgfmt "$po" -o "$mo" || exit 1; \
-                      test -s "$mo" || exit 1; \
-                  done
+            - compile_gettext_catalogs
             - python_shard_test:
                 paths: "league_manager/tests/ core/tests/ share/tests/ home/tests/ dbaccess/tests/ access/tests/"
                 junit: "test-results-core.xml"
@@ -327,6 +331,7 @@ jobs:
           steps:
             - checkout
             - setup_uv
+            - compile_gettext_catalogs
             - python_shard_test:
                 paths: "officials/tests/ teammanager/ accounts/tests/"
                 junit: "test-results-officials.xml"
