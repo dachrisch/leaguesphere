@@ -31,10 +31,10 @@ exchange objects two ways:
 
 ## Tables
 
-`roster` owns `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer` and
-`PlayerHistoryEntry`. That is the **only** home of roster data: passcheck's copies of the same
-names were frozen during the alpha and dropped in Phase C, together with the copy command and the
-parity harness.
+`roster` owns `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
+`PlayerHistoryEntry` and `NotificationRecord`. That is the **only** home of roster data:
+passcheck's copies of the same names were frozen during the alpha and dropped in Phase C,
+together with the copy command and the parity harness.
 
 Two practical consequences of the split, worth knowing before touching a consumer:
 
@@ -68,6 +68,12 @@ Two practical consequences of the split, worth knowing before touching a consume
 - **URL continuity is over**: the old `/passcheck/team|player/…` management paths served 302
   redirects during the alpha; Phase C removed them (404) together with the `?season=` fallback.
   The season is a path segment (`/roster/player/<id>/leave/season/<n>/`) and nothing else.
+- **Two-sided transfers (Phase 3, D26)**: the sending team releases (confirming the
+  Landesverband was informed), the receiving team accepts or rejects, and a Liga-Admin may
+  override; only acceptance or the override closes the giving row (`left_reason=team_change`)
+  and opens the receiving one, in one `select_for_update` transaction. Notifications are
+  *recorded* (`NotificationRecord`) rather than emailed - email stays an interface. The
+  player's games list and history aggregate across both rows by `Player`.
 
 ## The alpha (historical)
 
@@ -78,6 +84,6 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Two-sided transfers (Phase 3), on-the-fly Wechselsperren with visibility rules (4–5), sideline
-passes (6), manual bans (7), Wechselschluss §60b (8), pass-number approval (9), the import
-connector interface (10). §57, §55 and automatic §16 detection are out of scope entirely.
+On-the-fly Wechselsperren with visibility rules (4–5), sideline passes (6), manual bans (7),
+Wechselschluss §60b (8), pass-number approval (9), the import connector interface (10). §57,
+§55 and automatic §16 detection are out of scope entirely.

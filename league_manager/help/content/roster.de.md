@@ -33,9 +33,19 @@ statt still umnummeriert.
 
 ## Transfers
 
-**Zum Transfer** startet einen Wechsel: neues Team wählen, absenden. Ein Transfer
-wird von der Ligaorganisation geprüft; bis dahin bleibt der Eintrag im alten Team.
-Offene Transfers stehen unter **offene Transfers** im Menü.
+**Zum Transfer** startet einen Teamwechsel, und zwar zweistufig:
+
+1. **Abgebendes Team:** neues Team wählen, bestätigen, dass der Landesverband
+   informiert ist, und **Transfer freigeben**. Der Eintrag bleibt bis dahin im
+   alten Team.
+2. **Aufnehmendes Team:** sieht den Eingang unter **Transfers** im Menü und
+   kann **Annehmen** oder **Ablehnen** (mit Notiz).
+3. **Ligaorganisation:** kann jederzeit **Genehmigen (Liga)** oder ablehnen.
+
+Erst mit der Annahme oder der Liga-Genehmigung wechselt der Eintrag das Team:
+die alte Zeile bekommt ein Austrittsdatum (Grund Teamwechsel), die neue einen
+Kader-Eintrag im aufnehmenden Team. Spieltage und Verlauf bleiben über beide
+Einträge sichtbar. Ein weiterer Transfer ist danach wieder möglich.
 
 ## Häufige Fragen
 

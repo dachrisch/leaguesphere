@@ -68,6 +68,16 @@ keeps it that way (the former models must not resolve, and no production module 
   transfer form instead of closing the row. A transfer closes the giving row with
   `left_reason="team_change"`, and reactivating such a row refuses while an **approved transfer**
   exists (trade the player back). A team-change leave *without* a transfer can be reactivated.
+- **Transfers are two-sided (D26)**: the sending team releases (`TransferService.initiate`,
+  Landesverband confirmation required), the receiving team accepts or rejects
+  (`accept`/`reject`), and a Liga-Admin may override (`league_approve`). The player moves only
+  on accept/override: the giving row closes and a receiving row opens in one
+  `select_for_update` transaction that re-checks `status="pending"`, so a stale second decision
+  cannot move the player twice. Notifications go through `NotificationService`, whose only
+  backend records a `NotificationRecord` (no SMTP); the recipient is the receiving league's
+  `LeagueSeasonConfig.staff_notification_email` for the transfer season, and an empty address
+  records `status="no_recipient"` instead of dropping it. The player's games list and history
+  aggregate across rows by `Player`.
 
 
 ## Conventions & gotchas

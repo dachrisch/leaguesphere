@@ -285,6 +285,19 @@ History aggregates across roster rows. Tests in `roster/tests/`.
 **Acceptance:** sending manager releases → receiving accepts → player moves on roster tables;
 liga-admin override; second transfer allowed; stats/history intact.
 
+**As built (2026-12-14):** `TransferService` keeps its constructor and adds the four operations
+(plus `handle_transfer` as the old action-name dispatcher). A release is
+`team_confirmed_at` + `initiated_by` + `season` on the same `pending` row; `accept` and
+`league_approve` complete it and move the player, `reject` records `approved_by` + `note`.
+Every decision locks the transfer row (and the source row for a move) with
+`select_for_update` and re-checks the status inside the transaction. `NotificationService`
+has a single `RecordingBackend` writing `roster.NotificationRecord`; the recipient is the
+receiving league's `LeagueSeasonConfig.staff_notification_email` (new field), empty →
+`no_recipient`. History entries (`transfer_release_confirmed`, `transfer_accepted`,
+`transfer_rejected`, `transferred`) and the notification are written in the same transaction
+as the decision. The history page and the player's games list aggregate by `Player`, so a
+transfer does not hide the old row's games. `passcheck/service/repositories/` is deleted.
+
 ### Phase 4 — On-the-fly Wechselsperren + transparency (roster)
 
 As rev2 Phase 4 in `roster`: `TransferClassifier`, `TransferBanService.quote`, `BanQuery`,
