@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.20.5](https://github.com/dachrisch/leaguesphere/compare/v6.20.4...v6.20.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** update node.js to v26.15.0 ([#3067](https://github.com/dachrisch/leaguesphere/issues/3067)) ([2224143](https://github.com/dachrisch/leaguesphere/commit/22241430cb1769550803d59537990ec3420a825b))
+
 ## [6.20.4](https://github.com/dachrisch/leaguesphere/compare/v6.20.3...v6.20.4) (2026-12-14)
 
 
