@@ -21,7 +21,7 @@ from access.models import SYSTEM, Grant, LeagueRollout
 from access.service.rollout import RolloutError, set_rollout
 from access.tests.world import World
 from core.authz import OFF, ON
-from gamedays.models import SeasonLeagueTeam, Team
+from gamedays.models import Association, SeasonLeagueTeam, Team
 
 
 class RetireBase(TestCase):
@@ -194,7 +194,7 @@ class TestDryRun(RetireBase):
 
     def test_a_dry_run_costs_a_fixed_number_of_queries(self):
         """The checks do not run one query per team or per account."""
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(14):
             self.run_command("--dry-run")
         row = SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a)
         for n in range(5):
@@ -209,7 +209,7 @@ class TestDryRun(RetireBase):
                 by=SYSTEM,
             )
             User.objects.create_user(f"extra-{n}")  # a team account by name
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(14):
             self.run_command("--dry-run")
 
 
@@ -344,3 +344,91 @@ class TestArguments(RetireBase):
         with pytest.raises(CommandError) as error:
             call_command("retire_team_accounts", "--league", "nope", stdout=StringIO())
         assert "nope" in str(error.value)
+
+
+class TestCrossLeague(RetireBase):
+    """A shared account is one password for every team it belongs to: retiring
+    it for one league cuts the other off, and the other league cannot
+    reactivate it while its own team-accounts area is off."""
+
+    def setUp(self):
+        super().setUp()
+        # X's account also serves a team of league B
+        Grant.objects.grant(
+            self.account_x, preset="TEAM_ACCOUNT", team=self.w.z, by=SYSTEM
+        )
+
+    def test_a_real_run_refuses_it_by_default(self):
+        with pytest.raises(CommandError) as error:
+            self.run_command()
+        message = str(error.value)
+        assert "cross-league account X" in message
+        assert "league b" in message
+        assert "--allow-cross-league" in message
+        # nothing written
+        assert self.active(self.account_x) and self.active(self.account_y)
+        assert self.mode(self.w.a, "team-accounts") == OFF
+
+    def test_the_flag_retires_it_anyway(self):
+        self.run_command("--allow-cross-league")
+        assert not self.active(self.account_x)
+        assert not self.active(self.account_y)
+        assert self.mode(self.w.a, "team-accounts") == ON
+
+    def test_the_dry_run_lists_it_as_cross_league(self):
+        out = self.run_command("--dry-run")
+        assert "cross-league" in out
+        assert "league b" in out
+        assert self.active(self.account_x)
+
+    def test_a_league_own_account_is_not_cross_league(self):
+        out = self.run_command("--dry-run")
+        # X also serves league B; Z is B's own account and stays unmarked
+        assert "cross-league: also in league b" in out
+        assert "team account Z" not in out
+
+
+class TestTheRemainingGaps(RetireBase):
+    # query-assertion-exempt: refuses before any write, one-off reversal
+    def test_reactivate_with_an_off_row_is_refused(self):
+        # an account deactivated by something else is not re-enabled
+        User.objects.filter(pk=self.account_x.pk).update(is_active=False)
+        with pytest.raises(CommandError) as error:
+            self.run_command("--reactivate")
+        assert "team-accounts is not on" in str(error.value)
+        assert not self.active(self.account_x)
+
+    # query-assertion-exempt: management command; the fixed check cost is asserted in TestDryRun.test_a_dry_run_costs_a_fixed_number_of_queries
+    def test_a_single_action_scorer_counts(self):
+        Grant.objects.grant(
+            User.objects.create_user("score-x"),
+            action="game.score",
+            team=self.w.x,
+            by=SYSTEM,
+        )
+        self.revoke(self.tm_x, self.w.x)
+        with pytest.raises(CommandError) as error:
+            self.run_command()
+        message = str(error.value)
+        assert "team X has no accepted personal TEAM_MANAGER" in message
+        assert "game.score" not in message
+
+    # query-assertion-exempt: management command; the fixed check cost is asserted in TestDryRun.test_a_dry_run_costs_a_fixed_number_of_queries
+    def test_an_association_account_is_not_a_team_account(self):
+        # D42 counts it shared, but it belongs to no team: never retired here
+        Association.objects.create(abbr="assoc", name="Association")
+        account = User.objects.create_user("assoc")
+        self.run_command()
+        assert self.active(account)
+
+    def test_a_refused_area_change_rolls_the_reactivation_back(self):
+        self.run_command()
+        with mock.patch(
+            "access.management.commands.retire_team_accounts.apply_rollout",
+            side_effect=RolloutError("team-accounts is on: ..."),
+        ):
+            with pytest.raises(CommandError) as error:
+                self.run_command("--reactivate")
+        assert "team-accounts" in str(error.value)
+        assert not self.active(self.account_x) and not self.active(self.account_y)
+        assert self.mode(self.w.a, "team-accounts") == ON
