@@ -129,42 +129,84 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
     note = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 5}),
         required=False,
-        label="Notiz für Grund Genehmigung/Ablehung",
+        label="Notiz für Grund Genehmigung/Ablehnung",
+    )
+    confirm_landesverband = forms.BooleanField(
+        required=False,
+        label=_(
+            "Hiermit bestätige ich, dass mein Landesverband über den Transfer "
+            "informiert ist"
+        ),
     )
 
     def __init__(self, *args, action_type=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.action_type = action_type
 
-        fields_order = ["new_team", "note"]
-        exclude_fields_for_disabled = ["new_team", "note"]
+        fields_order = ["new_team", "note", "confirm_landesverband"]
+        exclude_fields_for_disabled = [
+            "new_team",
+            "note",
+            "confirm_landesverband",
+        ]
         for field_name in self.fields:
             if field_name not in exclude_fields_for_disabled:
                 self.fields[field_name].disabled = True
                 self.fields[field_name].required = False
                 fields_order = fields_order + [field_name]
         self.order_fields(fields_order)
-        player_to_transfer: PlayerlistTransfer = PlayerlistTransfer.objects.filter(
-            current_team=self.instance, status="pending"
-        ).first()
-        if player_to_transfer:
-            self.fields["new_team"].initial = player_to_transfer.new_team
+        self.pending_transfer: PlayerlistTransfer | None = (
+            PlayerlistTransfer.objects.filter(
+                current_team=self.instance, status="pending"
+            )
+            .order_by("-pk")
+            .first()
+        )
+        if self.pending_transfer:
+            # Released already: the row's transfer is the authority, the
+            # receiving team is not re-picked and there is nothing to release.
+            self.fields["new_team"].initial = self.pending_transfer.new_team
+            self.fields["new_team"].disabled = True
             self.fields["new_team"].label_from_instance = lambda obj: obj.description
-            if not self.user.is_staff:
-                self.fields.pop("note")
-        else:
-            self.fields.pop("note")
+            self.fields.pop("confirm_landesverband")
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.instance.left_on is not None:
+            self.add_error(
+                None,
+                _("Dieser Spieler hat das Team bereits verlassen."),
+            )
+        if self.action_type == "pending":
+            if self.pending_transfer is not None:
+                self.add_error(None, _("Es ist bereits ein Transfer offen."))
+            elif not cleaned.get("confirm_landesverband"):
+                self.add_error(
+                    "confirm_landesverband",
+                    _("Bitte bestätige, dass der Landesverband informiert ist."),
+                )
+        elif self.action_type in ("accept", "league_approve", "approved", "rejected"):
+            if self.pending_transfer is None:
+                self.add_error(None, _("Es ist kein offener Transfer vorhanden."))
+            elif (
+                self.action_type == "accept"
+                and self.pending_transfer.team_confirmed_at is None
+            ):
+                self.add_error(None, _("Der Transfer wurde noch nicht freigegeben."))
+        return cleaned
 
     def save(self, commit=True):
         # The form edits no Playerlist field (they are all disabled): saving
-        # means starting/approving/rejecting a transfer, so commit=False must
-        # not touch the database. The single-sided workflow moves to the
-        # two-sided one (D26) in Phase 3; R2 only re-points it at roster's rows.
+        # means releasing/deciding a transfer, so commit=False must not touch
+        # the database.
         if not commit:
             return self.instance
         new_team = self.cleaned_data.get("new_team")
         note = self.cleaned_data.get("note")
         transfer_service = TransferService(self.instance, new_team, self.user, note)
-        transfer_service.handle_transfer(self.action_type)
+        transfer_service.handle_transfer(
+            self.action_type,
+            confirmed=bool(self.cleaned_data.get("confirm_landesverband")),
+        )
 
         return self.instance

@@ -5,20 +5,19 @@ from roster.models import PlayerlistTransfer
 
 class TransferRepository:
     @staticmethod
-    def update(playerlist, new_team, status, user, note=None):
-        return PlayerlistTransfer.objects.filter(
-            current_team=playerlist.pk, status="pending"
-        ).update(
-            current_team=playerlist,
-            new_team=new_team,
-            status=status,
-            approved_by=user,
-            approval_date=timezone.now(),
-            note=note,
-        )
-
-    @staticmethod
-    def create(current_team, new_team, note=None):
+    def create(
+        current_team,
+        new_team,
+        season=None,
+        initiated_by=None,
+        team_confirmed_at=None,
+        release_note="",
+    ):
         return PlayerlistTransfer.objects.create(
-            current_team=current_team, new_team=new_team, note=note
+            current_team=current_team,
+            new_team=new_team,
+            season=season,
+            initiated_by=initiated_by,
+            team_confirmed_at=team_confirmed_at or timezone.now(),
+            release_note=release_note,
         )

@@ -32,13 +32,16 @@ from roster.forms import (
     PlayerlistTransferForm,
     PlayerlistUpdateForm,
 )
-from roster.models import Playerlist, PlayerlistTransfer
+from roster.models import PlayerHistoryEntry, Playerlist, PlayerlistTransfer
 from roster.service.history_service import RosterHistoryService
 from roster.service.repositories.playerlist_repository import TEAM_CHANGE
 from roster.service.roster_authz import (
     roster_edit_allowed,
     roster_read_allowed,
     roster_team_edit_allowed,
+    transfer_accept_allowed,
+    transfer_league_allowed,
+    transfer_release_allowed,
 )
 from roster.service.roster_season_service import RosterSeasonService
 from roster.service.roster_service import RosterService
@@ -547,10 +550,16 @@ def history_changes(entry):
     """One change's entries as `(label, old, new)` for the history page.
 
     `changes` stores model field names (that is what the writer knows); the
-    page shows the German label a reader recognises.
+    page shows the German label a reader recognises. A workflow event has no
+    old value: its payload is a plain value (a team name, a flag), so it is
+    shown as the new value with an empty old one.
     """
     return [
-        (HISTORY_FIELD_LABELS.get(name, name), change.get("old"), change.get("new"))
+        (
+            HISTORY_FIELD_LABELS.get(name, name),
+            change.get("old") if isinstance(change, dict) else "",
+            change.get("new") if isinstance(change, dict) else change,
+        )
         for name, change in (entry.changes or {}).items()
     ]
 
@@ -566,7 +575,14 @@ class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
 
     def get(self, request, *args, **kwargs):
         playerlist = self.playerlist
-        entries = list(playerlist.history.select_related("actor").all())
+        # History belongs to the player, not to one roster row: a transfer
+        # closes a row and opens a new one, and both sides' entries stay
+        # readable from either row.
+        entries = list(
+            PlayerHistoryEntry.objects.filter(player=playerlist.player)
+            .select_related("actor", "playerlist__team", "playerlist__season")
+            .all()
+        )
         for entry in entries:
             entry.changes_display = history_changes(entry)
         return render(
@@ -595,9 +611,11 @@ class PlayerlistTransferView(
         # Only a POST reaches form_valid (UpdateView), so the action is always known.
         response = super().form_valid(form)
         action_type = self.request.POST.get("action_type")
-        action_msg = "für Transfer registiert"
-        if action_type == "approved":
+        action_msg = "für Transfer freigegeben"
+        if action_type in ("approved", "league_approve"):
             action_msg = "für Transfer genehmigt"
+        elif action_type == "accept":
+            action_msg = "Transfer angenommen"
         elif action_type == "rejected":
             action_msg = "für Transfer abgelehnt"
         msg = build_message(action_msg, form)
@@ -607,10 +625,44 @@ class PlayerlistTransferView(
             messages.success(self.request, msg)
         return response
 
+    def pending_transfer(self) -> PlayerlistTransfer | None:
+        if not hasattr(self, "_pending_transfer"):
+            self._pending_transfer = (
+                PlayerlistTransfer.objects.filter(
+                    current_team_id=self.kwargs.get("pk"), status="pending"
+                )
+                .order_by("-pk")
+                .first()
+            )
+        return self._pending_transfer
+
     def post(self, request, *args, **kwargs):
-        # R0-5: a team account may start a transfer but never approve it (its
-        # own or anybody's); approving stays with staff until R3-5 (D26).
-        if request.POST.get("action_type") == "approved" and not request.user.is_staff:
+        # D26: the sending side releases, the receiving side accepts or
+        # rejects, a Liga-Admin approves or rejects at league scope. The gate
+        # in test_func says *someone* may act; this says *this action* is
+        # theirs.
+        action = request.POST.get("action_type")
+        player = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        pending = self.pending_transfer()
+        if action == "pending":
+            allowed = transfer_release_allowed(request, player)
+        elif action == "accept":
+            allowed = pending is not None and transfer_accept_allowed(
+                request, pending.new_team
+            )
+        elif action in ("approved", "league_approve"):
+            allowed = transfer_league_allowed(request, None)
+        elif action == "rejected":
+            allowed = transfer_league_allowed(request, None) or (
+                pending is not None
+                and (
+                    transfer_accept_allowed(request, pending.new_team)
+                    or transfer_release_allowed(request, player)
+                )
+            )
+        else:
+            allowed = False
+        if not allowed:
             raise PermissionDenied
         return super().post(request, *args, **kwargs)
 
@@ -621,9 +673,12 @@ class PlayerlistTransferView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["has_transfer_status"] = (
-            context["object"].roster_transfers.filter(status="pending").exists()
+        pending = self.pending_transfer()
+        context["pending_transfer"] = pending
+        context["can_accept"] = pending is not None and transfer_accept_allowed(
+            self.request, pending.new_team
         )
+        context["can_league_decide"] = transfer_league_allowed(self.request, None)
         return context
 
     def get_success_url(self):
@@ -631,22 +686,21 @@ class PlayerlistTransferView(
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
-            pk = self.kwargs.get("pk")
-            if PlayerlistTransfer.objects.filter(
-                status="approved", current_team=pk
-            ).exists():
+            try:
+                player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
+            except Playerlist.DoesNotExist:
                 self._test_func_answer = False
             else:
-                try:
-                    player = Playerlist.objects.get(pk=pk)
-                except Playerlist.DoesNotExist:
-                    self._test_func_answer = False
-                else:
-                    self._test_func_answer = (
-                        PermissionHelper.has_staff_or_user_permission(
-                            self.request, player.team_id, action="transfer.approve"
-                        )
+                pending = self.pending_transfer()
+                self._test_func_answer = transfer_release_allowed(
+                    self.request, player
+                ) or (
+                    pending is not None
+                    and (
+                        transfer_accept_allowed(self.request, pending.new_team)
+                        or transfer_league_allowed(self.request, None)
                     )
+                )
         return self._test_func_answer
 
 
@@ -671,8 +725,17 @@ class TransferListView(RosterReadGate, ListView):
     model = PlayerlistTransfer
     template_name = "roster/playerlist_transfer_list.html"
 
+    STATUS_TABS = ("pending", "approved", "rejected", "all")
+
+    def status(self):
+        status = self.request.GET.get("status", "pending")
+        return status if status in self.STATUS_TABS else "pending"
+
     def get_queryset(self):
-        queryset = super().get_queryset().filter(status="pending")
+        queryset = super().get_queryset()
+        if self.status() != "all":
+            queryset = queryset.filter(status=self.status())
+        queryset = queryset.order_by("-pk")
         user = self.request.user
         # R3-7: a transfer's player names show to whoever may approve either
         # side (D26): transfer.approve on the receiving or the giving team,
@@ -688,7 +751,10 @@ class TransferListView(RosterReadGate, ListView):
             return approves[team.pk]
 
         for obj in queryset:
-            if not (may_approve(obj.new_team) or may_approve(obj.current_team.team)):
+            obj.may_decide = may_approve(obj.new_team) or may_approve(
+                obj.current_team.team
+            )
+            if not obj.may_decide:
                 obj.current_team.player.person.first_name = Obfuscator.obfuscate(
                     obj.current_team.player.person.first_name
                 )
@@ -700,6 +766,8 @@ class TransferListView(RosterReadGate, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["transfer_url"] = ROSTER_PLAYER_TRANSFER
+        context["status"] = self.status()
+        context["status_tabs"] = self.STATUS_TABS
         return context
 
 
