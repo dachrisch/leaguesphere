@@ -197,7 +197,8 @@ idempotent. Also wired: `pyproject.toml` packages (the wheel must ship the app),
 
 ### Phase R2 — Relocate the implemented management surface into roster
 
-**Files:** move from passcheck → roster (source: `feat/roster-phase-2` worktree): the management
+**Files:** move from passcheck → roster (source: the `feat/roster-phase-2` worktree, retired after R2)
+the management
 views, forms, `history_service`, `roster_season_service`, `season_carryover_service`, the
 roster/transfer parts of `roster_authz`, templates, urls, tests. Switch them to `roster.models`.
 Split `roster_authz`: roster keeps `roster_read/edit/team_edit`, `transfer_release/accept/league`;
@@ -206,16 +207,16 @@ roster registration + REST API; point passcheck verification reads at the port.
 **Tests:** the relocated tests (adapted to roster models) + `roster/tests/test_relocation.py`,
 `passcheck/tests/test_roster_port.py`.
 
-- [ ] Failing test: `/roster/team/<id>/list/` renders the season roster from roster tables;
+- [x] Failing test: `/roster/team/<id>/list/` renders the season roster from roster tables;
       old `/passcheck/team/<id>/list/` redirects to it.
-- [ ] Move the management code; repoint imports to `roster.models`; keep the team-rows season
+- [x] Move the management code; repoint imports to `roster.models`; keep the team-rows season
       rule and atomic-write-with-history behaviour. Move tests; keep them green.
-- [ ] Implement `core/roster_port.py` + roster `ready()` registration + REST endpoints;
+- [x] Implement `core/roster_port.py` + roster `ready()` registration + REST endpoints;
       passcheck `PasscheckRosterAPIView`/eligibility read via the port (legacy fallback to its
       frozen tables only if the port is unwired, logged).
-- [ ] Failing test: passcheck verification returns the same roster via the port as roster's API.
-- [ ] Remove the relocated management views/urls/templates from passcheck (keep verification).
-- [ ] Help topic + docs update (`add-help-topic`); verify + commit
+- [x] Failing test: passcheck verification returns the same roster via the port as roster's API.
+- [x] Remove the relocated management views/urls/templates from passcheck (keep verification).
+- [x] Help topic + docs update (`add-help-topic`); verify + commit
       `refactor(roster): relocate roster management out of passcheck behind a core port`.
 
 **Acceptance:** management UI works at `/roster/…` on roster tables; old paths redirect;
@@ -228,26 +229,51 @@ error page as public_read, the two API views through CanPermission("roster.read"
 IsAuthenticated)), and scripts/view_actions_allowlist.txt lost the stale passcheck entries
 without gaining any. The rebase onto master's RBAC stack (R3-4/R3-5/R3-7) kept both sides: the
 port read/write with its frozen fallback, master's get_passcheck_status, and R3-7's per-side
-transfer masking (now in 
-oster.views.TransferListView). A gated request costs one constant
-ccess_leaguerollout lookup while the area is off; the moved tests pin that.
+transfer masking (now in `roster.views.TransferListView`). A gated request costs one constant
+`access_leaguerollout` lookup while the area is off; the moved tests pin that.
 
 ### Phase R3 — Alpha parity harness + consumer audit
 
 **Files:** create `roster/management/commands/roster_parity_check.py`,
 `roster/tests/test_parity.py`; audit doc `docs/topics/features/roster-management/cutover.md`.
 
-- [ ] Parity command: compare roster vs passcheck frozen tables row-for-row (players, entries,
+- [x] Parity command: compare roster vs passcheck frozen tables row-for-row (players, entries,
       participation, transfers, history) and report diffs; exit non-zero on drift.
-- [ ] Consumer audit: grep every app for imports of `passcheck.Player/Playerlist/…` and string
+- [x] Consumer audit: grep every app for imports of `passcheck.Player/Playerlist/…` and string
       FKs `"passcheck.*"`; list each consumer and its migration target (roster model or port).
       Record in cutover.md. (gamedays/teammanager/league_table/journey/snapshot are candidates.)
-- [ ] Document the rollback: flip passcheck reads back to its frozen tables; roster writes pause.
-- [ ] Verify + commit `test(roster): alpha parity harness and consumer audit`.
+- [x] Document the rollback: flip passcheck reads back to its frozen tables; roster writes pause.
+- [x] Verify + commit `test(roster): alpha parity harness and consumer audit`.
+
+**As built (2026-12-13).** `roster_parity_check` does two comparisons over the same pks: the
+**snapshot** (every frozen row present in roster, column by column; roster-only rows are reported
+as expected alpha writes, not drift) and the **read** (per gameday/team, the port's answer against
+passcheck's frozen read — jerseys, gameday jersey, selection), with `--gameday/--season/--league/
+--all-gamedays` and exit code 1 on drift. `passcheck/tests/test_roster_port.py` pins the harness's
+frozen read to `PasscheckService._frozen_roster` and the API row to the port's row. The audit
+(`roster/tests/test_consumer_audit.py`, AST-based so it also sees `apps.get_model` and string
+references) found and R3 fixed **three real alpha bugs**, all in `access`: the league office's
+pass-number admin registered `passcheck.Player` (a fix written to the frozen table verification no
+longer reads; the admin URL is now `/league-admin/roster/player/…`), `identity_matching` audited
+and unlinked people on the frozen roster, and `seed_roles` proposed a `transfer_approver` from
+frozen transfers. Everything else already read roster (home, chat, matchreport, the gamedays
+registry hooks, the league export, both demo seeds); journey/progress reads no roster data. The one
+allowed reference is the export's `_FROZEN_ROSTER` exclusion map, which must name the frozen models
+until Phase C. Ruling: the port stays passcheck's single read path; apps above both layers import
+`roster.models` directly, because the port's dict shape is verification's wire contract, not a
+general read API (routing a page through it would duplicate every field). Rollback and the
+walkthrough are in `docs/topics/features/roster-management/cutover.md`.
 
 **ALPHA GATE (user):** run the full management + verification flow on roster; parity clean;
 rollback proven. The user signs off before any contract step. Feature phases 3–10 proceed during
 alpha; the contract (Phase C) waits for sign-off.
+
+**Signed off 2026-12-13** by the owner (coordination issue #3036, RC-5). Evidence: alpha verified
+at tiers 3.1 and 3.3 — static gates 10/10 and #3032 CI green; parity on the stage clone clean
+(`--gameday 632` and `--league 4`: 0 missing, 0 roster-only, 0 drifted reads, 14012/14012 Player
+rows); UI walkthrough team 23 as staff, carry-over submit + scoped undo. The 3 `left_on` diffs exist
+only on the owner's working clone and are accepted as alpha writes. Phase C starts on
+`feat/roster-c-contract`.
 
 ### Phase 3 — Two-sided transfer workflow (roster, no bans yet)
 
@@ -311,14 +337,50 @@ As rev2 Phase 10 in `roster`; adapter protocol + preview/confirm + stub.
 **Precondition:** user alpha sign-off; parity clean; every consumer from the R3 audit migrated
 to roster models or the port; passcheck verification fully on the port (no frozen-table reads).
 
+**Decision (owner, 2026-12-13):** the `?season=` query-parameter fallback is **removed completely**
+in this phase — no redirect and no compatibility shim. It was the first version of the
+season-scoped URL and nobody uses it.
+
 - [ ] Failing test: no app imports `passcheck.Player/Playerlist/PlayerlistGameday/
       PlayerlistTransfer/PlayerHistoryEntry` (audit grep empty); passcheck verification uses the port.
 - [ ] Migrate remaining consumers (string FKs `"passcheck.*"` → `"roster.*"`; imports → roster
       or port). Re-run parity + full suite.
+- [ ] Make `0002_copy_from_passcheck` self-contained (its own copy loop) **before** deleting
+      `roster/legacy_copy.py`: the migration imports it, so deleting the module breaks a fresh
+      database and CI.
 - [ ] Migration removing passcheck's old roster models (state) + dropping their tables
-      (database). Keep `PasscheckVerification`/`EligibilityRule`/`TeamRelationship`.
+      (database). Keep `PasscheckVerification`/`EligibilityRule`/`TeamRelationship`. Order:
+      `RemoveField(Playerlist, "gamedays")` **before** `DeleteModel(PlayerlistGameday)` (the M2M
+      names it as its through model), then the other `DeleteModel`s; the migration must
+      `depend on ("roster", "0002_copy_from_passcheck")` so a fresh install copies before the
+      source tables go.
+- [ ] Remove URL continuity outright: the 14 `/passcheck/…` 302 redirects **and** the `?season=`
+      fallback in `roster/views.py` (the path segment is the only form from then on).
 - [ ] Remove frozen counterparts / legacy fallbacks; update tenancy matrix, scope mapping, docs.
+      Inventory the RC-4 audit added: the 5 dead passcheck roster templates
+      (`templates/passcheck/{roster_list,player_gamedays_list,playerlist_transfer_list}.html`,
+      `templates/passcheck/forms/playerlist{,_transfer}_form.html`), the roster URL in
+      `league_manager/templates/llms.txt` + `llms-full.txt` (`/passcheck/team/{id}/list/` →
+      `/roster/team/{id}/list/`), `Allow: /roster/team/` in `robots.txt`, the R3 frozen decoys in
+      `access/tests/test_league_admin.py` and `roster/tests/test_player_leave.py` (`?season=`
+      cases), and keeping the boundary half of `passcheck/tests/test_roster_port.py` (only the
+      frozen pin and fallback tests go).
 - [ ] Verify + commit `refactor(passcheck)!: drop the legacy roster tables after roster cutover`.
+
+**RC-5 (open, coordination issue #3036):** (a) inline copy loop — forced by the migration import;
+(b) accept the 3 `left_on` diffs as alpha writes; (d) delete `sync_roster_from_passcheck`. The R3
+agent and the RC-4 audit recommend all three; the owner's RC-5 answer closes the item.
+
+**Migration note:** `roster/migrations/0002_copy_from_passcheck.py` calls `roster/legacy_copy.py`.
+Deleting the copier breaks a fresh database / CI, so the migration is squashed or gets its own
+frozen copy of the copy loop before `legacy_copy.py`, its command and the parity harness go.
+
+**Run order:** on a prod-clone stage, and **before** the destructive migrate: run
+`sync_roster_from_passcheck` then `roster_parity_check` (that is the last rollback snapshot), and
+record the `left_on` decision in this plan — both the command and the harness are deleted by the
+same phase. Then the destructive migration on that clone, smoke-test verification + management,
+then production.
+
 
 **Acceptance:** passcheck no longer owns roster tables; all roster data lives in roster;
 verification + management work end-to-end; full suite green.

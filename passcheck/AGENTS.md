@@ -9,27 +9,39 @@ enforce relegation rules, gameday participation limits, and transfer constraints
 may play.
 
 ## Role in the system
-Owns eligibility data and rules, reading rosters from [teammanager](../teammanager/AGENTS.md) /
-[gamedays](../gamedays/AGENTS.md). The React app is the on-site verification UI; it authenticates
-with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's API.
+Owns **eligibility verification**: `PasscheckVerification`, `EligibilityRule`, `TeamRelationship`,
+the rules engine and the on-site React app.
+
+The roster **data** belongs to [roster](../roster/AGENTS.md) since Phase R2: verification reads it
+through `core.roster_port` (registered by `RosterConfig.ready()`), never by import — the two apps
+are siblings in `.importlinter`. This app's `Player`, `Playerlist`, `PlayerlistGameday` and
+`PlayerlistTransfer` are a **frozen rollback snapshot** during the alpha: no new writes, no schema
+changes, dropped in Phase C after the owner's sign-off (see
+[cutover](../docs/topics/features/roster-management/cutover.md)).
 
 ---
 
 ## Backend (Django)
 
 ### Key models (`models.py`)
-`Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`, `PasscheckVerification`
-(+ `EmptyPasscheckVerification` null-object), `TeamRelationship`, `EligibilityRule`.
+`PasscheckVerification` (+ `EmptyPasscheckVerification` null-object), `TeamRelationship`,
+`EligibilityRule` — passcheck's own data. `Player`, `Playerlist`, `PlayerlistGameday`,
+`PlayerlistTransfer` — frozen copies of roster's tables (read only by the alpha rollback and the
+parity harness).
 
 ### Service layer (`service/`)
 - `eligibility_validation.py` — **the core rules engine**; change eligibility logic here.
-- `passcheck_service.py` — verification orchestration.
-- `transfer_service.py` — player transfer handling.
-- `request_api_service.py`, `repositories/` — external calls + data access.
+- `passcheck_service.py` — verification orchestration. `_roster_rows` reads `core.roster_port` and
+  falls back to the frozen tables only when the port is unwired (the alpha rollback), with a
+  logged warning.
+- `roster_authz.py` — `passcheck_run_allowed` (the roster side moved to `roster.service`).
+- `request_api_service.py` — external calls.
 
 ### API & routes
-- `api/` (`views.py`, `serializers.py`, `urls.py`).
-- `urls.py`: `''` (app home), `transfer/list/`, `team/<int:pk>/list/`.
+- `api/` (`views.py`, `serializers.py`, `urls.py`) — the verification API the React app calls.
+- `urls.py`: the app home, the team picker, the "no team" page, and **302 redirects** for every
+  old `/passcheck/team|player/…` management path (302, not 301: the alpha rollback must stay
+  possible).
 
 ---
 
@@ -46,6 +58,10 @@ with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's AP
 ## Conventions & gotchas
 - Access is **strictly permissioned** — only authorized personnel may run checks; keep auth
   guards intact on new endpoints/screens.
+- **Never import `roster`** here (and `roster` never imports this app): read roster data through
+  `core.roster_port`, write participation through `roster_port.set_gameday_selection`.
+  `lint-imports` blocks the import; `roster/tests/test_consumer_audit.py` blocks a read of the
+  frozen tables from anywhere else.
 - Eligibility is rules-driven via `EligibilityRule` + `eligibility_validation.py`; don't inline
   rule checks in views or components.
 - `Empty*` classes are null-objects — return them instead of `None`.

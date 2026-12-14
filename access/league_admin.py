@@ -58,7 +58,8 @@ from league_table.models import (
     OverrideOfficialGamedaySetting,
     TeamPointAdjustments,
 )
-from passcheck.models import EligibilityRule, Player, Playerlist, TeamRelationship
+from passcheck.models import EligibilityRule, TeamRelationship
+from roster.models import Player, Playerlist
 
 # The site gate (D57): the plan's area table puts ``/league-admin/`` in `people`.
 SITE_AREA = "people"
@@ -680,7 +681,7 @@ class TeamAdmin(TenantModelAdmin):
         row.teams.add(obj)
 
 
-# --- passcheck models ---------------------------------------------------
+# --- verification (passcheck) and roster models -------------------------
 
 
 class EligibilityRuleAdmin(TenantModelAdmin):
@@ -744,8 +745,10 @@ class TeamRelationshipAdmin(TenantModelAdmin):
 class PlayerAdmin(TenantModelAdmin):
     """The pass-number fix (R4-3): the league office, not only staff.
 
-    ``passcheck/forms.py`` tells players to mail the league office when their
-    pass number is wrong; this is where the office corrects it.
+    ``roster/forms.py`` tells players to mail the league office when their
+    pass number is wrong; this is where the office corrects it. The row is
+    roster's since the R2 cutover — passcheck's copy is frozen and verification
+    reads the roster, so the fix has to land here.
     """
 
     list_display = ("player_name", "pass_number")
@@ -764,7 +767,7 @@ class PlayerAdmin(TenantModelAdmin):
         current = Team.objects.none()
         for league_id in league_ids:
             current = current | teams_currently_in(league_id)
-        return queryset.filter(playerlist__team__in=current).distinct()
+        return queryset.filter(roster_entries__team__in=current).distinct()
 
     def _leagues_of(self, obj) -> frozenset:
         leagues = set()

@@ -166,7 +166,7 @@ def _activity(league, season, teams) -> Dict[str, Iterable[int]]:
             **{f"game__{k}": v for k, v in games.items()}
         ),
         # a transfer has no league: its destination team's league (plan q3)
-        "transfer_approver": _model("passcheck.PlayerlistTransfer")
+        "transfer_approver": _model("roster.PlayerlistTransfer")
         .objects.exclude(approved_by=None)
         .filter(new_team__in=list(teams)),
         "passcheck_user": _model("passcheck.PasscheckVerification").objects.filter(

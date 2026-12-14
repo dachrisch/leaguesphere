@@ -30,7 +30,8 @@ from league_table.models import (
     TieBreakStep,
     OverrideOfficialGamedaySetting,
 )
-from passcheck.models import EligibilityRule, Player, Playerlist, TeamRelationship
+from passcheck.models import EligibilityRule, TeamRelationship
+from roster.models import Player, Playerlist
 
 
 def _request(user, path="/league-admin/"):

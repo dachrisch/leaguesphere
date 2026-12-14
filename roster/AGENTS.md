@@ -26,9 +26,9 @@ rev3 delivers via **expand → migrate → alpha → contract**:
 
 | Phase | What it does | State |
 | --- | --- | --- |
-| R1 (this) | `roster` app + owned tables + non-destructive PK-preserving copy from passcheck | done |
-| R2 | management views/forms/templates move here; `core/roster_port.py` + REST API | pending |
-| R3 | alpha parity harness + consumer audit | pending |
+| R1 | `roster` app + owned tables + non-destructive PK-preserving copy from passcheck | done |
+| R2 | management views/forms/templates move here; `core/roster_port.py` + REST API | done |
+| R3 | alpha parity harness + consumer audit | done |
 | alpha gate | human sign-off on the full flow | pending |
 | C | drop passcheck's old roster tables | **forbidden before sign-off** |
 
@@ -47,6 +47,10 @@ roster's tables and never writes to passcheck.
   (re-runnable, reversible, leaves passcheck untouched).
 - `management/commands/sync_roster_from_passcheck.py` — truncate roster + recopy, in one
   transaction.
+- `management/commands/roster_parity_check.py` — the alpha gate's evidence: snapshot parity of the
+  five copied models and the verification read of a gameday/season/league through
+  `core.roster_port`, exit 1 on drift. `tests/test_consumer_audit.py` is the gate against a reader
+  that still touches passcheck's frozen tables. Both go away in Phase C.
 - `urls.py` — mounts `/roster/…`. A player action scoped to a season carries it as a path
   segment (`/roster/player/<id>/leave/season/<season>/`), not a query parameter: it is the address
   people copy. The bare route stays for a row without a season, and `?season=` is still read so

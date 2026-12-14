@@ -19,7 +19,7 @@ from access.service.identity_matching import (
 )
 from access.tests.test_identity_matching import Seed
 from gamedays.models import Person
-from passcheck.models import Player, Playerlist
+from roster.models import Player, Playerlist
 
 # roster, profiles, officials
 AUDIT_QUERIES = 3
