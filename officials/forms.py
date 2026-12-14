@@ -1,6 +1,7 @@
 import os
 
 from django import forms
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from officials.service.game_official_entries import EXTERNAL_ALLOWED_POSITIONS
@@ -60,6 +61,8 @@ class AddExternalGameOfficialEntryForm(forms.Form):
     entries = forms.CharField(
         widget=forms.Textarea,
         label=_("officials.forms.external_entries_label"),
-        help_text=_("officials.forms.external_entries_help")
-        % {"positions": ", ".join(EXTERNAL_ALLOWED_POSITIONS)},
+        help_text=format_lazy(
+            _("officials.forms.external_entries_help"),
+            positions=", ".join(EXTERNAL_ALLOWED_POSITIONS),
+        ),
     )

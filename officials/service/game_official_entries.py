@@ -186,8 +186,10 @@ class ExternalGameOfficialEntry:
             # "" here rather than passed through as None.
             comment=self.comment or "",
         )
-        return (
-            f"ID: {external_official_game_entry.pk} "
-            f"-> Anzahl Spiele {external_official_game_entry.number_games}:"
-            f" {official.first_name} {official.last_name} als {external_official_game_entry.position}"
-        )
+        return _("officials.entries.external_created") % {
+            "id": external_official_game_entry.pk,
+            "number_games": external_official_game_entry.number_games,
+            "first_name": official.first_name,
+            "last_name": official.last_name,
+            "position": external_official_game_entry.position,
+        }

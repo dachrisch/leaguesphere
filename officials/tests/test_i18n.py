@@ -16,12 +16,20 @@ from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 from django.utils.translation import ngettext
 
-from officials.forms import GameOfficialImportUploadForm, MoodleLoginForm
+from gamedays.models import Association
+from gamedays.tests.setup_factories.factories import TeamFactory
+from officials.forms import (
+    AddExternalGameOfficialEntryForm,
+    GameOfficialImportUploadForm,
+    MoodleLoginForm,
+)
 from officials.forms_selfservice import _game_label
+from officials.models import OfficialExternalGames
 from officials.service.association_resolution import (
     UnknownAssociationError,
     resolve_association,
 )
+from officials.service.game_official_entries import ExternalGameOfficialEntry
 from officials.service.game_official_import import (
     _build_external_suggestion,
     _build_internal_fix_suggestion,
@@ -29,6 +37,8 @@ from officials.service.game_official_import import (
 )
 from officials.service.moodle.moodle_api import ApiCourse, ApiExams, MoodleApi
 from officials.service.moodle.moodle_service import MoodleService
+from officials.tests.setup_factories.db_setup_officials import DbSetupOfficials
+from officials.tests.setup_factories.factories_officials import OfficialFactory
 
 
 class _Result:
@@ -181,3 +191,47 @@ class MoodleCourseWithoutExamsTest(SimpleTestCase):
             "Kurs hat kein Quiz (oder keine Ergenisse im Quiz) mit Namen "
             "'Lizenzprüfung' oder 'Exam'."
         )
+
+
+class ExternalEntriesHelpTextTest(SimpleTestCase):
+    def test_help_text_follows_the_active_language(self):
+        field = AddExternalGameOfficialEntryForm().fields["entries"]
+
+        with translation.override("de"):
+            german = str(field.help_text)
+        with translation.override("en"):
+            english = str(field.help_text)
+
+        assert german != english
+        assert "Einträge in der folgenden Reihenfolge" in german
+        assert "Entries in the following order" in english
+
+
+class ExternalEntrySuccessMessageTest(TestCase):
+    def test_message_renders_in_both_languages(self):
+        DbSetupOfficials().create_production_associations()
+        team = TeamFactory(name="Test Team")
+        official = OfficialFactory(first_name="Max", last_name="Mustermann", team=team)
+        association = Association.objects.get(abbr="AFCVT")
+
+        def save_message():
+            entry = ExternalGameOfficialEntry(
+                official_id=official.pk,
+                number_games=2,
+                date="2024-05-01",
+                position="Referee",
+                association=association,
+                halftime_duration=20,
+            )
+            return entry.save()
+
+        with translation.override("de"):
+            with self.assertNumQueries(2):
+                german = save_message()
+        with translation.override("en"):
+            with self.assertNumQueries(2):
+                english = save_message()
+
+        assert german.endswith("Anzahl Spiele 2: Max Mustermann als Referee")
+        assert english.endswith("number of games 2: Max Mustermann as Referee")
+        assert OfficialExternalGames.objects.count() == 2
