@@ -1,0 +1,73 @@
+{
+  "attachments": {
+    "remove": "{{name}} entfernen",
+    "screenshotAlt": "Screenshot"
+  },
+  "composer": {
+    "attachScreenshot": "Screenshot anhängen",
+    "hint": "Enter sendet · Shift+Enter für eine neue Zeile",
+    "placeholder": "Frag mich z. B. nach Ergebnissen …",
+    "questionLabel": "Deine Frage",
+    "selectScreenshot": "Screenshot auswählen",
+    "send": "Senden",
+    "waiting": "Wartet …"
+  },
+  "conversation": {
+    "ariaLabel": "Unterhaltung"
+  },
+  "empty": {
+    "copy": "Spieltage, Tabellen, Ergebnisse – oder melde direkt ein Problem oder einen Wunsch.",
+    "title": "Frag mich rund um LeagueSphere."
+  },
+  "header": {
+    "close": "Chat schließen",
+    "newConversation": "Neue Unterhaltung",
+    "subtitle": "Fragen zu LeagueSphere",
+    "title": "Hilfe-Chat"
+  },
+  "launcher": {
+    "close": "Hilfe-Chat schließen",
+    "label": "Hilfe",
+    "open": "Hilfe-Chat öffnen"
+  },
+  "links": {
+    "loginAndContinue": "Anmelden und fortfahren"
+  },
+  "starters": {
+    "report": {
+      "label": "Problem melden",
+      "message": "Ich möchte ein Problem melden."
+    },
+    "suggest": {
+      "label": "Funktion vorschlagen",
+      "message": "Ich möchte eine Funktion vorschlagen."
+    },
+    "table": {
+      "label": "Wie funktioniert die Tabelle?",
+      "message": "Wie funktioniert die Tabelle?"
+    }
+  },
+  "status": {
+    "answerFailed": "Antwort fehlgeschlagen.",
+    "answerReceived": "Antwort erhalten.",
+    "closingTicket": "Ticket wird geschlossen.",
+    "messageSent": "Nachricht gesendet. Antwort wird vorbereitet.",
+    "newConversation": "Neue Unterhaltung gestartet.",
+    "preparingAnswer": "Antwort wird vorbereitet.",
+    "ticketClosed": "Ticket geschlossen.",
+    "ticketCloseFailed": "Ticket schließen fehlgeschlagen."
+  },
+  "thinking": {
+    "buildingPlay": "Spielzug wird aufgebaut …",
+    "movingBall": "Ball in Bewegung …",
+    "touchdown": "Auf zum Touchdown …"
+  },
+  "ticket": {
+    "cancel": "Abbrechen",
+    "closed": "Ticket geschlossen.",
+    "create": "Ticket erstellen",
+    "open": "Ticket öffnen",
+    "undo": "Rückgängig",
+    "undoneReply": "Ticket wurde wieder geschlossen."
+  }
+}

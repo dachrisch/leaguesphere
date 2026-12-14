@@ -8,6 +8,17 @@ const outDir = fileURLToPath(
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    // ls-i18n is a source `file:` package: keep its peer imports on this
+    // app's copies instead of resolving them from the package's real path.
+    dedupe: [
+      'react',
+      'react-dom',
+      'i18next',
+      'react-i18next',
+      'i18next-browser-languagedetector',
+    ],
+  },
   build: {
     outDir,
     emptyOutDir: false,

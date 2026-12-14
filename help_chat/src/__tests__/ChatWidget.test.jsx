@@ -8,9 +8,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ChatWidget, {
   STORAGE_KEY,
-  THINKING_PHRASES,
   approvedLinks,
 } from '../ChatWidget.jsx';
+import i18n from '../i18n/testConfig.js';
 
 const BASE_CONFIG = {
   conversationsUrl: '/api/chat/conversations/',
@@ -280,7 +280,7 @@ describe('ChatWidget', () => {
     expect(
       screen.getByRole('link', { name: /Anmelden und fortfahren/ }),
     ).toHaveAttribute('href', '/accounts/login/?next=/help/');
-    expect(screen.queryByText(THINKING_PHRASES[0])).not.toBeInTheDocument();
+    expect(screen.queryByText(i18n.t('ui:thinking.movingBall'))).not.toBeInTheDocument();
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBe('7');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -308,7 +308,7 @@ describe('ChatWidget', () => {
     openChat();
 
     expect(await screen.findByText('Alte Frage')).toBeInTheDocument();
-    expect(screen.getByText(THINKING_PHRASES[0])).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('ui:thinking.movingBall'))).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       jobUrl(11),
       expect.objectContaining({ method: 'GET' }),
@@ -498,13 +498,13 @@ describe('ChatWidget', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText(THINKING_PHRASES[0])).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('ui:thinking.movingBall'))).toBeInTheDocument();
 
     await act(async () => {
       vi.advanceTimersByTime(1800);
     });
 
-    expect(screen.getByText(THINKING_PHRASES[1])).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('ui:thinking.buildingPlay'))).toBeInTheDocument();
   });
 
   it('closes the conversation and clears history for a new conversation', async () => {
@@ -539,6 +539,26 @@ describe('ChatWidget', () => {
     expect(screen.getByText(/Frag mich rund um LeagueSphere/)).toBeInTheDocument();
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(closeCalls).toBe(1);
+  });
+
+  it('falls back to a notice when a finished job has no reply text', async () => {
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url === BASE_CONFIG.conversationsUrl && init.method === 'POST') {
+        return jsonResponse({ conversation_id: 7 }, 201);
+      }
+      if (url === messageUrl(7) && init.method === 'POST') {
+        return jsonResponse({ job_id: 11, stage: 'done' }, 202);
+      }
+      return jsonResponse({ error: 'not_found' }, 404);
+    });
+
+    render(<ChatWidget config={BASE_CONFIG} />);
+    openChat();
+    ask('Frage');
+
+    expect(
+      await screen.findByText('Keine Antwort verfügbar.'),
+    ).toBeInTheDocument();
   });
 
   it('never renders raw model HTML and drops unsafe links', async () => {
@@ -899,6 +919,36 @@ describe('ChatWidget', () => {
     fireEvent.keyDown(screen.getByLabelText('Deine Frage'), { key: 'Enter' });
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('localization', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('de');
+  });
+
+  it('renders the German source text', () => {
+    render(<ChatWidget config={BASE_CONFIG} />);
+    openChat();
+
+    expect(screen.getByText('Hilfe-Chat')).toBeInTheDocument();
+    expect(screen.getByLabelText('Deine Frage')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Hilfe-Chat schließen' }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders the English catalog after switching the language', async () => {
+    await i18n.changeLanguage('en');
+    render(<ChatWidget config={BASE_CONFIG} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open help chat' }));
+
+    expect(screen.getByText('Help chat')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your question')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Close help chat' }),
+    ).toBeInTheDocument();
   });
 });
 

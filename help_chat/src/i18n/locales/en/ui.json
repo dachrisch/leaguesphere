@@ -1,0 +1,73 @@
+{
+  "attachments": {
+    "remove": "Remove {{name}}",
+    "screenshotAlt": "Screenshot"
+  },
+  "composer": {
+    "attachScreenshot": "Attach screenshot",
+    "hint": "Enter sends · Shift+Enter for a new line",
+    "placeholder": "Ask me about results, for example …",
+    "questionLabel": "Your question",
+    "selectScreenshot": "Select screenshot",
+    "send": "Send",
+    "waiting": "Waiting …"
+  },
+  "conversation": {
+    "ariaLabel": "Conversation"
+  },
+  "empty": {
+    "copy": "Gamedays, standings, results – or report a problem or a wish right away.",
+    "title": "Ask me anything about LeagueSphere."
+  },
+  "header": {
+    "close": "Close chat",
+    "newConversation": "New conversation",
+    "subtitle": "Questions about LeagueSphere",
+    "title": "Help chat"
+  },
+  "launcher": {
+    "close": "Close help chat",
+    "label": "Help",
+    "open": "Open help chat"
+  },
+  "links": {
+    "loginAndContinue": "Sign in and continue"
+  },
+  "starters": {
+    "report": {
+      "label": "Report a problem",
+      "message": "I want to report a problem."
+    },
+    "suggest": {
+      "label": "Suggest a feature",
+      "message": "I want to suggest a feature."
+    },
+    "table": {
+      "label": "How does the standings table work?",
+      "message": "How does the standings table work?"
+    }
+  },
+  "status": {
+    "answerFailed": "Answer failed.",
+    "answerReceived": "Answer received.",
+    "closingTicket": "Closing the ticket.",
+    "messageSent": "Message sent. Preparing the answer.",
+    "newConversation": "New conversation started.",
+    "preparingAnswer": "Preparing the answer.",
+    "ticketClosed": "Ticket closed.",
+    "ticketCloseFailed": "Closing the ticket failed."
+  },
+  "thinking": {
+    "buildingPlay": "Building the play …",
+    "movingBall": "Ball in motion …",
+    "touchdown": "Heading for the touchdown …"
+  },
+  "ticket": {
+    "cancel": "Cancel",
+    "closed": "Ticket closed.",
+    "create": "Create ticket",
+    "open": "Open ticket",
+    "undo": "Undo",
+    "undoneReply": "The ticket was closed again."
+  }
+}

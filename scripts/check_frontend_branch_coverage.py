@@ -48,6 +48,7 @@ import sys
 OWNERS = (
     (("share",), "share"),
     (("journey_dashboard",), "journey-dashboard"),
+    (("help_chat",), "help-chat"),
     (("passcheck",), "passcheck"),
     (("gameday_designer",), "gameday-designer"),
     (("liveticker",), "liveticker"),

@@ -1,0 +1,8 @@
+{
+  "attachments": {
+    "tooLarge": "Each image may be at most 5 MB.",
+    "tooMany": "At most 3 screenshots.",
+    "unreadable": "An image could not be read.",
+    "unsupportedType": "Only PNG, JPEG, WebP or GIF."
+  }
+}

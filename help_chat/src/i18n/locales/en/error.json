@@ -1,0 +1,13 @@
+{
+  "chat": {
+    "unreachable": "The chat is not reachable right now. Please try again later."
+  },
+  "reply": {
+    "failed": "The answer could not be created. Please try again.",
+    "timeout": "The answer is taking too long. Please try again later.",
+    "unavailable": "No answer available."
+  },
+  "ticket": {
+    "closeFailed": "The ticket could not be closed."
+  }
+}

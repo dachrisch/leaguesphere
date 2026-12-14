@@ -40,7 +40,7 @@ describe('readAttachmentFiles', () => {
     ]);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('Nur PNG, JPEG, WebP oder GIF.');
+    expect(error).toBe('validation:attachments.unsupportedType');
   });
 
   it('rejects an oversized image', async () => {
@@ -50,7 +50,7 @@ describe('readAttachmentFiles', () => {
     const { attachments, error } = await readAttachmentFiles([big]);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('Jedes Bild darf höchstens 5 MB groß sein.');
+    expect(error).toBe('validation:attachments.tooLarge');
   });
 
   it('limits the number of images', async () => {
@@ -62,14 +62,14 @@ describe('readAttachmentFiles', () => {
     ]);
 
     expect(attachments).toHaveLength(3);
-    expect(error).toBe('Maximal 3 Screenshots.');
+    expect(error).toBe('validation:attachments.tooMany');
   });
 
   it('respects the existing count', async () => {
     const { attachments, error } = await readAttachmentFiles([image()], 3);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('Maximal 3 Screenshots.');
+    expect(error).toBe('validation:attachments.tooMany');
   });
 
   it('reports an image that cannot be read', async () => {
@@ -83,6 +83,6 @@ describe('readAttachmentFiles', () => {
     const { attachments, error } = await readAttachmentFiles([image()]);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('Ein Bild konnte nicht gelesen werden.');
+    expect(error).toBe('validation:attachments.unreadable');
   });
 });
