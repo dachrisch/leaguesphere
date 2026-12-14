@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from datetime import date
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext
 
@@ -72,7 +72,15 @@ def sync_course_signups(
             failed.append(FailedCourse(course.course_id, course.name, reason))
             continue
         student_ids = future.result()
-        _replace_signups(course, student_ids, synced_at)
+        try:
+            _replace_signups(course, student_ids, synced_at)
+        except DatabaseError as error:
+            # e.g. a deadlock with a second sync; this course's rows are unchanged
+            logger.warning("Storing course sign-ups failed: %s", type(error).__name__)
+            failed.append(
+                FailedCourse(course.course_id, course.name, gettext("Datenbankfehler"))
+            )
+            continue
         stored_ids += student_ids
 
     return SyncResult(

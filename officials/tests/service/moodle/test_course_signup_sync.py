@@ -2,6 +2,7 @@ import time
 from datetime import date
 from unittest.mock import patch
 
+from django.db import OperationalError
 from django.test import TestCase
 from django.utils import timezone
 
@@ -146,3 +147,27 @@ class SyncCourseSignupsTest(TestCase):
             result = self.sync(FakeApi({1: []}))
         assert (result.courses_synced, result.signups_stored) == (1, 0)
         assert stored() == []
+
+    def test_database_conflict_fails_that_course_only(self):
+        """Two syncs at once can deadlock on MariaDB."""
+        store(1, "11")
+        real_bulk_create = MoodleCourseSignup.objects.bulk_create
+
+        def deadlock_on_first_course(rows):
+            rows = list(rows)
+            if rows[0].course_id == 1:
+                raise OperationalError(1213, "Deadlock found")
+            return real_bulk_create(rows)
+
+        with patch.object(
+            MoodleCourseSignup.objects, "bulk_create", deadlock_on_first_course
+        ):
+            # course 1: savepoint, delete, rollback, release; course 2 as usual
+            with self.assertNumQueries(9):
+                result = self.sync(FakeApi({1: ["12"], 2: ["12"]}))
+
+        assert [(f.course_id, f.reason) for f in result.failed_courses] == [
+            (1, "Datenbankfehler")
+        ]
+        assert (result.courses_synced, result.signups_stored) == (1, 1)
+        assert stored() == [(1, "11"), (2, "12")]
