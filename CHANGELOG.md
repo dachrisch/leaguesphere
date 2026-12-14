@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.21.1](https://github.com/dachrisch/leaguesphere/compare/v6.21.0...v6.21.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @types/react to v19.3.4 ([#3078](https://github.com/dachrisch/leaguesphere/issues/3078)) ([2084195](https://github.com/dachrisch/leaguesphere/commit/2084195ae13fc9bde65481990e60c48e58a1b57c))
+* **deps:** update dependency typescript-eslint to v8.76.0 ([#3079](https://github.com/dachrisch/leaguesphere/issues/3079)) ([ed329e9](https://github.com/dachrisch/leaguesphere/commit/ed329e97d7e5144413cf5f31a51803b80cbbdab0))
+
 ## [6.21.0](https://github.com/dachrisch/leaguesphere/compare/v6.20.5...v6.21.0) (2026-12-14)
 
 
