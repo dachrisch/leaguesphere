@@ -2,6 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from officials.account_link import LINK_ACCOUNT_URL_NAME, LinkAccountView
+from officials.course_signup_views import CourseSignupSyncView
 from officials.constants import OFFICIALS_STATISTICS, OFFICIALS_STATISTICS_FOR_SEASON
 from officials.views import (
     AllTeamsCardListView,
@@ -58,6 +59,7 @@ OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD = "view-officials-gameofficial-import-uploa
 OFFICIALS_GAMEOFFICIAL_IMPORT_CONFIRM = "view-officials-gameofficial-import-confirm"
 OFFICIALS_LICENSE_CHECK = "view-officials-license-check"
 OFFICIALS_MOODLE_REPORT = "view-officials-moodle-report"
+OFFICIALS_COURSE_SIGNUP_SYNC = "view-officials-course-signup-sync"
 OFFICIALS_PROFILE_LICENSE = "view-officials-profile-license"
 OFFICIALS_PROFILE_GAMELIST = "view-officials-profile-gamelist"
 OFFICIALS_ASSOCIATION_LIST = "view-officials-association-list"
@@ -206,6 +208,11 @@ urlpatterns = [
         name=OFFICIALS_LICENSE_CHECK,
     ),
     path("moodle-report/", MoodleReportView.as_view(), name=OFFICIALS_MOODLE_REPORT),
+    path(
+        "moodle-courses/sync/",
+        CourseSignupSyncView.as_view(),
+        name=OFFICIALS_COURSE_SIGNUP_SYNC,
+    ),
     path(
         "profile/<int:pk>/license/",
         OfficialProfileLicenseView.as_view(),
