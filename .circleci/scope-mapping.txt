@@ -83,6 +83,14 @@ liveticker/stream/.* run-python-live true
 # gamedays shard covers the app.
 gamedays/api/.* run-python-live true
 
+# --- roster (roster domain: owns the roster tables) ---
+# Runs with the designer shard next to passcheck, its sibling: the two exchange
+# objects through core/roster_port.py and roster's REST API, never by import.
+(roster/.*\.py|roster/(api|service|tests)/.*) run-python-designer true
+(roster/.*\.py|roster/(api|service|tests)/.*) run-images true
+roster/migrations/.* run-images true
+roster/templates/.* run-python-designer true
+
 # --- passcheck + designer backends + journey + matchreport (designer shard) ---
 (passcheck/.*\.py|passcheck/(api|service|tests)/.*) run-python-designer true
 (passcheck/.*\.py|passcheck/(api|service|tests)/.*) run-images true

@@ -35,6 +35,7 @@ root_packages =
     matchreport
     officials
     passcheck
+    roster
     scorecard
     scorecard_v2
     share
@@ -47,7 +48,7 @@ type = layers
 layers =
     league_manager
     home | matchreport | journey | teammanager | share | scorecard | scorecard_v2 | accounts | dbaccess | access
-    passcheck | officials
+    passcheck | roster | officials
     liveticker
     league_table | gameday_designer
     gamedays : gameevents

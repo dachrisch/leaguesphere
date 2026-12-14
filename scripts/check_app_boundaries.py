@@ -48,6 +48,7 @@ BOUNDARY_MODULES = (
     "gameday_designer",
     "officials",
     "passcheck",
+    "roster",
     "liveticker",
 )
 ALLOWED_MODULES = ("gameevents",)
@@ -64,7 +65,7 @@ HEADER = """\
 # followed by an optional "  # <tag>".
 #
 # gamedays may not import these consumer apps:
-#   league_table, gameday_designer, officials, passcheck, liveticker
+#   league_table, gameday_designer, officials, passcheck, roster, liveticker
 # gameevents is allowed by decision (projector boundary): it is reported
 # but never listed here, so this file can only shrink.
 #

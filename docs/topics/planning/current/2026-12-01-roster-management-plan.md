@@ -169,19 +169,31 @@ admin.py, AGENTS.md); modify `league_manager/settings/base.py` (INSTALLED_APPS),
 `.circleci/scope-mapping.txt`, `scripts/tenancy_matrix.txt`.
 **Tests:** `roster/tests/test_models.py`, `roster/tests/test_data_migration.py`.
 
-- [ ] Failing test: roster tables exist and mirror the domain (fields/constraints).
-- [ ] Create the app + models + `0001_initial` (own tables; do NOT touch passcheck).
-- [ ] Failing test: `0002_copy_from_passcheck` copies Player/Playerlist/PlayerlistGameday/
+- [x] Failing test: roster tables exist and mirror the domain (fields/constraints).
+- [x] Create the app + models + `0001_initial` (own tables; do NOT touch passcheck).
+- [x] Failing test: `0002_copy_from_passcheck` copies Player/Playerlist/PlayerlistGameday/
       PlayerlistTransfer/PlayerHistoryEntry **preserving PKs and FKs**; passcheck tables
       unchanged; idempotent (re-run yields same rows); reverse truncates roster only.
-- [ ] Implement the copy as a `RunPython` (ORM bulk_create with explicit pks, batched) shared
+- [x] Implement the copy as a `RunPython` (ORM bulk_create with explicit pks, batched) shared
       with the `sync_roster_from_passcheck` command (truncate-roster + recopy in a transaction).
       Reset MySQL AUTO_INCREMENT past max(pk) (`connection.vendor == "mysql"`); sqlite needs none.
-- [ ] Wire settings/urls/importlinter/scope/tenancy. `lint-imports` green (roster ∦ passcheck).
-- [ ] Verify (§5) + commit `feat(roster): own the roster tables with a non-destructive copy`.
+- [x] Wire settings/urls/importlinter/scope/tenancy. `lint-imports` green (roster ∦ passcheck).
+- [x] Verify (§5) + commit `feat(roster): own the roster tables with a non-destructive copy`.
 
 **Acceptance:** `migrate` creates roster tables and copies data; passcheck row counts unchanged;
 re-running the sync command is idempotent; reverse leaves passcheck intact.
+
+**As built (2026-12-10):** the copy is `roster/legacy_copy.py`, specified by model *name* and
+driven by `get_model`, so no `roster -> passcheck` import exists (`lint-imports` proven with a
+deliberate bad import). Source tables that do not exist yet are skipped and reported as 0 rows —
+passcheck's `PlayerHistoryEntry` is only defined on the unmerged `feat/roster-phase-2`, so on
+today's schema the history copy is a no-op. `Playerlist.left_reason`/`season` default (`""`/NULL)
+on the same grounds. Verified on the local prod clone: 14 012 players, 5 948 entries, 26 419
+participations, 464 transfers copied with identical pks, FKs and `created_at`; AUTO_INCREMENT
+left at max+1; reverse emptied roster and left passcheck intact; re-running the command is
+idempotent. Also wired: `pyproject.toml` packages (the wheel must ship the app),
+`scripts/check_app_boundaries.py` (gamedays may not import roster) and the designer shard.
+
 
 ### Phase R2 — Relocate the implemented management surface into roster
 
