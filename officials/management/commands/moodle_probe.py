@@ -1,0 +1,81 @@
+"""Ask the configured Moodle what the course sync relies on. Reads only.
+
+Prints structure, never a participant's values or the token.
+"""
+
+from django.core.management import BaseCommand, CommandError
+
+from officials.service.moodle.moodle_api import (
+    CATEGORY_LICENSE_MAP,
+    MoodleApi,
+    MoodleApiException,
+    _moodle_date,
+)
+
+PARTICIPANTS = "&wsfunction=core_enrol_get_enrolled_users"
+
+
+class Command(BaseCommand):
+    help = "Read-only check of what Moodle offers for the course sign-up sync"
+
+    def add_arguments(self, parser):
+        parser.add_argument("--course", type=int, help="course to look into")
+
+    def handle(self, *args, **options):
+        api = MoodleApi()
+        try:
+            self._site_info(api)
+            courses = api.read("&wsfunction=core_course_get_courses_by_field")
+        except MoodleApiException as error:
+            raise CommandError(f"Moodle: {error}") from None
+        courses = courses.get("courses", [])
+        self.stdout.write(f"courses: {len(courses)}")
+        for course in courses:
+            self.stdout.write(
+                f"  {course['id']} category={course.get('categoryid')} "
+                f"visible={course.get('visible')} "
+                f"start={_moodle_date(course.get('startdate'))} "
+                f"end={_moodle_date(course.get('enddate'))}"
+            )
+        course_id = options["course"] or _latest_license_course(courses)
+        if course_id is None:
+            self.stdout.write("no license course to look into")
+            return
+        try:
+            self._course(api, course_id)
+        except MoodleApiException as error:
+            self.stdout.write(f"course {course_id}: {error}")
+
+    def _site_info(self, api):
+        info = api.read("&wsfunction=core_webservice_get_site_info")
+        self.stdout.write(f"release: {info.get('release')}")
+        self.stdout.write("allowed functions:")
+        for function in info.get("functions", []):
+            self.stdout.write(f"  {function['name']}")
+
+    def _course(self, api, course_id):
+        # first exactly what the sync asks for, then every field name
+        minimal = api.read(
+            PARTICIPANTS,
+            data={
+                "courseid": course_id,
+                "options[0][name]": "userfields",
+                "options[0][value]": "id,roles",
+            },
+        )
+        full = api.read(PARTICIPANTS, data={"courseid": course_id})
+        fields = sorted({key for user in full for key in user})
+        has_roles = any(user.get("roles") for user in minimal)
+        self.stdout.write(f"course {course_id}")
+        self.stdout.write(f"participants: {len(minimal)}")
+        self.stdout.write(f"roles returned: {'yes' if has_roles else 'no'}")
+        self.stdout.write(f"fields: {', '.join(fields)}")
+
+
+def _latest_license_course(courses) -> int | None:
+    licensed = [c for c in courses if c.get("categoryid") in CATEGORY_LICENSE_MAP]
+    if not licensed:
+        return None
+    return max(licensed, key=lambda c: c.get("enddate") or c.get("startdate") or 0)[
+        "id"
+    ]
