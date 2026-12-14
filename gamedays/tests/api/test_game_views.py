@@ -33,7 +33,7 @@ from officials.tests.setup_factories.factories_officials import (
     OfficialLicenseHistoryFactory,
 )
 from passcheck.models import PasscheckVerification
-from passcheck.tests.setup_factories.factories_passcheck import (
+from roster.tests.setup_factories.factories_roster import (
     PlayerFactory,
     PlayerlistFactory,
     PlayerlistGamedayFactory,

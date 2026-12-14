@@ -79,11 +79,12 @@ from officials.tests.setup_factories.factories_officials import (
     OfficialLicenseHistoryFactory,
 )
 from passcheck.service.passcheck_service import PasscheckServicePlayers
-from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
+from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 
 
 class TestMatchreportGamedayDetailPermissions(WebTest):
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_matchreport_as_normal_user(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
         pin_request_path_caches()
@@ -114,6 +115,7 @@ class TestMatchreportGamedayDetailView(TestCase):
     def tearDown(self):
         cache.clear()
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_matchreport_no_passchecks(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
         num_games = len(gameday.gameinfo_set.all())
@@ -134,6 +136,7 @@ class TestMatchreportGamedayDetailView(TestCase):
         assert len(context["info"]["gameday_match_reports"]) == num_games
         assert len(context["info"]["officials"]) == 0
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_matchreport_no_gameday_found(self):
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()
@@ -214,6 +217,7 @@ class TestMatchreportGamedayListView(TestCase):
     def tearDown(self):
         cache.clear()
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_renders_without_a_league_selected(self):
         # Regression: the CSV download link in the template must resolve to
         # the no-league URL pattern (not crash with NoReverseMatch) when the
@@ -361,6 +365,7 @@ class TestMatchreportGamedayListView(TestCase):
 
 class TestMatchreportGamedayListCsvDownloadPermissions(WebTest):
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_csv_download_as_normal_user(self):
         league = LeagueFactory(name="DKB DFFL")
         season = SeasonFactory(name=2027)
@@ -379,6 +384,7 @@ class TestMatchreportGamedayListCsvDownloadPermissions(WebTest):
 
 class TestMatchreportGamedayListCsvDownloadView(TestCase):
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_csv_contains_one_row_per_game(self):
         league = LeagueFactory(name="DKB DFFL")
         season = SeasonFactory(name=2027)
@@ -423,6 +429,7 @@ class TestMatchreportGamedayListCsvDownloadView(TestCase):
         assert rows[1][2] == "2027-05-01"
         assert rows[1][3] == str(gameinfo.pk)
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_csv_respects_only_violations_filter(self):
         league = LeagueFactory(name="DKB DFFL")
         season = SeasonFactory(name=2027)
@@ -466,6 +473,7 @@ class TestMatchreportGamedayListCsvDownloadView(TestCase):
         assert len(rows) == 2
         assert rows[1][1] == "Violating"
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_csv_download_without_league_selection(self):
         season = SeasonFactory(name=2027)
         gameday = GamedayFactory(date=date(2027, 5, 1), season=season)
@@ -486,6 +494,7 @@ class TestMatchreportGamedayListCsvDownloadView(TestCase):
 
 class TestMatchreportGamedayPasscheckDownloadPermissions(WebTest):
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_passcheck_download_as_normal_user(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
         pin_request_path_caches()
@@ -513,7 +522,7 @@ class TestMatchreportGamedayPasscheckDownloadView(TestCase):
         psp = PasscheckServicePlayers()
 
         for team in all_teams:
-            DbSetupPasscheck().create_playerlist_for_team(team=team, gamedays=[gameday])
+            DbSetupRoster().create_playerlist_for_team(team=team, gamedays=[gameday])
 
             roster = [
                 {
@@ -527,7 +536,7 @@ class TestMatchreportGamedayPasscheckDownloadView(TestCase):
                     "key": idx,
                     "isSelected": True,
                 }
-                for idx, playerlist_entry in enumerate(team.playerlist_set.all())
+                for idx, playerlist_entry in enumerate(team.roster_entries.all())
             ]
 
             psp.create_roster_and_passcheck_verification(
@@ -611,6 +620,7 @@ class TestMatchreportGamedayPasscheckDownloadView(TestCase):
         assert rows[0] == expected_headers
         assert len(rows) == 1
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_passcheck_download_no_gameday_found(self):
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()

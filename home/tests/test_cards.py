@@ -118,11 +118,11 @@ class TestRosterChecksCard:
             active_players=4,
             players_without_jersey=2,
             minimum_player_strength=5,
-            roster_url="/passcheck/team/1/list/",
+            roster_url="/roster/team/1/list/",
         )
 
         assert [link["label"] for link in card["links"]] == ["Kader & Transfers"]
-        assert card["links"][0]["url"] == "/passcheck/team/1/list/"
+        assert card["links"][0]["url"] == "/roster/team/1/list/"
         assert all(row["label"] is None for row in card["rows"])
 
     def test_without_a_league_rule_only_the_data_checks_are_shown(self):

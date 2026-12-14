@@ -19,13 +19,13 @@ from gamedays.tests.setup_factories.factories import (
 )
 from home.service.home_service import build_context, team_for_user
 from officials.tests.setup_factories.factories_officials import OfficialFactory
-from passcheck.models import PlayerlistTransfer
+from roster.models import PlayerlistTransfer
 from league_table.models import LeagueRulesetTieBreak
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
     TieBreakStepFactory,
 )
-from passcheck.tests.setup_factories.factories_passcheck import PlayerlistFactory
+from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 TODAY = date(2026, 5, 21)
 

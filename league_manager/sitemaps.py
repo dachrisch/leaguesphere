@@ -154,7 +154,7 @@ class GamedaySitemap(LeagueSphereSitemap):
 
 class PasscheckTeamSitemap(LeagueSphereSitemap):
     """
-    Sitemap for team roster pages (passcheck).
+    Sitemap for team roster pages (roster).
 
     Team rosters are public read-only information about team composition.
     Updates occur weekly as players join or leave teams.
@@ -169,7 +169,7 @@ class PasscheckTeamSitemap(LeagueSphereSitemap):
 
     def location(self, obj):
         """Return the roster URL for the team."""
-        return f"/passcheck/team/{obj.pk}/list/"
+        return f"/roster/team/{obj.pk}/list/"
 
 
 class OfficialsSitemap(LeagueSphereSitemap):

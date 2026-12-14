@@ -10,7 +10,7 @@ from gameevents.service.vocabulary import (
     TOUCHDOWN,
 )
 from gamedays.models import Gameday, Gameinfo, TeamLog
-from gamedays.service import league_table_hooks, passcheck_hooks
+from gamedays.service import league_table_hooks, passcheck_hooks, roster_hooks
 
 INDIVIDUAL_STATISTIC_EVENTS = [
     TOUCHDOWN,
@@ -88,7 +88,7 @@ class LeagueStatisticsModelWrapper:
         )
 
     def _get_season_passcheck_player_jersey_number(self):
-        return passcheck_hooks.season_player_jersey_names(self.season)
+        return roster_hooks.season_player_jersey_names(self.season)
 
     def _aggregate_team_logs(self):
         self.team_logs = pd.DataFrame(

@@ -18,12 +18,8 @@ from league_manager.management.commands.seed_demo_data import (
 )
 from officials.models import Official
 from officials.service.officials_repository_service import OfficialsRepositoryService
-from passcheck.models import (
-    PasscheckVerification,
-    Player,
-    Playerlist,
-    PlayerlistGameday,
-)
+from passcheck.models import PasscheckVerification
+from roster.models import Player, Playerlist, PlayerlistGameday
 
 OFFICIALS_TEAM_NAME = "Demo Officials"
 COUNTED_POSITIONS = {"Referee", "Down Judge", "Field Judge", "Side Judge"}
@@ -307,7 +303,7 @@ class TestSeedDemoDataFinals:
             for team_data in snapshot["teams"].values()
         )
         players = Player.objects.filter(
-            playerlist__team__name__in=FINALS_TEAM_NAMES
+            roster_entries__team__name__in=FINALS_TEAM_NAMES
         ).distinct()
 
         assert players.count() == expected_count

@@ -1,10 +1,13 @@
 import datetime
+import logging
 
 from django.conf import settings
 from rest_framework.exceptions import APIException
 from django.db.models import Count, Q, Value, OuterRef, Exists, Subquery, IntegerField
 
 from gamedays.api.serializers import GamedayInfoSerializer
+from core import roster_port
+from core.roster_port import RosterPortNotRegistered
 from gamedays.models import Team, Gameinfo, Gameday, Gameresult
 from gamedays.service.model_helper import GameresultHelper
 from gamedays.service.team_permission import UserRequestPermission
@@ -12,7 +15,6 @@ from passcheck.api.serializers import (
     PasscheckGamesListSerializer,
     RosterSerializer,
     RosterValidationSerializer,
-    PlayerAllGamedaysSerializer,
 )
 from passcheck.models import (
     Playerlist,
@@ -23,6 +25,8 @@ from passcheck.models import (
     EligibilityRule,
 )
 from passcheck.service.eligibility_validation import EligibilityValidator
+
+logger = logging.getLogger(__name__)
 
 
 class PasscheckException(Exception):
@@ -181,60 +185,6 @@ class PasscheckService:
         except Team.DoesNotExist:
             return None
 
-    def get_roster(self, team_id: int, year: int, gameday_id: int = None):
-        team = self._get_team(team_id)
-        if team is None:
-            raise ValueError(f"Team {team_id} not found")
-        years = (
-            Playerlist.objects.filter(team=team)
-            .exclude(gamedays__league__name=None)
-            .values_list("gamedays__date__year", flat=True)
-            .distinct()
-        )
-        all_leagues = (
-            Playerlist.objects.filter(team=team, joined_on__year__lte=year)
-            .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
-            .filter(gamedays__date__year=year)
-            .exclude(gamedays__league__name=None)
-            .distinct()
-            .values("gamedays__league", "gamedays__league__name")
-        )
-        league_annotations = {
-            f'{league["gamedays__league"]}': Count(
-                "gamedays__league",
-                filter=(
-                    Q(gamedays__league=league["gamedays__league"])
-                    & Q(gamedays__date__year=year)
-                ),
-            )
-            for league in all_leagues
-        }
-        roster = self._get_roster(team, gameday_id, league_annotations, year).values(
-            *RosterSerializer.ALL_FIELD_VALUES, *list(league_annotations.keys())
-        )
-        team_data = TeamData(
-            name=team.description,
-            roster=RosterSerializer(
-                instance=roster,
-                is_staff=(self.user_permission.is_user_or_staff()),
-                context={"all_leagues": list(all_leagues)},
-                many=True,
-            ).data,
-            validator="",
-        )
-        return {
-            "is_user_or_staff": self.user_permission.is_user_or_staff(),
-            "all_leagues": list(all_leagues),
-            "team": team_data,
-            "team_id": team_id,
-            "related_teams": list(
-                team.relationship_additional_teams.all().values(
-                    "team__description", "team__id"
-                )
-            ),
-            "years": sorted(years, reverse=True),
-        }
-
     def get_roster_with_validation(self, team_id: int, gameday_id: int):
         gameday: Gameday = Gameday.objects.get(pk=gameday_id)
         if not self.user_permission.is_staff:
@@ -245,12 +195,7 @@ class PasscheckService:
                 raise PasscheckException(
                     f"Passcheck nicht erlaubt für Spieltag: {gameday_id}. Nur heutige Spieltage sind erlaubt."
                 )
-        roster = (
-            self._get_roster(team_id, gameday_id, {})
-            .filter(Q(joined_on__lte=gameday.date))
-            .filter(Q(left_on__isnull=True) | Q(left_on__gt=gameday.date))
-            .values(*RosterSerializer.ALL_FIELD_VALUES)
-        )
+        roster = self._roster_rows(team_id, gameday_id, on_date=gameday.date)
         try:
             team = {
                 "team": TeamData(
@@ -284,23 +229,13 @@ class PasscheckService:
                 additional_relation = additional_team_link.relationship_team
                 if additional_relation.league == gameday.league:
                     continue
-                gameday_league_annotation = {
-                    f"{gameday.league_id}": Count(
-                        "gamedays__league",
-                        filter=(
-                            Q(gamedays__league=gameday.league)
-                            & Q(gamedays__date__year=gameday.date.year)
-                            & ~Q(gamedays__id=gameday_id)
-                        ),
-                    )
-                }
-                roster_addiational_team = self._get_roster(
-                    additional_relation.team.pk, gameday_id, gameday_league_annotation
-                ).values(
-                    *RosterSerializer.ALL_FIELD_VALUES,
-                    *list(gameday_league_annotation.keys()),
+                roster_addiational_team = self._roster_rows(
+                    additional_relation.team.pk,
+                    gameday_id,
+                    count_league_ids=(gameday.league_id,),
+                    on_date=gameday.date,
                 )
-                if not roster_addiational_team.exists():
+                if not roster_addiational_team:
                     continue
                 ev = EligibilityValidator(additional_relation.league, gameday)
                 team_data = TeamData(
@@ -340,20 +275,49 @@ class PasscheckService:
             relationship = []
         return relationship
 
-    def _get_roster(self, team, gameday_id, league_annotations, year: int = None):
-        if year is None:
-            year = datetime.date.today().year
-        is_selected_query = self._is_selected_query(gameday_id)
-        gameday_jersey = self._get_gameday_jersey_query(gameday_id)
+    def _roster_rows(self, team_id, gameday_id, count_league_ids=(), on_date=None):
+        """The roster for a gameday: through the port, else the frozen tables.
 
-        return (
-            Playerlist.objects.filter(team=team, joined_on__year__lte=year)
-            .filter(Q(left_on__isnull=True) | Q(left_on__year__gte=year))
-            .annotate(
-                **league_annotations,
-                is_selected=is_selected_query,
-                gameday_jersey=gameday_jersey,
+        Roster owns the roster tables from Phase R2 on, so verification asks
+        `core.roster_port`. The frozen fallback exists for the alpha rollback
+        (unwire the port) and is logged, because a silent fallback would hide a
+        deployment where roster never registered.
+        """
+        try:
+            return roster_port.roster_for_gameday(
+                team_id,
+                gameday_id,
+                count_league_ids=count_league_ids,
+                on_date=on_date,
             )
+        except RosterPortNotRegistered:
+            logger.warning(
+                "roster port not registered; serving team %s on gameday %s "
+                "from passcheck's frozen roster tables",
+                team_id,
+                gameday_id,
+            )
+            return list(self._frozen_roster(team_id, gameday_id, count_league_ids))
+
+    def _frozen_roster(self, team_id, gameday_id, count_league_ids=()):
+        """The pre-R2 read of passcheck's own tables (deleted in Phase C)."""
+        gameday = Gameday.objects.get(pk=gameday_id)
+        annotations = {
+            str(league_id): Count(
+                "gamedays__league",
+                filter=Q(gamedays__league=league_id) & ~Q(gamedays=gameday_id),
+            )
+            for league_id in count_league_ids
+        }
+        return (
+            Playerlist.objects.filter(team_id=team_id, joined_on__lte=gameday.date)
+            .filter(Q(left_on__isnull=True) | Q(left_on__gt=gameday.date))
+            .annotate(
+                **annotations,
+                is_selected=self._is_selected_query(gameday_id),
+                gameday_jersey=self._get_gameday_jersey_query(gameday_id),
+            )
+            .values(*RosterSerializer.ALL_FIELD_VALUES, *list(annotations.keys()))
         )
 
     def _is_selected_query(self, gameday_id):
@@ -373,46 +337,6 @@ class PasscheckService:
                 playerlist=OuterRef("id"), gameday=gameday_id
             ).values("gameday_jersey")
         )
-
-    def get_player_gamedays(self, player_id):
-        player = Playerlist.objects.filter(id=player_id)
-        all_gamedays = PlayerlistGameday.objects.filter(playerlist__in=player)
-        all_leagues = all_gamedays.values_list(
-            "gameday__league__name", flat=True
-        ).distinct()
-        all_years = all_gamedays.values_list(
-            "gameday__date__year", flat=True
-        ).distinct()
-        all_gamedays = all_gamedays.order_by("gameday__league", "gameday__date")
-        league_list = []
-        for current_league in all_leagues:
-            league_list.append(
-                {
-                    "league_name": current_league,
-                    "gamedays": PlayerAllGamedaysSerializer(
-                        instance=all_gamedays.filter(
-                            gameday__league__name=current_league
-                        ).values("gameday__date", "gameday__name", "id"),
-                        many=True,
-                    ).data,
-                }
-            )
-        player_values = player.annotate(
-            gameday_jersey=Value(None, output_field=IntegerField()),
-            is_selected=Value(False),
-        ).values(*RosterSerializer.ALL_FIELD_VALUES)
-        team = player.first().team
-        return {
-            "years": all_years,
-            "team": team.description,
-            "team_id": team.id,
-            "player": RosterSerializer(
-                instance=player_values,
-                is_staff=self.user_permission.is_user_or_staff(),
-                many=True,
-            ).data[0],
-            "entries": league_list,
-        }
 
     def get_passcheck_status(
         self, officials_team: str, decide_game=None, legacy_gate=_no_gate
@@ -580,10 +504,12 @@ class PasscheckServicePlayers:
             .relationship_additional_teams.all()
             .values_list("team__id", flat=True)
         ) + [team_id]
-        PlayerlistGameday.objects.filter(
-            playerlist__team__in=all_relevant_team_ids, gameday=gameday_id
-        ).delete()
-        self._create_roster(gameday_id, data["roster"])
+        # Participation rows are roster's: clear and re-create through the port.
+        # Fail loud if it is unwired -- writing passcheck's frozen tables here
+        # would silently diverge from the roster the UI now writes.
+        roster_port.set_gameday_selection(
+            all_relevant_team_ids, gameday_id, data["roster"], actor=user
+        )
         self._create_passcheck_verification(
             gameday_id,
             team_id,
@@ -592,20 +518,6 @@ class PasscheckServicePlayers:
             data.get("note"),
             official_id,
         )
-
-    # noinspection PyMethodMayBeStatic
-    def _create_roster(self, gameday_id, roster: []):
-        for player in roster:
-            player_id = player["id"]
-            PlayerlistGameday.objects.update_or_create(
-                playerlist_id=player_id,
-                gameday_id=gameday_id,
-                defaults={
-                    "playerlist_id": player_id,
-                    "gameday_id": gameday_id,
-                    "gameday_jersey": player["jersey_number"],
-                },
-            )
 
     # noinspection PyMethodMayBeStatic
     def _create_passcheck_verification(

@@ -45,7 +45,8 @@ from officials.service.officials_compliance_service import (
     best_valid_rank,
     compute_gameday_officials_compliance,
 )
-from passcheck.models import EligibilityRule, Playerlist, PlayerlistTransfer
+from passcheck.models import EligibilityRule
+from roster.models import Playerlist, PlayerlistTransfer
 
 from .builders import (
     info_card,
@@ -64,7 +65,7 @@ from .builders import (
 )
 
 DESIGNER_URL_NAME = "gameday_designer_app:index"
-PASSCHECK_ROSTER_URL_NAME = "passcheck-roster-list"
+ROSTER_URL_NAME = "roster-list"
 
 
 def designer_url(*, season_id=None, league_id=None) -> str:
@@ -277,7 +278,7 @@ def _previous_scores(team, before) -> dict:
 
 
 def _roster_url(team) -> str:
-    return reverse(PASSCHECK_ROSTER_URL_NAME, kwargs={"pk": team.pk})
+    return reverse(ROSTER_URL_NAME, kwargs={"pk": team.pk})
 
 
 def _roster_card(team, memberships):
