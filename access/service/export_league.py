@@ -265,6 +265,7 @@ NOT_EXPORTED: Dict[str, str] = {
         " if a league ever needs it, export it explicitly"
     ),
     "league_table.TieBreakStep": _SHARED,
+    "officials.MoodleCourseSignup": "global: Moodle course sign-ups by Moodle user id, no league",
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
     "officials.OfficialLicense": _SHARED,
 }
