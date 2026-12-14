@@ -1,6 +1,6 @@
 # Moodle license course sign-ups: design
 
-Status: proposed, waiting for approval.
+Status: approved and built (#3077). Not yet checked against offd.de.
 
 ## Intent
 
