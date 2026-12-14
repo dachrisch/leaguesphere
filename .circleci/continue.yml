@@ -1370,7 +1370,7 @@ jobs:
     # from schema/openapi.yaml; fail when they drift. npx pins the generator so
     # the client's TypeScript 6 lockfile is untouched.
     docker:
-      - image: cimg/node:26.14.0
+      - image: cimg/node:26.15.0
     working_directory: ~/repo
     steps:
       - checkout
@@ -1382,7 +1382,7 @@ jobs:
     # Always-on (Phase 8, V2): the committed ls-client vocabulary is generated
     # from the sport definition; fail when it drifts.
     docker:
-      - image: cimg/node:26.14.0
+      - image: cimg/node:26.15.0
     working_directory: ~/repo
     steps:
       - checkout
