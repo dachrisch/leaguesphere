@@ -1,14 +1,31 @@
 import json
 import logging
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 from typing import List
+from zoneinfo import ZoneInfo
 
 import requests
 from django.conf import settings
+from django.utils.translation import gettext
 
-from officials.service.boff_license_calculation import LicenseStrategy
+from officials.service.boff_license_calculation import (
+    LicenseCalculator,
+    LicenseStrategy,
+)
 
 logger = logging.getLogger(__name__)
+
+MOODLE_TIME_ZONE = ZoneInfo("Europe/Berlin")
+# Moodle course category -> license id
+CATEGORY_LICENSE_MAP = {
+    4: LicenseStrategy.F1_LICENSE,
+    3: LicenseStrategy.F2_LICENSE,
+    2: LicenseStrategy.F3_LICENSE,
+    8: LicenseStrategy.F4_LICENSE,
+}
+# Counts as an F1 course whatever its category says
+ALWAYS_RELEVANT_COURSE_ID = 15
 
 
 class FieldNotFoundException(Exception):
@@ -88,13 +105,7 @@ class ApiCourse:
 
     # noinspection PyMethodMayBeStatic
     def _map_category_to_license_id(self, category_id):
-        license_map = {
-            4: 1,  # F1
-            3: 3,  # F2
-            2: 2,  # F3
-            8: 5,  # F4
-        }
-        return license_map.get(category_id)
+        return CATEGORY_LICENSE_MAP.get(category_id)
 
     def is_relevant(self):
         year = datetime.today().year
@@ -249,6 +260,26 @@ class MoodleAuth:
             raise MoodleApiException(f"Moodle-Fehler: {self.error}")
 
 
+def _moodle_date(timestamp) -> date | None:
+    """Moodle sends 0 for "no date"."""
+    if not timestamp:
+        return None
+    return datetime.fromtimestamp(timestamp, tz=MOODLE_TIME_ZONE).date()
+
+
+@dataclass(frozen=True)
+class LicenseCourse:
+    course_id: int
+    name: str
+    license_level: str
+    start_date: date | None
+    end_date: date | None
+
+    @property
+    def course_day(self) -> date | None:
+        return self.end_date or self.start_date
+
+
 class MoodleApi:
     # Moodle webservice calls are made while rendering user-facing pages, so a
     # hanging upstream must fail fast instead of blocking a request until the
@@ -371,6 +402,70 @@ class MoodleApi:
                 user_info = ApiUserInfo(raw_user)
                 user_infos[str(user_info.get_id())] = user_info
         return user_infos
+
+    def list_license_courses(self, year: int, today: date) -> list[LicenseCourse]:
+        """The F1-F4 courses held in ``year``. Raises ``MoodleApiException``."""
+        payload = self._read("&wsfunction=core_course_get_courses_by_field")
+        courses = []
+        for raw in payload.get("courses", []):
+            always = raw["id"] == ALWAYS_RELEVANT_COURSE_ID
+            license_id = (
+                LicenseStrategy.F1_LICENSE
+                if always
+                else CATEGORY_LICENSE_MAP.get(raw.get("categoryid"))
+            )
+            if license_id is None:
+                continue
+            course = LicenseCourse(
+                course_id=raw["id"],
+                name=raw["fullname"],
+                license_level=LicenseCalculator.get_license_name(license_id),
+                start_date=_moodle_date(raw.get("startdate")),
+                end_date=_moodle_date(raw.get("enddate")),
+            )
+            held_in_year = course.course_day and course.course_day.year == year
+            if held_in_year or (always and year == today.year):
+                courses.append(course)
+        return courses
+
+    def get_course_student_ids(self, course_id: int) -> list[str]:
+        """Distinct ids of the students, asking Moodle for nothing but id and role."""
+        participants = self._read(
+            "&wsfunction=core_enrol_get_enrolled_users",
+            data={
+                "courseid": course_id,
+                "options[0][name]": "userfields",
+                "options[0][value]": "id,roles",
+            },
+        )
+        # Without the right to see roles every participant would look like a
+        # non-student, and a sync would then delete the stored sign-ups.
+        if participants and not any(user.get("roles") for user in participants):
+            raise MoodleApiException(gettext("keine Rollen geliefert"))
+        return list(
+            dict.fromkeys(
+                str(user["id"])
+                for user in participants
+                if any(
+                    role["roleid"] == ApiParticipants.STUDENT_ROLE
+                    for role in user.get("roles", [])
+                )
+            )
+        )
+
+    def _read(self, additional_params, data=None) -> dict | list:
+        """``_send_request`` that fails loudly and never repeats the URL.
+
+        The token is part of the URL, and ``requests`` puts the URL into its
+        error messages, hence ``from None``.
+        """
+        try:
+            payload = self._send_request(additional_params, data=data)
+        except (requests.RequestException, ValueError) as error:
+            raise MoodleApiException(type(error).__name__) from None
+        if isinstance(payload, dict) and ("exception" in payload or "error" in payload):
+            raise MoodleApiException(payload.get("errorcode", "unknown"))
+        return payload
 
     def update_user(self, api_user: ApiUpdateUser):
         self._send_request(

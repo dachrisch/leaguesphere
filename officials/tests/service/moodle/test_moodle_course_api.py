@@ -1,0 +1,148 @@
+import traceback
+from datetime import date, datetime
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+import pytest
+import requests
+from django.test import override_settings
+
+from officials.service.moodle.moodle_api import MoodleApi, MoodleApiException
+
+BERLIN = ZoneInfo("Europe/Berlin")
+TODAY = date(2026, 12, 14)
+
+
+def ts(year, month, day):
+    return int(datetime(year, month, day, tzinfo=BERLIN).timestamp())
+
+
+def course(course_id, category, start=0, end=0):
+    return {
+        "id": course_id,
+        "fullname": f"Kurs {course_id}",
+        "categoryid": category,
+        "startdate": start,
+        "enddate": end,
+    }
+
+
+def student(user_id, role=5):
+    return {"id": user_id, "roles": [{"roleid": role}]}
+
+
+class Response:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def json(self):
+        if isinstance(self.payload, Exception):
+            raise self.payload
+        return self.payload
+
+
+@pytest.fixture(autouse=True)
+def moodle_settings():
+    with override_settings(MOODLE_URL="http://moodle.test", MOODLE_WSTOKEN="SECRET"):
+        yield
+
+
+def list_courses(courses, year=2027):
+    with patch("requests.get", return_value=Response({"courses": courses})):
+        return MoodleApi().list_license_courses(year, TODAY)
+
+
+def student_ids(payload):
+    with patch("requests.post", return_value=Response(payload)) as post:
+        return MoodleApi().get_course_student_ids(7), post
+
+
+def test_lists_only_license_categories_of_the_year():
+    courses = list_courses(
+        [
+            course(1, 4, end=ts(2027, 1, 17)),
+            course(2, 3, end=ts(2027, 2, 1)),
+            course(3, 99, end=ts(2027, 2, 1)),
+            course(4, 2, end=ts(2026, 2, 1)),
+            course(5, 8),
+        ]
+    )
+    assert [(c.course_id, c.license_level) for c in courses] == [(1, "F1"), (2, "F2")]
+    assert courses[0].name == "Kurs 1"
+    assert courses[0].course_day == date(2027, 1, 17)
+
+
+def test_course_without_end_date_uses_start_date():
+    courses = list_courses([course(1, 2, start=ts(2027, 3, 6))])
+    assert courses[0].end_date is None
+    assert courses[0].course_day == date(2027, 3, 6)
+
+
+def test_course_15_included_for_current_year_only():
+    courses = [course(15, 99)]
+    assert [c.license_level for c in list_courses(courses, year=2026)] == ["F1"]
+    assert list_courses(courses, year=2027) == []
+
+
+def test_midnight_berlin_keeps_the_day():
+    courses = list_courses([course(1, 4, end=ts(2027, 1, 17))])
+    assert courses[0].end_date == date(2027, 1, 17)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda api: api.list_license_courses(2027, TODAY),
+        lambda api: api.get_course_student_ids(7),
+    ],
+)
+def test_error_object_raises_with_errorcode(call):
+    error = Response({"exception": "x", "errorcode": "invalidtoken"})
+    with (
+        patch("requests.get", return_value=error),
+        patch("requests.post", return_value=error),
+    ):
+        with pytest.raises(MoodleApiException, match="^invalidtoken$"):
+            call(MoodleApi())
+
+
+def test_returns_distinct_student_ids_only():
+    ids, post = student_ids([student(11), student(11), student(12, role=3)])
+    assert ids == ["11"]
+    assert post.call_args.kwargs["data"] == {
+        "courseid": 7,
+        "options[0][name]": "userfields",
+        "options[0][value]": "id,roles",
+    }
+
+
+def test_empty_course_has_no_students():
+    ids, _ = student_ids([])
+    assert ids == []
+
+
+@pytest.mark.parametrize("payload", [[{"id": 11}], [{"id": 11, "roles": []}]])
+def test_participants_without_roles_raise(payload):
+    with pytest.raises(MoodleApiException, match="keine Rollen geliefert"):
+        student_ids(payload)
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        requests.ConnectionError("http://moodle.test/?wstoken=SECRET"),
+        ValueError("no JSON from ?wstoken=SECRET"),
+    ],
+)
+def test_network_error_does_not_leak_token(failure):
+    def fail(*args, **kwargs):
+        if isinstance(failure, ValueError):
+            return Response(failure)
+        raise failure
+
+    with patch("requests.get", side_effect=fail):
+        with pytest.raises(MoodleApiException) as raised:
+            MoodleApi().list_license_courses(2027, TODAY)
+    rendered = "".join(traceback.format_exception(raised.value))
+    assert str(raised.value) == type(failure).__name__
+    assert "SECRET" not in rendered
