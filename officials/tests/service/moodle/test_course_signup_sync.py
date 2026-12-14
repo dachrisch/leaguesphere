@@ -139,3 +139,10 @@ class SyncCourseSignupsTest(TestCase):
         update_user.assert_not_called()
         assert list(Official.objects.values().order_by("pk")) == officials
         assert OfficialLicenseHistory.objects.count() == histories
+
+    def test_course_without_students_is_emptied(self):
+        store(1, "11")
+        with self.assertNumQueries(3):  # savepoint, delete, release
+            result = self.sync(FakeApi({1: []}))
+        assert (result.courses_synced, result.signups_stored) == (1, 0)
+        assert stored() == []

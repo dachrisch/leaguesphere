@@ -49,3 +49,12 @@ def test_probe_reports_a_failing_course(fake_url):
 def test_probe_stops_on_a_bad_token(fake_url):
     with pytest.raises(CommandError, match="invalidtoken"):
         probe(fake_url, token="fake-bad-token")
+
+
+def test_probe_without_a_license_course_says_so(fake_url, monkeypatch):
+    monkeypatch.setattr("officials.tests.fake_moodle.courses", lambda: [])
+
+    out = probe(fake_url)
+
+    assert "courses: 0" in out
+    assert "no license course to look into" in out
