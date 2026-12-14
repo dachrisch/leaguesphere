@@ -82,11 +82,13 @@ class IsolationWorld(World):
         self.roster_b = Playerlist.objects.create(
             team=self.z, player=self.player_b, jersey_number=11
         )
+        # user=None: the model's legacy default=1 names a user this world does
+        # not create (sqlite tolerates the dangling FK, MySQL does not).
         self.verification_a = PasscheckVerification.objects.create(
-            official_name="verify-a-marker", team=self.x, gameday=self.gd
+            official_name="verify-a-marker", team=self.x, gameday=self.gd, user=None
         )
         self.verification_b = PasscheckVerification.objects.create(
-            official_name="verify-b-marker", team=self.z, gameday=self.gd_b
+            official_name="verify-b-marker", team=self.z, gameday=self.gd_b, user=None
         )
         self.transfer_a = PlayerlistTransfer.objects.create(
             current_team=self.roster_a, new_team=self.y
