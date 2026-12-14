@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '../i18n/testConfig.js';
 import { MAX_ATTACHMENT_BYTES, readAttachmentFiles } from '../attachments.js';
+
+// The widget passes its translator; these tests assert the German message.
+function readAttachments(files, existingCount = 0) {
+  return readAttachmentFiles(files, existingCount, i18n.t);
+}
 
 class MockFileReader {
   readAsDataURL(file) {
@@ -22,7 +28,7 @@ describe('readAttachmentFiles', () => {
   });
 
   it('reads images into data-url attachments', async () => {
-    const { attachments, error } = await readAttachmentFiles([image()]);
+    const { attachments, error } = await readAttachments([image()]);
 
     expect(error).toBe('');
     expect(attachments).toEqual([
@@ -34,27 +40,33 @@ describe('readAttachmentFiles', () => {
     ]);
   });
 
+  it('returns the key when no translator is passed', async () => {
+    const { error } = await readAttachmentFiles([image('notes.txt', 'text/plain')]);
+
+    expect(error).toBe('validation:attachments.unsupportedType');
+  });
+
   it('rejects an unsupported type', async () => {
-    const { attachments, error } = await readAttachmentFiles([
+    const { attachments, error } = await readAttachments([
       image('notes.txt', 'text/plain'),
     ]);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('validation:attachments.unsupportedType');
+    expect(error).toBe('Nur PNG, JPEG, WebP oder GIF.');
   });
 
   it('rejects an oversized image', async () => {
     const big = image('big.png');
     Object.defineProperty(big, 'size', { value: MAX_ATTACHMENT_BYTES + 1 });
 
-    const { attachments, error } = await readAttachmentFiles([big]);
+    const { attachments, error } = await readAttachments([big]);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('validation:attachments.tooLarge');
+    expect(error).toBe('Jedes Bild darf höchstens 5 MB groß sein.');
   });
 
   it('limits the number of images', async () => {
-    const { attachments, error } = await readAttachmentFiles([
+    const { attachments, error } = await readAttachments([
       image('1.png'),
       image('2.png'),
       image('3.png'),
@@ -62,14 +74,14 @@ describe('readAttachmentFiles', () => {
     ]);
 
     expect(attachments).toHaveLength(3);
-    expect(error).toBe('validation:attachments.tooMany');
+    expect(error).toBe('Maximal 3 Screenshots.');
   });
 
   it('respects the existing count', async () => {
-    const { attachments, error } = await readAttachmentFiles([image()], 3);
+    const { attachments, error } = await readAttachments([image()], 3);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('validation:attachments.tooMany');
+    expect(error).toBe('Maximal 3 Screenshots.');
   });
 
   it('reports an image that cannot be read', async () => {
@@ -80,9 +92,9 @@ describe('readAttachmentFiles', () => {
     }
     vi.stubGlobal('FileReader', FailingFileReader);
 
-    const { attachments, error } = await readAttachmentFiles([image()]);
+    const { attachments, error } = await readAttachments([image()]);
 
     expect(attachments).toEqual([]);
-    expect(error).toBe('validation:attachments.unreadable');
+    expect(error).toBe('Ein Bild konnte nicht gelesen werden.');
   });
 });
