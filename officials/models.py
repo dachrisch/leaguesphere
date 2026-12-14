@@ -319,5 +319,11 @@ class MoodleCourseSignup(models.Model):
         """Courses take one day; the Moodle Report reads it from the end date."""
         return self.course_end_date or self.course_start_date
 
+    @property
+    def label(self) -> str:
+        """How lists and downloads name the sign-up."""
+        day = self.course_day.strftime("%d.%m.%Y") if self.course_day else "-"
+        return f"{self.license_level} – {self.course_name} – {day}"
+
     def __str__(self):
         return f"{self.course_id}: {self.external_id}"
