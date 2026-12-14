@@ -7,6 +7,8 @@ Project plans, tracks, and roadmap documentation.
 ### Active Plans
 See [current/](./current/) for active planning work.
 
+- [2026-12-14 Moodle License Course Sign-ups — Design](./current/2026-12-14-moodle-course-sync-design.md): staff sync one year's sign-ups from Moodle (read-only) and see them, with course dates, on the Landesverband officials list and its download. Proposed.
+- [2026-12-14 Moodle License Course Sign-ups — Implementation Plan](./current/2026-12-14-moodle-course-sync-plan.md): two PRs in seven tasks (sync, then list column and CSV), with a check against offd.de before release.
 - [2026-09-25 App Review: Remediation Plan](./current/2026-09-25-app-review-remediation-plan.md): security, reliability, caching and hygiene fixes from the full-app code review
 - [2026-10-04 Snapshot as the only public API](./current/2026-10-04-snapshot-only-public-api.md): implemented; public contract on `/api/snapshot/` (teams, standings, live includes, CORS, per-scope rebuild control); all other `/api/` endpoints internal
 - [2026-10-13 In-App Help Section](./current/2026-10-13-in-app-help-section-design.md): design for the first in-app help, Markdown topics rendered server-side, bilingual-ready
