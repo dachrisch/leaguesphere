@@ -15,6 +15,7 @@
         <p class="text-muted">
             {% if last_course_sync %}Moodle-Anmeldungen, Stand: {{ last_course_sync|date:"d.m.Y H:i" }}{% else %}Moodle-Anmeldungen: Noch nie synchronisiert{% endif %}
         </p>
+        <a class="btn btn-outline-primary mb-3" href="{% url 'view-officials-association-csv' abbr=association %}">CSV herunterladen</a>
         {% endif %}
         <table class="table table-hover">
             <thead>
