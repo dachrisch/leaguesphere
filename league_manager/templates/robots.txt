@@ -48,6 +48,7 @@ Allow: /liveticker/
 Allow: /scorecard/
 Allow: /gamedays/gameday/*/$
 Allow: /passcheck/team/
+Allow: /roster/team/
 Allow: /officials/team/
 Allow: /officials/einsaetze/
 
@@ -70,6 +71,7 @@ Allow: /liveticker/
 Allow: /scorecard/
 Allow: /gamedays/gameday/*/$
 Allow: /passcheck/team/
+Allow: /roster/team/
 Allow: /officials/team/
 Allow: /officials/einsaetze/
 

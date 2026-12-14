@@ -229,10 +229,6 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
 _SHARED = "global: shared across leagues"
 _PLATFORM = "global: platform data, no league"
 _OWNER = "global: per-user data, no league"
-_FROZEN_ROSTER = (
-    "frozen rollback copy of the roster tables since the R2 cutover; the league's"
-    " data is exported from roster.* and passcheck's copies are dropped in Phase C"
-)
 
 NOT_EXPORTED: Dict[str, str] = {
     "dbaccess.AccessEvent": _PLATFORM,
@@ -263,10 +259,6 @@ NOT_EXPORTED: Dict[str, str] = {
     "league_manager.ChatMessage": _OWNER,
     "league_manager.ChatRun": _OWNER,
     "league_manager.SiteConfiguration": _PLATFORM,
-    "passcheck.Player": _FROZEN_ROSTER,
-    "passcheck.Playerlist": _FROZEN_ROSTER,
-    "passcheck.PlayerlistGameday": _FROZEN_ROSTER,
-    "passcheck.PlayerlistTransfer": _FROZEN_ROSTER,
     "roster.PlayerHistoryEntry": (
         "an edit log of the roster; the exported roster rows carry the resulting"
         " state, and the log is dropped with the feature's own tables in Phase C"

@@ -6,8 +6,8 @@
 ## Purpose
 
 The **roster domain**: players, roster entries per team and season, gameday participation,
-transfers, and the player's history. It owns the roster tables and (from Phase R2) the whole
-management UI under `/roster/…`.
+transfers, and the player's history. It owns the roster tables and the whole management UI under
+`/roster/…`.
 
 ## Role in the system
 
@@ -22,39 +22,32 @@ Neither imports the other; both import `gamedays`, `league_table` and `core` dow
 
 ### Cutover state (read this before touching the models)
 
-rev3 delivers via **expand → migrate → alpha → contract**:
+rev3 delivered via **expand → migrate → alpha → contract**, and it is complete:
 
-| Phase | What it does | State |
+| Phase | What it did | State |
 | --- | --- | --- |
 | R1 | `roster` app + owned tables + non-destructive PK-preserving copy from passcheck | done |
-| R2 | management views/forms/templates move here; `core/roster_port.py` + REST API | done |
+| R2 | management views/forms/templates move here; `core.roster_port.py` + REST API | done |
 | R3 | alpha parity harness + consumer audit | done |
-| alpha gate | human sign-off on the full flow | pending |
-| C | drop passcheck's old roster tables | **forbidden before sign-off** |
+| alpha gate | human sign-off on the full flow | signed off 2026-12-13 |
+| C | drop passcheck's old roster tables | done 2026-12-13 |
 
-During alpha, **passcheck's roster tables are frozen**: no new writes, no schema changes, and
-nothing in this app may drop them. `sync_roster_from_passcheck` re-copies the domain into
-roster's tables and never writes to passcheck.
+**Phase C deleted passcheck's frozen roster tables**, the copy machinery
+(`legacy_copy.py`, `sync_roster_from_passcheck`) and the parity harness. There is no second copy
+and no rollback any more: `roster_*` is the only home of roster data. `tests/test_contract.py`
+keeps it that way (the former models must not resolve, and no production module may name them).
 
 ## Key files
 
 - `models.py` — `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
   `PlayerHistoryEntry`. Tables are `roster_*`; constraint names carry the `roster_` prefix
   because SQLite keeps index names per database, not per table.
-- `legacy_copy.py` — the one implementation of the passcheck → roster copy (shared by the data
-  migration and the command). Specified by model *name* so no import edge is created.
-- `migrations/0001_initial.py` — creates the tables. `0002_copy_from_passcheck.py` — the copy
-  (re-runnable, reversible, leaves passcheck untouched).
-- `management/commands/sync_roster_from_passcheck.py` — truncate roster + recopy, in one
-  transaction.
-- `management/commands/roster_parity_check.py` — the alpha gate's evidence: snapshot parity of the
-  five copied models and the verification read of a gameday/season/league through
-  `core.roster_port`, exit 1 on drift. `tests/test_consumer_audit.py` is the gate against a reader
-  that still touches passcheck's frozen tables. Both go away in Phase C.
+- `migrations/0001_initial.py` — creates the tables. `0002_copy_from_passcheck.py` — the original
+  copy out of passcheck; since Phase C it carries its own frozen copy loop (a migration never
+  imports evolving app code) and is a no-op on a fresh database.
 - `urls.py` — mounts `/roster/…`. A player action scoped to a season carries it as a path
-  segment (`/roster/player/<id>/leave/season/<season>/`), not a query parameter: it is the address
-  people copy. The bare route stays for a row without a season, and `?season=` is still read so
-  older links and the `/passcheck/…` redirects land on the right season.
+  segment (`/roster/player/<id>/leave/season/<season>/`), and that segment is the **only** form:
+  Phase C removed the `?season=` fallback. The bare route stays for a row without a season.
 
 ## Domain rules the UI depends on
 
@@ -81,13 +74,13 @@ roster's tables and never writes to passcheck.
 
 - **Never** import `passcheck` here and never import `roster` from passcheck; `lint-imports`
   blocks it. Use the core port or the REST API.
-- The copy is transitional. Phase C deletes `legacy_copy.py` and its command together with
-  passcheck's tables; do not build new features on it.
 - `Playerlist.season` stays nullable forever: rows that predate the season cannot be guessed.
   The team-rows season rule (moved here in R2) is the resolver.
 - Every DB-touching test asserts a query count (`assertNumQueries`); the changed-test gate is
   enforced by `scripts/check_query_assertions.py`.
 - New models need a row in `scripts/tenancy_matrix.txt` or `check_tenancy_coverage.py` fails.
+- A migration must not import application code (it replays forever): the copy loop lives in
+  `0002`, not in a module.
 
 ## Tests
 

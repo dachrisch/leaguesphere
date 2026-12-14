@@ -1,21 +1,20 @@
-"""Phase R3 consumer audit: nobody outside passcheck reads its frozen roster tables.
+"""Phase C contract: passcheck no longer has roster tables, and nothing names them.
 
-Since the R2 cutover roster owns the roster tables and passcheck's copies are a
-**frozen rollback snapshot**. A consumer that still reads them serves the
-pre-cutover roster: the league office's pass-number fix would land in a table
-verification no longer reads, a transfer would seed roles from rows roster does
-not know, and an identity audit would match people who are not on the roster.
+Since the R2 cutover roster owns the roster tables; Phase C dropped passcheck's
+frozen copies. This is the guard that keeps them gone: the four models must not
+resolve, and no production module may import or name them (an import, an
+``apps.get_model("passcheck", ...)`` call or a ``"passcheck.<model>"`` string) --
+the dynamic forms ``lint-imports`` cannot see.
 
-The check is source-level on purpose -- it catches an import, an
-``apps.get_model("passcheck", "<model>")`` and a ``"passcheck.<model>"`` string
-reference alike, including the dynamic forms ``lint-imports`` cannot see. The
-one allowed file is the league export's exclusion map, which has to *name* every
-model it leaves out.
+The scanner deliberately skips ``passcheck/`` and ``roster/``: passcheck may
+still mention the former tables in its historical migrations, and roster's own
+tests may quote a model name in a fixture. Everything else is a finding.
 """
 
 import ast
 from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
 from django.test import SimpleTestCase
 
@@ -28,12 +27,8 @@ ROSTER_MODELS = {
 }
 
 #: file -> why it may still name passcheck's roster models.
-ALLOWED = {
-    "access/service/export_league.py": (
-        "the league export lists the frozen copies as not exported, so it has to"
-        " name them until Phase C drops them"
-    ),
-}
+#: file -> why it may name a former passcheck roster model. Empty since Phase C.
+ALLOWED: dict[str, str] = {}
 
 SKIP_DIRS = {
     ".git",
@@ -116,14 +111,15 @@ def audit(root: Path, allowed: dict[str, str] | None = ALLOWED) -> list[str]:
     return findings
 
 
-class ConsumerAuditTest(SimpleTestCase):
-    def test_nothing_outside_passcheck_reads_the_frozen_roster_tables(self):
-        assert audit(Path(settings.BASE_DIR)) == []
+class ContractTest(SimpleTestCase):
+    def test_the_frozen_models_are_gone(self):
+        """A resurrected model would bring its table and a second source of truth."""
+        for name in sorted(ROSTER_MODELS):
+            with self.assertRaises(LookupError, msg=name):
+                apps.get_model("passcheck", name)
 
-    def test_the_audit_sees_the_league_export_map(self):
-        # the guard would be worthless if the walk silently found nothing
-        findings = audit(Path(settings.BASE_DIR), allowed={})
-        assert any("access/service/export_league.py" in finding for finding in findings)
+    def test_nothing_names_a_frozen_roster_model(self):
+        assert audit(Path(settings.BASE_DIR)) == []
 
     def test_the_audit_flags_every_reference_form(self):
         source = (

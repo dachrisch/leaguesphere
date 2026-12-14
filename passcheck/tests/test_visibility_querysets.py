@@ -16,14 +16,10 @@ from access.models import SYSTEM, Grant
 from access.tests.world import World
 from core.authz import Actor
 from gamedays.models import League, Season, SeasonLeagueTeam, Team
-from passcheck.models import (
-    PasscheckVerification,
-    Player,
-    Playerlist,
-    PlayerlistTransfer,
-    visible_team_ids,
-)
-from passcheck.tests.setup_factories.factories_passcheck import PlayerlistFactory
+from gamedays.service.roster_visibility import visible_team_ids
+from passcheck.models import PasscheckVerification
+from roster.models import Player, Playerlist, PlayerlistTransfer
+from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 
 class TestVisibilityAreaCatalogue(TestCase):
@@ -131,7 +127,7 @@ class TestPlayer(_World):
     def test_players_follow_their_team(self):
         assert set(
             Player.objects.visible_to(self.tm_x).values_list(
-                "playerlist__team_id", flat=True
+                "roster_entries__team_id", flat=True
             )
         ) == {self.w.x.pk}
         assert Player.objects.visible_to(self.la_b).count() == 1

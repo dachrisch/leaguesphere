@@ -38,9 +38,6 @@ from gamedays.models import (
 )
 from gameevents.models import GameEvent
 from passcheck.models import PasscheckVerification
-from passcheck.models import Player as FrozenPlayer
-from passcheck.models import Playerlist as FrozenPlayerlist
-from passcheck.models import PlayerlistTransfer as FrozenPlayerlistTransfer
 from roster.models import Player, Playerlist, PlayerlistTransfer
 
 HEADER = "username,preset,team,source,evidence,verdict"
@@ -215,24 +212,6 @@ class ProposeTest(TestCase):
             "checker": ("LEAGUE_ADMIN", "", "passcheck_user", ""),
             "profile": ("TEAM_MANAGER", "T1", "profile_team", ""),
         }
-
-    def test_a_frozen_transfer_proposes_nobody(self):
-        # passcheck's transfers are frozen since R2; the seed reads the roster
-        frozen_entry = FrozenPlayerlist.objects.create(
-            team=self.w.t3,
-            player=FrozenPlayer.objects.create(
-                person=self.w._person(), pass_number="2"
-            ),
-        )
-        FrozenPlayerlistTransfer.objects.create(
-            current_team=frozen_entry, new_team=self.w.t1, approved_by=self.w.manager
-        )
-        with self.assertNumQueries(PROPOSE_QUERIES):
-            rows = self.propose()
-        # the manager's own Teammanager row is the only source a transfer adds on top
-        assert [p.sources for p, name, _ in rows if name == "manager"] == [
-            ["teammanager_row"]
-        ]
 
     def test_team_accounts_get_no_people_manage(self):
         with self.assertNumQueries(PROPOSE_QUERIES):

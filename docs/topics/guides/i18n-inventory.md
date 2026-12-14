@@ -8,12 +8,14 @@ Counts are heuristic candidate strings, not a reviewed translation catalog. Fron
 
 | App | Area | Strings | Top files |
 | --- | --- | ---: | --- |
-| `access` | python | 2 | `access/models/audit.py` (2) |
+| `access` | frontend | 1 | `access/templates/access/invite_accept.html` (1) |
+| `access` | python | 9 | `access/models/audit.py` (3), `access/views/invite.py` (2), `access/views/join.py` (2), `access/views/requests.py` (1), `access/views/roles.py` (1) |
+| `access` | template | 133 | `access/templates/access/roles_scope.html` (43), `access/templates/access/my_access.html` (17), `access/templates/access/audit.html` (16), `access/templates/access/inbox.html` (14), `access/templates/access/invite_accept.html` (14) |
 | `accounts` | python | 1 | `accounts/serializers.py` (1) |
 | `dbaccess` | frontend | 1 | `dbaccess/templates/dbaccess/request_form.html` (1) |
 | `dbaccess` | python | 18 | `dbaccess/forms.py` (7), `dbaccess/models.py` (5), `dbaccess/views.py` (5), `dbaccess/apps.py` (1) |
 | `dbaccess` | template | 145 | `dbaccess/templates/dbaccess/request_detail.html` (45), `dbaccess/templates/dbaccess/request_reveal.html` (31), `dbaccess/templates/dbaccess/request_form.html` (28), `dbaccess/templates/dbaccess/request_list.html` (19), `dbaccess/templates/dbaccess/_state_badge.html` (9) |
-| `gameday_designer` | frontend | 2067 | `gameday_designer/src/api/gamedayApi.shared.ts` (102), `gameday_designer/src/components/list/GameTable.tsx` (94), `gameday_designer/src/components/GamedayMetadataAccordion.tsx` (89), `gameday_designer/src/components/list/StageSection.tsx` (82), `gameday_designer/src/components/ListDesignerApp.tsx` (70) |
+| `gameday_designer` | frontend | 2069 | `gameday_designer/src/api/gamedayApi.shared.ts` (102), `gameday_designer/src/components/list/GameTable.tsx` (94), `gameday_designer/src/components/GamedayMetadataAccordion.tsx` (89), `gameday_designer/src/components/list/StageSection.tsx` (82), `gameday_designer/src/components/ListDesignerApp.tsx` (70) |
 | `gameday_designer` | python | 13 | `gameday_designer/views_templates.py` (6), `gameday_designer/serializers.py` (3), `gameday_designer/views_swiss.py` (3), `gameday_designer/apps.py` (1) |
 | `gameday_designer` | template | 2 | `gameday_designer/index.html` (2) |
 | `gamedays` | frontend | 21 | `gamedays/templates/gamedays/wizard_form/gameinfos.html` (15), `gamedays/templates/gamedays/gameday_detail.html` (4), `gamedays/templates/gamedays/gameday_form.html` (2) |
@@ -25,11 +27,11 @@ Counts are heuristic candidate strings, not a reviewed translation catalog. Fron
 | `home` | python | 3 | `home/service/cards/builders.py` (3) |
 | `home` | template | 3 | `home/templates/home/partials/card.html` (2), `home/templates/home/home.html` (1) |
 | `journey` | python | 4 | `journey/views.py` (2), `journey/api/creation_stats.py` (1), `journey/serializers.py` (1) |
-| `journey_dashboard` | frontend | 303 | `journey_dashboard/src/components/UserJourneys.tsx` (59), `journey_dashboard/src/utils/api.shared.ts` (38), `journey_dashboard/src/components/AdoptionMetrics.tsx` (33), `journey_dashboard/src/components/GameCreationStats.tsx` (29), `journey_dashboard/src/components/LeagueAdoptionBreakdown.tsx` (25) |
+| `journey_dashboard` | frontend | 305 | `journey_dashboard/src/components/UserJourneys.tsx` (59), `journey_dashboard/src/utils/api.shared.ts` (38), `journey_dashboard/src/components/AdoptionMetrics.tsx` (33), `journey_dashboard/src/components/GameCreationStats.tsx` (29), `journey_dashboard/src/components/LeagueAdoptionBreakdown.tsx` (25) |
 | `journey_dashboard` | template | 2 | `journey_dashboard/index.html` (2) |
 | `league_manager` | frontend | 21 | `league_manager/templates/includes/organization_website_json_ld.html` (7), `league_manager/templates/base.html` (5), `league_manager/templates/partials/delete_modal.html` (5), `league_manager/static/league_manager/js/live_nav.js` (4) |
 | `league_manager` | python | 27 | `league_manager/chat_agent/views.py` (16), `league_manager/models.py` (5), `league_manager/chat_agent/paths.py` (3), `league_manager/middleware/db_guard.py` (1), `league_manager/urls.py` (1) |
-| `league_manager` | template | 78 | `league_manager/templates/demo/demo_info.html` (14), `league_manager/templates/includes/site_header.html` (8), `league_manager/templates/team/team_navigation.html` (7), `league_manager/templates/base.html` (5), `league_manager/templates/help/topic.html` (5) |
+| `league_manager` | template | 83 | `league_manager/templates/demo/demo_info.html` (14), `league_manager/templates/includes/site_header.html` (11), `league_manager/templates/team/team_navigation.html` (7), `league_manager/templates/403.html` (5), `league_manager/templates/base.html` (5) |
 | `league_table` | frontend | 4 | `league_table/templates/leaguetable/all_schedules_list.html` (4) |
 | `league_table` | python | 19 | `league_table/models.py` (18), `league_table/api/views.py` (1) |
 | `league_table` | template | 38 | `league_table/templates/leaguetable/league_table.html` (31), `league_table/templates/leaguetable/all_schedules_list.html` (4), `league_table/templates/leaguetable/overview_table.html` (3) |
@@ -41,11 +43,14 @@ Counts are heuristic candidate strings, not a reviewed translation catalog. Fron
 | `officials` | frontend | 176 | `officials/templates/officials/gameofficial_import_upload.html` (171), `officials/static/officials/js/all_teams_search.js` (3), `officials/static/officials/js/statistics_toggle.js` (1), `officials/templates/officials/moodle_report.html` (1) |
 | `officials` | python | 62 | `officials/forms_selfservice.py` (15), `officials/forms.py` (9), `officials/api/views.py` (8), `officials/models.py` (7), `officials/selfservice/views/external.py` (6) |
 | `officials` | template | 300 | `officials/templates/officials/profile_gamelist.html` (47), `officials/templates/officials/game_officials_list.html` (26), `officials/templates/officials/officials_list.html` (26), `officials/templates/officials/selfservice/external_multi_form.html` (21), `officials/templates/officials/selfservice/delete_confirm.html` (17) |
-| `packages` | frontend | 175 | `packages/ls-client/src/vocabulary.contract.ts` (44), `packages/ls-client/src/vocabulary.ts` (44), `packages/ls-client/eslint/apiTypes.mjs` (18), `packages/ls-client/scripts/generate-vocabulary.mjs` (18), `packages/ls-client/src/permissions.ts` (16) |
-| `passcheck` | frontend | 137 | `passcheck/src/components/RosterOverview.tsx` (41), `passcheck/src/components/PlayerModal.tsx` (24), `passcheck/src/components/GameOverview.tsx` (12), `passcheck/src/utils/api.shared.ts` (12), `passcheck/src/utils/validation.ts` (11) |
-| `passcheck` | python | 9 | `passcheck/forms.py` (7), `passcheck/service/eligibility_validation.py` (2) |
-| `passcheck` | template | 45 | `passcheck/templates/passcheck/roster_list.html` (14), `passcheck/templates/passcheck/forms/playerlist_form.html` (8), `passcheck/templates/passcheck/player_gamedays_list.html` (6), `passcheck/templates/passcheck/forms/playerlist_transfer_form.html` (5), `passcheck/templates/passcheck/playerlist_transfer_list.html` (4) |
+| `packages` | frontend | 196 | `packages/ls-client/src/vocabulary.contract.ts` (44), `packages/ls-client/src/vocabulary.ts` (44), `packages/ls-client/eslint/apiTypes.mjs` (18), `packages/ls-client/scripts/generate-vocabulary.mjs` (18), `packages/ls-client/src/permissions.ts` (16) |
+| `passcheck` | frontend | 134 | `passcheck/src/components/RosterOverview.tsx` (41), `passcheck/src/components/PlayerModal.tsx` (24), `passcheck/src/components/GameOverview.tsx` (12), `passcheck/src/utils/api.shared.ts` (12), `passcheck/src/utils/validation.ts` (11) |
+| `passcheck` | python | 2 | `passcheck/service/eligibility_validation.py` (2) |
+| `passcheck` | template | 8 | `passcheck/index.html` (2), `passcheck/public/index.html` (2), `passcheck/templates/passcheck/index.html` (2), `passcheck/templates/passcheck/team-not-existent.html` (2) |
 | `root` | frontend | 15 | `load-test-k6.js` (15) |
+| `roster` | frontend | 3 | `roster/templates/roster/forms/playerlist_form.html` (3) |
+| `roster` | python | 7 | `roster/forms.py` (7) |
+| `roster` | template | 84 | `roster/templates/roster/season_carryover.html` (22), `roster/templates/roster/roster_list.html` (20), `roster/templates/roster/forms/playerlist_form.html` (8), `roster/templates/roster/player_history.html` (8), `roster/templates/roster/player_gamedays_list.html` (6) |
 | `scorecard` | frontend | 274 | `scorecard/src/components/scorecard/Officials.jsx` (26), `scorecard/src/components/scorecard/Details.jsx` (17), `scorecard/src/components/scorecard/Finalize.jsx` (17), `scorecard/src/components/scorecard/Timeout.jsx` (13), `scorecard/src/components/scorecard/Halftime.jsx` (12) |
 | `scorecard` | template | 5 | `scorecard/index.html` (2), `scorecard/public/index.html` (2), `scorecard/templates/scorecard/index.html` (1) |
 | `scorecard_v2` | frontend | 1972 | `scorecard_v2/src/screens/GameSetup.tsx` (110), `scorecard_v2/src/components/sheets/SeriesSheet.tsx` (77), `scorecard_v2/src/screens/tracking-flow/TrackingPanels.tsx` (68), `scorecard_v2/src/screens/GameList.tsx` (66), `scorecard_v2/src/components/sheets/EditSheet.tsx` (62) |
@@ -58,4 +63,4 @@ Counts are heuristic candidate strings, not a reviewed translation catalog. Fron
 | `teammanager` | python | 2 | `teammanager/views.py` (2) |
 | `teammanager` | template | 39 | `teammanager/templates/uploadplayerscsv.html` (12), `teammanager/templates/Teamdetail.html` (9), `teammanager/templates/showAchievements.html` (6), `teammanager/templates/showTeams.html` (5), `teammanager/templates/createTeam.html` (2) |
 
-**Total candidate strings: 6979**
+**Total candidate strings: 7197**

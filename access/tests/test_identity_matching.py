@@ -29,8 +29,6 @@ from gamedays.models import (
     UserProfile,
 )
 from officials.models import Official, OfficialGamedaySignup
-from passcheck.models import Player as FrozenPlayer
-from passcheck.models import Playerlist as FrozenPlayerlist
 from roster.models import Player, Playerlist
 
 # roster, profiles, officials
@@ -280,20 +278,6 @@ class AuditLeagueTest(TestCase):
                 "officials_unlinked": 2,
             },
         )
-
-    def test_the_frozen_passcheck_rows_are_not_the_roster(self):
-        """A leftover frozen passcheck row must not make anyone a candidate."""
-        frozen_person = Person.objects.create(
-            first_name="Anna", last_name="Berg", year_of_birth=1990
-        )
-        frozen_player = FrozenPlayer.objects.create(
-            person=frozen_person, pass_number="1"
-        )
-        FrozenPlayerlist.objects.create(team=self.seed.t1, player=frozen_player)
-        self.seed.profile(self.seed.t1, "Anna", "Berg", 1990, username="u99")
-        with self.assertNumQueries(AUDIT_QUERIES):
-            found = self.status(self.audit())
-        self.assertNotIn(frozen_person.pk, found)
 
     def test_officials_without_a_user_are_unlinked(self):
         with self.assertNumQueries(AUDIT_QUERIES):

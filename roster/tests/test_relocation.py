@@ -1,7 +1,9 @@
-"""R2: the management surface lives at ``/roster/…`` and reads roster's tables.
+"""R2/R3: the management surface lives at ``/roster/…``; the old paths are gone.
 
-These are the relocation's acceptance tests: the new paths render from the roster
-tables, and the old ``/passcheck/…`` management paths redirect to them.
+R2 moved every management page to ``/roster/…`` and left 302 redirects for the
+old ``/passcheck/…`` paths during the alpha. Phase C removed those redirects
+(owner decision 2026-12-13), so the old paths are a plain 404 and nothing depends
+on passcheck having roster tables.
 """
 
 from datetime import date
@@ -17,8 +19,6 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
     UserFactory,
 )
-from passcheck.models import Player as FrozenPlayer
-from passcheck.models import Playerlist as FrozenPlayerlist
 from roster.models import Player, Playerlist
 
 
@@ -42,15 +42,6 @@ class RosterManagementFixture(TestCase):
             joined_on=date(2025, 1, 1),
         )
 
-        # Only in passcheck's frozen tables: it must never reach the new page.
-        frozen_person = PersonFactory(first_name="Frozen", last_name="Onlyfrozen")
-        frozen_player = FrozenPlayer.objects.create(
-            person=frozen_person, pass_number="1000043"
-        )
-        FrozenPlayerlist.objects.create(
-            team=self.team, player=frozen_player, jersey_number=7
-        )
-
         self.staff = UserFactory(username="relocation-staff", is_staff=True)
         self.client.force_login(self.staff)
 
@@ -63,9 +54,7 @@ class TestRosterPageLivesAtRoster(RosterManagementFixture):
     def test_the_roster_page_renders_the_roster_tables(self):
         response = self.client.get(self.roster_url())
         assert response.status_code == 200
-        content = response.content.decode()
-        assert "Rita" in content
-        assert "Onlyfrozen" not in content
+        assert "Rita" in response.content.decode()
 
     # query-assertion-exempt: the base page render depends on the nav league-list cache
     def test_the_season_scoped_page_renders(self):
@@ -91,91 +80,41 @@ class TestRosterPageLivesAtRoster(RosterManagementFixture):
         assert response.status_code == 404
 
 
-class TestOldPasscheckManagementPathsRedirect(RosterManagementFixture):
-    def assert_redirects(self, old, new):
-        response = self.client.get(old)
-        assert response.status_code in (
-            301,
-            302,
-        ), f"{old} answered {response.status_code}"
-        assert response.url == new, f"{old} redirected to {response.url}"
+class TestOldPasscheckPathsAreGone(RosterManagementFixture):
+    def old_paths(self):
+        team, season, entry = self.team.pk, self.season.pk, self.entry.pk
+        return [
+            f"/passcheck/team/{team}/list/",
+            f"/passcheck/team/{team}/list/2026/",
+            f"/passcheck/team/{team}/list/season/{season}/",
+            f"/passcheck/team/{team}/season/{season}/carryover/",
+            "/passcheck/player/create/",
+            f"/passcheck/player/{entry}/update/",
+            f"/passcheck/player/{entry}/delete/",
+            f"/passcheck/player/{entry}/leave/",
+            f"/passcheck/player/{entry}/reactivate/",
+            f"/passcheck/player/{entry}/history/",
+            f"/passcheck/player/{entry}/transfer/",
+            f"/passcheck/player/{entry}/games/list/",
+            f"/passcheck/player/{entry}/games/list/2026/",
+            "/passcheck/transfer/list/",
+        ]
 
-    def test_the_roster_page(self):
-        self.assert_redirects(
-            f"/passcheck/team/{self.team.pk}/list/",
-            f"/roster/team/{self.team.pk}/list/",
+    # query-assertion-exempt: the 404 page render depends on the nav league-list cache
+    def test_every_old_management_path_is_a_404(self):
+        for path in self.old_paths():
+            response = self.client.get(path)
+            assert (
+                response.status_code == 404
+            ), f"{path} answered {response.status_code}"
+
+    # query-assertion-exempt: a 404 renders the base page (see above)
+    def test_a_season_parameter_is_not_a_fallback(self):
+        # Phase C removed `?season=`: the old URL does not resolve even with it.
+        response = self.client.get(
+            f"/passcheck/player/{self.entry.pk}/update/?season={self.season.pk}"
         )
-
-    def test_the_legacy_year_page(self):
-        self.assert_redirects(
-            f"/passcheck/team/{self.team.pk}/list/2026/",
-            f"/roster/team/{self.team.pk}/list/2026/",
-        )
-
-    def test_the_season_page(self):
-        self.assert_redirects(
-            f"/passcheck/team/{self.team.pk}/list/season/{self.season.pk}/",
-            f"/roster/team/{self.team.pk}/list/season/{self.season.pk}/",
-        )
-
-    def test_the_carryover_page(self):
-        self.assert_redirects(
-            f"/passcheck/team/{self.team.pk}/season/{self.season.pk}/carryover/",
-            f"/roster/team/{self.team.pk}/season/{self.season.pk}/carryover/",
-        )
-
-    def test_the_player_create_page(self):
-        self.assert_redirects("/passcheck/player/create/", "/roster/player/create/")
-
-    def test_the_player_update_page(self):
-        self.assert_redirects(
-            f"/passcheck/player/{self.entry.pk}/update/",
-            f"/roster/player/{self.entry.pk}/update/",
-        )
-
-    def test_the_player_update_page_keeps_its_season_parameter(self):
-        # A redirect renders nothing: only the maintenance guard queries.
-        # The redirect runs before anything reads the session or the roster.
-        with self.assertNumQueries(0):
-            response = self.client.get(
-                f"/passcheck/player/{self.entry.pk}/update/?season={self.season.pk}"
-            )
-        assert response.url == (
-            f"/roster/player/{self.entry.pk}/update/?season={self.season.pk}"
-        )
-
-    def test_the_player_leave_page(self):
-        self.assert_redirects(
-            f"/passcheck/player/{self.entry.pk}/leave/",
-            f"/roster/player/{self.entry.pk}/leave/",
-        )
-
-    def test_the_player_history_page(self):
-        self.assert_redirects(
-            f"/passcheck/player/{self.entry.pk}/history/",
-            f"/roster/player/{self.entry.pk}/history/",
-        )
-
-    def test_the_player_games_page(self):
-        self.assert_redirects(
-            f"/passcheck/player/{self.entry.pk}/games/list/",
-            f"/roster/player/{self.entry.pk}/games/list/",
-        )
-
-    def test_the_transfer_list_page(self):
-        self.assert_redirects("/passcheck/transfer/list/", "/roster/transfer/list/")
-
-    def test_the_player_transfer_page(self):
-        self.assert_redirects(
-            f"/passcheck/player/{self.entry.pk}/transfer/",
-            f"/roster/player/{self.entry.pk}/transfer/",
-        )
-
-    def test_the_player_delete_page(self):
-        self.assert_redirects(
-            f"/passcheck/player/{self.entry.pk}/delete/",
-            f"/roster/player/{self.entry.pk}/delete/",
-        )
+        assert response.status_code == 404
 
 
 class TestPasscheckKeepsItsOwnSurface(RosterManagementFixture):

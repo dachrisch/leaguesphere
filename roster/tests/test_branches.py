@@ -15,6 +15,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core import roster_port
+from core.roster_port import RosterPortNotRegistered
 from gamedays.models import Gameday
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import (
@@ -336,15 +337,13 @@ class TestVerificationBranches(VerificationFixture):
         )
         assert "darf nicht in der Liga spielen" in payload["additionalTeams"][0]["name"]
 
-    # query-assertion-exempt: asserts the fallback path and its rows
-    def test_an_unwired_port_falls_back_to_passchecks_frozen_rows(self):
+    # query-assertion-exempt: asserts the port's fail-loud contract, no row read
+    def test_an_unwired_port_fails_loud_instead_of_serving_a_stale_copy(self):
         # Capture before unregistering: _reader is None afterwards, and the
         # cleanup would otherwise leave the port unwired for this worker.
         saved_reader = roster_port._reader
         roster_port.unregister_roster_reader()
         self.addCleanup(roster_port.register_roster_reader, saved_reader)
 
-        payload = PasscheckService().get_roster_with_validation(
-            self.team.pk, self.gameday.pk
-        )
-        assert payload["team"]["roster"] == []
+        with self.assertRaises(RosterPortNotRegistered):
+            PasscheckService().get_roster_with_validation(self.team.pk, self.gameday.pk)

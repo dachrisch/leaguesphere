@@ -1,9 +1,9 @@
 # Roster management
 
-> **Status:** implemented through Phase R3 of the rev3 plan
+> **Status:** complete through the contract (Phase C) of the rev3 plan
 > ([roster management plan](../../planning/current/2026-12-01-roster-management-plan.md)).
-> The alpha gate (the owner's walkthrough in [cutover.md](./cutover.md#alpha-walkthrough)) and the
-> contract step (C, dropping passcheck's old tables) are pending the user's sign-off.
+> The alpha gate was signed off on 2026-12-13 and Phase C dropped passcheck's frozen tables the
+> same day. The feature phases 3–10 continue on top of this cutover.
 
 ## What it is
 
@@ -32,21 +32,20 @@ exchange objects two ways:
 ## Tables
 
 `roster` owns `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer` and
-`PlayerHistoryEntry`. passcheck's models of the same name are a **frozen rollback copy** during
-the alpha: no new writes, no schema changes, dropped only in Phase C after sign-off.
-`sync_roster_from_passcheck` re-seeds roster's tables from them, PK-preserving and
-non-destructively (see `roster/legacy_copy.py`).
+`PlayerHistoryEntry`. That is the **only** home of roster data: passcheck's copies of the same
+names were frozen during the alpha and dropped in Phase C, together with the copy command and the
+parity harness.
 
 Two practical consequences of the split, worth knowing before touching a consumer:
 
 - Reverse accessors on the shared models are `roster_*` (`team.roster_entries`,
-  `gameday.roster_participations`, `person.roster_players`) so they cannot collide with
-  passcheck's defaults.
-- Everything that *shows* roster data reads `roster` now: the home page's roster card, the chat
+  `gameday.roster_participations`, `person.roster_players`) so they cannot collide with any
+  future passcheck default.
+- Everything that *shows* roster data reads `roster`: the home page's roster card, the chat
   copilot's team view, the match report's player list, the gameday data hooks
   (`gamedays.service.roster_hooks`), the league export (`access.service.export_league`) and the
-  league office's pass-number fix (`access/league_admin.py`). The audit, the three bugs it found
-  and the parity harness are in [cutover.md](./cutover.md).
+  league office's pass-number fix (`access/league_admin.py`). The audit history is in
+  [cutover.md](./cutover.md); `roster/tests/test_contract.py` keeps the dropped models dropped.
 
 ## Behaviour kept from the feature work
 
@@ -66,20 +65,16 @@ Two practical consequences of the split, worth knowing before touching a consume
   then lists rows already in the target season and leavers unnumbered (leavers with *Nicht aktiv*
   and the reason). Concurrent
   POSTs are serialised on the target season row.
-- **URL continuity**: every old `/passcheck/team|player/…` management path answers with a 302 to
-  its `/roster/…` twin (302, not 301 — the alpha rollback must stay possible).
+- **URL continuity is over**: the old `/passcheck/team|player/…` management paths served 302
+  redirects during the alpha; Phase C removed them (404) together with the `?season=` fallback.
+  The season is a path segment (`/roster/player/<id>/leave/season/<n>/`) and nothing else.
 
-## Rollback (alpha)
+## The alpha (historical)
 
-Alpha parity is checked with `python manage.py roster_parity_check` (snapshot) and
-`… --gameday <id>` (the verification read); exit code 1 means drift. The operator's procedure,
-the consumer audit and the harness semantics are in [cutover.md](./cutover.md).
-
-1. Point passcheck's verification back at its frozen tables: remove the roster reader
-   registration (the port's logged fallback already serves the frozen rows).
-2. Stop roster writes (the pages at `/roster/…`); the frozen passcheck rows still hold every
-   row as of the cutover.
-3. `sync_roster_from_passcheck` re-seeds roster's tables when the rollback ends.
+The cutover ran as expand → migrate → alpha → contract. The parity harness
+(`roster_parity_check`), its consumer audit and the rollback procedure existed for the alpha and
+are documented, with their evidence, in [cutover.md](./cutover.md). They were deleted with the
+frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
