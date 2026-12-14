@@ -1361,12 +1361,17 @@ jobs:
     # Always-on (Phase 8, C1): the committed schema is the contract. This job
     # regenerates it from the views/serializers and fails on any diff, so a
     # payload change ships its schema update in the same PR.
+    # It renders translated metadata (model choices, help texts, verbose
+    # names), so it compiles the catalogs like every other UI-rendering job;
+    # without them the semantic msgids fall back to the key and the document
+    # would depend on the checkout's .mo state.
     docker:
       - image: cimg/python:3.15.3
     working_directory: ~/repo
     steps:
       - checkout
       - setup_uv
+      - compile_gettext_catalogs
       - run:
           name: Regenerate the committed OpenAPI schema and fail on drift
           command: uv run python scripts/check_openapi_schema.py
