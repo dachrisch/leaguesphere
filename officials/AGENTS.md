@@ -112,7 +112,9 @@ Behaviour of the self-service views (unchanged by the split):
   preparation screen (`[{position, label, order, required}]`, configured or
   default — same shape).
 - `urls.py`: `moodle-report/` — license report export;
-  `moodle-courses/sync/` — course sign-up sync.
+  `moodle-courses/sync/` — course sign-up sync;
+  `<abbr>/list/` shows the sign-ups to those who see its names, and
+  `<abbr>/list/csv/` downloads that list.
 
 ## Working with Moodle locally
 - `python -m officials.tests.fake_moodle --port 8099`, then

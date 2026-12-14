@@ -805,7 +805,11 @@ class OfficialAssociationListView(View):
         officials = association_officials(
             association_abbreviation, datetime.today().year
         )
-        reveals = reveals_association_details(request, association_abbreviation)
+        # names, e-mails and course sign-ups
+        reveals = _department_reveals(
+            request,
+            lambda: association_legacy_check(request.user, association_abbreviation),
+        )
         context = {
             "association": association_abbreviation,
             "reveals": reveals,
@@ -822,12 +826,9 @@ class OfficialAssociationListView(View):
         return render(request, self.template_name, context)
 
 
-def reveals_association_details(request, abbr: str) -> bool:
-    """Who sees names, e-mails and course sign-ups on an association's list."""
-    return _department_reveals(
-        request,
-        lambda: request.user.is_staff or request.user.username == abbr,
-    )
+def association_legacy_check(user, abbr: str) -> bool:
+    """Staff, or the association's own account."""
+    return user.is_staff or user.username == abbr
 
 
 # The Moodle sign-in and the gameday signups live with the self-service; the
