@@ -96,16 +96,14 @@ class AssociationCsvTest(AssociationListFixture):
         )
         sign_up("5", 1, "@kurs", date.today())
         self.login()
-        rows = self.rows(self.download_counted())
+        with self.assertNumQueries(6):
+            response = self.download()
+        rows = self.rows(response)
         names = [row[2] for row in rows[1:]]
         assert "'=HYPERLINK(1) x" in names
         assert not any(
             cell.startswith(("=", "+", "-", "@")) for r in rows for cell in r
         )
-
-    def download_counted(self):
-        with self.assertNumQueries(6):
-            return self.download()
 
     def test_query_count_does_not_grow_with_officials(self):
         self.login()
