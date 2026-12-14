@@ -25,10 +25,10 @@
                     </ul>
                 </li>
                 {% endif %}
-                {% url 'passcheck-roster-list' pk=team_id as passcheck_roster_list %}
-                {% if passcheck_roster_list %}
+                {% url 'roster-list' pk=team_id as roster_list %}
+                {% if roster_list %}
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ passcheck_roster_list }}">Spieltage</a>
+                    <a class="nav-link" href="{{ roster_list }}">Spieltage</a>
                 </li>
                 {% endif %}
                 {% if False %}
