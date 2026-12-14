@@ -27,7 +27,9 @@ class TransferService:
         )
 
     def approve_transfer(self):
-        today = timezone.now().date()
+        # A left_on/joined_on is a German business date, so it follows the
+        # local day, not the UTC day the datetime happens to fall on.
+        today = timezone.localdate()
         TransferRepository.update(
             self.playerlist, self.new_team, "approved", self.user, self.note
         )

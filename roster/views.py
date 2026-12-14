@@ -14,6 +14,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
@@ -493,7 +494,7 @@ class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
                     )
                 )
             with transaction.atomic():
-                playerlist.left_on = date.today()
+                playerlist.left_on = timezone.localdate()
                 playerlist.left_reason = form.cleaned_data["reason"]
                 playerlist.save(update_fields=["left_on", "left_reason"])
                 RosterHistoryService.record(

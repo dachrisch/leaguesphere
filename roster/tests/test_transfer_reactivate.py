@@ -7,7 +7,9 @@ guard follows the *actual* transfer, so a row that was closed by a team-change
 leave without a transfer can still be brought back.
 """
 
-from datetime import date
+from datetime import date, datetime
+from datetime import timezone as dt_timezone
+from unittest import mock
 
 from django.test import TestCase
 from django.urls import reverse
@@ -24,6 +26,11 @@ from roster.service.repositories.playerlist_repository import TEAM_CHANGE
 from roster.service.transfer_service import TransferService
 from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 
+# 2026-01-01 23:30 UTC is already 2026-01-02 in Berlin: the window where the
+# UTC clock and the German business date disagree.
+AFTER_UTC_MIDNIGHT = datetime(2026, 1, 1, 23, 30, tzinfo=dt_timezone.utc)
+BERLIN_NEXT_DAY = date(2026, 1, 2)
+
 
 class TestTransferMarksATeamChange(TestCase):
     # query-assertion-exempt: asserts the leave state, not a budget
@@ -32,10 +39,11 @@ class TestTransferMarksATeamChange(TestCase):
         receiving = TeamFactory(name="Receiving Team")
         user = DBSetup().create_new_user("transfer-approver", is_staff=True)
 
-        TransferService(entry, receiving, user=user).handle_transfer("approved")
+        with mock.patch("django.utils.timezone.now", return_value=AFTER_UTC_MIDNIGHT):
+            TransferService(entry, receiving, user=user).handle_transfer("approved")
 
         entry.refresh_from_db()
-        assert entry.left_on == date.today()
+        assert entry.left_on == BERLIN_NEXT_DAY
         assert entry.left_reason == TEAM_CHANGE
 
     # query-assertion-exempt: asserts that the new row carries the season
@@ -80,13 +88,14 @@ class TestLeaveWithTeamChangeOpensTheTransfer(TestCase):
 
     # query-assertion-exempt: asserts that a real leave still works
     def test_retiring_still_closes_the_row(self):
-        response = self.client.post(
-            reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.entry.pk}),
-            {"reason": "retired"},
-        )
+        with mock.patch("django.utils.timezone.now", return_value=AFTER_UTC_MIDNIGHT):
+            response = self.client.post(
+                reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.entry.pk}),
+                {"reason": "retired"},
+            )
         self.entry.refresh_from_db()
         assert response.status_code == 302
-        assert self.entry.left_on == date.today()
+        assert self.entry.left_on == BERLIN_NEXT_DAY
         assert self.entry.left_reason == "retired"
 
 
