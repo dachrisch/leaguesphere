@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.21.0](https://github.com/dachrisch/leaguesphere/compare/v6.20.5...v6.21.0) (2026-12-14)
+
+
+### Features
+
+* **roster:** own the roster tables with a non-destructive copy (R1/expand) ([f02cb1b](https://github.com/dachrisch/leaguesphere/commit/f02cb1bfae175afe22bd1c39a45d2dc8816455e0))
+
+
+### Documentation
+
+* **planning:** roster app owns the tables via expand-migrate-alpha-contract (rev3) ([b6bce03](https://github.com/dachrisch/leaguesphere/commit/b6bce0313a288c36c3f04aae26b8a85899908b57))
+
 ## [6.20.5](https://github.com/dachrisch/leaguesphere/compare/v6.20.4...v6.20.5) (2026-12-14)
 
 
