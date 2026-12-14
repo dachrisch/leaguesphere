@@ -1,0 +1,443 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "gamedays.api.client_id_uuid"
+msgstr "must be a UUID"
+
+msgid "gamedays.api.game_not_found"
+msgstr "No game found for gameId %(id)s"
+
+msgid "gamedays.api.halftime_not_allowed"
+msgstr "This game status does not allow a halftime."
+
+msgid "gamedays.api.game_end_not_allowed"
+msgstr "This game status does not allow finishing the game."
+
+msgid "gamedays.api.lock_release_denied"
+msgstr "Only the tournament management can release the device lock."
+
+msgid "gamedays.api.game_setup_not_found"
+msgstr "No game setup found for gameId %(id)s"
+
+msgid "gamedays.api.game_is_event_sourced"
+msgstr "this game is event-sourced; use /api/game/<id>/events"
+
+msgid "gamedays.api.create_team_logs_game_not_found"
+msgstr "Could not create team logs ... gameId %(id)s not found"
+
+msgid "gamedays.api.create_team_logs_team_not_found"
+msgstr "Could not create team logs ... team %(team)s not found"
+
+msgid "gamedays.api.send_exactly_one_identifier"
+msgstr ""
+"Send exactly one of 'sequence' (whole play) or 'team_log_id' (one row)."
+
+msgid "gamedays.api.delete_team_logs_game_not_found"
+msgstr "Could not delete team logs ... gameId %(id)s not found"
+
+msgid "gamedays.api.team_log_id_integer"
+msgstr "must be an integer"
+
+msgid "gamedays.api.delete_team_log_not_found"
+msgstr "Could not delete team log %(team_log_id)s of game %(game_id)s"
+
+msgid "gamedays.api.delete_game_log_entry_denied"
+msgstr "You do not have permission to delete this game log entry."
+
+msgid "gamedays.api.game_start_not_allowed"
+msgstr "This game status does not allow starting the game."
+
+msgid "gamedays.api.score_half_invalid"
+msgstr "The result cannot be recorded: half must be 1 or 2."
+
+msgid "gamedays.api.score_non_negative"
+msgstr ""
+"The result cannot be recorded: each team's score must be a non-negative "
+"number."
+
+msgid "gamedays.api.score_below_first_half"
+msgstr ""
+"The result cannot be recorded: the total cannot be below the first-half "
+"score."
+
+msgid "gamedays.api.score_incomplete_result"
+msgstr ""
+"The result cannot be recorded: the game has no complete home/away result."
+
+msgid "gamedays.api.result_event_log_failed"
+msgstr ""
+"The result cannot be recorded in this game's event log. Please contact an "
+"administrator."
+
+msgid "gamedays.api.team_must_be_one_of"
+msgstr "must be one of the game's teams (%(home)s, %(away)s)"
+
+msgid "gamedays.api.gameday_published_cannot_delete"
+msgstr "Published gamedays cannot be deleted. Please unlock the gameday first."
+
+msgid "gamedays.api.gameday_unlock_with_results"
+msgstr ""
+"Cannot unlock: this gameday already has entered game results. Unlocking "
+"would allow the schedule to be regenerated and delete them. Clear the "
+"results first if you really need to unlock."
+
+msgid "gamedays.api.designer_state_locked"
+msgstr ""
+"Designer state can only be edited while the gameday is in draft status."
+
+msgid "gamedays.api.permission_denied"
+msgstr "You do not have permission to perform this action."
+
+msgid "gamedays.api.gameday_already_migrated"
+msgstr ""
+"This gameday already has a Designer state; it has already been migrated."
+
+msgid "gamedays.api.migration_plan_failed"
+msgstr "The migration plan could not be built from this gameday's schedule."
+
+msgid "gamedays.api.schedule_get_parameter_required"
+msgstr "Please use parameter - get "
+
+msgid "gamedays.api.gameday_not_found"
+msgstr "Gameday not found"
+
+msgid "gamedays.api.gameday_must_be_draft"
+msgstr "Gameday must be in DRAFT status"
+
+msgid "gamedays.api.auto_assign_failed"
+msgstr "Unable to auto-assign officials for this gameday."
+
+msgid "gamedays.api.no_officials_found"
+msgstr "No officials found for gameId %(id)s"
+
+msgid "gamedays.api.game_not_found_error"
+msgstr "Game not found"
+
+msgid "gamedays.api.device_lock"
+msgstr "This game is running on another device."
+
+msgid "gamedays.api.game_finished"
+msgstr "This game is finished."
+
+msgid "gamedays.api.events_non_empty_list"
+msgstr "must be a non-empty list of event objects"
+
+msgid "gamedays.api.event_entry_object"
+msgstr "each entry must be an object"
+
+msgid "gamedays.api.event_entry_name"
+msgstr "each entry must have a non-empty 'name'"
+
+msgid "gamedays.api.challenge_text_max_length"
+msgstr "a challenge text may be at most %(max)s characters"
+
+msgid "gamedays.api.half_invalid"
+msgstr "must be 1 or 2"
+
+msgid "gamedays.forms.select_placeholder"
+msgstr "Please select"
+
+msgid "gamedays.forms.schedule_custom"
+msgstr "Create your own"
+
+msgid "gamedays.forms.schedule_3_1"
+msgstr "3 Teams 1 Group 1 Field"
+
+msgid "gamedays.forms.schedule_3_hinrunde_1"
+msgstr "3 Teams 1 Group 1 Field (first leg only)"
+
+msgid "gamedays.forms.schedule_4_1"
+msgstr "4 Teams 1 Group 1 Field"
+
+msgid "gamedays.forms.schedule_4_4spiele_1"
+msgstr "4 Teams 1 Group 1 Field - 4 games, 30 min lunch break"
+
+msgid "gamedays.forms.schedule_4_final4_1"
+msgstr "4 Teams 1 Group 1 Field - 2 losses KO (Final 4)"
+
+msgid "gamedays.forms.schedule_4_final4_day1"
+msgstr "4 Teams 1 Group 2 Fields - (Final 4 2026 Day 1)"
+
+msgid "gamedays.forms.schedule_4_final4_day2"
+msgstr "4 Teams P3/SF & P1 - (Final 4 2026 Day 2)"
+
+msgid "gamedays.forms.schedule_4_3_final8_day2"
+msgstr "4 Teams 2 Groups 3 Fields SF, P3, P1 (Final8 2026 Day 2)"
+
+msgid "gamedays.forms.schedule_5_2"
+msgstr "5 Teams 1 Group 2 Fields"
+
+msgid "gamedays.forms.schedule_5_dfflf_2"
+msgstr "5 Teams 1 Group 2 Fields - 20 min break (DFFL Women)"
+
+msgid "gamedays.forms.schedule_5_dffl1_2"
+msgstr "5 Teams 1 Group 2 Fields - 30 min break"
+
+msgid "gamedays.forms.schedule_6_2"
+msgstr "6 Teams 2 Groups 2 Fields"
+
+msgid "gamedays.forms.schedule_8_2"
+msgstr "8 Teams 2 Groups 2 Fields"
+
+msgid "gamedays.forms.schedule_8_vfpd_2"
+msgstr "8 Teams 1 Group 2 Fields, quarterfinal and playdown only"
+
+msgid "gamedays.forms.schedule_8_doublevictory_2"
+msgstr "8 Teams 1 Group 2 Fields - Double Victory"
+
+msgid "gamedays.forms.schedule_8_2_final8_day1"
+msgstr "8 Teams 2 Groups 2 Fields, preliminary round only (Final8 2026 Day 1)"
+
+msgid "gamedays.forms.schedule_8_doublevictory_2_short"
+msgstr "8 Teams 2 Fields Double Victory"
+
+msgid "gamedays.forms.schedule_8_3"
+msgstr "8 Teams 2 Groups 3 Fields"
+
+msgid "gamedays.forms.schedule_9_2"
+msgstr "9 Teams 3 Groups 2 Fields"
+
+msgid "gamedays.forms.schedule_9_3"
+msgstr "9 Teams 3 Groups 3 Fields"
+
+msgid "gamedays.forms.schedule_name_7_2"
+msgstr "7 Teams 2 Groups 2 Fields"
+
+msgid "gamedays.forms.schedule_name_9_groupfinals_2"
+msgstr "9 Teams 3 Groups 2 Fields with group final"
+
+msgid "gamedays.forms.schedule_name_8_final8_3"
+msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
+
+msgid "gamedays.forms.address_label"
+msgstr "Address"
+
+msgid "gamedays.forms.number_groups_label"
+msgstr "Number of groups"
+
+msgid "gamedays.forms.group_names_label"
+msgstr "Group selection"
+
+msgid "gamedays.forms.number_fields_label"
+msgstr "Number of fields"
+
+msgid "gamedays.forms.schedule_format_label"
+msgstr "Gameday format"
+
+msgid "gamedays.forms.group_label"
+msgstr "Group"
+
+msgid "gamedays.forms.exact_team_count"
+msgstr "Please select exactly %(count)s teams."
+
+msgid "gamedays.forms.points_first_half_home"
+msgstr "Points 1st half home"
+
+msgid "gamedays.forms.points_second_half_home"
+msgstr "Points 2nd half home"
+
+msgid "gamedays.forms.points_first_half_away"
+msgstr "Points 1st half away"
+
+msgid "gamedays.forms.points_second_half_away"
+msgstr "Points 2nd half away"
+
+msgid "gamedays.forms.game_status_planned"
+msgstr "Scheduled"
+
+msgid "gamedays.forms.game_status_first_half"
+msgstr "1st half"
+
+msgid "gamedays.forms.game_status_second_half"
+msgstr "2nd half"
+
+msgid "gamedays.forms.game_status_finished"
+msgstr "Finished"
+
+msgid "gamedays.forms.season_name_required"
+msgstr "Please enter a name for the season."
+
+msgid "gamedays.forms.season_slug_impossible"
+msgstr ""
+"No slug can be generated from this name. Please use letters or numbers."
+
+msgid "gamedays.forms.season_slug_taken"
+msgstr ""
+"A season with the slug \"%(slug)s\" already exists (%(name)s). Please choose "
+"a different name."
+
+msgid "gamedays.forms.season_league_duplicate"
+msgstr ""
+"An assignment for %(league)s in %(season)s already exists. Please edit that "
+"one instead of creating a second."
+
+msgid "gamedays.forms.teams_label"
+msgstr "Teams"
+
+msgid "gamedays.menu.title"
+msgstr "Gamedays"
+
+msgid "gamedays.menu.overview"
+msgstr "Overview"
+
+msgid "gamedays.menu.view_gameday"
+msgstr "View gameday"
+
+msgid "gamedays.menu.admin_title"
+msgstr "Organisation"
+
+msgid "gamedays.menu.create_gameday"
+msgstr "Create gameday"
+
+msgid "gamedays.menu.backend"
+msgstr "Backend"
+
+msgid "gamedays.models.team_logo"
+msgstr "Logo"
+
+msgid "gamedays.models.gameday_status_draft"
+msgstr "Draft"
+
+msgid "gamedays.models.gameday_status_published"
+msgstr "Published"
+
+msgid "gamedays.models.gameday_status_in_progress"
+msgstr "In Progress"
+
+msgid "gamedays.models.gameday_status_completed"
+msgstr "Completed"
+
+msgid "gamedays.models.designer_state_help"
+msgstr "React Flow designer state (nodes, edges, teams)"
+
+msgid "gamedays.models.user_profile_avatar"
+msgstr "Avatar"
+
+msgid "gamedays.models.person_sex_female"
+msgstr "Female"
+
+msgid "gamedays.models.person_sex_male"
+msgstr "Male"
+
+msgid "gamedays.models.resource_url_help"
+msgstr "URL that should be visible on the gameday page"
+
+msgid "gamedays.models.resource_description_help"
+msgstr "Description of the URL"
+
+msgid "gamedays.season.create_action"
+msgstr "Create season"
+
+msgid "gamedays.season.created"
+msgstr "Season \"%(name)s\" created. Now assign leagues and teams."
+
+msgid "gamedays.season.rename_action"
+msgstr "Rename season"
+
+msgid "gamedays.season.saved"
+msgstr "Season \"%(name)s\" saved."
+
+msgid "gamedays.season.source_not_found"
+msgstr "The selected previous season was not found."
+
+msgid "gamedays.season.no_previous_season"
+msgstr "No previous season found - nothing was adopted."
+
+msgid "gamedays.season.copy_summary"
+msgstr ""
+"%(created)s assignment(s) adopted, %(skipped)s skipped. (from %(source)s)"
+
+msgid "gamedays.season.team_selection_not_saved"
+msgstr "The team selection for %(league)s could not be saved."
+
+msgid "gamedays.season.teams_saved"
+msgstr "Teams for %(league)s saved."
+
+msgid "gamedays.publish.already_published"
+msgstr "Gameday is already published or completed."
+
+msgid "gamedays.publish.conflict_entered_results"
+msgstr ""
+"Cannot re-publish: this gameday already has entered game results. Re-"
+"publishing regenerates the schedule and would delete them. Clear the results "
+"first if you really need to regenerate."
+
+msgid "gamedays.publish.invalid_progression"
+msgstr ""
+"Cannot publish: this gameday's progression is invalid. Fix the highlighted "
+"games first."
+
+msgid "gamedays.results.non_negative_score"
+msgstr ""
+"The result cannot be recorded: each team's score must be a non-negative "
+"number."
+
+msgid "gamedays.results.final_below_first_half"
+msgstr "The final score cannot be below the first-half score."
+
+msgid "gamedays.results.event_log_failed"
+msgstr ""
+"The result cannot be recorded in this game's event log. Please contact an "
+"administrator."
+
+msgid "gamedays.models.stage_category_preliminary"
+msgstr "Preliminary"
+
+msgid "gamedays.models.stage_category_final"
+msgstr "Final"
+
+msgid "gamedays.models.stage_category_placement"
+msgstr "Placement"
+
+msgid "gamedays.models.stage_category_custom"
+msgstr "Custom"
+
+msgid "gamedays.views.create_gameday_action"
+msgstr "Create gameday"
+
+msgid "gamedays.views.update_gameday_action"
+msgstr "Update gameday"
+
+msgid "gamedays.views.split_score_warning"
+msgstr "The split of points per half may be incorrect."
+
+msgid "gamedays.views.sports_event_description"
+msgstr "%(home)s vs. %(away)s – %(league)s, played on %(date)s."
+
+msgid "gamedays.views.create_schedule_action"
+msgstr "Create schedule"
+
+msgid "gamedays.views.schedule_name_missing"
+msgstr "ERROR - no name found for the format!"
+
+msgid "gamedays.views.create_schedule_action_with_name"
+msgstr "Create schedule - %(name)s"
+
+msgid "gamedays.views.update_schedule_action"
+msgstr "Update schedule"
+
+msgid "gamedays.views.field_choice"
+msgstr "Field %(number)s"
+
+msgid "gamedays.views.gameday_deleted"
+msgstr "The gameday was deleted successfully."
+
+msgid "gamedays.views.schedule_deleted"
+msgstr "The schedule for this gameday was deleted successfully."

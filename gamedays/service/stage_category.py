@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class StageCategory(models.TextChoices):
@@ -10,10 +11,10 @@ class StageCategory(models.TextChoices):
     "does this stage's games count toward the round-robin standings table".
     """
 
-    PRELIMINARY = "preliminary", "Preliminary"
-    FINAL = "final", "Final"
-    PLACEMENT = "placement", "Placement"
-    CUSTOM = "custom", "Custom"
+    PRELIMINARY = "preliminary", _("gamedays.models.stage_category_preliminary")
+    FINAL = "final", _("gamedays.models.stage_category_final")
+    PLACEMENT = "placement", _("gamedays.models.stage_category_placement")
+    CUSTOM = "custom", _("gamedays.models.stage_category_custom")
 
 
 _LEGACY_STAGE_NAME_TO_CATEGORY = {

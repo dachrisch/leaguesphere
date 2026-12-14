@@ -2,49 +2,6 @@
 # Generated once from scripts/check_i18n_backend.py --update-allowlist on 2026-12-12
 # and reviewed as the pre-existing backlog. Entries are removed as Phase 1
 # (#2963-#2967) wraps each app; this list may only shrink.
-gamedays/forms.py	python	"Adresse"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Anzahl der Gruppen"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Gruppenauswahl"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Anzahl der Felder"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Spieltagsformat"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Gruppe"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Teams"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Geplant"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"1. Halbzeit"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"2. Halbzeit"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Beendet"	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Bitte einen Namen für die Saison angeben."	pre-i18n baseline, extracted in Phase 1
-gamedays/forms.py	python	"Aus diesem Namen lässt sich kein Kürzel erzeugen. Bitte Buchstaben oder Zahlen verwenden."	pre-i18n baseline, extracted in Phase 1
-gamedays/models.py	python	"React Flow designer state (nodes, edges, teams)"	pre-i18n baseline, extracted in Phase 1
-gamedays/models.py	python	"URL welche auf der Gameday Seite sichtbar sein soll"	pre-i18n baseline, extracted in Phase 1
-gamedays/models.py	python	"Beschreibung der URL"	pre-i18n baseline, extracted in Phase 1
-gamedays/season_rollover_views.py	python	"Die gewählte Vorsaison wurde nicht gefunden."	pre-i18n baseline, extracted in Phase 1
-gamedays/season_rollover_views.py	python	"Keine Vorsaison gefunden – es wurde nichts übernommen."	pre-i18n baseline, extracted in Phase 1
-gamedays/views.py	python	"Der Spieltag wurde erfolgreich gelöscht."	pre-i18n baseline, extracted in Phase 1
-gamedays/views.py	python	"Der Spielplan für diesen Spieltag wurde erfolgreich gelöscht."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_device_views.py	python	"must be a UUID"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_device_views.py	python	"Dieser Spielstatus erlaubt keine Halbzeit."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_device_views.py	python	"Dieser Spielstatus erlaubt kein Spielende."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_views.py	python	"Send exactly one of 'sequence' (whole play) or 'team_log_id' (one row)."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_views.py	python	"Dieser Spielstatus erlaubt keinen Spielstart."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_views.py	python	"The result cannot be recorded: each team's score must be a non-negative number."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_views.py	python	"The result cannot be recorded in this game's event log. Please contact an administrator."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_views.py	python	"this game is event-sourced; use /api/game/<id>/events"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/game_views.py	python	"must be an integer"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"Published gamedays cannot be deleted. Please unlock the gameday first."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"Cannot unlock: this gameday already has entered game results. Unlocking would allow the schedule to be regenerated and delete them. Clear the results first if you really need to unlock."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"You do not have permission to perform this action."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"Gameday must be in DRAFT status"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"This gameday already has a Designer state; it has already been migrated."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"The migration plan could not be built from this gameday's schedule."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"Gameday not found"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"Unable to auto-assign officials for this gameday."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/gameday_views.py	python	"Designer state can only be edited while the gameday is in draft status."	pre-i18n baseline, extracted in Phase 1
-gamedays/api/result_views.py	python	"Game not found"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/write_guards.py	python	"must be a non-empty list of event objects"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/write_guards.py	python	"must be 1 or 2"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/write_guards.py	python	"each entry must be an object"	pre-i18n baseline, extracted in Phase 1
-gamedays/api/write_guards.py	python	"each entry must have a non-empty 'name'"	pre-i18n baseline, extracted in Phase 1
 league_table/models.py	python	"Aufsteigend"	pre-i18n baseline, extracted in Phase 1
 league_table/models.py	python	"Absteigend"	pre-i18n baseline, extracted in Phase 1
 league_table/models.py	python	"Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"	pre-i18n baseline, extracted in Phase 1
@@ -127,19 +84,6 @@ dbaccess/views.py	python	"This session has no live credential."	pre-i18n baselin
 home/service/cards/builders.py	python	"Zuweisen"	pre-i18n baseline, extracted in Phase 1
 home/service/cards/builders.py	python	"Prüfen"	pre-i18n baseline, extracted in Phase 1
 home/service/cards/builders.py	python	"Offizielle"	pre-i18n baseline, extracted in Phase 1
-gameevents/apps.py	python	"Game events"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"must be a string"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"must be at most 150 characters"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"a JSON object is required"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"send exactly one of 'events' (envelopes) or 'event' (the legacy gamelog payload)"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"must be a non-empty list of event objects"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"correction/result is recorded by the result edit, not by the scorecard"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"all events of one submission share one client_id"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"must be an integer"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"is required for a legacy payload"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/serializers.py	python	"the request's client_id contradicts the events' client_id"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/views.py	python	"after must be a non-negative integer"	pre-i18n baseline, extracted in Phase 1
-gameevents/api/views.py	python	"gameId does not match the game in the URL"	pre-i18n baseline, extracted in Phase 1
 matchreport/apps.py	python	"Matchreport"	pre-i18n baseline, extracted in Phase 1
 matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
 journey/serializers.py	python	"event_name must contain only letters, digits and underscores."	pre-i18n baseline, extracted in Phase 1

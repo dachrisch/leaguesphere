@@ -2,6 +2,8 @@ import logging
 import uuid
 from http import HTTPStatus
 
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -40,7 +42,7 @@ def _client_id(raw):
         # A padded id (copy/paste, sloppy serializer) is still that id.
         return uuid.UUID(str(raw).strip())
     except (AttributeError, TypeError, ValueError):
-        raise ValidationError({"client_id": "must be a UUID"})
+        raise ValidationError({"client_id": _("gamedays.api.client_id_uuid")})
 
 
 def _submission_already_applied(game, client_id) -> bool:
@@ -74,7 +76,7 @@ class GameHalftimeAPIView(APIView):
         try:
             game_service = GameService(pk)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": pk})
         conflict = device_lock_response(request, pk)
         if conflict is not None:
             return conflict
@@ -87,7 +89,7 @@ class GameHalftimeAPIView(APIView):
                 "Rejected halftime transition for game %s: %s", kwargs.get("pk"), e
             )
             return Response(
-                {"detail": "Dieser Spielstatus erlaubt keine Halbzeit."},
+                {"detail": _("gamedays.api.halftime_not_allowed")},
                 status=HTTPStatus.CONFLICT,
             )
         return Response()
@@ -106,7 +108,7 @@ class GameFinalizeUpdateView(UpdateAPIView):
         try:
             game_service = GameService(pk)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": pk})
         conflict = device_lock_response(request, pk)
         if conflict is not None:
             return conflict
@@ -116,7 +118,7 @@ class GameFinalizeUpdateView(UpdateAPIView):
             except IllegalGameTransition as e:
                 logger.warning("Rejected finalize for game %s: %s", pk, e)
                 return Response(
-                    {"detail": "Dieser Spielstatus erlaubt kein Spielende."},
+                    {"detail": _("gamedays.api.game_end_not_allowed")},
                     status=HTTPStatus.CONFLICT,
                 )
             # the game is finished: that is the write the audit records (D5)
@@ -133,7 +135,7 @@ class GameFinalizeUpdateView(UpdateAPIView):
                 return Response(serializer.errors, status=HTTPStatus.BAD_REQUEST)
 
 
-LOCK_RELEASE_DETAIL = "Nur die Turnierleitung kann die Gerätesperre aufheben."
+LOCK_RELEASE_DETAIL = gettext_lazy("gamedays.api.lock_release_denied")
 
 
 @extend_schema(responses={204: None})
@@ -160,10 +162,10 @@ class GameDeviceLockAPIView(APIView):
         try:
             game = Gameinfo.objects.get(pk=pk)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": pk})
         game_setup = GameSetup.objects.filter(gameinfo=game).order_by("pk").first()
         if game_setup is None:
-            raise NotFound(detail=f"No game setup found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_setup_not_found") % {"id": pk})
         with audited_game_write(request):
             release_device_lock(pk)
             record_game_write(request)

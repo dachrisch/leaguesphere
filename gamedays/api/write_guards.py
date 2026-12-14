@@ -14,6 +14,8 @@ from contextlib import contextmanager
 
 from django.db import transaction
 from django.utils.functional import SimpleLazyObject
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from knox.auth import TokenAuthentication
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import ValidationError
@@ -37,8 +39,8 @@ GAME_WRITE_AUTHENTICATION = (
     OfficialAuthentication,
 )
 
-DEVICE_LOCK_DETAIL = "Dieses Spiel läuft auf einem anderen Gerät."
-GAME_FINISHED_DETAIL = "Dieses Spiel ist beendet."
+DEVICE_LOCK_DETAIL = gettext_lazy("gamedays.api.device_lock")
+GAME_FINISHED_DETAIL = gettext_lazy("gamedays.api.game_finished")
 
 
 def finished_game_response(game) -> Response | None:
@@ -203,21 +205,21 @@ def validate_gamelog_payload(data):
     event = data.get("event")
     half = data.get("half")
     if not isinstance(event, list) or not event:
-        raise ValidationError({"event": "must be a non-empty list of event objects"})
+        raise ValidationError({"event": _("gamedays.api.events_non_empty_list")})
     for entry in event:
         if not isinstance(entry, dict):
-            raise ValidationError({"event": "each entry must be an object"})
+            raise ValidationError({"event": _("gamedays.api.event_entry_object")})
         name = entry.get("name")
         if not isinstance(name, str) or not name:
-            raise ValidationError({"event": "each entry must have a non-empty 'name'"})
+            raise ValidationError({"event": _("gamedays.api.event_entry_name")})
         if name == CHALLENGE:
             text = entry.get("input")
             if isinstance(text, str) and len(text) > MAX_CHALLENGE_TEXT:
                 raise ValidationError(
                     {
-                        "event": f"a challenge text may be at most "
-                        f"{MAX_CHALLENGE_TEXT} characters"
+                        "event": _("gamedays.api.challenge_text_max_length")
+                        % {"max": MAX_CHALLENGE_TEXT}
                     }
                 )
     if half not in (1, 2):
-        raise ValidationError({"half": "must be 1 or 2"})
+        raise ValidationError({"half": _("gamedays.api.half_invalid")})

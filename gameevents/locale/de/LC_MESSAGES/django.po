@@ -1,0 +1,74 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "gameevents.api.offline_recorded_by_string"
+msgstr "must be a string"
+
+msgid "gameevents.api.offline_recorded_by_max_length"
+msgstr "must be at most %(max)s characters"
+
+msgid "gameevents.api.challenge_text_max_length"
+msgstr "a challenge text may be at most %(max)s characters"
+
+msgid "gameevents.api.game_id_integer"
+msgstr "must be an integer"
+
+msgid "gameevents.api.json_object_required"
+msgstr "a JSON object is required"
+
+msgid "gameevents.api.exactly_one_payload"
+msgstr ""
+"send exactly one of 'events' (envelopes) or 'event' (the legacy gamelog "
+"payload)"
+
+msgid "gameevents.api.legacy_team_required"
+msgstr "is required for a legacy payload"
+
+msgid "gameevents.api.events_non_empty_list"
+msgstr "must be a non-empty list of event objects"
+
+msgid "gameevents.api.result_correction_via_result_edit"
+msgstr "correction/result is recorded by the result edit, not by the scorecard"
+
+msgid "gameevents.api.client_id_shared"
+msgstr "all events of one submission share one client_id"
+
+msgid "gameevents.api.client_id_mismatch"
+msgstr "the request's client_id contradicts the events' client_id"
+
+msgid "gameevents.api.game_not_found"
+msgstr "No game found for gameId %(id)s"
+
+msgid "gameevents.api.after_non_negative"
+msgstr "after must be a non-negative integer"
+
+msgid "gameevents.api.v1_owned"
+msgstr ""
+"Dieses Spiel wurde in der alten Scorecard begonnen. Bitte dort zu Ende "
+"führen."
+
+msgid "gameevents.api.game_id_mismatch"
+msgstr "gameId does not match the game in the URL"
+
+msgid "gameevents.api.team_not_found"
+msgstr "team not found"
+
+msgid "gameevents.app.verbose_name"
+msgstr "Game events"

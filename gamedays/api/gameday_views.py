@@ -13,6 +13,7 @@ from datetime import datetime
 from django.conf import settings
 from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import condition
 from drf_spectacular.types import OpenApiTypes
@@ -253,9 +254,7 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
         instance = self.get_object()
         if instance.status != Gameday.STATUS_DRAFT:
             return Response(
-                {
-                    "detail": "Published gamedays cannot be deleted. Please unlock the gameday first."
-                },
+                {"detail": _("gamedays.api.gameday_published_cannot_delete")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         return super().destroy(request, *args, **kwargs)
@@ -271,14 +270,7 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
             and instance.has_entered_results()
         ):
             return Response(
-                {
-                    "detail": (
-                        "Cannot unlock: this gameday already has entered game "
-                        "results. Unlocking would allow the schedule to be "
-                        "regenerated and delete them. Clear the results first if "
-                        "you really need to unlock."
-                    )
-                },
+                {"detail": _("gamedays.api.gameday_unlock_with_results")},
                 status=status.HTTP_409_CONFLICT,
             )
         return super().update(request, *args, **kwargs)
@@ -361,10 +353,7 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
                     "Designer state update rejected for gameday %s", gameday.pk
                 )
                 return Response(
-                    {
-                        "detail": "Designer state can only be edited while the "
-                        "gameday is in draft status."
-                    },
+                    {"detail": _("gamedays.api.designer_state_locked")},
                     status=status.HTTP_403_FORBIDDEN,
                 )
             return Response({"state_data": state_data})
@@ -389,7 +378,7 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
             legacy=lambda: user.is_authenticated and is_staff_or_author(user, gameday),
         ):
             return Response(
-                {"detail": "You do not have permission to perform this action."},
+                {"detail": _("gamedays.api.permission_denied")},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -404,19 +393,13 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
                 "Migration plan requested for migrated gameday %s", gameday.pk
             )
             return Response(
-                {
-                    "detail": "This gameday already has a Designer state; it has "
-                    "already been migrated."
-                },
+                {"detail": _("gamedays.api.gameday_already_migrated")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except GamedayMigrationError:
             logger.exception("Migration plan failed for gameday %s", gameday.pk)
             return Response(
-                {
-                    "detail": "The migration plan could not be built from this "
-                    "gameday's schedule."
-                },
+                {"detail": _("gamedays.api.migration_plan_failed")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -471,7 +454,9 @@ class GamedayScheduleView(ActorDependentMixin, APIView):
         raise_if_gameday_hidden(authz_actor(request), kwargs["pk"])
         gs = GamedayService.create(kwargs["pk"])
         get = request.query_params.get("get")
-        response = '{"error": "Please use parameter - get "}'
+        response = json.dumps(
+            {"error": _("gamedays.api.schedule_get_parameter_required")}
+        )
         orient = request.query_params.get("orient")
         orient = "index" if orient is None else orient
         if get == "schedule":
@@ -563,7 +548,8 @@ class GameResultsListView(ActorDependentMixin, APIView):
             )
         except Gameday.DoesNotExist:
             return Response(
-                {"error": "Gameday not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": _("gamedays.api.gameday_not_found")},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         games = Gameinfo.objects.filter(gameday=gameday).prefetch_related(
@@ -588,7 +574,7 @@ class AutoAssignOfficialsView(APIView):
 
         if gameday.status != "DRAFT":
             return Response(
-                {"error": "Gameday must be in DRAFT status"},
+                {"error": _("gamedays.api.gameday_must_be_draft")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
@@ -600,6 +586,6 @@ class AutoAssignOfficialsView(APIView):
         except AutoAssignOfficialsError as e:
             logger.warning("Auto-assign officials failed for gameday %s: %s", pk, e)
             return Response(
-                {"error": "Unable to auto-assign officials for this gameday."},
+                {"error": _("gamedays.api.auto_assign_failed")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
