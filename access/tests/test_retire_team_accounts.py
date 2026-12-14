@@ -194,7 +194,7 @@ class TestDryRun(RetireBase):
 
     def test_a_dry_run_costs_a_fixed_number_of_queries(self):
         """The checks do not run one query per team or per account."""
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             self.run_command("--dry-run")
         row = SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a)
         for n in range(5):
@@ -209,7 +209,7 @@ class TestDryRun(RetireBase):
                 by=SYSTEM,
             )
             User.objects.create_user(f"extra-{n}")  # a team account by name
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             self.run_command("--dry-run")
 
 
@@ -432,3 +432,36 @@ class TestTheRemainingGaps(RetireBase):
         assert "team-accounts" in str(error.value)
         assert not self.active(self.account_x) and not self.active(self.account_y)
         assert self.mode(self.w.a, "team-accounts") == ON
+
+
+class TestCrossLeagueByName(RetireBase):
+    """The legacy shape (D42/B6): a team account is a user named like its team,
+    no TEAM_ACCOUNT grant needed. X's team plays in league B too, so retiring
+    it for A would lock B out exactly like the grant shape."""
+
+    def setUp(self):
+        super().setUp()
+        SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.b).teams.add(
+            self.w.x
+        )
+        Grant.objects.revoke(
+            Grant.objects.get(user=self.account_x, preset="TEAM_ACCOUNT"), by=SYSTEM
+        )
+
+    def test_a_name_only_account_reaching_another_league_is_refused(self):
+        with pytest.raises(CommandError) as error:
+            self.run_command()
+        message = str(error.value)
+        assert "cross-league account X" in message
+        assert "league b" in message
+        assert self.active(self.account_x)
+        assert self.mode(self.w.a, "team-accounts") == OFF
+
+    def test_the_flag_retires_it_anyway(self):
+        self.run_command("--allow-cross-league")
+        assert not self.active(self.account_x)
+
+    def test_the_dry_run_marks_it(self):
+        out = self.run_command("--dry-run")
+        assert "cross-league: also in league b" in out
+        assert self.active(self.account_x)

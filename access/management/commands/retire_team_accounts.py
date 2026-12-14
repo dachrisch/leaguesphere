@@ -160,14 +160,27 @@ def cross_league_accounts(league, accounts) -> list:
 
     A shared account is one password for every team it belongs to: retiring it
     for one league cuts the other off, and the other league's ``--reactivate``
-    cannot restore it while its own ``team-accounts`` area is off. Returns
-    ``(account, other league slugs)`` per account, by username.
+    cannot restore it while its own ``team-accounts`` area is off. Both shapes
+    of a team account count (D42/B6): a ``TEAM_ACCOUNT`` grant on a team, and a
+    username equal to a team's name. Returns ``(account, other league slugs)``
+    per account, by username.
     """
     teams_of_user = defaultdict(set)
     for user_id, team_id in Grant.objects.filter(
         user__in=accounts, preset="TEAM_ACCOUNT", team__isnull=False
     ).values_list("user_id", "team_id"):
         teams_of_user[user_id].add(team_id)
+    named = defaultdict(set)
+    for team_id, name in Team.objects.filter(
+        reduce(
+            or_,
+            (Q(name__iexact=account.username) for account in accounts),
+            Q(pk__in=[]),
+        )
+    ).values_list("pk", "name"):
+        named[name.casefold()].add(team_id)
+    for account in accounts:
+        teams_of_user[account.pk].update(named.get(account.username.casefold(), ()))
     leagues = current_leagues(
         {team for teams in teams_of_user.values() for team in teams}
     )
