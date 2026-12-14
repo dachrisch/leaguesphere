@@ -4,6 +4,7 @@ from typing import Optional
 
 from django.db.models import Sum, Prefetch, Q
 from django.db.models.functions import Coalesce
+from django.utils.translation import gettext as _
 
 from gamedays.models import GameOfficial
 from gamedays.service.team_repository_service import TeamRepositoryService
@@ -202,7 +203,7 @@ class OfficialService:
             "last_name": "",
             "license_name": "-",
             "license_years": "-",
-            "team__description": "Person hat noch nie an einem Kurs teilgenommen",
+            "team__description": _("officials.official.never_attended_course"),
             "total_games": 0,
             "total_season_games": 0,
         }

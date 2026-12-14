@@ -1,0 +1,532 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "officials.account_link.shared_team_account"
+msgstr ""
+"Ein gemeinsames Team-Konto kann nicht mit einem Official verknüpft werden."
+
+msgid "officials.account_link.already_linked"
+msgstr "Dieses Konto ist bereits mit einem Official verknüpft."
+
+msgid "officials.account_link.official_taken"
+msgstr "Dieser Official ist bereits mit einem anderen Konto verknüpft."
+
+msgid "officials.api.no_association"
+msgstr "Kein Verband hinterlegt"
+
+msgid "officials.api.game_param_invalid"
+msgstr "'game' muss eine Zahl sein"
+
+msgid "officials.api.game_not_found"
+msgstr "Spiel %(id)s wurde nicht gefunden"
+
+msgid "officials.api.name_param_required"
+msgstr "You need to specify a 'name' param to search for official"
+
+msgid "officials.api.name_full_required"
+msgstr ""
+"Bitte Vor- und Nachname getrennt durch Leerzeichen eingeben und Suche erneut "
+"starten"
+
+msgid "officials.api.first_name_too_short"
+msgstr "Vorname muss mindestens 3 Zeichen haben"
+
+msgid "officials.api.no_officials_found"
+msgstr "Es wurden keine Offiziellen gefunden für: %(name)s"
+
+msgid "officials.api.name_required"
+msgstr "Bitte einen Namen eingeben"
+
+msgid "officials.api.name_min_length"
+msgstr "Bitte mindestens %(min)s Zeichen eingeben"
+
+msgid "officials.api.limit_not_a_number"
+msgstr "'limit' muss eine Zahl sein"
+
+msgid "officials.api.limit_min"
+msgstr "'limit' muss mindestens 1 sein"
+
+msgid "officials.api.team_not_a_number"
+msgstr "'team' muss eine Zahl sein"
+
+msgid "officials.forms.internal_entries_label"
+msgstr "Spieleinträge"
+
+msgid "officials.forms.internal_entries_help"
+msgstr ""
+"Einträge in der folgenden Reihenfolge jeweils mit Komma separiert: "
+"gameinfo_id, official_id, Position (Referee, Down Judge, Field Judge, Side "
+"Judge)"
+
+msgid "officials.forms.moodle_username_label"
+msgstr "Benutername"
+
+msgid "officials.forms.moodle_username_placeholder"
+msgstr "Benutername / E-Mail-Adresse"
+
+msgid "officials.forms.moodle_password_label"
+msgstr "Passwort"
+
+msgid "officials.forms.moodle_password_placeholder"
+msgstr "Passwort"
+
+msgid "officials.forms.moodle_remember_me"
+msgstr "Angemeldet bleiben"
+
+msgid "officials.forms.import_file_label"
+msgstr "Datei (Google-Sheet-Export)"
+
+msgid "officials.forms.import_file_help"
+msgstr "Export der Selbstmelde-Tabelle als .csv oder .xlsx."
+
+msgid "officials.forms.import_unsupported_format"
+msgstr ""
+"Nicht unterstütztes Dateiformat - bitte eine .csv- oder .xlsx-Datei "
+"hochladen."
+
+msgid "officials.forms.external_entries_label"
+msgstr "Einsätze"
+
+msgid "officials.forms.external_entries_help"
+msgstr ""
+"Einträge in der folgenden Reihenfolge jeweils mit Komma separiert: "
+"official_id, Anzahl Spiele, Datum (YYYY-MM-DD), Position (%(positions)s), "
+"Verband, Dauer einer Halbzeit"
+
+msgid "officials.forms_selfservice.game_option"
+msgstr "Spiel #%(id)s"
+
+msgid "officials.forms_selfservice.gameday_label"
+msgstr "Spieltag"
+
+msgid "officials.forms_selfservice.game_label"
+msgstr "Spiel"
+
+msgid "officials.forms_selfservice.position_label"
+msgstr "Position"
+
+msgid "officials.forms_selfservice.choose_placeholder"
+msgstr "Bitte auswählen"
+
+msgid "officials.forms_selfservice.association_label"
+msgstr "Verband"
+
+msgid "officials.forms_selfservice.association_help"
+msgstr "Der Verband, unter dem das Spiel stattgefunden hat."
+
+msgid "officials.forms_selfservice.date_label"
+msgstr "Datum"
+
+msgid "officials.forms_selfservice.number_games_label"
+msgstr "Anzahl Spiele"
+
+msgid "officials.forms_selfservice.halftime_duration_label"
+msgstr "Halbzeitdauer (Minuten)"
+
+msgid "officials.forms_selfservice.clock_control_label"
+msgstr "Clock Control"
+
+msgid "officials.forms_selfservice.international_label"
+msgstr "Internationales Turnier"
+
+msgid "officials.forms_selfservice.comment_label"
+msgstr "Kommentar"
+
+msgid "officials.forms_selfservice.notification_date_label"
+msgstr "Meldedatum"
+
+msgid "officials.forms_selfservice.reporter_name_label"
+msgstr "Meldename"
+
+msgid "officials.forms_selfservice.official_id_label"
+msgstr "Offizielle-ID"
+
+msgid "officials.forms_selfservice.date_in_future"
+msgstr "Das Datum darf nicht in der Zukunft liegen."
+
+msgid "officials.forms_selfservice.halftime_duration_invalid"
+msgstr "Die Halbzeitdauer muss zwischen 5 und 35 Minuten liegen."
+
+msgid "officials.forms_selfservice.duplicate_rows"
+msgstr "Zwei Zeilen sind identisch. Bitte entferne eine davon."
+
+msgid "officials.forms_selfservice.duplicate_entry"
+msgstr "Ein identischer Eintrag existiert bereits für diese Offizielle."
+
+msgid "officials.import.gameinfo_not_found"
+msgstr "gameinfo_id nicht gefunden!"
+
+msgid "officials.import.official_not_found"
+msgstr "official_id nicht gefunden!"
+
+msgid "officials.import.unknown_association"
+msgstr "Unbekannter Verband - Zeile nicht importiert"
+
+msgid "officials.import.database_error"
+msgstr "Datenbankfehler - Zeile vermutlich zu lang für ein Feld"
+
+msgid "officials.import.multiple_entries"
+msgstr "Mehrere bestehende Einträge - Zeile nicht importiert"
+
+msgid "officials.import.invalid_number"
+msgstr "Ungültige Zahl in dieser Zeile"
+
+msgid "officials.import.invalid_value"
+msgstr "Ungültiger Wert in dieser Zeile"
+
+msgid "officials.import.row_failed"
+msgstr "Zeile konnte nicht importiert werden"
+
+msgid "officials.import.file_failed"
+msgstr "Die Datei konnte nicht verarbeitet werden."
+
+msgid "officials.import.row_line"
+msgstr "Zeile %(row)s: %(message)s"
+
+msgid "officials.import.external_created_one"
+msgid_plural "officials.import.external_created_other"
+msgstr[0] "%(count)s externer Einsatz erstellt"
+msgstr[1] "%(count)s externe Einsätze erstellt"
+
+msgid "officials.import.internal_created_one"
+msgid_plural "officials.import.internal_created_other"
+msgstr[0] "%(count)s Korrektur angewendet"
+msgstr[1] "%(count)s Korrekturen angewendet"
+
+msgid "officials.import.errors_one"
+msgid_plural "officials.import.errors_other"
+msgstr[0] "%(count)s Fehler."
+msgstr[1] "%(count)s Fehler."
+
+msgid "officials.import.more_errors"
+msgstr "(und %(count)s weitere)"
+
+msgid "officials.menu.title"
+msgstr "Offizielle"
+
+msgid "officials.menu.overview"
+msgstr "Übersicht"
+
+msgid "officials.menu.statistics"
+msgstr "Statistik"
+
+msgid "officials.menu.all_assignments"
+msgstr "Alle Einsätze"
+
+msgid "officials.menu.entries"
+msgstr "Offizielle Einträge"
+
+msgid "officials.menu.moodle_report"
+msgstr "Moodle Report"
+
+msgid "officials.menu.moodle_license_check"
+msgstr "Moodle Lizenz check"
+
+msgid "officials.menu.my_assignments"
+msgstr "Meine Einsätze"
+
+msgid "officials.models.no_license"
+msgstr "Keine Lizenz vorhanden"
+
+msgid "officials.models.crew_position_league_help"
+msgstr "Die Liga, für die diese Position gilt."
+
+msgid "officials.models.crew_position_position_help"
+msgstr ""
+"Exakt der Wert, der in GameOfficial.position gespeichert wird (z. B. "
+"\"Referee\"). Nicht übersetzen – ein anderer Wert erzeugt einen zweiten "
+"Eintrag statt den vorhandenen zu ändern."
+
+msgid "officials.models.crew_position_label_help"
+msgstr "Anzeigename für die Bedienung (z. B. Schiedsrichter)."
+
+msgid "officials.models.crew_position_order_help"
+msgstr "Reihenfolge in der Vorbereitung; kleinste Zahl zuerst."
+
+msgid "officials.models.crew_position_required_help"
+msgstr "Zählt dieses Feld für die Vollständigkeit der Crew?"
+
+msgid "officials.models.crew_position_verbose_name"
+msgstr "Crew-Position"
+
+msgid "officials.models.crew_position_verbose_name_plural"
+msgstr "Crew-Positionen"
+
+msgid "officials.selfservice.check_input"
+msgstr "Bitte Eingaben prüfen."
+
+msgid "officials.policy.reclaim_error"
+msgstr "Dieser Eintrag wurde bereits zugeordnet."
+
+msgid "officials.policy.staff_only"
+msgstr "Nur Staff kann diese Aktion ausführen."
+
+msgid "officials.selfservice.invalid_official_id"
+msgstr "official_id fehlt oder ist ungültig"
+
+msgid "officials.assignment.future_gameday"
+msgstr "Für einen zukünftigen Spieltag kann kein Einsatz nachgetragen werden."
+
+msgid "officials.selfservice.official_id_required"
+msgstr "Bitte eine Offizielle-ID angeben."
+
+msgid "officials.assignment.already_assigned"
+msgstr "Für dieses Spiel ist bereits ein Einsatz eingetragen."
+
+msgid "officials.assignment.position_taken"
+msgstr ""
+"Diese Position ist bereits besetzt. Bitte übernimm den vorhandenen Eintrag "
+"über \"Mir zuordnen\"."
+
+msgid "officials.assignment.added"
+msgstr ""
+"Einsatz als %(position)s für %(first_name)s %(last_name)s nachgetragen."
+
+msgid "officials.assignment.unassigned"
+msgstr "Zuordnung aufgehoben - der Name bleibt erhalten."
+
+msgid "officials.claim.other_person_mapped"
+msgstr ""
+"Dieser Eintrag ist einer anderen Person zugeordnet. Bitte wende dich an "
+"Staff."
+
+msgid "officials.claim.name_mismatch"
+msgstr "Der eingetragene Name passt nicht zu dir. Bitte wende dich an Staff."
+
+msgid "officials.claim.assigned"
+msgstr "Einsatz für %(first_name)s %(last_name)s zugeordnet."
+
+msgid "officials.dffl.unassigned"
+msgstr "Zuordnung aufgehoben - der Einsatz bleibt erhalten."
+
+msgid "officials.selfservice.not_owner"
+msgstr "Dieser Eintrag gehört einer anderen Person."
+
+msgid "officials.external.saved"
+msgstr "Eintrag gespeichert."
+
+msgid "officials.external.official_not_found"
+msgstr "Offizielle-ID nicht gefunden."
+
+msgid "officials.external.deleted"
+msgstr "Eintrag gelöscht."
+
+msgid "officials.external.check_marked_rows"
+msgstr "Bitte die markierten Zeilen prüfen."
+
+msgid "officials.external.fill_one_row"
+msgstr "Bitte mindestens eine Zeile ausfüllen."
+
+msgid "officials.external.entries_saved_one"
+msgid_plural "officials.external.entries_saved_other"
+msgstr[0] "%(count)s Eintrag gespeichert."
+msgstr[1] "%(count)s Einträge gespeichert."
+
+msgid "officials.signup.no_official_for_moodle_user"
+msgstr ""
+"Für diesen Moodle-Account ist kein Official hinterlegt. Bitte wende dich an "
+"die Turnierleitung."
+
+msgid "officials.signup.moodle_unavailable"
+msgstr ""
+"Die Anmeldung über offd.de ist derzeit nicht möglich. Bitte versuche es "
+"später erneut."
+
+msgid "officials.signup.signed_out"
+msgstr "Du wurdest abgemeldet."
+
+msgid "officials.signup.session_expired"
+msgstr ""
+"Die Session der Moodle-Anmeldung ist ausgelaufen. Bitte erneut anmelden."
+
+msgid "officials.signup.already_signed_up"
+msgstr "Du bist bereits für den Spieltag gemeldet: %(detail)s"
+
+msgid "officials.signup.signup_removed"
+msgstr "Meldung entfernt."
+
+msgid "officials.association.unknown"
+msgstr "Unbekannter Verband: %(value)s"
+
+msgid "officials.association.ambiguous"
+msgstr ""
+"Mehrdeutiger Verband: %(value)s - mehrere Verbände mit diesem Namen "
+"vorhanden! Bitte eindeutige Abkürzung verwenden."
+
+msgid "officials.boff.no_license"
+msgstr "keine Lizenz"
+
+msgid "officials.crew.referee_label"
+msgstr "Schiedsrichter"
+
+msgid "officials.entries.number_required"
+msgstr "%(field)s muss eine Zahl sein!"
+
+msgid "officials.entries.invalid_position"
+msgstr ""
+"Position muss genau einen der Werte haben: Referee, Down Judge, Field Judge, "
+"Side Judge!"
+
+msgid "officials.entries.entry_created"
+msgstr ""
+"ID: %(id)s -> Spiel %(gameinfo_id)s - %(first_name)s %(last_name)s als %"
+"(position)s"
+
+msgid "officials.entries.ambiguous"
+msgstr ""
+"Mehrere bestehende Einträge für Spiel %(gameinfo_id)s - %(position)s "
+"gefunden! Bitte manuell korrigieren."
+
+msgid "officials.import.unsupported_format"
+msgstr ""
+"Nicht unterstütztes Dateiformat: '%(name)s'. Bitte eine .csv- oder .xlsx-"
+"Datei hochladen."
+
+msgid "officials.import.missing_columns"
+msgstr ""
+"Für den Bereich '%(branch)s' fehlen folgende Spalten: %(missing)s. Gefundene "
+"Spalten: %(found)s"
+
+msgid "officials.import.field_missing"
+msgstr "%(label)s fehlt."
+
+msgid "officials.import.field_not_a_number"
+msgstr "%(label)s muss eine Zahl sein: '%(value)s'."
+
+msgid "officials.import.invalid_position"
+msgstr "Ungültige Position: '%(value)s'."
+
+msgid "officials.import.field_unknown_date_format"
+msgstr "%(label)s hat ein unbekanntes Format: '%(value)s'."
+
+msgid "officials.import.timestamp_unknown_format"
+msgstr "Zeitstempel hat ein unbekanntes Format: '%(value)s'."
+
+msgid "officials.import.official_not_found_by_id"
+msgstr "Official mit ID %(id)s wurde nicht gefunden."
+
+msgid "officials.import.unknown_association_value"
+msgstr "Unbekannter Verband: '%(value)s'."
+
+msgid "officials.import.duplicate_entry"
+msgstr "Ein identischer Eintrag existiert bereits."
+
+msgid "officials.import.no_official_set"
+msgstr "(kein Official gesetzt)"
+
+msgid "officials.import.multiple_entries_for_game"
+msgstr ""
+"Mehrere bestehende Einträge für Spiel %(gameinfo_id)s - %(position)s "
+"gefunden."
+
+msgid "officials.import.branch_column_missing"
+msgstr ""
+"Die Spalte '%(column)s' fehlt - Bereichs-Erkennung nicht möglich. Gefundene "
+"Spalten: %(found)s"
+
+msgid "officials.import.unknown_branch_value"
+msgstr ""
+"Wert '%(value)s' in Spalte '%(column)s' passt zu keinem bekannten Bereich "
+"(weder 'außerhalb DFFL' noch 'DFFL')."
+
+msgid "officials.moodle.api_error"
+msgstr "Moodle-Fehler: %(error)s"
+
+msgid "officials.moodle.course_not_relevant"
+msgstr ""
+"Kurs als nicht relevant markiert -> Kurs-Enddatum: %(end_date)s / Kurs-"
+"Lizenzstufe: %(license)s"
+
+msgid "officials.moodle.no_quiz"
+msgstr ""
+"Kurs hat kein Quiz (oder keine Ergenisse im Quiz) mit Namen 'Lizenzprüfung' "
+"oder 'Exam'."
+
+msgid "officials.moodle.missing_team"
+msgstr "-> fehlendes Team: %(team)s"
+
+msgid "officials.moodle.association_not_found"
+msgstr "-> Association nicht gefunden: %(association)s"
+
+msgid "officials.moodle.license_label"
+msgstr "Lizenz"
+
+msgid "officials.official.never_attended_course"
+msgstr "Person hat noch nie an einem Kurs teilgenommen"
+
+msgid "officials.compliance.no_config"
+msgstr "Keine Konfiguration"
+
+msgid "officials.compliance.disabled"
+msgstr "Automatische Prüfung deaktiviert"
+
+msgid "officials.compliance.excluded"
+msgstr "Spieltag ausgeschlossen"
+
+msgid "officials.compliance.gameday_not_found"
+msgstr "Spieltag nicht gefunden"
+
+msgid "officials.compliance.not_enough_license"
+msgstr ""
+"Nicht genug Offizielle mit Lizenz (%(have)s von %(required)s gefordert)"
+
+msgid "officials.compliance.not_enough_f4"
+msgstr ""
+"Nicht genug Offizielle mit F4-Lizenz oder besser (%(have)s von %(required)s "
+"gefordert)"
+
+msgid "officials.compliance.not_enough_f3"
+msgstr ""
+"Nicht genug Offizielle mit F3-Lizenz oder besser (%(have)s von %(required)s "
+"gefordert)"
+
+msgid "officials.compliance.not_enough_f2"
+msgstr ""
+"Nicht genug Offizielle mit F2-Lizenz oder besser (%(have)s von %(required)s "
+"gefordert)"
+
+msgid "officials.compliance.not_enough_f1"
+msgstr ""
+"Nicht genug Offizielle mit F1-Lizenz (%(have)s von %(required)s gefordert)"
+
+msgid "officials.signup.closed"
+msgstr ""
+"%(gameday)s - Die Anmeldung ist geschlossen, der Spieltag liegt in der "
+"Vergangenheit."
+
+msgid "officials.signup.license_required"
+msgstr ""
+"%(gameday)s - Für die Anmeldung wird eine am Spieltag gültige Lizenz "
+"benötigt."
+
+msgid "officials.signup.limit_reached"
+msgstr "%(gameday)s - Das Limit von %(limit)s wurde erreicht."
+
+msgid "officials.views.team_not_found"
+msgstr "Team does not exist."
+
+msgid "officials.views.too_many_entries"
+msgstr "Zu viele Einträge in der ersten Zeile! Maximal 3 erlaubt."
+
+msgid "officials.views.entries_created"
+msgstr "Folgende Einträge erzeugt:"
+
+msgid "officials.views.row_value_count"
+msgstr "Zeile muss genau %(count)s Werte haben!"

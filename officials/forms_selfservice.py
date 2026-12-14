@@ -9,6 +9,7 @@ from datetime import date
 
 from django import forms
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Association, Gameday, Gameinfo
 from officials.models import OfficialExternalGames
@@ -28,7 +29,7 @@ def _game_label(game: Gameinfo) -> str:
     )
     if home and away:
         return f"{home} vs {away} (#{game.pk})"
-    return f"Spiel #{game.pk}"
+    return _("officials.forms_selfservice.game_option") % {"id": game.pk}
 
 
 def allowed_position_choices(gameday: Gameday) -> list[tuple[str, str]]:
@@ -85,9 +86,17 @@ class BootstrapCheckboxInput(BootstrapInvalidMixin, forms.CheckboxInput):
 class AddAssignmentForm(forms.Form):
     """Gameday → game → position, all server-rendered (no JS cascade)."""
 
-    gameday = forms.ModelChoiceField(queryset=Gameday.objects.none(), label="Spieltag")
-    gameinfo = forms.ModelChoiceField(queryset=Gameinfo.objects.none(), label="Spiel")
-    position = forms.ChoiceField(choices=(), label="Position")
+    gameday = forms.ModelChoiceField(
+        queryset=Gameday.objects.none(),
+        label=_("officials.forms_selfservice.gameday_label"),
+    )
+    gameinfo = forms.ModelChoiceField(
+        queryset=Gameinfo.objects.none(),
+        label=_("officials.forms_selfservice.game_label"),
+    )
+    position = forms.ChoiceField(
+        choices=(), label=_("officials.forms_selfservice.position_label")
+    )
 
     def __init__(self, *args, season=None, gameday_id=None, staff=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -160,7 +169,7 @@ class AssociationChoiceField(forms.ChoiceField):
 
     def __init__(self, associations, **kwargs):
         self._by_pk = {association.pk: association for association in associations}
-        choices = [("", "Bitte auswählen")] + [
+        choices = [("", _("officials.forms_selfservice.choose_placeholder"))] + [
             (association.pk, _association_label(association))
             for association in associations
         ]
@@ -176,15 +185,15 @@ class AssociationChoiceField(forms.ChoiceField):
 class ExternalGameForm(forms.ModelForm):
     association = forms.ModelChoiceField(
         queryset=Association.objects.order_by("name"),
-        label="Verband",
-        help_text="Der Verband, unter dem das Spiel stattgefunden hat.",
-        empty_label="Bitte auswählen",
+        label=_("officials.forms_selfservice.association_label"),
+        help_text=_("officials.forms_selfservice.association_help"),
+        empty_label=_("officials.forms_selfservice.choose_placeholder"),
         widget=BootstrapSelect,
     )
     position = forms.ChoiceField(
-        choices=[("", "Bitte auswählen")]
+        choices=[("", _("officials.forms_selfservice.choose_placeholder"))]
         + [(position, position) for position in EXTERNAL_ALLOWED_POSITIONS],
-        label="Position",
+        label=_("officials.forms_selfservice.position_label"),
         widget=BootstrapSelect,
     )
 
@@ -192,14 +201,16 @@ class ExternalGameForm(forms.ModelForm):
         model = OfficialExternalGames
         fields = EXTERNAL_FORM_FIELDS
         labels = {
-            "date": "Datum",
-            "number_games": "Anzahl Spiele",
-            "position": "Position",
-            "association": "Verband",
-            "halftime_duration": "Halbzeitdauer (Minuten)",
-            "has_clockcontrol": "Clock Control",
-            "is_international": "Internationales Turnier",
-            "comment": "Kommentar",
+            "date": _("officials.forms_selfservice.date_label"),
+            "number_games": _("officials.forms_selfservice.number_games_label"),
+            "position": _("officials.forms_selfservice.position_label"),
+            "association": _("officials.forms_selfservice.association_label"),
+            "halftime_duration": _(
+                "officials.forms_selfservice.halftime_duration_label"
+            ),
+            "has_clockcontrol": _("officials.forms_selfservice.clock_control_label"),
+            "is_international": _("officials.forms_selfservice.international_label"),
+            "comment": _("officials.forms_selfservice.comment_label"),
         }
         widgets = {
             "date": BootstrapDateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -219,8 +230,8 @@ class ExternalGameForm(forms.ModelForm):
             # no lookup query when a posted association id is validated.
             self.fields["association"] = AssociationChoiceField(
                 associations,
-                label="Verband",
-                help_text="Der Verband, unter dem das Spiel stattgefunden hat.",
+                label=_("officials.forms_selfservice.association_label"),
+                help_text=_("officials.forms_selfservice.association_help"),
                 widget=BootstrapSelect,
             )
         else:
@@ -238,16 +249,18 @@ class ExternalGameForm(forms.ModelForm):
             self.fields[name].widget.attrs["class"] = css
         if staff:
             self.fields["notification_date"] = forms.DateField(
-                label="Meldedatum",
+                label=_("officials.forms_selfservice.notification_date_label"),
                 required=False,
                 widget=BootstrapDateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
                 input_formats=["%Y-%m-%d"],
             )
             self.fields["reporter_name"] = forms.CharField(
-                label="Meldename", required=False, widget=BootstrapTextInput()
+                label=_("officials.forms_selfservice.reporter_name_label"),
+                required=False,
+                widget=BootstrapTextInput(),
             )
             self.fields["official_id"] = forms.IntegerField(
-                label="Offizielle-ID",
+                label=_("officials.forms_selfservice.official_id_label"),
                 required=False,
                 min_value=1,
                 widget=BootstrapNumberInput(),
@@ -262,14 +275,14 @@ class ExternalGameForm(forms.ModelForm):
     def clean_date(self):
         value = self.cleaned_data.get("date")
         if value and value > date.today():
-            raise forms.ValidationError("Das Datum darf nicht in der Zukunft liegen.")
+            raise forms.ValidationError(_("officials.forms_selfservice.date_in_future"))
         return value
 
     def clean_halftime_duration(self):
         value = self.cleaned_data.get("halftime_duration")
         if value is not None and not 5 <= value <= 35:
             raise forms.ValidationError(
-                "Die Halbzeitdauer muss zwischen 5 und 35 Minuten liegen."
+                _("officials.forms_selfservice.halftime_duration_invalid")
             )
         return value
 
@@ -324,9 +337,7 @@ class ExternalGameFormSetBase(forms.BaseFormSet):
             if form.has_changed() and not form.errors and form.cleaned_data
         ]
         if len(keys) != len(set(keys)):
-            raise forms.ValidationError(
-                "Zwei Zeilen sind identisch. Bitte entferne eine davon."
-            )
+            raise forms.ValidationError(_("officials.forms_selfservice.duplicate_rows"))
         if self.official_id and keys:
             existing = set(
                 OfficialExternalGames.objects.filter(
@@ -336,7 +347,7 @@ class ExternalGameFormSetBase(forms.BaseFormSet):
             )
             if existing.intersection(keys):
                 raise forms.ValidationError(
-                    "Ein identischer Eintrag existiert bereits für diese Offizielle."
+                    _("officials.forms_selfservice.duplicate_entry")
                 )
 
 

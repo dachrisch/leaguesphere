@@ -1,5 +1,6 @@
 from core.base_menu import BaseMenu, MenuItem, MenuDivider
 from core.authz.menu import menu_can
+from django.utils.translation import gettext as _
 from officials.urls import (
     OFFICIALS_LIST_FOR_ALL_TEAMS,
     OFFICIALS_STATISTICS,
@@ -13,20 +14,20 @@ from officials.urls import (
 
 class OfficialsMenu(BaseMenu):
     def get_name(self):
-        return "Offizielle"
+        return _("officials.menu.title")
 
     def get_menu_items(self, request):
         items = [
             MenuItem.create(
-                name="Übersicht",
+                name=_("officials.menu.overview"),
                 url=OFFICIALS_LIST_FOR_ALL_TEAMS,
             ),
             MenuItem.create(
-                name="Statistik",
+                name=_("officials.menu.statistics"),
                 url=OFFICIALS_STATISTICS,
             ),
             MenuItem.create(
-                name="Alle Einsätze",
+                name=_("officials.menu.all_assignments"),
                 url=OFFICIALS_GAME_OFFICIALS_APPEARANCE,
             ),
         ]
@@ -39,13 +40,13 @@ class OfficialsMenu(BaseMenu):
             # separate manual menu items were redundant.
             items.append(
                 MenuItem.create(
-                    name="Offizielle Einträge",
+                    name=_("officials.menu.entries"),
                     url=OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD,
                 )
             )
             items.append(
                 MenuItem.create(
-                    name="Moodle Report",
+                    name=_("officials.menu.moodle_report"),
                     url="/officials/moodle-report/?ids=",
                     is_static=True,
                 )
@@ -58,7 +59,7 @@ class OfficialsMenu(BaseMenu):
             )
             items.append(
                 MenuItem.create(
-                    name="Moodle Lizenz check",
+                    name=_("officials.menu.moodle_license_check"),
                     url=OFFICIALS_LICENSE_CHECK,
                     url_kwargs={"course_id": "15"},
                 )
@@ -67,7 +68,7 @@ class OfficialsMenu(BaseMenu):
             [
                 MenuDivider.create(),
                 MenuItem.create(
-                    name="Meine Einsätze",
+                    name=_("officials.menu.my_assignments"),
                     url=OFFICIALS_MY_ASSIGNMENTS_NAV,
                 ),
             ]

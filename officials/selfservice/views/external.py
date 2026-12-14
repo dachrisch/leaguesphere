@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _, ngettext
 from django.views import View
 
 from officials.forms_selfservice import (
@@ -43,7 +44,7 @@ class _ExternalEntryMixin(SelfServiceWriteMixin):
             pk=pk,
         )
         if not can_edit_official(request, entry.official_id):
-            raise PermissionDenied("Dieser Eintrag gehört einer anderen Person.")
+            raise PermissionDenied(_("officials.selfservice.not_owner"))
         return entry
 
 
@@ -79,7 +80,7 @@ class ExternalGameEditView(_ExternalEntryMixin, View):
         if self.acts_for_others(request) and form.cleaned_data.get("official_id"):
             entry.official_id = form.cleaned_data["official_id"]
             entry.save(update_fields=["official"])
-        messages.success(request, "Eintrag gespeichert.")
+        messages.success(request, _("officials.external.saved"))
         return redirect(profile_gamelist_url(entry.official, entry.date.year))
 
     @staticmethod
@@ -88,7 +89,7 @@ class ExternalGameEditView(_ExternalEntryMixin, View):
         if not posted_id:
             return
         if not Official.objects.filter(pk=posted_id).exists():
-            form.add_error("official_id", "Offizielle-ID nicht gefunden.")
+            form.add_error("official_id", _("officials.external.official_not_found"))
 
     def _render(self, request, entry, form):
         return render(
@@ -123,7 +124,7 @@ class ExternalGameDeleteView(_ExternalEntryMixin, View):
         official = entry.official
         season = entry.date.year
         entry.delete()
-        messages.success(request, "Eintrag gelöscht.")
+        messages.success(request, _("officials.external.deleted"))
         return redirect(profile_gamelist_url(official, season))
 
 
@@ -178,18 +179,18 @@ class ExternalGameMultiAddView(SelfServiceWriteMixin, View):
 
         formset = self._formset(request, data)
         if not formset.is_valid():
-            messages.error(request, "Bitte die markierten Zeilen prüfen.")
+            messages.error(request, _("officials.external.check_marked_rows"))
             return self._render(request, formset)
 
         filled = [form for form in formset if form.has_changed()]
         if not filled:
-            messages.error(request, "Bitte mindestens eine Zeile ausfüllen.")
+            messages.error(request, _("officials.external.fill_one_row"))
             return self._render(request, formset)
 
         try:
             target = self.target_official(request)
         except Official.DoesNotExist:
-            messages.error(request, "Bitte eine Offizielle-ID angeben.")
+            messages.error(request, _("officials.selfservice.official_id_required"))
             return self._render(request, formset)
 
         reporter = _reporter_name(request, target, self.acts_for_others(request))
@@ -200,7 +201,16 @@ class ExternalGameMultiAddView(SelfServiceWriteMixin, View):
                 entry.notification_date = date.today()
                 entry.reporter_name = reporter
                 entry.save()
-        messages.success(request, f"{len(filled)} Einträge gespeichert.")
+        count = len(filled)
+        messages.success(
+            request,
+            ngettext(
+                "officials.external.entries_saved_one",
+                "officials.external.entries_saved_other",
+                count,
+            )
+            % {"count": count},
+        )
         return redirect(profile_gamelist_url(target, date.today().year))
 
     def _render(self, request, formset, adding_row=False):

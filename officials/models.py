@@ -4,6 +4,7 @@ from datetime import date
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.db.models import (
     QuerySet,
     ExpressionWrapper,
@@ -117,7 +118,7 @@ class OfficialLicense(models.Model):
 
 class EmptyLicense:
     pk = 4
-    name = "Keine Lizenz vorhanden"
+    name = _("officials.models.no_license")
 
 
 class EmptyOfficialLicenseHistory:
@@ -252,25 +253,23 @@ class CrewPosition(models.Model):
         League,
         on_delete=models.CASCADE,
         related_name="crew_positions",
-        help_text="Die Liga, für die diese Position gilt.",
+        help_text=_("officials.models.crew_position_league_help"),
     )
     position = models.CharField(
         max_length=100,
-        help_text="Exakt der Wert, der in GameOfficial.position gespeichert wird "
-        '(z. B. "Referee"). Nicht übersetzen – ein anderer Wert erzeugt einen '
-        "zweiten Eintrag statt den vorhandenen zu ändern.",
+        help_text=_("officials.models.crew_position_position_help"),
     )
     label = models.CharField(
         max_length=100,
-        help_text="Anzeigename für die Bedienung (z. B. Schiedsrichter).",
+        help_text=_("officials.models.crew_position_label_help"),
     )
     order = models.PositiveSmallIntegerField(
         default=1,
-        help_text="Reihenfolge in der Vorbereitung; kleinste Zahl zuerst.",
+        help_text=_("officials.models.crew_position_order_help"),
     )
     required = models.BooleanField(
         default=True,
-        help_text="Zählt dieses Feld für die Vollständigkeit der Crew?",
+        help_text=_("officials.models.crew_position_required_help"),
     )
 
     objects: QuerySet = models.Manager()
@@ -282,8 +281,8 @@ class CrewPosition(models.Model):
                 fields=["league", "position"], name="unique_crewposition_per_league"
             ),
         ]
-        verbose_name = "Crew-Position"
-        verbose_name_plural = "Crew-Positionen"
+        verbose_name = _("officials.models.crew_position_verbose_name")
+        verbose_name_plural = _("officials.models.crew_position_verbose_name_plural")
 
     def __str__(self):
         return f"{self.league}: {self.order} {self.label} ({self.position})"

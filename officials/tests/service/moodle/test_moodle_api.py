@@ -10,6 +10,7 @@ from officials.service.moodle.moodle_api import (
     MoodleApi,
     MoodleApiException,
     ApiUpdateUser,
+    MoodleAuth,
     ApiUserInfo,
     ApiCourses,
     ApiParticipants,
@@ -323,3 +324,16 @@ class _FakeResponse:
 
     def json(self):
         return self._json_data
+
+
+class TestMoodleAuth:
+    def test_an_error_payload_raises(self):
+        with pytest.raises(MoodleApiException) as raised:
+            MoodleAuth({"error": "invalidtoken"})
+
+        assert "Moodle-Fehler: invalidtoken" == str(raised.value)
+
+    def test_a_valid_payload_keeps_the_error_empty(self):
+        auth = MoodleAuth({"token": "abc"})
+
+        assert auth.error is None

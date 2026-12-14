@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 from django.views import View
 
 from gamedays.models import GameOfficial
@@ -67,9 +68,7 @@ class DfflGameDeleteView(SelfServiceWriteMixin, View):
         ).update(official=None)
         if cleared:
             invalidate_game_officials_list_cache()
-            messages.success(
-                request, "Zuordnung aufgehoben - der Einsatz bleibt erhalten."
-            )
+            messages.success(request, _("officials.dffl.unassigned"))
         else:
             messages.error(request, RECLAIM_ERROR)
         return redirect(dffl_return_url(request, official, season))
@@ -82,5 +81,5 @@ class DfflGameDeleteView(SelfServiceWriteMixin, View):
         if not can_edit_game_official(
             request, row, acts_for_others=self.acts_for_others(request)
         ):
-            raise PermissionDenied("Dieser Eintrag gehört einer anderen Person.")
+            raise PermissionDenied(_("officials.selfservice.not_owner"))
         return row

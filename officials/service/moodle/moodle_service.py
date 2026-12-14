@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import connections
 from django.db.models import QuerySet
+from django.utils.translation import gettext as _
 
 from gamedays.models import Association, Team
 from officials.models import OfficialLicenseHistory, Official
@@ -136,7 +137,13 @@ class MoodleService:
                 set(),
                 [],
                 [],
-                f"Kurs als nicht relevant markiert -> Kurs-Enddatum: {course.end_date} / Kurs-Lizenzstufe: {LicenseCalculator.get_license_name(course.get_license_id())}",
+                _("officials.moodle.course_not_relevant")
+                % {
+                    "end_date": course.end_date,
+                    "license": LicenseCalculator.get_license_name(
+                        course.get_license_id()
+                    ),
+                },
             )
         self.license_history = OfficialLicenseHistory.objects.filter(
             created_at__year=course.get_year()
@@ -147,7 +154,7 @@ class MoodleService:
                 set(),
                 [],
                 [],
-                "Kurs hat kein Quiz (oder keine Ergenisse im Quiz) mit Namen 'Lizenzprüfung' oder 'Exam'.",
+                _("officials.moodle.no_quiz"),
             )
         self.set_exams(exams)
         missing_teams_list, missed_officials_list, result_list = (
@@ -191,7 +198,7 @@ class MoodleService:
                 {
                     "id": user_info.id,
                     "message": f"{self._get_ahref_for_moodle_profile(course.get_id())}: {self._get_ahref_for_moodle_profile(user_info.id)} - {user_info.get_last_name()} "
-                    f"-> fehlendes Team: {team_description}",
+                    f"{_('officials.moodle.missing_team') % {'team': team_description}}",
                 }
             ]
             return team_description, missed_officials, []
@@ -203,7 +210,7 @@ class MoodleService:
                     {
                         "id": user_info.id,
                         "message": f"{self._get_ahref_for_moodle_profile(course.get_id())}: {self._get_ahref_for_moodle_profile(user_info.id)} - {user_info.get_last_name()} "
-                        f"-> Association nicht gefunden: {user_info.get_association()}",
+                        f"{_('officials.moodle.association_not_found') % {'association': user_info.get_association()}}",
                     }
                 ]
                 return team_description, missed_officials, []
@@ -215,7 +222,7 @@ class MoodleService:
             None,
             [],
             [
-                f"{'XXX / ' if license_history is None else str(license_history.result) + '% / '}{self._get_ahref_for_moodle_profile(official.external_id, str(official))} / Lizenz: {self._get_ahref_for_profile(official.pk)}"
+                f"{'XXX / ' if license_history is None else str(license_history.result) + '% / '}{self._get_ahref_for_moodle_profile(official.external_id, str(official))} / {_('officials.moodle.license_label')}: {self._get_ahref_for_profile(official.pk)}"
             ],
         )
 

@@ -12,6 +12,8 @@ from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views import View
 from requests import RequestException
 
@@ -49,9 +51,8 @@ from ..navigation import safe_next
 
 logger = logging.getLogger("officials.views")
 
-NO_OFFICIAL_FOR_MOODLE_USER = (
-    "Für diesen Moodle-Account ist kein Official hinterlegt. "
-    "Bitte wende dich an die Turnierleitung."
+NO_OFFICIAL_FOR_MOODLE_USER = gettext_lazy(
+    "officials.signup.no_official_for_moodle_user"
 )
 
 
@@ -104,8 +105,7 @@ class MoodleLoginView(View):
             logger.warning("Moodle login could not be reached: %s", error)
             form.add_error(
                 "",
-                "Die Anmeldung über offd.de ist derzeit nicht möglich. "
-                "Bitte versuche es später erneut.",
+                _("officials.signup.moodle_unavailable"),
             )
         return render(request, self.template_name, {"form": form})
 
@@ -186,7 +186,7 @@ class OfficialSignOutView(View):
         # the session after logout.
         RememberMeService.revoke_all_from_cookie_header(request.META.get("HTTP_COOKIE"))
         sign_out_official(request)
-        messages.success(request, "Du wurdest abgemeldet.")
+        messages.success(request, _("officials.signup.signed_out"))
 
         from officials.urls import OFFICIALS_MOODLE_LOGIN
 
@@ -214,7 +214,7 @@ class CheckMoodleSessionMixin:
         if official_id is None:
             messages.error(
                 request,
-                "Die Session der Moodle-Anmeldung ist ausgelaufen. Bitte erneut anmelden.",
+                _("officials.signup.session_expired"),
             )
             from officials.urls import OFFICIALS_MOODLE_LOGIN
 
@@ -251,7 +251,8 @@ class OfficialSignUpView(CheckMoodleSessionMixin, View):
             )
         except DuplicateSignupError as exception:
             messages.error(
-                request, f"Du bist bereits für den Spieltag gemeldet: {exception}"
+                request,
+                _("officials.signup.already_signed_up") % {"detail": exception},
             )
         except (
             MaxSignupError,
@@ -313,7 +314,7 @@ class OfficialSignupRemoveView(CanRequiredMixin, View):
             OfficialSignupService.cancel_signup(
                 gameday_id=gameday, official_id=official
             )
-        messages.success(request, "Meldung entfernt.")
+        messages.success(request, _("officials.signup.signup_removed"))
         return redirect(
             safe_next(request, default=reverse(LEAGUE_GAMEDAY_DETAIL, args=[gameday]))
         )

@@ -1,5 +1,7 @@
 from datetime import date
 
+from django.utils.translation import gettext as _
+
 from gamedays.models import Association, Gameinfo, GameOfficial
 from officials.models import Official, OfficialExternalGames
 from officials.service.association_resolution import resolve_association
@@ -31,15 +33,13 @@ def convert_to_int(attr_name, value):
     try:
         return int(value)
     except ValueError:
-        raise TypeError(f"{attr_name} muss eine Zahl sein!")
+        raise TypeError(_("officials.entries.number_required") % {"field": attr_name})
 
 
 def check_for_allowed_value(position):
     if position in ALLOWED_POSITIONS:
         return position
-    raise ValueError(
-        "Position muss genau einen der Werte haben: Referee, Down Judge, Field Judge, Side Judge!"
-    )
+    raise ValueError(_("officials.entries.invalid_position"))
 
 
 def find_game_officials(gameinfo_id, position) -> list[GameOfficial]:
@@ -75,10 +75,13 @@ class InternalGameOfficialEntry:
             gameinfo=gameinfo, official=official, position=self.position
         )
         game_official_entry.save()
-        return (
-            f"ID: {game_official_entry.pk} "
-            f"-> Spiel {self.gameinfo_id} - {official.first_name} {official.last_name} als {self.position}"
-        )
+        return _("officials.entries.entry_created") % {
+            "id": game_official_entry.pk,
+            "gameinfo_id": self.gameinfo_id,
+            "first_name": official.first_name,
+            "last_name": official.last_name,
+            "position": self.position,
+        }
 
 
 class GameOfficialCorrectionEntry:
@@ -100,8 +103,11 @@ class GameOfficialCorrectionEntry:
         action = classify_match_count(matches)
         if action == "ambiguous":
             raise AmbiguousGameOfficialError(
-                f"Mehrere bestehende Einträge für Spiel {self.gameinfo_id} "
-                f"- {self.position} gefunden! Bitte manuell korrigieren."
+                _("officials.entries.ambiguous")
+                % {
+                    "gameinfo_id": self.gameinfo_id,
+                    "position": self.position,
+                }
             )
         if action == "update":
             game_official_entry = matches[0]
@@ -111,10 +117,13 @@ class GameOfficialCorrectionEntry:
             game_official_entry = GameOfficial.objects.create(
                 gameinfo=gameinfo, official=official, position=self.position
             )
-        return (
-            f"ID: {game_official_entry.pk} "
-            f"-> Spiel {self.gameinfo_id} - {official.first_name} {official.last_name} als {self.position}"
-        )
+        return _("officials.entries.entry_created") % {
+            "id": game_official_entry.pk,
+            "gameinfo_id": self.gameinfo_id,
+            "first_name": official.first_name,
+            "last_name": official.last_name,
+            "position": self.position,
+        }
 
 
 class ExternalGameOfficialEntry:

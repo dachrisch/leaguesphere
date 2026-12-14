@@ -29,6 +29,7 @@ to the login.
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils.functional import SimpleLazyObject
+from django.utils.translation import gettext_lazy as _
 
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
@@ -49,7 +50,7 @@ from .identity import (
 )
 from .navigation import assignments_return_url, login_url_for
 
-RECLAIM_ERROR = "Dieser Eintrag wurde bereits zugeordnet."
+RECLAIM_ERROR = _("officials.policy.reclaim_error")
 
 
 # request attributes: one decision per request and choke point
@@ -188,7 +189,7 @@ class SelfServiceWriteMixin:
         elif acting_official_id(request) is None:
             response = redirect(login_url_for(request))
         elif self.staff_only:
-            messages.error(request, "Nur Staff kann diese Aktion ausführen.")
+            messages.error(request, _("officials.policy.staff_only"))
             response = redirect(assignments_return_url(request))
         else:
             response = self._dispatch_view(request, *args, **kwargs)
@@ -221,7 +222,7 @@ class SelfServiceWriteMixin:
             return Official.objects.get(pk=int(raw_id))
         except (TypeError, ValueError) as error:
             raise Official.DoesNotExist(
-                "official_id fehlt oder ist ungültig"
+                _("officials.selfservice.invalid_official_id")
             ) from error
 
 

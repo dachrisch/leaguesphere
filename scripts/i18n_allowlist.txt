@@ -61,64 +61,6 @@ league_table/models.py	python	"Anzahl der Top N Spieler in der Saison Statistik"
 league_table/models.py	python	"Wenn WAHR, dann werden die Klartext Namen der Spieler in der Spieltags Statistik angezeigt"	pre-i18n baseline, extracted in Phase 1
 league_table/models.py	python	"Anzahl der Top N Spieler in der Spieltags Statistik"	pre-i18n baseline, extracted in Phase 1
 league_table/api/views.py	python	"Unknown league or season."	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Spieleinträge"	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Einträge in der folgenden Reihenfolge jeweils mit Komma separiert: gameinfo_id, official_id, Position (Referee, Down Judge, Field Judge, Side Judge)"	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Benutername"	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Passwort"	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Angemeldet bleiben"	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Datei (Google-Sheet-Export)"	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Export der Selbstmelde-Tabelle als .csv oder .xlsx."	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Einsätze"	pre-i18n baseline, extracted in Phase 1
-officials/forms.py	python	"Nicht unterstütztes Dateiformat - bitte eine .csv- oder .xlsx-Datei hochladen."	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Spieltag"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Spiel"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Position"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Verband"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Der Verband, unter dem das Spiel stattgefunden hat."	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Meldedatum"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Meldename"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Offizielle-ID"	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Das Datum darf nicht in der Zukunft liegen."	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Die Halbzeitdauer muss zwischen 5 und 35 Minuten liegen."	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Zwei Zeilen sind identisch. Bitte entferne eine davon."	pre-i18n baseline, extracted in Phase 1
-officials/forms_selfservice.py	python	"Ein identischer Eintrag existiert bereits für diese Offizielle."	pre-i18n baseline, extracted in Phase 1
-officials/import_views.py	python	"Die Datei konnte nicht verarbeitet werden."	pre-i18n baseline, extracted in Phase 1
-officials/models.py	python	"Die Liga, für die diese Position gilt."	pre-i18n baseline, extracted in Phase 1
-officials/models.py	python	"Exakt der Wert, der in GameOfficial.position gespeichert wird (z. B. \"Referee\"). Nicht übersetzen – ein anderer Wert erzeugt einen zweiten Eintrag statt den vorhandenen zu ändern."	pre-i18n baseline, extracted in Phase 1
-officials/models.py	python	"Anzeigename für die Bedienung (z. B. Schiedsrichter)."	pre-i18n baseline, extracted in Phase 1
-officials/models.py	python	"Reihenfolge in der Vorbereitung; kleinste Zahl zuerst."	pre-i18n baseline, extracted in Phase 1
-officials/models.py	python	"Zählt dieses Feld für die Vollständigkeit der Crew?"	pre-i18n baseline, extracted in Phase 1
-officials/models.py	python	"Crew-Position"	pre-i18n baseline, extracted in Phase 1
-officials/models.py	python	"Crew-Positionen"	pre-i18n baseline, extracted in Phase 1
-officials/views.py	python	"gameinfo_id nicht gefunden!"	pre-i18n baseline, extracted in Phase 1
-officials/views.py	python	"official_id nicht gefunden!"	pre-i18n baseline, extracted in Phase 1
-officials/views.py	python	"Zu viele Einträge in der ersten Zeile! Maximal 3 erlaubt."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/policy.py	python	"Nur Staff kann diese Aktion ausführen."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/assignment.py	python	"Zuordnung aufgehoben - der Name bleibt erhalten."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/assignment.py	python	"Für einen zukünftigen Spieltag kann kein Einsatz nachgetragen werden."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/assignment.py	python	"Bitte eine Offizielle-ID angeben."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/assignment.py	python	"Für dieses Spiel ist bereits ein Einsatz eingetragen."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/assignment.py	python	"Diese Position ist bereits besetzt. Bitte übernimm den vorhandenen Eintrag über \"Mir zuordnen\"."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/claim.py	python	"Bitte eine Offizielle-ID angeben."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/dffl.py	python	"Zuordnung aufgehoben - der Einsatz bleibt erhalten."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/external.py	python	"Eintrag gespeichert."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/external.py	python	"Eintrag gelöscht."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/external.py	python	"Offizielle-ID nicht gefunden."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/external.py	python	"Bitte die markierten Zeilen prüfen."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/external.py	python	"Bitte mindestens eine Zeile ausfüllen."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/external.py	python	"Bitte eine Offizielle-ID angeben."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/signup.py	python	"Du wurdest abgemeldet."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/signup.py	python	"Meldung entfernt."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/signup.py	python	"Die Session der Moodle-Anmeldung ist ausgelaufen. Bitte erneut anmelden."	pre-i18n baseline, extracted in Phase 1
-officials/selfservice/views/signup.py	python	"Die Anmeldung über offd.de ist derzeit nicht möglich. Bitte versuche es später erneut."	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"You need to specify a 'name' param to search for official"	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"Bitte Vor- und Nachname getrennt durch Leerzeichen eingeben und Suche erneut starten"	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"Vorname muss mindestens 3 Zeichen haben"	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"Bitte einen Namen eingeben"	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"'limit' muss mindestens 1 sein"	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"'limit' muss eine Zahl sein"	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"'team' muss eine Zahl sein"	pre-i18n baseline, extracted in Phase 1
-officials/api/views.py	python	"'game' muss eine Zahl sein"	pre-i18n baseline, extracted in Phase 1
 scorecard_v2/views.py	python	"application/javascript; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
 scorecard_v2/views.py	python	"no-cache"	pre-i18n baseline, extracted in Phase 1
 league_manager/urls.py	python	"healthy"	pre-i18n baseline, extracted in Phase 1

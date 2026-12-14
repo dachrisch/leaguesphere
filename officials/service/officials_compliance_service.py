@@ -12,15 +12,17 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
+from django.utils.translation import gettext_lazy as _
+
 from gamedays.models import Gameday, Gameinfo, GameOfficial
 from league_table.models import LeagueSeasonConfig
 from officials.service.license_validity import is_valid_on
 from officials.service.official_service import bulk_history_by_official
 
-REASON_NO_CONFIG = "Keine Konfiguration"
-REASON_DISABLED = "Automatische Prüfung deaktiviert"
-REASON_EXCLUDED = "Spieltag ausgeschlossen"
-REASON_NOT_FOUND = "Spieltag nicht gefunden"
+REASON_NO_CONFIG = _("officials.compliance.no_config")
+REASON_DISABLED = _("officials.compliance.disabled")
+REASON_EXCLUDED = _("officials.compliance.excluded")
+REASON_NOT_FOUND = _("officials.compliance.gameday_not_found")
 
 
 @dataclass
@@ -65,28 +67,43 @@ def _violations_for_game(rank_counts, config) -> list:
     violations = []
     if any_valid < config["min_officials_per_game"]:
         violations.append(
-            f"Nicht genug Offizielle mit Lizenz "
-            f"({any_valid} von {config['min_officials_per_game']} gefordert)"
+            _("officials.compliance.not_enough_license")
+            % {
+                "have": any_valid,
+                "required": config["min_officials_per_game"],
+            }
         )
     if any_valid < config["min_officials_f4_per_game"]:
         violations.append(
-            f"Nicht genug Offizielle mit F4-Lizenz oder besser "
-            f"({any_valid} von {config['min_officials_f4_per_game']} gefordert)"
+            _("officials.compliance.not_enough_f4")
+            % {
+                "have": any_valid,
+                "required": config["min_officials_f4_per_game"],
+            }
         )
     if f3_or_better < config["min_officials_f3_per_game"]:
         violations.append(
-            f"Nicht genug Offizielle mit F3-Lizenz oder besser "
-            f"({f3_or_better} von {config['min_officials_f3_per_game']} gefordert)"
+            _("officials.compliance.not_enough_f3")
+            % {
+                "have": f3_or_better,
+                "required": config["min_officials_f3_per_game"],
+            }
         )
     if f2_or_better < config["min_officials_f2_per_game"]:
         violations.append(
-            f"Nicht genug Offizielle mit F2-Lizenz oder besser "
-            f"({f2_or_better} von {config['min_officials_f2_per_game']} gefordert)"
+            _("officials.compliance.not_enough_f2")
+            % {
+                "have": f2_or_better,
+                "required": config["min_officials_f2_per_game"],
+            }
         )
     if f1_count < config["min_officials_f1_per_game"]:
         violations.append(
-            f"Nicht genug Offizielle mit F1-Lizenz "
-            f"({f1_count} von {config['min_officials_f1_per_game']} gefordert)"
+            _("officials.compliance.not_enough_f1")
+            % {
+                "have": f1_count,
+                "required": config["min_officials_f1_per_game"],
+            }
         )
     return violations
 

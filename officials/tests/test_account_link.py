@@ -198,7 +198,7 @@ class ConfirmTest(AccountLinkTestBase):
             response = self.client.post(LINK_URL, {"confirm": "1", "next": NEXT})
 
         assert response.status_code == 200
-        assert SHARED_TEAM_ACCOUNT in response.content.decode()
+        assert str(SHARED_TEAM_ACCOUNT) in response.content.decode()
         assert self._linked_user_id() is None
 
     def test_the_offer_is_answered_once(self):
@@ -227,7 +227,7 @@ class ConfirmTest(AccountLinkTestBase):
         with self.assertNumQueries(9):
             response = self.client.post(LINK_URL, {"confirm": "1", "next": NEXT})
 
-        assert OFFICIAL_TAKEN in response.content.decode()
+        assert str(OFFICIAL_TAKEN) in response.content.decode()
         assert self._linked_user_id() == other.pk
 
     def test_a_link_needs_the_moodle_sign_in(self):
