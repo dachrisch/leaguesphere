@@ -14,6 +14,7 @@ from django.contrib import admin
 
 from officials.models import (
     CrewPosition,
+    MoodleCourseSignup,
     Official,
     OfficialLicense,
     OfficialLicenseHistory,
@@ -34,3 +35,17 @@ class CrewPositionAdmin(admin.ModelAdmin):
     list_select_related = ("league",)
     search_fields = ("league__name", "label", "position")
     ordering = ("league__name", "order", "id")
+
+
+@admin.register(MoodleCourseSignup)
+class MoodleCourseSignupAdmin(admin.ModelAdmin):
+    """Written by the Moodle sync only; shown to check what it stored."""
+
+    list_display = ("course_name", "external_id", "course_end_date", "synced_at")
+    search_fields = ("external_id", "course_name")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
