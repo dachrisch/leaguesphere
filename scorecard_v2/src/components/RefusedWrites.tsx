@@ -9,6 +9,8 @@
  * would be replayed. Dropping stays, as the official's deliberate choice, after
  * the export if they want to keep it.
  */
+import { requestAccessUrl } from "ls-client";
+
 import {
   REFUSAL_WHY,
   refusalExport,
@@ -51,6 +53,17 @@ export default function RefusedWrites({
               {op.refusedReason ?? "Unbekannter Grund"}
             </span>
             <span className="syncfailed-actions">
+              {op.refusedAction && op.refusedScope ? (
+                <a
+                  className="synclink"
+                  href={requestAccessUrl({
+                    action: op.refusedAction,
+                    scope: op.refusedScope,
+                  })}
+                >
+                  Zugang beantragen
+                </a>
+              ) : null}
               <button
                 className="synclink"
                 onClick={() => void status.drop(op.id)}

@@ -3,6 +3,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
+import { offerAccessRequest } from "ls-client";
 
 import { apiGet, apiPost, apiPut, setDeviceId } from "../../api/client";
 import type {
@@ -240,6 +241,9 @@ export function useGameStart({
       setSaving(false);
       const described = describeStartError(startFailure);
       setError(described.message);
+      // R6-7 (D44): a start the kernel refused offers its access request; any
+      // other failure (a lock, a network error) shows nothing.
+      offerAccessRequest(startFailure);
       if (described.readOnly) {
         setReadOnly(true);
         void refreshLock();

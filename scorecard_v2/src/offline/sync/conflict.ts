@@ -25,7 +25,7 @@ export type Verdict =
    * league switch. Signing in again cannot change it, so it is terminal: the
    * op is kept for export and never sent again.
    */
-  | { kind: "refused"; reason: string }
+  | { kind: "refused"; reason: string; action: string; scope: string }
   | { kind: "rejected"; reason: string };
 
 export function statusOf(error: unknown): number {
@@ -184,9 +184,10 @@ export function classify(error: unknown): Verdict {
     if (reason === null) {
       return { kind: "auth" };
     }
-    return refusalOf(error) === null
+    const refusal = refusalOf(error);
+    return refusal === null
       ? { kind: "rejected", reason }
-      : { kind: "refused", reason };
+      : { kind: "refused", reason, ...refusal };
   }
   if (status === 409 && isDeviceLockError(error)) {
     return { kind: "device" };

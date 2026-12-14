@@ -26,7 +26,7 @@ import {
   type DatabaseFactory,
   type OutboxDatabase,
 } from "./db";
-import type { PendingOp, StoredOp } from "./types";
+import type { PendingOp, Refusal, StoredOp } from "./types";
 
 export interface Outbox {
   /** Rejects with {@link DuplicateOpError} when `op.id` is already queued. */
@@ -47,9 +47,10 @@ export interface Outbox {
   /**
    * The server refused the op with a permission 403 (R64): take it out of the
    * FIFO for good. Unlike {@link markFailed} this is terminal — {@link retry}
-   * will not requeue it — and the row is kept for export.
+   * will not requeue it — and the row is kept for export. The refused right
+   * and scope (R6-7) are kept too, so the row can offer its access request.
    */
-  markRefused(id: string, reason: string): Promise<void>;
+  markRefused(id: string, reason: string, refusal?: Refusal): Promise<void>;
   /** Refused ops of one game, oldest first, for the notice and the export. */
   refused(gameId: number): Promise<StoredOp[]>;
   /** Every refused op of every game, oldest first per game (export). */
@@ -259,11 +260,17 @@ export function createOutbox(open: DatabaseFactory = openOutboxDatabase): Outbox
       return (await rows(gameId)).filter((row) => row.failed).sort(queueOrder);
     },
 
-    async markRefused(id: string, reason: string): Promise<void> {
+    async markRefused(
+      id: string,
+      reason: string,
+      refusal?: Refusal,
+    ): Promise<void> {
       await update(id, {
         refused: true,
         refusedReason: reason,
         refusedAt: Date.now(),
+        refusedAction: refusal?.action ?? null,
+        refusedScope: refusal?.scope ?? null,
         // A refused row leaves the FIFO exactly like a failed one; the two
         // flags are exclusive so the UI never lists it twice.
         failed: false,

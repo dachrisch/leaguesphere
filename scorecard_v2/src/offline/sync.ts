@@ -283,7 +283,10 @@ export function createSync(
       }
       if (verdict.kind === "refused") {
         // Terminal (R64): kept on the device for export, never sent again.
-        await outbox.markRefused(op.id, verdict.reason);
+        await outbox.markRefused(op.id, verdict.reason, {
+          action: verdict.action,
+          scope: verdict.scope,
+        });
         broadcast({ type: "changed", gameId: op.gameId });
         return { kind: "refused" };
       }

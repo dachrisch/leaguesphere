@@ -86,4 +86,13 @@ export interface StoredOp extends PendingOp {
   refusedReason?: string | null;
   /** `Date.now()` of the refusal. */
   refusedAt?: number | null;
+  /** The refused right and scope (R6-7): the "Request access" link needs both. */
+  refusedAction?: string | null;
+  refusedScope?: string | null;
+}
+
+/** The right and scope a refused write named (R4-7, R6-6's refusal shape). */
+export interface Refusal {
+  action: string;
+  scope: string;
 }

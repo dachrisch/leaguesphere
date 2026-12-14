@@ -463,7 +463,10 @@ describe("a refused op (R64)", () => {
     await outbox.enqueue(op({ id: "a", createdAt: 100 }));
     await outbox.enqueue(op({ id: "b", createdAt: 200 }));
 
-    await outbox.markRefused("a", "Keine Berechtigung.");
+    await outbox.markRefused("a", "Keine Berechtigung.", {
+      action: "game.score",
+      scope: "team:7",
+    });
 
     expect((await outbox.pending(1)).map((entry) => entry.id)).toEqual(["b"]);
     expect(await outbox.failed(1)).toEqual([]);
@@ -472,6 +475,8 @@ describe("a refused op (R64)", () => {
       id: "a",
       refused: true,
       refusedReason: "Keine Berechtigung.",
+      refusedAction: "game.score",
+      refusedScope: "team:7",
     });
     expect(refused.failed).toBe(false);
     expect(refused.refusedAt).toEqual(expect.any(Number));
@@ -484,7 +489,10 @@ describe("a refused op (R64)", () => {
     await outbox.retry("a");
 
     expect(await outbox.pending(1)).toEqual([]);
-    expect((await outbox.refused(1)).map((entry) => entry.id)).toEqual(["a"]);
+    const [refused] = await outbox.refused(1);
+    expect(refused.id).toBe("a");
+    // a refusal without the named right keeps no link
+    expect(refused.refusedAction ?? null).toBeNull();
   });
 
   it("stays retryable for a payload the server rejected", async () => {

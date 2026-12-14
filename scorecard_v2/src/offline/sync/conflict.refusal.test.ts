@@ -13,7 +13,12 @@ describe("a refused game write (RBAC R3-4, R64)", () => {
       classify(
         new ApiError(403, { detail, action: "game.score", scope: "league:1" }, detail),
       ),
-    ).toEqual({ kind: "refused", reason: detail });
+    ).toEqual({
+      kind: "refused",
+      reason: detail,
+      action: "game.score",
+      scope: "league:1",
+    });
   });
 
   it("keeps today's unmarked 403 retryable (the legacy per-row rule)", () => {
