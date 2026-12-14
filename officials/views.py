@@ -1,6 +1,6 @@
 import json
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from urllib.parse import urlencode
 
@@ -38,6 +38,11 @@ from officials.forms import (
 )
 from officials.models import Official, OfficialLicenseHistory
 from officials.service.association_resolution import UnknownAssociationError
+from officials.service.course_signups import (
+    add_course_signups,
+    association_officials,
+    last_course_sync,
+)
 from officials.service.boff_license_calculation import LicenseStrategy
 from officials.service.moodle.moodle_service import MoodleService
 from officials.service.name_masking import GameRef, reveal_rows
@@ -797,44 +802,32 @@ class OfficialAssociationListView(View):
 
     def get(self, request, *args, **kwargs):
         association_abbreviation = kwargs.get("abbr")
-        year = datetime.today().year
-        valid_licenses = OfficialLicenseHistory.objects.filter(
-            created_at__gt=f"{year - 1}-04-01"
-        ).exclude(license__id=4)
-        officials_with_valid_licenses = valid_licenses.values("official").distinct()
-        official_list = (
-            Official.objects.filter(
-                Q(
-                    id__in=officials_with_valid_licenses,
-                    team__association__abbr=association_abbreviation,
-                )
-                | Q(
-                    id__in=officials_with_valid_licenses,
-                    team=Official.OHNE_TEAM_ID,
-                    association__abbr=association_abbreviation,
-                )
-            )
-            .select_related("team__association", "association")
-            .prefetch_related(prefetch_official_license_history())
-            .order_by("team__description", "last_name")
+        officials = association_officials(
+            association_abbreviation, datetime.today().year
         )
-        return render(
-            request,
-            self.template_name,
-            {
-                "association": association_abbreviation,
-                "result": OfficialSerializer(
-                    instance=official_list,
-                    is_staff=_department_reveals(
-                        request,
-                        lambda: request.user.is_staff
-                        or request.user.username == association_abbreviation,
-                    ),
-                    fetch_email=True,
-                    many=True,
-                ).data,
-            },
-        )
+        reveals = reveals_association_details(request, association_abbreviation)
+        context = {
+            "association": association_abbreviation,
+            "reveals": reveals,
+            "result": OfficialSerializer(
+                instance=officials,
+                is_staff=reveals,
+                fetch_email=True,
+                many=True,
+            ).data,
+        }
+        if reveals:
+            add_course_signups(context["result"], officials, date.today())
+            context["last_course_sync"] = last_course_sync()
+        return render(request, self.template_name, context)
+
+
+def reveals_association_details(request, abbr: str) -> bool:
+    """Who sees names, e-mails and course sign-ups on an association's list."""
+    return _department_reveals(
+        request,
+        lambda: request.user.is_staff or request.user.username == abbr,
+    )
 
 
 # The Moodle sign-in and the gameday signups live with the self-service; the
