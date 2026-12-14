@@ -158,12 +158,6 @@ class Gameday(models.Model):
         ordering = ["date"]
         indexes = [
             models.Index(fields=["date"]),
-            # R5-5: the draft visibility rule filters league + status and the
-            # list orders by date inside one league.
-            models.Index(
-                fields=["league", "status", "date"],
-                name="gameday_league_status_date",
-            ),
         ]
 
     def __str__(self):

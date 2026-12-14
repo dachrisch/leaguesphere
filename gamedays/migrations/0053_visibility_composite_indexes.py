@@ -1,24 +1,24 @@
-"""Composite indexes for the visibility queries (RBAC R5-5, R11/R54).
+"""Through-table index for the visibility roster queries (RBAC R5-5, R11/R54).
 
-Two query shapes dominate the tenant-aware reads:
+``SeasonLeagueTeam.teams`` is read backwards (team -> its league rows): the
+R1-4 ``current_league_ids`` / ``teams_currently_in`` rules every roster and
+grant check runs. The auto-created through table already has a single-column
+``team_id`` index; ``(team_id, seasonleagueteam_id)`` makes that lookup
+covering, so the join to ``SeasonLeagueTeam`` needs no table read.
 
-- ``Gameday`` filtered by the draft rule (its league, status and author) and
-  ordered by date -- the gameday list, the games join and the liveticker all
-  start from ``league_id`` and ``status``. ``(league, status, date)`` serves
-  that filter and the date ordering inside one league.
-- ``SeasonLeagueTeam.teams`` read backwards (team -> its league rows): the
-  R1-4 ``current_league_ids`` / ``teams_currently_in`` rules every roster and
-  grant check runs. The auto-created through table already has a single-column
-  ``team_id`` index; ``(team_id, seasonleagueteam_id)`` makes that lookup
-  covering, so the join to ``SeasonLeagueTeam`` needs no table read.
+The original revision also added ``Gameday(league, status, date)``. The stage
+EXPLAIN on MariaDB (prod-clone data, C-91) never chose it for a real query
+shape -- the draft rule is an OR over league, author and status (non-
+sargable), the public snapshot scope scans or uses the date index, and status
+is 98.6% PUBLISHED so it is not selective -- so it was dropped before merge
+instead of paying write overhead for no reader. The existing ``date`` index
+stays: the progress dashboard filters a date window without a league.
 
-Both are additive and reversible: ``AddIndex`` and the raw through-table index
-are dropped again on migrate backwards. The existing ``date`` index stays: the
-progress dashboard filters a date window without a league, so the composite
-cannot replace it.
+The index is additive and reversible: it is dropped again on migrate
+backwards.
 """
 
-from django.db import migrations, models
+from django.db import migrations
 
 SLT_TABLE = "gamedays_seasonleagueteam_teams"
 SLT_INDEX = "gamedays_slt_teams_team_slt"
@@ -48,13 +48,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddIndex(
-            model_name="gameday",
-            index=models.Index(
-                fields=["league", "status", "date"],
-                name="gameday_league_status_date",
-            ),
-        ),
         # atomic=False: RunPython is otherwise wrapped in a transaction on
         # backends without transactional DDL (MySQL/MariaDB), where creating
         # an index inside that transaction is refused.

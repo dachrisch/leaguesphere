@@ -1,17 +1,20 @@
 """EXPLAIN of the five busiest visibility querysets (RBAC R5-5, R11/R54).
 
-The composite indexes ``Gameday(league, status, date)`` and the
-``SeasonLeagueTeam.teams`` through-table index exist for the queries below.
-This test prints every plan and asserts the two new indexes are usable:
+The ``SeasonLeagueTeam.teams`` through-table index exists for the queries
+below: the roster lookup reads the through table by team, and the covering
+``(team_id, seasonleagueteam_id)`` index serves it without a table read. This
+test prints every plan and asserts the through-table index is picked by SQLite
+for the roster team lookup.
 
-- the through-table index is picked by SQLite for the roster team lookup;
-- the Gameday index is picked for a direct league+status lookup.
-
-The full draft rule is an OR over league, author and status; SQLite keeps the
-existing ``date`` index for it to satisfy ``ORDER BY date, name`` (the plan is
-printed below), so its index-choice assertion is on the direct shape. On
-MariaDB only the plan is recorded: the agent containers have no MariaDB, so an
-index-choice assertion there would be a guess.
+The ``Gameday(league, status, date)`` composite this file originally asserted
+was dropped before merge: the stage EXPLAIN on MariaDB (prod-clone data, C-91)
+never chose it for a real query shape. The draft rule is an OR over league,
+author and status (non-sargable, full scan + filesort), the public snapshot
+scope scans or uses the ``date`` index, and status is 98.6% PUBLISHED so it is
+not selective. Its only demonstrated user was a direct league+status=DRAFT
+lookup, which is not a production query. On MariaDB only the plans are
+recorded: the agent containers have no MariaDB, so an index-choice assertion
+there would be a guess.
 
 The five querysets, with their shapes:
 
@@ -39,7 +42,6 @@ from gamedays.service.draft_visibility import hide_drafts
 from gamedays.service.season import teams_currently_in
 from officials.models import OfficialGamedaySignup
 
-GAMEDAY_INDEX = "gameday_league_status_date"
 SLT_INDEX = "gamedays_slt_teams_team_slt"
 
 # The table each plan must at least mention, so a broken queryset cannot pass
@@ -119,17 +121,3 @@ def test_the_roster_team_lookup_uses_the_through_table_index(world):
     sqlite_only()
     plan = plan_of(querysets(world)["roster"])
     assert SLT_INDEX in plan, plan
-
-
-@pytest.mark.query_assertion_exempt(
-    "EXPLAIN plans: the query count is the setup's, the plan is the property"
-)
-@pytest.mark.django_db
-def test_the_gameday_composite_index_is_usable(world):
-    """The exact column order serves a league+status filter on gameday."""
-    sqlite_only()
-    queryset = Gameday.objects.filter(
-        league_id=world.a.pk, status=Gameday.STATUS_DRAFT
-    ).order_by("date")
-    plan = plan_of(queryset)
-    assert GAMEDAY_INDEX in plan, plan
