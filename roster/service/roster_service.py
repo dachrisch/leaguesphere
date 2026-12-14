@@ -154,6 +154,9 @@ class RosterService:
             "is_user_or_staff": self.user_permission.is_user_or_staff(),
             "all_leagues": list(all_leagues),
             "team": team_data,
+            # The Team row the view needs for an object-bound decision (R6-7);
+            # the template gets the serialized TeamData under "team".
+            "team_row": team,
             "team_id": team_id,
             "related_teams": list(
                 team.relationship_additional_teams.all().values(

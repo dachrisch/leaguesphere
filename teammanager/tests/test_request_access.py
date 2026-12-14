@@ -52,8 +52,8 @@ class TeamdetailRequestAccessTest(TestCase):
         self.client.force_login(user)
         return self.client.get(self.url).content.decode()
 
-    # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
     @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
     def test_a_missing_action_offers_the_request(self):
         set_rollout(league=self.league, area="people", mode="on")
         body = self.page(self.member("member"))
@@ -61,8 +61,8 @@ class TeamdetailRequestAccessTest(TestCase):
         assert f"action=roster.edit&amp;scope=team%3A{self.team.pk}" in body
         assert "edit" not in body.split("<table")[0]  # no action button
 
-    # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
     @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
     def test_a_held_action_shows_the_action_not_the_link(self):
         set_rollout(league=self.league, area="people", mode="on")
         set_rollout(league=self.league, area="rosters", mode="on")
@@ -78,10 +78,23 @@ class TeamdetailRequestAccessTest(TestCase):
         assert 'id="request-access"' not in body
         assert 'value="+add"' in body
 
-    # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
     @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
     def test_with_the_people_area_off_the_page_is_as_today(self):
         set_rollout(league=self.league, area="people", mode="off")
         body = self.page(self.member("member"))
         assert 'id="request-access"' not in body
         assert 'value="+add"' not in body
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
+    def test_a_holder_gets_no_offer_while_the_rosters_area_is_off(self):
+        # the right is held, but the rosters area is off: today's page decides,
+        # so no offer is made for something the user already holds
+        set_rollout(league=self.league, area="people", mode="on")
+        set_rollout(league=self.league, area="rosters", mode="off")
+        user = self.member("personal-tm")
+        Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.team, by=SYSTEM)
+        body = self.page(user)
+        assert 'id="request-access"' not in body
+        assert 'value="+add"' not in body  # today's answer: no legacy right

@@ -53,3 +53,12 @@ class RosterRequestAccessTest(TestCase):
         body = self.page(DBSetup().create_new_user("staff", is_staff=True))
         assert 'id="request-access"' not in body
         assert "Person hinzufügen" in body
+
+    # query-assertion-exempt: template content; the page's cost is the view's, counted in test_views
+    def test_a_holder_gets_no_offer_while_the_rosters_area_is_off(self):
+        # the right is held, but the rosters area is off: today's page decides
+        user = DBSetup().create_new_user("personal-tm", is_staff=False)
+        Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.team, by=SYSTEM)
+        body = self.page(user)
+        assert 'id="request-access"' not in body
+        assert "Person hinzufügen" not in body
