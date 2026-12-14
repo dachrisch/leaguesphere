@@ -405,7 +405,7 @@ class MoodleApi:
 
     def list_license_courses(self, year: int, today: date) -> list[LicenseCourse]:
         """The F1-F4 courses held in ``year``. Raises ``MoodleApiException``."""
-        payload = self._read("&wsfunction=core_course_get_courses_by_field")
+        payload = self.read("&wsfunction=core_course_get_courses_by_field")
         courses = []
         for raw in payload.get("courses", []):
             always = raw["id"] == ALWAYS_RELEVANT_COURSE_ID
@@ -430,7 +430,7 @@ class MoodleApi:
 
     def get_course_student_ids(self, course_id: int) -> list[str]:
         """Distinct ids of the students, asking Moodle for nothing but id and role."""
-        participants = self._read(
+        participants = self.read(
             "&wsfunction=core_enrol_get_enrolled_users",
             data={
                 "courseid": course_id,
@@ -453,7 +453,7 @@ class MoodleApi:
             )
         )
 
-    def _read(self, additional_params, data=None) -> dict | list:
+    def read(self, additional_params, data=None) -> dict | list:
         """``_send_request`` that fails loudly and never repeats the URL.
 
         The token is part of the URL, and ``requests`` puts the URL into its

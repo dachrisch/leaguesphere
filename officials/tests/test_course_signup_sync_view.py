@@ -91,7 +91,6 @@ class CourseSignupSyncViewTest(TestCase):
             request.user = User(username="x", is_superuser=is_superuser)
             with self.assertNumQueries(0):
                 names = [
-                    item.get("name")
-                    for item in OfficialsMenu().get_menu_items(request)
+                    item.get("name") for item in OfficialsMenu().get_menu_items(request)
                 ]
             assert ("Moodle Kurse synchronisieren" in names) is expected
