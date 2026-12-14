@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.20.3](https://github.com/dachrisch/leaguesphere/compare/v6.20.2...v6.20.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#3058](https://github.com/dachrisch/leaguesphere/issues/3058)) ([3f05c76](https://github.com/dachrisch/leaguesphere/commit/3f05c76394bc9a08c34871d5643f0c3c6eb05c7f))
+* **deps:** update dependency prettier to v3.10.3 ([#3063](https://github.com/dachrisch/leaguesphere/issues/3063)) ([97d5838](https://github.com/dachrisch/leaguesphere/commit/97d5838dbef8ef551521e505b5ff4518329e318a))
+
 ## [6.20.2](https://github.com/dachrisch/leaguesphere/compare/v6.20.1...v6.20.2) (2026-12-14)
 
 
