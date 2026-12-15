@@ -5,6 +5,7 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 
+from officials.service.moodle.moodle_api import MoodleApi
 from officials.tests.fake_moodle import build_server
 
 
@@ -50,6 +51,23 @@ def test_probe_reports_a_failing_course(fake_url):
 def test_probe_stops_on_a_bad_token(fake_url):
     with pytest.raises(CommandError, match="invalidtoken"):
         probe(fake_url, token="fake-bad-token")
+
+
+def test_probe_uses_the_read_only_client(fake_url, monkeypatch):
+    created = []
+
+    class RecordingApi(MoodleApi):
+        def __init__(self, *args, **kwargs):
+            created.append((args, kwargs))
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(
+        "officials.management.commands.moodle_probe.MoodleApi", RecordingApi
+    )
+
+    probe(fake_url)
+
+    assert created == [((), {"read_only": True})]
 
 
 def test_probe_without_a_license_course_says_so(fake_url, monkeypatch):

@@ -148,6 +148,17 @@ class SyncCourseSignupsTest(TestCase):
         assert (result.courses_synced, result.signups_stored) == (1, 0)
         assert stored() == []
 
+    def test_without_an_api_it_uses_the_read_only_client(self):
+        with patch(
+            "officials.service.moodle.course_signup_sync.MoodleApi"
+        ) as moodle_api:
+            moodle_api.return_value.list_license_courses.return_value = []
+
+            with self.assertNumQueries(0):
+                sync_course_signups(2027, today=date(2026, 12, 14))
+
+        moodle_api.assert_called_once_with(read_only=True)
+
     def test_database_conflict_fails_that_course_only(self):
         """Two syncs at once can deadlock on MariaDB."""
         store(1, "11")

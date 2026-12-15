@@ -22,7 +22,7 @@ class Command(BaseCommand):
         parser.add_argument("--course", type=int, help="course to look into")
 
     def handle(self, *args, **options):
-        api = MoodleApi()
+        api = MoodleApi(read_only=True)
         try:
             self._site_info(api)
             courses = api.read("&wsfunction=core_course_get_courses_by_field")

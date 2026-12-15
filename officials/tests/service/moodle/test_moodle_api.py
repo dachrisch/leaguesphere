@@ -7,6 +7,8 @@ from django.test import override_settings
 
 from officials.service.moodle.moodle_api import (
     MoodleApi,
+    MoodleApiException,
+    ApiUpdateUser,
     ApiUserInfo,
     ApiCourses,
     ApiParticipants,
@@ -181,6 +183,79 @@ class TestMoodleUrlShape:
                 MoodleApi().confirm_user_auth("user", "pass")
 
         assert get.call_args.args[0] == "https://offd.de/login/token.php"
+
+
+class TestMoodleApiReadOnly:
+    """The sync and the probe talk to a real Moodle with a writable token.
+
+    Read-only mode must therefore refuse every function outside the four reads
+    before any request leaves the process.
+    """
+
+    READ_FUNCTIONS = [
+        "core_webservice_get_site_info",
+        "core_course_get_courses_by_field",
+        "core_enrol_get_enrolled_users",
+        "core_user_get_users_by_field",
+    ]
+
+    @pytest.mark.parametrize("function", READ_FUNCTIONS)
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_allows_the_four_read_functions(self, requests_mock, function):
+        requests_mock.get.return_value = _FakeResponse({})
+
+        MoodleApi(read_only=True)._send_request(f"&wsfunction={function}")
+
+        requests_mock.get.assert_called_once()
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_rejects_update_user(self, requests_mock):
+        with pytest.raises(MoodleApiException):
+            MoodleApi(read_only=True).update_user(ApiUpdateUser("11", 1, 1))
+
+        requests_mock.get.assert_not_called()
+        requests_mock.post.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            "&wsfunction=core_user_update_users&users[0][id]=1",
+            "&wsfunction=mod_quiz_get_quizzes_by_courses&courseids[0]=1",
+            "&field=id&values[0]=1",
+        ],
+    )
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_rejects_other_and_missing_functions(self, requests_mock, params):
+        with pytest.raises(MoodleApiException):
+            MoodleApi(read_only=True)._send_request(params)
+
+        requests_mock.get.assert_not_called()
+        requests_mock.post.assert_not_called()
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_rejects_confirm_user_auth(self, requests_mock):
+        with pytest.raises(MoodleApiException):
+            MoodleApi(read_only=True).confirm_user_auth("user", "password")
+
+        requests_mock.get.assert_not_called()
+
+    def test_rejection_does_not_repeat_url_or_token(self):
+        with override_settings(MOODLE_URL="https://offd.de", MOODLE_WSTOKEN="SECRET"):
+            with pytest.raises(MoodleApiException) as raised:
+                MoodleApi(read_only=True)._send_request(
+                    "&wsfunction=core_user_update_users"
+                )
+
+        assert "SECRET" not in str(raised.value)
+        assert "offd.de" not in str(raised.value)
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_default_client_stays_write_capable(self, requests_mock):
+        requests_mock.get.return_value = _FakeResponse({})
+
+        MoodleApi().update_user(ApiUpdateUser("11", 1, 1))
+
+        requests_mock.get.assert_called_once()
 
 
 class _FakeResponse:

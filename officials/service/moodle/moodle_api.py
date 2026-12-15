@@ -3,6 +3,7 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import List
+from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 
 import requests
@@ -26,6 +27,17 @@ CATEGORY_LICENSE_MAP = {
 }
 # Counts as an F1 course whatever its category says
 ALWAYS_RELEVANT_COURSE_ID = 15
+# The only webservice functions the read-only client may call: the course sync
+# and the probe need nothing else, and every write must be refused before it is
+# sent - the Moodle token itself is not read-only.
+READ_ONLY_FUNCTIONS = frozenset(
+    {
+        "core_webservice_get_site_info",
+        "core_course_get_courses_by_field",
+        "core_enrol_get_enrolled_users",
+        "core_user_get_users_by_field",
+    }
+)
 
 
 class FieldNotFoundException(Exception):
@@ -289,7 +301,9 @@ class MoodleApi:
     # neither the request payload nor the response gets unreasonably large.
     USER_INFO_BATCH_SIZE = 100
 
-    def __init__(self):
+    def __init__(self, read_only: bool = False):
+        # The default stays write-capable: the Moodle Report updates users.
+        self.read_only = read_only
         self.moodle_url = (
             f"{settings.MOODLE_URL}/webservice/rest/server.php"
             f"?wstoken={settings.MOODLE_WSTOKEN}&moodlewsrestformat=json"
@@ -299,6 +313,10 @@ class MoodleApi:
         return f"{settings.MOODLE_URL}"
 
     def confirm_user_auth(self, username, password):
+        if self.read_only:
+            raise MoodleApiException(
+                gettext("Nur-Lese-Modus: Anmeldung ist nicht erlaubt")
+            )
         return MoodleAuth(
             requests.get(
                 f"{settings.MOODLE_URL}/login/token.php",
@@ -476,8 +494,25 @@ class MoodleApi:
             f"&users[0][customfields][1][value]={api_user.license_name}"
         )
 
+    def _ensure_read_only(self, additional_params) -> None:
+        """Refuse anything but the four reads before a request is made.
+
+        The message names only the function: the token is part of the URL and
+        must never end up in an exception that is shown or logged.
+        """
+        function = parse_qs((additional_params or "").lstrip("&")).get(
+            "wsfunction", [None]
+        )[0]
+        if function not in READ_ONLY_FUNCTIONS:
+            raise MoodleApiException(
+                gettext("Nur-Lese-Modus: Moodle-Funktion nicht erlaubt: %(function)s")
+                % {"function": function or gettext("fehlt")}
+            )
+
     def _send_request(self, additional_params, data=None) -> dict | list:
         """Moodle answers with a list for most getters, a dict for single objects."""
+        if self.read_only:
+            self._ensure_read_only(additional_params)
         url = f"{self.moodle_url}{additional_params}"
         if data is None:
             return requests.get(url, timeout=self.REQUEST_TIMEOUT).json()
