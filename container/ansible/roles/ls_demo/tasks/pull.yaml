@@ -6,11 +6,13 @@
   tags:
     - ls.demo.pull
 
+# `ls_deploy_ref` pins the checkout to an approved commit/ref (one -e var for
+# all LeagueSphere sparse checkouts); defaults to the configured branch.
 - name: Clone or update leaguesphere repository
   git:
     repo: "{{ demo_config.git.repo }}"
     dest: "{{ container_dir }}"
-    version: "{{ demo_config.git.branch }}"
+    version: "{{ ls_deploy_ref | default(demo_config.git.branch) }}"
     update: yes
     force: yes
     single_branch: no
