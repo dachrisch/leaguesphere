@@ -6,6 +6,11 @@ class PasscheckConfig(AppConfig):
     name = "passcheck"
 
     def ready(self):
+        from core.roster_port import register_club_reader
+        from passcheck.service.club_reader import PasscheckClubReader
         from passcheck.service.gamedays_hooks import register
 
         register()
+        # The club/eligibility half of the roster port: roster reads it without
+        # importing passcheck (siblings in .importlinter).
+        register_club_reader(PasscheckClubReader())

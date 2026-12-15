@@ -34,6 +34,12 @@
                 {% if transfer.status == "rejected" and transfer.approval_date %}
                 <span class="badge bg-danger">Abgelehnt {{ transfer.approval_date|date:"d.m.Y H:i" }}</span>
                 {% endif %}
+                {% if transfer.ban_quote.ban_gamedays %}
+                <span class="badge bg-warning text-dark">
+                    Wechselsperre {{ transfer.ban_quote.ban_gamedays }} Spieltag(e)
+                    {% if transfer.ban_quote.ban_end %}bis {{ transfer.ban_quote.ban_end|date:"d.m.Y" }}{% else %}– Ende offen{% endif %}
+                </span>
+                {% endif %}
             </div>
             {% if transfer.may_decide %}
             <a class="btn btn-sm btn-outline-primary" href="{% url transfer_url pk=transfer.current_team.pk %}">Bearbeiten</a>

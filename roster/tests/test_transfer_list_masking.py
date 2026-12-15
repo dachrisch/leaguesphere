@@ -24,7 +24,7 @@ class TestTransferListMasking(TestCase):
         # rollout rows, session, user, the league menu, the transfers and, per
         # transfer, its roster entry, player, person and two teams (the
         # template's pre-existing lookups)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(9):
             response = self.client.get(reverse(ROSTER_TRANSFER_LIST))
         assert response.status_code == HTTPStatus.OK
         assert "****" not in response.content.decode()
@@ -73,29 +73,29 @@ class TestTransferListPerSide(TestCase):
     # and the league menu: constant per team of the page, not per transfer
     def test_the_receiving_team_manager_reads(self):
         self.login("receiving")
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(12):
             masked = self.masked()
         assert masked is False
 
     def test_the_giving_team_manager_reads(self):
         self.login("giving")
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(13):
             masked = self.masked()
         assert masked is False
 
     def test_the_league_admin_of_either_side_reads(self):
         self.login("la_a")
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(12):
             masked = self.masked()
         assert masked is False
 
     def test_an_unrelated_team_manager_does_not(self):
         self.login("unrelated")
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(13):
             masked = self.masked()
         assert masked is True
         self.login("la_b")
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(13):
             masked = self.masked()
         assert masked is True
 
@@ -215,8 +215,8 @@ class TestTransferListQueryCount(TestCase):
         pin_request_path_caches()
         # warm the process-wide caches first
         self.client.get(reverse(ROSTER_TRANSFER_LIST))
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(9):
             self.client.get(reverse(ROSTER_TRANSFER_LIST))
         DbSetupRoster.create_player_transfer(3)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(9):
             self.client.get(reverse(ROSTER_TRANSFER_LIST))

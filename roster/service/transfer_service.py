@@ -28,6 +28,7 @@ from roster.service.history_service import RosterHistoryService
 from roster.service.notification_service import NotificationService
 from roster.service.repositories.playerlist_repository import PlayerlistRepository
 from roster.service.repositories.transfer_repository import TransferRepository
+from roster.service.transfer_ban_service import TransferBanService
 
 
 class TransferError(Exception):
@@ -169,6 +170,7 @@ class TransferService:
                 ]
             )
             moved = self._move_player(source, transfer)
+            TransferBanService(transfer).create_ban(actor=self.user, playerlist=moved)
             RosterHistoryService.record(
                 actor=self.user,
                 action="transfer_accepted",
@@ -209,6 +211,7 @@ class TransferService:
                 ]
             )
             moved = self._move_player(source, transfer)
+            TransferBanService(transfer).create_ban(actor=self.user, playerlist=moved)
             RosterHistoryService.record(
                 actor=self.user,
                 action="transferred",

@@ -18,6 +18,9 @@ class RosterReader:
     def player_gamedays(self, player_id):
         return RosterService().player_gamedays(player_id)
 
+    def active_bans(self, team_id, on_date, player_ids=None):
+        return RosterService().active_bans(team_id, on_date, player_ids)
+
     def set_gameday_selection(self, team_ids, gameday_id, selections, actor=None):
         RosterService().set_gameday_selection(
             team_ids, gameday_id, selections, actor=actor

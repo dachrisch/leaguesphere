@@ -125,11 +125,10 @@ class TestPlayerlistLeaveView(TestCase):
         leave_url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
         self.client.post(leave_url, {"reason": "retired"})
         roster_url = reverse(ROSTER_LIST, kwargs={"pk": team.pk})
-        # 9: one query for the season selector, and the dead ``years`` query is
-        # gone; this team has no season, so the roster falls back to the
-        # calendar year. The count stays flat with the number of rows -- see
+        # one query for the season selector, the calendar-year fallback, and the
+        # ban pass (rows, bans, club groups): constant, not per row. See
         # roster/tests/test_roster_season.py.
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(13):
             response = self.client.get(roster_url)
         assert response.status_code == HTTPStatus.OK
         assert "Hat aufgehört zu spielen".encode() in response.content

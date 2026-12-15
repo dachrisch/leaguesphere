@@ -24,15 +24,18 @@ React [passcheck](../../../passcheck/AGENTS.md) at `/passcheck/`.
 exchange objects two ways:
 
 - **`core.roster_port`** — passcheck asks for roster rows in process (`roster_for_gameday`,
-  `player_gamedays`, `set_gameday_selection`). `RosterConfig.ready()` registers the reader; an
-  unwired port raises `RosterPortNotRegistered` instead of serving an empty roster.
-- **REST** — `/api/roster/team/<team>/gameday/<gameday>/` and
-  `/api/roster/player/<id>/gamedays/` for the React app and anything else speaking HTTP.
+  `player_gamedays`, `set_gameday_selection`, `active_bans`). `RosterConfig.ready()` registers
+  the reader; an unwired port raises `RosterPortNotRegistered` instead of serving an empty
+  roster. The reverse direction (club group and eligibility direction for the transfer
+  classifier) is registered by passcheck, so roster never imports its sibling either.
+- **REST** — `/api/roster/team/<team>/gameday/<gameday>/`,
+  `/api/roster/player/<id>/gamedays/` and `/api/roster/team/<team>/bans/` for the React app and
+  anything else speaking HTTP.
 
 ## Tables
 
 `roster` owns `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
-`PlayerHistoryEntry` and `NotificationRecord`. That is the **only** home of roster data:
+`PlayerBan`, `PlayerHistoryEntry` and `NotificationRecord`. That is the **only** home of roster data:
 passcheck's copies of the same names were frozen during the alpha and dropped in Phase C,
 together with the copy command and the parity harness.
 
@@ -74,6 +77,13 @@ Two practical consequences of the split, worth knowing before touching a consume
   and opens the receiving one, in one `select_for_update` transaction. Notifications are
   *recorded* (`NotificationRecord`) rather than emailed - email stays an interface. The
   player's games list and history aggregate across both rows by `Player`.
+- **Wechselsperren (Phase 4, §60a) are quoted on the fly**: the classifier skips same-Verein
+  upward moves (§59), the quote counts the receiving team's next N Spieltage after the
+  transfer's `created_at` (config per league/season, floor 3 for adult males, optional youth
+  value), and a schedule change moves the end without touching data. Completion creates a
+  `PlayerBan` link row; staff can override the end with a mandatory note or lift the ban, both
+  visible in the quote, the roster badge, the inbox and the history. Nothing is enforced in
+  passcheck yet (Phase 5).
 
 ## The alpha (historical)
 
@@ -84,6 +94,6 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-On-the-fly Wechselsperren with visibility rules (4–5), sideline passes (6), manual bans (7),
+Ban enforcement in passcheck (5), sideline passes (6), manual bans (7),
 Wechselschluss §60b (8), pass-number approval (9), the import connector interface (10). §57,
 §55 and automatic §16 detection are out of scope entirely.

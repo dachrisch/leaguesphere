@@ -1838,6 +1838,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/roster/team/{team_id}/bans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The players of a team with an active ban on a date (default today). */
+        get: operations["roster_team_bans_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/roster/team/{team_id}/gameday/{gameday_id}/": {
         parameters: {
             query?: never;
@@ -2182,6 +2199,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One active ban of one player, as the ban query resolves it. */
+        ActiveBan: {
+            pk: number;
+            player_id: number;
+            ban_type: string;
+            rule: string;
+            reason: string;
+            /** Format: date */
+            end: string | null;
+            /** Format: date */
+            first_eligible_gameday: string | null;
+            overridden: boolean;
+            message: string;
+        };
         /**
          * @description One crew slot for the scorecard's preparation screen.
          *
@@ -5700,6 +5731,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerGamedayLeague"][];
+                };
+            };
+        };
+    };
+    roster_team_bans_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveBan"][];
                 };
             };
         };

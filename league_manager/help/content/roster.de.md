@@ -47,6 +47,23 @@ die alte Zeile bekommt ein Austrittsdatum (Grund Teamwechsel), die neue einen
 Kader-Eintrag im aufnehmenden Team. Spieltage und Verlauf bleiben über beide
 Einträge sichtbar. Ein weiterer Transfer ist danach wieder möglich.
 
+## Wechselsperren
+
+Ein Transfer kann eine **Wechselsperre** (§60a) auslösen: das aufnehmende Team
+darf die Person für die nächsten Spieltage nicht einsetzen. Die Sperre wird aus
+dem Spielplan berechnet, nicht fest gespeichert:
+
+- Im **Transfer-Formular** steht vor dem Entscheiden, ob eine Sperre gilt, für
+  wie viele Spieltage, bis zu welchem Spieltag und welcher Spieltag der erste
+  spielberechtigte ist.
+- Im **Roster** trägt die Zeile ein rotes **Gesperrt**-Abzeichen. Aufklappen zeigt
+  Regel, Grund, Ende und den ersten spielberechtigten Spieltag.
+- Die **Ligaorganisation** kann die Sperre unter dem Abzeichen **Anpassen**
+  (neues Enddatum und Begründung, beides Pflicht) oder **Aufheben**.
+- Wird ein Spieltag verlegt, verschiebt sich das Sperrende automatisch.
+- Ein vereinsinterner Aufstieg (z. B. Jugend in die Herrenmannschaft des selben
+  Vereins) ist kein Transfer und löst keine Sperre aus.
+
 ## Häufige Fragen
 
 **Warum sehe ich keine Namen?**

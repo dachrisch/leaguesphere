@@ -15,6 +15,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
@@ -38,6 +39,7 @@ from roster.service.history_service import RosterHistoryService
 from roster.service.repositories.playerlist_repository import TEAM_CHANGE
 from roster.service.roster_authz import (
     roster_edit_allowed,
+    roster_league_edit_allowed,
     roster_read_allowed,
     roster_team_edit_allowed,
     transfer_accept_allowed,
@@ -47,6 +49,7 @@ from roster.service.roster_authz import (
 from roster.service.roster_season_service import RosterSeasonService
 from roster.service.roster_service import RosterService
 from roster.service.season_carryover_service import SeasonCarryoverService
+from roster.service.transfer_ban_service import TransferBanService
 from roster.constants import (
     ROSTER_CARRYOVER,
     ROSTER_LIST,
@@ -117,6 +120,10 @@ class RosterView(RosterReadGate, View):
             roster_context = roster_service.get_roster(team_id, season)
         except ValueError:
             raise Http404(f"Team {team_id} not found")
+        league_ids = current_league_ids(team_id)
+        roster_context["can_manage_bans"] = roster_league_edit_allowed(
+            request, min(league_ids) if league_ids else None
+        )
         return render(request, self.template_name, {"pk": team_id, **roster_context})
 
 
@@ -711,6 +718,9 @@ class PlayerlistTransferView(
         pending = self.pending_transfer()
         league = self.decision_league()
         context["pending_transfer"] = pending
+        context["ban_quote"] = (
+            TransferBanService(pending).quote() if pending is not None else None
+        )
         context["can_accept"] = pending is not None and transfer_accept_allowed(
             self.request, pending.new_team, league
         )
@@ -804,6 +814,13 @@ class TransferListView(RosterReadGate, ListView):
                 obj.current_team.player.person.last_name = Obfuscator.obfuscate(
                     obj.current_team.player.person.last_name
                 )
+        # The ban preview of the open transfers: one preloaded quote pass, so
+        # the inbox query count does not grow with the number of rows.
+        pending = [obj for obj in queryset if obj.status == "pending"]
+        if pending:
+            quotes = TransferBanService.quotes([obj for obj in pending])
+            for obj in pending:
+                obj.ban_quote = quotes[obj.pk]
         return queryset
 
     def get_context_data(self, **kwargs):

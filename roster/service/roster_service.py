@@ -25,6 +25,7 @@ from roster.models import Playerlist, PlayerlistGameday
 from roster.serializers import ROW_FIELDS, RosterRowSerializer
 from roster.service.roster_season_service import RosterSeasonService
 from roster.service.season_carryover_service import SeasonCarryoverService
+from roster.service.transfer_ban_service import BanQuery
 
 PLAYER_GAMEDAY_FIELDS = ("gameday__date", "gameday__name", "id")
 
@@ -122,17 +123,25 @@ class RosterService:
             **league_annotations,
             is_selected=_is_selected(None),
             gameday_jersey=_gameday_jersey(None),
-        ).values(*ROW_FIELDS, *list(league_annotations.keys()))
+        ).values(*ROW_FIELDS, "player_id", *list(league_annotations.keys()))
+        roster_rows = list(roster)
         team_data = TeamData(
             name=team.description,
             roster=RosterRowSerializer(
-                instance=roster,
+                instance=roster_rows,
                 is_staff=self.user_permission.is_user_or_staff(),
                 context={"all_leagues": list(all_leagues)},
                 many=True,
             ).data,
             validator="",
         )
+        # Bans are per player, shown on the row: one batched query pass, so the
+        # page keeps a flat query count however many rows carry a ban.
+        today = datetime.date.today()
+        player_of_row = {row["id"]: row["player_id"] for row in roster_rows}
+        bans = BanQuery.bans_for_players(set(player_of_row.values()), today)
+        for row in team_data["roster"]:
+            row["ban"] = bans.get(player_of_row.get(row["id"]))
         carryover_source = None
         if (
             selected is not None
@@ -247,6 +256,10 @@ class RosterService:
             .values(*ROW_FIELDS, *list(annotations.keys()))
         )
         return list(rows)
+
+    def active_bans(self, team_id, on_date, player_ids=None):
+        """Active bans of a team's players on ``on_date``: player id -> message."""
+        return BanQuery.active_bans(team_id, on_date, player_ids)
 
     def set_gameday_selection(self, team_ids, gameday_id, selections, actor=None):
         """Replace the participation rows of ``team_ids`` on one gameday.

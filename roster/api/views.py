@@ -6,9 +6,12 @@ imports. Both read roster's tables, so verification (through the port) and a
 client (through the API) see the same roster.
 """
 
+from datetime import date
+
 from drf_spectacular.utils import extend_schema
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import permissions
 
 from core.authz.drf import CanPermission
@@ -16,12 +19,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from roster.api.serializers import (
+    ActiveBanSerializer,
     GamedayRosterRowSerializer,
     PlayerGamedayLeagueSerializer,
 )
 from gamedays.models import Gameday
 from roster.models import Playerlist
 from roster.service.roster_service import RosterService
+from roster.service.transfer_ban_service import BanQuery
 
 
 class RosterGamedayAPIView(APIView):
@@ -61,4 +66,29 @@ class PlayerGamedaysAPIView(APIView):
                     player["entries"], many=True
                 ).data,
             }
+        )
+
+
+class ActiveBansAPIView(APIView):
+    """The players of a team with an active ban on a date (default today)."""
+
+    permission_classes = [
+        CanPermission("roster.read", legacy=permissions.IsAuthenticated)
+    ]
+
+    @extend_schema(responses=ActiveBanSerializer(many=True))
+    def get(self, request, team_id, **kwargs):
+        on_date = request.query_params.get("date")
+        if on_date:
+            try:
+                on_date = date.fromisoformat(on_date)
+            except ValueError:
+                raise Http404(f"Invalid date {on_date!r}, expected YYYY-MM-DD")
+        else:
+            on_date = timezone.localdate()
+        infos = BanQuery.active_ban_infos(team_id, on_date)
+        return Response(
+            ActiveBanSerializer(
+                [info for _, info in sorted(infos.items())], many=True
+            ).data
         )

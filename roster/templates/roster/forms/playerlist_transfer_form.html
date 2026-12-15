@@ -27,6 +27,21 @@
         – noch nicht vom abgebenden Team freigegeben
         {% endif %}
     </div>
+    {% if ban_quote %}
+    {% if ban_quote.ban_gamedays %}
+    <div class="alert alert-warning" role="alert">
+        <b>Wechselsperre (§60a):</b> {{ ban_quote.ban_gamedays }} Spieltag(e) des aufnehmenden Teams
+        {% if ban_quote.ban_end %}– gesperrt bis {{ ban_quote.ban_end|date:"d.m.Y" }}{% else %}– Ende offen{% endif %}
+        {% if ban_quote.first_eligible_gameday %}, erster spielberechtigter Spieltag {{ ban_quote.first_eligible_gameday|date:"d.m.Y" }}{% endif %}
+        {% if ban_quote.overridden %}<br>Die Liga hat die Sperre angepasst.{% endif %}
+        <br>Grund: {{ ban_quote.reason }}
+    </div>
+    {% elif not ban_quote.is_transfer %}
+    <div class="alert alert-success" role="alert">
+        Keine Wechselsperre: {{ ban_quote.reason }}
+    </div>
+    {% endif %}
+    {% endif %}
     <div class="row g-2">
         {% if can_accept %}
         <div class="col-6">
