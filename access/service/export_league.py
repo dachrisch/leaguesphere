@@ -102,6 +102,7 @@ PERSONAL_FIELDS = {
         "acceptance_note",
         "hardship_note",
     ),
+    "roster.PlayerBan": ("note",),
     # the staff address a transfer notification is sent to
     "league_table.LeagueSeasonConfig": ("staff_notification_email",),
     "passcheck.PasscheckVerification": ("official_name", "note"),
@@ -128,6 +129,12 @@ def _officials(league) -> Q:
 def _players(league) -> Q:
     rosters = apps.get_model("roster", "Playerlist").objects
     return Q(pk__in=rosters.filter(team__in=_teams(league)).values("player_id"))
+
+
+def _player_ids(league):
+    """The player ids on the rosters of a league's teams (``derived:slt``)."""
+    rosters = apps.get_model("roster", "Playerlist").objects
+    return rosters.filter(team__in=_teams(league)).values("player_id")
 
 
 def _by(lookup: str) -> Callable[[object], Q]:
@@ -206,6 +213,10 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
         "derived:slt",
         lambda league: _by_team("current_team__team")(league)
         | _by_team("new_team")(league),
+    ),
+    "roster.PlayerBan": (
+        "derived:slt",
+        lambda league: Q(player_id__in=_player_ids(league)),
     ),
     "officials.Official": ("assignment", _officials),
     "officials.OfficialLicenseHistory": ("assignment", _by_official("official")),

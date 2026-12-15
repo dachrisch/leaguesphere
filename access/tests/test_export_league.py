@@ -93,6 +93,7 @@ from passcheck.models import (
 )
 from roster.models import (
     Player,
+    PlayerBan,
     Playerlist,
     PlayerlistGameday,
     PlayerlistTransfer,
@@ -270,6 +271,14 @@ def _seed(season, tag):
         )
     )
     add(PlayerlistTransfer.objects.create(current_team=roster, new_team=away))
+    add(
+        PlayerBan.objects.create(
+            player=player,
+            ban_type="transfer",
+            start_date=datetime.date(2030, 1, 1),
+            rule_reference="§60a",
+        )
+    )
     add(
         PasscheckVerification.objects.create(
             user=user, official_name="O", team=home, gameday=gameday
