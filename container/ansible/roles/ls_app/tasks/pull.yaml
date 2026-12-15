@@ -19,12 +19,15 @@
       {{ app.container_dir }}
       container/
 
-- name: git pull origin [{{ app.branch }}] into [{{ app.container_dir }}]
+# `ls_deploy_ref` is an optional extra var (-e ls_deploy_ref=<sha|ref>) that
+# pins the checkout to a specific commit/ref; the deploy gate passes the
+# approved sha. Without it the configured branch (master) is used.
+- name: git pull origin [{{ ls_deploy_ref | default(app.branch) }}] into [{{ app.container_dir }}]
   git:
     repo: "{{ app.repo }}"
     dest: "{{ container_dir }}"
     update: yes
-    version: "{{ app.branch }}"
+    version: "{{ ls_deploy_ref | default(app.branch) }}"
     force: yes
 
 - name: Verify that [{{ container_dir }}/{{ app.container_dir }}] directory exists after pull

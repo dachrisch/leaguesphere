@@ -12,7 +12,9 @@ true`, once on the dev checkout with `false`.
 ## Inputs
 
 `vars/secret_demo.yaml` (tracked; config + `{{ leaguesphere.demo.* }}` refs — the
-demo DB password and Django key come from Vaultwarden).
+demo DB password and Django key come from Vaultwarden). An optional extra var
+`ls_deploy_ref` (`-e ls_deploy_ref=<sha|ref>`) pins the demo sparse checkout to
+that commit instead of the configured branch (`master`).
 
 ## What it changes
 
