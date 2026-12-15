@@ -102,13 +102,15 @@ export interface paths {
         /**
          * @description The designer's start-up config for the signed-in user.
          *
-         *     ``permissions`` says which designer actions the user holds (R3-8), each
-         *     decided as the server decides the designer's own request: the sharing
-         *     actions as saving a new template with that sharing (no league and no
-         *     association yet), mock teams as creating one. While the areas are off that
-         *     is today's staff rule, so the designer renders the same buttons as before
-         *     R6-4 dropped the ``is_staff`` key (D56). No ``is_staff`` key: this payload
-         *     is the SPA's only permission source, and the actions replace it (C18).
+         *     ``permissions`` is a coarse capability hint (R3-8, C-89, D59), not the
+         *     authority for any single write: ``template.share`` says the user holds it
+         *     in *some* league (a league-less payload cannot decide a template - the
+         *     per-template gate, ``TemplateWrite``/``may_share``, does), ``template.share_global``
+         *     the global template's action, mock teams as creating one. While the areas
+         *     are off every key is today's staff rule, so the designer renders the same
+         *     buttons as before R6-4 dropped the ``is_staff`` key (D56). No ``is_staff``
+         *     key: this payload is the SPA's only permission source, and the actions
+         *     replace it (C18).
          */
         get: operations["designer_config_retrieve"];
         put?: never;
@@ -481,6 +483,7 @@ export interface paths {
          *     Returns:
          *         200: {success: true, gameinfos_created: int, message: str}
          *         400: {error: str}
+         *         403: the template's write right or ``gameday.edit`` is missing (C-87)
          */
         post: operations["designer_templates_apply_create"];
         delete?: never;

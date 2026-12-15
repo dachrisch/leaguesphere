@@ -18,7 +18,8 @@ const NON_STAFF_OFF: DesignerPermissions = {
 // an LA without staff: off, the legacy staff rule answers "no" (D56 parity)
 const LA_WITHOUT_STAFF_OFF: DesignerPermissions = { ...NON_STAFF_OFF };
 
-// with the templates area on, an LA holds template.share only
+// with the templates area on, the config hint says an LA holds template.share
+// in some league; saving still asks the per-template gate on the server
 const LA_ON: DesignerPermissions = {
   'template.share': true,
   'template.share_global': false,
