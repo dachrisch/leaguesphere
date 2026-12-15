@@ -62,11 +62,12 @@ def roster_for_gameday(
 ) -> List[Dict[str, Any]]:
     """The team's players available on ``gameday_id``, with the verification inputs.
 
-    Each row carries the player identity (name, pass number, sex, year of birth),
-    the roster jersey and the gameday jersey, ``is_selected`` for this gameday,
-    the join/leave dates, and -- for every league id in ``count_league_ids`` --
-    that league's gameday count for the player as a string key, excluding
-    ``gameday_id`` itself.
+    Each row carries the roster entry id (``id``), the player id
+    (``player__id``), the player identity (name, pass number, sex, year of
+    birth), the roster jersey and the gameday jersey, ``is_selected`` for this
+    gameday, the join/leave dates, and -- for every league id in
+    ``count_league_ids`` -- that league's gameday count for the player as a
+    string key, excluding ``gameday_id`` itself.
     """
     return _registered().roster_for_gameday(
         team_id,

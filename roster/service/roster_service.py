@@ -253,7 +253,7 @@ class RosterService:
                 is_selected=_is_selected(gameday_id),
                 gameday_jersey=_gameday_jersey(gameday_id),
             )
-            .values(*ROW_FIELDS, *list(annotations.keys()))
+            .values(*ROW_FIELDS, "player__id", *list(annotations.keys()))
         )
         return list(rows)
 
