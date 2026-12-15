@@ -1,6 +1,12 @@
 # Moodle license course sign-ups: design
 
-Status: proposed, waiting for approval.
+Status: approved and built (#3077), checked on staging against offd.de on
+2026-12-15 (#3086). Findings: one-day courses have `enddate` 0 in Moodle, so
+the course day is read from the course name (`dd.mm.yyyy`), then the short
+name; the staging token may not call `core_webservice_get_site_info`; Moodle
+returns no sign-up date. The sync and probe use a read-only client that only
+allows the four reading functions (`MoodleApi(read_only=True)`); the Moodle
+Report keeps the write-capable client.
 
 ## Intent
 
@@ -42,7 +48,7 @@ One new model in `officials`, one row per course and participant:
 | `course_name` | course full name |
 | `license_level` | F1 to F4, from the course category |
 | `course_start_date` | course start date |
-| `course_end_date` | course end date (gives the year), may be empty |
+| `course_end_date` | the course day: Moodle's end date, or for one-day courses (Moodle sends none) the date in the course name; may be empty |
 | `synced_at` | time of the sync |
 
 Unique on (`course_id`, `external_id`).

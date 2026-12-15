@@ -59,7 +59,7 @@ are rejected by the shared resolver instead of being stored blank.
 - `official_profile.py` — shared official-profile-URL helper, used by both `moodle/moodle_service.py`
   and matchreport's `model_wrapper.py`.
 - `moodle/` — external Moodle license-report integration, and
-  `course_signup_sync.py`: the **read-only** copy of one year's license course
+  `course_signup_sync.py`: the **read-only** copy (uses `MoodleApi(read_only=True)`, which refuses every function but the four reads; one-day courses have no Moodle end date, the day comes from the course name) of one year's license course
   sign-ups into `MoodleCourseSignup` (staff page `moodle-courses/sync/`). Rows
   hold only the Moodle user id and course data and are matched to
   `Official.external_id` when read.
