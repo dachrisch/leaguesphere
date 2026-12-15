@@ -82,8 +82,12 @@ Two practical consequences of the split, worth knowing before touching a consume
   transfer's `created_at` (config per league/season, floor 3 for adult males, optional youth
   value), and a schedule change moves the end without touching data. Completion creates a
   `PlayerBan` link row; staff can override the end with a mandatory note or lift the ban, both
-  visible in the quote, the roster badge, the inbox and the history. Nothing is enforced in
-  passcheck yet (Phase 5).
+  visible in the quote, the roster badge, the inbox and the history.
+- **The ban is enforced in the passcheck (Phase 5)**: verification asks
+  `core.roster_port.active_bans` for the gameday date and the roster's players, and a banned
+  player carries the ban message as `validationError` *before* the eligibility validator (so a
+  youth/female exemption does not skip it). The player cannot be selected in the React passcheck
+  until the ban ends.
 
 ## The alpha (historical)
 
@@ -94,6 +98,6 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Ban enforcement in passcheck (5), sideline passes (6), manual bans (7),
-Wechselschluss §60b (8), pass-number approval (9), the import connector interface (10). §57,
-§55 and automatic §16 detection are out of scope entirely.
+Sideline passes (6), manual bans (7), Wechselschluss §60b (8), pass-number approval (9),
+the import connector interface (10). §57, §55 and automatic §16 detection are out of scope
+entirely.

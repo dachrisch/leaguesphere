@@ -326,6 +326,18 @@ No roster import in passcheck. Tests: `passcheck/tests/test_ban_enforcement.py` 
 roster registered), frontend `PlayerModal` test.
 **Acceptance:** banned player (incl. youth/female) can't be selected; after end, selectable.
 
+**As built (2026-12-15, branch `feat/roster-phase-5-bans`):** the port row `roster_for_gameday`
+carries `player__id` (additive: the REST row serializer does not declare it, so the wire shape is
+unchanged and no openapi/ls-client regeneration was needed). `PasscheckService._active_bans` asks
+`core.roster_port.active_bans(team_id, gameday.date, player_ids)` once per team (main roster and
+each additional team) and hands the map to the serializers as `bans`. `RosterSerializer` owns the
+`validationError` field: it returns the ban message or nothing; `RosterValidationSerializer`
+checks the ban **first**, then the eligibility validator, so a youth/female exemption cannot skip
+it. `PlayerModal` no longer lets the double-click confirm select a player with a server
+`validationError` (removing an already selected player still works). Tests: 11 in
+`passcheck/tests/test_ban_enforcement.py` (port mocked, roster-registered real ban, expiry,
+unwired port raises, empty roster, exemption proof) and 2 new `PlayerModal` vitest cases.
+
 ### Phase 6 — Sidelinepässe + presence (roster + passcheck via port/API)
 
 As rev2 Phase 6 in `roster`: `SidelineRole` (+seed), `Playerlist.sideline_role`,
