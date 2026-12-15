@@ -7,7 +7,11 @@ from django.test import override_settings
 
 from officials.models import MoodleCourseSignup
 from officials.service.moodle.course_signup_sync import sync_course_signups
-from officials.tests.fake_moodle import build_server
+from officials.tests.fake_moodle import (
+    ONE_DAY_COURSE,
+    PARTICIPANT_IDS,
+    build_server,
+)
 
 
 @pytest.fixture
@@ -33,6 +37,25 @@ def test_sync_against_the_fake(fake_moodle, django_assert_num_queries):
     assert result.courses_synced == 2
     stored = MoodleCourseSignup.objects.filter(course_id=901)
     assert sorted(stored.values_list("external_id", flat=True)) == ["424201", "424202"]
+
+
+@pytest.mark.django_db
+def test_one_day_course_without_end_date_is_found_by_its_name(
+    fake_moodle, django_assert_num_queries
+):
+    target_year = date.today().year + 1
+    with django_assert_num_queries(9):
+        result = sync_course_signups(target_year, time_budget=1)
+
+    assert result.failed_courses == []
+    assert result.courses_synced == 2
+    stored = MoodleCourseSignup.objects.filter(course_id=ONE_DAY_COURSE)
+    assert sorted(stored.values_list("external_id", flat=True)) == sorted(
+        str(user_id) for user_id in PARTICIPANT_IDS
+    )
+    assert set(stored.values_list("course_end_date", flat=True)) == {
+        date(target_year, 2, 6)
+    }
 
 
 @pytest.mark.parametrize(

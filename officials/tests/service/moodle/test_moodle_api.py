@@ -232,6 +232,49 @@ class TestMoodleApiReadOnly:
         requests_mock.get.assert_not_called()
         requests_mock.post.assert_not_called()
 
+    @pytest.mark.parametrize(
+        "params",
+        [
+            "&wsfunction=core_course_get_courses_by_field&wsfunction=core_user_update_users",
+            "&wsfunction=core_user_update_users&wsfunction=core_course_get_courses_by_field",
+            "&wsfunction=core_course_get_courses_by_field&wsfunction=core_course_get_courses_by_field",
+        ],
+    )
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_rejects_a_duplicated_wsfunction(self, requests_mock, params):
+        with pytest.raises(MoodleApiException):
+            MoodleApi(read_only=True)._send_request(params)
+
+        requests_mock.get.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"wsfunction": "core_user_update_users"},
+            [("wsfunction", "core_user_update_users")],
+            "wsfunction=core_user_update_users",
+            b"wsfunction=core_user_update_users",
+        ],
+    )
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_rejects_wsfunction_in_the_post_data(self, requests_mock, data):
+        with pytest.raises(MoodleApiException):
+            MoodleApi(read_only=True)._send_request(
+                "&wsfunction=core_user_get_users_by_field", data=data
+            )
+
+        requests_mock.post.assert_not_called()
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_allows_benign_post_data(self, requests_mock):
+        requests_mock.post.return_value = _FakeResponse([])
+
+        MoodleApi(read_only=True)._send_request(
+            "&wsfunction=core_user_get_users_by_field", data=[("values[0]", "1")]
+        )
+
+        requests_mock.post.assert_called_once()
+
     @patch("officials.service.moodle.moodle_api.requests")
     def test_rejects_confirm_user_auth(self, requests_mock):
         with pytest.raises(MoodleApiException):

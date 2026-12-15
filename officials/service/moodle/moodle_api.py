@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import List
@@ -279,6 +280,32 @@ def _moodle_date(timestamp) -> date | None:
     return datetime.fromtimestamp(timestamp, tz=MOODLE_TIME_ZONE).date()
 
 
+# One-day courses have no enddate in Moodle; their day is only in the name.
+COURSE_DATE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
+SHORT_COURSE_DATE = re.compile(r"(\d{2})\.(\d{2})\.(\d{2})")
+
+
+def _parse_course_date(text, pattern, two_digit_year=False) -> date | None:
+    match = pattern.search(text or "")
+    if match is None:
+        return None
+    day, month, year = (int(part) for part in match.groups())
+    if two_digit_year:
+        year += 2000
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _course_day_from_name(fullname, shortname) -> date | None:
+    return (
+        _parse_course_date(fullname, COURSE_DATE)
+        or _parse_course_date(shortname, COURSE_DATE)
+        or _parse_course_date(shortname, SHORT_COURSE_DATE, two_digit_year=True)
+    )
+
+
 @dataclass(frozen=True)
 class LicenseCourse:
     course_id: int
@@ -434,12 +461,17 @@ class MoodleApi:
             )
             if license_id is None:
                 continue
+            start_date = _moodle_date(raw.get("startdate"))
+            # Moodle sends enddate 0 for one-day courses; the day is in the name.
+            end_date = _moodle_date(raw.get("enddate")) or _course_day_from_name(
+                raw.get("fullname"), raw.get("shortname")
+            )
             course = LicenseCourse(
                 course_id=raw["id"],
                 name=raw["fullname"],
                 license_level=LicenseCalculator.get_license_name(license_id),
-                start_date=_moodle_date(raw.get("startdate")),
-                end_date=_moodle_date(raw.get("enddate")),
+                start_date=start_date,
+                end_date=end_date,
             )
             held_in_year = course.course_day and course.course_day.year == year
             if held_in_year or (always and year == today.year):
@@ -494,16 +526,31 @@ class MoodleApi:
             f"&users[0][customfields][1][value]={api_user.license_name}"
         )
 
-    def _ensure_read_only(self, additional_params) -> None:
+    @staticmethod
+    def _data_has_wsfunction(data) -> bool:
+        """Whether the POST body carries a wsfunction of its own."""
+        if not data:
+            return False
+        if isinstance(data, bytes):
+            data = data.decode(errors="ignore")
+        if isinstance(data, str):
+            data = parse_qs(data)
+        keys = data if isinstance(data, dict) else [key for key, _ in data]
+        return any(str(key).startswith("wsfunction") for key in keys)
+
+    def _ensure_read_only(self, additional_params, data=None) -> None:
         """Refuse anything but the four reads before a request is made.
 
-        The message names only the function: the token is part of the URL and
-        must never end up in an exception that is shown or logged.
+        Exactly one wsfunction is required: PHP uses the last of duplicate
+        query keys, so checking only the first would be a bypass. The message
+        names only the function: the token is part of the URL and must never
+        end up in an exception that is shown or logged.
         """
-        function = parse_qs((additional_params or "").lstrip("&")).get(
-            "wsfunction", [None]
-        )[0]
-        if function not in READ_ONLY_FUNCTIONS:
+        functions = parse_qs((additional_params or "").lstrip("&")).get(
+            "wsfunction", []
+        )
+        function = functions[0] if len(functions) == 1 else None
+        if function not in READ_ONLY_FUNCTIONS or self._data_has_wsfunction(data):
             raise MoodleApiException(
                 gettext("Nur-Lese-Modus: Moodle-Funktion nicht erlaubt: %(function)s")
                 % {"function": function or gettext("fehlt")}
@@ -512,7 +559,7 @@ class MoodleApi:
     def _send_request(self, additional_params, data=None) -> dict | list:
         """Moodle answers with a list for most getters, a dict for single objects."""
         if self.read_only:
-            self._ensure_read_only(additional_params)
+            self._ensure_read_only(additional_params, data)
         url = f"{self.moodle_url}{additional_params}"
         if data is None:
             return requests.get(url, timeout=self.REQUEST_TIMEOUT).json()
