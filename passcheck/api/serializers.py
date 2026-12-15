@@ -51,10 +51,19 @@ class RosterSerializer(ObfuscatorSerializer):
     validationError = SerializerMethodField(
         required=False, method_name="get_validation_error"
     )
+    isBanned = SerializerMethodField(required=False, method_name="get_is_banned")
 
     def get_validation_error(self, player: dict):
         """A ban is roster data and outranks every eligibility reason."""
         return self._ban_message(player)
+
+    def get_is_banned(self, player: dict) -> bool:
+        """A ban apart from the other validation errors.
+
+        The UI locks only a ban: a max-gamedays, max-subs or max-strength
+        error keeps the checker's double-click override, a ban must not.
+        """
+        return bool(self._ban_message(player))
 
     def _ban_message(self, player: dict):
         bans = self.context.get("bans") or {}
@@ -64,6 +73,8 @@ class RosterSerializer(ObfuscatorSerializer):
         data = super().to_representation(instance)
         if data.get("validationError") is None:
             data.pop("validationError", None)
+        if data.get("isBanned") is False:
+            data.pop("isBanned", None)
         return data
 
     def get_jersey_number(self, obj: dict):

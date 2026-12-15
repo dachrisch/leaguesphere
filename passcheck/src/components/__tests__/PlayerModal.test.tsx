@@ -220,7 +220,11 @@ describe('PlayerModal', () => {
   it('shows a ban message and never selects the banned player on a confirmed double click', () => {
     const banMessage =
       'Gesperrt bis 01.02.2030 (§60a). Erster spielberechtigter Spieltag: 10.02.2030.';
-    const bannedPlayer: Player = { ...mockPlayer, validationError: banMessage };
+    const bannedPlayer: Player = {
+      ...mockPlayer,
+      validationError: banMessage,
+      isBanned: true
+    };
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     render(<PlayerModal {...defaultProps} player={bannedPlayer} />);
@@ -238,11 +242,30 @@ describe('PlayerModal', () => {
     confirm.mockRestore();
   });
 
+  it('still lets the checker confirm-select a player with a non-ban validation error', () => {
+    const ineligiblePlayer: Player = {
+      ...mockPlayer,
+      validationError: 'Person hat Maximum an erlaubte Spieltage (3) erreicht.'
+    };
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<PlayerModal {...defaultProps} player={ineligiblePlayer} />);
+
+    const checkButton = document.querySelector('.modal-button-middle') as HTMLElement;
+    fireEvent.click(checkButton);
+    fireEvent.click(checkButton);
+
+    expect(ineligiblePlayer.isSelected).toBe(true);
+    vi.runOnlyPendingTimers();
+    expect(defaultProps.nextPlayer).toHaveBeenCalledWith(1);
+  });
+
   it('still lets a banned selected player be removed', () => {
     const bannedSelected: Player = {
       ...mockPlayer,
       isSelected: true,
-      validationError: 'Gesperrt bis 01.02.2030 (§60a).'
+      validationError: 'Gesperrt bis 01.02.2030 (§60a).',
+      isBanned: true
     };
 
     render(<PlayerModal {...defaultProps} player={bannedSelected} />);

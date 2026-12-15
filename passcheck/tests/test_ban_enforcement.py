@@ -104,12 +104,14 @@ class TestBanEnforcement(BanEnforcementFixture):
             with self.assertNumQueries(7):
                 rows = self.rows(self.payload())
         assert rows[self.young.pk]["validationError"] == BAN_MESSAGE
+        assert rows[self.young.pk]["isBanned"] is True
 
     def test_no_ban_keeps_the_row_without_a_validation_error(self):
         with patch.object(roster_port, "active_bans", return_value={}):
             with self.assertNumQueries(7):
                 rows = self.rows(self.payload())
         assert "validationError" not in rows[self.young.pk]
+        assert "isBanned" not in rows[self.young.pk]
         assert "validationError" not in rows[self.female.pk]
 
     def test_the_port_is_asked_for_the_roster_players_on_the_gameday_date(self):
@@ -132,6 +134,7 @@ class TestBanEnforcement(BanEnforcementFixture):
             payload = self.payload()
         rows = {row["id"]: row for row in payload["additionalTeams"][0]["roster"]}
         assert rows[young.pk]["validationError"] == BAN_MESSAGE
+        assert rows[young.pk]["isBanned"] is True
 
     def test_a_real_ban_blocks_until_its_end_and_then_expires(self):
         today = self.gameday.date
@@ -143,17 +146,19 @@ class TestBanEnforcement(BanEnforcementFixture):
             rule_reference="§147",
             note="Unsportliches Verhalten",
         )
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             rows = self.rows(self.payload())
         end = ban.end_date.strftime("%d.%m.%Y")
         assert rows[self.old.pk]["validationError"].startswith(
             f"Gesperrt bis {end} (§147)."
         )
+        assert rows[self.old.pk]["isBanned"] is True
         ban.end_date = today - timedelta(days=1)
         ban.save(update_fields=["end_date"])
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             rows = self.rows(self.payload())
         assert "validationError" not in rows[self.old.pk]
+        assert "isBanned" not in rows[self.old.pk]
 
     # query-assertion-exempt: asserts the fail-loud port contract, no row read
     def test_an_unwired_port_fails_loud_instead_of_serving_no_bans(self):
@@ -244,6 +249,7 @@ class TestBanBeforeExemption(TestCase):
         with self.assertNumQueries(0):
             data = self.serialize(youth, bans={1: BAN_MESSAGE})
         assert data["validationError"] == BAN_MESSAGE
+        assert data["isBanned"] is True
 
     def test_a_ban_wins_over_the_women_exemption(self):
         woman = self.row(2, 1990, Person.FEMALE)

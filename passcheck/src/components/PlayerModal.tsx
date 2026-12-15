@@ -50,9 +50,9 @@ function PlayerModal({
   }, [player]);
 
   const update = () => {
-    // A server-side refusal (a ban) is not something the checker may force:
-    // the double-click confirm only overrides the client-side validators.
-    if (player.validationError && !player.isSelected) {
+    // A ban is not overridable: the double-click confirm still applies to the
+    // other validation errors (max gamedays, max subs, max strength).
+    if (player.isBanned && !player.isSelected) {
       return;
     }
     if (!isJerseyNumberValid(`${jerseyNumber}`) || errorMessages.length > 0) {
