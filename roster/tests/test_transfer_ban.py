@@ -491,3 +491,29 @@ class TestRosterPageBanBadge(TestCase):
         assert "Gesperrt" in body
         assert "§60a" in body
         assert "Ende offen" in body
+
+
+class TestTransferInboxBanPreview(TestCase):
+    def setUp(self):
+        # the same past reference: the pending transfer's quote is active now
+        reference = timezone.make_aware(datetime(2025, 11, 1, 12))
+        self.scenario = create_ban_scenario(
+            receiving_dates=(),
+            reference=reference,
+            season_name="2025",
+            prior_date=date(2025, 10, 1),
+        )
+        self.user = User.objects.create_user("inbox-staff", is_staff=True)
+
+    def test_the_transfer_inbox_shows_the_ban_preview(self):
+        from django.urls import reverse
+
+        self.client.force_login(self.user)
+        url = reverse("roster-transfer-list")
+        self.client.get(url)  # warm the per-process caches
+        with self.assertNumQueries(15):
+            response = self.client.get(url)
+        body = response.content.decode()
+        assert response.status_code == 200
+        assert "Wechselsperre 3 Spieltag(e)" in body
+        assert "Ende offen" in body

@@ -115,6 +115,8 @@ class TestClubReader(TestCase):
             groups = club_groups([first.pk, second.pk])
         assert groups == {first.pk: first.pk, second.pk: first.pk}
 
+
+class TestClubReaderUnionFind(SimpleTestCase):
     def test_the_union_find_compresses_a_chain(self):
         # The database's edge order is not guaranteed; this order is the one
         # that builds a chain (4 -> 3 -> 2 -> 1) and a repeated edge.
