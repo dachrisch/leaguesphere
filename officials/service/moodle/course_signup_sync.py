@@ -50,7 +50,9 @@ def sync_course_signups(
     time_budget: float = TIME_BUDGET_SECONDS,
 ) -> SyncResult:
     """Raises ``MoodleApiException``, changing nothing, if the courses can't be listed."""
-    api = api or MoodleApi()
+    # The staging token is not read-only at Moodle level, so the sync enforces
+    # it client-side.
+    api = api or MoodleApi(read_only=True)
     courses = api.list_license_courses(year, today or date.today())
 
     # Only Moodle is asked in the threads; the database is written here.
