@@ -231,6 +231,45 @@ class PlayerlistTransfer(models.Model):
         return f"{self.current_team} -> {self.new_team} ({self.status})"
 
 
+class PlayerBan(models.Model):
+    """One ban of one player: a transfer ban (§60a) or a disciplinary one (§147).
+
+    The transfer ban is computed on the fly from the receiving team's schedule
+    and the league config (``TransferBanService.quote``); this row is the link
+    that keeps the ban with the transfer, carries a staff override
+    (``end_date`` + ``note``) and records the lift. ``end_date`` empty means
+    "derived from the schedule".
+    """
+
+    BAN_TYPES = [("transfer", "Wechselsperre"), ("disciplinary", "Sperre")]
+    player = models.ForeignKey("Player", on_delete=models.CASCADE, related_name="bans")
+    ban_type = models.CharField(max_length=20, choices=BAN_TYPES)
+    transfer = models.ForeignKey(
+        PlayerlistTransfer,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bans",
+    )
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    note = models.TextField(blank=True, default="")
+    rule_reference = models.CharField(max_length=255, blank=True, default="")
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="roster_created_bans",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    lifted_at = models.DateTimeField(null=True, blank=True)
+
+    objects: QuerySet = models.Manager()
+
+    def __str__(self):
+        return f"{self.player} ({self.ban_type}, {self.start_date})"
+
+
 class NotificationRecord(models.Model):
     """A notification the system *would* send, recorded instead of sent.
 

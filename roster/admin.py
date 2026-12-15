@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from roster.models import (
     Player,
+    PlayerBan,
     PlayerHistoryEntry,
     Playerlist,
     PlayerlistGameday,
@@ -31,6 +32,13 @@ class PlayerlistGamedayAdmin(admin.ModelAdmin):
 class PlayerlistTransferAdmin(admin.ModelAdmin):
     list_display = ("id", "current_team", "new_team", "status", "created_at")
     list_filter = ("status",)
+
+
+@admin.register(PlayerBan)
+class PlayerBanAdmin(admin.ModelAdmin):
+    list_display = ("id", "player", "ban_type", "start_date", "end_date", "lifted_at")
+    list_filter = ("ban_type", "lifted_at")
+    search_fields = ("player__pass_number", "player__person__last_name", "note")
 
 
 @admin.register(PlayerHistoryEntry)

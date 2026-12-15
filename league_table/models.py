@@ -242,6 +242,24 @@ class LeagueSeasonConfig(models.Model):
         ),
     )
 
+    transfer_ban_gamedays = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text=_(
+            "Wechselsperre in Spieltagen (§60a). Leer = nächster Spieltag. "
+            "Mindestens 1, bei männlichen Erwachsenen mindestens 3."
+        ),
+    )
+    transfer_ban_gamedays_youth = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text=_(
+            "Verkürzte Wechselsperre für Jugendspieler (§60a). Leer = wie oben."
+        ),
+    )
+
     def get_gameday_statistic_settings(self):
         return {
             TOP_N_PLAYER: self.top_n_players_in_gameday_statistics,

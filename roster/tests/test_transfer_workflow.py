@@ -150,7 +150,7 @@ class TestInitiate(TransferWorkflowFixture):
 class TestAccept(TransferWorkflowFixture):
     def test_accept_moves_the_player_on_the_roster_tables(self):
         transfer = self.released()
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(26):
             decided = self.service(user=self.receiver).accept(note="Willkommen")
         assert decided.status == "approved"
         assert decided.accepted_by == self.receiver
@@ -226,7 +226,7 @@ class TestAccept(TransferWorkflowFixture):
 class TestLeagueApprove(TransferWorkflowFixture):
     def test_league_override_completes_without_acceptance(self):
         self.released()
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(26):
             decided = self.service(user=self.league_admin).league_approve(
                 note="Override"
             )

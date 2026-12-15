@@ -3349,6 +3349,30 @@ paths:
                 items:
                   $ref: '#/components/schemas/PlayerGamedayLeague'
           description: ''
+  /api/roster/team/{team_id}/bans/:
+    get:
+      operationId: roster_team_bans_list
+      description: The players of a team with an active ban on a date (default today).
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - roster
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActiveBan'
+          description: ''
   /api/roster/team/{team_id}/gameday/{gameday_id}/:
     get:
       operationId: roster_team_gameday_list
@@ -3953,6 +3977,42 @@ paths:
           description: ''
 components:
   schemas:
+    ActiveBan:
+      type: object
+      description: One active ban of one player, as the ban query resolves it.
+      properties:
+        pk:
+          type: integer
+        player_id:
+          type: integer
+        ban_type:
+          type: string
+        rule:
+          type: string
+        reason:
+          type: string
+        end:
+          type: string
+          format: date
+          nullable: true
+        first_eligible_gameday:
+          type: string
+          format: date
+          nullable: true
+        overridden:
+          type: boolean
+        message:
+          type: string
+      required:
+      - ban_type
+      - end
+      - first_eligible_gameday
+      - message
+      - overridden
+      - pk
+      - player_id
+      - reason
+      - rule
     CrewPositionScorecard:
       type: object
       description: |-

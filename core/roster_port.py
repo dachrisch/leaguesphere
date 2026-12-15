@@ -17,11 +17,12 @@ An unregistered port raises ``RosterPortNotRegistered``: a missing
 empty roster.
 """
 
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 RosterReaderFn = Callable[..., Any]
 
 _reader: Optional[Any] = None
+_club_reader: Optional[Any] = None
 
 
 class RosterPortNotRegistered(RuntimeError):
@@ -80,6 +81,19 @@ def player_gamedays(player_id: int) -> Dict[str, Any]:
     return _registered().player_gamedays(player_id)
 
 
+def active_bans(
+    team_id: int, on_date, player_ids: Optional[Iterable[int]] = None
+) -> Dict[int, str]:
+    """The players of ``team_id`` banned on ``on_date``: player id -> message.
+
+    ``player_ids`` narrows it to those players. The message is display text
+    ("Gesperrt bis … (§60a). Erster spielberechtigter Spieltag: …").
+    """
+    return _registered().active_bans(
+        team_id, on_date, None if player_ids is None else tuple(player_ids)
+    )
+
+
 def set_gameday_selection(
     team_ids: Iterable[int],
     gameday_id: int,
@@ -96,3 +110,61 @@ def set_gameday_selection(
     _registered().set_gameday_selection(
         tuple(team_ids), gameday_id, list(selections), actor=actor
     )
+
+
+# -- club and eligibility direction ------------------------------------------
+#
+# ``TransferClassifier`` (roster, Phase 4) asks two questions whose data is
+# passcheck's: are two teams one Verein (``TeamRelationship``), and does an
+# ``EligibilityRule`` allow an upward move between two leagues? Passcheck
+# registers the answers here (``PasscheckConfig.ready``), so roster reads them
+# through the port instead of importing its sibling.
+
+
+class ClubReaderNotRegistered(RuntimeError):
+    """No club reader is registered (wiring is missing, not data)."""
+
+
+def register_club_reader(reader) -> None:
+    """Install the club/eligibility reader. The last registration wins."""
+    global _club_reader
+    _club_reader = reader
+
+
+def unregister_club_reader() -> None:
+    """Remove the club reader (tests)."""
+    global _club_reader
+    _club_reader = None
+
+
+def club_reader_registered() -> bool:
+    return _club_reader is not None
+
+
+def _registered_club() -> Any:
+    if _club_reader is None:
+        raise ClubReaderNotRegistered(
+            "no club reader registered: make sure 'passcheck' is in "
+            "INSTALLED_APPS and PasscheckConfig.ready() runs"
+        )
+    return _club_reader
+
+
+def club_groups(team_ids: Iterable[int]) -> Dict[int, int]:
+    """Verein group per team id: the smallest team id of its relationship group.
+
+    A team without a ``TeamRelationship`` is its own group. One query for all
+    requested teams, so the transfer classifier stays flat.
+    """
+    return _registered_club().club_groups(tuple(team_ids))
+
+
+def upward_pairs(
+    from_league_ids: Iterable[int], to_league_ids: Iterable[int]
+) -> Set[Tuple[int, int]]:
+    """``(lower league, higher league)`` pairs an ``EligibilityRule`` allows.
+
+    ``EligibilityRule(league=X, eligible_in=Y)`` means a player of league Y may
+    move up into X, so the pair is ``(Y, X)``. One query for both sets.
+    """
+    return _registered_club().upward_pairs(tuple(from_league_ids), tuple(to_league_ids))

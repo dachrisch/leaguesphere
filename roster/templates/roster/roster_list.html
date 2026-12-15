@@ -100,7 +100,27 @@
                     {% endif %}
                 {% endif %}
                 <td>{% if player.jersey_number is None %}-{% else %}{{player.jersey_number}}{% endif %}</td>
-                <td>{{player.first_name}}</td>
+                <td>
+                    {{player.first_name}}
+                    {% if player.ban %}
+                    <details class="small">
+                        <summary class="badge bg-danger">Gesperrt</summary>
+                        <div>{{ player.ban.message }}</div>
+                        {% if player.ban.rule %}<div>Regel: {{ player.ban.rule }}</div>{% endif %}
+                        {% if player.ban.reason %}<div>Grund: {{ player.ban.reason }}</div>{% endif %}
+                        {% if player.ban.overridden %}<div>Von der Liga angepasst.</div>{% endif %}
+                        {% if can_manage_bans %}
+                        <div class="mt-1">
+                            <a href="{% url 'roster-ban-override' pk=player.ban.pk %}" class="btn btn-sm btn-secondary">Anpassen</a>
+                            <form method="post" action="{% url 'roster-ban-lift' pk=player.ban.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-danger">Aufheben</button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </details>
+                    {% endif %}
+                </td>
                 <td>{{player.last_name}}</td>
                 {% if is_user_or_staff %}
                 <td>{{player.pass_number}}</td>

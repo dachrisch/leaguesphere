@@ -306,6 +306,18 @@ As rev2 Phase 4 in `roster`: `TransferClassifier`, `TransferBanService.quote`, `
 ban fields (league_table migration). Ban data exposed through the core port + REST.
 **Acceptance:** ban with rule + forecast on both rosters; override; schedule shift moves the end.
 
+**As built (2026-12-15, branch `feat/roster-phase-4-bans`):** `roster/service/transfer_ban_service.py`
+holds `TransferClassifier`, `TransferBanService` (single `quote()` and batched `quotes()` over one
+preloaded context, so the query count is flat), `BanQuery` (`bans_for_players`, `active_bans`,
+`active_ban_infos`) and the `BanQuote`/`BanInfo` dataclasses. `roster.PlayerBan` (migration 0006)
+is created on accept/league override when the quote bans; `LeagueSeasonConfig.transfer_ban_gamedays`
+and `_youth` are added in `league_table` 0021. Staff override at `roster/ban/<pk>/override/`
+(mandatory end date + note, `roster.edit` at league scope) and lift at `roster/ban/<pk>/lift/`.
+The club group and eligibility direction are passcheck's data, registered by passcheck into
+`core.roster_port` (roster never imports its sibling); bans are exposed through
+`core.roster_port.active_bans` and `/api/roster/team/<team>/bans/`. The roster row badge, the
+inbox preview and the transfer-form forecast are the transparency UI.
+
 ### Phase 5 — Ban enforcement in passcheck (via the port)
 
 passcheck `get_roster_with_validation` calls `core.roster_port.active_bans(...)`; serializer

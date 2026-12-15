@@ -95,6 +95,7 @@ roster.Player | derived:slt | non-public
 roster.Playerlist | derived:slt | non-public
 roster.PlayerlistGameday | gameday__league | non-public
 roster.PlayerlistTransfer | derived:slt | non-public
+roster.PlayerBan | derived:slt | non-public
 roster.PlayerHistoryEntry | derived:slt | non-public
 roster.NotificationRecord | global | non-public  # recorded notification text, no tenant FK (recipient is an address snapshot)
 

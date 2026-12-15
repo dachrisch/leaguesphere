@@ -2,7 +2,11 @@
 
 from django.urls import path
 
-from roster.api.views import PlayerGamedaysAPIView, RosterGamedayAPIView
+from roster.api.views import (
+    ActiveBansAPIView,
+    PlayerGamedaysAPIView,
+    RosterGamedayAPIView,
+)
 
 urlpatterns = [
     path(
@@ -14,5 +18,10 @@ urlpatterns = [
         "player/<int:pk>/gamedays/",
         PlayerGamedaysAPIView.as_view(),
         name="roster-api-player-gamedays",
+    ),
+    path(
+        "team/<int:team_id>/bans/",
+        ActiveBansAPIView.as_view(),
+        name="roster-api-active-bans",
     ),
 ]

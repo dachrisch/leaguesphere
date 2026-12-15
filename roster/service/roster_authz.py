@@ -67,3 +67,19 @@ def transfer_league_allowed(request, league) -> bool:
         league=league,
         legacy=lambda: request.user.is_staff,
     )
+
+
+def roster_league_edit_allowed(request, league) -> bool:
+    """``roster.edit`` at league scope, for rows without a team-only answer.
+
+    The ban override/lift is the case: a Liga-Admin manages it, the team
+    account does not. Built *off*, staff decides (the same legacy answer as the
+    transfer override); with RBAC on, the league grant decides.
+    """
+    return decide(
+        Actor(user=request.user),
+        "roster.edit",
+        obj=None,
+        league=league,
+        legacy=lambda: request.user.is_staff,
+    )

@@ -40,7 +40,8 @@ keeps it that way (the former models must not resolve, and no production module 
 ## Key files
 
 - `models.py` — `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
-  `PlayerHistoryEntry`. Tables are `roster_*`; constraint names carry the `roster_` prefix
+  `PlayerBan`, `NotificationRecord`, `PlayerHistoryEntry`. Tables are `roster_*`; constraint
+  names carry the `roster_` prefix
   because SQLite keeps index names per database, not per table.
 - `migrations/0001_initial.py` — creates the tables. `0002_copy_from_passcheck.py` — the original
   copy out of passcheck; since Phase C it carries its own frozen copy loop (a migration never
@@ -78,6 +79,17 @@ keeps it that way (the former models must not resolve, and no production module 
   `LeagueSeasonConfig.staff_notification_email` for the transfer season, and an empty address
   records `status="no_recipient"` instead of dropping it. The player's games list and history
   aggregate across rows by `Player`.
+- **Wechselsperren (`§60a`) are computed, not stored.** `TransferClassifier` decides whether a
+  move is a transfer at all (`§59`: same Verein + upward `EligibilityRule` = no transfer);
+  `TransferBanService.quote` counts the receiving team's next N Spieltage after the transfer's
+  `created_at` (config `LeagueSeasonConfig.transfer_ban_gamedays[_youth]`, floored at 3 for
+  adult males), so a rescheduled gameday moves the end with no data change. Accept/override
+  creates a `PlayerBan` link row whose `end_date` is the staff override (mandatory note) and
+  whose `lifted_at` ends it; `BanQuery` resolves the effective end. The roster page shows the
+  badge on the row, the transfer list and form show the forecast. The club group and the
+  eligibility direction are passcheck's data, read through `core.roster_port` (passcheck
+  registers the club reader in `ready()`); bans reach passcheck through
+  `core.roster_port.active_bans` and `/api/roster/team/<team>/bans/`.
 
 
 ## Conventions & gotchas

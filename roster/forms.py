@@ -11,7 +11,13 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Person, Team
-from roster.models import LEFT_REASON_CHOICES, Player, Playerlist, PlayerlistTransfer
+from roster.models import (
+    LEFT_REASON_CHOICES,
+    Player,
+    PlayerBan,
+    Playerlist,
+    PlayerlistTransfer,
+)
 from roster.service.transfer_service import TransferService
 
 
@@ -210,3 +216,34 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
         )
 
         return self.instance
+
+
+class BanOverrideForm(forms.ModelForm):
+    """Staff override of a Wechselsperre: a new end date and a mandatory note.
+
+    The end date is required here even though the model allows an empty one
+    (empty = derived from the schedule): an override must say *when* the ban
+    ends, and the note says why. Both are shown in the quote and the history.
+    """
+
+    end_date = forms.DateField(
+        label=_("Sperre bis"),
+        required=True,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    note = forms.CharField(
+        label=_("Begründung (erforderlich)"),
+        required=True,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    class Meta:
+        model = PlayerBan
+        fields = ["end_date", "note"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        ban = self.instance
+        if ban is not None and ban.pk:
+            self.fields["end_date"].initial = ban.end_date
+            self.fields["note"].initial = ban.note

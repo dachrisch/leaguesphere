@@ -51,3 +51,17 @@ class PlayerGamedaySerializer(Serializer):
 class PlayerGamedayLeagueSerializer(Serializer):
     league_name = CharField()
     gamedays = PlayerGamedaySerializer(many=True)
+
+
+class ActiveBanSerializer(Serializer):
+    """One active ban of one player, as the ban query resolves it."""
+
+    pk = IntegerField()
+    player_id = IntegerField()
+    ban_type = CharField()
+    rule = CharField(allow_blank=True)
+    reason = CharField(allow_blank=True)
+    end = DateField(allow_null=True)
+    first_eligible_gameday = DateField(allow_null=True)
+    overridden = BooleanField()
+    message = CharField()
