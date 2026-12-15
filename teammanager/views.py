@@ -10,8 +10,8 @@ from django.http import Http404
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods, require_POST
 
-from core.authz import OFF, ON, SHADOW, decide, shadow_compare
-from core.authz.views import actor_for, can_required
+from core.authz import OFF, ON, SHADOW, can, decide, shadow_compare
+from core.authz.views import actor_for, can_required, refusal
 from gamedays.service.roster_visibility import visible_team_ids
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
 
@@ -117,10 +117,24 @@ def teamdetail(request, team_id):
     )
     for member in members:
         member.permissions = member.get_permisions()
+    # R6-7 (D44): a hidden action offers its request instead, while the people
+    # area is on; with the area off this is None and the page is as today. No
+    # offer to someone who holds the right and only sees the legacy answer
+    # (the rosters area off): they get today's page.
+    request_access = None
+    if not allow_button_view:
+        request_access = refusal(actor, "roster.edit", team, league)
+        if request_access is not None and can(actor, "roster.edit", team, league):
+            request_access = None
     return render(
         request,
         "Teamdetail.html",
-        {"team": team, "members": members, "allow_button_view": allow_button_view},
+        {
+            "team": team,
+            "members": members,
+            "allow_button_view": allow_button_view,
+            "request_access": request_access,
+        },
     )
 
 

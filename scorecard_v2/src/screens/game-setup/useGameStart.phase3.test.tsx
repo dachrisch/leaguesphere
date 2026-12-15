@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { REQUEST_ACCESS_DIALOG_ID } from "ls-client";
 import { useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
@@ -302,6 +303,39 @@ describe("runStart (Phase 3 characterization)", () => {
       "Der Start ist fehlgeschlagen. Bitte erneut versuchen.",
     );
     expect(plain.result.current.state.readOnly).toBe(false);
+  });
+
+  it("offers an access request when the kernel refused the start", async () => {
+    document.getElementById(REQUEST_ACCESS_DIALOG_ID)?.remove();
+    const { result } = setup({});
+    apiPutMock.mockRejectedValueOnce(
+      new ApiError(
+        403,
+        { detail: "Keine Berechtigung.", action: "game.score", scope: "team:7" },
+        "Keine Berechtigung.",
+      ),
+    );
+    await act(async () => result.current.runStart());
+    const dialog = document.getElementById(REQUEST_ACCESS_DIALOG_ID);
+    expect(dialog).not.toBeNull();
+    expect(dialog?.querySelector("a")?.getAttribute("href")).toBe(
+      "/access/my/?action=game.score&scope=team%3A7",
+    );
+    dialog?.remove();
+  });
+
+  it("offers no access request for any other failed start", async () => {
+    document.getElementById(REQUEST_ACCESS_DIALOG_ID)?.remove();
+    // a plain 403 (the people area off) and a network error name no right
+    for (const failure of [
+      new ApiError(403, { detail: "Keine Berechtigung." }, "Keine Berechtigung."),
+      new Error("boom"),
+    ]) {
+      const { result } = setup({});
+      apiPutMock.mockRejectedValueOnce(failure);
+      await act(async () => result.current.runStart());
+      expect(document.getElementById(REQUEST_ACCESS_DIALOG_ID)).toBeNull();
+    }
   });
 });
 

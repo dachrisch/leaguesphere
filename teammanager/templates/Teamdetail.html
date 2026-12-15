@@ -54,6 +54,7 @@
 
     {% endfor %}
     </table>
+    {% include "includes/request_access.html" with refusal=request_access %}
     {% if allow_button_view %}
     <form action="{% url 'uploadplayerscsv' team.pk %}" method="GET" style="float:right; width:min-content">
         {% csrf_token %}

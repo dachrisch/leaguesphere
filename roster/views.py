@@ -19,8 +19,8 @@ from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
-from core.authz import decide
-from core.authz.views import CanRequiredMixin
+from core.authz import can, decide
+from core.authz.views import CanRequiredMixin, actor_for, refusal
 from gamedays.permissions import authz_actor
 from core.serializer_utils import Obfuscator
 from gamedays.models import Season, SeasonLeagueTeam, Team
@@ -115,16 +115,45 @@ class RosterView(RosterReadGate, View):
 
     def render_roster(self, request, kwargs, season):
         team_id = kwargs.get("pk")
-        roster_service = RosterService(user_permission=kwargs.get("user_permission"))
+        user_permission = kwargs.get("user_permission")
+        roster_service = RosterService(user_permission=user_permission)
         try:
             roster_context = roster_service.get_roster(team_id, season)
         except ValueError:
             raise Http404(f"Team {team_id} not found")
+        team = roster_context.pop("team_row")
         league_ids = current_league_ids(team_id)
         roster_context["can_manage_bans"] = roster_league_edit_allowed(
             request, min(league_ids) if league_ids else None
         )
-        return render(request, self.template_name, {"pk": team_id, **roster_context})
+        actor, league = actor_for(request)
+        # R6-7 (D44): the roster actions follow roster.edit; while the rosters
+        # area is off this is today's answer. A hidden action offers its
+        # request instead, while the people area is on (None otherwise).
+        allow_edit = decide(
+            actor,
+            "roster.edit",
+            team,
+            league,
+            legacy=user_permission.is_user_or_staff,
+        )
+        request_access = None
+        if not allow_edit:
+            request_access = refusal(actor, "roster.edit", team, league)
+            # No offer for a right the user holds: with the rosters area off
+            # the page only shows the legacy answer, and that is today's page.
+            if request_access is not None and can(actor, "roster.edit", team, league):
+                request_access = None
+        return render(
+            request,
+            self.template_name,
+            {
+                "pk": team_id,
+                "allow_edit": allow_edit,
+                "request_access": request_access,
+                **roster_context,
+            },
+        )
 
 
 class RosterSeasonView(RosterView):

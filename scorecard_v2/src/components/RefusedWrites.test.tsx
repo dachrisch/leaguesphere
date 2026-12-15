@@ -99,6 +99,29 @@ describe("RefusedWrites", () => {
     expect(screen.getByText(/Unbekannter Grund/)).toBeInTheDocument();
   });
 
+  it("offers the access request of a refusal that named its right", () => {
+    render(
+      <RefusedWrites
+        games={games}
+        status={status({
+          refusedOps: [
+            op({ refusedAction: "game.score", refusedScope: "team:7" }),
+          ],
+        })}
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: "Zugang beantragen" }),
+    ).toHaveAttribute("href", "/access/my/?action=game.score&scope=team%3A7");
+  });
+
+  it("offers no request for a refusal without the right", () => {
+    render(<RefusedWrites games={games} status={status()} />);
+    expect(
+      screen.queryByRole("link", { name: "Zugang beantragen" }),
+    ).toBeNull();
+  });
+
   it("keeps the refusal for export, with game, reason and payload", () => {
     render(
       <RefusedWrites games={games} league="Landesliga" status={status()} />,
