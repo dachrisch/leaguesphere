@@ -1,6 +1,6 @@
 """§60a quote, ban creation, override and lift (plan Phase 4)."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
@@ -15,7 +15,7 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
 )
 from league_table.models import LeagueSeasonConfig
-from roster.models import PlayerBan
+from roster.models import PlayerBan, PlayerlistGameday
 from roster.service.transfer_ban_service import (
     BanInfo,
     BanQuery,
@@ -429,6 +429,23 @@ class TestBanQueryKinds(TestCase):
             )
         assert infos == {}
 
+    def test_active_bans_with_player_ids_skips_the_roster_query(self):
+        PlayerBan.objects.create(
+            player=self.player,
+            ban_type="disciplinary",
+            start_date=date(2030, 1, 1),
+            end_date=date(2030, 2, 1),
+            rule_reference="§147",
+        )
+        with self.assertNumQueries(1):
+            narrowed = BanQuery.active_bans(
+                self.team, date(2030, 1, 15), player_ids=[self.player.pk]
+            )
+        with self.assertNumQueries(2):
+            full = BanQuery.active_bans(self.team, date(2030, 1, 15))
+        assert narrowed == full
+        assert self.player.pk in narrowed
+
     def test_a_second_league_config_is_used_when_the_first_has_none(self):
         scenario = create_ban_scenario(receiving_dates=DAYS, sex=Person.FEMALE)
         second = LeagueFactory(name="Second Ban League")
@@ -517,3 +534,51 @@ class TestTransferInboxBanPreview(TestCase):
         assert response.status_code == 200
         assert "Wechselsperre 3 Spieltag(e)" in body
         assert "Ende offen" in body
+
+
+class TestSetGamedaySelectionRefusesBanned(TestCase):
+    """The write side of Phase 5: a banned player cannot be submitted."""
+
+    def setUp(self):
+        self.team = TeamFactory(name="Write Ban Team")
+        self.gameday = GamedayFactory()
+        self.row = PlayerlistFactory(team=self.team)
+
+    def select(self, *ids):
+        return [{"id": pk, "jersey_number": 5} for pk in ids]
+
+    def test_a_banned_player_is_refused_and_nothing_is_written(self):
+        from core.roster_port import BannedPlayerSelected
+        from roster.service.roster_service import RosterService
+
+        PlayerBan.objects.create(
+            player=self.row.player,
+            ban_type="disciplinary",
+            start_date=self.gameday.date - timedelta(days=1),
+            end_date=self.gameday.date + timedelta(days=1),
+            rule_reference="§147",
+        )
+        with self.assertNumQueries(3):
+            with self.assertRaises(BannedPlayerSelected) as refused:
+                RosterService().set_gameday_selection(
+                    [self.team.pk], self.gameday.pk, self.select(self.row.pk)
+                )
+        assert "§147" in str(refused.exception)
+        assert not PlayerlistGameday.objects.filter(gameday=self.gameday).exists()
+
+    def test_a_clean_selection_is_written(self):
+        from roster.service.roster_service import RosterService
+
+        with self.assertNumQueries(5):
+            RosterService().set_gameday_selection(
+                [self.team.pk], self.gameday.pk, self.select(self.row.pk)
+            )
+        assert PlayerlistGameday.objects.filter(
+            gameday=self.gameday, playerlist=self.row
+        ).exists()
+
+    def test_an_empty_selection_asks_no_ban_query(self):
+        from roster.service.roster_service import RosterService
+
+        with self.assertNumQueries(1):
+            RosterService().set_gameday_selection([self.team.pk], self.gameday.pk, [])

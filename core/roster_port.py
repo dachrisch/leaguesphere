@@ -29,6 +29,14 @@ class RosterPortNotRegistered(RuntimeError):
     """No roster reader is registered (wiring is missing, not data)."""
 
 
+class BannedPlayerSelected(RuntimeError):
+    """A gameday selection includes a player banned on that gameday's date.
+
+    Raised by the registered writer (roster) so passcheck can refuse the write
+    and show the ban message without importing roster.
+    """
+
+
 def register_roster_reader(reader) -> None:
     """Install the reader. The last registration wins (``ready()`` may rerun)."""
     global _reader

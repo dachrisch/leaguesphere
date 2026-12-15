@@ -19,6 +19,7 @@ import datetime
 
 from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery, Value
 
+from core.roster_port import BannedPlayerSelected
 from gamedays.models import Gameday, Team
 from gamedays.service.team_permission import UserRequestPermission
 from roster.models import Playerlist, PlayerlistGameday
@@ -261,6 +262,39 @@ class RosterService:
         """Active bans of a team's players on ``on_date``: player id -> message."""
         return BanQuery.active_bans(team_id, on_date, player_ids)
 
+    @staticmethod
+    def _refuse_banned_selection(gameday_id, selections):
+        """A banned player cannot be submitted for the gameday (Phase 5).
+
+        The React passcheck locks the selection; this is the server side of the
+        same rule, so a stale tab or a direct PUT cannot slip a ban through.
+        Only submitted ids are judged: unchecking a banned player stays
+        possible.
+        """
+        if not selections:
+            return
+        on_date = Gameday.objects.get(pk=gameday_id).date
+        rows = list(
+            Playerlist.objects.filter(
+                pk__in=[selection["id"] for selection in selections]
+            ).values_list(
+                "player_id",
+                "player__person__first_name",
+                "player__person__last_name",
+            )
+        )
+        bans = BanQuery.bans_for_players(
+            {player_id for player_id, _, _ in rows}, on_date
+        )
+        if not bans:
+            return
+        names = {player_id: f"{first} {last}" for player_id, first, last in rows}
+        raise BannedPlayerSelected(
+            "; ".join(
+                f"{names[player_id]}: {message}" for player_id, message in bans.items()
+            )
+        )
+
     def set_gameday_selection(self, team_ids, gameday_id, selections, actor=None):
         """Replace the participation rows of ``team_ids`` on one gameday.
 
@@ -268,6 +302,8 @@ class RosterService:
         jersey worn that day. Clearing first is what makes a re-submitted
         selection idempotent (the verification PUT replaces, it never appends).
         """
+        selections = list(selections)
+        self._refuse_banned_selection(gameday_id, selections)
         PlayerlistGameday.objects.filter(
             playerlist__team_id__in=team_ids, gameday_id=gameday_id
         ).delete()
