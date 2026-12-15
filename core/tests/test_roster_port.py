@@ -3,7 +3,7 @@
 from django.test import SimpleTestCase
 
 from core import roster_port
-from core.roster_port import RosterPortNotRegistered
+from core.roster_port import ClubReaderNotRegistered, RosterPortNotRegistered
 
 
 class FakeReader:
@@ -77,3 +77,55 @@ class TestRosterPort(SimpleTestCase):
         roster_port.player_gamedays(9)
         assert first.calls == []
         assert second.calls == [("player_gamedays", 9)]
+
+
+class FakeClubReader:
+    def __init__(self):
+        self.calls = []
+
+    def club_groups(self, team_ids):
+        self.calls.append(("club_groups", team_ids))
+        return {team_id: 1 for team_id in team_ids}
+
+    def upward_pairs(self, from_league_ids, to_league_ids):
+        self.calls.append(("upward_pairs", from_league_ids, to_league_ids))
+        return {(1, 2)}
+
+
+class TestClubReaderPort(SimpleTestCase):
+    def setUp(self):
+        # passcheck registers the real club reader at startup; restore it so
+        # the rest of the worker keeps a wired port.
+        self.saved_reader = roster_port._club_reader
+        roster_port.unregister_club_reader()
+
+    def tearDown(self):
+        roster_port.unregister_club_reader()
+        if self.saved_reader is not None:
+            roster_port.register_club_reader(self.saved_reader)
+
+    def test_an_unwired_club_reader_fails_loudly(self):
+        assert roster_port.club_reader_registered() is False
+        with self.assertRaises(ClubReaderNotRegistered):
+            roster_port.club_groups([1])
+        with self.assertRaises(ClubReaderNotRegistered):
+            roster_port.upward_pairs([1], [2])
+
+    def test_the_registered_club_reader_answers(self):
+        reader = FakeClubReader()
+        roster_port.register_club_reader(reader)
+        assert roster_port.club_reader_registered() is True
+        assert roster_port.club_groups([3, 4]) == {3: 1, 4: 1}
+        assert roster_port.upward_pairs([5], [6]) == {(1, 2)}
+        assert reader.calls == [
+            ("club_groups", (3, 4)),
+            ("upward_pairs", (5,), (6,)),
+        ]
+
+    def test_the_last_club_registration_wins(self):
+        first, second = FakeClubReader(), FakeClubReader()
+        roster_port.register_club_reader(first)
+        roster_port.register_club_reader(second)
+        roster_port.club_groups([9])
+        assert first.calls == []
+        assert second.calls == [("club_groups", (9,))]
