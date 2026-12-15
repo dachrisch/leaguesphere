@@ -197,7 +197,7 @@ class SyncCourseSignupsTest(TestCase):
             api = moodle_api.return_value
             api.list_license_courses.return_value = []
 
-            with self.assertRaises(MoodleApiException):
+            with self.assertNumQueries(0), self.assertRaises(MoodleApiException):
                 sync_course_signups(2027, today=date(2026, 12, 14))
 
         moodle_api.assert_called_once_with(read_only=True)
