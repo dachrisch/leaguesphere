@@ -254,6 +254,9 @@ class TestMoodleApiReadOnly:
             [("wsfunction", "core_user_update_users")],
             "wsfunction=core_user_update_users",
             b"wsfunction=core_user_update_users",
+            {b"wsfunction": "core_user_update_users"},
+            [(b"wsfunction", "core_user_update_users")],
+            {"wsfunction[0]": "core_user_update_users"},
         ],
     )
     @patch("officials.service.moodle.moodle_api.requests")

@@ -1,14 +1,17 @@
 import time
 from datetime import date
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 
 from django.db import OperationalError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from officials.models import MoodleCourseSignup, Official, OfficialLicenseHistory
 from officials.service.moodle.course_signup_sync import sync_course_signups
 from officials.service.moodle.moodle_api import (
+    READ_ONLY_FUNCTIONS,
+    ApiUpdateUser,
     LicenseCourse,
     MoodleApi,
     MoodleApiException,
@@ -26,6 +29,17 @@ def course(course_id):
     )
 
 
+def raw_course():
+    return {
+        "id": 1,
+        "fullname": "F2 Lehrgang 17.01.2027",
+        "shortname": "F2",
+        "categoryid": 3,
+        "startdate": 0,
+        "enddate": 0,
+    }
+
+
 class FakeApi:
     """Course id -> student ids, or an exception to raise, or seconds to sleep."""
 
@@ -36,7 +50,8 @@ class FakeApi:
     def list_license_courses(self, year, today):
         if isinstance(self.courses, Exception):
             raise self.courses
-        return [course(course_id) for course_id in self.courses or self.students]
+        courses = self.students if self.courses is None else self.courses
+        return [course(course_id) for course_id in courses]
 
     def get_course_student_ids(self, course_id):
         answer = self.students[course_id]
@@ -131,15 +146,42 @@ class SyncCourseSignupsTest(TestCase):
         assert stored() == [(1, "12"), (2, "11")]
 
     def test_never_updates_users_or_officials(self):
+        """The real read-only client runs the sync; only reads reach Moodle."""
         DbSetupOfficials().create_officials_and_team()
         officials = list(Official.objects.values().order_by("pk"))
         histories = OfficialLicenseHistory.objects.count()
-        with patch.object(MoodleApi, "update_user") as update_user:
-            with self.assertNumQueries(5):
-                self.sync(FakeApi({1: ["999"]}))
+        asked = []
+
+        def moodle(url, data=None, timeout=None):
+            asked.append(parse_qs(urlparse(url).query)["wsfunction"])
+            if "get_courses_by_field" in url:
+                payload = {"courses": [raw_course()]}
+            else:
+                payload = [{"id": 999, "roles": [{"roleid": 5}]}]
+            return type("Answer", (), {"json": lambda self: payload})()
+
+        with override_settings(MOODLE_URL="http://moodle.test", MOODLE_WSTOKEN="x"):
+            with patch("requests.get", moodle), patch("requests.post", moodle):
+                with patch.object(MoodleApi, "update_user") as update_user:
+                    result = sync_course_signups(2027, today=date(2026, 12, 14))
+        assert result.signups_stored == 1
+        assert asked and all(f[0] in READ_ONLY_FUNCTIONS for f in asked)
         update_user.assert_not_called()
         assert list(Official.objects.values().order_by("pk")) == officials
         assert OfficialLicenseHistory.objects.count() == histories
+
+    def test_a_write_attempt_on_the_sync_client_is_refused(self):
+        with patch("requests.get") as get, patch("requests.post") as post:
+            with self.assertRaises(MoodleApiException):
+                MoodleApi(read_only=True).update_user(ApiUpdateUser("11", 1, 1))
+        get.assert_not_called()
+        post.assert_not_called()
+
+    def test_a_year_without_license_courses_is_an_error_and_changes_nothing(self):
+        store(1, "11")
+        with self.assertRaisesRegex(MoodleApiException, "2027"):
+            self.sync(FakeApi({}, courses=[]))
+        assert stored() == [(1, "11")]
 
     def test_course_without_students_is_emptied(self):
         store(1, "11")
@@ -152,9 +194,10 @@ class SyncCourseSignupsTest(TestCase):
         with patch(
             "officials.service.moodle.course_signup_sync.MoodleApi"
         ) as moodle_api:
-            moodle_api.return_value.list_license_courses.return_value = []
+            api = moodle_api.return_value
+            api.list_license_courses.return_value = []
 
-            with self.assertNumQueries(0):
+            with self.assertRaises(MoodleApiException):
                 sync_course_signups(2027, today=date(2026, 12, 14))
 
         moodle_api.assert_called_once_with(read_only=True)

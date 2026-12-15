@@ -453,6 +453,8 @@ class MoodleApi:
         payload = self.read("&wsfunction=core_course_get_courses_by_field")
         courses = []
         for raw in payload.get("courses", []):
+            if not (isinstance(raw, dict) and "id" in raw and "fullname" in raw):
+                raise MoodleApiException(gettext("unerwartete Antwort"))
             always = raw["id"] == ALWAYS_RELEVANT_COURSE_ID
             license_id = (
                 LicenseStrategy.F1_LICENSE
@@ -490,7 +492,12 @@ class MoodleApi:
         )
         # Without the right to see roles every participant would look like a
         # non-student, and a sync would then delete the stored sign-ups.
-        if participants and not any(user.get("roles") for user in participants):
+        # Roles for some participants only (e.g. the teacher's) would drop the
+        # students silently, so a missing "roles" key refuses the course too.
+        if participants and (
+            not any(user.get("roles") for user in participants)
+            or any("roles" not in user for user in participants)
+        ):
             raise MoodleApiException(gettext("keine Rollen geliefert"))
         return list(
             dict.fromkeys(
@@ -513,7 +520,9 @@ class MoodleApi:
             payload = self._send_request(additional_params, data=data)
         except (requests.RequestException, ValueError) as error:
             raise MoodleApiException(type(error).__name__) from None
-        if isinstance(payload, dict) and ("exception" in payload or "error" in payload):
+        if isinstance(payload, dict) and (
+            "exception" in payload or "errorcode" in payload
+        ):
             raise MoodleApiException(payload.get("errorcode", "unknown"))
         return payload
 
@@ -536,7 +545,12 @@ class MoodleApi:
         if isinstance(data, str):
             data = parse_qs(data)
         keys = data if isinstance(data, dict) else [key for key, _ in data]
-        return any(str(key).startswith("wsfunction") for key in keys)
+        return any(
+            (key.decode(errors="ignore") if isinstance(key, bytes) else str(key))
+            .strip()
+            .startswith("wsfunction")
+            for key in keys
+        )
 
     def _ensure_read_only(self, additional_params, data=None) -> None:
         """Refuse anything but the four reads before a request is made.

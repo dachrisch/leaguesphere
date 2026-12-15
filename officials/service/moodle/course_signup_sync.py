@@ -49,11 +49,17 @@ def sync_course_signups(
     today: date | None = None,
     time_budget: float = TIME_BUDGET_SECONDS,
 ) -> SyncResult:
-    """Raises ``MoodleApiException``, changing nothing, if the courses can't be listed."""
+    """Raises ``MoodleApiException``, changing nothing, if no courses can be listed."""
     # The staging token is not read-only at Moodle level, so the sync enforces
     # it client-side.
     api = api or MoodleApi(read_only=True)
     courses = api.list_license_courses(year, today or date.today())
+    if not courses:
+        # A token that cannot see hidden courses looks the same: say so
+        # instead of reporting a green, empty sync.
+        raise MoodleApiException(
+            gettext("keine Lizenzlehrgänge für %(year)s gefunden") % {"year": year}
+        )
 
     # Only Moodle is asked in the threads; the database is written here.
     executor = ThreadPoolExecutor(max_workers=MAX_PARALLEL_COURSES)

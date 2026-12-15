@@ -247,7 +247,15 @@ def test_empty_course_has_no_students():
     assert ids == []
 
 
-@pytest.mark.parametrize("payload", [[{"id": 11}], [{"id": 11, "roles": []}]])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [{"id": 11}],
+        [{"id": 11, "roles": []}],
+        # roles for the teacher only: the students would be dropped silently
+        [{"id": 10, "roles": [{"roleid": 3}]}, {"id": 11}],
+    ],
+)
 def test_participants_without_roles_raise(payload):
     with pytest.raises(MoodleApiException, match="keine Rollen geliefert"):
         student_ids(payload)
@@ -272,3 +280,24 @@ def test_network_error_does_not_leak_token(failure):
     rendered = "".join(traceback.format_exception(raised.value))
     assert str(raised.value) == type(failure).__name__
     assert "SECRET" not in rendered
+
+
+def test_a_participant_without_a_role_still_counts_as_listed():
+    ids, _ = student_ids([student(11), {"id": 12, "roles": []}])
+    assert ids == ["11"]
+
+
+@pytest.mark.parametrize("payload", [{"error": "x"}, {"errorcode": "x"}])
+def test_only_the_documented_error_shape_is_an_error(payload):
+    with patch("requests.get", return_value=Response(payload)):
+        if "errorcode" in payload:
+            with pytest.raises(MoodleApiException):
+                MoodleApi().read("&wsfunction=core_course_get_courses_by_field")
+        else:
+            assert MoodleApi().read("&wsfunction=core_course_get_courses_by_field")
+
+
+@pytest.mark.parametrize("raw", [{"id": 5}, {"fullname": "x"}, "text"])
+def test_a_malformed_course_is_a_moodle_error(raw):
+    with pytest.raises(MoodleApiException, match="unerwartete Antwort"):
+        list_courses([raw])

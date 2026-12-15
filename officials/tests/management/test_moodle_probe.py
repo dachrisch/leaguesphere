@@ -153,3 +153,8 @@ def test_probe_without_a_license_course_says_so(fake_url, monkeypatch):
 
     assert "courses: 0" in out
     assert "no license course to look into" in out
+
+
+def test_latest_license_course_knows_the_always_relevant_course():
+    courses = [{"id": 15, "categoryid": 1, "startdate": 0, "enddate": 0}]
+    assert _latest_license_course(courses) == 15

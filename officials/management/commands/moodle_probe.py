@@ -8,6 +8,7 @@ from datetime import date
 from django.core.management import BaseCommand, CommandError
 
 from officials.service.moodle.moodle_api import (
+    ALWAYS_RELEVANT_COURSE_ID,
     CATEGORY_LICENSE_MAP,
     MoodleApi,
     MoodleApiException,
@@ -84,7 +85,12 @@ class Command(BaseCommand):
 
 
 def _latest_license_course(courses) -> int | None:
-    licensed = [c for c in courses if c.get("categoryid") in CATEGORY_LICENSE_MAP]
+    licensed = [
+        c
+        for c in courses
+        if c.get("categoryid") in CATEGORY_LICENSE_MAP
+        or c.get("id") == ALWAYS_RELEVANT_COURSE_ID
+    ]
     if not licensed:
         return None
     return max(licensed, key=_course_sort_day)["id"]

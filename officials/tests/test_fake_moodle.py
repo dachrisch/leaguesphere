@@ -16,7 +16,7 @@ from officials.tests.fake_moodle import (
 
 @pytest.fixture
 def fake_moodle():
-    server = build_server(port=0, slow_seconds=2)
+    server = build_server(port=0, slow_seconds=5)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}"
     with override_settings(MOODLE_URL=url, MOODLE_WSTOKEN="any-token"):
