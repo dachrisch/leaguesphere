@@ -1,6 +1,6 @@
 {
   "name": "help-chat",
-  "version": "6.21.1",
+  "version": "6.21.2-rc.1",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
