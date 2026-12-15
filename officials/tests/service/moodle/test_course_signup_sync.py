@@ -163,7 +163,8 @@ class SyncCourseSignupsTest(TestCase):
         with override_settings(MOODLE_URL="http://moodle.test", MOODLE_WSTOKEN="x"):
             with patch("requests.get", moodle), patch("requests.post", moodle):
                 with patch.object(MoodleApi, "update_user") as update_user:
-                    result = sync_course_signups(2027, today=date(2026, 12, 14))
+                    with self.assertNumQueries(5):
+                        result = sync_course_signups(2027, today=date(2026, 12, 14))
         assert result.signups_stored == 1
         assert asked and all(f[0] in READ_ONLY_FUNCTIONS for f in asked)
         update_user.assert_not_called()
@@ -172,14 +173,17 @@ class SyncCourseSignupsTest(TestCase):
 
     def test_a_write_attempt_on_the_sync_client_is_refused(self):
         with patch("requests.get") as get, patch("requests.post") as post:
-            with self.assertRaises(MoodleApiException):
+            with self.assertNumQueries(0), self.assertRaises(MoodleApiException):
                 MoodleApi(read_only=True).update_user(ApiUpdateUser("11", 1, 1))
         get.assert_not_called()
         post.assert_not_called()
 
     def test_a_year_without_license_courses_is_an_error_and_changes_nothing(self):
         store(1, "11")
-        with self.assertRaisesRegex(MoodleApiException, "2027"):
+        with (
+            self.assertNumQueries(0),
+            self.assertRaisesRegex(MoodleApiException, "2027"),
+        ):
             self.sync(FakeApi({}, courses=[]))
         assert stored() == [(1, "11")]
 
