@@ -1,1 +1,1 @@
-__version__ = "6.21.1"  # x-release-please-version
+__version__ = "6.22.0"  # x-release-please-version
