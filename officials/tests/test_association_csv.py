@@ -53,7 +53,7 @@ class AssociationCsvTest(AssociationListFixture):
             "get_user_emails_by_external_ids",
             return_value={"5": "franzi@example.com"},
         ):
-            with self.assertNumQueries(6):
+            with self.assertNumQueries(7):
                 response = self.download()
 
         rows = self.rows(response)
@@ -71,10 +71,28 @@ class AssociationCsvTest(AssociationListFixture):
         )
 
     def test_association_account_downloads_it(self):
+        sign_up("5", 1, "F2 Nord", date.today())
         self.login("ABBR", is_staff=False)
-        with self.assertNumQueries(6):
-            response = self.download()
-        assert self.rows(response)[0] == HEADER
+        with patch.object(
+            MoodleService,
+            "get_user_emails_by_external_ids",
+            return_value={"5": "franzi@example.com"},
+        ):
+            with self.assertNumQueries(7):
+                response = self.download()
+        rows = self.rows(response)
+        assert rows[0] == HEADER
+        row = next(r for r in rows[1:] if r[2] == "Franzi Fedora")
+        assert row[6] == "franzi@example.com"
+        assert "F2 Nord" in row[7]
+
+    def test_an_unknown_association_is_not_found(self):
+        self.login()
+        pin_request_path_caches()
+        for abbr in ("NOPE", "A%0d%0aB"):
+            url = reverse(OFFICIALS_ASSOCIATION_CSV, kwargs={"abbr": abbr})
+            with self.assertNumQueries(5):
+                assert self.client.get(url).status_code == 404, abbr
 
     def test_anonymous_is_sent_to_the_login(self):
         pin_request_path_caches()
@@ -91,27 +109,30 @@ class AssociationCsvTest(AssociationListFixture):
         assert response.status_code == 403
 
     def test_formulas_are_neutralised(self):
-        Official.objects.filter(external_id="5").update(
-            first_name="=HYPERLINK(1)", last_name="x"
-        )
-        sign_up("5", 1, "@kurs", date.today())
         self.login()
-        with self.assertNumQueries(6):
-            response = self.download()
-        rows = self.rows(response)
-        names = [row[2] for row in rows[1:]]
-        assert "'=HYPERLINK(1) x" in names
-        assert not any(
-            cell.startswith(("=", "+", "-", "@")) for r in rows for cell in r
-        )
+        for start in ("=", "+", "-", "@", "\t", "\r", "\n"):
+            with self.subTest(start=repr(start)):
+                Official.objects.filter(external_id="5").update(
+                    first_name=f"{start}HYPERLINK(1)", last_name="x"
+                )
+                with self.assertNumQueries(7):
+                    response = self.download()
+                rows = self.rows(response)
+                names = [row[2] for row in rows[1:]]
+                assert f"'{start}HYPERLINK(1) x" in names
+                assert not any(
+                    cell.startswith(("=", "+", "-", "@", "\t", "\r", "\n"))
+                    for row in rows
+                    for cell in row
+                )
 
     def test_query_count_does_not_grow_with_officials(self):
         self.login()
         self.download()
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             self.download()
         self.add_officials(8)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             response = self.download()
         assert len(self.rows(response)) == 11
 

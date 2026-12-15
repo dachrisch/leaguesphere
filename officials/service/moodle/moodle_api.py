@@ -423,12 +423,20 @@ class MoodleApi:
         user_infos = {}
         for start in range(0, len(unique_ids), self.USER_INFO_BATCH_SIZE):
             batch = unique_ids[start : start + self.USER_INFO_BATCH_SIZE]
-            raw_users = self._send_request(
-                "&wsfunction=core_user_get_users_by_field&field=id",
-                data=[
-                    (f"values[{index}]", user_id) for index, user_id in enumerate(batch)
-                ],
-            )
+            try:
+                raw_users = self._send_request(
+                    "&wsfunction=core_user_get_users_by_field&field=id",
+                    data=[
+                        (f"values[{index}]", user_id)
+                        for index, user_id in enumerate(batch)
+                    ],
+                )
+            except (requests.RequestException, ValueError) as error:
+                # A Moodle outage or a non-JSON page must not break the list or
+                # the CSV that only wants e-mails; the type name is safe to log,
+                # the message holds the URL with the token.
+                logger.warning("Moodle user lookup failed: %s", type(error).__name__)
+                return {}
             if not isinstance(raw_users, list):
                 # Moodle answers with an error object (invalid token, disabled
                 # webservice, maintenance) instead of a list. Degrade to "no

@@ -3,7 +3,7 @@
 import csv
 from datetime import date
 
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.utils.http import content_disposition_header
 from django.utils.translation import gettext
@@ -11,6 +11,7 @@ from django.views import View
 
 from officials.api.serializers import OfficialSerializer
 from officials.selfservice.policy import OfficialsManageMixin
+from gamedays.models import Association
 from officials.service.course_signups import (
     add_course_signups,
     association_officials,
@@ -30,7 +31,7 @@ CSV_HEADER = [
     "Lizenzlehrgang",
 ]
 # A spreadsheet runs a cell starting with one of these as a formula
-FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r", "\n")
 
 
 def _sync_years() -> list[int]:
@@ -83,6 +84,8 @@ class OfficialAssociationCsvView(OfficialsManageMixin, View):
 
     def get(self, request, *args, **kwargs):
         abbr = kwargs["abbr"]
+        if not Association.objects.filter(abbr=abbr).exists():
+            raise Http404
         today = date.today()
         officials = association_officials(abbr, today.year)
         rows = OfficialSerializer(

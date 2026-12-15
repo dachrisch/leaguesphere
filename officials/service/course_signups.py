@@ -42,7 +42,7 @@ def upcoming_signups_by_external_id(
         MoodleCourseSignup.objects.filter(external_id__in=external_ids)
         .annotate(day=Coalesce("course_end_date", "course_start_date"))
         .filter(day__gte=today)
-        .order_by("day", "course_name")
+        .order_by("day", "course_name", "pk")
     ):
         signups.setdefault(signup.external_id, []).append(signup)
     return signups
@@ -58,5 +58,16 @@ def add_course_signups(rows, officials, today: date) -> None:
         row["courses"] = signups.get(external_ids[row["id"]], [])
 
 
-def last_course_sync() -> datetime | None:
-    return MoodleCourseSignup.objects.aggregate(last=Max("synced_at"))["last"]
+def last_course_sync(today: date) -> datetime | None:
+    """When the courses still to come were last synced.
+
+    Counts only courses held today or later, so a catch-up sync of an old year
+    does not refresh the date shown next to the next course.
+    """
+    return (
+        MoodleCourseSignup.objects.annotate(
+            day=Coalesce("course_end_date", "course_start_date")
+        )
+        .filter(day__gte=today)
+        .aggregate(last=Max("synced_at"))["last"]
+    )

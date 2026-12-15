@@ -2,6 +2,7 @@ import os
 from unittest.mock import patch
 
 import pytest
+import requests
 from django.conf import settings
 from django.test import override_settings
 
@@ -153,6 +154,18 @@ class TestMoodleApiBatchUserInfos:
         )
 
         assert MoodleApi().get_user_infos_by_ids([1, 2, 3]) == {}
+
+
+class TestMoodleOutage:
+    """A Moodle that does not answer must not break the pages that list e-mails."""
+
+    @pytest.mark.parametrize(
+        "failure",
+        [requests.ConnectionError("down"), requests.Timeout("slow"), ValueError("x")],
+    )
+    def test_user_lookup_degrades_to_no_user_infos(self, failure):
+        with patch("requests.post", side_effect=failure):
+            assert MoodleApi().get_user_infos_by_ids([1, 2]) == {}
 
 
 class TestMoodleUrlShape:

@@ -26,7 +26,6 @@ from officials.api.serializers import (
     GameOfficialAllInfoSerializer,
     OfficialSerializer,
     OfficialGamelistSerializer,
-    prefetch_official_license_history,
 )
 from officials.constants import (
     MOODLE_REMEMBER_COOKIE,
@@ -36,7 +35,7 @@ from officials.forms import (
     AddExternalGameOfficialEntryForm,
     AddInternalGameOfficialEntryForm,
 )
-from officials.models import Official, OfficialLicenseHistory
+from officials.models import Official
 from officials.service.association_resolution import UnknownAssociationError
 from officials.service.course_signups import (
     add_course_signups,
@@ -822,7 +821,7 @@ class OfficialAssociationListView(View):
         }
         if reveals:
             add_course_signups(context["result"], officials, date.today())
-            context["last_course_sync"] = last_course_sync()
+            context["last_course_sync"] = last_course_sync(date.today())
         return render(request, self.template_name, context)
 
 

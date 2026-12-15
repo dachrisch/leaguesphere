@@ -11,6 +11,7 @@ from django.utils import timezone
 from gamedays.models import Association
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from officials.service.course_signups import last_course_sync
 from officials.models import MoodleCourseSignup, Official, OfficialLicense
 from officials.service.moodle.moodle_service import MoodleService
 from officials.tests.setup_factories.db_setup_officials import DbSetupOfficials
@@ -90,16 +91,23 @@ class AssociationCourseColumnTest(AssociationListFixture):
             content = self.get()
         assert HEADER in content and "F2 Nord" in content
 
-    def test_others_see_neither_column_nor_course(self):
+    def test_anonymous_sees_neither_column_nor_course(self):
         sign_up("5", 1, "F2 Nord", self.today)
-        for username, queries in ((None, 3), ("OTHER", 6)):
-            if username:
-                self.login(username, is_staff=False)
-            with self.assertNumQueries(queries):
-                content = self.get()
-            assert HEADER not in content, username
-            assert "F2 Nord" not in content
-            assert "Stand: " not in content
+        with self.assertNumQueries(3):
+            content = self.get()
+        self.assert_no_course_data(content)
+
+    def test_other_account_sees_neither_column_nor_course(self):
+        sign_up("5", 1, "F2 Nord", self.today)
+        self.login("OTHER", is_staff=False)
+        with self.assertNumQueries(6):
+            content = self.get()
+        self.assert_no_course_data(content)
+
+    def assert_no_course_data(self, content):
+        assert HEADER not in content
+        assert "F2 Nord" not in content
+        assert "Stand: " not in content
 
     def test_past_courses_are_hidden_and_todays_is_shown(self):
         sign_up("5", 1, "Vorbei", self.today - timedelta(days=1))
@@ -133,3 +141,19 @@ class AssociationCourseColumnTest(AssociationListFixture):
         with CaptureQueriesContext(connection) as captured:
             self.get()
         return len(captured)
+
+
+class LastCourseSyncTest(AssociationListFixture):
+    def test_stand_ignores_courses_that_are_over(self):
+        old = timezone.now() - timedelta(days=30)
+        sign_up("5", 1, "Vorbei", self.today - timedelta(days=400))
+        MoodleCourseSignup.objects.update(synced_at=timezone.now())
+        sign_up("5", 2, "Kommt", self.today)
+        MoodleCourseSignup.objects.filter(course_id=2).update(synced_at=old)
+        with self.assertNumQueries(1):
+            assert last_course_sync(self.today) == old
+
+    def test_stand_is_empty_without_upcoming_courses(self):
+        sign_up("5", 1, "Vorbei", self.today - timedelta(days=1))
+        with self.assertNumQueries(1):
+            assert last_course_sync(self.today) is None
