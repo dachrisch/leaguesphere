@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.23.0](https://github.com/dachrisch/leaguesphere/compare/v6.22.0...v6.23.0) (2026-12-15)
+
+
+### Features
+
+* **access:** retire shared team accounts per league ([edde017](https://github.com/dachrisch/leaguesphere/commit/edde017ae882a91cbc34be15a9dcfe48662af2b6))
+* **access:** retire shared team accounts per league ([7f4c8c1](https://github.com/dachrisch/leaguesphere/commit/7f4c8c1b8cf8453ecc5cc815bf5b78b92b138a16))
+* **scorecard_v2,passcheck,teammanager:** request access on the gameday screens ([61e48ea](https://github.com/dachrisch/leaguesphere/commit/61e48ea20f60bd39ded06f21e2e3bcfc040f48de))
+* **scorecard_v2,roster,teammanager:** request access on the gameday screens ([fb3f235](https://github.com/dachrisch/leaguesphere/commit/fb3f23510674809cf6a691f0b6f144df42609763))
+
+
+### Bug Fixes
+
+* **access:** detect cross-league team accounts by name too ([60f9475](https://github.com/dachrisch/leaguesphere/commit/60f9475631462d333510e3867fdf517f6d91a5ab))
+* **access:** exercise the ON layout in the isolation suite [W6 R5-4] ([c9f111d](https://github.com/dachrisch/leaguesphere/commit/c9f111d1203bc44bcaece6f9f584a507b63e4551))
+* **access:** guard cross-league shared accounts in retire_team_accounts ([653b6ff](https://github.com/dachrisch/leaguesphere/commit/653b6ff39fc199adef64a7b769f3099ded3ab1ae))
+* **access:** seed isolation verifications without the dangling default user [W6 R5-4] ([1971675](https://github.com/dachrisch/leaguesphere/commit/197167555b6c7e7d0a277632bccdc77868f8e697))
+* **gamedays:** run the through-table index DDL outside a transaction ([01499eb](https://github.com/dachrisch/leaguesphere/commit/01499eb3f6e1a0fcb2d39225baae46fdb6878ddf))
+* **roster,teammanager:** offer the request only for a right the user lacks ([df6d089](https://github.com/dachrisch/leaguesphere/commit/df6d089f1105717bbe74b99c8988972d022cc347))
+
+
+### Performance Improvements
+
+* **gamedays:** composite indexes for visibility queries ([932682a](https://github.com/dachrisch/leaguesphere/commit/932682ab4de1fb9848b4881e29bfeccba66018e7))
+* **gamedays:** composite indexes for visibility queries [W6 R5-5] ([4e3b65c](https://github.com/dachrisch/leaguesphere/commit/4e3b65ce5a639708390119f474432ddd01465955))
+* **gamedays:** drop the unused Gameday composite index from R5-5 ([1db497d](https://github.com/dachrisch/leaguesphere/commit/1db497d77cf5753ebdaaa178bedcbcbe062ae67f))
+
 ## [6.22.0](https://github.com/dachrisch/leaguesphere/compare/v6.21.1...v6.22.0) (2026-12-15)
 
 
