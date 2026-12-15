@@ -49,6 +49,7 @@ def create_ban_scenario(
     config=None,
     season_started=True,
     reference=REFERENCE,
+    season_name="2030",
 ) -> BanScenario:
     """One transfer from a source team to a receiving team in season 2030.
 
@@ -57,7 +58,7 @@ def create_ban_scenario(
     the player before the reference date; ``config`` is a dict of
     ``LeagueSeasonConfig`` ban fields.
     """
-    season = SeasonFactory(name="2030")
+    season = SeasonFactory(name=season_name)
     league = LeagueFactory(name="Ban League")
     source_team = TeamFactory(name="Ban Source")
     receiving_team = TeamFactory(name="Ban Receiving")

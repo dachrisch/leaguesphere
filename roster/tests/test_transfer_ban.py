@@ -1,6 +1,6 @@
 """§60a quote, ban creation, override and lift (plan Phase 4)."""
 
-from datetime import date
+from datetime import date, datetime
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
@@ -460,3 +460,34 @@ class TestBanQueryKinds(TestCase):
         )
         with self.assertNumQueries(11):
             TransferBanService.quotes([scenario.transfer, other_transfer])
+
+
+class TestRosterPageBanBadge(TestCase):
+    def setUp(self):
+        # a reference in the past, so the ban is active "today" (open end: the
+        # receiving team has no scheduled gameday yet)
+        reference = timezone.make_aware(datetime(2025, 11, 1, 12))
+        self.scenario = create_ban_scenario(
+            receiving_dates=(),
+            reference=reference,
+            season_name="2025",
+            prior_date=date(2025, 10, 1),
+        )
+        self.user = User.objects.create_user("badge-staff", is_staff=True)
+        TransferService(
+            self.scenario.roster_row, self.scenario.receiving_team, user=self.user
+        ).accept()
+
+    def test_the_roster_page_shows_the_ban_badge(self):
+        from django.urls import reverse
+
+        self.client.force_login(self.user)
+        url = reverse("roster-list", kwargs={"pk": self.scenario.receiving_team.pk})
+        self.client.get(url)  # warm the per-process caches
+        with self.assertNumQueries(23):
+            response = self.client.get(url)
+        body = response.content.decode()
+        assert response.status_code == 200
+        assert "Gesperrt" in body
+        assert "§60a" in body
+        assert "Ende offen" in body
