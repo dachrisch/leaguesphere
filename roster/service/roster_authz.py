@@ -49,17 +49,13 @@ def transfer_release_allowed(request, playerlist, league=None) -> bool:
 
 
 def transfer_accept_allowed(request, new_team, league=None) -> bool:
-    """The receiving side. Staff-only today; D26 gives it to the target team.
+    """The receiving side (D26): its team manager, or a league admin.
 
-    There is no team row to hand the shared helper (the *target* team has no
-    account link yet), so this is the one place that decides on its own.
+    The receiving team is an ordinary ``Team`` row, so the shared helper
+    decides it exactly like the sending side: staff, or the team's account.
     """
-    return decide(
-        Actor(user=request.user),
-        "transfer.approve",
-        obj=new_team,
-        league=league,
-        legacy=lambda: request.user.is_staff,
+    return PermissionHelper.has_staff_or_user_permission(
+        request, new_team.pk, action="transfer.approve"
     )
 
 

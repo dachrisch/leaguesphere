@@ -1,23 +1,54 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h2><i class="bi bi-person-up"></i> Offene Transfers</h2>
+<h2><i class="bi bi-person-up"></i> Transfers</h2>
+<ul class="nav nav-tabs mb-3">
+    {% for tab in status_tabs %}
+    <li class="nav-item">
+        <a class="nav-link {% if status == tab %}active{% endif %}" href="?status={{ tab }}">
+            {% if tab == "pending" %}Offen{% elif tab == "approved" %}Angenommen{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
 <div class="list-group">
     {% for transfer in object_list %}
-    {% if user.is_staff %}
-    <a href="{% url transfer_url pk=transfer.current_team.pk %}" class="list-group-item list-group-item-action">
-        {{ transfer.current_team.player.person.first_name }} {{ transfer.current_team.player.person.last_name }}:
-        {{ transfer.current_team.team.description }} nach {{transfer.new_team.description}}</a>
-    {% else %}
-    <div class="list-group-item list-group-item-action">
-        {{ transfer.current_team.player.person.first_name }} {{ transfer.current_team.player.person.last_name }}:
-        <a href="{% url 'roster-list' pk=transfer.current_team.team.pk %}">{{ transfer.current_team.team.description }}</a>
-        nach
-        <a href="{% url 'roster-list' pk=transfer.new_team.pk %}">{{ transfer.new_team.description }}</a>
+    <div class="list-group-item">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                {% if transfer.may_decide %}
+                <a href="{% url transfer_url pk=transfer.current_team.pk %}">
+                    {{ transfer.current_team.player.person.first_name }} {{ transfer.current_team.player.person.last_name }}
+                </a>
+                {% else %}
+                <span>{{ transfer.current_team.player.person.first_name }} {{ transfer.current_team.player.person.last_name }}</span>
+                {% endif %}
+                : {{ transfer.current_team.team.description }} nach {{ transfer.new_team.description }}
+                <span class="badge bg-secondary">{{ transfer.get_status_display }}</span>
+                {% if transfer.team_confirmed_at %}
+                <span class="badge bg-info">Freigegeben {{ transfer.team_confirmed_at|date:"d.m.Y H:i" }}</span>
+                {% endif %}
+                {% if transfer.accepted_at %}
+                <span class="badge bg-success">Angenommen {{ transfer.accepted_at|date:"d.m.Y H:i" }}</span>
+                {% endif %}
+                {% if transfer.status == "rejected" and transfer.approval_date %}
+                <span class="badge bg-danger">Abgelehnt {{ transfer.approval_date|date:"d.m.Y H:i" }}</span>
+                {% endif %}
+            </div>
+            {% if transfer.may_decide %}
+            <a class="btn btn-sm btn-outline-primary" href="{% url transfer_url pk=transfer.current_team.pk %}">Bearbeiten</a>
+            {% else %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'roster-list' pk=transfer.new_team.pk %}">Zum Team</a>
+            {% endif %}
+        </div>
+        {% if user.is_staff %}
+        {% if transfer.release_note %}<div class="small">Freigabe-Notiz: {{ transfer.release_note }}</div>{% endif %}
+        {% if transfer.acceptance_note %}<div class="small">Annahme-Notiz: {{ transfer.acceptance_note }}</div>{% endif %}
+        {% if transfer.note %}<div class="small">Entscheidung: {{ transfer.note }}</div>{% endif %}
+        {% endif %}
     </div>
-    {% endif %}
     {% empty %}
-    Keine offenen Transfers vorhanden.
+    <div class="list-group-item">Keine Transfers vorhanden.</div>
     {% endfor %}
 </div>
 {% endblock %}

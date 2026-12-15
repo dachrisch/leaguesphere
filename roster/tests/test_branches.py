@@ -74,11 +74,12 @@ class TestJerseyFallback(TestCase):
 
 
 class TestTransferServiceUnknownStatus(TestCase):
-    # query-assertion-exempt: the unknown status is a no-op, asserted by absence
+    # query-assertion-exempt: the unknown status is refused, asserted by absence
     def test_an_unknown_status_starts_nothing(self):
         _, entry, _, _ = DbSetupRoster.create_playerlist_for_team()
         service = TransferService(entry, TeamFactory(name="Nowhere"), user=None)
-        service.handle_transfer("not-a-status")
+        with self.assertRaises(ValueError):
+            service.handle_transfer("not-a-status")
         assert PlayerlistTransfer.objects.count() == 0
 
 
@@ -134,19 +135,23 @@ class TestTransferMessageBranches(TestCase):
         assert "abgelehnt" in response.content.decode()
 
     # query-assertion-exempt: asserts the gate, no query budget
-    def test_an_already_approved_transfer_blocks_the_form(self):
+    def test_an_approved_transfer_no_longer_blocks_the_form(self):
+        # The two-sided workflow closes the row on completion; the plan
+        # removes the old approved-transfer block, the row's left_on is the
+        # guard now.
         PlayerlistTransfer.objects.filter(current_team=self.entry).update(
             status="approved"
         )
         response = self.client.get(
             reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": self.entry.pk})
         )
-        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.status_code == HTTPStatus.OK
 
 
 class TestTransferFormNoteBranch(TestCase):
     # query-assertion-exempt: renders the form, asserted by the field set
-    def test_a_team_account_loses_the_note_field_when_a_transfer_is_pending(self):
+    def test_a_team_account_keeps_the_decision_note_when_a_transfer_is_pending(self):
+        # Two-sided (D26): the receiving team decides and needs the note too.
         transfer = DbSetupRoster.create_player_transfer(1)[0]
         entry = transfer.current_team
         team_user = DBSetup().create_new_user(entry.team.name)
@@ -155,7 +160,7 @@ class TestTransferFormNoteBranch(TestCase):
             reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": entry.pk})
         )
         assert response.status_code == HTTPStatus.OK
-        assert "note" not in response.context["form"].fields
+        assert "note" in response.context["form"].fields
 
 
 class TestTransferListStaffBranch(TestCase):

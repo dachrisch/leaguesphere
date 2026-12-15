@@ -233,6 +233,15 @@ class LeagueSeasonConfig(models.Model):
         default=10,
     )
 
+    staff_notification_email = models.EmailField(
+        blank=True,
+        default="",
+        help_text=_(
+            "Adresse der Liga-Organisation für Benachrichtigungen (z. B. Transfers). "
+            "Leer = keine Benachrichtigung."
+        ),
+    )
+
     def get_gameday_statistic_settings(self):
         return {
             TOP_N_PLAYER: self.top_n_players_in_gameday_statistics,

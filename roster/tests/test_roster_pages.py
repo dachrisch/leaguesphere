@@ -158,6 +158,7 @@ class TestPlayerlistTransferView(WebTest):
         form = response.forms[1]
         assert "disabled" in form.fields["first_name"][0].attrs
         form["new_team"].force_value([receiving_team.pk])
+        form["confirm_landesverband"] = True
         response: DjangoWebtestResponse = form.submit(
             "action_type", value="pending"
         ).follow()
@@ -184,7 +185,7 @@ class TestTransferApprovalGate(TestCase):
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(user)
         pin_request_path_caches()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(11):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )
@@ -197,7 +198,7 @@ class TestTransferApprovalGate(TestCase):
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(staff)
         pin_request_path_caches()
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(37):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )
@@ -211,5 +212,6 @@ class TestTransferListView(WebTest):
         response: DjangoWebtestResponse = self.app.get(reverse(ROSTER_TRANSFER_LIST))
         assert response.status_code == HTTPStatus.OK
         assert len(response.context["object_list"]) == 2
-        assert response.context["object_list"].first().pk == playerlist_transfer[0].pk
+        # newest first: the inbox shows the latest release on top
+        assert response.context["object_list"].first().pk == playerlist_transfer[1].pk
         assert "****" in response.text

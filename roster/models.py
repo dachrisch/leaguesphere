@@ -42,6 +42,7 @@ HISTORY_ACTIONS = [
     ("reactivated", "Zurückgekehrt"),
     ("transfer_release_confirmed", "Transfer freigegeben"),
     ("transfer_accepted", "Transfer angenommen"),
+    ("transfer_rejected", "Transfer abgelehnt"),
     ("transferred", "Transferiert"),
     ("pass_number_requested", "Passnummer beantragt"),
     ("pass_number_approved", "Passnummer genehmigt"),
@@ -160,6 +161,16 @@ class PlayerlistTransferQuerySet(models.QuerySet):
 
 
 class PlayerlistTransfer(models.Model):
+    """One transfer request, two-sided (D26).
+
+    ``status`` stays ``pending`` from the release until a side completes it:
+    the sending team's release is the ``team_confirmed_at`` stamp, not a state.
+    ``status="approved"`` means the player moved - either the receiving team
+    accepted (``accepted_by`` set) or a Liga-Admin overrode it (``approved_by``
+    set without ``accepted_by``). ``status="rejected"`` records the decider in
+    ``approved_by`` and the reason in ``note``.
+    """
+
     TRANSFER_STATUS = (
         ("pending", "Pending"),
         ("approved", "Approved"),
@@ -172,6 +183,13 @@ class PlayerlistTransfer(models.Model):
     new_team = models.ForeignKey(
         Team, on_delete=models.CASCADE, related_name="roster_incoming_transfers"
     )
+    season = models.ForeignKey(
+        Season,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="roster_transfers",
+    )
     approved_by = models.ForeignKey(
         User,
         on_delete=models.DO_NOTHING,
@@ -183,11 +201,58 @@ class PlayerlistTransfer(models.Model):
     approval_date = models.DateTimeField(default=None, null=True, blank=True)
     status = models.CharField(max_length=20, choices=TRANSFER_STATUS, default="pending")
     note = models.TextField(default=None, blank=True, null=True)
+    # Sending side (release).
+    initiated_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        default=None,
+        related_name="roster_initiated_transfers",
+    )
+    team_confirmed_at = models.DateTimeField(null=True, blank=True, default=None)
+    release_note = models.TextField(blank=True, default="")
+    # Receiving side (acceptance, D26).
+    accepted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        default=None,
+        related_name="roster_accepted_transfers",
+    )
+    accepted_at = models.DateTimeField(null=True, blank=True, default=None)
+    acceptance_note = models.TextField(blank=True, default="")
+    hardship_note = models.TextField(blank=True, default="")
 
     objects: QuerySet = PlayerlistTransferQuerySet.as_manager()
 
     def __str__(self):
         return f"{self.current_team} -> {self.new_team} ({self.status})"
+
+
+class NotificationRecord(models.Model):
+    """A notification the system *would* send, recorded instead of sent.
+
+    Email stays an interface: the recording backend is the only backend, so
+    every notification is auditable and no SMTP client is imported.
+    """
+
+    STATUS_CHOICES = (
+        ("recorded", "Recorded"),
+        ("no_recipient", "No recipient"),
+    )
+    kind = models.CharField(max_length=40)
+    recipient = models.EmailField(blank=True, default="")
+    subject = models.CharField(max_length=255)
+    body = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="recorded")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects: QuerySet = models.Manager()
+
+    def __str__(self):
+        return f"{self.kind} -> {self.recipient or '-'} ({self.status})"
 
 
 class PlayerHistoryEntry(models.Model):

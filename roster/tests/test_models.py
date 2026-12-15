@@ -78,10 +78,18 @@ class TestRosterModelShape(SimpleTestCase):
             "created_at",
             "current_team",
             "new_team",
+            "season",
             "approved_by",
             "approval_date",
             "status",
             "note",
+            "initiated_by",
+            "team_confirmed_at",
+            "release_note",
+            "accepted_by",
+            "accepted_at",
+            "acceptance_note",
+            "hardship_note",
         }
         assert PlayerlistTransfer._meta.get_field("created_at").auto_now_add is True
 

@@ -88,7 +88,9 @@ class TestRosterAuthzOff(TestCase):
                 transfer_release_allowed(self._request(outsider), playerlist) is False
             )
 
-    def test_transfer_accept_and_league_are_staff_only_today(self):
+    def test_transfer_accept_belongs_to_the_receiving_team(self):
+        # D26: the receiving team's manager accepts; the league override
+        # stays with staff while the RBAC area is off.
         staff = DBSetup().create_new_user("authz-transfer-staff", is_staff=True)
         team = TeamFactory(name="Authz Accept Team")
 
@@ -97,8 +99,12 @@ class TestRosterAuthzOff(TestCase):
         with self.assertNumQueries(0):
             assert transfer_league_allowed(self._request(staff), team) is True
 
+        team_user = DBSetup().create_new_user(team.name, is_staff=False)
+        with self.assertNumQueries(1):
+            assert transfer_accept_allowed(self._request(team_user), team) is True
+
         non_staff = DBSetup().create_new_user("authz-accept-team", is_staff=False)
-        with self.assertNumQueries(0):
+        with self.assertNumQueries(1):
             assert transfer_accept_allowed(self._request(non_staff), team) is False
         with self.assertNumQueries(0):
             assert transfer_league_allowed(self._request(non_staff), team) is False

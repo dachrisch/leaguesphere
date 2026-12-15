@@ -162,9 +162,18 @@ class RosterService:
     # -- games list --------------------------------------------------------
 
     def player_gamedays(self, player_id):
-        """Every gameday of one roster entry, grouped by league."""
+        """Every gameday of one player, grouped by league.
+
+        The player's history spans roster rows (a transfer closes one row and
+        opens another for the same ``Player``), so the participations are
+        collected by ``player_id`` over a subquery on the row, not by row: the
+        old row's gamedays stay in the list after a transfer.
+        """
         player = Playerlist.objects.filter(id=player_id)
-        all_gamedays = PlayerlistGameday.objects.filter(playerlist__in=player)
+        player_ids = player.values("player_id")
+        all_gamedays = PlayerlistGameday.objects.filter(
+            playerlist__player_id__in=player_ids
+        )
         all_leagues = all_gamedays.values_list(
             "gameday__league__name", flat=True
         ).distinct()

@@ -96,7 +96,14 @@ PERSONAL_FIELDS = {
         "left_reason",
     ),
     "roster.PlayerlistGameday": ("gameday_jersey",),
-    "roster.PlayerlistTransfer": ("note",),
+    "roster.PlayerlistTransfer": (
+        "note",
+        "release_note",
+        "acceptance_note",
+        "hardship_note",
+    ),
+    # the staff address a transfer notification is sent to
+    "league_table.LeagueSeasonConfig": ("staff_notification_email",),
     "passcheck.PasscheckVerification": ("official_name", "note"),
 }
 
@@ -264,6 +271,9 @@ NOT_EXPORTED: Dict[str, str] = {
         " state, and the log is dropped with the feature's own tables in Phase C"
         " if a league ever needs it, export it explicitly"
     ),
+    # recorded notification text, no tenant FK (the recipient is an address
+    # snapshot), so it belongs to no league
+    "roster.NotificationRecord": _PLATFORM,
     "league_table.TieBreakStep": _SHARED,
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
     "officials.OfficialLicense": _SHARED,

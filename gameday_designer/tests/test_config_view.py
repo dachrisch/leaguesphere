@@ -7,6 +7,7 @@ from django.test import override_settings
 from rest_framework import status
 
 from gamedays.models import UserProfile
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
 @pytest.mark.django_db
@@ -90,6 +91,9 @@ class TestConfigView:
     ):
         UserProfile.objects.create(user=association_user)
         api_client.force_authenticate(user=association_user)
+        # the DB guard's liveness probe is cached process-wide for 10 s: pin it
+        # so the count cannot depend on which test ran before on this worker
+        pin_request_path_caches()
 
         with django_assert_num_queries(2):  # profile, rollout rows
             response = api_client.get("/api/designer/config/")
@@ -103,6 +107,7 @@ class TestConfigView:
         profile.avatar.name = "media/teammanager/avatars/test-avatar.png"
         profile.save()
         api_client.force_authenticate(user=association_user)
+        pin_request_path_caches()
 
         with django_assert_num_queries(2):  # profile, rollout rows
             response = api_client.get("/api/designer/config/")

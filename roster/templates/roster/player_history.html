@@ -15,6 +15,7 @@
             <tr>
                 <th scope="col">Datum</th>
                 <th scope="col">Aktion</th>
+                <th scope="col">Team / Saison</th>
                 <th scope="col">Änderungen</th>
                 <th scope="col">Notiz</th>
                 <th scope="col">Von</th>
@@ -25,6 +26,12 @@
             <tr>
                 <td>{{ entry.created_at|date:"d.m.Y H:i" }}</td>
                 <td>{{ entry.get_action_display }}</td>
+                <td>
+                    {% if entry.playerlist %}
+                    {{ entry.playerlist.team.description }}
+                    {% if entry.playerlist.season %}({{ entry.playerlist.season.name }}){% endif %}
+                    {% endif %}
+                </td>
                 <td>
                     {% if entry.changes_display %}
                     <ul class="mb-0">
@@ -39,7 +46,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="5">Noch kein Verlauf vorhanden.</td>
+                <td colspan="6">Noch kein Verlauf vorhanden.</td>
             </tr>
             {% endfor %}
             </tbody>
