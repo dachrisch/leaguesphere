@@ -1,12 +1,16 @@
 import threading
+from datetime import datetime
 from io import StringIO
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 
+from officials.management.commands.moodle_probe import _latest_license_course
 from officials.service.moodle.moodle_api import MoodleApi
-from officials.tests.fake_moodle import build_server
+from officials.tests import fake_moodle
+from officials.tests.fake_moodle import ONE_DAY_COURSE, build_server
 
 
 @pytest.fixture
@@ -40,7 +44,79 @@ def test_probe_reports_structure_without_personal_data(fake_url):
 
 
 def test_probe_picks_a_course_when_none_is_given(fake_url):
-    assert "participants:" in probe(fake_url)
+    out = probe(fake_url)
+    assert f"course {ONE_DAY_COURSE}" in out
+    assert "participants:" in out
+
+
+def test_probe_continues_without_site_info(fake_url, monkeypatch):
+    real_answer = fake_moodle.answer
+
+    def answer(params, slow_seconds):
+        if params.get("wsfunction") == "core_webservice_get_site_info":
+            return fake_moodle.error("accessexception")
+        return real_answer(params, slow_seconds)
+
+    monkeypatch.setattr(fake_moodle, "answer", answer)
+
+    out = probe(fake_url, "--course", "901")
+
+    assert "site info: unavailable (accessexception)" in out
+    assert "901 category=3" in out
+    assert "participants: 3" in out
+    assert "SECRET-TOKEN" not in out
+
+
+def _stamp(year, month, day):
+    return int(datetime(year, month, day, tzinfo=ZoneInfo("Europe/Berlin")).timestamp())
+
+
+def test_latest_license_course_uses_the_date_from_the_name():
+    courses = [
+        {
+            "id": 5,
+            "categoryid": 3,
+            "startdate": _stamp(2026, 1, 1),
+            "enddate": _stamp(2026, 12, 31),
+            "fullname": "F2 Lehrgang",
+        },
+        {
+            "id": 6,
+            "categoryid": 8,
+            "startdate": _stamp(2026, 11, 13),
+            "enddate": 0,
+            "fullname": "F4 Lehrgang 24.01.2027",
+            "shortname": "F4 24.01.27",
+        },
+    ]
+    assert _latest_license_course(courses) == 6
+
+
+def test_latest_license_course_falls_back_to_the_start_date():
+    courses = [
+        {
+            "id": 5,
+            "categoryid": 3,
+            "startdate": _stamp(2026, 12, 30),
+            "enddate": 0,
+            "fullname": "F2 ohne Datum",
+        },
+        {
+            "id": 6,
+            "categoryid": 8,
+            "startdate": _stamp(2026, 11, 13),
+            "enddate": 0,
+            "fullname": "F4 ohne Datum",
+        },
+        {
+            "id": 7,
+            "categoryid": 4,
+            "startdate": 0,
+            "enddate": 0,
+            "fullname": "F1 ohne alles",
+        },
+    ]
+    assert _latest_license_course(courses) == 5
 
 
 def test_probe_reports_a_failing_course(fake_url):

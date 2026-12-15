@@ -18,10 +18,11 @@ def ts(year, month, day):
     return int(datetime(year, month, day, tzinfo=BERLIN).timestamp())
 
 
-def course(course_id, category, start=0, end=0):
+def course(course_id, category, start=0, end=0, fullname=None, shortname=None):
     return {
         "id": course_id,
-        "fullname": f"Kurs {course_id}",
+        "fullname": fullname or f"Kurs {course_id}",
+        "shortname": shortname or f"K{course_id}",
         "categoryid": category,
         "startdate": start,
         "enddate": end,
@@ -77,6 +78,120 @@ def test_course_without_end_date_uses_start_date():
     courses = list_courses([course(1, 2, start=ts(2027, 3, 6))])
     assert courses[0].end_date is None
     assert courses[0].course_day == date(2027, 3, 6)
+
+
+def test_one_day_course_without_end_date_uses_the_date_in_the_fullname():
+    courses = list_courses(
+        [
+            course(
+                1,
+                8,
+                start=ts(2026, 11, 13),
+                end=0,
+                fullname="F4 Lehrgang 24.01.2027",
+                shortname="F4 24.01.27",
+            ),
+            course(
+                2,
+                3,
+                start=ts(2026, 11, 13),
+                end=0,
+                fullname="F3 Lehrgang 23.01.2027",
+            ),
+        ],
+        year=2027,
+    )
+    assert [(c.course_id, c.end_date) for c in courses] == [
+        (1, date(2027, 1, 24)),
+        (2, date(2027, 1, 23)),
+    ]
+    assert courses[0].start_date == date(2026, 11, 13)
+    assert courses[0].course_day == date(2027, 1, 24)
+
+
+def test_one_day_course_falls_back_to_the_shortname():
+    courses = list_courses(
+        [
+            course(
+                1,
+                8,
+                start=ts(2026, 8, 19),
+                end=0,
+                fullname="F4 Belgium",
+                shortname="F4 26.09.26",
+            )
+        ],
+        year=2026,
+    )
+    assert courses[0].end_date == date(2026, 9, 26)
+
+
+def test_one_day_course_prefers_a_full_date_in_the_shortname():
+    courses = list_courses(
+        [
+            course(
+                1,
+                8,
+                start=ts(2026, 8, 19),
+                end=0,
+                fullname="F4 Belgium",
+                shortname="F4 26.09.2026",
+            )
+        ],
+        year=2026,
+    )
+    assert courses[0].end_date == date(2026, 9, 26)
+
+
+def test_impossible_date_in_the_name_falls_back_to_the_start_date():
+    courses = list_courses(
+        [
+            course(
+                1,
+                8,
+                start=ts(2026, 11, 13),
+                end=0,
+                fullname="F4 Lehrgang 31.02.2027",
+            )
+        ],
+        year=2026,
+    )
+    assert courses[0].end_date is None
+    assert courses[0].course_day == date(2026, 11, 13)
+
+
+def test_course_without_a_date_in_its_name_keeps_the_start_date():
+    courses = list_courses(
+        [
+            course(
+                1,
+                8,
+                start=ts(2026, 11, 13),
+                end=0,
+                fullname="F4 Lehrgang",
+                shortname="F4",
+            )
+        ],
+        year=2026,
+    )
+    assert courses[0].end_date is None
+    assert courses[0].course_day == date(2026, 11, 13)
+
+
+def test_real_end_date_wins_over_the_date_in_the_name():
+    courses = list_courses(
+        [
+            course(
+                1,
+                8,
+                start=ts(2026, 11, 13),
+                end=ts(2027, 1, 31),
+                fullname="F4 Lehrgang 24.01.2027",
+            )
+        ],
+        year=2027,
+    )
+    assert courses[0].end_date == date(2027, 1, 31)
 
 
 def test_course_15_included_for_current_year_only():

@@ -3,12 +3,15 @@
 Prints structure, never a participant's values or the token.
 """
 
+from datetime import date
+
 from django.core.management import BaseCommand, CommandError
 
 from officials.service.moodle.moodle_api import (
     CATEGORY_LICENSE_MAP,
     MoodleApi,
     MoodleApiException,
+    _course_day_from_name,
     _moodle_date,
 )
 
@@ -23,8 +26,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         api = MoodleApi(read_only=True)
+        # The staging token may not be allowed to call site_info; the course
+        # and participant reads still work, so this must not abort the probe.
         try:
             self._site_info(api)
+        except MoodleApiException as error:
+            self.stdout.write(f"site info: unavailable ({error})")
+        try:
             courses = api.read("&wsfunction=core_course_get_courses_by_field")
         except MoodleApiException as error:
             raise CommandError(f"Moodle: {error}") from None
@@ -79,6 +87,14 @@ def _latest_license_course(courses) -> int | None:
     licensed = [c for c in courses if c.get("categoryid") in CATEGORY_LICENSE_MAP]
     if not licensed:
         return None
-    return max(licensed, key=lambda c: c.get("enddate") or c.get("startdate") or 0)[
-        "id"
-    ]
+    return max(licensed, key=_course_sort_day)["id"]
+
+
+def _course_sort_day(course) -> date:
+    """The day a course is held, also when Moodle sends no enddate."""
+    return (
+        _moodle_date(course.get("enddate"))
+        or _course_day_from_name(course.get("fullname"), course.get("shortname"))
+        or _moodle_date(course.get("startdate"))
+        or date.min
+    )

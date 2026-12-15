@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 BERLIN = ZoneInfo("Europe/Berlin")
 FAILING_COURSE = 902
 SLOW_COURSE = 903
+ONE_DAY_COURSE = 1101
 FUNCTIONS = [
     "core_course_get_courses_by_field",
     "core_enrol_get_enrolled_users",
@@ -34,26 +35,37 @@ def _timestamp(day: date) -> int:
     return int(datetime(day.year, day.month, day.day, tzinfo=BERLIN).timestamp())
 
 
-def _course(course_id, name, category, day):
-    stamp = _timestamp(day) if day else 0
+def _course(course_id, name, category, day, start=None, shortname=None):
+    start_day = start or day
     return {
         "id": course_id,
         "fullname": name,
+        "shortname": shortname or name,
         "categoryid": category,
-        "startdate": stamp,
-        "enddate": stamp,
+        "startdate": _timestamp(start_day) if start_day else 0,
+        "enddate": _timestamp(day) if day else 0,
         "visible": 1,
     }
 
 
 def courses():
     year = date.today().year
+    one_day = date(year + 1, 2, 6)
     return [
         _course(801, "F3 Lehrgang (Vorjahr)", 2, date(year - 1, 2, 7)),
         _course(901, "F2 Lehrgang Nord", 3, date(year, 12, 31)),
         _course(FAILING_COURSE, "F3 Lehrgang (Fehler)", 2, date(year, 12, 31)),
         _course(SLOW_COURSE, "F4 Lehrgang (langsam)", 8, date(year, 12, 31)),
         _course(1001, "F2 Lehrgang Süd", 3, date(year + 1, 1, 17)),
+        # Like offd.de: no enddate for one-day courses, the day is in the name.
+        _course(
+            ONE_DAY_COURSE,
+            f"F4 Seminar English {one_day:%d.%m.%Y}",
+            8,
+            None,
+            start=date(year, 11, 13),
+            shortname=f"F4 {one_day:%d.%m.%y}",
+        ),
         _course(15, "Dauerkurs", 1, None),
     ]
 
