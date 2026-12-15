@@ -333,10 +333,17 @@ unchanged and no openapi/ls-client regeneration was needed). `PasscheckService._
 each additional team) and hands the map to the serializers as `bans`. `RosterSerializer` owns the
 `validationError` field: it returns the ban message or nothing; `RosterValidationSerializer`
 checks the ban **first**, then the eligibility validator, so a youth/female exemption cannot skip
-it. `PlayerModal` no longer lets the double-click confirm select a player with a server
-`validationError` (removing an already selected player still works). Tests: 11 in
+it. The row also carries `isBanned`: only a ban locks the selection in `PlayerModal`, while the
+other validation errors (max gamedays/subs/strength) keep the existing double-click confirm
+(removing an already selected player still works). The write side enforces it too:
+`RosterService.set_gameday_selection` refuses submitted ids of banned players with
+`core.roster_port.BannedPlayerSelected`, which the passcheck PUT answers as a 400 with the ban
+message; unchecking a banned player stays possible. `BanQuery.active_bans` uses the caller's
+`player_ids` directly, so the read costs one query less per team. Tests: 11 in
 `passcheck/tests/test_ban_enforcement.py` (port mocked, roster-registered real ban, expiry,
-unwired port raises, empty roster, exemption proof) and 2 new `PlayerModal` vitest cases.
+unwired port raises, empty roster, exemption proof), the banned PUT and the narrowed-ban query
+in `passcheck/tests/api/test_roster_put_gate.py` / `roster/tests/test_transfer_ban.py`, and 3 new
+`PlayerModal` vitest cases (ban locked, non-ban override kept, banned selected player removable).
 
 ### Phase 6 — Sidelinepässe + presence (roster + passcheck via port/API)
 

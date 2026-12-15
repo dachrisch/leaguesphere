@@ -32,8 +32,10 @@ here any more; see `roster.models`.
 - `passcheck_service.py` — verification orchestration. `_roster_rows` reads
   `core.roster_port`; an unwired port raises `RosterPortNotRegistered` (there is no fallback to
   serve any more). `_active_bans` asks the same port for the roster players' bans on the
-  gameday date; the serializers turn a ban into the row's `validationError` **before** the
-  eligibility validator (and its youth/female exemption path) runs.
+  gameday date; the serializers turn a ban into the row's `validationError` and `isBanned`
+  **before** the eligibility validator (and its youth/female exemption path) runs, and the PUT
+  is refused with a 400 when a submitted player is banned (`BannedPlayerSelected` from the
+  port's write guard).
 - `roster_authz.py` — `passcheck_run_allowed` (the roster side moved to `roster.service`).
 - `request_api_service.py` — external calls.
 
