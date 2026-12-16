@@ -31,9 +31,11 @@ class GamedayNoticeFormMixin:
 
     def save_notice_form(self, notice_form) -> None:
         if notice_form is not None:
+            data = notice_form.cleaned_data
             save_notice(
                 self.object,
-                kind=notice_form.cleaned_data["kind"],
-                message=notice_form.cleaned_data["message"],
+                kind=data["kind"],
+                message=data["message"],
                 user=self.request.user,
+                clear=data.get("clear", False),
             )

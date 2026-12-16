@@ -1,5 +1,7 @@
 """F5.1: the gameday notice, its staff control and the ETag freshness."""
 
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.test import RequestFactory, SimpleTestCase, TestCase
@@ -23,6 +25,20 @@ class TestGamedayNoticeForm(SimpleTestCase):
 
     def test_an_info_without_text_is_a_clear(self):
         form = GamedayNoticeForm(data={"kind": "info", "message": "  "})
+
+        assert form.is_valid()
+        assert form.cleaned_data["message"] == ""
+
+    def test_clear_wins_over_the_cancel_default(self):
+        form = GamedayNoticeForm(data={"kind": "cancel", "message": "", "clear": "on"})
+
+        assert form.is_valid()
+        assert form.cleaned_data["message"] == ""
+
+    def test_clear_ignores_the_typed_message(self):
+        form = GamedayNoticeForm(
+            data={"kind": "cancel", "message": "Noch da", "clear": "on"}
+        )
 
         assert form.is_valid()
         assert form.cleaned_data["message"] == ""
@@ -73,7 +89,7 @@ class TestSaveNotice(TestCase):
         before = Gameday.objects.get(pk=gameday.pk).updated_at
         user = UserFactory()
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(9):
             save_notice(
                 gameday,
                 kind=GamedayNotice.KIND_CANCEL,
@@ -91,7 +107,7 @@ class TestSaveNotice(TestCase):
         gameday = GamedayFactory()
         save_notice(gameday, kind="info", message="Alt", user=None)
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(7):
             save_notice(gameday, kind="cancel", message="Neu", user=None)
 
         assert GamedayNotice.objects.get(gameday=gameday).message == "Neu"
@@ -101,17 +117,38 @@ class TestSaveNotice(TestCase):
         save_notice(gameday, kind="info", message="Hinweis", user=None)
         before = Gameday.objects.get(pk=gameday.pk).updated_at
 
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(4):
             save_notice(gameday, kind="info", message="", user=None)
 
         assert not GamedayNotice.objects.filter(gameday=gameday).exists()
         assert Gameday.objects.get(pk=gameday.pk).updated_at > before
 
+    def test_clear_removes_a_cancel_notice(self):
+        gameday = GamedayFactory()
+        save_notice(gameday, kind="cancel", message="Abgesagt", user=None)
+
+        with self.assertNumQueries(4):
+            save_notice(
+                gameday, kind="cancel", message="Abgesagt", user=None, clear=True
+            )
+
+        assert not GamedayNotice.objects.filter(gameday=gameday).exists()
+
+    def test_a_failed_bump_rolls_back_the_notice(self):
+        gameday = GamedayFactory()
+
+        with self.assertRaises(ValueError):
+            with self.assertNumQueries(999999):
+                with mock.patch.object(Gameday, "save", side_effect=ValueError("boom")):
+                    save_notice(gameday, kind="info", message="Hinweis", user=None)
+
+        assert not GamedayNotice.objects.exists()
+
     def test_clearing_without_a_notice_still_bumps(self):
         gameday = GamedayFactory()
         before = Gameday.objects.get(pk=gameday.pk).updated_at
 
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(4):
             save_notice(gameday, kind="info", message="", user=None)
 
         assert Gameday.objects.get(pk=gameday.pk).updated_at > before
@@ -153,7 +190,7 @@ class TestStaffControl(TestCase):
     def test_staff_sets_the_notice(self):
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(21):
             response = self.post_update(
                 **{"notice-kind": "cancel", "notice-message": "Abgesagt wegen Sturm"}
             )
@@ -167,7 +204,7 @@ class TestStaffControl(TestCase):
         save_notice(self.gameday, kind="info", message="Alt", user=None)
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(16):
             response = self.post_update(**{"notice-kind": "info", "notice-message": ""})
 
         assert response.status_code == 302
@@ -191,6 +228,32 @@ class TestStaffControl(TestCase):
 
         assert response.status_code == 200
         assert not GamedayNotice.objects.exists()
+
+    def test_staff_clears_a_cancel_notice_with_the_explicit_control(self):
+        save_notice(self.gameday, kind="cancel", message="Abgesagt", user=None)
+        self.client.force_login(self.staff)
+
+        with self.assertNumQueries(16):
+            response = self.post_update(
+                **{
+                    "notice-kind": "cancel",
+                    "notice-message": "Abgesagt",
+                    "notice-clear": "on",
+                }
+            )
+
+        assert response.status_code == 302
+        assert not GamedayNotice.objects.filter(gameday=self.gameday).exists()
+
+    def test_a_non_staff_user_cannot_clear_it(self):
+        save_notice(self.gameday, kind="info", message="Bleibt", user=None)
+        self.client.force_login(UserFactory(username="plain-2", is_staff=False))
+
+        with self.assertNumQueries(4):
+            response = self.post_update(**{"notice-clear": "on"})
+
+        assert response.status_code == 403
+        assert GamedayNotice.objects.get(gameday=self.gameday).message == "Bleibt"
 
     def test_a_non_staff_user_cannot_set_it(self):
         self.client.force_login(UserFactory(username="plain", is_staff=False))

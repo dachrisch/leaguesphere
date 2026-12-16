@@ -270,9 +270,12 @@ class GamedayForm(forms.ModelForm):
 class GamedayNoticeForm(forms.ModelForm):
     """The public notice / cancellation of a gameday (staff edit page).
 
-    An empty message clears the notice; a cancellation without text gets a
-    default wording so the public banner is never blank.
+    An empty message clears an info notice; a cancellation without text gets
+    a default wording so the public banner is never blank, so an existing
+    cancellation is removed with the explicit "Hinweis entfernen" control.
     """
+
+    clear = forms.BooleanField(label="Hinweis entfernen", required=False, initial=False)
 
     class Meta:
         model = GamedayNotice
@@ -294,7 +297,9 @@ class GamedayNoticeForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("kind") == GamedayNotice.KIND_CANCEL and not cleaned.get(
+        if cleaned.get("clear"):
+            cleaned["message"] = ""
+        elif cleaned.get("kind") == GamedayNotice.KIND_CANCEL and not cleaned.get(
             "message"
         ):
             cleaned["message"] = "Spieltag abgesagt"
