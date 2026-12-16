@@ -42,8 +42,18 @@ Benachrichtigung.
 **Warum bekomme ich keine Benachrichtigung?**
 Auf dem iPhone geht Push nur in der installierten App (siehe oben), und der
 Browser muss sie für die Seite erlauben. Fehlt der Knopf
-**Benachrichtigungen aktivieren**, ist der Push für diese Seite noch nicht
-eingerichtet.
+**Benachrichtigungen aktivieren**, kann das mehrere Gründe haben: Push ist
+für diese Seite nicht eingerichtet, der Browser unterstützt ihn nicht, die
+Erlaubnis wurde verweigert, du bist auf dem iPhone noch im Tab statt in der
+installierten App – oder du hast schon abonniert, dann stehen stattdessen
+die Schalter **Anstoß**, **Touchdown** und **Endstand** da. Der Text unter
+„Benachrichtigungen“ sagt dir, welcher Fall gerade gilt.
+
+**Sind Benachrichtigungen überall verfügbar?**
+Nein. Push kann auf einer Installation ausgeschaltet oder noch nicht
+eingerichtet sein – der Ticker funktioniert trotzdem, nur ohne
+Benachrichtigungen. Was gerade möglich ist, zeigt die Seite unter
+„Benachrichtigungen“ an.
 
 **Muss ich für den Kalender dieselbe Adresse nutzen?**
 Ja. Die Adresse ist dein Abo – wenn du sie verlierst, füge sie aus dem Ticker

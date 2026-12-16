@@ -41,8 +41,8 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
 
 ## Fan app (F1-F6)
 
-The fan-facing ticker stack, all under `/liveticker/v2/` (decision D1: the
-scope never moves):
+The fan-facing ticker stack, served from `/liveticker/v2/` unless noted
+(decision D1: the PWA scope never moves):
 
 - **Installable PWA (F1):** manifest, icons, app/offline shell and the worker at
   `/liveticker/v2/sw.js`. The worker never caches `/api/**` (SSE included),
