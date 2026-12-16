@@ -399,6 +399,65 @@ class TestSender(PushWorkerFixture):
         assert AUTH not in logs
 
 
+class TestStaleRows(PushWorkerFixture):
+    """A row that waited too long is dropped, not sent as a late alert."""
+
+    def test_a_stale_row_is_marked_dead_instead_of_sent(self):
+        self.make_touchdown()
+        self.make_subscription()
+        row = self.make_row(available_at=timezone.now() - dt.timedelta(minutes=31))
+
+        with self.assertNumQueries(8):
+            stats = push_sender.run_once()
+
+        self.webpush.assert_not_called()
+        assert stats.dead == 1
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_DEAD
+        assert "too old" in row.last_error
+
+    def test_a_row_inside_the_window_is_still_sent(self):
+        self.make_touchdown()
+        self.make_subscription()
+        row = self.make_row(available_at=timezone.now() - dt.timedelta(minutes=29))
+
+        with self.assertNumQueries(11):
+            push_sender.run_once()
+
+        self.webpush.assert_called_once()
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_SENT
+
+    def test_a_notice_uses_the_gameday_date_not_the_short_window(self):
+        # Two hours is long dead for a match moment, but the notice still
+        # belongs to today's gameday: the age guard must not retire it.
+        with self.assertNumQueries(1):
+            row = self.make_row(
+                game=None,
+                kind="notice",
+                available_at=timezone.now() - dt.timedelta(hours=2),
+            )
+
+        assert not push_sender.too_old(row, timezone.now())
+
+    def test_a_notice_after_its_gameday_is_dead(self):
+        past = GamedayFactory(date=timezone.localdate() - dt.timedelta(days=2))
+        row = self.make_row(
+            game=None,
+            kind="notice",
+            gameday=past,
+            available_at=timezone.now() - dt.timedelta(minutes=5),
+        )
+
+        with self.assertNumQueries(8):
+            stats = push_sender.run_once()
+
+        assert stats.dead == 1
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_DEAD
+        assert "too old" in row.last_error
+
+
 class TestClaiming(PushWorkerFixture):
     def test_only_the_batch_limit_is_claimed(self):
         for _ in range(3):

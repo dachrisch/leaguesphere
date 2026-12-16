@@ -22,7 +22,7 @@ import logging
 import time
 from functools import lru_cache
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, time as wall_time, timedelta
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -55,6 +55,15 @@ MIN_STALE_LOCK_SECONDS = 300
 STALE_LOCK_MARGIN_SECONDS = 60
 #: Sent/dead outbox rows older than this are pruned.
 RETENTION_DAYS = 180
+#: A match alert that could not be sent within this window is dead: the game
+#: moved on, and a late kickoff/touchdown/final push only confuses. It also
+#: drains a backlog that piled up while the worker (or the whole feature) was
+#: off, instead of firing it all at once when push is turned on.
+STALE_AFTER = timedelta(minutes=30)
+#: A gameday notice belongs to its gameday, not to a game moment, so it gets
+#: a longer window: until 06:00 the day after the gameday date (a gameday can
+#: run past midnight). After that a late cancellation only confuses.
+NOTICE_VALID_UNTIL = wall_time(hour=6)
 #: HTTP timeout of one push send, in seconds.
 SEND_TIMEOUT_SECONDS = 10
 
@@ -181,6 +190,23 @@ def _score(result) -> int:
     return (result.fh or 0) + (result.sh or 0)
 
 
+def notice_deadline(gameday):
+    """The instant after which a gameday notice is no longer worth sending."""
+    naive = datetime.combine(gameday.date + timedelta(days=1), NOTICE_VALID_UNTIL)
+    return timezone.make_aware(naive, timezone.get_current_timezone())
+
+
+def too_old(row: PushOutbox, now) -> bool:
+    """True when the row waited too long: dropping it beats a late alert.
+
+    A gameday notice (F5) has no game and is judged by its gameday date; any
+    other row by how long it has been due.
+    """
+    if row.game_id is None and row.gameday_id is not None:
+        return now > notice_deadline(row.gameday)
+    return now - row.available_at > STALE_AFTER
+
+
 def payload_for(row: PushOutbox) -> dict:
     """Title/body from the game as it is *now*, not as it was at enqueue."""
     results = list(
@@ -265,6 +291,11 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
     """Send one claimed row; returns ``sent``, ``skipped``, ``retried`` or ``dead``."""
     now = now or timezone.now()
     stats = stats if stats is not None else BatchStats()
+    if too_old(row, now):
+        # The moment passed while the row waited (flag off, worker outage):
+        # never send it late, just retire it.
+        _mark_dead(row, now, "too old to send")
+        return "dead"
     if row.kind == PushOutbox.KIND_TOUCHDOWN and not touchdown_is_live(row):
         _mark_dead(row, now, "touchdown was undone or corrected")
         return "skipped"
