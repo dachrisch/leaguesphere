@@ -226,12 +226,26 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+// The push payload is untrusted input: a notification may only open our own
+// app, never an arbitrary URL in the notification's name.
+function notificationUrl(raw) {
+  const fallback = new URL(APP_SCOPE, self.location.origin).href;
+  try {
+    const url = new URL(raw || APP_SCOPE, self.location.origin);
+    if (url.origin !== self.location.origin || !isAppPath(url.pathname)) {
+      return fallback;
+    }
+    return url.href;
+  } catch (error) {
+    return fallback;
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(
-    (event.notification.data && event.notification.data.url) || APP_SCOPE,
-    self.location.origin,
-  ).href;
+  const target = notificationUrl(
+    event.notification.data && event.notification.data.url,
+  );
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({

@@ -486,6 +486,39 @@ describe("fan push handlers", () => {
     expect(worker.opened).toEqual([target]);
   });
 
+  it("clamps an external notification url to the app scope", async () => {
+    const worker = createWorker();
+
+    await worker.runNotificationClick({
+      close: vi.fn(),
+      data: { url: "https://evil.example/phish" },
+    });
+
+    expect(worker.opened).toEqual([`${ORIGIN}/liveticker/v2/`]);
+  });
+
+  it("clamps a same-origin url outside the app scope", async () => {
+    const worker = createWorker();
+
+    await worker.runNotificationClick({
+      close: vi.fn(),
+      data: { url: `${ORIGIN}/gamedays/` },
+    });
+
+    expect(worker.opened).toEqual([`${ORIGIN}/liveticker/v2/`]);
+  });
+
+  it("clamps an unparseable notification url", async () => {
+    const worker = createWorker();
+
+    await worker.runNotificationClick({
+      close: vi.fn(),
+      data: { url: "http://[" },
+    });
+
+    expect(worker.opened).toEqual([`${ORIGIN}/liveticker/v2/`]);
+  });
+
   it("opens the app scope when the notification carries no url", async () => {
     const worker = createWorker();
 

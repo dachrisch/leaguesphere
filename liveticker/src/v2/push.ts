@@ -101,6 +101,28 @@ export function urlBase64ToUint8Array(
   return output;
 }
 
+/** How long a worker registration may take before the UI gives up. */
+export const READY_TIMEOUT_MS = 5000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("service worker not ready")),
+      ms,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export async function fetchPushConfig(
   fetchImpl: typeof fetch = fetch,
 ): Promise<PushConfig> {
@@ -120,7 +142,10 @@ export async function currentSubscription(
   if (!("serviceWorker" in nav)) {
     return null;
   }
-  const registration = await nav.serviceWorker.ready;
+  const registration = await withTimeout(
+    nav.serviceWorker.ready,
+    READY_TIMEOUT_MS,
+  );
   return registration.pushManager.getSubscription();
 }
 
@@ -128,7 +153,10 @@ export async function subscribeToPush(
   vapidKey: string,
   nav: Navigator = navigator,
 ): Promise<PushSubscription> {
-  const registration = await nav.serviceWorker.ready;
+  const registration = await withTimeout(
+    nav.serviceWorker.ready,
+    READY_TIMEOUT_MS,
+  );
   return registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(vapidKey),
@@ -198,10 +226,21 @@ export function loadPreferences(
       return emptyPreferences();
     }
     const parsed = JSON.parse(raw) as Partial<StoredPreferences>;
-    return {
-      teamIds: parsed.teamIds ?? [],
-      preferences: { ...DEFAULT_PREFERENCES, ...parsed.preferences },
-    };
+    // Stored JSON is not trusted: a hand-edited or half-written value must
+    // degrade to a usable shape, never leak a wrong type into the UI.
+    const teamIds = Array.isArray(parsed.teamIds)
+      ? parsed.teamIds.filter((id) => typeof id === "number")
+      : [];
+    const preferences = { ...DEFAULT_PREFERENCES };
+    if (parsed.preferences && typeof parsed.preferences === "object") {
+      for (const key of Object.keys(DEFAULT_PREFERENCES) as (keyof PushPreferences)[]) {
+        const value = parsed.preferences[key];
+        if (typeof value === "boolean") {
+          preferences[key] = value;
+        }
+      }
+    }
+    return { teamIds, preferences };
   } catch {
     return emptyPreferences();
   }

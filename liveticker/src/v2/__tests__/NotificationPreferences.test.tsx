@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -383,6 +383,86 @@ describe("NotificationPreferences", () => {
     expect(
       await screen.findByRole("button", { name: "Benachrichtigungen aktivieren" }),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Benachrichtigungen sind gerade nicht erreichbar. Seite neu laden.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("closes on Escape", async () => {
+    stubFetch({ config: { enabled: false, vapid_public_key: "" } });
+    stubServiceWorker();
+    stubNotification("granted");
+    const onClose = renderSheet();
+    await screen.findByText(/nicht eingerichtet/);
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("keeps Tab inside the sheet and leaves other keys alone", async () => {
+    stubFetch({ config: { enabled: false, vapid_public_key: "" } });
+    stubServiceWorker();
+    stubNotification("granted");
+    renderSheet();
+    await screen.findByText(/nicht eingerichtet/);
+    const sheet = screen.getByRole("dialog");
+    const close = screen.getByRole("button", { name: "Schließen" });
+
+    close.focus();
+
+    // Last -> first on Tab, first -> last on Shift+Tab (the only control).
+    expect(fireEvent.keyDown(sheet, { key: "Tab" })).toBe(false);
+    expect(fireEvent.keyDown(sheet, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(fireEvent.keyDown(sheet, { key: "a" })).toBe(true);
+  });
+
+  it("lets Tab move freely between several controls", async () => {
+    stubFetch();
+    stubServiceWorker();
+    stubNotification("granted");
+    renderSheet();
+    await screen.findByRole("button", { name: "BBS" });
+    const sheet = screen.getByRole("dialog");
+
+    screen.getByRole("button", { name: "BBS" }).focus();
+    expect(fireEvent.keyDown(sheet, { key: "Tab" })).toBe(true);
+
+    screen.getByRole("button", { name: "Schließen" }).focus();
+    expect(fireEvent.keyDown(sheet, { key: "Tab", shiftKey: true })).toBe(true);
+  });
+
+  it("serialises rapid upserts so the last state wins", async () => {
+    const pending: ((value: unknown) => void)[] = [];
+    const fetchMock = vi.fn((url: string) => {
+      if (url === CONFIG_URL) {
+        return Promise.resolve(json({ enabled: true, vapid_public_key: "key" }));
+      }
+      return new Promise((resolve) => pending.push(resolve));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    stubServiceWorker({ current: fakeSubscription() });
+    stubNotification("granted");
+    renderSheet();
+    await screen.findByText("Wann benachrichtigen?");
+    // The mount self-heal is the first save.
+    await waitFor(() => expect(pending).toHaveLength(1));
+
+    await userEvent.click(screen.getByRole("button", { name: "BBS" }));
+    await userEvent.click(screen.getByRole("button", { name: "VAN" }));
+
+    // Only one upsert is in flight; the second waits for it.
+    expect(pending).toHaveLength(2);
+    pending[1](json({ id: "1" }));
+    await waitFor(() => expect(pending).toHaveLength(3));
+    const lastCall = fetchMock.mock.calls.at(-1) as unknown as [
+      string,
+      { body: string },
+    ];
+    expect(JSON.parse(lastCall[1].body).team_ids).toEqual([1, 2]);
+    pending[2](json({ id: "1" }));
   });
 
   it("closes through the callback", async () => {

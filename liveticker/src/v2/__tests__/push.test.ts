@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   CONFIG_URL,
+  READY_TIMEOUT_MS,
   DEFAULT_PREFERENCES,
   PREFERENCES_KEY,
   SUBSCRIPTIONS_URL,
@@ -219,6 +220,7 @@ describe("browser subscription plumbing", () => {
 
   afterEach(() => {
     delete (navigator as { serviceWorker?: unknown }).serviceWorker;
+    vi.useRealTimers();
   });
 
   it("has no current subscription without a service worker", async () => {
@@ -234,6 +236,16 @@ describe("browser subscription plumbing", () => {
     });
 
     await expect(currentSubscription()).resolves.toBe(subscription);
+  });
+
+  it("gives up when the worker never becomes ready", async () => {
+    vi.useFakeTimers();
+    stubServiceWorker({ ready: new Promise(() => {}) });
+
+    const pending = currentSubscription();
+    const expectation = expect(pending).rejects.toThrow("service worker not ready");
+    await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS);
+    await expectation;
   });
 
   it("subscribes with the VAPID key", async () => {
@@ -325,6 +337,41 @@ describe("device preferences", () => {
         fakeStorage({ getItem: () => JSON.stringify({ preferences: DEFAULT_PREFERENCES }) }),
       ),
     ).toEqual({ teamIds: [], preferences: DEFAULT_PREFERENCES });
+  });
+
+  it("drops a stored value whose team ids are not an array", () => {
+    expect(
+      loadPreferences(
+        fakeStorage({ getItem: () => JSON.stringify({ teamIds: "1,2" }) }),
+      ).teamIds,
+    ).toEqual([]);
+  });
+
+  it("drops non-numeric team ids", () => {
+    expect(
+      loadPreferences(
+        fakeStorage({ getItem: () => JSON.stringify({ teamIds: [1, "x", 2] }) }),
+      ).teamIds,
+    ).toEqual([1, 2]);
+  });
+
+  it("ignores a preferences value that is not an object", () => {
+    expect(
+      loadPreferences(
+        fakeStorage({ getItem: () => JSON.stringify({ preferences: "all" }) }),
+      ).preferences,
+    ).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it("ignores non-boolean switches", () => {
+    expect(
+      loadPreferences(
+        fakeStorage({
+          getItem: () =>
+            JSON.stringify({ preferences: { final: "off", kickoff: false } }),
+        }),
+      ).preferences,
+    ).toEqual({ ...DEFAULT_PREFERENCES, final: true, kickoff: false });
   });
 
   it("reads empty preferences from broken JSON", () => {

@@ -1,4 +1,10 @@
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
 import {
   clearPreferences,
@@ -20,6 +26,10 @@ import {
   type PushPreferences,
   type StoredPreferences,
 } from "../push";
+
+//: Elements the modal may move focus to (its heading is tabindex -1).
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 interface NotificationPreferencesProps {
   teams: { id: number; name: string }[];
@@ -46,6 +56,8 @@ export function NotificationPreferences({
   );
   const [stored, setStored] = useState<StoredPreferences>(loadPreferences);
   const [message, setMessage] = useState("");
+  //: Serialises the subscription upserts (see persist).
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     fetchPushConfig()
@@ -63,7 +75,12 @@ export function NotificationPreferences({
           ).catch(() => undefined);
         }
       })
-      .catch(() => setSubscription(null));
+      .catch(() => {
+        setSubscription(null);
+        setMessage(
+          "Benachrichtigungen sind gerade nicht erreichbar. Seite neu laden.",
+        );
+      });
   }, []);
 
   const sync = async (next: StoredPreferences) => {
@@ -75,26 +92,26 @@ export function NotificationPreferences({
     );
   };
 
-  const persist = async (next: StoredPreferences) => {
+  const persist = (next: StoredPreferences) => {
     setStored(next);
     storePreferences(next);
-    try {
-      await sync(next);
-      setMessage("Gespeichert.");
-    } catch {
-      setMessage("Speichern fehlgeschlagen.");
-    }
+    // Serialise the upserts: two quick toggles must not race, the later
+    // state has to be the one the server ends with.
+    queue.current = queue.current
+      .then(() => sync(next))
+      .then(() => setMessage("Gespeichert."))
+      .catch(() => setMessage("Speichern fehlgeschlagen."));
   };
 
   const toggleTeam = (teamId: number) => {
     const teamIds = stored.teamIds.includes(teamId)
       ? stored.teamIds.filter((id) => id !== teamId)
       : [...stored.teamIds, teamId];
-    void persist({ ...stored, teamIds });
+    persist({ ...stored, teamIds });
   };
 
   const togglePreference = (key: keyof PushPreferences) => {
-    void persist({
+    persist({
       ...stored,
       preferences: { ...stored.preferences, [key]: !stored.preferences[key] },
     });
@@ -131,24 +148,46 @@ export function NotificationPreferences({
 
   const following = teams.filter((team) => stored.teamIds.includes(team.id));
 
+  const focusHeading = useCallback((node: HTMLHeadingElement | null) => {
+    // Stable across renders ([] deps): React only calls it on mount/unmount,
+    // so toggling a team or a switch cannot pull the focus back here.
+    if (node !== null) {
+      node.focus();
+    }
+  }, []);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      onClose();
+      return;
+    }
+    if (event.key !== "Tab") {
+      return;
+    }
+    // The sheet is aria-modal: keep Tab inside it (a small focus loop).
+    const focusable = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE),
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
     <section
       className="lt-sheet"
       role="dialog"
       aria-modal="true"
       aria-label="Benachrichtigungen"
+      onKeyDown={onKeyDown}
     >
-      <h2
-        className="lt-sheet-title"
-        tabIndex={-1}
-        ref={(node) => {
-          // Focus the sheet when it opens so keyboard and screen-reader users
-          // land inside the dialog; React calls the ref with null on unmount.
-          if (node !== null) {
-            node.focus();
-          }
-        }}
-      >
+      <h2 className="lt-sheet-title" tabIndex={-1} ref={focusHeading}>
         Benachrichtigungen
       </h2>
 
