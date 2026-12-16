@@ -4,7 +4,7 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -83,7 +83,10 @@ class TestGamedayNoticeModel(TestCase):
         assert str(notice) == f"{gameday.pk}: cancel " + "x" * 40
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestSaveNotice(TestCase):
+    """The counts include the connected push receiver, so push is on."""
+
     def test_it_sets_the_notice_and_bumps_the_gameday(self):
         gameday = GamedayFactory()
         before = Gameday.objects.get(pk=gameday.pk).updated_at
@@ -153,8 +156,23 @@ class TestSaveNotice(TestCase):
 
         assert Gameday.objects.get(pk=gameday.pk).updated_at > before
 
+    @override_settings(LIVETICKER_PUSH_ENABLED=False)
+    def test_a_disabled_push_skips_the_outbox_write(self):
+        # The receiver returns before its gameday lookup and insert, so a
+        # set costs two queries less than the enabled pin above; a clear
+        # only loses the pending-row update.
+        gameday = GamedayFactory()
 
+        with self.assertNumQueries(9):
+            save_notice(gameday, kind="info", message="Hinweis", user=None)
+        with self.assertNumQueries(4):
+            save_notice(gameday, kind="info", message="", user=None)
+
+
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestStaffControl(TestCase):
+    """The counts include the connected push receiver, so push is on."""
+
     @classmethod
     def setUpTestData(cls):
         cls.staff = UserFactory(username="notice-staff", is_staff=True)
