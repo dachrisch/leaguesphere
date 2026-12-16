@@ -2773,6 +2773,45 @@ export interface components {
             league_name: string;
             gamedays: components["schemas"]["PlayerGameday"][];
         };
+        /** @description GET payload of the push config endpoint. */
+        PushConfig: {
+            enabled: boolean;
+            vapid_public_key: string;
+        };
+        PushKeysRequest: {
+            p256dh: string;
+            auth: string;
+        };
+        PushPreferencesRequest: {
+            /** @default true */
+            kickoff: boolean;
+            /** @default true */
+            touchdown: boolean;
+            /** @default true */
+            final: boolean;
+        };
+        PushPreferencesState: {
+            kickoff: boolean;
+            touchdown: boolean;
+            final: boolean;
+        };
+        /** @description The subscribe body: endpoint, keys, followed teams and switches. */
+        PushSubscriptionRequest: {
+            endpoint: string;
+            keys: components["schemas"]["PushKeysRequest"];
+            team_ids?: number[];
+            preferences?: components["schemas"]["PushPreferencesRequest"];
+        };
+        /** @description The stored state the upsert echoes; never the endpoint's keys. */
+        PushSubscriptionState: {
+            /** Format: uuid */
+            id: string;
+            team_ids: number[];
+            preferences: components["schemas"]["PushPreferencesState"];
+        };
+        PushUnsubscribeRequest: {
+            endpoint: string;
+        };
         Register: {
             readonly id: number;
             /**
@@ -5524,12 +5563,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PushConfig"];
+                };
             };
         };
     };
@@ -5540,14 +5580,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PushSubscriptionRequest"];
+                "multipart/form-data": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionState"];
+                };
             };
         };
     };
@@ -5558,10 +5605,16 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushUnsubscribeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PushUnsubscribeRequest"];
+                "multipart/form-data": components["schemas"]["PushUnsubscribeRequest"];
+            };
+        };
         responses: {
             /** @description No response body */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

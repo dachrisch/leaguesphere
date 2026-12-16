@@ -45,15 +45,21 @@ def enqueue_game_milestone(sender, kind, game_id, ref="", **kwargs):
     available_at = timezone.now()
     if kind == PushOutbox.KIND_TOUCHDOWN:
         available_at += timedelta(seconds=TOUCHDOWN_DELAY_SECONDS)
-    PushOutbox.objects.get_or_create(
-        dedupe_key=dedupe_key(kind, game_id, ref),
-        defaults={
-            "kind": kind,
-            "game": game,
-            "gameday": game.gameday,
-            "ref": str(ref),
-            "available_at": available_at,
-        },
+    # One INSERT instead of get_or_create's SELECT + INSERT: the unique
+    # dedupe_key is the idempotency, so the read adds nothing. The conflict
+    # is ignored, not an error (a repeat of the same milestone).
+    PushOutbox.objects.bulk_create(
+        [
+            PushOutbox(
+                dedupe_key=dedupe_key(kind, game_id, ref),
+                kind=kind,
+                game=game,
+                gameday=game.gameday,
+                ref=str(ref),
+                available_at=available_at,
+            )
+        ],
+        ignore_conflicts=True,
     )
 
 

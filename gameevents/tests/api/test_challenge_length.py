@@ -42,7 +42,9 @@ def test_a_250_character_challenge_is_stored(client, django_assert_num_queries):
     post_events(client, game, challenge_body("x" * 250))
     # + the game row lock the finished-game check is read under (R3-4):
     # savepoint, SELECT ... FOR UPDATE, release
-    with django_assert_num_queries(54):
+    # + 2 for the F2.2 milestone diff: every gamelog write reads the live
+    #   touchdown sequences before and after write() (a challenge adds none).
+    with django_assert_num_queries(56):
         response = post_events(client, game, challenge_body("x" * 250))
 
     assert response.status_code == 201

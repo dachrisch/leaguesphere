@@ -8,6 +8,7 @@ the rate), validate strictly, and never log the endpoint or the keys.
 """
 
 from django.conf import settings
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -15,7 +16,9 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from liveticker.api.serializers import (
+    PushConfigSerializer,
     PushSubscriptionSerializer,
+    PushSubscriptionStateSerializer,
     PushUnsubscribeSerializer,
 )
 from liveticker.models import (
@@ -50,6 +53,7 @@ class PushConfigView(PushView):
     deliver.
     """
 
+    @extend_schema(responses={200: PushConfigSerializer})
     def get(self, request):
         enabled = bool(getattr(settings, "LIVETICKER_PUSH_ENABLED", False))
         return Response(
@@ -93,6 +97,10 @@ class PushSubscriptionView(PushView):
     public_read = False
     self_service = True
 
+    @extend_schema(
+        request=PushSubscriptionSerializer,
+        responses={200: PushSubscriptionStateSerializer},
+    )
     def post(self, request):
         serializer = PushSubscriptionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -137,6 +145,7 @@ class PushUnsubscribeView(PushView):
     public_read = False
     self_service = True
 
+    @extend_schema(request=PushUnsubscribeSerializer, responses={204: None})
     def post(self, request):
         serializer = PushUnsubscribeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

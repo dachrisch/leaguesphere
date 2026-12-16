@@ -293,6 +293,13 @@ NOT_EXPORTED: Dict[str, str] = {
         " number, and the request has no league FK"
     ),
     "roster.SidelineRole": _SHARED,
+    "liveticker.PushOutbox": "gameday__league: the fan push send queue of a"
+    " game, delivery state only, no league data to export",
+    "liveticker.PushSubscription": "global: anonymous device subscription"
+    " (endpoint/keys + switches), no league",
+    "liveticker.PushSubscriptionTeam": "derived:slt: a followed team of an"
+    " anonymous subscription; the team is the only link and its league comes"
+    " through SeasonLeagueTeam, not owned by the subscription",
     "league_table.TieBreakStep": _SHARED,
     "officials.MoodleCourseSignup": "global: Moodle course sign-ups by Moodle user id, no league",
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",

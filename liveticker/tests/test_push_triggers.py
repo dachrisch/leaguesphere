@@ -45,7 +45,7 @@ class PushTriggerFixture(TestCase):
 
 class TestOutboxReceiver(PushTriggerFixture):
     def test_a_kickoff_enqueues_once(self):
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(2):
             self.send("kickoff")
 
         entry = PushOutbox.objects.get()
@@ -61,7 +61,7 @@ class TestOutboxReceiver(PushTriggerFixture):
         assert PushOutbox.objects.count() == 1
 
     def test_a_final_enqueues_once(self):
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(2):
             self.send("final")
 
         assert PushOutbox.objects.get().dedupe_key == f"game:{self.game.pk}:final"
@@ -69,7 +69,7 @@ class TestOutboxReceiver(PushTriggerFixture):
     def test_a_touchdown_waits_45_seconds(self):
         before = timezone.now()
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(2):
             self.send("touchdown", ref=4)
 
         entry = PushOutbox.objects.get()
@@ -108,7 +108,7 @@ class TestOutboxReceiver(PushTriggerFixture):
 
 class TestServiceSeams(PushTriggerFixture):
     def test_a_kickoff_write_emits_the_milestone(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(10):
             GameService(self.game.pk).update_gamestart(self.user)
 
         assert PushOutbox.objects.filter(
@@ -119,7 +119,7 @@ class TestServiceSeams(PushTriggerFixture):
         # The end is only allowed from a running game.
         Gameinfo.objects.filter(pk=self.game.pk).update(status="1. Halbzeit")
 
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(18):
             GameService(self.game.pk).update_game_finished(self.user)
 
         assert PushOutbox.objects.filter(
@@ -127,7 +127,7 @@ class TestServiceSeams(PushTriggerFixture):
         ).exists()
 
     def test_a_touchdown_write_enqueues_one_row(self):
-        with self.assertNumQueries(38):
+        with self.assertNumQueries(35):
             GameService(self.game.pk).create_gamelog(
                 self.home.pk, TOUCHDOWN_EVENT, self.user, 1
             )
@@ -149,7 +149,7 @@ class TestServiceSeams(PushTriggerFixture):
             )
             return GameLog(self.game)
 
-        with self.assertNumQueries(32):
+        with self.assertNumQueries(29):
             service.write_projected_gamelog(write)
 
         assert PushOutbox.objects.filter(kind=PushOutbox.KIND_TOUCHDOWN).count() == 1
@@ -166,7 +166,7 @@ class TestServiceSeams(PushTriggerFixture):
 
     def test_a_repeated_submission_enqueues_once(self):
         service = GameService(self.game.pk)
-        with self.assertNumQueries(40):
+        with self.assertNumQueries(37):
             service.create_gamelog_once(
                 self.home.pk,
                 TOUCHDOWN_EVENT,

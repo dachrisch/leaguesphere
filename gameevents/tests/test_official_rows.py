@@ -49,7 +49,9 @@ def test_an_appended_referee_event_and_its_rows_name_the_official(
     referee, django_assert_num_queries
 ):
     game, _home, _away = make_game("referee-append")
-    with django_assert_num_queries(43):
+    # 43 + 4 for F2.2: the touchdown-sequence diff around the write (2) and
+    # the push outbox row this touchdown enqueues (game lookup + insert).
+    with django_assert_num_queries(47):
         append_submission(
             game,
             touchdown(),

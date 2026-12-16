@@ -48,7 +48,7 @@ class TestGameMilestones(TestCase):
         return [call for call in calls if kind is None or call["kind"] == kind]
 
     def test_kickoff_carries_kind_game_and_an_empty_ref(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(10):
             GameService(self.game.pk).update_gamestart(self.user)
 
         (milestone,) = self.milestones("kickoff")
@@ -58,7 +58,7 @@ class TestGameMilestones(TestCase):
         assert TeamLog.objects.filter(gameinfo=self.game, event=GAME_START).exists()
 
     def test_a_touchdown_carries_its_teamlog_sequence(self):
-        with self.assertNumQueries(38):
+        with self.assertNumQueries(35):
             GameService(self.game.pk).create_gamelog(
                 self.home.pk, TOUCHDOWN_EVENT, self.user, 1
             )

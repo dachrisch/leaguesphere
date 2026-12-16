@@ -13,6 +13,7 @@ from rest_framework.fields import (
     IntegerField,
     ListField,
     SerializerMethodField,
+    UUIDField,
 )
 from rest_framework.serializers import Serializer, ValidationError
 
@@ -442,3 +443,24 @@ class PushSubscriptionSerializer(Serializer):
 
 class PushUnsubscribeSerializer(Serializer):
     endpoint = CharField(max_length=1000)
+
+
+class PushConfigSerializer(Serializer):
+    """GET payload of the push config endpoint."""
+
+    enabled = BooleanField()
+    vapid_public_key = CharField()
+
+
+class PushPreferencesStateSerializer(Serializer):
+    kickoff = BooleanField()
+    touchdown = BooleanField()
+    final = BooleanField()
+
+
+class PushSubscriptionStateSerializer(Serializer):
+    """The stored state the upsert echoes; never the endpoint's keys."""
+
+    id = UUIDField()
+    team_ids = ListField(child=IntegerField())
+    preferences = PushPreferencesStateSerializer()
