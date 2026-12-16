@@ -109,14 +109,22 @@ class TestInitiate(TransferWorkflowFixture):
     # query-assertion-exempt: asserts the recorded side effects, not a budget
     def test_release_records_history_and_a_notification(self):
         transfer = self.released()
-        assert PlayerHistoryEntry.objects.filter(
+        history = PlayerHistoryEntry.objects.get(
             action="transfer_release_confirmed", player=self.entry.player
-        ).exists()
+        )
+        assert history.get_action_display() == "Transfer initialisiert"
         record = NotificationRecord.objects.get(kind="transfer_initiated")
         assert record.recipient == "liga@example.org"
         assert record.status == "recorded"
+        assert record.subject.startswith("Transfer initialisiert:")
+        assert "Transfer freigegeben" not in record.subject
         assert "Giving Team" in record.body
         assert "Receiving Team" in record.body
+        assert (
+            "wurde initialisiert und wartet auf die Genehmigung durch die Liga"
+            in record.body
+        )
+        assert "wurde freigegeben" not in record.body
         # Completion is Liga-only (2026-12-16): the release waits for the
         # Liga decision, not for an acceptance by the receiving team.
         assert "Genehmigung durch die Liga" in record.body

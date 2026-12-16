@@ -65,12 +65,12 @@ class NotificationService:
         return cls.backend.send(
             kind="transfer_initiated",
             recipient=recipient,
-            subject=gettext("Transfer freigegeben: {player}").format(
+            subject=gettext("Transfer initialisiert: {player}").format(
                 player=f"{player.first_name} {player.last_name}"
             ),
             body=gettext(
                 "Der Transfer von {player} aus {current_team} zu {new_team} "
-                "wurde freigegeben und wartet auf die Genehmigung durch die "
+                "wurde initialisiert und wartet auf die Genehmigung durch die "
                 "Liga."
             ).format(
                 player=f"{player.first_name} {player.last_name}",

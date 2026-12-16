@@ -40,7 +40,7 @@ HISTORY_ACTIONS = [
     ("updated", "Bearbeitet"),
     ("left", "Ausgetreten"),
     ("reactivated", "Zurückgekehrt"),
-    ("transfer_release_confirmed", "Transfer freigegeben"),
+    ("transfer_release_confirmed", "Transfer initialisiert"),
     ("transfer_accepted", "Transfer angenommen"),
     ("transfer_rejected", "Transfer abgelehnt"),
     ("transferred", "Transferiert"),

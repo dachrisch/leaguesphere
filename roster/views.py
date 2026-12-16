@@ -649,7 +649,7 @@ class PlayerlistTransferView(
         # Only a POST reaches form_valid (UpdateView), so the action is always known.
         response = super().form_valid(form)
         action_type = self.request.POST.get("action_type")
-        action_msg = "für Transfer freigegeben"
+        action_msg = "für Transfer initialisiert"
         if action_type in ("approved", "league_approve"):
             action_msg = "für Transfer genehmigt"
         elif action_type == "rejected":
