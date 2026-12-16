@@ -18,26 +18,36 @@ from liveticker.api.serializers import (
     PushSubscriptionSerializer,
     PushUnsubscribeSerializer,
 )
-from liveticker.models import PushSubscription, PushSubscriptionTeam
+from liveticker.models import (
+    PushSubscription,
+    PushSubscriptionTeam,
+    hash_endpoint,
+)
 
 THROTTLE_SCOPE = "liveticker_push"
 
 
 class PushView(APIView):
-    """Shared anonymous, throttled base of the three push endpoints."""
+    """Shared anonymous, throttled base of the three push endpoints.
+
+    Public contract: no authentication is read or required; the endpoint URL
+    is the only identity and it is a capability (it can remove itself).
+    """
 
     authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = THROTTLE_SCOPE
+    public_read = True
 
 
 class PushConfigView(PushView):
     """GET /api/liveticker/push/config/ -- feature flag and VAPID public key.
 
-    The public key is only exposed when the feature is enabled: it is useless
-    without a sender, and an empty string keeps a client from subscribing to
-    a deployment that would never deliver.
+    Public contract: anonymous read; the public key is only exposed when the
+    feature is enabled, because it is useless without a sender, and an empty
+    string keeps a client from subscribing to a deployment that would never
+    deliver.
     """
 
     def get(self, request):
@@ -53,25 +63,35 @@ class PushConfigView(PushView):
 
 
 def _sync_teams(subscription, team_ids):
-    """Make the followed-team rows exactly ``team_ids`` without rewriting all."""
+    """Make the followed-team rows exactly ``team_ids``.
+
+    No read-then-write: the delete trims what is unwanted and
+    ``ignore_conflicts`` absorbs a pair a concurrent request (a second tab)
+    inserted between them, so the unique constraint never surfaces as a 500.
+    """
     wanted = set(team_ids)
-    existing = set(subscription.team_links.values_list("team_id", flat=True))
-    subscription.team_links.filter(team_id__in=existing - wanted).delete()
+    subscription.team_links.exclude(team_id__in=wanted).delete()
     PushSubscriptionTeam.objects.bulk_create(
         [
             PushSubscriptionTeam(subscription=subscription, team_id=team_id)
-            for team_id in sorted(wanted - existing)
-        ]
+            for team_id in sorted(wanted)
+        ],
+        ignore_conflicts=True,
     )
 
 
 class PushSubscriptionView(PushView):
     """POST /api/liveticker/push/subscriptions/ -- idempotent upsert.
 
-    Upsert is keyed on the endpoint: a browser that resubscribes (or a fan who
-    changes teams/preferences) keeps one row. The response echoes the stored
-    state but never the keys.
+    Self-service of the device context: the endpoint is the caller's own
+    device capability, so the request may change its own teams/preferences
+    without any account. Ownership is the endpoint itself (the row is only
+    reachable with the exact endpoint the browser holds). The response echoes
+    the stored state but never the keys.
     """
+
+    public_read = False
+    self_service = True
 
     def post(self, request):
         serializer = PushSubscriptionSerializer(data=request.data)
@@ -85,8 +105,9 @@ class PushSubscriptionView(PushView):
             "final": True,
         }
         subscription, _ = PushSubscription.objects.update_or_create(
-            endpoint=data["endpoint"],
+            endpoint_hash=hash_endpoint(data["endpoint"]),
             defaults={
+                "endpoint": data["endpoint"],
                 "p256dh": data["keys"]["p256dh"],
                 "auth": data["keys"]["auth"],
                 "notify_kickoff": preferences["kickoff"],
@@ -108,14 +129,18 @@ class PushSubscriptionView(PushView):
 class PushUnsubscribeView(PushView):
     """POST /api/liveticker/push/subscriptions/unsubscribe/ -- remove by endpoint.
 
-    Idempotent and deliberately silent: the answer is the same 204 whether
-    the row existed or not, so it cannot be used to probe endpoints.
+    Self-service of the device context: the endpoint is the capability; the
+    answer is the same 204 whether the row existed or not, so it cannot be
+    used to probe endpoints.
     """
+
+    public_read = False
+    self_service = True
 
     def post(self, request):
         serializer = PushUnsubscribeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         PushSubscription.objects.filter(
-            endpoint=serializer.validated_data["endpoint"]
+            endpoint_hash=hash_endpoint(serializer.validated_data["endpoint"])
         ).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

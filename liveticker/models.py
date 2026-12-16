@@ -10,6 +10,7 @@ sender: the receiver writes one row in the game write's transaction, so a
 milestone alert exists exactly when the write that caused it committed.
 """
 
+import hashlib
 import uuid
 
 from django.db import models
@@ -18,11 +19,22 @@ from django.utils import timezone
 from gameevents.service.vocabulary import TOUCHDOWN
 
 
+def hash_endpoint(endpoint: str) -> str:
+    """The unique lookup key of an endpoint.
+
+    MySQL cannot index a TEXT column without a key length (error 1170), and a
+    Web Push endpoint is up to 1000 characters, so the unique key is its
+    sha256 and the endpoint itself stays a plain TEXT.
+    """
+    return hashlib.sha256(endpoint.encode()).hexdigest()
+
+
 class PushSubscription(models.Model):
     """One browser/device subscription (the Web Push endpoint and keys)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    endpoint = models.TextField(unique=True)
+    endpoint = models.TextField()
+    endpoint_hash = models.CharField(max_length=64, unique=True, editable=False)
     p256dh = models.CharField(max_length=255)
     auth = models.CharField(max_length=255)
     notify_kickoff = models.BooleanField(default=True)
@@ -30,6 +42,15 @@ class PushSubscription(models.Model):
     notify_final = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        # Always derived from the endpoint: a row can never exist with a stale
+        # or empty hash, whatever the caller passed.
+        self.endpoint_hash = hash_endpoint(self.endpoint)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            kwargs["update_fields"] = set(update_fields) | {"endpoint_hash"}
+        super().save(*args, **kwargs)
 
     def __str__(self):
         # Never the endpoint or the keys: they authorize sends to the device.

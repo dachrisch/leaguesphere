@@ -1592,9 +1592,10 @@ export interface paths {
         /**
          * @description GET /api/liveticker/push/config/ -- feature flag and VAPID public key.
          *
-         *     The public key is only exposed when the feature is enabled: it is useless
-         *     without a sender, and an empty string keeps a client from subscribing to
-         *     a deployment that would never deliver.
+         *     Public contract: anonymous read; the public key is only exposed when the
+         *     feature is enabled, because it is useless without a sender, and an empty
+         *     string keeps a client from subscribing to a deployment that would never
+         *     deliver.
          */
         get: operations["liveticker_push_config_retrieve"];
         put?: never;
@@ -1617,9 +1618,11 @@ export interface paths {
         /**
          * @description POST /api/liveticker/push/subscriptions/ -- idempotent upsert.
          *
-         *     Upsert is keyed on the endpoint: a browser that resubscribes (or a fan who
-         *     changes teams/preferences) keeps one row. The response echoes the stored
-         *     state but never the keys.
+         *     Self-service of the device context: the endpoint is the caller's own
+         *     device capability, so the request may change its own teams/preferences
+         *     without any account. Ownership is the endpoint itself (the row is only
+         *     reachable with the exact endpoint the browser holds). The response echoes
+         *     the stored state but never the keys.
          */
         post: operations["liveticker_push_subscriptions_create"];
         delete?: never;
@@ -1640,8 +1643,9 @@ export interface paths {
         /**
          * @description POST /api/liveticker/push/subscriptions/unsubscribe/ -- remove by endpoint.
          *
-         *     Idempotent and deliberately silent: the answer is the same 204 whether
-         *     the row existed or not, so it cannot be used to probe endpoints.
+         *     Self-service of the device context: the endpoint is the capability; the
+         *     answer is the same 204 whether the row existed or not, so it cannot be
+         *     used to probe endpoints.
          */
         post: operations["liveticker_push_subscriptions_unsubscribe_create"];
         delete?: never;

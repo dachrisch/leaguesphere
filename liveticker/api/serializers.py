@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext
 from rest_framework.fields import (
     BooleanField,
     CharField,
@@ -364,9 +365,14 @@ def _validate_push_key(value, expected_bytes, field):
     try:
         raw = base64.urlsafe_b64decode(padded.encode("ascii"))
     except (binascii.Error, UnicodeEncodeError):
-        raise ValidationError(f"{field} must be base64url encoded.")
+        raise ValidationError(
+            gettext("%(field)s must be base64url encoded.") % {"field": field}
+        )
     if len(raw) != expected_bytes:
-        raise ValidationError(f"{field} must decode to {expected_bytes} bytes.")
+        raise ValidationError(
+            gettext("%(field)s must decode to %(bytes)s bytes.")
+            % {"field": field, "bytes": expected_bytes}
+        )
     return value
 
 
@@ -416,7 +422,7 @@ class PushSubscriptionSerializer(Serializer):
     def validate_endpoint(self, value):
         parsed = urlparse(value)
         if parsed.scheme != "https" or not parsed.netloc:
-            raise ValidationError("endpoint must be an https URL.")
+            raise ValidationError(gettext("endpoint must be an https URL."))
         return value
 
     def validate_team_ids(self, value):
@@ -428,7 +434,8 @@ class PushSubscriptionSerializer(Serializer):
         placeholders = placeholder_team_names(teams)
         if placeholders:
             raise ValidationError(
-                "placeholder teams cannot be followed: " + ", ".join(placeholders)
+                gettext("placeholder teams cannot be followed: %(teams)s")
+                % {"teams": ", ".join(placeholders)}
             )
         return wanted
 

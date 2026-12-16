@@ -32,11 +32,15 @@ def enqueue_game_milestone(sender, kind, game_id, ref="", **kwargs):
     game = (
         Gameinfo.objects.filter(pk=game_id)
         .select_related("gameday")
-        .only("pk", "gameday_id", "gameday__status")
+        .only("pk", "status", "gameday_id", "gameday__status")
         .first()
     )
-    if game is None or game.gameday.status == Gameday.STATUS_DRAFT:
-        # A draft game is not public yet: never alert on it.
+    if (
+        game is None
+        or game.gameday.status == Gameday.STATUS_DRAFT
+        or game.status == Gameinfo.STATUS_DRAFT
+    ):
+        # Not public yet: never alert on a draft gameday or a draft game.
         return
     available_at = timezone.now()
     if kind == PushOutbox.KIND_TOUCHDOWN:

@@ -82,6 +82,14 @@ class TestOutboxReceiver(PushTriggerFixture):
             seconds=TOUCHDOWN_DELAY_SECONDS
         )
 
+    def test_a_draft_status_game_never_enqueues(self):
+        draft_game = GameinfoFactory(gameday=self.gameday, status=Gameinfo.STATUS_DRAFT)
+
+        with self.assertNumQueries(1):
+            self.send("kickoff", game_id=draft_game.pk)
+
+        assert PushOutbox.objects.count() == 0
+
     def test_a_draft_game_never_enqueues(self):
         draft = GamedayFactory(status=Gameday.STATUS_DRAFT)
         draft_game = GameinfoFactory(gameday=draft)

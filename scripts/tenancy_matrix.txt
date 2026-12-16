@@ -76,6 +76,11 @@ league_table.LeagueSeasonConfig | league | public
 league_table.OverrideOfficialGamedaySetting | league | public
 league_table.TeamPointAdjustments | league | public
 
+# --- liveticker ---
+liveticker.PushSubscription | global | non-public  # anonymous fan push subscription (endpoint/keys + switches), no tenant data
+liveticker.PushSubscriptionTeam | derived:slt | non-public  # followed-team preference of an anonymous subscription; the team FK is the only link, its league comes through SeasonLeagueTeam
+liveticker.PushOutbox | gameday__league | non-public  # internal send queue; nullable game/gameday FKs and notice payload, never served publicly
+
 # --- officials ---
 officials.Official | assignment | non-public
 officials.MoodleRememberToken | assignment | non-public

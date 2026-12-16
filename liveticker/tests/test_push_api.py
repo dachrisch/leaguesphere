@@ -1,6 +1,7 @@
 """F2.1: the fan-push models and the anonymous push API."""
 
 import base64
+import hashlib
 
 from django.conf import settings
 from django.core.cache import cache
@@ -118,6 +119,35 @@ class TestPushModels(PushFixture):
                     subscription=subscription, team=self.team
                 )
 
+    def test_the_endpoint_hash_is_the_sha256_of_a_long_endpoint(self):
+        long_endpoint = "https://push.example.com/" + "x" * 970
+
+        with self.assertNumQueries(1):
+            subscription = PushSubscription.objects.create(
+                endpoint=long_endpoint, p256dh=P256DH, auth=AUTH
+            )
+
+        assert (
+            subscription.endpoint_hash
+            == hashlib.sha256(long_endpoint.encode()).hexdigest()
+        )
+        assert len(subscription.endpoint_hash) == 64
+        assert subscription.endpoint == long_endpoint
+
+    def test_a_partial_save_keeps_the_hash_in_step(self):
+        subscription = PushSubscription.objects.create(
+            endpoint=ENDPOINT, p256dh=P256DH, auth=AUTH
+        )
+        other = "https://push.example.com/other"
+
+        with self.assertNumQueries(1):
+            subscription.endpoint = other
+            subscription.save(update_fields=["endpoint"])
+
+        subscription.refresh_from_db()
+        assert subscription.endpoint == other
+        assert subscription.endpoint_hash == hashlib.sha256(other.encode()).hexdigest()
+
     def test_the_outbox_dedupe_key_is_unique(self):
         from django.db import IntegrityError, transaction
 
@@ -177,7 +207,7 @@ class TestSubscribe(PushFixture):
     def test_a_resubscribe_upserts_by_endpoint(self):
         self.subscribe()
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self.subscribe(
                 preferences={"kickoff": False, "touchdown": True, "final": False}
             )
@@ -192,13 +222,42 @@ class TestSubscribe(PushFixture):
     def test_a_resubscribe_replaces_the_followed_teams(self):
         self.subscribe()
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             response = self.subscribe(team_ids=[self.other.pk])
 
         assert response.json()["team_ids"] == [self.other.pk]
         assert list(PushSubscriptionTeam.objects.values_list("team_id", flat=True)) == [
             self.other.pk
         ]
+
+    def test_a_long_endpoint_upserts_and_unsubscribes(self):
+        long_endpoint = "https://push.example.com/" + "y" * 970
+
+        with self.assertNumQueries(10):
+            first = self.subscribe(endpoint=long_endpoint)
+        with self.assertNumQueries(8):
+            second = self.subscribe(endpoint=long_endpoint)
+
+        assert first.status_code == second.status_code == 200
+        assert PushSubscription.objects.count() == 1
+        assert PushSubscription.objects.get().endpoint == long_endpoint
+
+        with self.assertNumQueries(3):
+            assert self.unsubscribe(endpoint=long_endpoint).status_code == 204
+        assert PushSubscription.objects.count() == 0
+
+    def test_a_pair_created_meanwhile_does_not_raise(self):
+        from liveticker.api.push_views import _sync_teams
+
+        subscription = PushSubscription.objects.create(
+            endpoint=ENDPOINT, p256dh=P256DH, auth=AUTH
+        )
+        PushSubscriptionTeam.objects.create(subscription=subscription, team=self.team)
+
+        with self.assertNumQueries(2):
+            _sync_teams(subscription, [self.team.pk])
+
+        assert PushSubscriptionTeam.objects.count() == 1
 
     def test_duplicate_team_ids_collapse(self):
         with self.assertNumQueries(10):

@@ -249,8 +249,10 @@ REST_FRAMEWORK = {
         "snapshot_rebuild": "600/hour",
         # The anonymous fan-push endpoints (config, subscribe, unsubscribe):
         # one device subscribes a handful of times, so this is generous for a
-        # fan and tight for a script.
-        "liveticker_push": "60/hour",
+        # fan and tight for a script. Per client IP, and a stadium/carrier NAT
+        # puts many fans in one bucket, so the limit is sized for a venue
+        # (hundreds of devices subscribing in an hour), not for one person.
+        "liveticker_push": "600/hour",
     },
 }
 
