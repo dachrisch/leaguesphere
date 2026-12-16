@@ -19,10 +19,10 @@ from gameday_designer.service.template_application_service import ApplicationErr
 from league_manager.constants import MAINTENANCE_CONFIG_CACHE_KEY
 
 # Query-count pins (see the assertions below).
-Q_APPLY = 32
-Q_APPLY_BAD_PAYLOAD = 1
-Q_APPLY_UNKNOWN_GAMEDAY = 2
-Q_APPLY_SERVICE_ERROR = 3
+Q_APPLY = 34  # + the apply gate's rollout rows and its gameday (C-87)
+Q_APPLY_BAD_PAYLOAD = 2  # the gate's rollout rows before the serializer
+Q_APPLY_UNKNOWN_GAMEDAY = 3
+Q_APPLY_SERVICE_ERROR = 5
 Q_CLONE = 8
 Q_CLONE_NAMED = 8
 Q_VALIDATE = 2

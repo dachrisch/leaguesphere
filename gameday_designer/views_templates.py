@@ -5,11 +5,12 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -23,8 +24,11 @@ from gamedays.permissions import audited_write, authz_actor, legacy_message
 from gameday_designer.permissions import (
     IsStaffOrReadOnly,
     StaffWrite,
+    TemplateApply,
     TemplateWrite,
+    may_edit_gameday,
     may_share,
+    may_share_anywhere,
     request_may_share,
     write_action,
 )
@@ -183,10 +187,13 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ("create", "save_from_designer", "clone"):
             return [IsAuthenticated()]
-        if self.action in ("update", "partial_update", "destroy"):
-            # the owner, else the sharing level's action (D39, R3-8)
+        if self.action in ("update", "partial_update", "destroy", "apply"):
+            # the owner, else the sharing level's action (D39, R3-8); apply
+            # adds the gameday half in the action (C-87), where the body's
+            # gameday exists
+            write = TemplateApply if self.action == "apply" else TemplateWrite
             return [
-                TemplateWrite(
+                write(
                     share=legacy_message(
                         CanPermission(
                             "template.share", per_object=True, legacy=StaffWrite
@@ -324,6 +331,7 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         Returns:
             200: {success: true, gameinfos_created: int, message: str}
             400: {error: str}
+            403: the template's write right or ``gameday.edit`` is missing (C-87)
         """
         template = self.get_object()
 
@@ -334,17 +342,29 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+        # The gameday half of the gate (C-87): the body names the gameday, so
+        # it is resolved here, once, and reused by the write audit. The
+        # serializer just checked it exists (400 above); get_object_or_404
+        # keeps the service's own answer for a gameday deleted in between.
+        gameday = get_object_or_404(
+            Gameday.objects.select_related("author"),
+            pk=serializer.validated_data["gameday_id"],
+        )
+        if not may_edit_gameday(request, gameday):
+            raise PermissionDenied()
+
         try:
-            result = apply_template(
-                template,
-                gameday_id=serializer.validated_data["gameday_id"],
-                team_mapping=serializer.validated_data["team_mapping"],
-                applied_by=request.user if request.user.is_authenticated else None,
-                start_time=serializer.validated_data["start_time"],
-                game_duration=serializer.validated_data["game_duration"],
-                break_duration=serializer.validated_data["break_duration"],
-                num_fields=serializer.validated_data["num_fields"],
-            )
+            with audited_write(request, "gameday.edit", gameday):
+                result = apply_template(
+                    template,
+                    gameday_id=serializer.validated_data["gameday_id"],
+                    team_mapping=serializer.validated_data["team_mapping"],
+                    applied_by=request.user if request.user.is_authenticated else None,
+                    start_time=serializer.validated_data["start_time"],
+                    game_duration=serializer.validated_data["game_duration"],
+                    break_duration=serializer.validated_data["break_duration"],
+                    num_fields=serializer.validated_data["num_fields"],
+                )
         except (ApplicationError, IntegrityError):
             # IntegrityError: template data the schema rejects (e.g. a NOT NULL
             # column); the transaction is rolled back, so report it as a bad request.
@@ -648,13 +668,15 @@ class LeagueTeamsView(APIView):
 class ConfigView(APIView):
     """The designer's start-up config for the signed-in user.
 
-    ``permissions`` says which designer actions the user holds (R3-8), each
-    decided as the server decides the designer's own request: the sharing
-    actions as saving a new template with that sharing (no league and no
-    association yet), mock teams as creating one. While the areas are off that
-    is today's staff rule, so the designer renders the same buttons as before
-    R6-4 dropped the ``is_staff`` key (D56). No ``is_staff`` key: this payload
-    is the SPA's only permission source, and the actions replace it (C18).
+    ``permissions`` is a coarse capability hint (R3-8, C-89, D59), not the
+    authority for any single write: ``template.share`` says the user holds it
+    in *some* league (a league-less payload cannot decide a template - the
+    per-template gate, ``TemplateWrite``/``may_share``, does), ``template.share_global``
+    the global template's action, mock teams as creating one. While the areas
+    are off every key is today's staff rule, so the designer renders the same
+    buttons as before R6-4 dropped the ``is_staff`` key (D56). No ``is_staff``
+    key: this payload is the SPA's only permission source, and the actions
+    replace it (C18).
     """
 
     permission_classes = [IsAuthenticated]
@@ -675,17 +697,19 @@ class ConfigView(APIView):
         # no league: the three actions are decided without one (the platform
         # switch, or a template with none), so the league header is not read
         actor = authz_actor(request)
-        sharing = {
-            "template.share": ScheduleTemplate.SHARING_ASSOCIATION,
-            "template.share_global": ScheduleTemplate.SHARING_GLOBAL,
-        }
         permissions = {
-            action: may_share(actor, request.user, ScheduleTemplate(sharing=level))
-            for action, level in sharing.items()
+            # only a hint: held in some league, not on this template (C-89)
+            "template.share": may_share_anywhere(actor, is_staff),
+            # a global template is platform-wide, so a fresh one decides it
+            "template.share_global": may_share(
+                actor,
+                request.user,
+                ScheduleTemplate(sharing=ScheduleTemplate.SHARING_GLOBAL),
+            ),
+            "team.create_mock": decide(
+                actor, "team.create_mock", legacy=lambda: is_staff
+            ),
         }
-        permissions["team.create_mock"] = decide(
-            actor, "team.create_mock", legacy=lambda: is_staff
-        )
         return Response(
             {
                 "mock_teams": getattr(settings, "MOCK_TEAMS", False),

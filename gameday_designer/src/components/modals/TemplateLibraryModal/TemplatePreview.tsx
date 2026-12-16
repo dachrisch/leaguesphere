@@ -121,12 +121,12 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       </div>
 
       <div className="p-3 border-top bg-light d-flex gap-2">
-        {/* Applying writes the target gameday and the boot payload has no
-            per-gameday or per-template answer, so this coarse guard uses
-            template.share: the payload's only league-scoped designer write,
-            held by the same roles as gameday.edit. Off, the server answers it
-            with the legacy staff rule, so the button set does not change. The
-            server still decides the write (C-87 tracks apply's own gate). */}
+        {/* A coarse hint only (C-89): the boot payload has no per-template or
+            per-gameday answer, so this guard reads the config's
+            template.share flag - "held in some league" - and the server's
+            per-template apply gate decides the write (C-87: the template's
+            write right AND gameday.edit on the target). Off, the flag is the
+            legacy staff rule, so the button set does not change. */}
         {permissions['template.share'] && (
           <Button
             variant="primary"

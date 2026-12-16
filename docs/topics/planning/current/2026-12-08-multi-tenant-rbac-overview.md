@@ -134,6 +134,12 @@ The first answer decides; no self-approval; a request stays open 14 days.
 | D57 | `/league-admin/` — route, URL line and menu entry — ships entirely in R4-3; R6-3 drops the entry |
 | D58 | A league-owned ruleset is tenant data and is exported with the league; a shared (NULL-league) ruleset stays unexported |
 
+### W6 reading, 2026-12-15 (1)
+
+| D | Decision |
+|---|---|
+| D59 | Anyone building a gameday does so with the designer: apply needs the template's write right AND `gameday.edit` (staff only while off, C-87); the config's `template.share` is a coarse "held in some league" hint, not the per-template authority (C-89) |
+
 ## Holes found on today's master, closed first (R0)
 
 Unpublished gamedays are readable by anyone through the gameday API. Any logged-in account can
