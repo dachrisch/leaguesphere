@@ -393,7 +393,7 @@ class TransferBanService:
     def create_ban(self, actor=None, playerlist=None):
         """The ``PlayerBan`` link row for a completed transfer, if §60a bans it.
 
-        Called inside the completion transaction (accept / league override).
+        Called inside the completion transaction (Liga approval).
         The end stays derived (``end_date`` empty) so a schedule change still
         moves it; the row exists to carry the override and the lift.
         """

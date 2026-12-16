@@ -44,7 +44,8 @@ class TestTransferService(TestCase):
             current_team=self.female,
             new_team=self.transferred_team,
         )
-        with self.assertNumQueries(16):
+        # 15: the history payload records the status change, not team names.
+        with self.assertNumQueries(15):
             self.service().handle_transfer("approved")
         player_to_transfer = PlayerlistTransfer.objects.first()
         assert player_to_transfer.current_team == self.female

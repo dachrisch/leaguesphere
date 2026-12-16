@@ -141,7 +141,7 @@ class TransferService:
     def league_approve(
         self, note: str = "", hardship_note: str = ""
     ) -> PlayerlistTransfer:
-        """A Liga-Admin overrides: completes without receiving acceptance."""
+        """A Liga-Admin approves: the player moves (the only completion path)."""
         with transaction.atomic():
             transfer = self._lock_pending()
             source = Playerlist.objects.select_for_update().get(
@@ -170,11 +170,7 @@ class TransferService:
                 action="transferred",
                 player=source.player,
                 playerlist=moved,
-                changes={
-                    "from_team": source.team.description,
-                    "to_team": transfer.new_team.description,
-                    "override": True,
-                },
+                changes={"status": {"old": "offen", "new": "genehmigt"}},
                 note=note,
             )
             NotificationService.transfer_decided(transfer)

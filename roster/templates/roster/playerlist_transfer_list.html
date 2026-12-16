@@ -6,7 +6,7 @@
     {% for tab in status_tabs %}
     <li class="nav-item">
         <a class="nav-link {% if status == tab %}active{% endif %}" href="?status={{ tab }}">
-            {% if tab == "pending" %}Offen{% elif tab == "approved" %}Angenommen{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
+            {% if tab == "pending" %}Offen{% elif tab == "approved" %}Genehmigt{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
         </a>
     </li>
     {% endfor %}
@@ -28,8 +28,8 @@
                 {% if transfer.team_confirmed_at %}
                 <span class="text-muted small">Initialisiert am {{ transfer.team_confirmed_at|date:"d.m.Y H:i" }}</span>
                 {% endif %}
-                {% if transfer.accepted_at %}
-                <span class="badge bg-success">Angenommen {{ transfer.accepted_at|date:"d.m.Y H:i" }}</span>
+                {% if transfer.status == "approved" and transfer.approval_date %}
+                <span class="badge bg-success">Genehmigt {{ transfer.approval_date|date:"d.m.Y H:i" }}</span>
                 {% endif %}
                 {% if transfer.status == "rejected" and transfer.approval_date %}
                 <span class="badge bg-danger">Abgelehnt {{ transfer.approval_date|date:"d.m.Y H:i" }}</span>
@@ -59,7 +59,7 @@
         </div>
         {% if user.is_staff %}
         {% if transfer.release_note %}<div class="small">Freigabe-Notiz: {{ transfer.release_note }}</div>{% endif %}
-        {% if transfer.acceptance_note %}<div class="small">Annahme-Notiz: {{ transfer.acceptance_note }}</div>{% endif %}
+        {% if transfer.acceptance_note %}<div class="small">Genehmigungs-Notiz: {{ transfer.acceptance_note }}</div>{% endif %}
         {% if transfer.note %}<div class="small">Entscheidung: {{ transfer.note }}</div>{% endif %}
         {% endif %}
     </div>

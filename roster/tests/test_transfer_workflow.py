@@ -117,6 +117,10 @@ class TestInitiate(TransferWorkflowFixture):
         assert record.status == "recorded"
         assert "Giving Team" in record.body
         assert "Receiving Team" in record.body
+        # Completion is Liga-only (2026-12-16): the release waits for the
+        # Liga decision, not for an acceptance by the receiving team.
+        assert "Genehmigung durch die Liga" in record.body
+        assert "Annahme" not in record.body
 
     # query-assertion-exempt: asserts the recorded side effects, not a budget
     def test_without_a_configured_address_the_notification_is_kept_as_no_recipient(
@@ -148,7 +152,9 @@ class TestInitiate(TransferWorkflowFixture):
 class TestLeagueApprove(TransferWorkflowFixture):
     def test_league_override_completes_without_acceptance(self):
         self.released()
-        with self.assertNumQueries(26):
+        # 25: the history payload records the status change, not team names,
+        # so the two lazy team lookups are gone.
+        with self.assertNumQueries(25):
             decided = self.service(user=self.league_admin).league_approve(
                 note="Override"
             )
@@ -184,6 +190,27 @@ class TestLeagueApprove(TransferWorkflowFixture):
         assert PlayerHistoryEntry.objects.filter(
             action="transferred", player=self.entry.player
         ).exists()
+
+    # query-assertion-exempt: asserts the recorded wording, not a budget
+    def test_league_approval_notification_says_genehmigt(self):
+        self.released()
+        self.service(user=self.league_admin).league_approve()
+        record = NotificationRecord.objects.get(kind="transfer_decided")
+        assert "genehmigt" in record.subject
+        assert "wurde genehmigt." in record.body
+        assert "angenommen" not in record.subject
+
+    # query-assertion-exempt: asserts the rendered history payload, not a budget
+    def test_league_approval_history_reads_as_a_status_change(self):
+        from roster.views import history_changes
+
+        self.released()
+        self.service(user=self.league_admin).league_approve()
+        entry = PlayerHistoryEntry.objects.get(
+            action="transferred", player=self.entry.player
+        )
+        assert entry.changes == {"status": {"old": "offen", "new": "genehmigt"}}
+        assert history_changes(entry) == [("Status", "offen", "genehmigt")]
 
     def test_a_stale_league_approval_after_a_reject_does_not_move(self):
         self.released()

@@ -337,3 +337,22 @@ class TestTransferListWording(TestCase):
         assert "Initialisiert am" in body
         assert "Freigegeben" not in body
         assert "badge bg-info" not in body
+
+    # query-assertion-exempt: renders the wording, not a query budget
+    def test_the_approved_stamp_and_note_use_genehmigt(self):
+        PlayerlistTransferFactory(
+            status="approved",
+            approval_date=timezone.now(),
+            acceptance_note="Liga war einverstanden",
+        )
+        self.client.force_login(
+            User.objects.create_user("wording-approver", is_staff=True)
+        )
+        pin_request_path_caches()
+        body = self.client.get(
+            reverse(ROSTER_TRANSFER_LIST) + "?status=approved"
+        ).content.decode()
+        assert "Genehmigt" in body
+        assert "Genehmigungs-Notiz: Liga war einverstanden" in body
+        assert "Angenommen" not in body
+        assert "Annahme-Notiz" not in body
