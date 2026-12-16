@@ -495,3 +495,7 @@ def result_card(request, game_id):
     )
     patch_cache_control(response, public=True, max_age=RESULT_CARD_CACHE_SECONDS)
     return response
+
+
+# Anonymous read-only by contract (see the docstring): no catalogue action.
+result_card.public_read = True
