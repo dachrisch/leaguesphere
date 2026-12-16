@@ -15,6 +15,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from gamedays.models import (
+    GamedayNotice,
     Season,
     League,
     Gameday,
@@ -264,6 +265,40 @@ class GamedayForm(forms.ModelForm):
         if commit:
             gameday.save()
         return gameday
+
+
+class GamedayNoticeForm(forms.ModelForm):
+    """The public notice / cancellation of a gameday (staff edit page).
+
+    An empty message clears the notice; a cancellation without text gets a
+    default wording so the public banner is never blank.
+    """
+
+    class Meta:
+        model = GamedayNotice
+        fields = ["kind", "message"]
+        labels = {"kind": "Art", "message": "Hinweis"}
+        widgets = {
+            "kind": forms.Select(attrs=FORM_CONTROL),
+            "message": forms.Textarea(
+                attrs={
+                    "rows": 2,
+                    "maxlength": GamedayNotice.MESSAGE_MAX_LENGTH,
+                    **FORM_CONTROL,
+                }
+            ),
+        }
+
+    def clean_message(self):
+        return (self.cleaned_data.get("message") or "").strip()
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("kind") == GamedayNotice.KIND_CANCEL and not cleaned.get(
+            "message"
+        ):
+            cleaned["message"] = "Spieltag abgesagt"
+        return cleaned
 
 
 class GamedayGaminfoFieldsAndGroupsForm(forms.Form):

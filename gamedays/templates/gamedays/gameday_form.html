@@ -10,6 +10,17 @@
             {{ form|crispy }}
         </fieldset>
 
+        {% if object and notice_form %}
+        <fieldset class="form-group">
+            <legend>Öffentlicher Hinweis</legend>
+            {{ notice_form|crispy }}
+            <p class="text-muted small mb-0">
+                Erscheint im Liveticker. Ein leerer Hinweis entfernt die Meldung;
+                „Absage“ markiert den Spieltag als abgesagt.
+            </p>
+        </fieldset>
+        {% endif %}
+
         <fieldset class="form-group">
             <legend>{% translate "gamedays.form.links" %}</legend>
             {{ url_formset.management_form }}

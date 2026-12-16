@@ -636,3 +636,34 @@ class TournamentColumnGame(models.Model):
 
     def __str__(self):
         return f"{self.column} -> Gameinfo #{self.gameinfo_id} (pos {self.order})"
+
+
+class GamedayNotice(models.Model):
+    """The one public notice (or cancellation) of a gameday.
+
+    Staff set or clear it on the gameday edit page; the public ticker banner
+    (F5.2) reads it and push followers get one alert (F5.3). Every save or
+    clear goes through ``gamedays.service.gameday_notice.save_notice``, which
+    bumps ``Gameday.updated_at`` so the gameday list ETag stays fresh.
+    """
+
+    KIND_INFO = "info"
+    KIND_CANCEL = "cancel"
+    KIND_CHOICES = [
+        (KIND_INFO, "Info"),
+        (KIND_CANCEL, "Absage"),
+    ]
+    MESSAGE_MAX_LENGTH = 280
+
+    gameday = models.OneToOneField(
+        Gameday, on_delete=models.CASCADE, related_name="notice"
+    )
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default=KIND_INFO)
+    message = models.CharField(max_length=280, blank=True, default="")
+    updated_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.gameday_id}: {self.kind} {self.message[:40]}"

@@ -62,6 +62,7 @@ from .models import (
     ResourceUrl,
     Tournament,
 )
+from .notice_views import GamedayNoticeFormMixin
 from .service.gameday_form_service import GamedayFormService
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
 from .permissions import (
@@ -400,7 +401,7 @@ class GamedayCreateView(StaffGamedayPageMixin, CreateView):
         return reverse(url_name, kwargs=kwargs)
 
 
-class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
+class GamedayUpdateView(StaffGamedayPageMixin, GamedayNoticeFormMixin, UpdateView):
     form_class = GamedayForm
     template_name = "gamedays/gameday_form.html"
     model = Gameday
@@ -422,6 +423,8 @@ class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
                 context["url_formset"] = ResourceUrlFormSet(
                     instance=gameday, prefix="urls"
                 )
+        if "notice_form" not in context:
+            context["notice_form"] = self.get_notice_form()
         return context
 
     def get_form_kwargs(self):
@@ -439,12 +442,17 @@ class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
         url_formset = ResourceUrlFormSet(
             request.POST, instance=self.object, prefix="urls"
         )
+        notice_form = self.get_notice_form(request.POST)
 
-        if form.is_valid() and url_formset.is_valid():
-            return self.form_valid(form, url_formset)
-        return self.form_invalid(form, url_formset)
+        if (
+            form.is_valid()
+            and url_formset.is_valid()
+            and self.notice_form_is_valid(notice_form)
+        ):
+            return self.form_valid(form, url_formset, notice_form)
+        return self.form_invalid(form, url_formset, notice_form)
 
-    def form_valid(self, form, url_formset):
+    def form_valid(self, form, url_formset, notice_form):
         # the form has already set the new values on the object: the league
         # it is in now comes from the form's initial data
         current = form.initial.get("league")
@@ -459,12 +467,15 @@ class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
         ) as write:
             response = super().form_valid(form)  # saves GamedayForm, sets self.object
             url_formset.save()
+            self.save_notice_form(notice_form)
             write.obj = self.object  # a move is recorded in the league it enters
         return response
 
-    def form_invalid(self, form, url_formset):
+    def form_invalid(self, form, url_formset, notice_form):
         return self.render_to_response(
-            self.get_context_data(form=form, url_formset=url_formset)
+            self.get_context_data(
+                form=form, url_formset=url_formset, notice_form=notice_form
+            )
         )
 
     def get_success_url(self):
