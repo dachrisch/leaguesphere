@@ -57,6 +57,7 @@ class NoticePushFixture(TestCase):
         )
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestNoticeSignal(NoticePushFixture):
     def test_saving_a_notice_emits_its_content_ref(self):
         received = mock.Mock()
@@ -92,7 +93,15 @@ class TestNoticeSignal(NoticePushFixture):
         assert received.call_args.kwargs["ref"] == ""
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestNoticeReceiver(NoticePushFixture):
+    def test_nothing_is_enqueued_while_push_is_disabled(self):
+        with override_settings(LIVETICKER_PUSH_ENABLED=False):
+            with self.assertNumQueries(9):
+                save_notice(self.gameday, kind="cancel", message="Abgesagt", user=None)
+
+        assert PushOutbox.objects.count() == 0
+
     def test_a_saved_notice_enqueues_one_row(self):
         with self.assertNumQueries(11):
             save_notice(self.gameday, kind="cancel", message="Abgesagt", user=None)

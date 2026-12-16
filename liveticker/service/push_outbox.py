@@ -87,6 +87,10 @@ def enqueue_gameday_notice(sender, gameday_id, ref="", **kwargs):
     dedupes and an edited message is a new row. A clear sends no push in v1
     but must not leave an older notice in the queue to deliver later.
     """
+    if not push_enabled():
+        # Same as the milestone receiver: the worker sends nothing while the
+        # feature is off, so a queued notice would only age in the backlog.
+        return
     if not ref:
         PushOutbox.objects.filter(
             gameday_id=gameday_id,
