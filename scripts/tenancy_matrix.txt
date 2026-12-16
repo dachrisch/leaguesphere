@@ -99,6 +99,8 @@ roster.PlayerlistTransfer | derived:slt | non-public
 roster.PlayerBan | derived:slt | non-public
 roster.PlayerHistoryEntry | derived:slt | non-public
 roster.NotificationRecord | global | non-public  # recorded notification text, no tenant FK (recipient is an address snapshot)
+roster.SidelineRole | global | non-public  # shared role vocabulary (Trainer, Physio, ...), no tenant FK
+roster.SidelinePresence | gameday__league | non-public
 
 # --- access ---
 # The grammar has no path for a nullable league: `league` here means the row's

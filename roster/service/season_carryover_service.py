@@ -65,6 +65,10 @@ class CarryoverCandidate:
     # a left player and for one already in the target season: they are shown,
     # not imported.
     import_number: Optional[int] = None
+    # A sideline entry (Trainer, Physio, ...) is carried over with its role and
+    # no jersey.
+    sideline_role_id: Optional[int] = None
+    sideline_role_name: str = ""
 
     @property
     def left(self) -> bool:
@@ -122,7 +126,7 @@ class SeasonCarryoverService:
         rows = (
             Playerlist.objects.filter(team=_pk(team))
             .filter(Q(season=source) | Q(pk__in=played_ids))
-            .select_related("player__person")
+            .select_related("player__person", "sideline_role")
             .distinct()
         )
         candidates = [
@@ -138,6 +142,10 @@ class SeasonCarryoverService:
                 left_reason_display=row.get_left_reason_display(),
                 played=row.pk in played_ids,
                 already_present=row.player_id in existing_players,
+                sideline_role_id=row.sideline_role_id,
+                sideline_role_name=(
+                    row.sideline_role.name if row.sideline_role_id else ""
+                ),
             )
             for row in rows
         ]
@@ -234,6 +242,7 @@ class SeasonCarryoverService:
                         team_id=_pk(team),
                         player_id=candidate.player_id,
                         jersey_number=candidate.jersey_number,
+                        sideline_role_id=candidate.sideline_role_id,
                         season=target,
                         joined_on=joined_on,
                         left_on=None,

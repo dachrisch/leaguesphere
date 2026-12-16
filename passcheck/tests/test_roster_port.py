@@ -108,6 +108,9 @@ class TestRosterPortParity(TestCase):
                     row["left_on"].isoformat() if row["left_on"] is not None else None
                 ),
                 "left_reason": row["left_reason"],
+                "sideline_role": row["sideline_role"],
+                "sideline_role_name": row["sideline_role__name"] or "",
+                "sideline_present": row["sideline_present"],
             }
 
     # query-assertion-exempt: the API render's nav league list is cached per process

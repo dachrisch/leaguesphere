@@ -12,7 +12,10 @@ from django.utils import timezone
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from roster.models import Playerlist, PlayerlistTransfer
 from roster.service.transfer_service import TransferService
-from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+from roster.tests.setup_factories.db_setup_roster import (
+    DbSetupRoster,
+    create_sideline_roles,
+)
 
 
 class TestTransferService(TestCase):
@@ -64,6 +67,31 @@ class TestTransferService(TestCase):
         assert transferred_player.player == self.female.player
         assert transferred_player.jersey_number is None
         assert transferred_player.joined_on == business_day
+
+    def test_a_transfer_keeps_the_sideline_role(self):
+        # (c): a sideline entry that changes team stays a sideline entry.
+        from roster.models import SidelineRole
+
+        create_sideline_roles()
+        physio = SidelineRole.objects.get(name="Physio")
+        sideline_row = Playerlist.objects.create(
+            team=self.female.team,
+            player=self.female.player,
+            jersey_number=None,
+            sideline_role=physio,
+        )
+        PlayerlistTransfer.objects.create(
+            current_team=sideline_row, new_team=self.transferred_team
+        )
+        with self.assertNumQueries(16):
+            TransferService(
+                sideline_row, self.transferred_team, user=self.user
+            ).handle_transfer("approved")
+        moved = Playerlist.objects.filter(
+            team=self.transferred_team, player=sideline_row.player
+        ).latest("pk")
+        assert moved.sideline_role == physio
+        assert moved.jersey_number is None
 
     def test_handle_rejected_records_the_decider_and_moves_nothing(self):
         PlayerlistTransfer.objects.create(

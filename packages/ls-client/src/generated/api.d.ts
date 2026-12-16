@@ -2434,6 +2434,10 @@ export interface components {
             /** Format: date */
             left_on: string | null;
             left_reason: string;
+            sideline_role: number | null;
+            /** @description The sideline role's label; empty for a player. */
+            readonly sideline_role_name: string;
+            sideline_present: boolean;
         };
         Gameinfo: {
             status?: string;

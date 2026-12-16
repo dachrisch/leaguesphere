@@ -32,6 +32,13 @@ class GamedayRosterRowSerializer(Serializer):
     joined_on = DateField()
     left_on = DateField(allow_null=True)
     left_reason = CharField(allow_blank=True)
+    sideline_role = IntegerField(allow_null=True)
+    sideline_role_name = SerializerMethodField()
+    sideline_present = BooleanField()
+
+    def get_sideline_role_name(self, row) -> str:
+        """The sideline role's label; empty for a player."""
+        return row["sideline_role__name"] or ""
 
     def get_jersey_number(self, row) -> Optional[int]:
         """The jersey worn on this gameday, else the roster number."""

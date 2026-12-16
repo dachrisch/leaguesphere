@@ -17,6 +17,7 @@ import useMessage from "../hooks/useMessage";
 import { ApiError } from "../utils/api";
 import Validator from "../utils/validation";
 import RosterTable from "./RosterTable";
+import SidelinePanel from "./SidelinePanel";
 import { trackEvent } from "../trackEvent";
 
 function RosterOverview() {
@@ -29,6 +30,7 @@ function RosterOverview() {
   const [team, setTeam] = useState<Team>({
     name: "Loading...",
     roster: [],
+    sideline: [],
     validator: {},
   });
   const [additionalTeams, setAdditionalTeams] = useState<Team[]>([]);
@@ -127,6 +129,10 @@ function RosterOverview() {
         official_name: officialName,
         note: note,
         roster: selectedPlayers,
+        sideline: team.sideline.map((entry) => ({
+          id: entry.id,
+          present: entry.isBanned ? false : entry.present,
+        })),
       },
     })
       .then(() => {
@@ -158,6 +164,14 @@ function RosterOverview() {
   };
   const countCheckedPlayersFor = (roster: Roster): number => {
     return roster.filter((player: Player) => player.isSelected).length;
+  };
+  const toggleSideline = (id: number) => {
+    setTeam((current) => ({
+      ...current,
+      sideline: current.sideline.map((entry) =>
+        entry.id === id ? { ...entry, present: !entry.present } : entry
+      ),
+    }));
   };
   const getAllRoster = () => {
     let allRoster: Roster = team.roster;
@@ -281,6 +295,7 @@ function RosterOverview() {
           checkValidation();
         }}
       />
+      <SidelinePanel entries={team.sideline} onToggle={toggleSideline} />
       <Accordion
         defaultActiveKey={[]}
         activeKey={activeAccordionKey}

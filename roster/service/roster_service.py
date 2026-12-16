@@ -22,7 +22,7 @@ from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery,
 from core.roster_port import BannedPlayerSelected
 from gamedays.models import Gameday, Team
 from gamedays.service.team_permission import UserRequestPermission
-from roster.models import Playerlist, PlayerlistGameday
+from roster.models import Playerlist, PlayerlistGameday, SidelinePresence
 from roster.serializers import ROW_FIELDS, RosterRowSerializer
 from roster.service.roster_season_service import RosterSeasonService
 from roster.service.season_carryover_service import SeasonCarryoverService
@@ -143,6 +143,14 @@ class RosterService:
         bans = BanQuery.bans_for_players(set(player_of_row.values()), today)
         for row in team_data["roster"]:
             row["ban"] = bans.get(player_of_row.get(row["id"]))
+        # The page splits the two kinds: a sideline entry (Trainer, Physio, ...)
+        # is not a player and never counts as one.
+        team_data["sideline"] = [
+            row for row in team_data["roster"] if row["sideline_role"] is not None
+        ]
+        team_data["roster"] = [
+            row for row in team_data["roster"] if row["sideline_role"] is None
+        ]
         carryover_source = None
         if (
             selected is not None
@@ -256,8 +264,20 @@ class RosterService:
                 **annotations,
                 is_selected=_is_selected(gameday_id),
                 gameday_jersey=_gameday_jersey(gameday_id),
+                sideline_present=Exists(
+                    SidelinePresence.objects.filter(
+                        playerlist=OuterRef("id"),
+                        gameday=gameday_id,
+                        present=True,
+                    )
+                ),
             )
-            .values(*ROW_FIELDS, "player__id", *list(annotations.keys()))
+            .values(
+                *ROW_FIELDS,
+                "player__id",
+                "sideline_present",
+                *list(annotations.keys()),
+            )
         )
         return list(rows)
 
@@ -266,21 +286,20 @@ class RosterService:
         return BanQuery.active_bans(team_id, on_date, player_ids)
 
     @staticmethod
-    def _refuse_banned_selection(gameday_id, selections):
-        """A banned player cannot be submitted for the gameday (Phase 5).
+    def _refuse_banned(gameday_id, playerlist_ids):
+        """Refuse a banned player for the gameday (Phase 5).
 
-        The React passcheck locks the selection; this is the server side of the
-        same rule, so a stale tab or a direct PUT cannot slip a ban through.
-        Only submitted ids are judged: unchecking a banned player stays
-        possible.
+        The React passcheck locks the selection; this is the server side of
+        the same rule, so a stale tab or a direct PUT cannot slip a ban
+        through. Only submitted ids are judged: unchecking a banned player
+        stays possible.
         """
-        if not selections:
+        playerlist_ids = list(playerlist_ids)
+        if not playerlist_ids:
             return
         on_date = Gameday.objects.get(pk=gameday_id).date
         rows = list(
-            Playerlist.objects.filter(
-                pk__in=[selection["id"] for selection in selections]
-            ).values_list(
+            Playerlist.objects.filter(pk__in=playerlist_ids).values_list(
                 "player_id",
                 "player__person__first_name",
                 "player__person__last_name",
@@ -296,6 +315,58 @@ class RosterService:
             "; ".join(
                 f"{names[player_id]}: {message}" for player_id, message in bans.items()
             )
+        )
+
+    @staticmethod
+    def _refuse_banned_selection(gameday_id, selections):
+        RosterService._refuse_banned(
+            gameday_id, [selection["id"] for selection in selections]
+        )
+
+    def set_sideline_presence(self, team_ids, gameday_id, entries):
+        """Replace the sideline presence of ``team_ids`` on one gameday.
+
+        ``entries`` are ``{"id": playerlist id, "present": bool}``. Rows outside
+        these teams or without a sideline role are ignored (a crafted payload
+        cannot write another team's presence), a banned entry cannot be ticked,
+        and the whole set is replaced, so a re-submitted PUT is idempotent.
+        """
+        entries = list(entries or [])
+        # One answer per entry: a duplicated id keeps its last value instead of
+        # tripping the unique constraint.
+        by_id = {}
+        for entry in entries:
+            by_id[entry["id"]] = entry
+        entries = list(by_id.values())
+        valid = {}
+        if entries:
+            valid = {
+                row["id"]: row
+                for row in Playerlist.objects.filter(
+                    pk__in=[entry["id"] for entry in entries],
+                    team_id__in=team_ids,
+                    sideline_role__isnull=False,
+                ).values("id", "player_id")
+            }
+        present_ids = [
+            entry["id"]
+            for entry in entries
+            if entry.get("present") and entry["id"] in valid
+        ]
+        self._refuse_banned(gameday_id, present_ids)
+        SidelinePresence.objects.filter(
+            playerlist__team_id__in=team_ids, gameday_id=gameday_id
+        ).delete()
+        SidelinePresence.objects.bulk_create(
+            [
+                SidelinePresence(
+                    playerlist_id=entry["id"],
+                    gameday_id=gameday_id,
+                    present=bool(entry.get("present")),
+                )
+                for entry in entries
+                if entry["id"] in valid
+            ]
         )
 
     def set_gameday_selection(self, team_ids, gameday_id, selections, actor=None):

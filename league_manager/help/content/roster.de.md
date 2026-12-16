@@ -71,6 +71,24 @@ dem Spielplan berechnet, nicht fest gespeichert:
   nicht auswählen und die Zeile zeigt die Sperre mit Regel und Enddatum. Nach dem
   Sperrende ist sie wieder wählbar.
 
+## Sideline
+
+Nicht nur Spieler:innen gehören zum Kader: Trainer, Physio, Mannschaftsarzt,
+Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
+**Sideline-Eintrag**. Im Roster gibt es dafür den Reiter **Sideline**.
+
+1. **Person hinzufügen** und unter **Sideline-Rolle** z. B. *Physio* wählen.
+   Eine Trikotnummer braucht ein Sideline-Eintrag nicht.
+2. Sideline-Einträge zählen nicht als Spieler:innen: sie erscheinen nicht in
+   der Spielendenliste und nicht in der Spielstärke.
+3. Im **Passcheck** am Spieltag stehen sie unter **Sideline** mit Kästchen:
+   anwesende Personen ankreuzen, gespeichert wird mit der Passliste. Der
+   Zähler zeigt „x von y anwesend“.
+4. Eine gesperrte Person lässt sich nicht ankreuzen; die Sperre steht am
+   Eintrag.
+
+Beim Saisonwechsel werden Sideline-Einträge mit ihrer Rolle übernommen.
+
 ## Häufige Fragen
 
 **Warum sehe ich keine Namen?**

@@ -357,6 +357,28 @@ which keeps the gate). passcheck React `SidelinePanel` reads sideline via the po
 **Acceptance:** physio added (no jersey), not counted as player; presence ticked/saved per
 gameday; outsider PUT 403; banned sideline can't be ticked.
 
+**As built (2026-12-16, branch `feat/roster-phase-6-sideline`):** `SidelineRole` (seeded in
+`roster/0007_sideline_presence.py`) and `SidelinePresence` (unique per playerlist and gameday)
+live in roster; `Playerlist.sideline_role` is nullable and a check constraint forbids a jersey
+on a sideline entry. The port rows carry `sideline_role`, `sideline_role__name` and
+`sideline_present`; `PasscheckService` splits the rows, so the eligibility validator and the
+strength count only ever see players, while `SidelineSerializer` serves role, presence and the
+ban message. Presence is written by passcheck's PUT via
+`roster_port.set_sideline_presence` (inside the same gate and, when the payload carries
+`sideline`, the same transaction as the selection), replaced on every PUT and refused for a
+ticked banned entry. The roster page shows Spieler:innen/Sideline tabs; the React
+`SidelinePanel` shows the checkboxes and "x von y anwesend" and saves with the roster PUT; the
+carry-over copies the role. Decisions: a PUT without the `sideline` key leaves presence
+untouched (old clients cannot wipe it); rows of another team or without a sideline role are
+ignored; the role picker is part of the existing player form (same `roster.edit` permission).
+
+**Review fixes (same branch, 2026-12-16):** the presence read filters `present=True`, so an
+unticked entry reopens unticked (B1, with untick/reopen tests at the port and passcheck GET
+level); the no-jersey player-form error path has its test (B2); the PUT replaces presence only
+for the submitting team, not its related teams; a banned entry is never rendered or resubmitted
+as ticked; a transfer keeps the sideline role; and duplicated ids in the payload keep the last
+entry instead of hitting the unique constraint.
+
 ### Phase 7 — Manual disciplinary bans (roster)
 
 As rev2 Phase 7 in `roster`; enforcement reaches passcheck via the port (Phase 5 path).

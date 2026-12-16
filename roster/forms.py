@@ -26,6 +26,9 @@ class PlayerlistLeaveForm(forms.Form):
 
 
 class PlayerlistCreateForm(forms.ModelForm):
+    # The transfer form edits no roster field (all disabled): it must not
+    # re-require the jersey of the row it moves.
+    jersey_required_for_players = True
     first_name = forms.CharField(label="Vorname", max_length=50)
     last_name = forms.CharField(label="Nachname", max_length=50)
     year_of_birth = forms.IntegerField(
@@ -38,10 +41,11 @@ class PlayerlistCreateForm(forms.ModelForm):
 
     class Meta:
         model = Playerlist
-        fields = ["team", "jersey_number"]
+        fields = ["team", "jersey_number", "sideline_role"]
         labels = {
             "team": "Team",
             "jersey_number": "Trikotnummer",
+            "sideline_role": _("Sideline-Rolle (Trainer, Physio, ...)"),
         }
         widgets = {"team": autocomplete.ModelSelect2(url="/dal/team")}
 
@@ -49,6 +53,9 @@ class PlayerlistCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         self.user = kwargs.get("initial", {}).get("user")
+        # A sideline entry has no jersey; a player still needs one (the model
+        # allows NULL, the form enforces the number for players in ``clean``).
+        self.fields["jersey_number"].required = False
         current_year = datetime.today().year
         self.fields["year_of_birth"].widget.attrs["min"] = current_year - 70
         self.fields["year_of_birth"].widget.attrs["max"] = current_year - 5
@@ -72,6 +79,16 @@ class PlayerlistCreateForm(forms.ModelForm):
                 self.instance.player.person.year_of_birth
             )
             self.fields["sex"].initial = self.instance.player.person.sex
+
+    def clean(self):
+        cleaned = super().clean()
+        # A sideline entry (Trainer, Physio, ...) wears no jersey: the role
+        # replaces the number instead of coexisting with it.
+        if cleaned.get("sideline_role") is not None:
+            cleaned["jersey_number"] = None
+        elif self.jersey_required_for_players and cleaned.get("jersey_number") is None:
+            self.add_error("jersey_number", _("Dieses Feld darf nicht leer sein."))
+        return cleaned
 
     def save(self, commit=True):
         person = Person(
@@ -126,6 +143,7 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
 
 
 class PlayerlistTransferForm(PlayerlistCreateForm):
+    jersey_required_for_players = False
     new_team = forms.ModelChoiceField(
         queryset=Team.objects.all(),
         label="Neues Team",

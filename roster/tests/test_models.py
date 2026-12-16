@@ -50,6 +50,7 @@ class TestRosterModelShape(SimpleTestCase):
             "left_on",
             "left_reason",
             "season",
+            "sideline_role",
         }
         team = Playerlist._meta.get_field("team")
         assert team.remote_field.model.__name__ == "Team"
@@ -59,6 +60,9 @@ class TestRosterModelShape(SimpleTestCase):
         assert season.null is True
         assert season.remote_field.on_delete is models.PROTECT
         assert season.remote_field.related_name == "roster_entries"
+        sideline_role = Playerlist._meta.get_field("sideline_role")
+        assert sideline_role.null is True
+        assert sideline_role.remote_field.on_delete is models.PROTECT
 
     def test_playerlist_gameday_mirrors_the_domain(self):
         assert field_names(PlayerlistGameday) == {
@@ -120,6 +124,7 @@ class TestRosterModelShape(SimpleTestCase):
             "roster_unique_team_jersey_number",
             "roster_jersey_number_btw_0_and_99",
             "roster_gameday_jersey_number_btw_0_and_99",
+            "roster_sideline_entry_has_no_jersey",
         }
 
     def test_the_active_jersey_constraint_is_declared_with_its_condition(self):

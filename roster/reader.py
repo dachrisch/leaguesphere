@@ -25,3 +25,6 @@ class RosterReader:
         RosterService().set_gameday_selection(
             team_ids, gameday_id, selections, actor=actor
         )
+
+    def set_sideline_presence(self, team_ids, gameday_id, entries):
+        RosterService().set_sideline_presence(team_ids, gameday_id, entries)

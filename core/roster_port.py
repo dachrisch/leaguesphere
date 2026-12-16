@@ -121,6 +121,20 @@ def set_gameday_selection(
     )
 
 
+def set_sideline_presence(
+    team_ids: Iterable[int],
+    gameday_id: int,
+    entries: Iterable[Dict[str, Any]],
+) -> None:
+    """Replace the sideline presence of ``team_ids`` for ``gameday_id``.
+
+    ``entries`` are ``{"id": playerlist id, "present": bool}``. Called by
+    passcheck's verification PUT, so the write inherits its gate; the roster
+    side refuses a banned entry with ``BannedPlayerSelected``.
+    """
+    _registered().set_sideline_presence(tuple(team_ids), gameday_id, list(entries))
+
+
 # -- club and eligibility direction ------------------------------------------
 #
 # ``TransferClassifier`` (roster, Phase 4) asks two questions whose data is

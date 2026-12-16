@@ -92,6 +92,43 @@ class RosterSerializer(ObfuscatorSerializer):
         return gamedays_counters
 
 
+class SidelineSerializer(ObfuscatorSerializer):
+    """One sideline entry (Trainer, Physio, ...) on a gameday.
+
+    Carries no jersey, no strength and no eligibility: only presence and the
+    ban message (a ban covers every roster entry, sideline included).
+    """
+
+    id = IntegerField()
+    first_name = ObfuscateField(field_name=RosterSerializer.FIRST_NAME_C)
+    last_name = ObfuscateField(field_name=RosterSerializer.LAST_NAME_C)
+    pass_number = IntegerField(source=RosterSerializer.PASS_NUMBER_C)
+    role = CharField(source="sideline_role__name")
+    present = BooleanField(source="sideline_present")
+    validationError = SerializerMethodField(
+        required=False, method_name="get_validation_error"
+    )
+    isBanned = SerializerMethodField(required=False, method_name="get_is_banned")
+
+    def _ban_message(self, entry: dict):
+        bans = self.context.get("bans") or {}
+        return bans.get(entry.get("player__id"))
+
+    def get_validation_error(self, entry: dict):
+        return self._ban_message(entry)
+
+    def get_is_banned(self, entry: dict) -> bool:
+        return bool(self._ban_message(entry))
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if data.get("validationError") is None:
+            data.pop("validationError", None)
+        if data.get("isBanned") is False:
+            data.pop("isBanned", None)
+        return data
+
+
 class RosterValidationSerializer(RosterSerializer):
     def get_validation_error(self, player: dict):
         # Before the validator, so before its exemption path too: a ban is

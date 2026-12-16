@@ -200,6 +200,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "gameevents.GameState": ("gameday__league", _EVENT_GAME),
     "officials.OfficialGamedaySignup": ("gameday__league", _GAMEDAY),
     "roster.PlayerlistGameday": ("gameday__league", _GAMEDAY),
+    "roster.SidelinePresence": ("gameday__league", _GAMEDAY),
     "passcheck.PasscheckVerification": ("gameday__league", _GAMEDAY),
     "gamedays.Team": ("derived:slt", _by_team("pk")),
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
@@ -285,6 +286,7 @@ NOT_EXPORTED: Dict[str, str] = {
     # recorded notification text, no tenant FK (the recipient is an address
     # snapshot), so it belongs to no league
     "roster.NotificationRecord": _PLATFORM,
+    "roster.SidelineRole": _SHARED,
     "league_table.TieBreakStep": _SHARED,
     "officials.MoodleCourseSignup": "global: Moodle course sign-ups by Moodle user id, no league",
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
@@ -297,6 +299,7 @@ NOT_EXPORTED: Dict[str, str] = {
 # A copy only: the row stays shared and the league does not own it.
 REFERENCED: Dict[str, Tuple[str, str]] = {
     "gamedays.Person": ("roster.Player", "person"),
+    "roster.SidelineRole": ("roster.Playerlist", "sideline_role"),
 }
 
 

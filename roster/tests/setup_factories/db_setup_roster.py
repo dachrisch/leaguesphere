@@ -17,11 +17,32 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
 )
 from passcheck.tests.setup_factories.factories_passcheck import EligibilityRuleFactory
-from roster.models import Playerlist
+from roster.models import Playerlist, SidelineRole
 from roster.tests.setup_factories.factories_roster import (
     PlayerlistFactory,
     PlayerlistTransferFactory,
 )
+
+# (name, sort_order) of the rows migration roster.0007 seeds in a real DB. CI
+# runs pytest with --nomigrations, so that RunPython never executes there:
+# tests that need roles call create_sideline_roles() in their setup instead.
+SIDELINE_ROLES = (
+    ("Trainer", 10),
+    ("Physio", 20),
+    ("Mannschaftsarzt", 30),
+    ("Betreuer", 40),
+    ("Cheerleader", 50),
+    ("Social-Media", 60),
+    ("Sonstiges", 99),
+)
+
+
+def create_sideline_roles():
+    """Seed the SidelineRole rows the data migration creates in real DBs."""
+    for name, sort_order in SIDELINE_ROLES:
+        SidelineRole.objects.get_or_create(
+            name=name, defaults={"sort_order": sort_order}
+        )
 
 
 class DbSetupRoster:

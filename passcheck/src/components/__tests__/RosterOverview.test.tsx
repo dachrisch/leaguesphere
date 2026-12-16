@@ -56,6 +56,7 @@ describe('RosterOverview', () => {
   const mockTeam: Team = {
     name: 'Test Team',
     roster: [mockPlayer],
+    sideline: [],
     validator: {
       minimum_player_strength: 5,
       maximum_player_strength: 12
@@ -145,6 +146,26 @@ describe('RosterOverview', () => {
       ...mockTeamData,
       team: {
         ...mockTeam,
+        sideline: [
+          {
+            id: 5,
+            first_name: 'Petra',
+            last_name: 'Physio',
+            pass_number: 424242,
+            role: 'Physio',
+            present: false
+          },
+          {
+            id: 6,
+            first_name: 'Tom',
+            last_name: 'Trainer',
+            pass_number: 434343,
+            role: 'Trainer',
+            present: true,
+            isBanned: true,
+            validationError: 'Gesperrt bis 01.02.2030 (§147).'
+          }
+        ],
         validator: {
           ...mockTeam.validator,
           minimum_player_strength: 0
@@ -167,6 +188,9 @@ describe('RosterOverview', () => {
     const officialInput = screen.getByPlaceholderText('Vor- und Nachname Official');
     fireEvent.change(officialInput, { target: { value: 'New Official' } });
 
+    // Tick the first sideline entry: it is saved with the same PUT.
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+
     // Submit form
     const submitButton = screen.getByText('Passliste abschicken');
     fireEvent.click(submitButton);
@@ -182,6 +206,16 @@ describe('RosterOverview', () => {
     await waitFor(() => {
       expect(games.submitRoster).toHaveBeenCalled();
     });
+    expect(games.submitRoster).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          sideline: [
+            { id: 5, present: true },
+            { id: 6, present: false }
+          ]
+        })
+      })
+    );
   });
 
   it('handles approval URL loading', async () => {
@@ -217,6 +251,7 @@ describe('RosterOverview', () => {
         {
           name: 'Additional Team',
           roster: [mockPlayer],
+          sideline: [],
           validator: {}
         }
       ]
