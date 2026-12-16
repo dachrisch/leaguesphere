@@ -391,6 +391,17 @@ class TestCalendarRoutes(CalendarFixture):
 
         assert "STATUS:CANCELLED" not in body
 
+    def test_an_empty_info_notice_does_not_cancel(self):
+        GamedayNotice.objects.create(
+            gameday=self.gameday, kind=GamedayNotice.KIND_INFO, message=""
+        )
+
+        url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": self.team.pk})
+        with self.assertNumQueries(6):
+            body = self.client.get(url).content.decode()
+
+        assert "STATUS:CANCELLED" not in body
+
     def test_a_notice_change_busts_the_etag(self):
         url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": self.team.pk})
         with self.assertNumQueries(6):

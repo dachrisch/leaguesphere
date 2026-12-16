@@ -291,12 +291,14 @@ class LivetickerSerializer(Serializer):
 
     def get_gameday(self, obj: dict):
         notice = None
-        if obj[self.GAMEDAY_NOTICE_KIND]:
+        if obj[self.GAMEDAY_NOTICE_KIND] and obj[self.GAMEDAY_NOTICE_MESSAGE]:
             # F5.2: the public notice of the gameday; a draft gameday never
             # reaches this serializer (hide_drafts), so it cannot leak here.
+            # An empty message is no notice (a direct DB write can create one;
+            # an empty banner/alert would help nobody).
             notice = {
                 "kind": obj[self.GAMEDAY_NOTICE_KIND],
-                "message": obj[self.GAMEDAY_NOTICE_MESSAGE] or "",
+                "message": obj[self.GAMEDAY_NOTICE_MESSAGE],
             }
         return {
             "id": obj[self.GAMEDAY],

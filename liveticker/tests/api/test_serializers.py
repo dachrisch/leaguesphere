@@ -423,7 +423,7 @@ class TestLivetickerSerializer:
             "message": "Abgesagt",
         }
 
-    def test_a_notice_without_message_is_an_empty_string(self):
+    def test_a_notice_without_message_is_hidden(self):
         liveticker_entries = [
             TestLivetickerSerializer.create_some_liveticker(
                 gameday_notice_kind="info", gameday_notice_message=None
@@ -431,10 +431,7 @@ class TestLivetickerSerializer:
         ]
         serializer = LivetickerSerializer(instance=liveticker_entries, many=True)
 
-        assert serializer.data[0]["gameday"]["notice"] == {
-            "kind": "info",
-            "message": "",
-        }
+        assert serializer.data[0]["gameday"]["notice"] is None
 
     def test_a_logo_is_served_as_a_media_url(self):
         liveticker_entries = [

@@ -53,6 +53,24 @@ class TestLivetickerAPIView(WebTest):
             for notice in notices
         )
 
+    def test_an_empty_info_notice_is_not_exposed(self):
+        cache.clear()
+        gameday = DBSetup().g62_status_empty()
+        GamedayNotice.objects.create(
+            gameday=gameday, kind=GamedayNotice.KIND_INFO, message=""
+        )
+
+        with self.assertNumQueries(13):
+            response = self.app.get(reverse(API_LIVETICKER_ALL))
+
+        notices = [
+            item["gameday"]["notice"]
+            for item in response.json
+            if item["gameday"]["id"] == gameday.pk
+        ]
+        assert notices
+        assert all(notice is None for notice in notices)
+
     def test_a_draft_gameday_notice_is_not_served(self):
         cache.clear()
         draft = GamedayFactory(status=Gameday.STATUS_DRAFT)
