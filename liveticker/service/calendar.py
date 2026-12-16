@@ -24,7 +24,14 @@ from django.utils import timezone
 
 from core.url_service import UrlService
 from gameevents.service.rules import load_rules
-from gamedays.models import Gameinfo, Gameday, Gameresult, League, Team
+from gamedays.models import (
+    GamedayNotice,
+    Gameday,
+    Gameinfo,
+    Gameresult,
+    League,
+    Team,
+)
 from gamedays.service.draft_visibility import hide_drafts
 from liveticker.constants import LIVETICKER_V2_GAME
 
@@ -71,6 +78,8 @@ class CalendarGame:
     away: str
     location: str
     url: str
+    #: The gameday carries an active cancellation notice (F5.2).
+    cancelled: bool = False
 
     @property
     def uid(self) -> str:
@@ -201,6 +210,10 @@ def _event_lines(event: CalendarGame, stamp: str, minutes: int) -> list[str]:
         f"DTEND:{format_utc(end)}",
         f"SUMMARY:{escape_text(f'{event.home} – {event.away}')}",
     ]
+    if event.cancelled:
+        # F5.2: a cancelled gameday cancels every one of its events; the UID
+        # stays, so subscribers see the existing entry cancelled, not a new one.
+        lines.append("STATUS:CANCELLED")
     if event.location:
         lines.append(f"LOCATION:{escape_text(event.location)}")
     lines.append(f"DESCRIPTION:{escape_text(event.url)}")
@@ -260,6 +273,9 @@ def calendar_state(kind: str, object_id: int) -> CalendarState:
         count=Count("pk"),
         latest_game=Max("updated_at"),
         latest_gameday=Max("gameday__updated_at"),
+        # A notice changes the feed (STATUS:CANCELLED) without touching a
+        # game row, so its version belongs to the ETag.
+        latest_notice=Max("gameday__notice__updated_at"),
     )
     latest_result = Gameresult.objects.filter(gameinfo__in=scope.games).aggregate(
         latest=Max("updated_at")
@@ -279,6 +295,7 @@ def calendar_state(kind: str, object_id: int) -> CalendarState:
             aggregate["count"],
             aggregate["latest_game"],
             aggregate["latest_gameday"],
+            aggregate["latest_notice"],
             latest_result,
             latest_team,
         )
@@ -305,7 +322,7 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
     VEVENTs with one UID.
     """
     events = []
-    rows = games.select_related("gameday").prefetch_related(
+    rows = games.select_related("gameday", "gameday__notice").prefetch_related(
         Prefetch("gameresult_set", queryset=Gameresult.objects.select_related("team"))
     )
     for game in rows.order_by("gameday__date", "scheduled", "field", "pk"):
@@ -317,6 +334,7 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
             # shows a placeholder name here, the calendar stays silent until
             # a real team exists.
             continue
+        notice = getattr(game.gameday, "notice", None)
         events.append(
             CalendarGame(
                 gameday_id=game.gameday_id,
@@ -329,6 +347,9 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
                 url=UrlService.build_absolute_url(
                     LIVETICKER_V2_GAME,
                     {"gameday_id": game.gameday_id, "game_id": game.pk},
+                ),
+                cancelled=bool(
+                    notice is not None and notice.kind == GamedayNotice.KIND_CANCEL
                 ),
             )
         )

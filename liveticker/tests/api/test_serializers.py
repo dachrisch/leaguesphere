@@ -316,6 +316,8 @@ class TestLivetickerSerializer:
             "gameday",
             "gameday_name",
             "gameday_address",
+            "gameday_notice_kind",
+            "gameday_notice_message",
             "league_name",
             "field",
             "stage",
@@ -348,6 +350,8 @@ class TestLivetickerSerializer:
             "gameday": 3,
             "gameday_name": "Test Spieltag",
             "gameday_address": "Testfeld",
+            "gameday_notice_kind": None,
+            "gameday_notice_message": None,
             "league_name": "some_division",
             "logo_home": None,
             "logo_away": None,
@@ -378,6 +382,7 @@ class TestLivetickerSerializer:
                 "id": 3,
                 "name": "Test Spieltag",
                 "address": "Testfeld",
+                "notice": None,
             },
             "time": "10:00",
             "scheduled_at": "2021-12-07T10:00:00+01:00",
@@ -403,6 +408,32 @@ class TestLivetickerSerializer:
                 "sh": 15,
             },
             "ticks": [],
+        }
+
+    def test_the_gameday_notice_reaches_the_envelope(self):
+        liveticker_entries = [
+            TestLivetickerSerializer.create_some_liveticker(
+                gameday_notice_kind="cancel", gameday_notice_message="Abgesagt"
+            )
+        ]
+        serializer = LivetickerSerializer(instance=liveticker_entries, many=True)
+
+        assert serializer.data[0]["gameday"]["notice"] == {
+            "kind": "cancel",
+            "message": "Abgesagt",
+        }
+
+    def test_a_notice_without_message_is_an_empty_string(self):
+        liveticker_entries = [
+            TestLivetickerSerializer.create_some_liveticker(
+                gameday_notice_kind="info", gameday_notice_message=None
+            )
+        ]
+        serializer = LivetickerSerializer(instance=liveticker_entries, many=True)
+
+        assert serializer.data[0]["gameday"]["notice"] == {
+            "kind": "info",
+            "message": "",
         }
 
     def test_a_logo_is_served_as_a_media_url(self):

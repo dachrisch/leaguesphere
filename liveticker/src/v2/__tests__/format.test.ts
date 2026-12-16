@@ -90,7 +90,7 @@ describe("selectLiveGame", () => {
     stage: "Vorrunde",
     field: 1,
     league: "Testliga",
-    gameday: { id: 1, name: "Testtag", address: "" },
+    gameday: { id: 1, name: "Testtag", address: "", notice: null },
     time: "10:00",
     scheduled_at: "2026-08-15T10:00:00+02:00",
     tick_count: 0,

@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.urls import reverse
 from django_webtest import WebTest
 
-from gamedays.models import Gameinfo, Gameday, Team
+from gamedays.models import Gameinfo, Gameday, GamedayNotice, Team
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
@@ -29,6 +29,42 @@ class TestLivetickerAPIView(WebTest):
         cache.clear()
         response = self.app.get(reverse(API_LIVETICKER_ALL))
         assert "max-age=5" in response.headers["Cache-Control"]
+
+    def test_the_gameday_notice_is_public(self):
+        cache.clear()
+        gameday = DBSetup().g62_status_empty()
+        GamedayNotice.objects.create(
+            gameday=gameday,
+            kind=GamedayNotice.KIND_CANCEL,
+            message="Abgesagt wegen Sturm",
+        )
+
+        with self.assertNumQueries(13):
+            response = self.app.get(reverse(API_LIVETICKER_ALL))
+
+        notices = [
+            item["gameday"]["notice"]
+            for item in response.json
+            if item["gameday"]["id"] == gameday.pk
+        ]
+        assert notices
+        assert all(
+            notice == {"kind": "cancel", "message": "Abgesagt wegen Sturm"}
+            for notice in notices
+        )
+
+    def test_a_draft_gameday_notice_is_not_served(self):
+        cache.clear()
+        draft = GamedayFactory(status=Gameday.STATUS_DRAFT)
+        GamedayNotice.objects.create(
+            gameday=draft, kind=GamedayNotice.KIND_CANCEL, message="Entwurf"
+        )
+        GameinfoFactory(gameday=draft)
+
+        with self.assertNumQueries(4):
+            response = self.app.get(reverse(API_LIVETICKER_ALL))
+
+        assert all(item["gameday"]["id"] != draft.pk for item in response.json)
 
     # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_get_all_livetickers_only_scheduled(self):
@@ -52,6 +88,7 @@ class TestLivetickerAPIView(WebTest):
                 "id": gameday_one.pk,
                 "name": "Test Spieltag",
                 "address": "",
+                "notice": None,
             },
             "time": "10:00",
             "scheduled_at": timezone.make_aware(

@@ -206,6 +206,9 @@ class LivetickerService:
                 sh_away=self._get_gameresult_half_subquery(is_home=False, column="sh"),
                 gameday_name=F("gameday__name"),
                 gameday_address=F("gameday__address"),
+                # The notice comes along the same join: no per-game query.
+                gameday_notice_kind=F("gameday__notice__kind"),
+                gameday_notice_message=F("gameday__notice__message"),
                 league_name=F("gameday__league__name"),
                 scheduled_date=F("gameday__date"),
                 tick_count=Coalesce(

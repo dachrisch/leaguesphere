@@ -16,6 +16,7 @@ import {
 } from "../selectors";
 import { calendarUrl } from "../urlState";
 import { CalendarButton } from "./CalendarButton";
+import { GamedayNoticeBanner } from "./GamedayNoticeBanner";
 import { GameDetail } from "./GameDetail";
 import { LiveStrip } from "./LiveStrip";
 import { NoLive } from "./NoLive";
@@ -213,6 +214,7 @@ export function GamedaySection({
 
   return (
     <section className="lt-gameday" aria-labelledby={headingId}>
+      <GamedayNoticeBanner notice={group.gameday.notice} />
       <TopBar
         league={group.league}
         gamedayName={group.gameday.name}

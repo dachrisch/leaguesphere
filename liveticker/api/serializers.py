@@ -197,6 +197,8 @@ class LivetickerSerializer(Serializer):
     GAMEDAY = "gameday"
     GAMEDAY_NAME = "gameday_name"
     GAMEDAY_ADDRESS = "gameday_address"
+    GAMEDAY_NOTICE_KIND = "gameday_notice_kind"
+    GAMEDAY_NOTICE_MESSAGE = "gameday_notice_message"
     LEAGUE_NAME = "league_name"
     FIELD = "field"
     STAGE = "stage"
@@ -226,6 +228,8 @@ class LivetickerSerializer(Serializer):
         GAMEDAY,
         GAMEDAY_NAME,
         GAMEDAY_ADDRESS,
+        GAMEDAY_NOTICE_KIND,
+        GAMEDAY_NOTICE_MESSAGE,
         LEAGUE_NAME,
         FIELD,
         STAGE,
@@ -286,10 +290,19 @@ class LivetickerSerializer(Serializer):
         return obj[self.LEAGUE_NAME]
 
     def get_gameday(self, obj: dict):
+        notice = None
+        if obj[self.GAMEDAY_NOTICE_KIND]:
+            # F5.2: the public notice of the gameday; a draft gameday never
+            # reaches this serializer (hide_drafts), so it cannot leak here.
+            notice = {
+                "kind": obj[self.GAMEDAY_NOTICE_KIND],
+                "message": obj[self.GAMEDAY_NOTICE_MESSAGE] or "",
+            }
         return {
             "id": obj[self.GAMEDAY],
             "name": obj[self.GAMEDAY_NAME],
             "address": obj[self.GAMEDAY_ADDRESS],
+            "notice": notice,
         }
 
     def get_home(self, obj: dict):

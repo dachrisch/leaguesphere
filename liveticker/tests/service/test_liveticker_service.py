@@ -112,6 +112,7 @@ class TestLivetickerService(TestCase):
                 "id": gameday.pk,
                 "name": "Test Spieltag",
                 "address": "",
+                "notice": None,
             },
             "status": "Geplant",
             "ticks": [],
