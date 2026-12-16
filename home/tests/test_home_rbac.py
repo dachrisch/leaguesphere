@@ -98,6 +98,7 @@ class TestOverview(Base):
         with self.assertNumQueries(14):
             context = build_context(user, today=TODAY)
         assert context["role"] == "staff"
+        assert context["role_text"] == "Liga-Verwaltung"  # #3146 finding 15
         assert "Saisons" in labels(context)
         assert context["context_text"].startswith("A")
         alone = build_context(self.fresh(self.staff), today=TODAY)
@@ -109,6 +110,7 @@ class TestOverview(Base):
         with self.assertNumQueries(14):
             context = build_context(user, today=TODAY)
         assert context["role"] == "staff"
+        assert context["role_text"] == "System-Administration"  # #3146 finding 15
         assert context["context_text"].startswith("A")  # B's newer one is a draft
 
     def test_on_the_review_card_counts_the_admins_published_gamedays(self):

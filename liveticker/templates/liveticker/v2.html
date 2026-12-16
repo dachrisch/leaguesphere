@@ -6,11 +6,10 @@
     <style>
         /* Page-scoped only: the v2 app owns its own background and reset rules
            (they are scoped under #liveticker-v2-app), but the document body is
-           still the site's. The fixed navbar needs less room here than the
-           5rem site default because the compact ticker bar follows it directly. */
+           still the site's. The site header is sticky and stays in flow, so no
+           padding-top offset is needed here either. */
         body {
             background: #f3f5f7;
-            padding-top: 3.5rem;
         }
 
         /* The app brings its own page gutter; the Bootstrap container would

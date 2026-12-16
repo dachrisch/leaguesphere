@@ -35,6 +35,11 @@ class HeaderTest(RequestTestBase):
         body = self.page(self.tm)
         assert reverse("access-inbox") in body
         assert 'id="access-badge">1<' in body
+        # UI review #3146 finding 1: the access links and Logout live in one
+        # account menu instead of three separate navbar entries.
+        assert 'id="account-nav"' in body
+        assert body.index('id="account-nav"') < body.index('id="access-nav"')
+        assert body.index('id="access-nav"') < body.index("logout-form")
         # an approver with nothing to decide: the link, no badge
         body = self.page(self.sa)
         assert reverse("access-inbox") in body and "access-badge" not in body

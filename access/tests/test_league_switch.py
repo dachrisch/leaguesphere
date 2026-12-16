@@ -227,11 +227,18 @@ class TestHeaderSwitcher(RenderBase):
         assert "</i>A\n" in html  # the toggle names the active league
 
     @override_settings(AUTHZ_CONTEXT=True)
-    def test_without_an_active_league_the_toggle_says_liga(self):
+    def test_without_an_active_league_the_toggle_invites_a_choice(self):
         self.set_mode(self.w.b, "scoring", "on")
         html = self.render(HEADER, self.request(self.la), 3)
-        assert "</i>Liga\n" in html
+        assert "</i>Liga wählen\n" in html
         assert 'aria-current="true"' not in html
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_the_active_league_is_marked_with_a_check(self):
+        self.set_mode(self.w.b, "scoring", "on")
+        html = self.render(HEADER, self.request(self.la, self.w.a), 3)
+        assert html.count("bi-check2") == 1
+        assert 'aria-current="true"' in html
 
     @override_settings(AUTHZ_CONTEXT=True)
     def test_a_request_without_a_user_gets_no_switcher(self):

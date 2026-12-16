@@ -520,6 +520,18 @@ def league_overview(user) -> Overview:
     return overview
 
 
+def _staff_role_text(overview) -> str:
+    """The staff headline: platform-wide oversight is a system admin's.
+
+    ``league.overview`` at platform scope covers every league (a
+    SYSTEM_ADMIN's grant); a league-scoped admin is the "Liga-Verwaltung".
+    While the switch is off the legacy staff answer keeps the old label.
+    """
+    if overview is not None and overview.live and overview.league_ids is EVERY_LEAGUE:
+        return "System-Administration"
+    return "Liga-Verwaltung"
+
+
 def _staff_context(today, overview=None) -> dict:
     gamedays = Gameday.objects.select_related("league", "season")
     if overview is not None and overview.live:
@@ -530,7 +542,7 @@ def _staff_context(today, overview=None) -> dict:
     latest = gamedays.order_by("-date", "-pk").first()
     if latest is None:
         return {
-            "role_text": "Liga-Verwaltung",
+            "role_text": _staff_role_text(overview),
             "context_text": None,
             "cards": [
                 info_card(
@@ -583,7 +595,7 @@ def _staff_context(today, overview=None) -> dict:
         ]
 
     return {
-        "role_text": "Liga-Verwaltung",
+        "role_text": _staff_role_text(overview),
         "context_text": f"{league.name} · Saison {latest.season.name}",
         "table_url": reverse(
             LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE,

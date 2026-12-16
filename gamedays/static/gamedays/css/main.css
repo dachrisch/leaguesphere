@@ -6,7 +6,9 @@ html, body {
 body {
   background: #fafafa;
   color: #333333;
-  padding-top: 5rem;
+  /* No fixed offset: the site header is sticky and stays in the document
+     flow, so content starts right below it at every width - also after the
+     navbar wraps onto a second line. */
   display: flex;
   flex-direction: column;
 }
@@ -31,8 +33,17 @@ ul {
   background-color: #5f788a;
 }
 
+/* Steel, darkened from #5f788a: white links are 6.49:1 here (they were
+   #cbd5db at 3.10:1 on the old background, below the 4.5:1 normal-text bar).
+   The colour stays in the same hue family, so the header keeps its look. */
 .site-header .navbar {
   z-index: 1035 !important;
+  background-color: #4a6170;
+}
+
+.site-header .navbar-brand {
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .site-header .dropdown-menu {
@@ -40,15 +51,31 @@ ul {
 }
 
 .site-header .navbar-nav .nav-link {
-  color: #cbd5db;
+  color: #ffffff;
+  white-space: nowrap;
+  border-radius: .375rem;
 }
 
-.site-header .navbar-nav .nav-link:hover {
+.site-header .navbar-nav .nav-link:hover,
+.site-header .navbar-nav .nav-link:focus {
   color: #ffffff;
+  background-color: rgba(255, 255, 255, .14);
+}
+
+.site-header .navbar-nav .nav-link:focus-visible,
+.site-header .navbar-toggler:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .site-header .navbar-nav .nav-link.active {
-  font-weight: 500;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.site-header .navbar-toggler {
+  border-color: rgba(255, 255, 255, .5);
 }
 
 /* One ticker entry in the site header (LIVE / heute / Liveticker).
@@ -126,19 +153,25 @@ ul {
   }
 }
 
-/* Phone bar: the link shares the row with the hamburger, so a long label
-   truncates instead of pushing the toggler off the screen. */
+/* Below xl the ticker shares the bar with the brand and the hamburger: it
+   may shrink and truncate its label instead of pushing either off screen. */
+.site-header .ls-ticker-bar {
+  min-width: 0;
+  align-items: center;
+}
+
+.site-header .ls-ticker-bar .nav-link.ls-ticker {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.site-header .ls-ticker-bar .ls-ticker__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @media (max-width: 767.98px) {
-  .site-header .nav-link.ls-ticker {
-    max-width: calc(100vw - 96px);
-  }
-
-  .site-header .ls-ticker__label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .site-header .nav-link.ls-ticker[data-state="live"] {
     margin-left: 0;
   }

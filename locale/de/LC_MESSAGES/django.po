@@ -86,3 +86,6 @@ msgstr ""
 
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hallo"
+
+msgid "Analytics"
+msgstr "Auswertungen"
