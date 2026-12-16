@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from functools import lru_cache
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -29,6 +30,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from pywebpush import WebPushException, webpush
+import requests
 
 from core.url_service import UrlService
 from gameevents.service.vocabulary import TOUCHDOWN
@@ -172,6 +174,20 @@ def payload_for(row: PushOutbox) -> dict:
     )
 
 
+@lru_cache(maxsize=1)
+def _push_session() -> requests.Session:
+    """A requests session that refuses redirects.
+
+    A push service answering 3xx must not lure the worker to another host with
+    the device's capability. ``max_redirects = 0`` makes requests raise
+    ``TooManyRedirects`` instead of following -- a ``RequestException`` and so
+    an ``OSError``, which ``deliver`` treats as a transient failure.
+    """
+    session = requests.Session()
+    session.max_redirects = 0
+    return session
+
+
 def send(subscription: PushSubscription, payload: dict) -> None:
     """One Web Push call with a timeout; raises on any non-success."""
     webpush(
@@ -183,6 +199,7 @@ def send(subscription: PushSubscription, payload: dict) -> None:
         vapid_private_key=settings.LIVETICKER_VAPID_PRIVATE_KEY,
         vapid_claims={"sub": settings.LIVETICKER_VAPID_SUBJECT},
         timeout=SEND_TIMEOUT_SECONDS,
+        requests_session=_push_session(),
     )
 
 

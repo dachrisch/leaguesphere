@@ -127,6 +127,11 @@ class TestSender(PushWorkerFixture):
         info = self.webpush.call_args.kwargs["subscription_info"]
         assert info["endpoint"] == ENDPOINT
         assert info["keys"] == {"p256dh": P256DH, "auth": AUTH}
+        # No redirect is ever followed and the timeout is short.
+        assert self.webpush.call_args.kwargs["requests_session"].max_redirects == 0
+        assert (
+            self.webpush.call_args.kwargs["timeout"] == push_sender.SEND_TIMEOUT_SECONDS
+        )
         assert self.payload()["title"] == "BBS 20:14 VAN"
         assert stats.sent == 1
         row.refresh_from_db()
