@@ -145,9 +145,23 @@ class TestPendingTransfersCard:
         )
 
         assert card["severity"] == "warning"
-        assert "1 Transfer wartet auf Freigabe" in card["title"]
+        assert card["title"] == "1 Transfer wartet auf Genehmigung"
+        assert card["summary"] == "Zugänge für dieses Team brauchen eine Genehmigung."
+        assert "Freigabe" not in card["title"]
+        assert "Freigabe" not in card["summary"]
         assert "J. Weber" in card["rows"][0]["text"]
         assert "12.05.2026" in card["rows"][0]["text"]
+
+    def test_plural_title_uses_genehmigung(self):
+        card = pending_transfers_card(
+            [
+                {"player_name": "J. Weber", "since": date(2026, 5, 12)},
+                {"player_name": "A. Klein", "since": date(2026, 5, 13)},
+            ]
+        )
+
+        assert card["title"] == "2 Transfers warten auf Genehmigung"
+        assert "Freigabe" not in card["title"]
 
 
 class TestOfficialsReadyCard:
