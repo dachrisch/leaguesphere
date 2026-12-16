@@ -80,6 +80,24 @@ class PlayerlistQuerySet(models.QuerySet):
         return self if ids is None else self.filter(team_id__in=ids)
 
 
+class SidelineRole(models.Model):
+    """A non-playing squad role (Trainer, Physio, ...): one global vocabulary.
+
+    A ``Playerlist`` row with a sideline role is a *sideline entry*: it needs no
+    jersey, it never counts toward player strength or eligibility, and it is
+    present on a gameday through ``SidelinePresence`` instead of participation.
+    """
+
+    name = models.CharField(max_length=50, unique=True)
+    sort_order = models.IntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Playerlist(models.Model):
     team = models.ForeignKey(
         Team, on_delete=models.DO_NOTHING, related_name="roster_entries"
@@ -88,6 +106,14 @@ class Playerlist(models.Model):
         Player, on_delete=models.CASCADE, related_name="roster_entries"
     )
     jersey_number = models.IntegerField(null=True)
+    # Set on a sideline entry (Trainer, Physio, ...) instead of a jersey.
+    sideline_role = models.ForeignKey(
+        SidelineRole,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="roster_entries",
+    )
     joined_on = models.DateField(default=date.today)
     left_on = models.DateField(null=True, blank=True, default=None)
     left_reason = models.CharField(
@@ -119,6 +145,10 @@ class Playerlist(models.Model):
                 condition=Q(jersey_number__gte=0) & Q(jersey_number__lte=99),
                 name="roster_jersey_number_btw_0_and_99",
             ),
+            models.CheckConstraint(
+                condition=Q(sideline_role__isnull=True) | Q(jersey_number__isnull=True),
+                name="roster_sideline_entry_has_no_jersey",
+            ),
         ]
 
     def __str__(self):
@@ -143,6 +173,36 @@ class PlayerlistGameday(models.Model):
             models.CheckConstraint(
                 condition=Q(gameday_jersey__gte=0) & Q(gameday_jersey__lte=99),
                 name="roster_gameday_jersey_number_btw_0_and_99",
+            ),
+        ]
+
+    objects: QuerySet = models.Manager()
+
+
+class SidelinePresence(models.Model):
+    """Whether one sideline entry is present on one gameday.
+
+    Written by passcheck's roster PUT (through ``core.roster_port``), replaced
+    as a whole on every PUT. A row exists for a submitted entry with its
+    ``present`` flag; an entry without a row was never answered and reads as
+    absent.
+    """
+
+    playerlist = models.ForeignKey(
+        Playerlist, on_delete=models.CASCADE, related_name="sideline_presences"
+    )
+    gameday = models.ForeignKey(
+        Gameday,
+        on_delete=models.CASCADE,
+        related_name="roster_sideline_presences",
+    )
+    present = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["playerlist", "gameday"],
+                name="roster_unique_sideline_presence",
             ),
         ]
 

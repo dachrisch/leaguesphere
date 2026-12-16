@@ -40,6 +40,7 @@ describe('RosterTable', () => {
         isSelected: true
       }
     ],
+    sideline: [],
     validator: {
       minimum_player_strength: 5,
       maximum_player_strength: 12,

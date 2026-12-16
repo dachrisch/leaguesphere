@@ -4546,6 +4546,15 @@ components:
           nullable: true
         left_reason:
           type: string
+        sideline_role:
+          type: integer
+          nullable: true
+        sideline_role_name:
+          type: string
+          description: The sideline role's label; empty for a player.
+          readOnly: true
+        sideline_present:
+          type: boolean
       required:
       - first_name
       - gameday_jersey
@@ -4558,6 +4567,9 @@ components:
       - left_reason
       - pass_number
       - sex
+      - sideline_present
+      - sideline_role
+      - sideline_role_name
       - year_of_birth
     Gameinfo:
       type: object

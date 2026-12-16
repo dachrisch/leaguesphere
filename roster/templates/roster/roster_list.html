@@ -46,7 +46,8 @@
         </div>
         {% endif %}
         <h3>
-            {{ team.roster | length }} Personen
+            {{ team.roster | length }} Spieler:innen
+            {% if team.sideline %}<span class="text-muted">· {{ team.sideline | length }} Sideline</span>{% endif %}
             {% if allow_edit %}
             <a class="btn btn-primary" href="{% url 'roster-player-create' %}" role="button"><i
                     class="bi bi-person-plus-fill"></i> Person hinzufügen</a>
@@ -54,104 +55,215 @@
         </h3>
         {% include "includes/request_access.html" with refusal=request_access %}
 
-        <table class="table table-hover align-middle">
-            <thead>
-            <tr>
-                {% if allow_edit %}
-                <th><a href="{% url 'roster-player-create' %}" class="btn btn-primary" role="button" title="Neue Person zum Roster hinzufügen"><i
-                        class="bi bi-person-plus-fill"></i></a></th>
-                {% endif %}
-                <th scope="col">Trikot</th>
-                <th scope="col">Vorname</th>
-                <th scope="col">Nachname</th>
-                {% if is_user_or_staff %}
-                <th scope="col">Passnummer</th>
-                {% endif %}
-                <th scope="col">Gestartet am</th>
-                <th scope="col">Gegangen am</th>
-                {% for league in all_leagues %}
-                <th scope="col">#{{league.gamedays__league__name}}</th>
-                {% endfor %}
-                {% if is_user_or_staff %}
-                <th scope="col" class="text-end">Aktionen</th>
-                {% endif %}
-            </tr>
-            </thead>
-            <tbody>
-            {% for player in team.roster %}
-            <tr>
-                {% if allow_edit %}
-                    {% if player.left_on is None %}
-                    <td>
-                        {% if is_current_season %}
-                        <a href="{% if season %}{% url 'roster-player-update' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-update' pk=player.id %}{% endif %}" role="button" class="btn btn-primary"
-                           title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
-                            class="bi bi-pencil"></i></a>
+        <ul class="nav nav-tabs" id="roster-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="roster-players-tab" data-bs-toggle="tab"
+                        data-bs-target="#roster-players" type="button" role="tab"
+                        aria-controls="roster-players" aria-selected="true">
+                    Spieler:innen <span class="badge bg-secondary">{{ team.roster | length }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="roster-sideline-tab" data-bs-toggle="tab"
+                        data-bs-target="#roster-sideline" type="button" role="tab"
+                        aria-controls="roster-sideline" aria-selected="false">
+                    Sideline <span class="badge bg-secondary">{{ team.sideline | length }}</span>
+                </button>
+            </li>
+        </ul>
+        <div class="tab-content" id="roster-tabs-content">
+            <div class="tab-pane fade show active" id="roster-players" role="tabpanel"
+                 aria-labelledby="roster-players-tab">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        {% if allow_edit %}
+                        <th><a href="{% url 'roster-player-create' %}" class="btn btn-primary" role="button" title="Neue Person zum Roster hinzufügen"><i
+                                class="bi bi-person-plus-fill"></i></a></th>
                         {% endif %}
-                    </td>
-                    {% else %}
-                    <td>
-                        <form method="POST" action="{% if season %}{% url 'roster-player-reactivate' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-reactivate' pk=player.id %}{% endif %}" class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-success" title="Reaktivieren">
-                                <i class="bi bi-person-up"></i>
-                            </button>
-                        </form>
-                    </td>
-                    {% endif %}
-                {% endif %}
-                <td>{% if player.jersey_number is None %}-{% else %}{{player.jersey_number}}{% endif %}</td>
-                <td>
-                    {{player.first_name}}
-                    {% if player.ban %}
-                    <details class="small">
-                        <summary class="badge bg-danger">Gesperrt</summary>
-                        <div>{{ player.ban.message }}</div>
-                        {% if player.ban.rule %}<div>Regel: {{ player.ban.rule }}</div>{% endif %}
-                        {% if player.ban.reason %}<div>Grund: {{ player.ban.reason }}</div>{% endif %}
-                        {% if player.ban.overridden %}<div>Von der Liga angepasst.</div>{% endif %}
-                        {% if can_manage_bans %}
-                        <div class="mt-1">
-                            <a href="{% url 'roster-ban-override' pk=player.ban.pk %}" class="btn btn-sm btn-secondary">Anpassen</a>
-                            <form method="post" action="{% url 'roster-ban-lift' pk=player.ban.pk %}" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-danger">Aufheben</button>
-                            </form>
-                        </div>
+                        <th scope="col">Trikot</th>
+                        <th scope="col">Vorname</th>
+                        <th scope="col">Nachname</th>
+                        {% if is_user_or_staff %}
+                        <th scope="col">Passnummer</th>
                         {% endif %}
-                    </details>
-                    {% endif %}
-                </td>
-                <td>{{player.last_name}}</td>
-                {% if is_user_or_staff %}
-                <td>{{player.pass_number}}</td>
-                {% endif %}
-                <td>{{player.joined_on}}</td>
-                <td>{% if player.left_on is not None %}{{player.left_on}}{% if player.left_reason_display %} ({{player.left_reason_display}}){% endif %}{% endif %}</td>
-                {% for league in all_leagues %}
-                {% with field_name=league.gamedays__league %}
-                <td>
-                    <a href="{% url 'roster-player-games-list' pk=player.id %}">
-                        {{ player.gamedays_counter|get_item:field_name }}
-                    </a>
-                </td>
-                {% endwith %}
-                {% endfor %}
-                {% if is_user_or_staff %}
-                <td class="text-end text-nowrap">
-                    <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
-                       title="Verlauf"><i class="bi bi-clock-history"></i></a>
-                    {% if player.left_on is None and is_current_season and allow_edit %}
-                    <a href="{% if season %}{% url 'roster-player-leave' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=player.id %}{% endif %}" role="button" class="btn btn-danger"
-                       title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
-                        class="bi bi-person-dash"></i></a>
-                    {% endif %}
-                </td>
-                {% endif %}
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+                        <th scope="col">Gestartet am</th>
+                        <th scope="col">Gegangen am</th>
+                        {% for league in all_leagues %}
+                        <th scope="col">#{{league.gamedays__league__name}}</th>
+                        {% endfor %}
+                        {% if is_user_or_staff %}
+                        <th scope="col" class="text-end">Aktionen</th>
+                        {% endif %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for player in team.roster %}
+                    <tr>
+                        {% if allow_edit %}
+                            {% if player.left_on is None %}
+                            <td>
+                                {% if is_current_season %}
+                                <a href="{% if season %}{% url 'roster-player-update' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-update' pk=player.id %}{% endif %}" role="button" class="btn btn-primary"
+                                   title="{{player.first_name}} {{player.last_name}} bearbeiten"><i
+                                    class="bi bi-pencil"></i></a>
+                                {% endif %}
+                            </td>
+                            {% else %}
+                            <td>
+                                <form method="POST" action="{% if season %}{% url 'roster-player-reactivate' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-reactivate' pk=player.id %}{% endif %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success" title="Reaktivieren">
+                                        <i class="bi bi-person-up"></i>
+                                    </button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        {% endif %}
+                        <td>{% if player.jersey_number is None %}-{% else %}{{player.jersey_number}}{% endif %}</td>
+                        <td>
+                            {{player.first_name}}
+                            {% if player.ban %}
+                            <details class="small">
+                                <summary class="badge bg-danger">Gesperrt</summary>
+                                <div>{{ player.ban.message }}</div>
+                                {% if player.ban.rule %}<div>Regel: {{ player.ban.rule }}</div>{% endif %}
+                                {% if player.ban.reason %}<div>Grund: {{ player.ban.reason }}</div>{% endif %}
+                                {% if player.ban.overridden %}<div>Von der Liga angepasst.</div>{% endif %}
+                                {% if can_manage_bans %}
+                                <div class="mt-1">
+                                    <a href="{% url 'roster-ban-override' pk=player.ban.pk %}" class="btn btn-sm btn-secondary">Anpassen</a>
+                                    <form method="post" action="{% url 'roster-ban-lift' pk=player.ban.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger">Aufheben</button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </details>
+                            {% endif %}
+                        </td>
+                        <td>{{player.last_name}}</td>
+                        {% if is_user_or_staff %}
+                        <td>{{player.pass_number}}</td>
+                        {% endif %}
+                        <td>{{player.joined_on}}</td>
+                        <td>{% if player.left_on is not None %}{{player.left_on}}{% if player.left_reason_display %} ({{player.left_reason_display}}){% endif %}{% endif %}</td>
+                        {% for league in all_leagues %}
+                        {% with field_name=league.gamedays__league %}
+                        <td>
+                            <a href="{% url 'roster-player-games-list' pk=player.id %}">
+                                {{ player.gamedays_counter|get_item:field_name }}
+                            </a>
+                        </td>
+                        {% endwith %}
+                        {% endfor %}
+                        {% if is_user_or_staff %}
+                        <td class="text-end text-nowrap">
+                            <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
+                               title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                            {% if player.left_on is None and is_current_season and allow_edit %}
+                            <a href="{% if season %}{% url 'roster-player-leave' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=player.id %}{% endif %}" role="button" class="btn btn-danger"
+                               title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
+                                class="bi bi-person-dash"></i></a>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="tab-pane fade" id="roster-sideline" role="tabpanel"
+                 aria-labelledby="roster-sideline-tab">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        {% if allow_edit %}
+                        <th></th>
+                        {% endif %}
+                        <th scope="col">Rolle</th>
+                        <th scope="col">Vorname</th>
+                        <th scope="col">Nachname</th>
+                        {% if is_user_or_staff %}
+                        <th scope="col">Passnummer</th>
+                        {% endif %}
+                        <th scope="col">Gestartet am</th>
+                        <th scope="col">Gegangen am</th>
+                        {% if is_user_or_staff %}
+                        <th scope="col" class="text-end">Aktionen</th>
+                        {% endif %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for entry in team.sideline %}
+                    <tr>
+                        {% if allow_edit %}
+                            {% if entry.left_on is None %}
+                            <td>
+                                {% if is_current_season %}
+                                <a href="{% if season %}{% url 'roster-player-update' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-player-update' pk=entry.id %}{% endif %}" role="button" class="btn btn-primary"
+                                   title="{{entry.first_name}} {{entry.last_name}} bearbeiten"><i
+                                    class="bi bi-pencil"></i></a>
+                                {% endif %}
+                            </td>
+                            {% else %}
+                            <td>
+                                <form method="POST" action="{% if season %}{% url 'roster-player-reactivate' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-player-reactivate' pk=entry.id %}{% endif %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success" title="Reaktivieren">
+                                        <i class="bi bi-person-up"></i>
+                                    </button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        {% endif %}
+                        <td><span class="badge bg-info text-dark">{{ entry.sideline_role_name }}</span></td>
+                        <td>
+                            {{entry.first_name}}
+                            {% if entry.ban %}
+                            <details class="small">
+                                <summary class="badge bg-danger">Gesperrt</summary>
+                                <div>{{ entry.ban.message }}</div>
+                                {% if entry.ban.rule %}<div>Regel: {{ entry.ban.rule }}</div>{% endif %}
+                                {% if entry.ban.reason %}<div>Grund: {{ entry.ban.reason }}</div>{% endif %}
+                                {% if entry.ban.overridden %}<div>Von der Liga angepasst.</div>{% endif %}
+                                {% if can_manage_bans %}
+                                <div class="mt-1">
+                                    <a href="{% url 'roster-ban-override' pk=entry.ban.pk %}" class="btn btn-sm btn-secondary">Anpassen</a>
+                                    <form method="post" action="{% url 'roster-ban-lift' pk=entry.ban.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger">Aufheben</button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </details>
+                            {% endif %}
+                        </td>
+                        <td>{{entry.last_name}}</td>
+                        {% if is_user_or_staff %}
+                        <td>{{entry.pass_number}}</td>
+                        {% endif %}
+                        <td>{{entry.joined_on}}</td>
+                        <td>{% if entry.left_on is not None %}{{entry.left_on}}{% if entry.left_reason_display %} ({{entry.left_reason_display}}){% endif %}{% endif %}</td>
+                        {% if is_user_or_staff %}
+                        <td class="text-end text-nowrap">
+                            <a href="{% if season %}{% url 'roster-player-history' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=entry.id %}{% endif %}" role="button" class="btn btn-secondary"
+                               title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                            {% if entry.left_on is None and is_current_season and allow_edit %}
+                            <a href="{% if season %}{% url 'roster-player-leave' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=entry.id %}{% endif %}" role="button" class="btn btn-danger"
+                               title="{{entry.first_name}} {{entry.last_name}} als ausgetreten markieren"><i
+                                class="bi bi-person-dash"></i></a>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-muted">Keine Sideline-Einträge in dieser Saison.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </article>
 {% endblock content %}

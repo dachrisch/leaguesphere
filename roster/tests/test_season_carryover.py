@@ -213,6 +213,43 @@ class TestApply(CarryoverBase):
         assert copied.count() == 2
         assert set(copied.values_list("jersey_number", flat=True)) == {7, 9}
 
+    # query-assertion-exempt: asserts the copied role
+    def test_apply_carries_a_sideline_entry_with_its_role(self):
+        from roster.models import SidelineRole
+
+        physio = SidelineRole.objects.get(name="Physio")
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=None,
+            sideline_role=physio,
+            season=self.old,
+            joined_on=date(2025, 3, 1),
+            player__person__first_name="Petra",
+            player__person__last_name="Physio",
+        )
+        result = SeasonCarryoverService.apply(
+            self.team, self.new, self.actor, date(2026, 1, 1)
+        )
+        assert result["created"] == 1
+        copied = Playerlist.objects.get(team=self.team, season=self.new)
+        assert copied.sideline_role == physio
+        assert copied.jersey_number is None
+
+    # query-assertion-exempt: asserts the preview fields
+    def test_preview_names_the_sideline_role(self):
+        from roster.models import SidelineRole
+
+        physio = SidelineRole.objects.get(name="Physio")
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=None,
+            sideline_role=physio,
+            season=self.old,
+            joined_on=date(2025, 3, 1),
+        )
+        rows = SeasonCarryoverService.preview(self.team, self.new)
+        assert [row.sideline_role_name for row in rows] == ["Physio"]
+
     # query-assertion-exempt: asserts the history rows
     def test_apply_writes_one_history_entry_per_created_row(self):
         self._played("Anna", "Albers", 7)

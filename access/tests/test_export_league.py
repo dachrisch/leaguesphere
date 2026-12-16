@@ -97,6 +97,8 @@ from roster.models import (
     Playerlist,
     PlayerlistGameday,
     PlayerlistTransfer,
+    SidelinePresence,
+    SidelineRole,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -270,6 +272,14 @@ def _seed(season, tag):
             playerlist=roster, gameday=gameday, gameday_jersey=7
         )
     )
+    sideline = add(
+        Playerlist.objects.create(
+            team=home,
+            player=player,
+            sideline_role=SidelineRole.objects.get(name="Physio"),
+        )
+    )
+    add(SidelinePresence.objects.create(playerlist=sideline, gameday=gameday))
     add(PlayerlistTransfer.objects.create(current_team=roster, new_team=away))
     add(
         PlayerBan.objects.create(

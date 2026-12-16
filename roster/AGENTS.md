@@ -40,7 +40,8 @@ keeps it that way (the former models must not resolve, and no production module 
 ## Key files
 
 - `models.py` — `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
-  `PlayerBan`, `NotificationRecord`, `PlayerHistoryEntry`. Tables are `roster_*`; constraint
+  `PlayerBan`, `NotificationRecord`, `PlayerHistoryEntry`, `SidelineRole`,
+  `SidelinePresence`. Tables are `roster_*`; constraint
   names carry the `roster_` prefix
   because SQLite keeps index names per database, not per table.
 - `migrations/0001_initial.py` — creates the tables. `0002_copy_from_passcheck.py` — the original
@@ -92,6 +93,15 @@ keeps it that way (the former models must not resolve, and no production module 
   eligibility direction are passcheck's data, read through `core.roster_port` (passcheck
   registers the club reader in `ready()`); bans reach passcheck through
   `core.roster_port.active_bans` and `/api/roster/team/<team>/bans/`.
+- **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
+  `SidelineRole`: Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media,
+  Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in
+  `RosterService.get_roster` and `PasscheckService.get_roster_with_validation`, and never
+  reaches the eligibility validator or the strength count. Its gameday presence is
+  `SidelinePresence` (unique per entry and gameday), written only by passcheck's roster PUT
+  through `core.roster_port.set_sideline_presence` (so the R0-5 gate holds) and replaced on
+  every PUT that carries a `sideline` key. A ban covers it: `RosterService.set_sideline_presence`
+  refuses a ticked banned entry with `BannedPlayerSelected`. The carry-over copies the role.
 
 
 ## Conventions & gotchas

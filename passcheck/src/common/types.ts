@@ -11,6 +11,18 @@ export type Gameday = Pick<ApiGameday, 'id' | 'name'>;
 
 export type Roster = Player[];
 
+/** One sideline entry (Trainer, Physio, ...) on the gameday. */
+export type SidelineEntry = {
+  id: number;
+  first_name: string;
+  last_name: string;
+  pass_number: number;
+  role: string;
+  present: boolean;
+  validationError?: string;
+  isBanned?: boolean;
+};
+
 export type TeamData = {
   team: Team;
   additionalTeams: Team[];
@@ -22,6 +34,7 @@ export type TeamData = {
 export type Team = {
   name: string;
   roster: Roster;
+  sideline: SidelineEntry[];
   validator: TeamValidator;
 };
 
@@ -111,5 +124,12 @@ export type PasscheckVerification = {
     official_name: string;
     note: string | null;
     roster: Player[];
+    sideline: SidelinePresencePayload[];
   };
+};
+
+/** What the PUT writes for one sideline entry. */
+export type SidelinePresencePayload = {
+  id: number;
+  present: boolean;
 };

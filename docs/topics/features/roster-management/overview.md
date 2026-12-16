@@ -90,6 +90,14 @@ Two practical consequences of the split, worth knowing before touching a consume
   player carries the ban message as `validationError` *before* the eligibility validator (so a
   youth/female exemption does not skip it). The player cannot be selected in the React passcheck
   until the ban ends.
+- **Sidelinepässe with gameday presence (Phase 6)**: a `Playerlist` row with a `sideline_role`
+  (Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media, Sonstiges) is a
+  sideline entry: no jersey, never counted as a player or in the strength, never run through the
+  eligibility validator, and split from the players in the roster page tabs and the passcheck.
+  Presence is `SidelinePresence` per gameday, ticked in passcheck's `SidelinePanel` ("x von y
+  anwesend") and replaced on every PUT; the PUT inherits the passcheck R0-5 gate. A ban covers
+  the sideline too: a banned entry cannot be ticked. The carry-over copies sideline entries with
+  their role.
 
 ## The alpha (historical)
 
@@ -100,6 +108,6 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Sideline passes (6), manual bans (7), Wechselschluss §60b (8), pass-number approval (9),
-the import connector interface (10). §57, §55 and automatic §16 detection are out of scope
-entirely.
+Sideline passes (6) are delivered; manual bans (7), Wechselschluss §60b (8), pass-number
+approval (9), the import connector interface (10) are later phases. §57, §55 and automatic §16
+detection are out of scope entirely.

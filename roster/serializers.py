@@ -37,6 +37,8 @@ ROW_FIELDS = [
     "joined_on",
     "left_on",
     "left_reason",
+    "sideline_role",
+    "sideline_role__name",
 ]
 
 
@@ -55,6 +57,8 @@ class RosterRowSerializer(ObfuscatorSerializer):
     left_on = DateField(format="%d.%m.%Y")
     left_reason = SerializerMethodField()
     left_reason_display = SerializerMethodField()
+    sideline_role = IntegerField(allow_null=True)
+    sideline_role_name = SerializerMethodField()
 
     def get_jersey_number(self, obj: dict):
         gameday_jersey = obj["gameday_jersey"]
@@ -74,3 +78,7 @@ class RosterRowSerializer(ObfuscatorSerializer):
 
     def get_left_reason_display(self, obj: dict):
         return dict(LEFT_REASON_CHOICES).get(obj.get("left_reason"), "")
+
+    def get_sideline_role_name(self, obj: dict):
+        """The sideline role's label; empty for a player."""
+        return obj.get("sideline_role__name") or ""

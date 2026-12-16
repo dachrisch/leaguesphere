@@ -1,6 +1,7 @@
 import datetime
 
 from django.conf import settings
+from django.db import transaction
 from rest_framework.exceptions import APIException
 from django.db.models import OuterRef, Exists
 
@@ -13,6 +14,7 @@ from passcheck.api.serializers import (
     PasscheckGamesListSerializer,
     RosterSerializer,
     RosterValidationSerializer,
+    SidelineSerializer,
 )
 from passcheck.models import (
     TeamRelationship,
@@ -202,23 +204,32 @@ class PasscheckService:
                     f"Passcheck nicht erlaubt für Spieltag: {gameday_id}. Nur heutige Spieltage sind erlaubt."
                 )
         roster = self._roster_rows(team_id, gameday_id, on_date=gameday.date)
+        # A sideline entry (Trainer, Physio, ...) is not a player: it never
+        # reaches the eligibility validator or the strength count.
+        players = [row for row in roster if row.get("sideline_role") is None]
+        sideline = [row for row in roster if row.get("sideline_role") is not None]
         try:
             # The validator first: its missing rule is a 404 and asks no ban.
             eligibility_validator = EligibilityValidator(gameday.league, gameday)
+            bans = self._active_bans(team_id, gameday.date, roster)
             team = {
                 "team": TeamData(
                     name=self._get_team(team_id).description,
                     roster=RosterSerializer(
-                        instance=roster,
+                        instance=players,
                         is_staff=self.user_permission.is_user_or_staff(),
-                        context={
-                            "bans": self._active_bans(team_id, gameday.date, roster)
-                        },
+                        context={"bans": bans},
                         many=True,
                     ).data,
                     validator=eligibility_validator.get_player_strength(),
                 )
             }
+            team["team"]["sideline"] = SidelineSerializer(
+                instance=sideline,
+                is_staff=self.user_permission.is_user_or_staff(),
+                context={"bans": bans},
+                many=True,
+            ).data
         except EligibilityRule.DoesNotExist:
             raise LookupError(
                 f'No EligibilityRule "{gameday.league}" for gameday "{gameday.name}" found'
@@ -246,25 +257,42 @@ class PasscheckService:
                 )
                 if not roster_addiational_team:
                     continue
+                additional_players = [
+                    row
+                    for row in roster_addiational_team
+                    if row.get("sideline_role") is None
+                ]
+                additional_sideline = [
+                    row
+                    for row in roster_addiational_team
+                    if row.get("sideline_role") is not None
+                ]
+                additional_bans = self._active_bans(
+                    additional_relation.team.pk,
+                    gameday.date,
+                    roster_addiational_team,
+                )
                 ev = EligibilityValidator(additional_relation.league, gameday)
                 team_data = TeamData(
                     name=additional_relation.team.description,
                     roster=RosterValidationSerializer(
-                        instance=roster_addiational_team,
+                        instance=additional_players,
                         is_staff=self.user_permission.is_user_or_staff(),
                         context={
                             "validator": ev,
                             "all_leagues": [{"gamedays__league": gameday.league_id}],
-                            "bans": self._active_bans(
-                                additional_relation.team.pk,
-                                gameday.date,
-                                roster_addiational_team,
-                            ),
+                            "bans": additional_bans,
                         },
                         many=True,
                     ).data,
                     validator=ev.get_max_subs(),
                 )
+                team_data["sideline"] = SidelineSerializer(
+                    instance=additional_sideline,
+                    is_staff=self.user_permission.is_user_or_staff(),
+                    context={"bans": additional_bans},
+                    many=True,
+                ).data
             except Team.relationship_team.RelatedObjectDoesNotExist:
                 team_data = TeamData(
                     f"{additional_team_link.description} -> fehlt als Relationship Team",
@@ -470,12 +498,28 @@ class PasscheckServicePlayers:
             .relationship_additional_teams.all()
             .values_list("team__id", flat=True)
         ) + [team_id]
+
         # Participation rows are roster's: clear and re-create through the port.
         # Fail loud if it is unwired -- writing passcheck's frozen tables here
         # would silently diverge from the roster the UI now writes.
-        roster_port.set_gameday_selection(
-            all_relevant_team_ids, gameday_id, data["roster"], actor=user
-        )
+        #
+        # A payload that carries ``sideline`` also replaces the sideline
+        # presence, in one transaction with the selection: a refused write
+        # (banned player or banned sideline) must not leave half of it.
+        def write():
+            roster_port.set_gameday_selection(
+                all_relevant_team_ids, gameday_id, data["roster"], actor=user
+            )
+            if "sideline" in data:
+                roster_port.set_sideline_presence(
+                    all_relevant_team_ids, gameday_id, data.get("sideline") or []
+                )
+
+        if "sideline" in data:
+            with transaction.atomic():
+                write()
+        else:
+            write()
         self._create_passcheck_verification(
             gameday_id,
             team_id,
