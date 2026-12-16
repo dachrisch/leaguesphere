@@ -1,8 +1,9 @@
 """Return-to-referrer behaviour for the claim/unassign links on a gameday report.
 
-The "Zuordnen" / "Zuordnung aufheben" buttons on /matchreport/gameday/<pk>/
-must carry the gameday detail page as ``?next=`` and the confirm pages must
-honour it for both the write and the "Abbrechen" link.
+The "Zuordnen" / "Zuordnung aufheben" buttons carry the calling match report
+page as ``?next=`` and the confirm pages must honour it for both the write and
+the "Abbrechen" link. The game sheet's own links are asserted in
+test_report_pages.py; here the officials table's default (the gameday report).
 """
 
 from datetime import date
@@ -20,6 +21,7 @@ from gamedays.tests.setup_factories.factories import (
     GameOfficialFactory,
     TeamFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.constants import MOODLE_LOGGED_IN_USER
 from officials.selfservice import safe_next
 from officials.tests.setup_factories.factories_officials import OfficialFactory
@@ -45,9 +47,10 @@ class TestGamedayActionLinks(TestCase):
             position="Referee",
         )
 
-        table = MachtreportModelWrapper(gameday.pk)._get_game_officials_table(
-            gameinfo.pk, include_official_actions=True
-        )
+        with self.assertNumQueries(3):
+            table = MachtreportModelWrapper(gameday.pk)._get_game_officials_table(
+                gameinfo.pk, include_official_actions=True
+            )
         actions = table["Aktion"].iloc[0]
 
         expected = urlencode({"next": _gameday_path(632)})
@@ -61,12 +64,27 @@ class TestGamedayActionLinks(TestCase):
             gameinfo=gameinfo, official=None, name="<script>", position="Referee"
         )
 
-        table = MachtreportModelWrapper(gameday.pk)._get_game_officials_table(
-            gameinfo.pk, include_official_actions=True
-        )
+        with self.assertNumQueries(3):
+            table = MachtreportModelWrapper(gameday.pk)._get_game_officials_table(
+                gameinfo.pk, include_official_actions=True
+            )
         actions = table["Aktion"].iloc[0]
 
         assert "next=%2Fmatchreport%2Fgameday%2F632%2F" in actions
+
+    def test_a_callers_own_next_path_replaces_the_default(self):
+        gameday = GamedayFactory(pk=632, date=date(2026, 5, 1))
+        gameinfo = GameinfoFactory(gameday=gameday)
+        GameOfficialFactory(gameinfo=gameinfo, official=None, position="Referee")
+
+        with self.assertNumQueries(3):
+            table = MachtreportModelWrapper(gameday.pk)._get_game_officials_table(
+                gameinfo.pk,
+                include_official_actions=True,
+                next_path="/officials/einsaetze/",
+            )
+
+        assert "?next=%2Fofficials%2Feinsaetze%2F" in table["Aktion"].iloc[0]
 
 
 class TestSafeNextAllowsMatchreport:
@@ -74,6 +92,7 @@ class TestSafeNextAllowsMatchreport:
         "target",
         [
             "/matchreport/gameday/632/",
+            "/matchreport/gameday/632/game/7/",
             "/officials/einsaetze/",
         ],
     )
@@ -120,9 +139,11 @@ class TestConfirmCancelHonoursNext(TestCase):
             gameinfo=self.gameinfo, official=None, name="Max Mustermann"
         )
 
-        response = self.client.get(
-            reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}), {"next": self.next_url}
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(10):
+            response = self.client.get(
+                reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}), {"next": self.next_url}
+            )
 
         assert response.status_code == 200
         content = response.content.decode()
@@ -134,9 +155,11 @@ class TestConfirmCancelHonoursNext(TestCase):
             gameinfo=self.gameinfo, official=None, name="Max Mustermann"
         )
 
-        content = self.client.get(
-            reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk})
-        ).content.decode()
+        pin_request_path_caches()
+        with self.assertNumQueries(10):
+            content = self.client.get(
+                reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk})
+            ).content.decode()
 
         assert (
             f'href="{reverse("view-officials-game-officials-appearance")}"' in content
@@ -153,10 +176,12 @@ class TestConfirmCancelHonoursNext(TestCase):
         staff = Client()
         staff.force_login(DBSetup().create_new_user("staff", is_staff=True))
 
-        response = staff.post(
-            reverse(UNASSIGN_URL_NAME, kwargs={"pk": row.pk}),
-            {"next": self.next_url},
-        )
+        pin_request_path_caches()
+        with self.assertNumQueries(5):
+            response = staff.post(
+                reverse(UNASSIGN_URL_NAME, kwargs={"pk": row.pk}),
+                {"next": self.next_url},
+            )
 
         assert response.status_code == 302
         assert response.url == self.next_url
@@ -167,7 +192,9 @@ class TestConfirmCancelHonoursNext(TestCase):
         row = GameOfficialFactory(gameinfo=self.gameinfo, official=self.official)
         url = reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
 
-        content = self.client.get(url, {"next": self.next_url}).content.decode()
+        pin_request_path_caches()
+        with self.assertNumQueries(6):
+            content = self.client.get(url, {"next": self.next_url}).content.decode()
         assert f'href="{self.next_url}"' in content
 
         response = self.client.post(url, {"next": self.next_url})

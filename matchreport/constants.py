@@ -5,17 +5,18 @@ MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE = (
     "matchreport-gameday-list-and-year-and-league"
 )
 MATCHREPORT_GAMEDAY_DETAIL = "matchreport-gameday-detail"
+MATCHREPORT_GAME_DETAIL = "matchreport-game-detail"
+MATCHREPORT_GAMEDAY_PRINT = "matchreport-gameday-print"
+MATCHREPORT_GAME_PRINT = "matchreport-game-print"
 MATCHREPORT_GAMEDAY_PASSCHECK_DOWNLOAD = "matchreport-gameday-passcheck-download"
 MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD = "matchreport-gameday-list-csv-download"
 MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE = (
     "matchreport-gameday-list-csv-download-and-league"
 )
 
-# Shared pandas .to_html() kwargs for every rendered report table (gameday
-# detail's passcheck/officials/flags tables). Extracted so other apps that
-# reuse MachtreportModelWrapper.get_gameday_match_report() directly (e.g.
-# matchreport/service/officiated_games_service.py) render with identical
-# styling instead of drifting from a second copy of this dict.
+# Pandas .to_html() kwargs for the officials and penalty tables of
+# MachtreportModelWrapper.get_gameday_match_report(), as used by
+# matchreport/service/officiated_games_service.py.
 REPORT_TABLE_RENDER_CONFIG = {
     "index": False,
     "classes": [
@@ -36,3 +37,16 @@ REPORT_TABLE_RENDER_CONFIG = {
     # actual blank cell instead.
     "na_rep": "",
 }
+
+# Display order of the officials of a game; other positions come last.
+POSITION_ORDER = {
+    "Referee": 0,
+    "Down Judge": 1,
+    "Field Judge": 2,
+    "Side Judge": 3,
+    "Scorecard Judge": 4,
+}
+
+# Smallest number of rows of a printed roster: a team with fewer players gets empty
+# ones to fill in. Not a limit, leagues may allow more players and all are printed.
+PRINT_ROSTER_ROWS = 15

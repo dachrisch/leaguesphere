@@ -1,0 +1,14 @@
+<div class="card mb-3">
+    <div class="card-header"><h2 class="h5 mb-0">Vorkommnisse</h2></div>
+    <div class="card-body">
+        {% for game in report.games %}
+            {% if game.note %}
+                <p class="mb-2"><span class="fw-semibold">Spiel {{ game.number }}:</span> {{ game.note|linebreaksbr }}</p>
+            {% endif %}
+        {% endfor %}
+        <div class="small text-muted">Strafen je Team</div>
+        {% for team, count in report.penalty_totals %}
+            <span class="me-3">{{ team }}: {{ count }}</span>
+        {% endfor %}
+    </div>
+</div>

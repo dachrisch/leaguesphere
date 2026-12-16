@@ -38,6 +38,28 @@ Beim Spielbericht prüft LeagueSphere automatisch, ob die gemeldeten Offiziellen
 die nötige Lizenz haben, und zeigt die Lizenznummern an. So bleiben die
 Formalitäten nachvollziehbar.
 
+Den Spielbericht findest du im Menü **Orga** unter **Spielberichtsbogen Lite**
+(für Staff). Wähle einen Spieltag: Der **Spieltagsbericht** fasst ihn zusammen,
+und ein Klick auf ein Spiel öffnet dessen **Spielberichtsbogen**.
+
+Platzverweise trägt LeagueSphere aus den erfassten Strafen ein (Disqualifikation
+oder zweites Unsportliches Verhalten derselben Nummer). Die Begründung ergänzt
+der Referee von Hand.
+
+Der Ausdruck hat leere Felder für Angaben, die LeagueSphere noch nicht erfasst
+(Spalte „A“, Trainer, Kürzel und Unterschriften, Beanstandungen). Fülle sie von
+Hand aus.
+
+So speicherst du ihn als PDF:
+
+1. Klicke im Spielberichtsbogen auf **Als PDF**. Im Spieltagsbericht gibt es
+   **Spieltagsbericht PDF** (nur die Übersicht) und **Alles als PDF**
+   (Übersicht und alle Spielberichtsbögen).
+2. Es öffnet sich der Druckdialog. Falls nicht, klicke auf
+   **Drucken / Als PDF speichern**.
+3. Wähle als Ziel **Als PDF speichern** (in Safari unten im Druckdialog unter
+   **PDF**) und speichere die Datei.
+
 ## Häufige Fragen
 
 **Warum sehe ich keine vollständigen Namen?**

@@ -1,7 +1,4 @@
-from datetime import timedelta
-
 import pandas as pd
-from django.db.models import OuterRef, Subquery
 from django.urls import reverse
 from django.utils.html import escape, format_html
 from django.utils.http import urlencode
@@ -18,9 +15,8 @@ from gamedays.models import (
     TeamLog,
 )
 from gameevents.service.vocabulary import PENALTY
-from officials.models import OfficialLicenseHistory
-from officials.service.license_validity import validity_lower_bound
-from passcheck.models import PasscheckVerification
+from matchreport.constants import POSITION_ORDER
+from matchreport.service.licenses import annotate_licenses, expired_on
 from roster.models import PlayerlistGameday
 
 # Global (unnamespaced) self-service URL names - the claim/unassign views
@@ -57,50 +53,6 @@ class MachtreportModelWrapper:
         self.gameday_pk = self._gameinfo.iloc[0]["gameday"]
         self.gameday_date = pd.Timestamp(self._gameinfo.iloc[0]["gameday__date"]).date()
         self.passcheck_player_details_df = self._get_gameday_passcheck_details()
-
-    def get_staff_passcheck_details(self):
-        column_mapping = {
-            "created_at": "Zeitpunkt",
-            "official_name": "Schiedsrichter",
-            "user__username": "Account",
-            "team__name": "Team",
-            "note": "Notiz",
-        }
-
-        passchecks = pd.DataFrame(
-            PasscheckVerification.objects.filter(gameday_id=self.gameday_pk).values(
-                *column_mapping.keys()
-            )
-        )
-
-        if passchecks.empty:
-            return pd.DataFrame([], columns=column_mapping.values())
-
-        passchecks["created_at"] = passchecks.created_at.dt.strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
-        # Rendered with escape=False to keep the note's <br> markup, so every
-        # other free-text column is escaped by hand here.
-        for column in ("official_name", "user__username", "team__name"):
-            passchecks[column] = passchecks[column].apply(escape_cell)
-        passchecks["note"] = passchecks.note.apply(
-            lambda note: mark_safe("<br>".join(escape_cell(note).splitlines()))
-        )
-
-        return passchecks.rename(columns=column_mapping)
-
-    def get_gameday_passcheck_team_players_dict(self) -> dict:
-        output_dict = {}
-
-        for team_name, df in self.passcheck_player_details_df.groupby(
-            "playerlist__team__description"
-        ):
-            output_dict[team_name] = {
-                "num_players": len(df),
-                "player_table": df.rename(columns=PLAYER_PASSCHECK_COLUMN_MAPPING),
-            }
-
-        return output_dict
 
     def _get_gameday_passcheck_details(self):
 
@@ -229,57 +181,14 @@ class MachtreportModelWrapper:
             # The claim/unassign links lead to self-service views (and carry a
             # ?next= back to the calling page the viewer may not be allowed to
             # follow), so they are only exposed when the caller opts in - the
-            # staff gameday detail view and the staff officials team list do;
-            # the report reused on the non-staff team list does not.
+            # staff officials team list does; the report reused on the
+            # non-staff team list does not.
             column_mapping["action_cell"] = "Aktion"
         # Not part of column_mapping directly - fetched alongside it but
         # consumed by _license_number_cell()/_license_cell() and
         # _official_action_cell() to build the "Lizenznummer"/"Lizenz"/
         # "Aktion" columns, not rendered as columns of their own.
         extra_fields = ["official_id", "id"]
-
-        # Correlated subquery so every official's license is resolved in the
-        # same query as the officials table, instead of one query per
-        # official (N+1). A license is valid on the gameday if the gameday
-        # falls within the license validity period: training date (created_at)
-        # to approximately one year later (created_at + 365 days), as defined
-        # by OfficialLicenseHistory.valid_until() - validity_lower_bound()
-        # shares this window with
-        # officials/service/officials_compliance_service.py so the two can't
-        # independently drift apart. When more than one license is valid at
-        # once, the highest-ranked one wins (F1 over F2 over F3...) - never
-        # whichever was issued more recently, so no date field is passed to
-        # order_by_rank() here.
-        latest_license = (
-            OfficialLicenseHistory.objects.filter(
-                official_id=OuterRef("official"),
-                created_at__lte=self.gameday_date,
-                created_at__gt=validity_lower_bound(self.gameday_date),
-            )
-            .order_by_rank()
-            .values("license__name")[:1]
-        )
-        # When there's no currently valid license, this resolves the most
-        # recently *started* one as of the gameday (regardless of whether
-        # it's still valid) so the "Lizenz" cell can show when it expired,
-        # instead of just going blank. Ordered by recency, not rank - this
-        # is "what did they last hold", not "what's their best license".
-        last_started_license_date = (
-            OfficialLicenseHistory.objects.filter(
-                official_id=OuterRef("official"),
-                created_at__lte=self.gameday_date,
-            )
-            .order_by("-created_at")
-            .values("created_at")[:1]
-        )
-
-        position_order = {
-            "Referee": 0,
-            "Down Judge": 1,
-            "Field Judge": 2,
-            "Side Judge": 3,
-            "Scorecard Judge": 4,
-        }
 
         # Raw DB fields to select - column_mapping's "license_cell"/
         # "license_number_cell" keys are computed columns built below, not
@@ -294,16 +203,13 @@ class MachtreportModelWrapper:
         ]
 
         officials_df = pd.DataFrame(
-            GameOfficial.objects.filter(gameinfo=gameinfo)
-            .annotate(
-                latest_license=Subquery(latest_license),
-                last_started_license_date=Subquery(last_started_license_date),
-            )
-            .values(*db_fields, *extra_fields)
+            annotate_licenses(
+                GameOfficial.objects.filter(gameinfo=gameinfo), self.gameday_date
+            ).values(*db_fields, *extra_fields)
         )
 
         if not officials_df.empty:
-            officials_df["order"] = officials_df.position.apply(position_order.get)
+            officials_df["order"] = officials_df.position.apply(POSITION_ORDER.get)
             officials_df.sort_values("order", ascending=True, inplace=True)
             officials_df.drop(columns=["order"], inplace=True)
             # Rendered with escape=False for the license cells' markup, so
@@ -360,8 +266,9 @@ class MachtreportModelWrapper:
 
         # No currently valid license - if the official has ever held one
         # that had already started as of this gameday, show when it expired
-        # (light grey, italic) instead of leaving the cell blank. This is
-        # only shown here, on the gameday detail screen - the CSV export
+        # (light grey, italic) instead of leaving the cell blank, as the
+        # match report pages do (templates/matchreport/_license.html). The
+        # CSV export
         # (matchreport/service/gameday_list_csv_service.py, via
         # officials/service/game_official_licenses.py) intentionally stays
         # a separate, simpler implementation with no such note.
@@ -375,12 +282,11 @@ class MachtreportModelWrapper:
             # *_does_not_render_as_the_text_nan regression tests.
             return ""
 
-        expired_on = pd.Timestamp(last_started_license_date).date() + timedelta(
-            days=365
-        )
         return format_html(
             '<span class="text-muted fst-italic">abgelaufen seit {}</span>',
-            expired_on.strftime("%d.%m.%Y"),
+            expired_on(pd.Timestamp(last_started_license_date).date()).strftime(
+                "%d.%m.%Y"
+            ),
         )
 
     @staticmethod
@@ -440,8 +346,8 @@ class MachtreportModelWrapper:
         #
         # Both links carry a urlencoded ?next= so the self-service confirm page
         # - and the redirect after the write or "Abbrechen" - returns to the
-        # calling page instead of to the Einsätze list. The gameday detail view
-        # uses the default; the staff officials team list passes its own path.
+        # calling page instead of to the Einsätze list. The default is the
+        # gameday report; the staff officials team list passes its own path.
         game_official_id = int(game_official_id)
         if next_path is None:
             next_path = reverse(

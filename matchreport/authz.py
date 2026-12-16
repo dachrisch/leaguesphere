@@ -6,12 +6,14 @@ switch is off, staff read every report, as before, and the refusals stay
 today's (the login redirect, the 403 page).
 """
 
+from dataclasses import dataclass
+
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from django.utils.functional import SimpleLazyObject
 
-from core.authz import OFF, ON, mode_for, scopes_for, shadow_compare
+from core.authz import OFF, ON, decide, mode_for, scopes_for, shadow_compare
 from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Gameday
 
@@ -35,6 +37,25 @@ class GamedayReportMixin(CanRequiredMixin):
         return SimpleLazyObject(
             lambda: get_object_or_404(Gameday, pk=self.kwargs["pk"])
         )
+
+
+@dataclass(frozen=True)
+class ReportPermissions:
+    """What of one gameday's report its reader may see and do."""
+
+    passchecks: bool  # player data and pass-check entries
+    names: bool  # officials' own names, and the assign and unassign actions
+
+
+def report_permissions(request, gameday) -> ReportPermissions:
+    """Only readers of the report get here (``matchreport.read``); its
+    pass-check and unmasked official sections are decided on their own
+    actions, each answered by the legacy staff rule while its area is off."""
+    actor = actor_for(request)[0]
+    is_staff = bool(request.user.is_staff)
+    names = decide(actor, "officials.read_unmasked", gameday, legacy=lambda: is_staff)
+    passchecks = decide(actor, "passcheck.read", gameday, legacy=lambda: is_staff)
+    return ReportPermissions(passchecks=passchecks, names=names)
 
 
 class PasscheckReportMixin(GamedayReportMixin):

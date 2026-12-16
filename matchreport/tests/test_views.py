@@ -100,7 +100,7 @@ class TestMatchreportGamedayDetailPermissions(WebTest):
         gameday = DBSetup().g62_with_tiebreak_finished()
         self.app.set_user(UserFactory(is_staff=True))
         pin_request_path_caches()
-        with self.assertNumQueries(65):
+        with self.assertNumQueries(25):
             resp = self.app.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
@@ -121,20 +121,17 @@ class TestMatchreportGamedayDetailView(TestCase):
         num_games = len(gameday.gameinfo_set.all())
         self.client.force_login(UserFactory(is_staff=True))
         pin_request_path_caches()
-        with self.assertNumQueries(56):
+        with self.assertNumQueries(16):
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
 
         assert resp.status_code == HTTPStatus.OK
-        context = resp.context_data
-        assert (
-            context["info"]["passcheck_info_table"]
-            == "<p>An diesem Spieltag gab es keine Passchecks</p>"
-        )
-        assert len(context["info"]["passcheck_player_data"]) == 0
-        assert len(context["info"]["gameday_match_reports"]) == num_games
-        assert len(context["info"]["officials"]) == 0
+        report = resp.context["report"]
+        self.assertContains(resp, "An diesem Spieltag gab es keine Passchecks")
+        assert report.passchecks == []
+        assert not report.has_any_roster
+        assert len(report.games) == num_games
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_matchreport_no_gameday_found(self):
@@ -163,27 +160,23 @@ class TestMatchreportGamedayDetailView(TestCase):
         # CircleCI, pipeline 6267).
         pin_request_path_caches()
 
-        with self.assertNumQueries(59):  # + the rollout rows (R3-9)
+        with self.assertNumQueries(19):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
 
         assert resp.status_code == HTTPStatus.OK
-        status = resp.context_data["info"]["officials_check_status"]
+        status = resp.context["report"].compliance
         assert status.is_checked is True
         # None of this fixture's games have GameOfficial rows assigned.
         assert status.violation_count == num_games
         content = resp.content.decode()
         assert "Nicht genug Offizielle mit Lizenz" in content
-        # Violations must be visible at the top level (Spiele section header
-        # and each game's always-visible card-header) without needing to
-        # expand every collapsed game card and switch to its Schiedsrichter
-        # tab.
+        # Violations must be visible on the gameday page itself (section
+        # header and each game's row) without opening every game sheet.
         assert f"{num_games} Spiel" in content
-        # "Offizielle unvollständig" appears once per game in the
-        # always-visible card-header badge, and once more in the alert box
-        # inside the (collapsed) Schiedsrichter tab pane.
-        assert content.count("Offizielle unvollständig") == 2 * num_games
+        # once per game row; the sheet of a game repeats it (test_report_pages)
+        assert content.count("Offizielle unvollständig") == num_games
 
     def test_matchreport_does_not_flag_when_check_disabled(self):
         gameday = DBSetup().g62_with_tiebreak_finished()
@@ -198,13 +191,13 @@ class TestMatchreportGamedayDetailView(TestCase):
         # under parallel (xdist) runs.
         self.client.get(reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}))
 
-        with self.assertNumQueries(57):  # + the rollout rows (R3-9)
+        with self.assertNumQueries(17):  # + the rollout rows (R3-9)
             resp = self.client.get(
                 reverse(MATCHREPORT_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
 
         assert resp.status_code == HTTPStatus.OK
-        status = resp.context_data["info"]["officials_check_status"]
+        status = resp.context["report"].compliance
         assert status.is_checked is False
         assert status.violation_count == 0
 

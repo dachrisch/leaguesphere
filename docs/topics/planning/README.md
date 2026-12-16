@@ -35,6 +35,12 @@ See [current/](./current/) for active planning work.
 - [2026-12-11 i18n Detailed Implementation Plan](./current/2026-12-11-i18n-detailed-implementation-plan.md): every phase expanded into PR-sized tasks with exact files, RED→GREEN steps, verification commands, test paths and exit criteria, ready for subagent execution
 
 - [2026-12-01 Roster Management](./current/2026-12-01-roster-management-plan.md): season-scoped rosters with guided carry-over, staff-approved transfers with on-the-fly Wechselsperren (§59/§60a/§60b), historicized player data, pass-number approval, Sidelinepässe and passcheck enforcement. Ten phases, one stack layer each.
+- [2026-12-12 Match Report Sheets — Design](./current/2026-12-12-match-report-sheets-design.md): Spieltagsbericht page, one Spielberichtsbogen sub page per game in the style of the AFVD sheet, and A4 print views saved as PDF from the browser
+- [2026-12-12 Match Report Sheets — Plan](./current/2026-12-12-match-report-sheets-plan.md): five tasks: report data service, rosters and passchecks, screen pages, print views, docs and gates
+- [2026-12-13 Match Report Sheets — BSO Gap Analysis](./current/2026-12-13-match-report-bso-gap-analysis.md): what the sheets still lack against the Flag-BSO 2026, split into existing data, blank print fields and new data
+- [2026-12-13 Match Report — Conduct Jersey Numbers, Fix Plan](./current/2026-12-13-match-report-unv-jersey-plan.md): show the numbers of unsportsmanlike conduct calls from scorecard v2
+- [2026-12-13 Match Report — BSO Existing Data Plan](./current/2026-12-13-match-report-bso-existing-data-plan.md): penalty totals, half-time scores, pass check entries and ejections
+- [2026-12-13 Match Report — PR Feedback Plan](./current/2026-12-13-match-report-pr-feedback-plan.md): review findings of #3004 and the items still open before merge
 
 ### Completed Plans
 Phases 0–5 of the architecture remediation are merged (2026-12-02). Their plans and records are archived in [history/](./history/):
