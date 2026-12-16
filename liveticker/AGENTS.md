@@ -9,7 +9,7 @@
 
 ## Role in the system
 A read-oriented view over game data owned by [gamedays](../gamedays/AGENTS.md). The React app polls
-this app's API for the latest game information. Mobile-first, on-field viewing.
+this app's API for the latest game information. Mobile-first, fan-facing viewing.
 
 ---
 
@@ -17,20 +17,29 @@ this app's API for the latest game information. Mobile-first, on-field viewing.
 - **No `models.py`** — reads from gamedays; `constants.py` holds shared values.
 - `service/liveticker_service.py` — assembles the live feed (start here).
 - `api/` (`views.py`, `serializers.py`, `urls.py`) — the polling endpoints.
-- `urls.py`: `''` (serves the SPA).
+- `urls.py`: `''` serves the legacy page, `v2/` (and `v2/gameday|game/...`)
+  serves the v2 ticker, `v2/sw.js` the PWA worker.
 
 ---
 
-## Frontend (React — JavaScript, Redux)
-- Entry: `src/index.jsx`. **Redux** state — `src/actions/`, `src/reducers/`, `src/store.js`
-  (differs from the Context/hooks apps like passcheck/gameday_designer).
-- `src/components/`, `src/reportWebVitals.js`.
-- Built with Vite (`vite.config.mjs`) into `static/`.
+## Frontend (React + TypeScript, Context/hooks)
+- The active ticker is the **v2 app** in `src/v2/` (entry `src/v2/main.tsx`),
+  built by `vite.config.v2.mjs` into `static/liveticker/v2/js/`. It replaced the
+  legacy JavaScript/Redux app; do not extend the legacy one.
+- The legacy app (`src/index.jsx`, Redux under `src/actions/` and
+  `src/reducers/`, built by `vite.config.mjs`) still lives in the same folder
+  for the old route.
+- The v2 app is installable: `static/liveticker/v2/manifest.webmanifest` with
+  its icons, `app-shell.html` / `offline.html`, and the Django-rendered worker
+  at `/liveticker/v2/sw.js` (`LivetickerV2ServiceWorkerView`). Registration is
+  `src/v2/pwa.ts`; the worker never caches `/api/**` (including the SSE
+  stream), non-GET requests or the result-card PNGs.
 
 ---
 
 ## Conventions & gotchas
-- This is **JavaScript + Redux**, not TypeScript — match the existing action/reducer pattern.
+- New ticker work is **TypeScript + Context/hooks** under `src/v2/`; only match
+  the legacy action/reducer pattern when touching the old app.
 - The feed is read-heavy and polled — keep endpoints query-flat and cache-friendly (ETag pattern
   from gamedays applies).
 - Live scoring **entry** happens in [scorecard](../scorecard/AGENTS.md); liveticker only displays.
@@ -40,6 +49,7 @@ this app's API for the latest game information. Mobile-first, on-field viewing.
 cd leaguesphere && pytest liveticker          # backend (needs LXC test DB)
 cd leaguesphere/liveticker && npm run test:run # frontend
 cd leaguesphere/liveticker && npm run eslint   # ZERO errors — CI blocks merge
+cd leaguesphere/liveticker && npm run build:v2 # builds the v2 bundle the PWA worker precaches
 ```
 
 

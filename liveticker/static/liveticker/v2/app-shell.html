@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="light dark" name="color-scheme"/>
+  <meta content="#f3f5f7" media="(prefers-color-scheme: light)" name="theme-color"/>
+  <meta content="#111820" media="(prefers-color-scheme: dark)" name="theme-color"/>
+  <title>LeagueSphere - Liveticker</title>
+  <!-- The offline boot shell: a static copy of what
+       templates/liveticker/v2.html renders, with no CSRF token and no server
+       data. The worker precaches it and answers offline navigations with it,
+       so the ticker opens with its own offline state instead of a browser
+       error. URLs are root absolute because a navigation fallback resolves
+       relative URLs against /liveticker/v2/, not against the cached
+       /static/ document. -->
+  <link href="/static/liveticker/v2/manifest.webmanifest" rel="manifest"/>
+  <link href="/static/liveticker/v2/icons/icon-192.png" rel="apple-touch-icon"/>
+  <link href="/static/league_manager/favicon.svg" rel="icon" type="image/svg+xml"/>
+  <link href="/static/league_manager/favicon.ico" rel="alternate icon" sizes="any"/>
+  <link href="/static/liveticker/v2/js/liveticker-v2-style.css" rel="stylesheet"/>
+  <style>
+    /* The Django page renders inside the site chrome; the standalone shell
+       has none, so it owns the page background and the gutter. */
+    body {
+      margin: 0;
+      background: #f3f5f7;
+    }
+  </style>
+</head>
+<body>
+<div id="liveticker-v2-app"
+     data-gameday-id=""
+     data-game-id=""
+     data-stream-enabled="false"></div>
+<script src="/static/liveticker/v2/js/liveticker-v2.js"></script>
+</body>
+</html>

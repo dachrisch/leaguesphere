@@ -1,0 +1,33 @@
+{
+  "id": "/liveticker/v2/",
+  "name": "LeagueSphere Liveticker",
+  "short_name": "Liveticker",
+  "description": "Live-Ergebnisse und Spielverlauf",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "/liveticker/v2/",
+  "scope": "/liveticker/v2/",
+  "display": "standalone",
+  "background_color": "#f3f5f7",
+  "theme_color": "#26313a",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

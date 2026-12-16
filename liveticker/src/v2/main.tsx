@@ -11,6 +11,7 @@ import "@fontsource/barlow-condensed/700.css";
 import App from "./App";
 import { LivetickerProvider } from "./context/LivetickerContext";
 import i18nReady from "../i18n/config";
+import { registerServiceWorker } from "./pwa";
 import "./styles.css";
 
 const element = document.getElementById("liveticker-v2-app");
@@ -27,4 +28,6 @@ void i18nReady.then(() => {
       </LivetickerProvider>
     </StrictMode>,
   );
+
+  registerServiceWorker();
 });
