@@ -343,6 +343,17 @@
   color: var(--lt-muted);
 }
 
+.lt-card-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--lt-radius-sm);
+  color: var(--lt-focus);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* ---- layout ------------------------------------------------------------ */
 
 .lt-layout {

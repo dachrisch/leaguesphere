@@ -163,12 +163,17 @@ class LivetickerV2View(TemplateView):
                 raise Http404
 
         if game_id is not None:
-            # A game page must name a game of *this* gameday.
-            belongs = hide_drafts(
-                Gameinfo.objects.filter(pk=game_id, gameday_id=gameday_id),
-                self.request.user,
-                "gameday__",
-            ).exists()
+            # A game page must name a public game of *this* gameday: the
+            # ticker API hides draft games, so the page and its OG card do too.
+            belongs = (
+                hide_drafts(
+                    Gameinfo.objects.filter(pk=game_id, gameday_id=gameday_id),
+                    self.request.user,
+                    "gameday__",
+                )
+                .exclude(status=Gameinfo.STATUS_DRAFT)
+                .exists()
+            )
             if not belongs:
                 raise Http404
 

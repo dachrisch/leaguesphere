@@ -42,11 +42,9 @@ MUTED = "#9aa7b1"
 LINE = "#3a4753"
 LIVE = "#e5484d"
 
-LIVE_STATUSES = (
-    "1. Halbzeit",
-    "2. Halbzeit",
-    Gameinfo.STATUS_IN_PROGRESS,
-)
+#: Statuses of a game that has not left the kickoff state. Anything else
+#: means the game is running (the card never shows an unknown word as kickoff).
+SCHEDULED_STATUSES = (Gameinfo.STATUS_PUBLISHED, Gameinfo.STATUS_DRAFT, "")
 
 
 @dataclass(frozen=True)
@@ -76,14 +74,16 @@ class ResultCardState:
 def result_card_state(game_id: int, user) -> ResultCardState:
     """Resolve the card's game and the validators over everything it draws.
 
-    Draft hiding is the ticker's own rule (``hide_drafts``), so the card can
-    never show a game the page it is shared from would 404. The versions cover
-    the game row, its gameday, its results, its last event and its teams: a
-    score, a status flip, an undo, a rename or a reschedule each change at
-    least one of them. (A league rename has no timestamp and is not seen.)
+    Draft hiding is the ticker's own rule (``hide_drafts`` for the gameday and
+    the game's own ``DRAFT`` status), so the card can never show a game the
+    ticker API hides. The versions cover the game row, its gameday, its
+    results, its last event and its teams: a score, a status flip, an undo or
+    a reschedule each change at least one of them. The scope names are folded
+    in too, because a league rename has no timestamp of its own.
     """
     game = (
         hide_drafts(Gameinfo.objects.filter(pk=game_id), user, "gameday__")
+        .exclude(status=Gameinfo.STATUS_DRAFT)
         .select_related("gameday__league")
         .first()
     )
@@ -109,7 +109,13 @@ def result_card_state(game_id: int, user) -> ResultCardState:
         )
         if version is not None
     ]
-    signature = ":".join(str(version) for version in [game.pk, *versions])
+    signature = ":".join(
+        [
+            *[str(version) for version in versions],
+            game.gameday.league.name,
+            game.gameday.name,
+        ]
+    )
     return ResultCardState(
         game=game,
         etag=f'"{hashlib.md5(signature.encode()).hexdigest()}"',
@@ -133,10 +139,19 @@ def _team_name(result) -> str:
 
 
 def game_status(game: Gameinfo) -> str:
-    """The one status line: ``LIVE``, ``Endstand`` or the kickoff time."""
+    """The one status line: ``LIVE``, ``Endstand`` or the kickoff time.
+
+    The state fields win over the stored status string: a game is finished
+    when it has an end time, live when it has a start time. Only when both are
+    empty does the status decide -- anything outside the scheduled states
+    means the game left the kickoff state, even if a client worded it
+    differently. The exact German strings are never trusted for liveness.
+    """
     if game.gameFinished is not None or game.status == Gameinfo.STATUS_COMPLETED:
         return "Endstand"
-    if game.status in LIVE_STATUSES or game.gameStarted is not None:
+    if game.gameStarted is not None:
+        return "LIVE"
+    if game.status not in SCHEDULED_STATUSES:
         return "LIVE"
     return f"Anstoß {game.scheduled.strftime('%H:%M')}"
 

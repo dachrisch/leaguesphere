@@ -22,3 +22,8 @@ The LeagueSphere name and logo are not covered by the software licence.
 See TRADEMARKS.md before publishing a fork.
 
 Source code: https://github.com/dachrisch/leaguesphere
+
+Bundled third-party assets with their own terms:
+- Open Sans fonts (liveticker/static/liveticker/fonts/), Copyright 2018
+  The Open Sans Project Authors, licensed under the Apache License 2.0
+  (see LICENSES/Apache-2.0.txt).

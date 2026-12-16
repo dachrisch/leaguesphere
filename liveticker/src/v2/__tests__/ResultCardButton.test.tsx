@@ -26,6 +26,14 @@ async function clickButton() {
 }
 
 describe("ResultCardButton", () => {
+  it("offers a real link to the card next to the share action", () => {
+    render(<ResultCardButton gameId={gameId} />);
+
+    expect(
+      screen.getByRole("link", { name: "Ergebnis-Karte öffnen" }),
+    ).toHaveAttribute("href", cardUrl());
+  });
+
   it("shares the PNG itself when the browser can share files", async () => {
     const share = vi.fn(async () => undefined);
     const canShare = vi.fn(() => true);
@@ -35,8 +43,6 @@ describe("ResultCardButton", () => {
       share,
       clipboard: { writeText: vi.fn() },
     });
-    const open = vi.fn();
-    vi.stubGlobal("open", open);
 
     await clickButton();
 
@@ -47,56 +53,52 @@ describe("ResultCardButton", () => {
     ];
     expect(payload.files[0].name).toBe(`ergebnis-karte-${gameId}.png`);
     expect(payload.files[0].type).toBe("image/png");
-    expect(open).not.toHaveBeenCalled();
   });
 
-  it("opens the card and copies its URL when file sharing is unavailable", async () => {
+  it("copies the URL when file sharing is unavailable", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("fetch", vi.fn(async () => pngResponse()));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const open = vi.fn();
-    vi.stubGlobal("open", open);
 
     await clickButton();
 
-    expect(open).toHaveBeenCalledWith(cardUrl(), "_blank", "noopener");
     expect(writeText).toHaveBeenCalledWith(cardUrl());
     expect(await screen.findByText("Link kopiert")).toBeInTheDocument();
   });
 
   it("does not share a file the browser refuses", async () => {
+    const share = vi.fn(async () => undefined);
     vi.stubGlobal("fetch", vi.fn(async () => pngResponse()));
     vi.stubGlobal("navigator", {
       canShare: vi.fn(() => false),
-      share: vi.fn(async () => undefined),
+      share,
       clipboard: { writeText: vi.fn(async () => undefined) },
     });
-    vi.stubGlobal("open", vi.fn());
 
     await clickButton();
 
+    expect(share).not.toHaveBeenCalled();
     expect(await screen.findByText("Link kopiert")).toBeInTheDocument();
   });
 
   it("stays quiet when the share sheet is dismissed", async () => {
+    const writeText = vi.fn();
     vi.stubGlobal("fetch", vi.fn(async () => pngResponse()));
     vi.stubGlobal("navigator", {
       canShare: vi.fn(() => true),
       share: vi.fn(async () => {
         throw new DOMException("aborted", "AbortError");
       }),
-      clipboard: { writeText: vi.fn() },
+      clipboard: { writeText },
     });
-    const open = vi.fn();
-    vi.stubGlobal("open", open);
 
     await clickButton();
 
-    expect(open).not.toHaveBeenCalled();
+    expect(writeText).not.toHaveBeenCalled();
     expect(screen.queryByText("Link kopiert")).not.toBeInTheDocument();
   });
 
-  it("falls back when the native share fails", async () => {
+  it("falls back to copying when the native share fails", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("fetch", vi.fn(async () => pngResponse()));
     vi.stubGlobal("navigator", {
@@ -106,7 +108,6 @@ describe("ResultCardButton", () => {
       }),
       clipboard: { writeText },
     });
-    vi.stubGlobal("open", vi.fn());
 
     await clickButton();
 
@@ -123,7 +124,6 @@ describe("ResultCardButton", () => {
       }),
     );
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    vi.stubGlobal("open", vi.fn());
 
     await clickButton();
 
@@ -134,7 +134,6 @@ describe("ResultCardButton", () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    vi.stubGlobal("open", vi.fn());
 
     await clickButton();
 
@@ -150,7 +149,6 @@ describe("ResultCardButton", () => {
         }),
       },
     });
-    vi.stubGlobal("open", vi.fn());
     const execCommand = vi.fn(() => true);
     const original = document.execCommand;
     document.execCommand = execCommand;
@@ -171,15 +169,12 @@ describe("ResultCardButton", () => {
         }),
       },
     });
-    vi.stubGlobal("open", vi.fn());
     const original = document.execCommand;
     document.execCommand = vi.fn(() => false);
 
     await clickButton();
 
-    expect(
-      await screen.findByText("Teilen fehlgeschlagen"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Teilen fehlgeschlagen")).toBeInTheDocument();
     document.execCommand = original;
   });
 });

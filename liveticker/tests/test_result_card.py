@@ -120,6 +120,24 @@ class TestCardFromGame(TestCase):
         with self.assertNumQueries(0):
             assert game_status(game) == "LIVE"
 
+    def test_a_start_time_makes_a_game_live_whatever_the_status_says(self):
+        game = Gameinfo(
+            status=Gameinfo.STATUS_PUBLISHED,
+            gameStarted=dt.time(10, 0),
+            scheduled=dt.time(15, 0),
+        )
+
+        with self.assertNumQueries(0):
+            assert game_status(game) == "LIVE"
+
+    def test_a_reworded_live_status_is_not_read_as_kickoff(self):
+        # The exact German strings are not the contract: any status outside
+        # the scheduled states means the game left the kickoff state.
+        game = self.make_game(status="Läuft")
+
+        with self.assertNumQueries(0):
+            assert game_status(game) == "LIVE"
+
     def test_status_is_final_after_the_final_whistle(self):
         game = self.make_game(status=Gameinfo.STATUS_COMPLETED)
 
@@ -266,6 +284,27 @@ class TestResultCardRoute(TestCase):
 
         assert response.status_code == 404
 
+    def test_a_draft_game_on_a_published_gameday_is_404(self):
+        game = GameinfoFactory(gameday=self.gameday, status=Gameinfo.STATUS_DRAFT)
+        GameresultFactory(gameinfo=game, team=self.home, isHome=True)
+        GameresultFactory(gameinfo=game, team=self.away, isHome=False)
+
+        with self.assertNumQueries(2):
+            response = self.client.get(self.card_url(game))
+
+        assert response.status_code == 404
+
+    def test_a_league_rename_busts_the_etag(self):
+        etag = self.client.get(self.card_url())["ETag"]
+        self.league.name = "Neue Liga"
+        self.league.save()
+
+        with self.assertNumQueries(5):
+            response = self.client.get(self.card_url(), HTTP_IF_NONE_MATCH=etag)
+
+        assert response.status_code == 200
+        assert response["ETag"] != etag
+
     def test_a_draft_game_is_404_for_anonymous(self):
         draft = GamedayFactory(status=Gameday.STATUS_DRAFT)
         game = GameinfoFactory(gameday=draft)
@@ -306,6 +345,23 @@ class TestOpenGraphMetadata(TestCase):
         assert '<meta property="og:image:width" content="1200">' in html
         assert '<meta property="og:image:height" content="630">' in html
         assert f'<meta property="og:url" content="http://testserver{url}">' in html
+
+    def test_a_draft_game_page_is_404_without_a_card_preview(self):
+        draft_game = GameinfoFactory(gameday=self.gameday, status=Gameinfo.STATUS_DRAFT)
+        url = reverse(
+            LIVETICKER_V2_GAME,
+            kwargs={"gameday_id": self.gameday.pk, "game_id": draft_game.pk},
+        )
+
+        # gameday lookup + game lookup + the 404 page's site menu
+        with self.assertNumQueries(3):
+            response = self.client.get(url)
+
+        assert response.status_code == 404
+        html = response.content.decode()
+        card_url = reverse(LIVETICKER_V2_RESULT_CARD, kwargs={"game_id": draft_game.pk})
+        assert card_url not in html
+        assert "og:image:width" not in html
 
     def test_a_gameday_page_keeps_the_site_og_image(self):
         url = reverse(LIVETICKER_V2_GAMEDAY, kwargs={"gameday_id": self.gameday.pk})

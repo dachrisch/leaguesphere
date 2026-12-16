@@ -25,8 +25,9 @@ async function loadCardFile(url: string, gameId: number): Promise<File | null> {
 
 /**
  * Share the game's result card: the PNG through the Web Share API when the
- * browser can share files, otherwise the card is opened and its URL copied so
- * it can be pasted anywhere.
+ * browser can share files, otherwise the card URL is copied for pasting.
+ * "Karte öffnen" is a real link on purpose -- opening a window after an
+ * ``await`` is what popup blockers stop.
  */
 export function ResultCardButton({ gameId }: ResultCardButtonProps) {
   const [status, setStatus] = useState("");
@@ -45,7 +46,6 @@ export function ResultCardButton({ gameId }: ResultCardButtonProps) {
         }
       }
     }
-    window.open(url, "_blank", "noopener");
     setStatus((await copyText(url)) ? "Link kopiert" : "Teilen fehlgeschlagen");
   };
 
@@ -58,6 +58,15 @@ export function ResultCardButton({ gameId }: ResultCardButtonProps) {
       >
         Ergebnis-Karte teilen
       </button>
+      <a
+        className="lt-card-open"
+        href={url}
+        target="_blank"
+        rel="noopener"
+        aria-label="Ergebnis-Karte öffnen"
+      >
+        Karte öffnen
+      </a>
       <p className="lt-card-share-status" role="status" aria-live="polite">
         {status}
       </p>
