@@ -38,6 +38,19 @@ jobs:
           curl -LsSf https://astral.sh/uv/install.sh | sh
           export PATH="$HOME/.local/bin:$PATH"
           uv sync --extra test
+      # The en-catalog tests need compiled .mo files for the root catalog and
+      # every app catalog; they are gitignored, so this job compiles them like
+      # the CircleCI python-core shard (.circleci/continue.yml) does.
+      - name: 🌍⚙️ Compile gettext catalogs
+        run: |
+          set -e
+          command -v msgfmt >/dev/null || { sudo apt-get update -qq && sudo apt-get install -qq -y gettext; }
+          find . \( -path ./.venv -o -path '*/.worktrees' \) -prune -o \
+              -path '*/locale/*/LC_MESSAGES/django.po' -print | while IFS= read -r po; do \
+              mo="${po%.po}.mo"; \
+              msgfmt "$po" -o "$mo" || exit 1; \
+              test -s "$mo" || exit 1; \
+          done
       # The frontend journey harness is deliberately excluded: it has no
       # `__init__.py` package chain and ships a second `test_runner.py`, so
       # collecting it in the same session makes `scripts/equivalence/tests/
