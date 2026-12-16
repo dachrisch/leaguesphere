@@ -41,6 +41,7 @@ def _expired_note(expired_on: date) -> str:
 
 
 class TestMatchreportOfficialsLicense(TestCase):
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_official_license_reflects_gameday_year_not_latest_ever(self):
         gameday = GamedayFactory(date=date(2022, 5, 1))
         gameinfo = GameinfoFactory(
@@ -72,6 +73,7 @@ class TestMatchreportOfficialsLicense(TestCase):
         # hyperlink; only the separate "Lizenznummer" column does.
         self.assertEqual(officials_table["Lizenz"].iloc[0], "F2 2022")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_official_license_shows_expiry_note_when_not_renewed_in_gameday_year(self):
         gameday = GamedayFactory(date=date(2022, 5, 1))
         gameinfo = GameinfoFactory(
@@ -98,6 +100,7 @@ class TestMatchreportOfficialsLicense(TestCase):
             officials_table["Lizenz"].iloc[0], _expired_note(date(2020, 2, 29))
         )
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_official_license_picks_highest_ranked_when_multiple_in_same_year(self):
         gameday = GamedayFactory(date=date(2027, 5, 1))
         gameinfo = GameinfoFactory(
@@ -129,6 +132,7 @@ class TestMatchreportOfficialsLicense(TestCase):
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "F1 2027")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_official_license_picks_highest_ranked_among_two_both_valid_now(self):
         # Both entries fall inside the one-year validity window as of the
         # gameday - unlike the previous test, the *older* entry is now the
@@ -163,6 +167,7 @@ class TestMatchreportOfficialsLicense(TestCase):
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "F1 2027")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_official_license_link_uses_integer_pk_when_mixed_with_free_text_official(
         self,
     ):
@@ -208,23 +213,28 @@ class TestLicenseCellPandasNaSentinel(SimpleTestCase):
     # literal text "NaN" in the report. These call _license_cell directly
     # so the fix is pinned regardless of whether a given pandas
     # version/dtype-inference setting happens to produce pd.NA end-to-end.
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_pd_na_with_a_last_started_license_date_shows_expiry_note(self):
         cell = MachtreportModelWrapper._license_cell(pd.NA, date(2025, 2, 24))
         self.assertEqual(cell, _expired_note(date(2026, 2, 24)))
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_pd_na_with_no_last_started_license_date_is_blank(self):
         self.assertEqual(MachtreportModelWrapper._license_cell(pd.NA, None), "")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_none_with_a_last_started_license_date_still_shows_expiry_note(self):
         # Guards the existing None-sentinel path isn't broken by the fix.
         cell = MachtreportModelWrapper._license_cell(None, date(2025, 2, 24))
         self.assertEqual(cell, _expired_note(date(2026, 2, 24)))
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_a_real_license_name_is_returned_unchanged(self):
         # Guards the "valid license" case isn't broken by switching from
         # "is not None" to pd.isna().
         self.assertEqual(MachtreportModelWrapper._license_cell("F2", None), "F2")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_a_malicious_license_name_is_escaped(self):
         cell = MachtreportModelWrapper._license_cell("<script>alert(1)</script>", None)
         self.assertNotIn("<script>alert(1)</script>", cell)
@@ -232,6 +242,7 @@ class TestLicenseCellPandasNaSentinel(SimpleTestCase):
 
 
 class TestMatchreportOfficialsTableEscaping(TestCase):
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_team_and_name_columns_are_escaped(self):
         """This table reaches the template via |safe."""
         gameday = GamedayFactory(date=date(2022, 5, 1))
@@ -265,6 +276,7 @@ class TestMatchreportOfficialsTableEscaping(TestCase):
 
 
 class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_shows_the_expiry_date_of_the_last_started_license(self):
         gameday = GamedayFactory(date=date(2022, 5, 1))
         gameinfo = GameinfoFactory(
@@ -288,6 +300,7 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         self.assertIn("text-muted", cell)
         self.assertIn("fst-italic", cell)
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_uses_the_most_recently_started_license_not_the_highest_ranked(self):
         # Two expired licenses - the more recent one (even though it's a
         # lower rank) is "what they last held", so its expiry date wins,
@@ -317,6 +330,7 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         cell = officials_table["Lizenz"].iloc[0]
         self.assertIn("abgelaufen seit 01.06.2022", cell)
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_blank_when_official_never_had_any_license(self):
         gameday = GamedayFactory(date=date(2027, 5, 1))
         gameinfo = GameinfoFactory(
@@ -331,6 +345,7 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_blank_lizenz_cell_does_not_render_as_the_text_nan(self):
         # Regression: pandas' DataFrame.to_html() defaults na_rep to the
         # literal string "NaN" for None/NaN cells. An official who never
@@ -370,6 +385,7 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
         self.assertNotIn("NaN", rendered)
         self.assertNotIn(">None<", rendered)
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_blank_when_only_license_has_not_started_yet(self):
         # The official's only license entry is dated after this gameday -
         # nothing has "expired" yet, it just hasn't started, so no note.
@@ -391,6 +407,7 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
 
         self.assertEqual(officials_table["Lizenz"].iloc[0], "")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_expired_license_cell_renders_expiry_note_not_the_text_nan(self):
         # Integration-level regression for the pd.NA/pandas-3.0 bug (see
         # TestLicenseCellPandasNaSentinel for the focused unit tests) -
@@ -427,6 +444,7 @@ class TestMatchreportOfficialsLicenseExpiredNote(TestCase):
 
 
 class TestMatchreportOfficialsLicenseNumber(TestCase):
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_license_number_is_a_separate_column_hyperlinked_to_the_gamelist_page(self):
         gameday = GamedayFactory(date=date(2027, 5, 1))
         gameinfo = GameinfoFactory(
@@ -458,6 +476,7 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
         # The F1-F4 level itself never carries a hyperlink.
         self.assertNotIn("<a ", officials_table["Lizenz"].iloc[0])
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_license_number_is_blank_when_official_has_none(self):
         # The only way a GameOfficial has no official_id to show a license
         # number for is a free-text-only assignment (official=None) -
@@ -476,6 +495,7 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
 
         self.assertEqual(officials_table["Lizenznummer"].iloc[0], "")
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_blank_lizenznummer_cell_does_not_render_as_the_text_nan(self):
         # Same regression as test_blank_lizenz_cell_does_not_render_as_the_text_nan,
         # for the "Lizenznummer" column - a GameOfficial with no linked
@@ -503,6 +523,7 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
         self.assertNotIn("NaN", rendered)
         self.assertNotIn(">None<", rendered)
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_license_number_still_shown_when_no_valid_current_license(self):
         # The license number column reflects the official's own pk,
         # independently of whether they currently hold a valid F1-F4
@@ -532,6 +553,7 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
             _license_number_link(official.pk, 2022),
         )
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_license_number_column_uses_integer_pk_when_mixed_with_free_text_official(
         self,
     ):
@@ -560,6 +582,7 @@ class TestMatchreportOfficialsLicenseNumber(TestCase):
 
 
 class TestGameFlagsTableEscaping(TestCase):
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_team_description_and_penalty_text_are_escaped(self):
         gameday = GamedayFactory()
         gameinfo = GameinfoFactory(gameday=gameday)

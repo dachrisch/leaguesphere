@@ -27,7 +27,9 @@ function status(overrides: Partial<SyncStatus> = {}): SyncStatus {
   return {
     pending: 0,
     failed: 0,
+    refused: 0,
     failedOps: [],
+    refusedOps: [],
     pendingOps: [],
     syncing: false,
     paused: null,

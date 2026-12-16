@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "accounts",
     "knox",
     "passcheck",
+    "roster",
     "gameday_designer",
     "matchreport",
     "journey",

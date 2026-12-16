@@ -1,8 +1,11 @@
+import { refusalOf } from "ls-client";
+
 import { retryAfterMsOf } from "./retry";
 
 /**
  * How a failed send is judged: not delivered (retry), the session or
- * another device (pause), or a rejection the op can never get past.
+ * another device (pause), a permission refusal (terminal, R64), or any other
+ * rejection the op can never get past (retryable by hand).
  */
 
 /** The server's answer when another device holds the game lock. */
@@ -16,6 +19,13 @@ export type Verdict =
     }
   | { kind: "auth" }
   | { kind: "device" }
+  /**
+   * The kernel's refusal (R64): a 403 that carries its `{action, scope}` (the
+   * R4-7 shape, R6-6's `refusalOf`) — a role change, a reassigned game, a
+   * league switch. Signing in again cannot change it, so it is terminal: the
+   * op is kept for export and never sent again.
+   */
+  | { kind: "refused"; reason: string; action: string; scope: string }
   | { kind: "rejected"; reason: string };
 
 export function statusOf(error: unknown): number {
@@ -99,13 +109,16 @@ export function isDeviceLockError(error: unknown): boolean {
 }
 
 /**
- * What separates "the session is gone" from "this one row is not yours".
+ * What separates "the session is gone" from "the kernel refused this op".
  *
  * `401` is always the session. `403` is ambiguous: Django/DRF use it for an
- * expired session, a missing CSRF token, *and* the per-row permission check
- * (`_can_delete_team_log`), which comes with an actionable `detail`. Only a
+ * expired session, a missing CSRF token, *and* permission answers. Only a
  * message that names the session/CSRF — or one with no detail at all, the old
- * server's answer — may pause the queue.
+ * server's answer — pauses the queue. A 403 the kernel marks with its
+ * `{action, scope}` (the R4-7 refusal shape, R6-6's `refusalOf`) is a refusal:
+ * terminal, kept for export, never replayed (R64). Every other 403 — today's
+ * per-row `_can_delete_team_log` among them — stays a retryable rejection, so
+ * a screen driven by the legacy rules is unchanged.
  */
 const SESSION_DETAIL =
   /(csrf|session|sitzung|abgelaufen|expired|anmeld|auslogg|log\s?in|login|authenticat|authentifizier|credentials|sign\s?in)/i;
@@ -115,9 +128,17 @@ function detailOf(error: unknown): string | null {
   return fieldOf(error, "detail") ?? firstErrorString(bodyOf(error));
 }
 
-function isSessionError(error: unknown): boolean {
+/**
+ * The reason of a 403 that is not the session answer, or `null` when the queue
+ * must pause (a detail that names the session/CSRF, or none at all — the old
+ * server's expired-session answer).
+ */
+function refusalReason(error: unknown): string | null {
   const detail = detailOf(error);
-  return detail === null || SESSION_DETAIL.test(detail);
+  if (detail === null || SESSION_DETAIL.test(detail)) {
+    return null;
+  }
+  return shortReason(detail);
 }
 
 /**
@@ -154,16 +175,19 @@ export function classify(error: unknown): Verdict {
     return { kind: "auth" };
   }
   if (status === 403) {
-    // A per-row "not yours to undo" is a rejection: the op can never succeed,
-    // and pausing would wedge the whole game's queue for good.
-    if (isSessionError(error)) {
+    // A refused write is the kernel's answer and names the right and scope it
+    // would take to get past it (R4-7). That shape is the marker: only it is
+    // terminal (R64). Any other 403 — the per-row "not yours to undo" the
+    // legacy rules answer today — stays a retryable rejection, so a screen
+    // that runs on the old rules does not change.
+    const reason = refusalReason(error);
+    if (reason === null) {
       return { kind: "auth" };
     }
-    const detail = detailOf(error);
-    return {
-      kind: "rejected",
-      reason: detail === null ? `HTTP ${status}` : shortReason(detail),
-    };
+    const refusal = refusalOf(error);
+    return refusal === null
+      ? { kind: "rejected", reason }
+      : { kind: "refused", reason, ...refusal };
   }
   if (status === 409 && isDeviceLockError(error)) {
     return { kind: "device" };

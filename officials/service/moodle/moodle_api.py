@@ -1,14 +1,44 @@
 import json
 import logging
-from datetime import datetime
+import re
+from dataclasses import dataclass
+from datetime import date, datetime
 from typing import List
+from urllib.parse import parse_qs
+from zoneinfo import ZoneInfo
 
 import requests
 from django.conf import settings
+from django.utils.translation import gettext
 
-from officials.service.boff_license_calculation import LicenseStrategy
+from officials.service.boff_license_calculation import (
+    LicenseCalculator,
+    LicenseStrategy,
+)
 
 logger = logging.getLogger(__name__)
+
+MOODLE_TIME_ZONE = ZoneInfo("Europe/Berlin")
+# Moodle course category -> license id
+CATEGORY_LICENSE_MAP = {
+    4: LicenseStrategy.F1_LICENSE,
+    3: LicenseStrategy.F2_LICENSE,
+    2: LicenseStrategy.F3_LICENSE,
+    8: LicenseStrategy.F4_LICENSE,
+}
+# Counts as an F1 course whatever its category says
+ALWAYS_RELEVANT_COURSE_ID = 15
+# The only webservice functions the read-only client may call: the course sync
+# and the probe need nothing else, and every write must be refused before it is
+# sent - the Moodle token itself is not read-only.
+READ_ONLY_FUNCTIONS = frozenset(
+    {
+        "core_webservice_get_site_info",
+        "core_course_get_courses_by_field",
+        "core_enrol_get_enrolled_users",
+        "core_user_get_users_by_field",
+    }
+)
 
 
 class FieldNotFoundException(Exception):
@@ -88,13 +118,7 @@ class ApiCourse:
 
     # noinspection PyMethodMayBeStatic
     def _map_category_to_license_id(self, category_id):
-        license_map = {
-            4: 1,  # F1
-            3: 3,  # F2
-            2: 2,  # F3
-            8: 5,  # F4
-        }
-        return license_map.get(category_id)
+        return CATEGORY_LICENSE_MAP.get(category_id)
 
     def is_relevant(self):
         year = datetime.today().year
@@ -249,6 +273,52 @@ class MoodleAuth:
             raise MoodleApiException(f"Moodle-Fehler: {self.error}")
 
 
+def _moodle_date(timestamp) -> date | None:
+    """Moodle sends 0 for "no date"."""
+    if not timestamp:
+        return None
+    return datetime.fromtimestamp(timestamp, tz=MOODLE_TIME_ZONE).date()
+
+
+# One-day courses have no enddate in Moodle; their day is only in the name.
+COURSE_DATE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
+SHORT_COURSE_DATE = re.compile(r"(\d{2})\.(\d{2})\.(\d{2})")
+
+
+def _parse_course_date(text, pattern, two_digit_year=False) -> date | None:
+    match = pattern.search(text or "")
+    if match is None:
+        return None
+    day, month, year = (int(part) for part in match.groups())
+    if two_digit_year:
+        year += 2000
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _course_day_from_name(fullname, shortname) -> date | None:
+    return (
+        _parse_course_date(fullname, COURSE_DATE)
+        or _parse_course_date(shortname, COURSE_DATE)
+        or _parse_course_date(shortname, SHORT_COURSE_DATE, two_digit_year=True)
+    )
+
+
+@dataclass(frozen=True)
+class LicenseCourse:
+    course_id: int
+    name: str
+    license_level: str
+    start_date: date | None
+    end_date: date | None
+
+    @property
+    def course_day(self) -> date | None:
+        return self.end_date or self.start_date
+
+
 class MoodleApi:
     # Moodle webservice calls are made while rendering user-facing pages, so a
     # hanging upstream must fail fast instead of blocking a request until the
@@ -258,7 +328,9 @@ class MoodleApi:
     # neither the request payload nor the response gets unreasonably large.
     USER_INFO_BATCH_SIZE = 100
 
-    def __init__(self):
+    def __init__(self, read_only: bool = False):
+        # The default stays write-capable: the Moodle Report updates users.
+        self.read_only = read_only
         self.moodle_url = (
             f"{settings.MOODLE_URL}/webservice/rest/server.php"
             f"?wstoken={settings.MOODLE_WSTOKEN}&moodlewsrestformat=json"
@@ -268,6 +340,10 @@ class MoodleApi:
         return f"{settings.MOODLE_URL}"
 
     def confirm_user_auth(self, username, password):
+        if self.read_only:
+            raise MoodleApiException(
+                gettext("Nur-Lese-Modus: Anmeldung ist nicht erlaubt")
+            )
         return MoodleAuth(
             requests.get(
                 f"{settings.MOODLE_URL}/login/token.php",
@@ -347,12 +423,20 @@ class MoodleApi:
         user_infos = {}
         for start in range(0, len(unique_ids), self.USER_INFO_BATCH_SIZE):
             batch = unique_ids[start : start + self.USER_INFO_BATCH_SIZE]
-            raw_users = self._send_request(
-                "&wsfunction=core_user_get_users_by_field&field=id",
-                data=[
-                    (f"values[{index}]", user_id) for index, user_id in enumerate(batch)
-                ],
-            )
+            try:
+                raw_users = self._send_request(
+                    "&wsfunction=core_user_get_users_by_field&field=id",
+                    data=[
+                        (f"values[{index}]", user_id)
+                        for index, user_id in enumerate(batch)
+                    ],
+                )
+            except (requests.RequestException, ValueError) as error:
+                # A Moodle outage or a non-JSON page must not break the list or
+                # the CSV that only wants e-mails; the type name is safe to log,
+                # the message holds the URL with the token.
+                logger.warning("Moodle user lookup failed: %s", type(error).__name__)
+                return {}
             if not isinstance(raw_users, list):
                 # Moodle answers with an error object (invalid token, disabled
                 # webservice, maintenance) instead of a list. Degrade to "no
@@ -372,6 +456,84 @@ class MoodleApi:
                 user_infos[str(user_info.get_id())] = user_info
         return user_infos
 
+    def list_license_courses(self, year: int, today: date) -> list[LicenseCourse]:
+        """The F1-F4 courses held in ``year``. Raises ``MoodleApiException``."""
+        payload = self.read("&wsfunction=core_course_get_courses_by_field")
+        courses = []
+        for raw in payload.get("courses", []):
+            if not (isinstance(raw, dict) and "id" in raw and "fullname" in raw):
+                raise MoodleApiException(gettext("unerwartete Antwort"))
+            always = raw["id"] == ALWAYS_RELEVANT_COURSE_ID
+            license_id = (
+                LicenseStrategy.F1_LICENSE
+                if always
+                else CATEGORY_LICENSE_MAP.get(raw.get("categoryid"))
+            )
+            if license_id is None:
+                continue
+            start_date = _moodle_date(raw.get("startdate"))
+            # Moodle sends enddate 0 for one-day courses; the day is in the name.
+            end_date = _moodle_date(raw.get("enddate")) or _course_day_from_name(
+                raw.get("fullname"), raw.get("shortname")
+            )
+            course = LicenseCourse(
+                course_id=raw["id"],
+                name=raw["fullname"],
+                license_level=LicenseCalculator.get_license_name(license_id),
+                start_date=start_date,
+                end_date=end_date,
+            )
+            held_in_year = course.course_day and course.course_day.year == year
+            if held_in_year or (always and year == today.year):
+                courses.append(course)
+        return courses
+
+    def get_course_student_ids(self, course_id: int) -> list[str]:
+        """Distinct ids of the students, asking Moodle for nothing but id and role."""
+        participants = self.read(
+            "&wsfunction=core_enrol_get_enrolled_users",
+            data={
+                "courseid": course_id,
+                "options[0][name]": "userfields",
+                "options[0][value]": "id,roles",
+            },
+        )
+        # Without the right to see roles every participant would look like a
+        # non-student, and a sync would then delete the stored sign-ups.
+        # Roles for some participants only (e.g. the teacher's) would drop the
+        # students silently, so a missing "roles" key refuses the course too.
+        if participants and (
+            not any(user.get("roles") for user in participants)
+            or any("roles" not in user for user in participants)
+        ):
+            raise MoodleApiException(gettext("keine Rollen geliefert"))
+        return list(
+            dict.fromkeys(
+                str(user["id"])
+                for user in participants
+                if any(
+                    role["roleid"] == ApiParticipants.STUDENT_ROLE
+                    for role in user.get("roles", [])
+                )
+            )
+        )
+
+    def read(self, additional_params, data=None) -> dict | list:
+        """``_send_request`` that fails loudly and never repeats the URL.
+
+        The token is part of the URL, and ``requests`` puts the URL into its
+        error messages, hence ``from None``.
+        """
+        try:
+            payload = self._send_request(additional_params, data=data)
+        except (requests.RequestException, ValueError) as error:
+            raise MoodleApiException(type(error).__name__) from None
+        if isinstance(payload, dict) and (
+            "exception" in payload or "errorcode" in payload
+        ):
+            raise MoodleApiException(payload.get("errorcode", "unknown"))
+        return payload
+
     def update_user(self, api_user: ApiUpdateUser):
         self._send_request(
             f"&wsfunction=core_user_update_users&users[0][id]={api_user.user_id}"
@@ -381,8 +543,45 @@ class MoodleApi:
             f"&users[0][customfields][1][value]={api_user.license_name}"
         )
 
+    @staticmethod
+    def _data_has_wsfunction(data) -> bool:
+        """Whether the POST body carries a wsfunction of its own."""
+        if not data:
+            return False
+        if isinstance(data, bytes):
+            data = data.decode(errors="ignore")
+        if isinstance(data, str):
+            data = parse_qs(data)
+        keys = data if isinstance(data, dict) else [key for key, _ in data]
+        return any(
+            (key.decode(errors="ignore") if isinstance(key, bytes) else str(key))
+            .strip()
+            .startswith("wsfunction")
+            for key in keys
+        )
+
+    def _ensure_read_only(self, additional_params, data=None) -> None:
+        """Refuse anything but the four reads before a request is made.
+
+        Exactly one wsfunction is required: PHP uses the last of duplicate
+        query keys, so checking only the first would be a bypass. The message
+        names only the function: the token is part of the URL and must never
+        end up in an exception that is shown or logged.
+        """
+        functions = parse_qs((additional_params or "").lstrip("&")).get(
+            "wsfunction", []
+        )
+        function = functions[0] if len(functions) == 1 else None
+        if function not in READ_ONLY_FUNCTIONS or self._data_has_wsfunction(data):
+            raise MoodleApiException(
+                gettext("Nur-Lese-Modus: Moodle-Funktion nicht erlaubt: %(function)s")
+                % {"function": function or gettext("fehlt")}
+            )
+
     def _send_request(self, additional_params, data=None) -> dict | list:
         """Moodle answers with a list for most getters, a dict for single objects."""
+        if self.read_only:
+            self._ensure_read_only(additional_params, data)
         url = f"{self.moodle_url}{additional_params}"
         if data is None:
             return requests.get(url, timeout=self.REQUEST_TIMEOUT).json()

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="content-section">
+    {% include 'team/team_navigation.html' %}
+    <form method="POST">
+        {% csrf_token %}
+        <fieldset class="form-group">
+            <legend class="border-bottom mb-4">
+                {{ object.player.person.first_name }} {{ object.player.person.last_name }} verlässt das Team
+            </legend>
+            {{ form|crispy }}
+            <p class="text-muted small">
+                Bei einem Teamwechsel wird der Transfer gestartet, statt den Eintrag zu schließen.
+            </p>
+        </fieldset>
+        <div class="form-group">
+            <div class="row g-2">
+                <div class="col-6">
+                    <button class="btn btn-danger w-100" type="submit">
+                        Als ausgetreten markieren
+                    </button>
+                </div>
+                <div class="col-6">
+                    <a href="{{ cancel_url }}" class="btn btn-secondary w-100">
+                        Abbrechen
+                    </a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock content %}

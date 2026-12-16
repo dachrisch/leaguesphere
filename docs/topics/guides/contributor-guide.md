@@ -102,17 +102,26 @@ Before reporting a task as finished, you MUST pass all of the following:
 ## Internationalization
 
 LeagueSphere uses German (`de`) as the source language and English (`en`) as its first
-translation target. The backend catalog is the single project catalog at `locale/`:
-`locale/de/LC_MESSAGES/django.po` and `locale/en/LC_MESSAGES/django.po`. Frontend
-applications using `packages/ls-i18n` keep namespace JSON catalogs at
-`<app>/src/i18n/locales/<language>/<namespace>.json`. The architecture, language-state
-rules, visibility gates, event-label convention, and never-translate list are recorded
-in [ADR 0032](../architecture/adr/0032-i18n-strategy.md).
+translation target. Backend copy uses Django gettext with semantic keys and per-app
+catalogs; frontend applications using `packages/ls-i18n` keep namespace JSON catalogs at
+`<app>/src/i18n/locales/<language>/<namespace>.json`. Language state, visibility gates,
+event labels and the never-translate list are recorded in
+[ADR 0032](../architecture/adr/0032-i18n-strategy.md); the backend key and catalog
+conventions are in [ADR 0033](../architecture/adr/0033-i18n-catalog-keys.md).
 
 ### Add a backend string
 
-Use Django gettext for user-visible static copy, preserving the existing German wording
-when extracting it:
+Give every backend string a semantic key `<app>.<area>.<snake_case_name>`, where `<app>`
+is the Django app label (`accounts`, `share`, `gamedays`, `officials`, `league_manager`,
+...), `<area>` groups by feature or route and the name says what the string is:
+
+```python
+_("accounts.login.invalid_credentials")
+_("share.menu.embed_widget")
+```
+
+Encode context in the key path; do not use `pgettext` unless a key genuinely cannot carry
+the context. The same visible text in two contexts gets two keys.
 
 - Use `gettext_lazy` for strings evaluated at import time, such as model/form labels,
   serializer text, and choices. It is commonly aliased as `_`:
@@ -121,7 +130,7 @@ when extracting it:
   from django.utils.translation import gettext_lazy as _
 
   class ExampleForm(forms.Form):
-      name = forms.CharField(label=_("Name"))
+      name = forms.CharField(label=_("accounts.profile.name_label"))
   ```
 
 - Use `format_lazy()` when composing translated fragments instead of formatting a
@@ -132,16 +141,19 @@ when extracting it:
   from django.contrib import messages
   from django.utils.translation import gettext as _
 
-  messages.success(request, _("Änderungen gespeichert"))
+  messages.success(request, _("accounts.profile.saved"))
   ```
 
-- In templates, load the tag library and wrap plain text with `{% translate %}` or
-  variable/plural text with `{% blocktranslate %}`:
+- Use `ngettext` for plurals:
+  `ngettext("gamedays.detail.team_count_one", "gamedays.detail.team_count_other", count)`.
+- In templates, load the tag library and use the key as the msgid; `blocktranslate`
+  puts the key first, then the placeholders:
 
   ```django
   {% load i18n %}
-  {% translate "Speichern" %}
-  {% blocktranslate trimmed with name=team.name %}Team {{ name }} gespeichert{% endblocktranslate %}
+  {% translate "accounts.login.submit" %}
+  {% blocktranslate with name=team.name %}gamedays.detail.team_saved {{ name }}{% endblocktranslate %}
+  {% blocktranslate count counter=teams|length %}gamedays.detail.team_count_one{% plural %}gamedays.detail.team_count_other{% endblocktranslate %}
   ```
 
 - For strings needed in inline JavaScript, construct a translated mapping in the view
@@ -149,20 +161,35 @@ when extracting it:
   Read the JSON from that element in JavaScript; do not put Django translation tags
   inside a script block.
 
-Run extraction and compile the catalogs from the repository root:
+Catalog ownership: the root `locale/` belongs to `league_manager`; every other app owns
+`<app>/locale/<language>/LC_MESSAGES/django.po`. A msgid's app prefix must match the
+owning catalog.
+
+Fill both catalogs: the `de` msgstr is the exact text currently displayed (even if it is
+English today - extraction must not change behaviour), the `en` msgstr is the English
+translation. Every msgid needs both, there must be no fuzzy entries (the file header
+excepted), and named placeholders must match between the msgid and both msgstr values.
+
+Update catalogs with the helper instead of `makemessages`, then compile:
 
 ```bash
-python manage.py makemessages -l de -l en \
-  --ignore=node_modules --ignore=.venv --ignore=.install \
-  --ignore=htmlcov --ignore=coverage --ignore='*/coverage/*'
+python3 scripts/update_i18n_catalogs.py --app gamedays   # one app (league_manager -> root locale/)
+python3 scripts/update_i18n_catalogs.py --all
+python3 scripts/update_i18n_catalogs.py --check          # what CI runs
+python3 scripts/check_po_catalogs.py
 python manage.py compilemessages
 ```
 
-Review the `.po` changes: German is the source, English translations are added to the
-English catalog, and there must be no fuzzy entries. The same `locale/` files are shared
-across apps, so coordinate catalog edits rather than editing them concurrently.
+The helper uses `--no-location`, normalizes `POT-Creation-Date`, removes obsolete entries
+and keeps existing translations. One PR per catalog: parallel PRs may edit different
+apps' catalogs, but never the same one.
 
 ### Add a frontend string
+
+Frontend keys follow the same semantic path as backend keys in ls-i18n's syntax: the
+app segment is implicit (each app owns its catalogs), segments become nested objects and
+`snake_case` becomes `camelCase` (`accounts.login.invalid_credentials` ->
+`login.invalidCredentials`).
 
 Use `ls-i18n` and the namespace appropriate to the string (`common`, `ui`, `domain`,
 `validation`, `modal`, or `error`). Add the German source value and corresponding English

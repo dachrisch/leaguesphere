@@ -1,6 +1,6 @@
 {
   "name": "liveticker",
-  "version": "6.17.1",
+  "version": "6.23.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "main": "index.js",
@@ -47,7 +47,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.6.0",
     "jsdom": "^31.0.0",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "redux-mock-store": "^1.5.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
@@ -69,6 +69,8 @@
     "build:v2": "vite build --config vite.config.v2.mjs",
     "start:v2": "vite --config vite.config.v2.mjs",
     "typecheck": "tsc -p tsconfig.v2.json --noEmit",
-    "verify": "python3 ../scripts/verify_app.py --app liveticker"
+    "verify": "python3 ../scripts/verify_app.py --app liveticker",
+    "i18n:extract": "npm --loglevel=error exec --prefix ../packages/ls-i18n --no -- i18next 'src/**/*.{ts,tsx,js,jsx}' '!src/**/__tests__/**' --config ../packages/ls-i18n/i18next-parser.config.mjs",
+    "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   }
 }

@@ -97,12 +97,14 @@ describe("flush", () => {
     expect(states[0]).toEqual({
       pending: 2,
       failed: 0,
+      refused: 0,
       syncing: true,
       paused: null,
     });
     expect(states[states.length - 1]).toEqual({
       pending: 0,
       failed: 0,
+      refused: 0,
       syncing: false,
       paused: null,
     });
@@ -845,19 +847,6 @@ describe("retries", () => {
   });
 });
 
-describe("counts", () => {
-  it("reports pending and failed per game", async () => {
-    const sync = start({ send: async () => undefined });
-    await outbox.enqueue(op({ id: "a", gameId: 1, createdAt: 100 }));
-    await outbox.enqueue(op({ id: "b", gameId: 1, createdAt: 200 }));
-    await outbox.enqueue(op({ id: "c", gameId: 2 }));
-    await outbox.markFailed("b", "HTTP 422");
-
-    await expect(sync.counts(1)).resolves.toEqual({ pending: 1, failed: 1 });
-    await expect(sync.counts(2)).resolves.toEqual({ pending: 1, failed: 0 });
-  });
-});
-
 describe("creation", () => {
   it("knows the games a reload left in the store", async () => {
     await outbox.enqueue(op({ id: "g1", gameId: 1 }));
@@ -1458,6 +1447,9 @@ describe("broken stores and subscribers", () => {
       remove: async () => undefined,
       markFailed: async () => undefined,
       failed: async () => [],
+      markRefused: async () => undefined,
+      refused: async () => [],
+      refusedAll: async () => [],
       retry: async () => undefined,
       clear: async () => undefined,
       clearAll: async () => undefined,

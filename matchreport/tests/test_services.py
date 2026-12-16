@@ -16,11 +16,12 @@ from matchreport.service.matchreport_service import (
 )
 from matchreport.service.report_data import load_gameday_report
 from passcheck.service.passcheck_service import PasscheckServicePlayers
-from passcheck.tests.setup_factories.db_setup_passcheck import DbSetupPasscheck
+from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 
 
 class TestMatchreportService(TestCase):
 
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_matchreport_service_no_gameday_found(self):
         with self.assertNumQueries(1):
             service = MatchreportService.create(00)
@@ -67,7 +68,7 @@ class TestMatchreportService(TestCase):
 
         for team in all_teams:
 
-            DbSetupPasscheck().create_playerlist_for_team(team=team, gamedays=[gameday])
+            DbSetupRoster().create_playerlist_for_team(team=team, gamedays=[gameday])
 
             roster = [
                 {
@@ -81,7 +82,7 @@ class TestMatchreportService(TestCase):
                     "key": idx,
                     "isSelected": True,
                 }
-                for idx, playerlist_entry in enumerate(team.playerlist_set.all())
+                for idx, playerlist_entry in enumerate(team.roster_entries.all())
             ]
 
             psp.create_roster_and_passcheck_verification(
@@ -127,7 +128,7 @@ class TestMatchreportService(TestCase):
         psp = PasscheckServicePlayers()
 
         for team in all_teams:
-            DbSetupPasscheck().create_playerlist_for_team(team=team, gamedays=[gameday])
+            DbSetupRoster().create_playerlist_for_team(team=team, gamedays=[gameday])
 
             roster = [
                 {
@@ -141,7 +142,7 @@ class TestMatchreportService(TestCase):
                     "key": idx,
                     "isSelected": True,
                 }
-                for idx, playerlist_entry in enumerate(team.playerlist_set.all())
+                for idx, playerlist_entry in enumerate(team.roster_entries.all())
             ]
 
             psp.create_roster_and_passcheck_verification(

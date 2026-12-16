@@ -121,17 +121,9 @@ officials/api/views.py	python	"'team' muss eine Zahl sein"	pre-i18n baseline, ex
 officials/api/views.py	python	"'game' muss eine Zahl sein"	pre-i18n baseline, extracted in Phase 1
 scorecard_v2/views.py	python	"application/javascript; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
 scorecard_v2/views.py	python	"no-cache"	pre-i18n baseline, extracted in Phase 1
-league_manager/models.py	python	"Off"	pre-i18n baseline, extracted in Phase 1
-league_manager/models.py	python	"Full App (replace with maintenance screen)"	pre-i18n baseline, extracted in Phase 1
-league_manager/models.py	python	"Writes Only (block POST/PUT/PATCH/DELETE)"	pre-i18n baseline, extracted in Phase 1
-league_manager/models.py	python	"Custom (use page patterns below)"	pre-i18n baseline, extracted in Phase 1
-league_manager/models.py	python	"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/api/.*\", \"^/dashboard/.*\"]"	pre-i18n baseline, extracted in Phase 1
 league_manager/urls.py	python	"healthy"	pre-i18n baseline, extracted in Phase 1
 league_manager/views.py	python	"text/html"	pre-i18n baseline, extracted in Phase 1
 league_manager/middleware/db_guard.py	python	"text/html"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/paths.py	python	"Hilfe"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/paths.py	python	"Bug"	pre-i18n baseline, extracted in Phase 1
-league_manager/chat_agent/paths.py	python	"Feature"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"chat_unavailable"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"not_found"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"conversation_closed"	pre-i18n baseline, extracted in Phase 1
@@ -140,13 +132,13 @@ league_manager/chat_agent/views.py	python	"message_too_long"	pre-i18n baseline, 
 league_manager/chat_agent/views.py	python	"rate_limited"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"invalid_json"	pre-i18n baseline, extracted in Phase 1
 league_manager/chat_agent/views.py	python	"invalid_attachment"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Vorname"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Nachname"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Geburtsjahr"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Geschlecht"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Passnummer"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Neues Team"	pre-i18n baseline, extracted in Phase 1
-passcheck/forms.py	python	"Notiz für Grund Genehmigung/Ablehung"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Vorname"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Nachname"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Geburtsjahr"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Geschlecht"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Passnummer"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Neues Team"	pre-i18n baseline, extracted in Phase 1
+roster/forms.py	python	"Notiz für Grund Genehmigung/Ablehnung"	pre-i18n baseline, extracted in Phase 1
 passcheck/service/eligibility_validation.py	python	"Person darf nicht an Relegation teilnehmen, weil sie in einer höheren Liga gemeldet ist."	pre-i18n baseline, extracted in Phase 1
 passcheck/service/eligibility_validation.py	python	"Person darf nicht an Finaltag teilnehmen, weil sie nicht Mindestanzahl an Spiele erreicht hat."	pre-i18n baseline, extracted in Phase 1
 teammanager/views.py	python	"THIS IS NOT A CSV FILE"	pre-i18n baseline, extracted in Phase 1
@@ -211,4 +203,4 @@ matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extract
 journey/serializers.py	python	"event_name must contain only letters, digits and underscores."	pre-i18n baseline, extracted in Phase 1
 journey/views.py	python	"Permission denied."	pre-i18n baseline, extracted in Phase 1
 journey/api/creation_stats.py	python	"Must be comma-separated integers (e.g., \"7,30,90\")"	pre-i18n baseline, extracted in Phase 1
-accounts/serializers.py	python	"Incorrect Credentials"	pre-i18n baseline, extracted in Phase 1
+officials/course_signup_views.py	python	"text/csv; charset=utf-8"	HTTP content type, not user-facing text

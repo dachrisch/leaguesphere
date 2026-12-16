@@ -37,12 +37,8 @@ from gamedays.models import (
     UserProfile,
 )
 from gameevents.models import GameEvent
-from passcheck.models import (
-    PasscheckVerification,
-    Player,
-    Playerlist,
-    PlayerlistTransfer,
-)
+from passcheck.models import PasscheckVerification
+from roster.models import Player, Playerlist, PlayerlistTransfer
 
 HEADER = "username,preset,team,source,evidence,verdict"
 

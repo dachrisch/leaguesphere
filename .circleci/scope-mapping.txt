@@ -83,6 +83,14 @@ liveticker/stream/.* run-python-live true
 # gamedays shard covers the app.
 gamedays/api/.* run-python-live true
 
+# --- roster (roster domain: owns the roster tables) ---
+# Runs with the designer shard next to passcheck, its sibling: the two exchange
+# objects through core/roster_port.py and roster's REST API, never by import.
+(roster/.*\.py|roster/(api|service|tests)/.*) run-python-designer true
+(roster/.*\.py|roster/(api|service|tests)/.*) run-images true
+roster/migrations/.* run-images true
+roster/templates/.* run-python-designer true
+
 # --- passcheck + designer backends + journey + matchreport (designer shard) ---
 (passcheck/.*\.py|passcheck/(api|service|tests)/.*) run-python-designer true
 (passcheck/.*\.py|passcheck/(api|service|tests)/.*) run-images true
@@ -182,5 +190,18 @@ locale/.* run-python-designer true
 locale/.* run-python-cross true
 locale/.* run-images true
 
+# App-owned gettext catalogs mirror the shared project catalog rules.
+[a-z0-9_]+/locale/.* run-python-core true
+[a-z0-9_]+/locale/.* run-python-gamedays true
+[a-z0-9_]+/locale/.* run-python-officials true
+[a-z0-9_]+/locale/.* run-python-live true
+[a-z0-9_]+/locale/.* run-python-designer true
+[a-z0-9_]+/locale/.* run-python-cross true
+[a-z0-9_]+/locale/.* run-images true
+
 # Backend i18n scanner and its tests run with the core Python shard.
 scripts/(check_i18n_backend\.py|i18n_allowlist\.txt|tests/test_check_i18n_backend\.py) run-python-core true
+
+# Catalog update/validation tooling, the shrink-only catalog allowlist and
+# their tests run with the core Python shard.
+scripts/(update_i18n_catalogs\.py|check_po_catalogs\.py|i18n_catalog_allowlist\.txt|tests/test_update_i18n_catalogs\.py|tests/test_check_po_catalogs\.py) run-python-core true

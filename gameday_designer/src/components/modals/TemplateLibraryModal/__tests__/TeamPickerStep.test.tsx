@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import TeamPickerStep from '../TeamPickerStep';
+import type { DesignerPermissions } from '../../../../api/designerApiTypes';
 
 
 // Mock designerApi
@@ -22,10 +23,22 @@ const mockTeams = [
   { id: '3', label: 'Team C', groupId: null, order: 2 },
 ];
 
+const ALLOWED: DesignerPermissions = {
+  'template.share': true,
+  'template.share_global': true,
+  'team.create_mock': true,
+};
+
+const NOTHING_ALLOWED: DesignerPermissions = {
+  'template.share': false,
+  'template.share_global': false,
+  'team.create_mock': false,
+};
+
 describe('TeamPickerStep', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, is_staff: true, username: 'testuser', avatar_url: null });
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, permissions: ALLOWED, username: 'testuser', avatar_url: null });
   });
 
   it('shows required team count', () => {
@@ -107,12 +120,34 @@ describe('TeamPickerStep', () => {
     expect(selectedButtons.length).toBe(4);
   });
 
-  it('hides auto-generate button when is_staff is false', async () => {
-    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, is_staff: false, username: 'testuser', avatar_url: null });
+  it('hides auto-generate when the user holds no team.create_mock (non-staff, area off)', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, permissions: NOTHING_ALLOWED, username: 'testuser', avatar_url: null });
     const onAutoGenerate = vi.fn();
     render(<TeamPickerStep requiredTeams={4} availableTeams={mockTeams} onConfirm={vi.fn()} onBack={vi.fn()} onAutoGenerateTeams={onAutoGenerate} />);
 
     // Wait for config to load
+    await waitFor(() => {
+      expect(designerApi.getConfig).toHaveBeenCalled();
+    });
+
+    expect(screen.queryByText(/auto-generate/i)).not.toBeInTheDocument();
+  });
+
+  it('hides auto-generate for an LA without staff (area off answers like today)', async () => {
+    vi.mocked(designerApi.getConfig).mockResolvedValue({ mock_teams: true, permissions: NOTHING_ALLOWED, username: 'la', avatar_url: null });
+    render(<TeamPickerStep requiredTeams={4} availableTeams={mockTeams} onConfirm={vi.fn()} onBack={vi.fn()} onAutoGenerateTeams={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(designerApi.getConfig).toHaveBeenCalled();
+    });
+
+    expect(screen.queryByText(/auto-generate/i)).not.toBeInTheDocument();
+  });
+
+  it('hides auto-generate when the config request fails', async () => {
+    vi.mocked(designerApi.getConfig).mockRejectedValue(new Error('network'));
+    render(<TeamPickerStep requiredTeams={4} availableTeams={mockTeams} onConfirm={vi.fn()} onBack={vi.fn()} onAutoGenerateTeams={vi.fn()} />);
+
     await waitFor(() => {
       expect(designerApi.getConfig).toHaveBeenCalled();
     });

@@ -11,6 +11,12 @@
         </ul>
         <br/>
         <h4>{{ result|length }} - Offizielle</h4>
+        {% if reveals %}
+        <p class="text-muted">
+            {% if last_course_sync %}Moodle-Anmeldungen, Stand: {{ last_course_sync|date:"d.m.Y H:i" }}{% else %}Moodle-Anmeldungen: Noch nie synchronisiert{% endif %}
+        </p>
+        <a class="btn btn-outline-primary mb-3" href="{% url 'view-officials-association-csv' abbr=association %}">CSV herunterladen</a>
+        {% endif %}
         <table class="table table-hover">
             <thead>
             <tr>
@@ -21,6 +27,7 @@
                 <th scope="col">Möchte pfeifen?</th>
                 <th scope="col">Gültig bis</th>
                 <th scope="col">E-Mail</th>
+                {% if reveals %}<th scope="col">Lizenzlehrgang</th>{% endif %}
             </tr>
             </thead>
             <tbody>
@@ -33,6 +40,7 @@
                 <td>{% if official.wants_to_whistle %}Ja{% else %} Nein {% endif %}</td>
                 <td>{{official.valid_until}}</td>
                 <td>{{official.email}}</td>
+                {% if reveals %}<td>{% for signup in official.courses %}<div>{{ signup.label }}</div>{% endfor %}</td>{% endif %}
             </tr>
             {% endfor %}
             </tbody>

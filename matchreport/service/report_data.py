@@ -28,13 +28,8 @@ from officials.service.officials_compliance_service import (
 )
 from officials.service.official_profile import official_profile_gamelist_url
 
-# TODO(#2925): once rosters are written through ``roster.models``, read them from
-# there (here and in tests/report_fixtures.py); the passcheck tables freeze.
-from passcheck.models import (
-    PasscheckVerification,
-    PlayerlistGameday,
-    TeamRelationship,
-)
+from passcheck.models import PasscheckVerification, TeamRelationship
+from roster.models import PlayerlistGameday
 
 
 @dataclass

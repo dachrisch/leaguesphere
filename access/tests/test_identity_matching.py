@@ -29,7 +29,7 @@ from gamedays.models import (
     UserProfile,
 )
 from officials.models import Official, OfficialGamedaySignup
-from passcheck.models import Player, Playerlist
+from roster.models import Player, Playerlist
 
 # roster, profiles, officials
 AUDIT_QUERIES = 3

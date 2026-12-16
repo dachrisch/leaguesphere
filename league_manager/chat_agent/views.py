@@ -8,6 +8,7 @@ from django.core.cache import cache
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_POST
 
 from league_manager.chat_agent import github_client, opencode_client
@@ -197,7 +198,7 @@ def create_message(request, conversation_id):
         answer = {
             "intent": "help",
             "action": "queued",
-            "reply": "Frage wird bearbeitet …",
+            "reply": gettext("league_manager.chat.reply.queued"),
             "login_url": None,
             "topic_slug": None,
             "suggestions": [],

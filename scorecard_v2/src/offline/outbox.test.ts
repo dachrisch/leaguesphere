@@ -458,6 +458,85 @@ describe("the injected factory", () => {
   });
 });
 
+describe("a refused op (R64)", () => {
+  it("leaves the FIFO, keeps its reason and is listed apart from failures", async () => {
+    await outbox.enqueue(op({ id: "a", createdAt: 100 }));
+    await outbox.enqueue(op({ id: "b", createdAt: 200 }));
+
+    await outbox.markRefused("a", "Keine Berechtigung.", {
+      action: "game.score",
+      scope: "team:7",
+    });
+
+    expect((await outbox.pending(1)).map((entry) => entry.id)).toEqual(["b"]);
+    expect(await outbox.failed(1)).toEqual([]);
+    const [refused] = await outbox.refused(1);
+    expect(refused).toMatchObject({
+      id: "a",
+      refused: true,
+      refusedReason: "Keine Berechtigung.",
+      refusedAction: "game.score",
+      refusedScope: "team:7",
+    });
+    expect(refused.failed).toBe(false);
+    expect(refused.refusedAt).toEqual(expect.any(Number));
+  });
+
+  it("is never put back into the FIFO by a retry", async () => {
+    await outbox.enqueue(op({ id: "a" }));
+    await outbox.markRefused("a", "Keine Berechtigung.");
+
+    await outbox.retry("a");
+
+    expect(await outbox.pending(1)).toEqual([]);
+    const [refused] = await outbox.refused(1);
+    expect(refused.id).toBe("a");
+    // a refusal without the named right keeps no link
+    expect(refused.refusedAction ?? null).toBeNull();
+  });
+
+  it("stays retryable for a payload the server rejected", async () => {
+    await outbox.enqueue(op({ id: "a" }));
+    await outbox.markFailed("a", "HTTP 422");
+
+    await outbox.retry("a");
+
+    expect((await outbox.pending(1)).map((entry) => entry.id)).toEqual(["a"]);
+    expect(await outbox.refused(1)).toEqual([]);
+  });
+
+  it("ignores a retry for a row that is gone", async () => {
+    await expect(outbox.retry("ghost")).resolves.toBeUndefined();
+    expect(await outbox.pending(1)).toEqual([]);
+  });
+
+  it("lists the refusals of every game, for the export", async () => {
+    await outbox.enqueue(op({ id: "a2", gameId: 2, createdAt: 10 }));
+    await outbox.enqueue(op({ id: "a1", gameId: 1, createdAt: 20 }));
+    await outbox.enqueue(op({ id: "a1b", gameId: 1, createdAt: 25 }));
+    await outbox.enqueue(op({ id: "ok", gameId: 1, createdAt: 30 }));
+    await outbox.markRefused("a2", "Rechte geändert.");
+    await outbox.markRefused("a1b", "Rechte geändert.");
+    await outbox.markRefused("a1", "Rechte geändert.");
+
+    // Game first, then the tap order inside it.
+    expect((await outbox.refusedAll()).map((entry) => entry.id)).toEqual([
+      "a1",
+      "a1b",
+      "a2",
+    ]);
+  });
+
+  it("keeps a refused row across a reload", async () => {
+    await outbox.enqueue(op({ id: "a" }));
+    await outbox.markRefused("a", "Rechte geändert.");
+
+    expect(
+      (await createOutbox().refused(1)).map((entry) => entry.id),
+    ).toEqual(["a"]);
+  });
+});
+
 describe("shared storage", () => {
   it("shows a second connection the ops the first one enqueued", async () => {
     const otherTab = createOutbox();

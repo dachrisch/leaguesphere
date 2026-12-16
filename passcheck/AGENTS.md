@@ -9,27 +9,36 @@ enforce relegation rules, gameday participation limits, and transfer constraints
 may play.
 
 ## Role in the system
-Owns eligibility data and rules, reading rosters from [teammanager](../teammanager/AGENTS.md) /
-[gamedays](../gamedays/AGENTS.md). The React app is the on-site verification UI; it authenticates
-with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's API.
+Owns **eligibility verification**: `PasscheckVerification`, `EligibilityRule`, `TeamRelationship`,
+the rules engine and the on-site React app.
+
+The roster **data** belongs to [roster](../roster/AGENTS.md): verification reads it through
+`core.roster_port` (registered by `RosterConfig.ready()`), never by import — the two apps are
+siblings in `.importlinter`. This app has **no roster tables**: they lived here until the R2
+cutover, were frozen during the alpha, and were dropped in Phase C (2026-12-13, owner sign-off;
+see [cutover](../docs/topics/features/roster-management/cutover.md)).
 
 ---
 
 ## Backend (Django)
 
 ### Key models (`models.py`)
-`Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`, `PasscheckVerification`
-(+ `EmptyPasscheckVerification` null-object), `TeamRelationship`, `EligibilityRule`.
+`PasscheckVerification` (+ `EmptyPasscheckVerification` null-object), `TeamRelationship`,
+`EligibilityRule` — passcheck's own data. Roster models (`Player`, `Playerlist`, …) do not exist
+here any more; see `roster.models`.
 
 ### Service layer (`service/`)
 - `eligibility_validation.py` — **the core rules engine**; change eligibility logic here.
-- `passcheck_service.py` — verification orchestration.
-- `transfer_service.py` — player transfer handling.
-- `request_api_service.py`, `repositories/` — external calls + data access.
+- `passcheck_service.py` — verification orchestration. `_roster_rows` reads
+  `core.roster_port`; an unwired port raises `RosterPortNotRegistered` (there is no fallback to
+  serve any more).
+- `roster_authz.py` — `passcheck_run_allowed` (the roster side moved to `roster.service`).
+- `request_api_service.py` — external calls.
 
 ### API & routes
-- `api/` (`views.py`, `serializers.py`, `urls.py`).
-- `urls.py`: `''` (app home), `transfer/list/`, `team/<int:pk>/list/`.
+- `api/` (`views.py`, `serializers.py`, `urls.py`) — the verification API the React app calls.
+- `urls.py`: the app home, the team picker and the "no team" page. The old
+  `/passcheck/team|player/…` management paths are **gone** (Phase C removed the R2 redirects).
 
 ---
 
@@ -46,6 +55,10 @@ with a Knox token from [accounts](../accounts/AGENTS.md) and calls this app's AP
 ## Conventions & gotchas
 - Access is **strictly permissioned** — only authorized personnel may run checks; keep auth
   guards intact on new endpoints/screens.
+- **Never import `roster`** here (and `roster` never imports this app): read roster data through
+  `core.roster_port`, write participation through `roster_port.set_gameday_selection`.
+  `lint-imports` blocks the import; `roster/tests/test_contract.py` fails if a former roster model
+  is named outside `roster/`.
 - Eligibility is rules-driven via `EligibilityRule` + `eligibility_validation.py`; don't inline
   rule checks in views or components.
 - `Empty*` classes are null-objects — return them instead of `None`.

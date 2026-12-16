@@ -1,19 +1,17 @@
 from django.http import HttpResponse, JsonResponse
+from django.utils.translation import get_language, gettext
 from django.views.generic import TemplateView
 from django.conf import settings
 
 from league_manager.constants import STATIC_INFO_PATHS
 
-
-def database_error_view(request):
-    # Static response to avoid any context processors or database-dependent template rendering
-    html = """<!DOCTYPE html>
-<html lang="de">
+DATABASE_ERROR_HTML = """<!DOCTYPE html>
+<html lang="%(lang)s">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="10">
-    <title>Datenbank nicht erreichbar - LeagueSphere</title>
+    <title>%(title)s - LeagueSphere</title>
     <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { background-color: #f8f9fa; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
@@ -23,20 +21,34 @@ def database_error_view(request):
 </head>
 <body>
     <div class="error-container">
-        <h1>Datenbank nicht erreichbar</h1>
+        <h1>%(title)s</h1>
         <p class="lead mt-4">
-            LeagueSphere kann momentan keine Verbindung zur Datenbank herstellen.
+            %(lead)s
         </p>
         <div class="alert alert-warning mt-4" role="alert">
-            Wir arbeiten bereits an einer Lösung. Bitte versuche es in ein paar Minuten erneut.
+            %(working)s
         </div>
         <p class="text-muted small mt-4">
-            Vielen Dank für dein Verständnis.
+            %(thanks)s
         </p>
     </div>
 </body>
 </html>"""
-    return HttpResponse(html, content_type="text/html", status=503)
+
+
+def database_error_html():
+    # Static response to avoid any context processors or database-dependent template rendering
+    return DATABASE_ERROR_HTML % {
+        "lang": get_language(),
+        "title": gettext("league_manager.db_error.title"),
+        "lead": gettext("league_manager.db_error.lead"),
+        "working": gettext("league_manager.db_error.working"),
+        "thanks": gettext("league_manager.db_error.thanks"),
+    }
+
+
+def database_error_view(request):
+    return HttpResponse(database_error_html(), content_type="text/html", status=503)
 
 
 def agent_card_json_view(request):
@@ -103,12 +115,20 @@ def facts_json_view(request):
         "sport": "American flag football",
         "locale": "de-DE",
         "entities": ["Season", "League", "Gameday", "Game", "Team", "Official"],
-        # The snapshot is the only public API; other /api/ paths are internal.
+        # The snapshot is the only official public API; other /api/ paths are internal.
+        "publicApi": {
+            "url": "/api/snapshot/",
+            "official": True,
+            "description": (
+                "The official public API; anonymous, read-only, cross-origin. "
+                "Other /api/ paths are internal."
+            ),
+        },
         "dynamicEndpoints": [
             {
                 "url": "/api/snapshot/",
                 "description": (
-                    "Public API: gamedays filtered by team, league, season, year "
+                    "Official public API: gamedays filtered by team, league, season, year "
                     "or date, with opt-in games, logs, teams (full names, logos), "
                     "standings and today's live scores via ?include="
                 ),

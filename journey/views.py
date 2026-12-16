@@ -44,6 +44,17 @@ def reads_all_journeys(request) -> bool:
     )
 
 
+def reads_aggregate_stats(request) -> bool:
+    """The aggregate event counts (``events/stats/``): ``analytics.read`` too,
+    legacy "any signed-in user" - that is what the counts answered before
+    R5-3, and *off* must keep it (the view is ``IsAuthenticated``)."""
+    return decide(
+        authz_actor(request),
+        "analytics.read",
+        legacy=lambda: bool(request.user and request.user.is_authenticated),
+    )
+
+
 class JourneyEventViewSet(viewsets.ModelViewSet):
     """The signed-in user's own journey events.
 
@@ -118,7 +129,15 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"])
     def stats(self, request):
-        """Return aggregate event counts for the last 7 days."""
+        """Return aggregate event counts for the last 7 days.
+
+        The counts cover everybody's events, so reading them is
+        ``analytics.read`` (R5-3, R3-9); while the platform ``misc`` area is
+        *off* any signed-in user reads them, as before.
+        """
+        if not reads_aggregate_stats(request):
+            return Response({"detail": "Permission denied."}, status=403)
+
         seven_days_ago = timezone.now() - timedelta(days=7)
         filters = {"created_at__gte": seven_days_ago}
 

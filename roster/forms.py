@@ -1,0 +1,249 @@
+"""Roster and transfer forms (moved out of passcheck in Phase R2).
+
+Same fields and same German labels as before: the pages moved, the form contract
+did not. The only import that changed is the model module.
+"""
+
+from datetime import datetime
+
+from dal import autocomplete
+from django import forms
+from django.utils.translation import gettext_lazy as _
+
+from gamedays.models import Person, Team
+from roster.models import (
+    LEFT_REASON_CHOICES,
+    Player,
+    PlayerBan,
+    Playerlist,
+    PlayerlistTransfer,
+)
+from roster.service.transfer_service import TransferService
+
+
+class PlayerlistLeaveForm(forms.Form):
+    reason = forms.ChoiceField(choices=LEFT_REASON_CHOICES, label=_("Grund"))
+
+
+class PlayerlistCreateForm(forms.ModelForm):
+    first_name = forms.CharField(label="Vorname", max_length=50)
+    last_name = forms.CharField(label="Nachname", max_length=50)
+    year_of_birth = forms.IntegerField(
+        label="Geburtsjahr", min_value=1900, max_value=2100
+    )
+    sex = forms.TypedChoiceField(
+        label="Geschlecht", choices=Person.SEX_CHOICES, coerce=int
+    )
+    pass_number = forms.IntegerField(label="Passnummer")
+
+    class Meta:
+        model = Playerlist
+        fields = ["team", "jersey_number"]
+        labels = {
+            "team": "Team",
+            "jersey_number": "Trikotnummer",
+        }
+        widgets = {"team": autocomplete.ModelSelect2(url="/dal/team")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.user = kwargs.get("initial", {}).get("user")
+        current_year = datetime.today().year
+        self.fields["year_of_birth"].widget.attrs["min"] = current_year - 70
+        self.fields["year_of_birth"].widget.attrs["max"] = current_year - 5
+
+        try:
+            self.fields["team"].initial = Team.objects.get(name=self.user.username)
+            self.fields["team"].label_from_instance = lambda obj: obj.description
+        except Team.DoesNotExist:
+            pass
+
+        if self.user and self.user.is_staff:
+            self.fields["team"].queryset = Team.objects.all()
+        else:
+            self.fields["team"].widget = forms.HiddenInput()
+
+        if self.instance and self.instance.pk:
+            self.fields["first_name"].initial = self.instance.player.person.first_name
+            self.fields["last_name"].initial = self.instance.player.person.last_name
+            self.fields["pass_number"].initial = self.instance.player.pass_number
+            self.fields["year_of_birth"].initial = (
+                self.instance.player.person.year_of_birth
+            )
+            self.fields["sex"].initial = self.instance.player.person.sex
+
+    def save(self, commit=True):
+        person = Person(
+            first_name=self.cleaned_data.get("first_name"),
+            last_name=self.cleaned_data.get("last_name"),
+            year_of_birth=self.cleaned_data.get("year_of_birth"),
+            sex=self.cleaned_data.get("sex"),
+        )
+        player = Player(person=person, pass_number=self.cleaned_data.get("pass_number"))
+        playerlist = super().save(commit=False)
+        playerlist.player = player
+
+        if commit:
+            person.save()
+            player.save()
+            playerlist.save()
+            self.save_m2m()
+
+        return playerlist
+
+
+class PlayerlistUpdateForm(PlayerlistCreateForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["pass_number"].widget.attrs["readonly"] = "true"
+        self.fields["pass_number"].widget.attrs["class"] = "bg-light"
+        self.fields["pass_number"].help_text = (
+            "Die Passnummer ist nicht bearbeitbar. "
+            "Wenn diese nicht stimmen sollte, "
+            "dann schicke bitte eine entsprechende Mail an deine Ligaorganisation."
+        )
+
+    def save(self, commit=True):
+        # Deliberately not super(): that is PlayerlistCreateForm.save, which
+        # creates a new Person/Player. An update must keep the existing identity.
+        playerlist = forms.ModelForm.save(self, commit=False)
+        person = playerlist.player.person
+        person.first_name = self.cleaned_data.get("first_name")
+        person.last_name = self.cleaned_data.get("last_name")
+        person.year_of_birth = self.cleaned_data.get("year_of_birth")
+        person.sex = self.cleaned_data.get("sex")
+
+        if commit:
+            person.save(
+                update_fields=["first_name", "last_name", "year_of_birth", "sex"]
+            )
+            playerlist.save()
+            self.save_m2m()
+
+        return playerlist
+
+
+class PlayerlistTransferForm(PlayerlistCreateForm):
+    new_team = forms.ModelChoiceField(
+        queryset=Team.objects.all(),
+        label="Neues Team",
+        widget=autocomplete.ModelSelect2(url="/dal/team"),
+        required=True,
+    )
+    note = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 5}),
+        required=False,
+        label="Notiz für Grund Genehmigung/Ablehnung",
+    )
+    confirm_landesverband = forms.BooleanField(
+        required=False,
+        label=_(
+            "Hiermit bestätige ich, dass mein Landesverband über den Transfer "
+            "informiert ist"
+        ),
+    )
+
+    def __init__(self, *args, action_type=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.action_type = action_type
+
+        fields_order = ["new_team", "note", "confirm_landesverband"]
+        exclude_fields_for_disabled = [
+            "new_team",
+            "note",
+            "confirm_landesverband",
+        ]
+        for field_name in self.fields:
+            if field_name not in exclude_fields_for_disabled:
+                self.fields[field_name].disabled = True
+                self.fields[field_name].required = False
+                fields_order = fields_order + [field_name]
+        self.order_fields(fields_order)
+        self.pending_transfer: PlayerlistTransfer | None = (
+            PlayerlistTransfer.objects.filter(
+                current_team=self.instance, status="pending"
+            )
+            .order_by("-pk")
+            .first()
+        )
+        if self.pending_transfer:
+            # Released already: the row's transfer is the authority, the
+            # receiving team is not re-picked and there is nothing to release.
+            self.fields["new_team"].initial = self.pending_transfer.new_team
+            self.fields["new_team"].disabled = True
+            self.fields["new_team"].label_from_instance = lambda obj: obj.description
+            self.fields.pop("confirm_landesverband")
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.instance.left_on is not None:
+            self.add_error(
+                None,
+                _("Dieser Spieler hat das Team bereits verlassen."),
+            )
+        if self.action_type == "pending":
+            if self.pending_transfer is not None:
+                self.add_error(None, _("Es ist bereits ein Transfer offen."))
+            elif not cleaned.get("confirm_landesverband"):
+                self.add_error(
+                    "confirm_landesverband",
+                    _("Bitte bestätige, dass der Landesverband informiert ist."),
+                )
+        elif self.action_type in ("accept", "league_approve", "approved", "rejected"):
+            if self.pending_transfer is None:
+                self.add_error(None, _("Es ist kein offener Transfer vorhanden."))
+            elif (
+                self.action_type == "accept"
+                and self.pending_transfer.team_confirmed_at is None
+            ):
+                self.add_error(None, _("Der Transfer wurde noch nicht freigegeben."))
+        return cleaned
+
+    def save(self, commit=True):
+        # The form edits no Playerlist field (they are all disabled): saving
+        # means releasing/deciding a transfer, so commit=False must not touch
+        # the database.
+        if not commit:
+            return self.instance
+        new_team = self.cleaned_data.get("new_team")
+        note = self.cleaned_data.get("note")
+        transfer_service = TransferService(self.instance, new_team, self.user, note)
+        transfer_service.handle_transfer(
+            self.action_type,
+            confirmed=bool(self.cleaned_data.get("confirm_landesverband")),
+        )
+
+        return self.instance
+
+
+class BanOverrideForm(forms.ModelForm):
+    """Staff override of a Wechselsperre: a new end date and a mandatory note.
+
+    The end date is required here even though the model allows an empty one
+    (empty = derived from the schedule): an override must say *when* the ban
+    ends, and the note says why. Both are shown in the quote and the history.
+    """
+
+    end_date = forms.DateField(
+        label=_("Sperre bis"),
+        required=True,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    note = forms.CharField(
+        label=_("Begründung (erforderlich)"),
+        required=True,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    class Meta:
+        model = PlayerBan
+        fields = ["end_date", "note"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        ban = self.instance
+        if ban is not None and ban.pk:
+            self.fields["end_date"].initial = ban.end_date
+            self.fields["note"].initial = ban.note

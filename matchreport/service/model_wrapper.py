@@ -17,7 +17,7 @@ from gamedays.models import (
 from gameevents.service.vocabulary import PENALTY
 from matchreport.constants import POSITION_ORDER
 from matchreport.service.licenses import annotate_licenses, expired_on
-from passcheck.models import PlayerlistGameday
+from roster.models import PlayerlistGameday
 
 # Global (unnamespaced) self-service URL names - the claim/unassign views
 # themselves live in officials/selfservice.py; this report only links to them.

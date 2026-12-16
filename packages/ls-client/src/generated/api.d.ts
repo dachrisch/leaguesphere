@@ -106,8 +106,9 @@ export interface paths {
          *     decided as the server decides the designer's own request: the sharing
          *     actions as saving a new template with that sharing (no league and no
          *     association yet), mock teams as creating one. While the areas are off that
-         *     is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
-         *     frontend reads ``permissions`` (R6-4).
+         *     is today's staff rule, so the designer renders the same buttons as before
+         *     R6-4 dropped the ``is_staff`` key (D56). No ``is_staff`` key: this payload
+         *     is the SPA's only permission source, and the actions replace it (C18).
          */
         get: operations["designer_config_retrieve"];
         put?: never;
@@ -817,6 +818,9 @@ export interface paths {
          *     later), and a number with the wrong surname — field feedback: every number
          *     of a team showed the same name — is worse than a number with none. The pad
          *     then shows plain numbers the official types against the paper sheet.
+         *
+         *     ``IsAuthenticated``, or the acting official who may score the game (R6-5,
+         *     D30): the scorecard picks players from this list before its first write.
          */
         get: operations["game_roster_retrieve"];
         put?: never;
@@ -898,7 +902,9 @@ export interface paths {
          *     answer here, or the link would 404 exactly when it is needed.
          *
          *     Authenticated on purpose: the link opens the scorecard, which is
-         *     login-gated, and the row carries the crew.
+         *     login-gated, and the row carries the crew. A Moodle-only referee reads it
+         *     when they may score the game (R6-5, D30) — the scorecard needs it before
+         *     the first write.
          */
         get: operations["game_summary_retrieve"];
         put?: never;
@@ -1344,7 +1350,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return aggregate event counts for the last 7 days. */
+        /**
+         * @description Return aggregate event counts for the last 7 days.
+         *
+         *     The counts cover everybody's events, so reading them is
+         *     ``analytics.read`` (R5-3, R3-9); while the platform ``misc`` area is
+         *     *off* any signed-in user reads them, as before.
+         */
         get: operations["journey_events_stats_retrieve"];
         put?: never;
         post?: never;
@@ -1809,6 +1821,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/roster/player/{id}/gamedays/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every gameday one roster entry played, grouped by league. */
+        get: operations["roster_player_gamedays_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roster/team/{team_id}/bans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The players of a team with an active ban on a date (default today). */
+        get: operations["roster_team_bans_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roster/team/{team_id}/gameday/{gameday_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The players available for a team on a gameday. */
+        get: operations["roster_team_gameday_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/seasons/": {
         parameters: {
             query?: never;
@@ -1995,7 +2058,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return aggregate event counts for the last 7 days. */
+        /**
+         * @description Return aggregate event counts for the last 7 days.
+         *
+         *     The counts cover everybody's events, so reading them is
+         *     ``analytics.read`` (R5-3, R3-9); while the platform ``misc`` area is
+         *     *off* any signed-in user reads them, as before.
+         */
         get: operations["journeys_events_stats_retrieve"];
         put?: never;
         post?: never;
@@ -2130,6 +2199,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One active ban of one player, as the ban query resolves it. */
+        ActiveBan: {
+            pk: number;
+            player_id: number;
+            ban_type: string;
+            rule: string;
+            reason: string;
+            /** Format: date */
+            end: string | null;
+            /** Format: date */
+            first_eligible_gameday: string | null;
+            overridden: boolean;
+            message: string;
+        };
         /**
          * @description One crew slot for the scorecard's preparation screen.
          *
@@ -2330,6 +2413,24 @@ export interface components {
             published_at?: string | null;
             season: number;
             league: number;
+        };
+        /** @description One player available on a gameday, with the verification inputs. */
+        GamedayRosterRow: {
+            id: number;
+            first_name: string;
+            last_name: string;
+            pass_number: string;
+            sex: number;
+            year_of_birth: number;
+            /** @description The jersey worn on this gameday, else the roster number. */
+            readonly jersey_number: number | null;
+            gameday_jersey: number | null;
+            is_selected: boolean;
+            /** Format: date */
+            joined_on: string;
+            /** Format: date */
+            left_on: string | null;
+            left_reason: string;
         };
         Gameinfo: {
             status?: string;
@@ -2583,6 +2684,15 @@ export interface components {
              */
             sharing?: "PRIVATE" | "ASSOCIATION" | "GLOBAL";
             association?: number | null;
+        };
+        PlayerGameday: {
+            id: number;
+            name: string;
+            date: string;
+        };
+        PlayerGamedayLeague: {
+            league_name: string;
+            gamedays: components["schemas"]["PlayerGameday"][];
         };
         Register: {
             readonly id: number;
@@ -5600,6 +5710,70 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    roster_player_gamedays_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerGamedayLeague"][];
+                };
+            };
+        };
+    };
+    roster_team_bans_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveBan"][];
+                };
+            };
+        };
+    };
+    roster_team_gameday_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameday_id: number;
+                team_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamedayRosterRow"][];
                 };
             };
         };

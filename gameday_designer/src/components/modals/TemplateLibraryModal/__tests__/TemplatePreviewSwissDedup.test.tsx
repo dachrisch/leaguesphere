@@ -15,7 +15,11 @@ import { TEMPLATE_SWISS, TEMPLATE_F6_2_2 } from '../../../../utils/tournamentTem
 
 const baseProps = {
   currentUserId: 1,
-  isStaff: true,
+  permissions: {
+      'template.share': true,
+      'template.share_global': true,
+      'team.create_mock': true,
+    },
   isLocked: false,
   onApply: vi.fn(),
   onClone: vi.fn(),

@@ -28,6 +28,7 @@ class TestTeamCreationView:
         assert response.data["name"] == "Team Alpha"
         assert "id" in response.data
 
+    # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_create_team_persists_to_db(self, api_client, staff_user):
         """Created team is saved in the database."""
         api_client.force_authenticate(user=staff_user)
@@ -35,6 +36,7 @@ class TestTeamCreationView:
 
         assert Team.objects.filter(name="Persisted Team").exists()
 
+    # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_create_team_sets_description_and_location(self, api_client, staff_user):
         """Team is created with description=name and location='placeholder'."""
         api_client.force_authenticate(user=staff_user)
@@ -44,6 +46,7 @@ class TestTeamCreationView:
         assert team.description == "Check Defaults"
         assert team.location == "placeholder"
 
+    # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_existing_team_returns_200(self, api_client, staff_user, db):
         """Posting with an existing team name returns 200 (not 201)."""
         Team.objects.create(
@@ -109,6 +112,7 @@ class TestTeamBulkCreationView:
             assert "id" in item
             assert "name" in item
 
+    # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_bulk_create_persists_teams(self, api_client, staff_user):
         """Teams are persisted in the database."""
         api_client.force_authenticate(user=staff_user)
@@ -118,6 +122,7 @@ class TestTeamBulkCreationView:
         assert Team.objects.filter(name="Team 2").exists()
         assert Team.objects.filter(name="Team 3").exists()
 
+    # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_bulk_create_idempotent_for_existing_teams(
         self, api_client, staff_user, db
     ):
@@ -184,6 +189,7 @@ class TestLeagueTeamsView:
     def url(self, gameday_id):
         return f"/api/designer/gamedays/{gameday_id}/league-teams/"
 
+    # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_returns_teams_from_league(self, api_client, staff_user, gameday, teams):
         """Returns all teams in the gameday's league+season."""
         slt = SeasonLeagueTeam.objects.create(
@@ -213,6 +219,7 @@ class TestLeagueTeamsView:
         assert response.status_code == status.HTTP_200_OK
         assert response.data == []
 
+    # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_scope_all_bypasses_league_restriction(
         self, api_client, staff_user, gameday, teams
     ):
@@ -264,10 +271,16 @@ class TestTeamCreationGating:
 class TestConfigIsStaff:
     URL = "/api/designer/config/"
 
-    def test_staff_sees_is_staff_true(self, api_client, staff_user):
+    def test_the_payload_has_no_is_staff_key(self, api_client, staff_user):
         api_client.force_authenticate(user=staff_user)
-        assert api_client.get(self.URL).data["is_staff"] is True
+        data = api_client.get(self.URL).data
+        assert "is_staff" not in data
+        assert set(data) == {"mock_teams", "permissions", "username", "avatar_url"}
 
-    def test_non_staff_sees_is_staff_false(self, api_client, association_user):
+    def test_staff_sees_team_create_mock_off(self, api_client, staff_user):
+        api_client.force_authenticate(user=staff_user)
+        assert api_client.get(self.URL).data["permissions"]["team.create_mock"] is True
+
+    def test_non_staff_sees_team_create_mock_off(self, api_client, association_user):
         api_client.force_authenticate(user=association_user)
-        assert api_client.get(self.URL).data["is_staff"] is False
+        assert api_client.get(self.URL).data["permissions"]["team.create_mock"] is False

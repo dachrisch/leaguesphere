@@ -20,9 +20,8 @@ from gamedays.tests.setup_factories.factories import (
     UserFactory,
 )
 
-# TODO(#2925): switch to the roster models together with service/report_data.py
 from passcheck.models import PasscheckVerification
-from passcheck.tests.setup_factories.factories_passcheck import (
+from roster.tests.setup_factories.factories_roster import (
     PlayerFactory,
     PlayerlistFactory,
     PlayerlistGamedayFactory,
@@ -55,6 +54,8 @@ def roster_player(
         playerlist=PlayerlistFactory(
             team=team,
             player=PlayerFactory(person=person, pass_number=pass_number),
+            # roster numbers must be unique per team; only the gameday's counts
+            jersey_number=None,
         ),
         gameday=gameday,
         gameday_jersey=jersey,

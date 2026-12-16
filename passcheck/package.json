@@ -1,6 +1,6 @@
 {
   "name": "passcheck",
-  "version": "6.17.1",
+  "version": "6.23.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -49,7 +49,9 @@
     "eslint:junit": "eslint ./src --format junit -o /tmp/eslint/js-lint-results-passcheck.xml",
     "eslint:json": "eslint ./src --format json -o js-lint-results-passcheck.json",
     "dev": "vite build",
-    "verify": "python3 ../scripts/verify_app.py --app passcheck"
+    "verify": "python3 ../scripts/verify_app.py --app passcheck",
+    "i18n:extract": "npm --loglevel=error exec --prefix ../packages/ls-i18n --no -- i18next 'src/**/*.{ts,tsx,js,jsx}' '!src/**/__tests__/**' --config ../packages/ls-i18n/i18next-parser.config.mjs",
+    "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   },
   "browserslist": {
     "production": [

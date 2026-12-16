@@ -1,0 +1,99 @@
+# Roster management
+
+> **Status:** complete through the contract (Phase C) of the rev3 plan
+> ([roster management plan](../../planning/current/2026-12-01-roster-management-plan.md)).
+> The alpha gate was signed off on 2026-12-13 and Phase C dropped passcheck's frozen tables the
+> same day. The feature phases 3–10 continue on top of this cutover.
+
+## What it is
+
+Roster management is the team's player list: who plays, with which jersey number, in which
+season, when they left and why, their transfer history, and a field-level audit trail of every
+change. It is a **Django template app** at `/roster/…` — the on-field verification stays the
+React [passcheck](../../../passcheck/AGENTS.md) at `/passcheck/`.
+
+## Where it lives
+
+| Concern | App | URL |
+| --- | --- | --- |
+| Roster pages, forms, carry-over wizard, transfers, history | `roster` | `/roster/…` |
+| Participation + verification objects | `roster` (port) / `passcheck` (API) | `/api/roster/…`, `/api/passcheck/…` |
+| Gameday eligibility check (React) | `passcheck` | `/passcheck/…` |
+
+`roster` is a **sibling of `passcheck`** in `.importlinter`: neither imports the other. They
+exchange objects two ways:
+
+- **`core.roster_port`** — passcheck asks for roster rows in process (`roster_for_gameday`,
+  `player_gamedays`, `set_gameday_selection`, `active_bans`). `RosterConfig.ready()` registers
+  the reader; an unwired port raises `RosterPortNotRegistered` instead of serving an empty
+  roster. The reverse direction (club group and eligibility direction for the transfer
+  classifier) is registered by passcheck, so roster never imports its sibling either.
+- **REST** — `/api/roster/team/<team>/gameday/<gameday>/`,
+  `/api/roster/player/<id>/gamedays/` and `/api/roster/team/<team>/bans/` for the React app and
+  anything else speaking HTTP.
+
+## Tables
+
+`roster` owns `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
+`PlayerBan`, `PlayerHistoryEntry` and `NotificationRecord`. That is the **only** home of roster data:
+passcheck's copies of the same names were frozen during the alpha and dropped in Phase C,
+together with the copy command and the parity harness.
+
+Two practical consequences of the split, worth knowing before touching a consumer:
+
+- Reverse accessors on the shared models are `roster_*` (`team.roster_entries`,
+  `gameday.roster_participations`, `person.roster_players`) so they cannot collide with any
+  future passcheck default.
+- Everything that *shows* roster data reads `roster`: the home page's roster card, the chat
+  copilot's team view, the match report's player list, the gameday data hooks
+  (`gamedays.service.roster_hooks`), the league export (`access.service.export_league`) and the
+  league office's pass-number fix (`access/league_admin.py`). The audit history is in
+  [cutover.md](./cutover.md); `roster/tests/test_contract.py` keeps the dropped models dropped.
+
+## Behaviour kept from the feature work
+
+- **Season scoping** with the team-rows rule (`roster.service.roster_season_service`): the
+  current season is the newest season the team itself appears in — never a league-level guess.
+  Legacy rows with a NULL season still resolve by `joined_on` year.
+- **Soft delete**: leaving sets `left_on`/`left_reason`; the row stays in the roster, history and
+  exports, and can be reactivated.
+- **Audit trail**: create/update/leave/reactivate/carry-over append a `PlayerHistoryEntry`
+  (field-level old→new, actor, timestamp); the roster page links to `/roster/player/<id>/history/`.
+- **Season carry-over wizard**: copies the **active squad** of the last season the team had players
+  in — squad members who never took the field included, a player who left listed as *Nicht aktiv*
+  with the reason and never copied (copying left rows forward would pile up old players year after
+  year). No season picker and no selection: the source is the newest prior season with players, an
+  empty registered season is skipped. Players already in the target season are skipped and jersey
+  collisions reported instead of renumbered; the table numbers the imports 1..N in jersey order,
+  then lists rows already in the target season and leavers unnumbered (leavers with *Nicht aktiv*
+  and the reason). Concurrent
+  POSTs are serialised on the target season row.
+- **URL continuity is over**: the old `/passcheck/team|player/…` management paths served 302
+  redirects during the alpha; Phase C removed them (404) together with the `?season=` fallback.
+  The season is a path segment (`/roster/player/<id>/leave/season/<n>/`) and nothing else.
+- **Two-sided transfers (Phase 3, D26)**: the sending team releases (confirming the
+  Landesverband was informed), the receiving team accepts or rejects, and a Liga-Admin may
+  override; only acceptance or the override closes the giving row (`left_reason=team_change`)
+  and opens the receiving one, in one `select_for_update` transaction. Notifications are
+  *recorded* (`NotificationRecord`) rather than emailed - email stays an interface. The
+  player's games list and history aggregate across both rows by `Player`.
+- **Wechselsperren (Phase 4, §60a) are quoted on the fly**: the classifier skips same-Verein
+  upward moves (§59), the quote counts the receiving team's next N Spieltage after the
+  transfer's `created_at` (config per league/season, floor 3 for adult males, optional youth
+  value), and a schedule change moves the end without touching data. Completion creates a
+  `PlayerBan` link row; staff can override the end with a mandatory note or lift the ban, both
+  visible in the quote, the roster badge, the inbox and the history. Nothing is enforced in
+  passcheck yet (Phase 5).
+
+## The alpha (historical)
+
+The cutover ran as expand → migrate → alpha → contract. The parity harness
+(`roster_parity_check`), its consumer audit and the rollback procedure existed for the alpha and
+are documented, with their evidence, in [cutover.md](./cutover.md). They were deleted with the
+frozen tables they compared against; there is no rollback any more.
+
+## Out of scope (later phases)
+
+Ban enforcement in passcheck (5), sideline passes (6), manual bans (7),
+Wechselschluss §60b (8), pass-number approval (9), the import connector interface (10). §57,
+§55 and automatic §16 detection are out of scope entirely.

@@ -125,8 +125,9 @@ paths:
         decided as the server decides the designer's own request: the sharing
         actions as saving a new template with that sharing (no league and no
         association yet), mock teams as creating one. While the areas are off that
-        is staff only, as ``is_staff`` says. The ``is_staff`` key stays until the
-        frontend reads ``permissions`` (R6-4).
+        is today's staff rule, so the designer renders the same buttons as before
+        R6-4 dropped the ``is_staff`` key (D56). No ``is_staff`` key: this payload
+        is the SPA's only permission source, and the actions replace it (C18).
       tags:
       - designer
       security:
@@ -1318,6 +1319,9 @@ paths:
         later), and a number with the wrong surname — field feedback: every number
         of a team showed the same name — is worse than a number with none. The pad
         then shows plain numbers the official types against the paper sheet.
+
+        ``IsAuthenticated``, or the acting official who may score the game (R6-5,
+        D30): the scorecard picks players from this list before its first write.
       parameters:
       - in: path
         name: id
@@ -1329,6 +1333,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - refereeSessionCookie: []
       responses:
         '200':
           content:
@@ -1489,7 +1494,9 @@ paths:
         answer here, or the link would 404 exactly when it is needed.
 
         Authenticated on purpose: the link opens the scorecard, which is
-        login-gated, and the row carries the crew.
+        login-gated, and the row carries the crew. A Moodle-only referee reads it
+        when they may score the game (R6-5, D30) — the scorecard needs it before
+        the first write.
       parameters:
       - in: path
         name: id
@@ -1501,6 +1508,7 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
+      - refereeSessionCookie: []
       responses:
         '200':
           content:
@@ -2617,7 +2625,12 @@ paths:
   /api/journey/events/stats/:
     get:
       operationId: journey_events_stats_retrieve
-      description: Return aggregate event counts for the last 7 days.
+      description: |-
+        Return aggregate event counts for the last 7 days.
+
+        The counts cover everybody's events, so reading them is
+        ``analytics.read`` (R5-3, R3-9); while the platform ``misc`` area is
+        *off* any signed-in user reads them, as before.
       tags:
       - journey
       security:
@@ -3312,6 +3325,83 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/roster/player/{id}/gamedays/:
+    get:
+      operationId: roster_player_gamedays_list
+      description: Every gameday one roster entry played, grouped by league.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - roster
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerGamedayLeague'
+          description: ''
+  /api/roster/team/{team_id}/bans/:
+    get:
+      operationId: roster_team_bans_list
+      description: The players of a team with an active ban on a date (default today).
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - roster
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActiveBan'
+          description: ''
+  /api/roster/team/{team_id}/gameday/{gameday_id}/:
+    get:
+      operationId: roster_team_gameday_list
+      description: The players available for a team on a gameday.
+      parameters:
+      - in: path
+        name: gameday_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - roster
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GamedayRosterRow'
+          description: ''
   /api/seasons/:
     get:
       operationId: seasons_list
@@ -3638,7 +3728,12 @@ paths:
   /journeys/events/stats/:
     get:
       operationId: journeys_events_stats_retrieve
-      description: Return aggregate event counts for the last 7 days.
+      description: |-
+        Return aggregate event counts for the last 7 days.
+
+        The counts cover everybody's events, so reading them is
+        ``analytics.read`` (R5-3, R3-9); while the platform ``misc`` area is
+        *off* any signed-in user reads them, as before.
       tags:
       - journeys
       security:
@@ -3882,6 +3977,42 @@ paths:
           description: ''
 components:
   schemas:
+    ActiveBan:
+      type: object
+      description: One active ban of one player, as the ban query resolves it.
+      properties:
+        pk:
+          type: integer
+        player_id:
+          type: integer
+        ban_type:
+          type: string
+        rule:
+          type: string
+        reason:
+          type: string
+        end:
+          type: string
+          format: date
+          nullable: true
+        first_eligible_gameday:
+          type: string
+          format: date
+          nullable: true
+        overridden:
+          type: boolean
+        message:
+          type: string
+      required:
+      - ban_type
+      - end
+      - first_eligible_gameday
+      - message
+      - overridden
+      - pk
+      - player_id
+      - reason
+      - rule
     CrewPositionScorecard:
       type: object
       description: |-
@@ -4377,6 +4508,54 @@ components:
       - name
       - season
       - start
+    GamedayRosterRow:
+      type: object
+      description: One player available on a gameday, with the verification inputs.
+      properties:
+        id:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: string
+        pass_number:
+          type: string
+        sex:
+          type: integer
+        year_of_birth:
+          type: integer
+        jersey_number:
+          type: integer
+          nullable: true
+          description: The jersey worn on this gameday, else the roster number.
+          readOnly: true
+        gameday_jersey:
+          type: integer
+          nullable: true
+        is_selected:
+          type: boolean
+        joined_on:
+          type: string
+          format: date
+        left_on:
+          type: string
+          format: date
+          nullable: true
+        left_reason:
+          type: string
+      required:
+      - first_name
+      - gameday_jersey
+      - id
+      - is_selected
+      - jersey_number
+      - joined_on
+      - last_name
+      - left_on
+      - left_reason
+      - pass_number
+      - sex
+      - year_of_birth
     Gameinfo:
       type: object
       properties:
@@ -5060,6 +5239,31 @@ components:
         association:
           type: integer
           nullable: true
+    PlayerGameday:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        date:
+          type: string
+      required:
+      - date
+      - id
+      - name
+    PlayerGamedayLeague:
+      type: object
+      properties:
+        league_name:
+          type: string
+        gamedays:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlayerGameday'
+      required:
+      - gamedays
+      - league_name
     Register:
       type: object
       properties:

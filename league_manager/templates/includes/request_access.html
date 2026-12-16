@@ -1,0 +1,13 @@
+{% comment %}
+R6-7: the R6-6 "Request access" link for a screen that hides an action the
+user lacks (D44). Give it ``refusal`` = {action, scope} from
+``core.authz.views.refusal``, computed only when the user does not hold the
+action; it renders nothing when there is none: the people area is off, the
+visitor is anonymous, or the user already holds the action.
+{% endcomment %}
+{% if refusal %}
+<p class="mb-0">
+    <a class="btn btn-primary" id="request-access"
+       href="{% url 'access-my' %}?action={{ refusal.action|urlencode }}&amp;scope={{ refusal.scope|urlencode }}">Zugang beantragen</a>
+</p>
+{% endif %}

@@ -6,6 +6,7 @@ from officials.urls import (
     OFFICIALS_GAME_OFFICIALS_APPEARANCE,
     OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD,
     OFFICIALS_LICENSE_CHECK,
+    OFFICIALS_COURSE_SIGNUP_SYNC,
     OFFICIALS_MY_ASSIGNMENTS_NAV,
 )
 
@@ -47,6 +48,12 @@ class OfficialsMenu(BaseMenu):
                     name="Moodle Report",
                     url="/officials/moodle-report/?ids=",
                     is_static=True,
+                )
+            )
+            items.append(
+                MenuItem.create(
+                    name="Moodle Kurse synchronisieren",
+                    url=OFFICIALS_COURSE_SIGNUP_SYNC,
                 )
             )
             items.append(

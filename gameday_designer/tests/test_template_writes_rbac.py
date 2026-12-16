@@ -68,8 +68,9 @@ class Base(TestCase):
 
     def rename(self, user, template, name="renamed", **data):
         # the association filter makes an association template visible to a
-        # non-staff user; a private one stays the owner's and staff's until
-        # R5-3 (visibility), so its league admin is decided in the kernel tests
+        # non-staff user; a private one is visible to its league admin only
+        # while that league's `visibility` area is on (R5-3), so while it is
+        # off this file decides its league admin in the kernel tests instead
         query = (
             f"?association={template.association_id}" if template.association_id else ""
         )
@@ -121,13 +122,17 @@ class TestTemplateWritesOn(Base):
         assert response.status_code == HTTPStatus.FORBIDDEN
         assert self.rename(self.sa, self.global_a).status_code == HTTPStatus.OK
 
-    def test_a_private_template_stays_invisible_to_others_until_r5_3(self):
+    def test_a_private_template_stays_invisible_while_visibility_is_off(self):
+        # R5-3 shows a private template to its league's admin only while that
+        # league's `visibility` area is on; `on()` here switches `templates`,
+        # `misc` and `gamedays`, so the library keeps today's query (one more
+        # query: the `visibility` switch lookup).
         self.on()
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             response = self.rename(self.la, self.private_a)
         assert response.status_code == HTTPStatus.NOT_FOUND
-        # a non-staff system admin too: the kernel would allow it, the
-        # visibility queryset (R5-3) does not show it yet
+        # a non-staff system admin too: the kernel would allow the write, the
+        # visibility queryset (R5-3) does not show the template to them
         assert self.rename(self.sa, self.private_a).status_code == 404
 
     def test_a_system_admins_write_and_delete_are_audited(self):
@@ -350,20 +355,30 @@ class TestConfig(Base):
     def config(self, user):
         return self.api(user).get("/api/designer/config/")
 
-    def test_off_the_permissions_follow_is_staff(self):
+    def test_off_the_permissions_equal_the_legacy_staff_answer(self):
+        # every action is decided with `legacy=is_staff` while the areas are
+        # off, so a staff user's answers are today's buttons (D56) ...
         with self.assertNumQueries(2):  # profile, rollout rows
             data = self.config(self.staff).data
-        assert data["is_staff"] is True
-        assert set(data["permissions"].values()) == {True}
+        assert "is_staff" not in data
+        assert data["permissions"] == {
+            "template.share": True,
+            "template.share_global": True,
+            "team.create_mock": True,
+        }
+        # ... and an LA without staff keeps today's (staff-only) answer
         data = self.config(self.la).data
-        assert data["is_staff"] is False
-        assert set(data["permissions"].values()) == {False}
+        assert data["permissions"] == {
+            "template.share": False,
+            "template.share_global": False,
+            "team.create_mock": False,
+        }
 
     def test_on_the_permissions_come_from_the_grants(self):
         self.on()
         with self.assertNumQueries(3):  # profile, rollout rows, grants
             data = self.config(self.sa).data
-        assert data["is_staff"] is False
+        assert "is_staff" not in data
         assert data["permissions"] == {
             "template.share": True,
             "template.share_global": True,

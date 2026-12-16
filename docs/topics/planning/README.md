@@ -7,6 +7,8 @@ Project plans, tracks, and roadmap documentation.
 ### Active Plans
 See [current/](./current/) for active planning work.
 
+- [2026-12-14 Moodle License Course Sign-ups — Design](./current/2026-12-14-moodle-course-sync-design.md): staff sync one year's sign-ups from Moodle (read-only) and see them, with course dates, on the Landesverband officials list and its download.
+- [2026-12-14 Moodle License Course Sign-ups — Implementation Plan](./current/2026-12-14-moodle-course-sync-plan.md): two PRs in seven tasks (sync, then list column and CSV), with a check against offd.de before release.
 - [2026-09-25 App Review: Remediation Plan](./current/2026-09-25-app-review-remediation-plan.md): security, reliability, caching and hygiene fixes from the full-app code review
 - [2026-10-04 Snapshot as the only public API](./current/2026-10-04-snapshot-only-public-api.md): implemented; public contract on `/api/snapshot/` (teams, standings, live includes, CORS, per-scope rebuild control); all other `/api/` endpoints internal
 - [2026-10-13 In-App Help Section](./current/2026-10-13-in-app-help-section-design.md): design for the first in-app help, Markdown topics rendered server-side, bilingual-ready
@@ -32,6 +34,7 @@ See [current/](./current/) for active planning work.
 - [2026-12-11 i18n String Extraction](./current/2026-12-11-i18n-string-extraction.md): master plan for extracting every user-facing string (German source, English first target) across the Django backend and all frontends, with the shared `ls-i18n` package, the `django_language` cookie as the single language source, visibility gates and the RBAC cross-conflict marks
 - [2026-12-11 i18n Detailed Implementation Plan](./current/2026-12-11-i18n-detailed-implementation-plan.md): every phase expanded into PR-sized tasks with exact files, RED→GREEN steps, verification commands, test paths and exit criteria, ready for subagent execution
 
+- [2026-12-01 Roster Management](./current/2026-12-01-roster-management-plan.md): season-scoped rosters with guided carry-over, staff-approved transfers with on-the-fly Wechselsperren (§59/§60a/§60b), historicized player data, pass-number approval, Sidelinepässe and passcheck enforcement. Ten phases, one stack layer each.
 - [2026-12-12 Match Report Sheets — Design](./current/2026-12-12-match-report-sheets-design.md): Spieltagsbericht page, one Spielberichtsbogen sub page per game in the style of the AFVD sheet, and A4 print views saved as PDF from the browser
 - [2026-12-12 Match Report Sheets — Plan](./current/2026-12-12-match-report-sheets-plan.md): five tasks: report data service, rosters and passchecks, screen pages, print views, docs and gates
 - [2026-12-13 Match Report Sheets — BSO Gap Analysis](./current/2026-12-13-match-report-bso-gap-analysis.md): what the sheets still lack against the Flag-BSO 2026, split into existing data, blank print fields and new data

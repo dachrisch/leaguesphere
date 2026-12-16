@@ -16,7 +16,9 @@ prod dev copy, stage jail, stage dev env copy — differing only in
 - `vars/secret_main.yaml` / `vars/secret_stage.yaml` (tracked; config plus
   `{{ leaguesphere.* }}` refs from the Vaultwarden cache).
 - The app repo itself: sparse checkout of `deployed/` + `container/`, branch from
-  the vars file (`master`).
+  the vars file (`master`). An optional extra var `ls_deploy_ref` (`-e
+  ls_deploy_ref=<sha|ref>`, passed by the leaguesphere deploy gate) pins the
+  sparse checkout to that commit instead of the branch.
 
 ## What it changes
 

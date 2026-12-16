@@ -1,92 +1,21 @@
-from datetime import date
-
 from django.contrib.auth.models import User
-from django.core.validators import integer_validator
 from django.db import models
 from django.db.models import QuerySet, Q
 
-from gamedays.models import Gameday, Team, League, Person
-
-
-class Player(models.Model):
-    person = models.ForeignKey(Person, on_delete=models.CASCADE)
-    pass_number = models.CharField(max_length=20, validators=[integer_validator])
-
-    objects: QuerySet = models.Manager()
-
-
-class Playerlist(models.Model):
-    team = models.ForeignKey(Team, on_delete=models.DO_NOTHING)
-    player = models.ForeignKey(Player, on_delete=models.CASCADE)
-    jersey_number = models.IntegerField(null=True)
-    joined_on = models.DateField(default=date.today)
-    left_on = models.DateField(null=True, blank=True, default=None)
-    gamedays = models.ManyToManyField(Gameday, through="PlayerlistGameday")
-
-    objects: QuerySet = models.Manager()
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["team", "jersey_number"],
-                name="unique_team_jersey_number",
-                condition=models.Q(left_on=None) & ~models.Q(jersey_number=None),
-            ),
-            models.CheckConstraint(
-                condition=Q(jersey_number__gte=0) & Q(jersey_number__lte=99),
-                name="jersey_number_btw_0_and_99",
-            ),
-        ]
-
-    def __str__(self):
-        return (
-            f"{self.team.description}: {self.player.person.first_name} "
-            f"{self.player.person.last_name} ({self.player.pass_number}) #{self.jersey_number}"
-        )
-
-
-class PlayerlistGameday(models.Model):
-    playerlist = models.ForeignKey(Playerlist, on_delete=models.CASCADE)
-    gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
-    gameday_jersey = models.IntegerField()
-
-    class Meta:
-        db_table = "passcheck_playerlist_gamedays"
-        constraints = [
-            models.CheckConstraint(
-                condition=Q(gameday_jersey__gte=0) & Q(gameday_jersey__lte=99),
-                name="gameday_jersey_number_btw_0_and_99",
-            ),
-        ]
-
-    objects: QuerySet = models.Manager()
-
-
-class PlayerlistTransfer(models.Model):
-    TRANSFER_STATUS = (
-        ("pending", "Pending"),
-        ("approved", "Approved"),
-        ("rejected", "Rejected"),
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    current_team = models.ForeignKey(Playerlist, on_delete=models.CASCADE)
-    new_team = models.ForeignKey(Team, on_delete=models.CASCADE)
-    approved_by = models.ForeignKey(
-        User, on_delete=models.DO_NOTHING, null=True, blank=True, default=None
-    )
-    approval_date = models.DateTimeField(default=None, null=True, blank=True)
-    status = models.CharField(max_length=20, choices=TRANSFER_STATUS, default="pending")
-    note = models.TextField(default=None, blank=True, null=True)
-
-    objects: QuerySet = models.Manager()
-
-    def __str__(self):
-        return f"{self.current_team} -> {self.new_team} ({self.status})"
+from gamedays.models import Gameday, Team, League
+from gamedays.service.roster_visibility import visible_team_ids
 
 
 class EmptyPasscheckVerification:
     official_name = ""
     note = ""
+
+
+class PasscheckVerificationQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        """The verifications of a visible team (R5-2)."""
+        ids = visible_team_ids(actor)
+        return self if ids is None else self.filter(team_id__in=ids)
 
 
 class PasscheckVerification(models.Model):
@@ -109,7 +38,7 @@ class PasscheckVerification(models.Model):
     gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
     note = models.TextField(default=None, blank=True, null=True)
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = PasscheckVerificationQuerySet.as_manager()
 
     def __str__(self):
         # an official-only verification (R3-5) has no user: name the official

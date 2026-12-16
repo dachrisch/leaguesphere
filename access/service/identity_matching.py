@@ -115,7 +115,7 @@ def _officials(league) -> Q:
 def _roster(league) -> Dict[int, List[dict]]:
     """The people on each team's roster (current and past entries), by team id."""
     rows = (
-        apps.get_model("passcheck", "Playerlist")
+        apps.get_model("roster", "Playerlist")
         .objects.filter(team__in=_teams(league))
         .values(
             "team_id",
@@ -302,7 +302,7 @@ def unlink_league(league) -> int:
     (``derived:slt``); a person also on another league's roster loses the link
     there too, since ``Person.user`` is one field. Returns the number cleared.
     """
-    people = apps.get_model("passcheck", "Playerlist").objects.filter(
+    people = apps.get_model("roster", "Playerlist").objects.filter(
         team__in=_teams(league)
     )
     return (

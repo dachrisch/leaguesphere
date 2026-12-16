@@ -31,17 +31,18 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
   const [associationFilter, setAssociationFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [mockTeams, setMockTeams] = useState<boolean>(false);
-  const [isStaff, setIsStaff] = useState<boolean>(false);
+  // nothing held until the config answers; a failed request holds nothing too
+  const [canCreateMockTeams, setCanCreateMockTeams] = useState<boolean>(false);
 
   useEffect(() => {
     designerApi.getConfig()
       .then(config => {
         setMockTeams(config.mock_teams);
-        setIsStaff(config.is_staff);
+        setCanCreateMockTeams(config.permissions['team.create_mock']);
       })
       .catch(() => {
         setMockTeams(false);
-        setIsStaff(false);
+        setCanCreateMockTeams(false);
       });
   }, [designerApi]);
 
@@ -180,7 +181,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
           </div>
         )}
 
-        {onAutoGenerateTeams && selectedIds.length < requiredTeams && mockTeams && isStaff && (
+        {onAutoGenerateTeams && selectedIds.length < requiredTeams && mockTeams && canCreateMockTeams && (
           <Button
             size="sm"
             variant="outline-primary"

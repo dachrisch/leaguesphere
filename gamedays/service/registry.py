@@ -53,11 +53,13 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
     "liveticker": ("live_feed", "today_statuses", "gameday_ticker_url"),
     "officials": ("detail_signups", "current_licenses"),
     "passcheck": (
-        "player_jersey_names",
-        "season_player_jersey_names",
         "staff_passcheck_details",
         "annotate_passcheck",
         "verified_team_ids",
+    ),
+    "roster": (
+        "player_jersey_names",
+        "season_player_jersey_names",
         "roster_rows",
     ),
 }

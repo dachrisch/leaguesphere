@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Badge, Form, Row, Col } from 'react-bootstrap';
 import { ScheduleTemplate } from '../../../types/api';
+import type { DesignerPermissions } from '../../../api/designerApiTypes';
 import { SelectedTemplate } from './TemplateList';
 import { TournamentTemplate } from '../../../utils/tournamentTemplates';
 
@@ -14,7 +15,7 @@ export interface TournamentConfig {
 interface TemplatePreviewProps {
   selected: SelectedTemplate | null;
   currentUserId: number;
-  isStaff?: boolean;
+  permissions: DesignerPermissions;
   isLocked?: boolean;
   onApply: (selected: SelectedTemplate, config?: TournamentConfig) => void;
   onClone: (selected: SelectedTemplate) => void;
@@ -23,7 +24,7 @@ interface TemplatePreviewProps {
 }
 
 const TemplatePreview: React.FC<TemplatePreviewProps> = ({
-  selected, currentUserId, isStaff = false, isLocked = false, onApply, onClone, onDelete,
+  selected, currentUserId, permissions, isLocked = false, onApply, onClone, onDelete,
 }) => {
   const [startTime, setStartTime] = useState('09:00');
   const [gameDuration, setGameDuration] = useState(() => {
@@ -120,7 +121,13 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       </div>
 
       <div className="p-3 border-top bg-light d-flex gap-2">
-        {isStaff && (
+        {/* Applying writes the target gameday and the boot payload has no
+            per-gameday or per-template answer, so this coarse guard uses
+            template.share: the payload's only league-scoped designer write,
+            held by the same roles as gameday.edit. Off, the server answers it
+            with the legacy staff rule, so the button set does not change. The
+            server still decides the write (C-87 tracks apply's own gate). */}
+        {permissions['template.share'] && (
           <Button
             variant="primary"
             data-testid="apply-template-button"

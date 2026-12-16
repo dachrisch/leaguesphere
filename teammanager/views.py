@@ -6,11 +6,14 @@ from datetime import datetime
 import pandas as pd
 from django import forms
 from django.contrib import messages
+from django.http import Http404
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods, require_POST
 
-from core.authz import decide
-from core.authz.views import actor_for, can_required
+from core.authz import OFF, ON, SHADOW, can, decide, shadow_compare
+from core.authz.views import actor_for, can_required, refusal
+from gamedays.service.roster_visibility import visible_team_ids
+from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
 
 import gamedays.models
 
@@ -45,8 +48,56 @@ def createteam(request):
         return redirect("login")
 
 
+def _visible_team(actor, team) -> bool:
+    """Is ``team`` in the actor's visible roster set? (R5-2, D12)"""
+    ids = visible_team_ids(actor)
+    return ids is None or team.pk in ids
+
+
+def _gate_visible_team(request, team):
+    """Hide a team the actor may not see while ``visibility`` is *on* (R5-2).
+
+    A detail page for a team outside the actor's rosters answers 404, not 403
+    (R49): the object is invisible, and an error must not reveal it. *Off*
+    keeps today's page; *shadow* keeps it and records the comparison (D33).
+    A player without a team has nothing to hide.
+    """
+    if team is None:
+        return
+    actor, league = actor_for(request)
+    mode = visibility_mode(actor, team, league)
+    if mode == OFF:
+        return
+    visible = _visible_team(actor, team)
+    if mode == ON and not visible:
+        raise Http404("team not found")
+    if mode == SHADOW:
+        shadow_compare(actor, VISIBILITY_ACTION, team, league, True, visible)
+
+
 def showteams(request):
     all_teams = gamedays.models.Team.objects.all()
+    # R5-2: with the ``visibility`` area *on* for the request's league, the
+    # team list is the actor's visible set; *off* is today's full list.
+    actor, league = actor_for(request)
+    if league is not None:
+        mode = visibility_mode(actor, None, league)
+        if mode != OFF:
+            ids = visible_team_ids(actor)
+            if mode == ON and ids is not None:
+                all_teams = all_teams.filter(pk__in=ids)
+            elif mode == SHADOW:
+                # today's full list, and one comparison per row for the R43
+                # evidence (no query of its own: ``None`` + league names it)
+                for team in all_teams:
+                    shadow_compare(
+                        actor,
+                        VISIBILITY_ACTION,
+                        None,
+                        league,
+                        True,
+                        ids is None or team.pk in ids,
+                    )
     return render(request, "showTeams.html", {"teams": all_teams})
 
 
@@ -54,6 +105,7 @@ def teamdetail(request, team_id):
     members = []
 
     team = gamedays.models.Team.objects.get(pk=team_id)
+    _gate_visible_team(request, team)
     members = list(gamedays.models.UserProfile.objects.filter(team=team))
     actor, league = actor_for(request)
     allow_button_view = decide(
@@ -65,10 +117,24 @@ def teamdetail(request, team_id):
     )
     for member in members:
         member.permissions = member.get_permisions()
+    # R6-7 (D44): a hidden action offers its request instead, while the people
+    # area is on; with the area off this is None and the page is as today. No
+    # offer to someone who holds the right and only sees the legacy answer
+    # (the rosters area off): they get today's page.
+    request_access = None
+    if not allow_button_view:
+        request_access = refusal(actor, "roster.edit", team, league)
+        if request_access is not None and can(actor, "roster.edit", team, league):
+            request_access = None
     return render(
         request,
         "Teamdetail.html",
-        {"team": team, "members": members, "allow_button_view": allow_button_view},
+        {
+            "team": team,
+            "members": members,
+            "allow_button_view": allow_button_view,
+            "request_access": request_access,
+        },
     )
 
 
@@ -235,8 +301,12 @@ def _refuse_delete(request, user_id):
 
 def playerdetail(request, player_id):
     achievements = {}
-    gamedays = {"items": {}}
-    player = gamedays.models.UserProfile.objects.get(pk=player_id)
+    # `gamedays` is the module here: a local of the same name shadowed it and
+    # made this view a 500 on every call (found while gating it for R5-2).
+    player = gamedays.models.UserProfile.objects.select_related("team").get(
+        pk=player_id
+    )
+    _gate_visible_team(request, player.team)
     playerAchievements = pd.DataFrame(
         gamedays.models.PlayerAchievement.objects.filter(player=player).values()
     )

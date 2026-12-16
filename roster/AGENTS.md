@@ -1,0 +1,119 @@
+# roster/ — AGENTS.md
+
+> Module guide. For repo-wide commands, testing setup, and deployment policy see the
+> [root AGENTS.md](../AGENTS.md).
+
+## Purpose
+
+The **roster domain**: players, roster entries per team and season, gameday participation,
+transfers, and the player's history. It owns the roster tables and the whole management UI under
+`/roster/…`.
+
+## Role in the system
+
+`roster` is a **sibling of `passcheck`** in `.importlinter` (`passcheck | roster | officials`).
+Neither imports the other; both import `gamedays`, `league_table` and `core` downward.
+
+- **passcheck** keeps verification: `PasscheckVerification`, `EligibilityRule`,
+  `TeamRelationship`, the eligibility engine and the on-site React app. It reads roster data
+  through `core/roster_port.py` (registered by roster in `AppConfig.ready()`), never by import.
+- **roster** exposes the same objects over its REST API (`/api/roster/…`) for the React app and
+  for object exchange.
+
+### Cutover state (read this before touching the models)
+
+rev3 delivered via **expand → migrate → alpha → contract**, and it is complete:
+
+| Phase | What it did | State |
+| --- | --- | --- |
+| R1 | `roster` app + owned tables + non-destructive PK-preserving copy from passcheck | done |
+| R2 | management views/forms/templates move here; `core.roster_port.py` + REST API | done |
+| R3 | alpha parity harness + consumer audit | done |
+| alpha gate | human sign-off on the full flow | signed off 2026-12-13 |
+| C | drop passcheck's old roster tables | done 2026-12-13 |
+
+**Phase C deleted passcheck's frozen roster tables**, the copy machinery
+(`legacy_copy.py`, `sync_roster_from_passcheck`) and the parity harness. There is no second copy
+and no rollback any more: `roster_*` is the only home of roster data. `tests/test_contract.py`
+keeps it that way (the former models must not resolve, and no production module may name them).
+
+## Key files
+
+- `models.py` — `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTransfer`,
+  `PlayerBan`, `NotificationRecord`, `PlayerHistoryEntry`. Tables are `roster_*`; constraint
+  names carry the `roster_` prefix
+  because SQLite keeps index names per database, not per table.
+- `migrations/0001_initial.py` — creates the tables. `0002_copy_from_passcheck.py` — the original
+  copy out of passcheck; since Phase C it carries its own frozen copy loop (a migration never
+  imports evolving app code) and is a no-op on a fresh database.
+- `urls.py` — mounts `/roster/…`. A player action scoped to a season carries it as a path
+  segment (`/roster/player/<id>/leave/season/<season>/`), and that segment is the **only** form:
+  Phase C removed the `?season=` fallback. The bare route stays for a row without a season.
+
+## Domain rules the UI depends on
+
+- **A season's roster is who played it**: rows *tagged* with the season, rows that took part in a
+  gameday of that season, and legacy NULL rows joined that year. The participation term keeps a
+  long-serving player visible on later seasons (their row is tagged with the season they *joined*).
+- **The season selector offers registered seasons only** (`SeasonLeagueTeam`). Making an old
+  roster reachable is a data fix, not a rule change (decision 1A).
+- **The carry-over copies the active squad, no selection**: the rows of the source season plus
+  the rows that played it (a squad member on holiday is still in the squad), and **never a player
+  who left** — copying left rows forward piles up old players year after year. Bringing a player
+  back means reactivating them in the season where they left. The source is the last season the
+  team had players in (no picker; an empty registration is skipped). The wizard lists the whole
+  squad: imports numbered 1..N in jersey order, then rows already in the target season unnumbered,
+  then leavers unnumbered with *Nicht aktiv* and the reason label — the numbered block is exactly
+  what the button copies.
+- **A team change is a transfer**: choosing "Hat das Team gewechselt" on the leave form opens the
+  transfer form instead of closing the row. A transfer closes the giving row with
+  `left_reason="team_change"`, and reactivating such a row refuses while an **approved transfer**
+  exists (trade the player back). A team-change leave *without* a transfer can be reactivated.
+- **Transfers are two-sided (D26)**: the sending team releases (`TransferService.initiate`,
+  Landesverband confirmation required), the receiving team accepts or rejects
+  (`accept`/`reject`), and a Liga-Admin may override (`league_approve`). The player moves only
+  on accept/override: the giving row closes and a receiving row opens in one
+  `select_for_update` transaction that re-checks `status="pending"`, so a stale second decision
+  cannot move the player twice. Notifications go through `NotificationService`, whose only
+  backend records a `NotificationRecord` (no SMTP); the recipient is the receiving league's
+  `LeagueSeasonConfig.staff_notification_email` for the transfer season, and an empty address
+  records `status="no_recipient"` instead of dropping it. The player's games list and history
+  aggregate across rows by `Player`.
+- **Wechselsperren (`§60a`) are computed, not stored.** `TransferClassifier` decides whether a
+  move is a transfer at all (`§59`: same Verein + upward `EligibilityRule` = no transfer);
+  `TransferBanService.quote` counts the receiving team's next N Spieltage after the transfer's
+  `created_at` (config `LeagueSeasonConfig.transfer_ban_gamedays[_youth]`, floored at 3 for
+  adult males), so a rescheduled gameday moves the end with no data change. Accept/override
+  creates a `PlayerBan` link row whose `end_date` is the staff override (mandatory note) and
+  whose `lifted_at` ends it; `BanQuery` resolves the effective end. The roster page shows the
+  badge on the row, the transfer list and form show the forecast. The club group and the
+  eligibility direction are passcheck's data, read through `core.roster_port` (passcheck
+  registers the club reader in `ready()`); bans reach passcheck through
+  `core.roster_port.active_bans` and `/api/roster/team/<team>/bans/`.
+
+
+## Conventions & gotchas
+
+- **Never** import `passcheck` here and never import `roster` from passcheck; `lint-imports`
+  blocks it. Use the core port or the REST API.
+- `Playerlist.season` stays nullable forever: rows that predate the season cannot be guessed.
+  The team-rows season rule (moved here in R2) is the resolver.
+- Every DB-touching test asserts a query count (`assertNumQueries`); the changed-test gate is
+  enforced by `scripts/check_query_assertions.py`.
+- New models need a row in `scripts/tenancy_matrix.txt` or `check_tenancy_coverage.py` fails.
+- A migration must not import application code (it replays forever): the copy loop lives in
+  `0002`, not in a module.
+
+## Tests
+
+```bash
+cd leaguesphere && pytest roster -v          # backend (uses the local test DB)
+python3 scripts/check_app_boundaries.py --root .
+pip install import-linter==2.17 && lint-imports   # roster ∦ passcheck
+```
+
+## CI scope (scoped CI)
+
+Changes here run: **python-designer backend shard (`pytest roster/tests/`) + image builds** —
+roster rides with passcheck, its sibling. Scoping details:
+[Scoped CI](../docs/topics/deployment/scoped-ci.md).

@@ -1,0 +1,74 @@
+# Roster
+
+Der Roster ist der Kader eines Teams: wer mitspielt, mit welcher Trikotnummer,
+seit wann und in welcher Saison. Du erreichst ihn über **Team → Übersicht** und
+dann das Team.
+
+## Kader pflegen
+
+1. Team wählen. Oben stehen die **Saisons** des Teams; die neueste ist die
+   aktuelle.
+2. **Person hinzufügen** legt einen neuen Kader-Eintrag an: Name, Geburtsjahr,
+   Geschlecht, Passnummer und Trikotnummer.
+3. Das Stift-Symbol bearbeitet einen Eintrag. Die **Passnummer** ist dabei
+   gesperrt; wenn sie falsch ist, wende dich an deine Ligaorganisation.
+4. Das Personen-Symbol mit dem Pfeil nach unten markiert einen Austritt
+   (**Grund** angeben). Der Eintrag verschwindet nicht, sondern bleibt mit
+   Austrittsdatum im Kader und kann über **Reaktivieren** zurückkommen.
+5. Die Uhr öffnet den **Verlauf**: jede Änderung mit altem und neuem Wert, wer
+   sie gemacht hat und wann.
+
+Ohne Trikotnummer taucht ein Eintrag im Roster-Check der Startseite als offener
+Punkt auf.
+
+## Neue Saison
+
+Hat eine Saison noch keine Spieler:innen, bietet der Roster **Spieler aus
+&lt;Vorsaison&gt; übernehmen** an. Übernommen wird der aktive Kader der letzten
+Saison, in der das Team Spieler hatte — auch ohne Spieltagseinsatz. Wer das Team
+verlassen hat, steht dort als *Nicht aktiv* und wird nicht übernommen; zur
+Rückkehr in der Saison reaktivieren, in der der Austritt steht. Bereits
+vorhandene Spieler:innen werden übersprungen, doppelte Trikotnummern gemeldet
+statt still umnummeriert.
+
+## Transfers
+
+**Zum Transfer** startet einen Teamwechsel, und zwar zweistufig:
+
+1. **Abgebendes Team:** neues Team wählen, bestätigen, dass der Landesverband
+   informiert ist, und **Transfer freigeben**. Der Eintrag bleibt bis dahin im
+   alten Team.
+2. **Aufnehmendes Team:** sieht den Eingang unter **Transfers** im Menü und
+   kann **Annehmen** oder **Ablehnen** (mit Notiz).
+3. **Ligaorganisation:** kann jederzeit **Genehmigen (Liga)** oder ablehnen.
+
+Erst mit der Annahme oder der Liga-Genehmigung wechselt der Eintrag das Team:
+die alte Zeile bekommt ein Austrittsdatum (Grund Teamwechsel), die neue einen
+Kader-Eintrag im aufnehmenden Team. Spieltage und Verlauf bleiben über beide
+Einträge sichtbar. Ein weiterer Transfer ist danach wieder möglich.
+
+## Wechselsperren
+
+Ein Transfer kann eine **Wechselsperre** (§60a) auslösen: das aufnehmende Team
+darf die Person für die nächsten Spieltage nicht einsetzen. Die Sperre wird aus
+dem Spielplan berechnet, nicht fest gespeichert:
+
+- Im **Transfer-Formular** steht vor dem Entscheiden, ob eine Sperre gilt, für
+  wie viele Spieltage, bis zu welchem Spieltag und welcher Spieltag der erste
+  spielberechtigte ist.
+- Im **Roster** trägt die Zeile ein rotes **Gesperrt**-Abzeichen. Aufklappen zeigt
+  Regel, Grund, Ende und den ersten spielberechtigten Spieltag.
+- Die **Ligaorganisation** kann die Sperre unter dem Abzeichen **Anpassen**
+  (neues Enddatum und Begründung, beides Pflicht) oder **Aufheben**.
+- Wird ein Spieltag verlegt, verschiebt sich das Sperrende automatisch.
+- Ein vereinsinterner Aufstieg (z. B. Jugend in die Herrenmannschaft des selben
+  Vereins) ist kein Transfer und löst keine Sperre aus.
+
+## Häufige Fragen
+
+**Warum sehe ich keine Namen?**
+Namen und Passnummern sind nur für angemeldete Nutzer:innen vollständig sichtbar;
+für Gäste werden sie unkenntlich gemacht.
+
+**Wo prüfe ich die Spielberechtigung am Spieltag?**
+Nicht hier: das macht der [Passcheck](/help/teams-officials/) am Spieltag.

@@ -1,5 +1,156 @@
 # Changelog
 
+## [6.23.0](https://github.com/dachrisch/leaguesphere/compare/v6.22.0...v6.23.0) (2026-12-15)
+
+
+### Features
+
+* **access:** retire shared team accounts per league ([edde017](https://github.com/dachrisch/leaguesphere/commit/edde017ae882a91cbc34be15a9dcfe48662af2b6))
+* **access:** retire shared team accounts per league ([7f4c8c1](https://github.com/dachrisch/leaguesphere/commit/7f4c8c1b8cf8453ecc5cc815bf5b78b92b138a16))
+* **scorecard_v2,passcheck,teammanager:** request access on the gameday screens ([61e48ea](https://github.com/dachrisch/leaguesphere/commit/61e48ea20f60bd39ded06f21e2e3bcfc040f48de))
+* **scorecard_v2,roster,teammanager:** request access on the gameday screens ([fb3f235](https://github.com/dachrisch/leaguesphere/commit/fb3f23510674809cf6a691f0b6f144df42609763))
+
+
+### Bug Fixes
+
+* **access:** detect cross-league team accounts by name too ([60f9475](https://github.com/dachrisch/leaguesphere/commit/60f9475631462d333510e3867fdf517f6d91a5ab))
+* **access:** exercise the ON layout in the isolation suite [W6 R5-4] ([c9f111d](https://github.com/dachrisch/leaguesphere/commit/c9f111d1203bc44bcaece6f9f584a507b63e4551))
+* **access:** guard cross-league shared accounts in retire_team_accounts ([653b6ff](https://github.com/dachrisch/leaguesphere/commit/653b6ff39fc199adef64a7b769f3099ded3ab1ae))
+* **access:** seed isolation verifications without the dangling default user [W6 R5-4] ([1971675](https://github.com/dachrisch/leaguesphere/commit/197167555b6c7e7d0a277632bccdc77868f8e697))
+* **gamedays:** run the through-table index DDL outside a transaction ([01499eb](https://github.com/dachrisch/leaguesphere/commit/01499eb3f6e1a0fcb2d39225baae46fdb6878ddf))
+* **roster,teammanager:** offer the request only for a right the user lacks ([df6d089](https://github.com/dachrisch/leaguesphere/commit/df6d089f1105717bbe74b99c8988972d022cc347))
+
+
+### Performance Improvements
+
+* **gamedays:** composite indexes for visibility queries ([932682a](https://github.com/dachrisch/leaguesphere/commit/932682ab4de1fb9848b4881e29bfeccba66018e7))
+* **gamedays:** composite indexes for visibility queries [W6 R5-5] ([4e3b65c](https://github.com/dachrisch/leaguesphere/commit/4e3b65ce5a639708390119f474432ddd01465955))
+* **gamedays:** drop the unused Gameday composite index from R5-5 ([1db497d](https://github.com/dachrisch/leaguesphere/commit/1db497d77cf5753ebdaaa178bedcbcbe062ae67f))
+
+## [6.22.0](https://github.com/dachrisch/leaguesphere/compare/v6.21.1...v6.22.0) (2026-12-15)
+
+
+### Features
+
+* **roster:** compute Wechselsperren on the fly with staff override ([624a6ab](https://github.com/dachrisch/leaguesphere/commit/624a6ab512e14b0afa87a502f3bf6bc2eb03fd65))
+* **roster:** on-the-fly Wechselsperren + transparency (Phase 4) ([6c6080c](https://github.com/dachrisch/leaguesphere/commit/6c6080c8bd64b5f36f63a30002accd1cc8e38913))
+* **roster:** PlayerBan table and league ban config fields ([2cc75e7](https://github.com/dachrisch/leaguesphere/commit/2cc75e7a4c7ed90c7800a88177df924757e75fd0))
+* **roster:** two-sided transfer workflow (Phase 3) ([53260f5](https://github.com/dachrisch/leaguesphere/commit/53260f54e599882008f474a5f7e86f4db5f9509a))
+
+
+### Bug Fixes
+
+* **deps:** update dependency i18next to v27.2.13 ([de03836](https://github.com/dachrisch/leaguesphere/commit/de038362122c99279f00cca04a242cf904a6523c))
+* **deps:** update dependency i18next to v27.2.13 ([47a3e2a](https://github.com/dachrisch/leaguesphere/commit/47a3e2a2ce634194d8d3a614ff9e9de6503005da))
+* **deps:** update dependency i18next to v27.2.13 ([#3088](https://github.com/dachrisch/leaguesphere/issues/3088)) ([68b0056](https://github.com/dachrisch/leaguesphere/commit/68b005668d940a049b166715377de9a707e46df8))
+* **deps:** update dependency i18next to v27.2.13 ([#3089](https://github.com/dachrisch/leaguesphere/issues/3089)) ([99addb6](https://github.com/dachrisch/leaguesphere/commit/99addb60e09e2ac40311b5ea11369409f3806129))
+* **deps:** update dependency vite to v8.4.4 ([#3095](https://github.com/dachrisch/leaguesphere/issues/3095)) ([d76015c](https://github.com/dachrisch/leaguesphere/commit/d76015c71ff157171044c62a430dcbe48f289053))
+
+
+### Documentation
+
+* roster AGENTS/overview/help updated; plan Phase 4 notes what was built. ([624a6ab](https://github.com/dachrisch/leaguesphere/commit/624a6ab512e14b0afa87a502f3bf6bc2eb03fd65))
+
+## [6.21.1](https://github.com/dachrisch/leaguesphere/compare/v6.21.0...v6.21.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @types/react to v19.3.4 ([#3078](https://github.com/dachrisch/leaguesphere/issues/3078)) ([2084195](https://github.com/dachrisch/leaguesphere/commit/2084195ae13fc9bde65481990e60c48e58a1b57c))
+* **deps:** update dependency typescript-eslint to v8.76.0 ([#3079](https://github.com/dachrisch/leaguesphere/issues/3079)) ([ed329e9](https://github.com/dachrisch/leaguesphere/commit/ed329e97d7e5144413cf5f31a51803b80cbbdab0))
+
+## [6.21.0](https://github.com/dachrisch/leaguesphere/compare/v6.20.5...v6.21.0) (2026-12-14)
+
+
+### Features
+
+* **roster:** own the roster tables with a non-destructive copy (R1/expand) ([f02cb1b](https://github.com/dachrisch/leaguesphere/commit/f02cb1bfae175afe22bd1c39a45d2dc8816455e0))
+
+
+### Documentation
+
+* **planning:** roster app owns the tables via expand-migrate-alpha-contract (rev3) ([b6bce03](https://github.com/dachrisch/leaguesphere/commit/b6bce0313a288c36c3f04aae26b8a85899908b57))
+
+## [6.20.5](https://github.com/dachrisch/leaguesphere/compare/v6.20.4...v6.20.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** update node.js to v26.15.0 ([#3067](https://github.com/dachrisch/leaguesphere/issues/3067)) ([2224143](https://github.com/dachrisch/leaguesphere/commit/22241430cb1769550803d59537990ec3420a825b))
+
+## [6.20.4](https://github.com/dachrisch/leaguesphere/compare/v6.20.3...v6.20.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** update dependency vite to v8.4.3 ([#3066](https://github.com/dachrisch/leaguesphere/issues/3066)) ([dfef12a](https://github.com/dachrisch/leaguesphere/commit/dfef12af270c45092129158835c7cf8be9e7de33))
+
+## [6.20.3](https://github.com/dachrisch/leaguesphere/compare/v6.20.2...v6.20.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#3058](https://github.com/dachrisch/leaguesphere/issues/3058)) ([3f05c76](https://github.com/dachrisch/leaguesphere/commit/3f05c76394bc9a08c34871d5643f0c3c6eb05c7f))
+* **deps:** update dependency prettier to v3.10.3 ([#3063](https://github.com/dachrisch/leaguesphere/issues/3063)) ([97d5838](https://github.com/dachrisch/leaguesphere/commit/97d5838dbef8ef551521e505b5ff4518329e318a))
+
+## [6.20.2](https://github.com/dachrisch/leaguesphere/compare/v6.20.1...v6.20.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** lock file maintenance ([#3055](https://github.com/dachrisch/leaguesphere/issues/3055)) ([de8b637](https://github.com/dachrisch/leaguesphere/commit/de8b6371f63f10c3237d30d552254dfe7e937949))
+
+## [6.20.1](https://github.com/dachrisch/leaguesphere/compare/v6.20.0...v6.20.1) (2026-12-13)
+
+
+### Documentation
+
+* **rbac:** record W5 close and fix the /league-admin/ attribution ([db182ec](https://github.com/dachrisch/leaguesphere/commit/db182ec7af68781e374665d7c91cebb52b150ca6))
+* **rbac:** record W5 close and fix the /league-admin/ attribution ([f809a3e](https://github.com/dachrisch/leaguesphere/commit/f809a3e22d8e6b58d2cafdbe2c84fdc5578640aa))
+
+## [6.20.0](https://github.com/dachrisch/leaguesphere/compare/v6.19.0...v6.20.0) (2026-12-13)
+
+
+### Features
+
+* **gameday_designer:** replace useIsStaff [W5 R6-4] ([7109fdc](https://github.com/dachrisch/leaguesphere/commit/7109fdcb19ff0a628617ad8f717a1a9399382ec0))
+* **gameday_designer:** replace useIsStaff [W5 R6-4] ([14272bc](https://github.com/dachrisch/leaguesphere/commit/14272bc6369625337e56f75eacac44aaf3d812c9))
+
+## [6.19.0](https://github.com/dachrisch/leaguesphere/compare/v6.18.0...v6.19.0) (2026-12-13)
+
+
+### Features
+
+* **i18n:** add frontend extraction and key parity tooling ([eda4f5a](https://github.com/dachrisch/leaguesphere/commit/eda4f5a1077627f57041e6a2f8707fa3f16dd23a))
+
+
+### Documentation
+
+* **i18n:** record plan status after the P0 and catalog redesign merges ([a0da0ac](https://github.com/dachrisch/leaguesphere/commit/a0da0ac9ab11af39b6337469740d07973749390d))
+* **i18n:** record plan status after the P0 and catalog redesign merges ([141d87e](https://github.com/dachrisch/leaguesphere/commit/141d87e84ca53c1cd7f2393f76787da64e274459))
+
+## [6.18.0](https://github.com/dachrisch/leaguesphere/compare/v6.17.2...v6.18.0) (2026-12-13)
+
+
+### Features
+
+* **officials,designer,journey:** personal data and private templates [W5 R5-3] ([77cc1ff](https://github.com/dachrisch/leaguesphere/commit/77cc1ff5012f1c2c8e48c392d04a75e9bf03da24))
+* **passcheck,teammanager:** rosters and pass checks by grant [W5 R5-2] ([25962f4](https://github.com/dachrisch/leaguesphere/commit/25962f412978ee526f74b735bb0a817a068030a8))
+* **scorecard_v2:** show refused ops and the active league [W5 R6-5] ([78cf3c5](https://github.com/dachrisch/leaguesphere/commit/78cf3c5b1fcf7bfce71a2226a9fad42e0d3b2000))
+
+
+### Bug Fixes
+
+* **gamedays:** the scorecard crew read masks officials by role [W5 R5-3] ([c0aad47](https://github.com/dachrisch/leaguesphere/commit/c0aad471176074150a28a9c7d9b3e314b1cef644))
+* **gamedays:** the scorecard crew read masks officials by role [W5 R5-3] ([23eb03d](https://github.com/dachrisch/leaguesphere/commit/23eb03d5599840bca3ffdef5be136f3fc690a84b))
+
+## [6.17.2](https://github.com/dachrisch/leaguesphere/compare/v6.17.1...v6.17.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* name /api/snapshot/ the official public API ([#3043](https://github.com/dachrisch/leaguesphere/issues/3043)) ([5dbf3ff](https://github.com/dachrisch/leaguesphere/commit/5dbf3ff95ffaaa85c390736c3c42a6ace2cb335f))
+
 ## [6.17.1](https://github.com/dachrisch/leaguesphere/compare/v6.17.0...v6.17.1) (2026-12-13)
 
 

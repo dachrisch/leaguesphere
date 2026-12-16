@@ -58,7 +58,11 @@ are rejected by the shared resolver instead of being stored blank.
   independently drift.
 - `official_profile.py` — shared official-profile-URL helper, used by both `moodle/moodle_service.py`
   and matchreport's `model_wrapper.py`.
-- `moodle/` — external Moodle license-report integration.
+- `moodle/` — external Moodle license-report integration, and
+  `course_signup_sync.py`: the **read-only** copy (uses `MoodleApi(read_only=True)`, which refuses every function but the four reads; one-day courses have no Moodle end date, the day comes from the course name) of one year's license course
+  sign-ups into `MoodleCourseSignup` (staff page `moodle-courses/sync/`). Rows
+  hold only the Moodle user id and course data and are matched to
+  `Official.external_id` when read.
 - `association_resolution.py` — shared resolver for the free-text association
   values of external games (exact abbreviation → alias map → case-insensitive
   name). Used by the migration, the import and the self-service forms; five
@@ -107,7 +111,18 @@ Behaviour of the self-service views (unchanged by the split):
   incl. `GET /api/officials/crew-positions/game/<id>` for the scorecard's
   preparation screen (`[{position, label, order, required}]`, configured or
   default — same shape).
-- `urls.py`: `moodle-report/` — license report export.
+- `urls.py`: `moodle-report/` — license report export;
+  `moodle-courses/sync/` — course sign-up sync;
+  `<abbr>/list/` shows the sign-ups to those who see its names, and
+  `<abbr>/list/csv/` downloads that list.
+
+## Working with Moodle locally
+- `python -m officials.tests.fake_moodle --port 8099`, then
+  `MOODLE_URL=http://127.0.0.1:8099` and any `MOODLE_WSTOKEN` in `.env`.
+- `python manage.py moodle_probe [--course ID]` reads structure (no personal
+  values) from the configured Moodle, to check what the fake assumes.
+- ⚠️ `moodle-report/` **writes** license data to Moodle profiles. Never open it
+  locally or on staging with a real, write-capable token.
 
 ## Conventions & gotchas
 - `Empty*` classes are **null-object** placeholders — return them instead of `None` where the

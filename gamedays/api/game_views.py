@@ -34,6 +34,7 @@ from gameevents.service.result import NegativeResult
 from gameevents.service.undo import record_legacy_undo
 from core.authz import decide
 from core.authz.drf import CanPermission
+from gamedays.api.read_guards import AuthenticatedOrScorecardOfficial
 from gamedays.api.write_guards import (
     GAME_FINISHED_DETAIL,
     GAME_WRITE_AUTHENTICATION,
@@ -72,7 +73,7 @@ from gamedays.service.score_service import (
     ScoreInputError,
     set_cumulative_score,
 )
-from gamedays.service import passcheck_hooks
+from gamedays.service import passcheck_hooks, roster_hooks
 
 logger = logging.getLogger(__name__)
 
@@ -579,10 +580,13 @@ class GameSummaryAPIView(ActorDependentMixin, APIView):
     answer here, or the link would 404 exactly when it is needed.
 
     Authenticated on purpose: the link opens the scorecard, which is
-    login-gated, and the row carries the crew.
+    login-gated, and the row carries the crew. A Moodle-only referee reads it
+    when they may score the game (R6-5, D30) — the scorecard needs it before
+    the first write.
     """
 
-    permission_classes = [IsAuthenticated]
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [AuthenticatedOrScorecardOfficial]
 
     def get(self, request, pk):
         try:
@@ -594,6 +598,7 @@ class GameSummaryAPIView(ActorDependentMixin, APIView):
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")
 
+        self.check_object_permissions(request, game)
         row = self._row(game)
         GamesToWhistleAPIView._annotate_passcheck([row], game.gameday_id)
         return Response(
@@ -662,9 +667,13 @@ class GameRosterAPIView(ActorDependentMixin, APIView):
     later), and a number with the wrong surname — field feedback: every number
     of a team showed the same name — is worse than a number with none. The pad
     then shows plain numbers the official types against the paper sheet.
+
+    ``IsAuthenticated``, or the acting official who may score the game (R6-5,
+    D30): the scorecard picks players from this list before its first write.
     """
 
-    permission_classes = [IsAuthenticated]
+    authentication_classes = GAME_WRITE_AUTHENTICATION
+    permission_classes = [AuthenticatedOrScorecardOfficial]
 
     def get(self, request, pk):
         try:
@@ -676,6 +685,7 @@ class GameRosterAPIView(ActorDependentMixin, APIView):
         except Gameinfo.DoesNotExist:
             raise NotFound(detail=f"No game found for gameId {pk}")
 
+        self.check_object_permissions(request, game)
         sides = {
             row["team_id"]: "home" if row["isHome"] else "away"
             for row in Gameresult.objects.filter(
@@ -689,7 +699,7 @@ class GameRosterAPIView(ActorDependentMixin, APIView):
         # players it lists.
         verified = passcheck_hooks.verified_team_ids(game.gameday_id, sides)
 
-        rows = passcheck_hooks.roster_rows(game.gameday_id, sides, game.gameday.date)
+        rows = roster_hooks.roster_rows(game.gameday_id, sides, game.gameday.date)
         return Response(
             [
                 {

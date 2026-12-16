@@ -71,12 +71,29 @@ class MoodleRememberToken(models.Model):
         )
 
 
+class OfficialGamedaySignupQuerySet(QuerySet):
+    """Gameday signups by the actor (R5-3, D12, R37).
+
+    A signup is personal data and, under D30, a grant: the referee sees their
+    own, the officials department every league's, a league admin their own
+    league's gamedays. The default manager stays unfiltered, so every existing
+    ``OfficialGamedaySignup.objects`` query is unchanged (D12).
+    """
+
+    def visible_to(self, actor):
+        # one rule, in ``officials.service.visibility`` (no import cycle: the
+        # rule needs no model, and the caller applies the switch)
+        from officials.service.visibility import signup_q
+
+        return self.filter(signup_q(actor))
+
+
 class OfficialGamedaySignup(models.Model):
     gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
     official = models.ForeignKey(Official, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    objects: QuerySet = models.Manager()
+    objects: QuerySet = OfficialGamedaySignupQuerySet.as_manager()
 
     def __str__(self):
         return f"{self.gameday.name} - {self.official.first_name} {self.official.last_name}"
@@ -270,3 +287,43 @@ class CrewPosition(models.Model):
 
     def __str__(self):
         return f"{self.league}: {self.order} {self.label} ({self.position})"
+
+
+class MoodleCourseSignup(models.Model):
+    """One participant of one Moodle license course, as of the last sync.
+
+    No link to ``Official``: rows are matched on ``external_id`` when they are
+    read, so a sign-up is linked as soon as the official exists.
+    """
+
+    external_id = models.CharField(max_length=100, db_index=True)
+    course_id = models.PositiveIntegerField()
+    course_name = models.CharField(max_length=254)
+    license_level = models.CharField(max_length=2)
+    course_start_date = models.DateField(null=True)
+    course_end_date = models.DateField(null=True)
+    synced_at = models.DateTimeField()
+
+    objects: QuerySet = models.Manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["course_id", "external_id"],
+                name="unique_moodle_signup_per_course",
+            ),
+        ]
+
+    @property
+    def course_day(self) -> date | None:
+        """Courses take one day; the Moodle Report reads it from the end date."""
+        return self.course_end_date or self.course_start_date
+
+    @property
+    def label(self) -> str:
+        """How lists and downloads name the sign-up."""
+        day = self.course_day.strftime("%d.%m.%Y") if self.course_day else "-"
+        return f"{self.license_level} – {self.course_name} – {day}"
+
+    def __str__(self):
+        return f"{self.course_id}: {self.external_id}"

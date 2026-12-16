@@ -73,4 +73,26 @@ export interface StoredOp extends PendingOp {
   failed: boolean;
   failedReason: string | null;
   failedAt: number | null;
+  /**
+   * The server refused this op with a permission 403 — a role change, a game
+   * reassigned to another crew, a league switch (R64). Terminal: like a
+   * failure it leaves the FIFO, but it is never sent again, not even by a
+   * manual retry, and it stays on the device so the official can export it.
+   * Optional because rows written before this field existed carry neither it
+   * nor {@link refusedReason}/{@link refusedAt}.
+   */
+  refused?: boolean;
+  /** The server's reason for the refusal, shown to the official. */
+  refusedReason?: string | null;
+  /** `Date.now()` of the refusal. */
+  refusedAt?: number | null;
+  /** The refused right and scope (R6-7): the "Request access" link needs both. */
+  refusedAction?: string | null;
+  refusedScope?: string | null;
+}
+
+/** The right and scope a refused write named (R4-7, R6-6's refusal shape). */
+export interface Refusal {
+  action: string;
+  scope: string;
 }
