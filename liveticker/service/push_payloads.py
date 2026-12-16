@@ -7,6 +7,7 @@ match context -- and never reads player data.
 """
 
 from gameevents.service.vocabulary import TOUCHDOWN
+from gamedays.models import GamedayNotice
 
 from liveticker.models import PushOutbox
 
@@ -27,5 +28,15 @@ def milestone_payload(kind, home, away, home_score, away_score, gameday_name, ur
     return {
         "title": f"{home} {home_score}:{away_score} {away}",
         "body": f"{label} · {gameday_name}",
+        "url": url,
+    }
+
+
+def notice_payload(notice_kind, message, gameday_name, url):
+    """The title/body of a gameday notice; a cancellation says so."""
+    cancelled = notice_kind == GamedayNotice.KIND_CANCEL
+    return {
+        "title": f"{'Absage' if cancelled else 'Hinweis'} · {gameday_name}",
+        "body": message,
         "url": url,
     }

@@ -83,10 +83,12 @@ class PushOutbox(models.Model):
     KIND_KICKOFF = "kickoff"
     KIND_TOUCHDOWN = "touchdown"
     KIND_FINAL = "final"
+    KIND_NOTICE = "notice"
     KIND_CHOICES = [
         (KIND_KICKOFF, "Kickoff"),
         (KIND_TOUCHDOWN, TOUCHDOWN),
         (KIND_FINAL, "Final"),
+        (KIND_NOTICE, "Notice"),
     ]
 
     STATUS_PENDING = "pending"

@@ -89,7 +89,7 @@ class TestSaveNotice(TestCase):
         before = Gameday.objects.get(pk=gameday.pk).updated_at
         user = UserFactory()
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(11):
             save_notice(
                 gameday,
                 kind=GamedayNotice.KIND_CANCEL,
@@ -107,7 +107,7 @@ class TestSaveNotice(TestCase):
         gameday = GamedayFactory()
         save_notice(gameday, kind="info", message="Alt", user=None)
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(9):
             save_notice(gameday, kind="cancel", message="Neu", user=None)
 
         assert GamedayNotice.objects.get(gameday=gameday).message == "Neu"
@@ -117,7 +117,7 @@ class TestSaveNotice(TestCase):
         save_notice(gameday, kind="info", message="Hinweis", user=None)
         before = Gameday.objects.get(pk=gameday.pk).updated_at
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             save_notice(gameday, kind="info", message="", user=None)
 
         assert not GamedayNotice.objects.filter(gameday=gameday).exists()
@@ -127,7 +127,7 @@ class TestSaveNotice(TestCase):
         gameday = GamedayFactory()
         save_notice(gameday, kind="cancel", message="Abgesagt", user=None)
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             save_notice(
                 gameday, kind="cancel", message="Abgesagt", user=None, clear=True
             )
@@ -148,7 +148,7 @@ class TestSaveNotice(TestCase):
         gameday = GamedayFactory()
         before = Gameday.objects.get(pk=gameday.pk).updated_at
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             save_notice(gameday, kind="info", message="", user=None)
 
         assert Gameday.objects.get(pk=gameday.pk).updated_at > before
@@ -190,7 +190,7 @@ class TestStaffControl(TestCase):
     def test_staff_sets_the_notice(self):
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(23):
             response = self.post_update(
                 **{"notice-kind": "cancel", "notice-message": "Abgesagt wegen Sturm"}
             )
@@ -204,7 +204,7 @@ class TestStaffControl(TestCase):
         save_notice(self.gameday, kind="info", message="Alt", user=None)
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(17):
             response = self.post_update(**{"notice-kind": "info", "notice-message": ""})
 
         assert response.status_code == 302
@@ -238,7 +238,7 @@ class TestStaffControl(TestCase):
             reverse("league-gameday-update", kwargs={"pk": self.gameday.pk})
         )
 
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(17):
             response = self.post_update(
                 **{
                     "notice-kind": "cancel",

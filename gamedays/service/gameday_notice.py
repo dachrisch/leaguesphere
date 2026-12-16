@@ -3,6 +3,7 @@
 from django.db import transaction
 
 from gamedays.models import GamedayNotice
+from gamedays.signals import gameday_notice_changed
 
 
 def save_notice(gameday, *, kind, message, user, clear=False):
@@ -21,11 +22,18 @@ def save_notice(gameday, *, kind, message, user, clear=False):
     with transaction.atomic():
         if clear or not message:
             GamedayNotice.objects.filter(gameday=gameday).delete()
+            ref = ""
         else:
-            GamedayNotice.objects.update_or_create(
+            notice, _ = GamedayNotice.objects.update_or_create(
                 gameday=gameday,
                 defaults={"kind": kind, "message": message, "updated_by": user},
             )
+            ref = notice.content_ref()
         # Explicit partial save: Gameday.save() forces updated_at into
         # update_fields, so this is exactly one UPDATE of the freshness column.
         gameday.save(update_fields=["updated_at"])
+        # Same transaction: a rolled-back notice leaves no push behind, and a
+        # clear (ref "") tells the receiver to cancel what is still pending.
+        gameday_notice_changed.send(
+            sender=GamedayNotice, gameday_id=gameday.pk, ref=ref
+        )

@@ -35,11 +35,11 @@ import requests
 
 from core.url_service import UrlService
 from gameevents.service.vocabulary import TOUCHDOWN
-from gamedays.models import Gameinfo, Gameresult, TeamLog
-from liveticker.constants import LIVETICKER_V2_GAME
+from gamedays.models import Gameday, Gameinfo, Gameresult, TeamLog
+from liveticker.constants import LIVETICKER_V2_GAME, LIVETICKER_V2_GAMEDAY
 from liveticker.models import PushOutbox, PushSubscription
 from liveticker.service.push_endpoint import validate_push_endpoint
-from liveticker.service.push_payloads import milestone_payload
+from liveticker.service.push_payloads import milestone_payload, notice_payload
 
 logger = logging.getLogger(__name__)
 
@@ -148,7 +148,7 @@ def claim_due(limit: int, now=None) -> list[PushOutbox]:
         return []
     return list(
         PushOutbox.objects.filter(pk__in=ids)
-        .select_related("game", "gameday")
+        .select_related("game", "gameday", "gameday__notice")
         .order_by("available_at", "pk")
     )
 
@@ -181,14 +181,21 @@ def game_is_final(row: PushOutbox) -> bool:
 
 
 def subscriptions_for(row: PushOutbox):
-    """The subscriptions following either team of the game, by preference.
+    """The subscriptions that should get this row, resolved at send time.
 
-    A kind without a mapped preference (a future F5 notice) is not filtered by
-    a switch: it reaches every follower of the game's teams until F5 adds its
-    own preference and mapping.
+    A notice is not one of the three match moments, so the Anstoß/Touchdown/
+    Endstand switches do not apply in v1: it reaches every follower of a team
+    playing on that gameday. A dedicated switch would need a new subscription
+    column, which is out of F5's scope.
     """
+    if row.kind == PushOutbox.KIND_NOTICE:
+        team_ids = Gameresult.objects.filter(
+            gameinfo__gameday_id=row.gameday_id
+        ).values("team_id")
+        return PushSubscription.objects.filter(
+            team_links__team_id__in=team_ids
+        ).distinct()
     if row.game_id is None:
-        # A gameday notice (F5) has no team scope yet.
         return PushSubscription.objects.none()
     team_ids = Gameresult.objects.filter(gameinfo_id=row.game_id).values("team_id")
     queryset = PushSubscription.objects.filter(team_links__team_id__in=team_ids)
@@ -196,6 +203,14 @@ def subscriptions_for(row: PushOutbox):
     if preference is not None:
         queryset = queryset.filter(**{preference: True})
     return queryset.distinct()
+
+
+def notice_is_current(row: PushOutbox) -> bool:
+    """The row still describes the gameday's active, public notice."""
+    if row.gameday is None or row.gameday.status == Gameday.STATUS_DRAFT:
+        return False
+    notice = getattr(row.gameday, "notice", None)
+    return notice is not None and notice.content_ref() == row.ref
 
 
 def _score(result) -> int:
@@ -222,7 +237,17 @@ def too_old(row: PushOutbox, now) -> bool:
 
 
 def payload_for(row: PushOutbox) -> dict:
-    """Title/body from the game as it is *now*, not as it was at enqueue."""
+    """Title/body from the current state, not from the enqueue time."""
+    if row.kind == PushOutbox.KIND_NOTICE:
+        notice = row.notice_payload or {}
+        return notice_payload(
+            notice.get("kind", ""),
+            notice.get("message", ""),
+            row.gameday.name if row.gameday else "",
+            UrlService.build_absolute_url(
+                LIVETICKER_V2_GAMEDAY, {"gameday_id": row.gameday_id}
+            ),
+        )
     results = list(
         Gameresult.objects.filter(gameinfo_id=row.game_id).select_related("team")
     )
@@ -323,6 +348,10 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
         if game_is_final(row):
             _mark_dead(row, now, "the game is already final")
             return "skipped"
+    if row.kind == PushOutbox.KIND_NOTICE and not notice_is_current(row):
+        # Changed or cleared before the send: never deliver a stale notice.
+        _mark_dead(row, now, "notice was changed or cleared")
+        return "skipped"
 
     subscriptions = list(subscriptions_for(row))
     if not subscriptions:
