@@ -275,7 +275,9 @@ class GamedayNoticeForm(forms.ModelForm):
     cancellation is removed with the explicit "Hinweis entfernen" control.
     """
 
-    clear = forms.BooleanField(label="Hinweis entfernen", required=False, initial=False)
+    clear = forms.BooleanField(
+        label=gettext_lazy("Hinweis entfernen"), required=False, initial=False
+    )
 
     class Meta:
         model = GamedayNotice
