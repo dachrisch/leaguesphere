@@ -161,7 +161,9 @@ describe('RosterOverview', () => {
             last_name: 'Trainer',
             pass_number: 434343,
             role: 'Trainer',
-            present: false
+            present: true,
+            isBanned: true,
+            validationError: 'Gesperrt bis 01.02.2030 (§147).'
           }
         ],
         validator: {

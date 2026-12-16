@@ -100,8 +100,10 @@ keeps it that way (the former models must not resolve, and no production module 
   reaches the eligibility validator or the strength count. Its gameday presence is
   `SidelinePresence` (unique per entry and gameday), written only by passcheck's roster PUT
   through `core.roster_port.set_sideline_presence` (so the R0-5 gate holds) and replaced on
-  every PUT that carries a `sideline` key. A ban covers it: `RosterService.set_sideline_presence`
-  refuses a ticked banned entry with `BannedPlayerSelected`. The carry-over copies the role.
+  every PUT that carries a `sideline` key, scoped to the submitting team. A ban covers it:
+  `RosterService.set_sideline_presence` refuses a ticked banned entry with `BannedPlayerSelected`,
+  and a banned entry is never rendered or resubmitted as ticked. The carry-over copies the role,
+  and a transfer keeps it.
 
 
 ## Conventions & gotchas

@@ -65,6 +65,30 @@ class TestTransferService(TestCase):
         assert transferred_player.jersey_number is None
         assert transferred_player.joined_on == business_day
 
+    def test_a_transfer_keeps_the_sideline_role(self):
+        # (c): a sideline entry that changes team stays a sideline entry.
+        from roster.models import SidelineRole
+
+        physio = SidelineRole.objects.get(name="Physio")
+        sideline_row = Playerlist.objects.create(
+            team=self.female.team,
+            player=self.female.player,
+            jersey_number=None,
+            sideline_role=physio,
+        )
+        PlayerlistTransfer.objects.create(
+            current_team=sideline_row, new_team=self.transferred_team
+        )
+        with self.assertNumQueries(16):
+            TransferService(
+                sideline_row, self.transferred_team, user=self.user
+            ).handle_transfer("approved")
+        moved = Playerlist.objects.filter(
+            team=self.transferred_team, player=sideline_row.player
+        ).latest("pk")
+        assert moved.sideline_role == physio
+        assert moved.jersey_number is None
+
     def test_handle_rejected_records_the_decider_and_moves_nothing(self):
         PlayerlistTransfer.objects.create(
             current_team=self.female,

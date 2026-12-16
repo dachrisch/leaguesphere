@@ -18,11 +18,12 @@ class PlayerlistRepository:
         )
 
     @staticmethod
-    def create(team, player, jersey_number, joined_on, season=None):
+    def create(team, player, jersey_number, joined_on, season=None, sideline_role=None):
         return Playerlist.objects.create(
             team=team,
             player=player,
             jersey_number=jersey_number,
+            sideline_role=sideline_role,
             joined_on=joined_on,
             season=season,
         )

@@ -137,6 +137,20 @@ class TestSetSidelinePresence(SidelinePresenceFixture):
             self.service().set_sideline_presence([self.team.pk], self.gameday.pk, [])
         assert self.presence() == {}
 
+    def test_a_duplicate_id_in_the_payload_keeps_the_last_entry(self):
+        # (d) a crafted payload with one id twice must not hit the unique
+        # constraint; the last answer wins.
+        with self.assertNumQueries(3):
+            self.service().set_sideline_presence(
+                [self.team.pk],
+                self.gameday.pk,
+                [
+                    {"id": self.physio_row.pk, "present": True},
+                    {"id": self.physio_row.pk, "present": False},
+                ],
+            )
+        assert self.presence() == {self.physio_row.pk: False}
+
 
 class TestGamedayReadsPresence(SidelinePresenceFixture):
     def test_the_port_row_reports_the_presence(self):
@@ -152,6 +166,21 @@ class TestGamedayReadsPresence(SidelinePresenceFixture):
             }
         assert rows[self.physio_row.pk]["sideline_present"] is True
         assert rows[self.trainer_row.pk]["sideline_present"] is False
+
+    def test_an_unticked_entry_reads_back_unticked(self):
+        # B1: the row exists with present=False; the read must not report it
+        # as ticked just because the row exists.
+        SidelinePresence.objects.create(
+            playerlist=self.physio_row, gameday=self.gameday, present=False
+        )
+        with self.assertNumQueries(1):
+            rows = {
+                row["id"]: row
+                for row in self.service().roster_for_gameday(
+                    self.team.pk, self.gameday.pk, on_date=self.gameday.date
+                )
+            }
+        assert rows[self.physio_row.pk]["sideline_present"] is False
 
     def test_the_rest_api_serves_the_sideline_fields(self):
         from gamedays.tests.setup_factories.request_caches import (

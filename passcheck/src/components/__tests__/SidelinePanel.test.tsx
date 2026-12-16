@@ -49,6 +49,7 @@ describe('SidelinePanel', () => {
         entries={[
           entry({
             id: 9,
+            present: true,
             isBanned: true,
             validationError: 'Gesperrt bis 01.02.2030 (§147).'
           })
@@ -58,6 +59,8 @@ describe('SidelinePanel', () => {
     );
     const checkbox = screen.getByRole('checkbox');
     expect(checkbox).toBeDisabled();
+    // (b): a banned entry never renders or resubmits as ticked.
+    expect(checkbox).not.toBeChecked();
     expect(
       screen.getByText(/Gesperrt bis 01.02.2030/)
     ).toBeInTheDocument();

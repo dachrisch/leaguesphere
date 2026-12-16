@@ -147,3 +147,27 @@ class TestSidelinePutGate(SidelinePutFixture):
             response = self.put(self.users["SideHomeTeam"])
         assert response.status_code == 200
         assert self.presence() == {self.sideline_row.pk: True}
+
+    def test_a_main_team_put_does_not_clear_an_additional_teams_presence(self):
+        # (a) the UI only sends the main team's sideline: the replacement must
+        # not silently wipe the presence of the related teams.
+        from passcheck.models import TeamRelationship
+
+        additional = TeamFactory(name="SideAdditionalTeam")
+        relationship = TeamRelationship.objects.create(
+            team=self.home, league=self.gameday.league
+        )
+        relationship.additional_teams.add(additional)
+        other_row = PlayerlistFactory(
+            team=additional, jersey_number=None, sideline_role=self.physio
+        )
+        SidelinePresence.objects.create(
+            playerlist=other_row, gameday=self.gameday, present=True
+        )
+        with self.assertNumQueries(19):
+            response = self.put(
+                self.users["SideHomeTeam"],
+                sideline=[{"id": self.sideline_row.pk, "present": False}],
+            )
+        assert response.status_code == 200
+        assert SidelinePresence.objects.get(playerlist=other_row).present is True

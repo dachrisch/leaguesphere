@@ -512,7 +512,7 @@ class PasscheckServicePlayers:
             )
             if "sideline" in data:
                 roster_port.set_sideline_presence(
-                    all_relevant_team_ids, gameday_id, data.get("sideline") or []
+                    [team_id], gameday_id, data.get("sideline") or []
                 )
 
         if "sideline" in data:

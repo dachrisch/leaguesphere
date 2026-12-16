@@ -131,7 +131,7 @@ function RosterOverview() {
         roster: selectedPlayers,
         sideline: team.sideline.map((entry) => ({
           id: entry.id,
-          present: entry.present,
+          present: entry.isBanned ? false : entry.present,
         })),
       },
     })

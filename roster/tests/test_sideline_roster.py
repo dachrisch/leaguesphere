@@ -144,6 +144,19 @@ class TestPasscheckExcludesSideline(SidelineFixture):
         assert sideline[self.physio_row.pk]["role"] == "Physio"
         assert sideline[self.physio_row.pk]["present"] is False
 
+    def test_an_unticked_entry_reopens_unticked(self):
+        # B1 at the passcheck GET level: a stored present=False row must not
+        # come back as a ticked box.
+        from roster.models import SidelinePresence
+
+        SidelinePresence.objects.create(
+            playerlist=self.physio_row, gameday=self.gameday, present=False
+        )
+        with self.assertNumQueries(8):
+            payload = self.payload()
+        sideline = {row["id"]: row for row in payload["team"]["sideline"]}
+        assert sideline[self.physio_row.pk]["present"] is False
+
     def test_a_banned_sideline_carries_the_ban_message(self):
         PlayerBan.objects.create(
             player=self.physio_row.player,
@@ -164,6 +177,26 @@ class TestPasscheckExcludesSideline(SidelineFixture):
 
 
 class TestSidelineForm(SidelineFixture):
+    def test_the_form_still_requires_a_jersey_for_a_player(self):
+        # B2: the add_error path (a player without a jersey) must stay covered.
+        from roster.forms import PlayerlistCreateForm
+
+        user = DBSetup().create_new_user(self.team.name)
+        form = PlayerlistCreateForm(
+            data={
+                "team": self.team.pk,
+                "first_name": "Peer",
+                "last_name": "Player",
+                "year_of_birth": 1990,
+                "sex": 1,
+                "pass_number": 123457,
+            },
+            initial={"user": user},
+        )
+        with self.assertNumQueries(2):
+            assert not form.is_valid()
+        assert "jersey_number" in form.errors
+
     def test_the_form_clears_the_jersey_of_a_sideline_entry(self):
         from roster.forms import PlayerlistCreateForm
 

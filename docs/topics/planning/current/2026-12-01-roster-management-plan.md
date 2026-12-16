@@ -372,6 +372,13 @@ carry-over copies the role. Decisions: a PUT without the `sideline` key leaves p
 untouched (old clients cannot wipe it); rows of another team or without a sideline role are
 ignored; the role picker is part of the existing player form (same `roster.edit` permission).
 
+**Review fixes (same branch, 2026-12-16):** the presence read filters `present=True`, so an
+unticked entry reopens unticked (B1, with untick/reopen tests at the port and passcheck GET
+level); the no-jersey player-form error path has its test (B2); the PUT replaces presence only
+for the submitting team, not its related teams; a banned entry is never rendered or resubmitted
+as ticked; a transfer keeps the sideline role; and duplicated ids in the payload keep the last
+entry instead of hitting the unique constraint.
+
 ### Phase 7 — Manual disciplinary bans (roster)
 
 As rev2 Phase 7 in `roster`; enforcement reaches passcheck via the port (Phase 5 path).

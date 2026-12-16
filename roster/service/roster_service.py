@@ -266,7 +266,9 @@ class RosterService:
                 gameday_jersey=_gameday_jersey(gameday_id),
                 sideline_present=Exists(
                     SidelinePresence.objects.filter(
-                        playerlist=OuterRef("id"), gameday=gameday_id
+                        playerlist=OuterRef("id"),
+                        gameday=gameday_id,
+                        present=True,
                     )
                 ),
             )
@@ -330,6 +332,12 @@ class RosterService:
         and the whole set is replaced, so a re-submitted PUT is idempotent.
         """
         entries = list(entries or [])
+        # One answer per entry: a duplicated id keeps its last value instead of
+        # tripping the unique constraint.
+        by_id = {}
+        for entry in entries:
+            by_id[entry["id"]] = entry
+        entries = list(by_id.values())
         valid = {}
         if entries:
             valid = {

@@ -31,7 +31,7 @@ function SidelinePanel({ entries, onToggle }: Props) {
           key={entry.id}
           id={`sideline-${entry.id}`}
           type="checkbox"
-          checked={entry.present}
+          checked={entry.present && !entry.isBanned}
           disabled={entry.isBanned}
           onChange={() => onToggle(entry.id)}
           label={

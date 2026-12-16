@@ -95,6 +95,7 @@ class TransferService:
             team=transfer.new_team,
             player=source.player,
             jersey_number=None,
+            sideline_role=source.sideline_role,
             joined_on=today,
             season=transfer.season or source.season,
         )
