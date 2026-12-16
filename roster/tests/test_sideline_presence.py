@@ -16,10 +16,13 @@ from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import TeamFactory
 from roster.models import PlayerBan, SidelinePresence, SidelineRole
 from roster.service.roster_service import RosterService
+from roster.tests.setup_factories.db_setup_roster import create_sideline_roles
 
 
 class SidelinePresenceFixture(TestCase):
     def setUp(self):
+        # --nomigrations skips 0007's role seed in CI, so seed it here.
+        create_sideline_roles()
         self.team = TeamFactory(name="PresenceTeam", description="PresenceTeam")
         self.other_team = TeamFactory(name="PresenceOther", description="PresenceOther")
         self.gameday: Gameday = DBSetup().create_empty_gameday()

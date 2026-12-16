@@ -12,7 +12,10 @@ from django.utils import timezone
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from roster.models import Playerlist, PlayerlistTransfer
 from roster.service.transfer_service import TransferService
-from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+from roster.tests.setup_factories.db_setup_roster import (
+    DbSetupRoster,
+    create_sideline_roles,
+)
 
 
 class TestTransferService(TestCase):
@@ -69,6 +72,7 @@ class TestTransferService(TestCase):
         # (c): a sideline entry that changes team stays a sideline entry.
         from roster.models import SidelineRole
 
+        create_sideline_roles()
         physio = SidelineRole.objects.get(name="Physio")
         sideline_row = Playerlist.objects.create(
             team=self.female.team,

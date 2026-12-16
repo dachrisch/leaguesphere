@@ -24,7 +24,10 @@ from passcheck.service.passcheck_service import PasscheckService
 from passcheck.tests.setup_factories.factories_passcheck import EligibilityRuleFactory
 from roster.models import PlayerBan, Playerlist, SidelineRole
 from roster.service.roster_service import RosterService
-from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
+from roster.tests.setup_factories.db_setup_roster import (
+    DbSetupRoster,
+    create_sideline_roles,
+)
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 SEEDED_ROLES = [
@@ -40,6 +43,8 @@ SEEDED_ROLES = [
 
 class SidelineFixture(TestCase):
     def setUp(self):
+        # --nomigrations skips 0007's role seed in CI, so seed it here.
+        create_sideline_roles()
         self.physio = SidelineRole.objects.get(name="Physio")
         self.league = LeagueFactory(name="Sideline League")
         self.season = SeasonFactory(name="Sideline Season")

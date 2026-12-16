@@ -100,6 +100,7 @@ from roster.models import (
     SidelinePresence,
     SidelineRole,
 )
+from roster.tests.setup_factories.db_setup_roster import create_sideline_roles
 
 REPO = Path(__file__).resolve().parents[2]
 MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
@@ -378,6 +379,8 @@ def _exported_pks(directory, label):
 class ExportBase(TestCase):
     @classmethod
     def setUpTestData(cls):
+        # --nomigrations skips 0007's role seed in CI, so seed it here.
+        create_sideline_roles()
         cls.season = Season.objects.create(name="2030")
         cls.a, cls.rows_a = _seed(cls.season, "A")
         cls.b, cls.rows_b = _seed(cls.season, "B")

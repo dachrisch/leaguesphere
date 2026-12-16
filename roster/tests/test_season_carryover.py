@@ -23,6 +23,7 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 from roster.constants import ROSTER_CARRYOVER, ROSTER_LIST_FOR_SEASON
 from roster.models import PlayerHistoryEntry, Playerlist
 from roster.service.season_carryover_service import SeasonCarryoverService
+from roster.tests.setup_factories.db_setup_roster import create_sideline_roles
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 
@@ -217,6 +218,7 @@ class TestApply(CarryoverBase):
     def test_apply_carries_a_sideline_entry_with_its_role(self):
         from roster.models import SidelineRole
 
+        create_sideline_roles()
         physio = SidelineRole.objects.get(name="Physio")
         PlayerlistFactory(
             team=self.team,
@@ -239,6 +241,7 @@ class TestApply(CarryoverBase):
     def test_preview_names_the_sideline_role(self):
         from roster.models import SidelineRole
 
+        create_sideline_roles()
         physio = SidelineRole.objects.get(name="Physio")
         PlayerlistFactory(
             team=self.team,

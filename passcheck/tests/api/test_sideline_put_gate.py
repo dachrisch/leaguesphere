@@ -24,6 +24,7 @@ from gamedays.tests.setup_factories.factories import (
 from passcheck.api.urls import API_PASSCHECK_SERVICE_PLAYERS
 from passcheck.models import PasscheckVerification
 from roster.models import PlayerBan, SidelinePresence, SidelineRole
+from roster.tests.setup_factories.db_setup_roster import create_sideline_roles
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 
@@ -44,6 +45,7 @@ class SidelinePutFixture(TestCase):
             team.name: User.objects.create_user(username=team.name)
             for team in (cls.home, cls.away, cls.officials, cls.outsider)
         }
+        create_sideline_roles()
         cls.physio = SidelineRole.objects.get(name="Physio")
         cls.sideline_row = PlayerlistFactory(
             team=cls.home, jersey_number=None, sideline_role=cls.physio
