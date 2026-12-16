@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "gamedays.apps.GamedaysConfig",
     "gameevents.apps.GameeventsConfig",
     "access.apps.AccessConfig",
+    "core",
     "crispy_forms",
     "crispy_bootstrap5",
     "dal",

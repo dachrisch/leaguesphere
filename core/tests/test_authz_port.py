@@ -92,7 +92,7 @@ class TestRefusedDetail(SimpleTestCase):
         ).read_text(encoding="utf-8")
         match = re.search(r"SESSION_DETAIL =\s*/(.+)/i;", ts)
         assert match, "SESSION_DETAIL not found in conflict.ts"
-        assert not re.search(match.group(1), REFUSED_DETAIL, re.IGNORECASE)
+        assert not re.search(match.group(1), str(REFUSED_DETAIL), re.IGNORECASE)
 
 
 class TestDecide(SimpleTestCase):

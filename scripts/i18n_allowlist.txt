@@ -81,12 +81,6 @@ dbaccess/views.py	python	"Your login name has no letters or digits in it, so no 
 dbaccess/views.py	python	"Only a requested session can be decided."	pre-i18n baseline, extracted in Phase 1
 dbaccess/views.py	python	"Approving your own request needs a reason - it is the only record of why no second person signed."	pre-i18n baseline, extracted in Phase 1
 dbaccess/views.py	python	"This session has no live credential."	pre-i18n baseline, extracted in Phase 1
-home/service/cards/builders.py	python	"Zuweisen"	pre-i18n baseline, extracted in Phase 1
-home/service/cards/builders.py	python	"Prüfen"	pre-i18n baseline, extracted in Phase 1
-home/service/cards/builders.py	python	"Offizielle"	pre-i18n baseline, extracted in Phase 1
 matchreport/apps.py	python	"Matchreport"	pre-i18n baseline, extracted in Phase 1
 matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
-journey/serializers.py	python	"event_name must contain only letters, digits and underscores."	pre-i18n baseline, extracted in Phase 1
-journey/views.py	python	"Permission denied."	pre-i18n baseline, extracted in Phase 1
-journey/api/creation_stats.py	python	"Must be comma-separated integers (e.g., \"7,30,90\")"	pre-i18n baseline, extracted in Phase 1
 officials/course_signup_views.py	python	"text/csv; charset=utf-8"	HTTP content type, not user-facing text

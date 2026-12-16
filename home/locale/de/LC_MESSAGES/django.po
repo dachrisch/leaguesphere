@@ -1,0 +1,419 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "home.cards.severity.open"
+msgstr "Offen"
+
+msgid "home.cards.severity.attention"
+msgstr "Achtung"
+
+msgid "home.cards.severity.done"
+msgstr "Erledigt"
+
+msgid "home.cards.severity.info"
+msgstr "Hinweis"
+
+msgid "home.cards.countdown.today"
+msgstr "heute"
+
+msgid "home.cards.countdown.in_days_one"
+msgid_plural "home.cards.countdown.in_days_other"
+msgstr[0] "in %(days)s Tag"
+msgstr[1] "in %(days)s Tagen"
+
+msgid "home.cards.countdown.days_ago_one"
+msgid_plural "home.cards.countdown.days_ago_other"
+msgstr[0] "vor %(days)s Tagen"
+msgstr[1] "vor %(days)s Tagen"
+
+msgid "home.cards.ago.today"
+msgstr "heute"
+
+msgid "home.cards.ago.days_one"
+msgid_plural "home.cards.ago.days_other"
+msgstr[0] "vor %(days)s Tag"
+msgstr[1] "vor %(days)s Tagen"
+
+msgid "home.cards.ago.weeks_one"
+msgid_plural "home.cards.ago.weeks_other"
+msgstr[0] "vor %(weeks)s Woche"
+msgstr[1] "vor %(weeks)s Wochen"
+
+msgid "home.cards.next_gameday.time_open"
+msgstr "Zeit offen"
+
+msgid "home.cards.next_gameday.row"
+msgstr "%(kickoff)s · Feld %(field)s · %(opponent)s"
+
+msgid "home.cards.next_gameday.summary"
+msgstr "%(gameday)s · %(date)s · %(countdown)s"
+
+msgid "home.cards.next_gameday.first_kickoff"
+msgstr " · erster Anpfiff %(time)s"
+
+msgid "home.cards.next_gameday.field"
+msgstr " · Feld %(field)s"
+
+msgid "home.cards.next_gameday.fields"
+msgstr " · %(count)s Felder"
+
+msgid "home.cards.next_gameday.title"
+msgstr "Nächster Spieltag"
+
+msgid "home.cards.next_gameday.planned"
+msgstr "Geplant"
+
+msgid "home.cards.roster.below_minimum_title"
+msgstr "Nur %(active)s aktive Spieler – Liga-Minimum ist %(minimum)s"
+
+msgid "home.cards.roster.below_minimum_reason"
+msgstr "Der Kader muss den Spieltag vollständig abdecken."
+
+msgid "home.cards.roster.minimum_ok_title"
+msgstr "Kader erfüllt das Liga-Minimum (%(active)s von %(minimum)s)"
+
+msgid "home.cards.roster.minimum_ok_reason"
+msgstr "Alle Spieler sind aktiv gemeldet."
+
+msgid "home.cards.roster.missing_jersey_one"
+msgid_plural "home.cards.roster.missing_jersey_other"
+msgstr[0] "%(count)s Spieler ohne Trikotnummer"
+msgstr[1] "%(count)s Spieler ohne Trikotnummer"
+
+msgid "home.cards.roster.missing_jersey_reason"
+msgstr "Ohne Nummer ist der Spieler am Spieltag nicht eindeutig erfassbar."
+
+msgid "home.cards.roster.jersey_complete_title"
+msgstr "Trikotnummern vollständig"
+
+msgid "home.cards.roster.jersey_complete_reason"
+msgstr "Jeder aktive Spieler hat eine Nummer."
+
+msgid "home.cards.roster.title"
+msgstr "Vor dem Spieltag zu erledigen"
+
+msgid "home.cards.roster.link"
+msgstr "Kader & Transfers"
+
+msgid "home.cards.transfers.row"
+msgstr "%(player)s · seit %(since)s"
+
+msgid "home.cards.transfers.waiting_one"
+msgid_plural "home.cards.transfers.waiting_other"
+msgstr[0] "%(count)s Transfer wartet auf Genehmigung"
+msgstr[1] "%(count)s Transfers warten auf Genehmigung"
+
+msgid "home.cards.transfers.summary"
+msgstr "Zugänge für dieses Team brauchen eine Genehmigung."
+
+msgid "home.cards.officials.assigned_title"
+msgstr "Schiedsrichter zugewiesen"
+
+msgid "home.cards.officials.assigned_summary"
+msgstr "%(count)s Offizielle eingetragen."
+
+msgid "home.cards.officials.missing_title"
+msgstr "Noch keine Schiedsrichter eingetragen"
+
+msgid "home.cards.officials.missing_summary"
+msgstr ""
+"Noch keine Schiedsrichter eingetragen – ohne Offizielle findet der Spieltag "
+"nicht statt."
+
+msgid "home.cards.last_gameday.moment_no_number"
+msgstr "ohne Nummer · %(count)s×"
+
+msgid "home.cards.last_gameday.moment_number"
+msgstr "#%(player)s · %(count)s×"
+
+msgid "home.cards.last_gameday.title"
+msgstr "Letzter Spieltag"
+
+msgid "home.cards.table.improved"
+msgstr "verbessert"
+
+msgid "home.cards.table.worsened"
+msgstr "verschlechtert"
+
+msgid "home.cards.table.unchanged"
+msgstr "unverändert"
+
+msgid "home.cards.table.title"
+msgstr "Tabellenplatz"
+
+msgid "home.cards.staff.readiness_understaffed_one"
+msgid_plural "home.cards.staff.readiness_understaffed_other"
+msgstr[0] "%(count)s Spiel ohne vollständige Besetzung"
+msgstr[1] "%(count)s Spiele ohne vollständige Besetzung"
+
+msgid "home.cards.staff.readiness_understaffed_reason"
+msgstr "Die zugewiesenen Offiziellen erfüllen die Mindestbesetzung nicht."
+
+msgid "home.cards.staff.action_assign"
+msgstr "Zuweisen"
+
+msgid "home.cards.staff.readiness_draft_one"
+msgid_plural "home.cards.staff.readiness_draft_other"
+msgstr[0] "%(count)s Spieltag ist noch Entwurf"
+msgstr[1] "%(count)s Spieltage sind noch Entwurf"
+
+msgid "home.cards.staff.readiness_draft_reason"
+msgstr "Noch nicht veröffentlicht: %(names)s."
+
+msgid "home.cards.staff.action_check"
+msgstr "Prüfen"
+
+msgid "home.cards.staff.readiness_licence_one"
+msgid_plural "home.cards.staff.readiness_licence_other"
+msgstr[0] "%(count)s Lizenz läuft ab"
+msgstr[1] "%(count)s Lizenzen laufen ab"
+
+msgid "home.cards.staff.readiness_licence_reason"
+msgstr "Vor dem nächsten Spieltag nicht mehr gültig."
+
+msgid "home.cards.staff.action_officials"
+msgstr "Offizielle"
+
+msgid "home.cards.staff.readiness_ok_title"
+msgstr "Alles bereit"
+
+msgid "home.cards.staff.readiness_ok_reason"
+msgstr "%(games)s Spiele, %(officials)s Offizielle eingetragen."
+
+msgid "home.cards.staff.readiness_title_with_gameday"
+msgstr "Bereitschaft · %(gameday)s"
+
+msgid "home.cards.staff.readiness_title"
+msgstr "Bereitschaft"
+
+msgid "home.cards.staff.readiness_summary"
+msgstr "%(officials)s Offizielle · %(games)s Spiele"
+
+msgid "home.cards.staff.step_1"
+msgstr "Schritt 1"
+
+msgid "home.cards.staff.season_title"
+msgstr "Saison"
+
+msgid "home.cards.staff.season_present"
+msgstr "Saison %(season)s vorhanden"
+
+msgid "home.cards.staff.season_missing"
+msgstr "Saison fehlt"
+
+msgid "home.cards.staff.template_present"
+msgstr "Vorlage vorhanden"
+
+msgid "home.cards.staff.template_missing"
+msgstr "Keine Vorlage vorhanden"
+
+msgid "home.cards.staff.step_2"
+msgstr "Schritt 2"
+
+msgid "home.cards.staff.gameday_title"
+msgstr "Spieltag"
+
+msgid "home.cards.staff.gameday_create"
+msgstr "Spieltag im Designer anlegen"
+
+msgid "home.cards.staff.nudge_title"
+msgstr "Noch nichts geplant · %(league)s"
+
+msgid "home.cards.staff.nudge_summary"
+msgstr "Der nächste Spieltag entsteht in wenigen Minuten aus einer Vorlage."
+
+msgid "home.cards.staff.nudge_fallback"
+msgstr "Spieltag manuell anlegen"
+
+msgid "home.cards.staff.review_no_gameday"
+msgstr "Noch kein Spieltag angelegt"
+
+msgid "home.cards.staff.review_finished_one"
+msgid_plural "home.cards.staff.review_finished_other"
+msgstr[0] "%(count)s Spieltag · abgeschlossen"
+msgstr[1] "%(count)s Spieltage · abgeschlossen"
+
+msgid "home.cards.staff.review_running_one"
+msgid_plural "home.cards.staff.review_running_other"
+msgstr[0] "%(count)s Spieltag · läuft noch"
+msgstr[1] "%(count)s Spieltage · läuft noch"
+
+msgid "home.cards.staff.review_teams_leagues"
+msgstr "Teams %(teams)s · Ligen %(leagues)s"
+
+msgid "home.cards.staff.review_last_gameday"
+msgstr "Letzter Spieltag: %(gameday)s · %(ago)s"
+
+msgid "home.cards.staff.review_games"
+msgstr "Spiele erfasst %(recorded)s / %(total)s"
+
+msgid "home.cards.staff.review_title"
+msgstr "Saison %(season)s"
+
+msgid "home.cards.official.next_signup_title"
+msgstr "Nächster Einsatz"
+
+msgid "home.cards.official.no_signup_summary"
+msgstr "Für den nächsten Spieltag liegt keine Anmeldung vor."
+
+msgid "home.cards.official.signed_up"
+msgstr "Eingetragen"
+
+msgid "home.cards.official.signup_summary"
+msgstr "%(gameday)s · %(date)s · %(games)s Spiele"
+
+msgid "home.cards.official.licence_title"
+msgstr "Lizenz"
+
+msgid "home.cards.official.licence_valid"
+msgstr "Gültig"
+
+msgid "home.cards.official.licence_summary"
+msgstr "Lizenz %(licence)s · im laufenden Lizenzjahr erfasst."
+
+msgid "home.cards.official.licence_missing"
+msgstr "Keine Lizenz vorhanden."
+
+msgid "home.cards.official.open_results_row"
+msgstr "%(gameday)s · Feld %(field)s · %(games)s Spiele"
+
+msgid "home.cards.official.open_results_title"
+msgstr "Ergebnisse erfassen"
+
+msgid "home.cards.official.open_results_summary_one"
+msgid_plural "home.cards.official.open_results_summary_other"
+msgstr[0] "%(count)s Spiel ohne Ergebnis."
+msgstr[1] "%(count)s Spiele ohne Ergebnis."
+
+msgid "home.providers.team_role"
+msgstr "Teamverantwortlich für %(team)s"
+
+msgid "home.providers.season_context"
+msgstr "Saison %(season)s"
+
+msgid "home.providers.previous_score"
+msgstr "Hinspiel %(own)s:%(against)s"
+
+msgid "home.providers.season_break_no_schedule"
+msgstr "Für die Saison %(season)s ist noch kein Spielplan veröffentlicht."
+
+msgid "home.providers.season_break_no_league"
+msgstr "Für dieses Team ist noch keine Liga eingetragen."
+
+msgid "home.providers.season_break_title"
+msgstr "Keine Spieltage geplant"
+
+msgid "home.providers.season_break_summary"
+msgstr "%(reason)s Kein Spieltag mit Datum ab heute."
+
+msgid "home.providers.roster_link"
+msgstr "Kader & Transfers"
+
+msgid "home.providers.official_role"
+msgstr "Schiedsrichter:in · keinem Team zugeordnet"
+
+msgid "home.providers.staff_role"
+msgstr "Liga-Verwaltung"
+
+msgid "home.providers.staff_role_system_admin"
+msgstr "System-Administration"
+
+msgid "home.providers.staff_empty_title"
+msgstr "Noch keine Saison und kein Spieltag"
+
+msgid "home.providers.staff_empty_summary"
+msgstr "Lege zuerst eine Saison an - danach den ersten Spieltag."
+
+msgid "home.providers.staff_empty_action"
+msgstr "Saison anlegen"
+
+msgid "home.providers.staff_context"
+msgstr "%(league)s · Saison %(season)s"
+
+msgid "home.providers.guest_role"
+msgstr "Deinem Konto ist noch kein Team zugeordnet"
+
+msgid "home.providers.guest_title"
+msgstr "Nichts zu tun"
+
+msgid "home.providers.guest_summary"
+msgstr ""
+"Deinem Konto ist kein Team zugeordnet. Spieltage und Tabellen sind trotzdem "
+"offen."
+
+msgid "home.providers.guest_link_gamedays"
+msgstr "Spieltage"
+
+msgid "home.providers.guest_link_officials"
+msgstr "Offizielle"
+
+msgid "home.shell.weekday_mo"
+msgstr "Mo"
+
+msgid "home.shell.weekday_di"
+msgstr "Di"
+
+msgid "home.shell.weekday_mi"
+msgstr "Mi"
+
+msgid "home.shell.weekday_do"
+msgstr "Do"
+
+msgid "home.shell.weekday_fr"
+msgstr "Fr"
+
+msgid "home.shell.weekday_sa"
+msgstr "Sa"
+
+msgid "home.shell.weekday_so"
+msgstr "So"
+
+msgid "home.shell.greeting_morning"
+msgstr "Guten Morgen"
+
+msgid "home.shell.greeting_day"
+msgstr "Guten Tag"
+
+msgid "home.shell.greeting_evening"
+msgstr "Guten Abend"
+
+msgid "home.nav.gamedays"
+msgstr "Spieltage"
+
+msgid "home.nav.leagues_tables"
+msgstr "Ligen & Tabellen"
+
+msgid "home.nav.officials"
+msgstr "Offizielle"
+
+msgid "home.nav.team"
+msgstr "Team"
+
+msgid "home.nav.seasons"
+msgstr "Saisons"
+
+msgid "home.nav.help"
+msgstr "Hilfe"
+
+msgid "home.shell.heading"
+msgstr "%(greeting)s, %(name)s"
+
+msgid "home.shell.date"
+msgstr "%(weekday)s, %(date)s"

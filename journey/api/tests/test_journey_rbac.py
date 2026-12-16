@@ -115,7 +115,7 @@ class TestDashboard(Base):
         with self.assertNumQueries(20):
             response = self.get(self.sa)
         assert response.status_code == HTTPStatus.FORBIDDEN
-        assert response.content.decode() == DASHBOARD_REFUSAL
+        assert response.content.decode() == str(DASHBOARD_REFUSAL)
 
     def test_another_refusal_is_not_turned_into_the_dashboards(self):
         from unittest.mock import patch
@@ -127,7 +127,7 @@ class TestDashboard(Base):
             with self.assertNumQueries(22):
                 response = self.get(self.staff)
         assert response.status_code == HTTPStatus.FORBIDDEN
-        assert response.content.decode() != DASHBOARD_REFUSAL
+        assert response.content.decode() != str(DASHBOARD_REFUSAL)
 
     def test_on_the_system_admin_opens_it(self):
         self.on()
@@ -136,4 +136,4 @@ class TestDashboard(Base):
         assert response.status_code == HTTPStatus.OK
         refused = self.get(self.staff)
         assert refused.status_code == HTTPStatus.FORBIDDEN
-        assert refused.content.decode() == DASHBOARD_REFUSAL
+        assert refused.content.decode() == str(DASHBOARD_REFUSAL)

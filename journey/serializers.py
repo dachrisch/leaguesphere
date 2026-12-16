@@ -2,6 +2,7 @@ import json
 import re
 
 from rest_framework import serializers
+from django.utils.translation import gettext as _
 from .models import Journey, JourneyEvent
 
 # Event names follow a loose "<area>_<action>" convention that grows with
@@ -19,16 +20,15 @@ class JourneyEventSerializer(serializers.ModelSerializer):
 
     def validate_event_name(self, value):
         if not EVENT_NAME_PATTERN.match(value):
-            raise serializers.ValidationError(
-                "event_name must contain only letters, digits and underscores."
-            )
+            raise serializers.ValidationError(_("journey.events.event_name_invalid"))
         return value
 
     def validate_metadata(self, value):
         size = len(json.dumps(value))
         if size > MAX_METADATA_BYTES:
             raise serializers.ValidationError(
-                f"metadata must be at most {MAX_METADATA_BYTES} bytes serialized (got {size})."
+                _("journey.events.metadata_too_large")
+                % {"max": MAX_METADATA_BYTES, "size": size}
             )
         return value
 

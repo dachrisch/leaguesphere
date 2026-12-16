@@ -8,9 +8,17 @@ the same small dict shape so the template stays dumb:
 
 ``severity_text`` always states the meaning in words - colour alone must never
 be the only carrier (issue #2078).
+
+Strings are rendered at call time (``gettext``) so a card speaks the request's
+language; the module-level severity table is lazy and only read through
+``_severity_text``, which returns plain text.
 """
 
 from datetime import date
+
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+from django.utils.translation import ngettext
 
 SEVERITY_DANGER = "danger"
 SEVERITY_WARNING = "warning"
@@ -18,11 +26,15 @@ SEVERITY_OK = "ok"
 SEVERITY_INFO = "info"
 
 SEVERITY_TEXT = {
-    SEVERITY_DANGER: "Offen",
-    SEVERITY_WARNING: "Achtung",
-    SEVERITY_OK: "Erledigt",
-    SEVERITY_INFO: "Hinweis",
+    SEVERITY_DANGER: gettext_lazy("home.cards.severity.open"),
+    SEVERITY_WARNING: gettext_lazy("home.cards.severity.attention"),
+    SEVERITY_OK: gettext_lazy("home.cards.severity.done"),
+    SEVERITY_INFO: gettext_lazy("home.cards.severity.info"),
 }
+
+
+def _severity_text(status: str) -> str:
+    return str(SEVERITY_TEXT[status])
 
 
 def _format_date(day: date) -> str:
@@ -32,16 +44,18 @@ def _format_date(day: date) -> str:
 def _countdown(day: date, today: date) -> str:
     days = (day - today).days
     if days == 0:
-        return "heute"
-    if days == 1:
-        return "in 1 Tag"
-    if days > 1:
-        return f"in {days} Tagen"
-    return f"vor {abs(days)} Tagen"
-
-
-def _plural(count: int, singular: str, plural: str) -> str:
-    return singular if count == 1 else plural
+        return _("home.cards.countdown.today")
+    if days > 0:
+        return ngettext(
+            "home.cards.countdown.in_days_one",
+            "home.cards.countdown.in_days_other",
+            days,
+        ) % {"days": days}
+    return ngettext(
+        "home.cards.countdown.days_ago_one",
+        "home.cards.countdown.days_ago_other",
+        abs(days),
+    ) % {"days": abs(days)}
 
 
 def _gameday_label(name, day: date) -> str:
@@ -61,17 +75,21 @@ def _gameday_label(name, day: date) -> str:
 def _ago(days: int) -> str:
     """'heute' / 'vor 4 Tagen' / 'vor 8 Wochen' - never 'vor 0 Wochen'."""
     if days <= 0:
-        return "heute"
+        return _("home.cards.ago.today")
     if days < 7:
-        return f"vor {days} {_plural(days, 'Tag', 'Tagen')}"
+        return ngettext(
+            "home.cards.ago.days_one", "home.cards.ago.days_other", days
+        ) % {"days": days}
     weeks = days // 7
-    return f"vor {weeks} {_plural(weeks, 'Woche', 'Wochen')}"
+    return ngettext("home.cards.ago.weeks_one", "home.cards.ago.weeks_other", weeks) % {
+        "weeks": weeks
+    }
 
 
 def _check(status: str, title: str, reason: str, *, url=None, label=None) -> dict:
     return {
         "status": status,
-        "status_text": SEVERITY_TEXT[status],
+        "status_text": _severity_text(status),
         "title": title,
         "reason": reason,
         "url": url,
@@ -91,7 +109,7 @@ def _check_card(key: str, title: str, checks: list, *, summary: str = "") -> dic
         "key": key,
         "title": title,
         "severity": severity,
-        "severity_text": SEVERITY_TEXT[severity],
+        "severity_text": _severity_text(severity),
         "summary": summary,
         "rows": checks,
         "open_count": open_count,
@@ -107,29 +125,44 @@ def next_gameday_card(gameday, games, today: date):
     rows = []
     for game in games:
         kickoff = game["scheduled"]
-        kickoff_text = kickoff.strftime("%H:%M") if kickoff else "Zeit offen"
+        kickoff_text = (
+            kickoff.strftime("%H:%M")
+            if kickoff
+            else _("home.cards.next_gameday.time_open")
+        )
         rows.append(
             {
-                "text": f"{kickoff_text} · Feld {game['field']} · {game['opponent']}",
+                "text": _("home.cards.next_gameday.row")
+                % {
+                    "kickoff": kickoff_text,
+                    "field": game["field"],
+                    "opponent": game["opponent"],
+                },
                 "opponent": game["opponent"],
                 "previous_score": game.get("previous_score"),
             }
         )
 
-    summary = f"{gameday.name} · {_format_date(gameday.date)} · {_countdown(gameday.date, today)}"
+    summary = _("home.cards.next_gameday.summary") % {
+        "gameday": gameday.name,
+        "date": _format_date(gameday.date),
+        "countdown": _countdown(gameday.date, today),
+    }
     if games and games[0]["scheduled"]:
-        summary += f" · erster Anpfiff {games[0]['scheduled'].strftime('%H:%M')}"
+        summary += _("home.cards.next_gameday.first_kickoff") % {
+            "time": games[0]["scheduled"].strftime("%H:%M")
+        }
     fields = sorted({game["field"] for game in games}) if games else []
     if len(fields) == 1:
-        summary += f" · Feld {fields[0]}"
+        summary += _("home.cards.next_gameday.field") % {"field": fields[0]}
     elif len(fields) > 1:
-        summary += f" · {len(fields)} Felder"
+        summary += _("home.cards.next_gameday.fields") % {"count": len(fields)}
 
     return {
         "key": "next_gameday",
-        "title": "Nächster Spieltag",
+        "title": _("home.cards.next_gameday.title"),
         "severity": SEVERITY_OK,
-        "severity_text": "Geplant",
+        "severity_text": _("home.cards.next_gameday.planned"),
         "summary": summary,
         "rows": rows,
         "links": [],
@@ -154,18 +187,24 @@ def roster_checks_card(
             checks.append(
                 _check(
                     SEVERITY_DANGER,
-                    f"Nur {active_players} aktive Spieler – "
-                    f"Liga-Minimum ist {minimum_player_strength}",
-                    "Der Kader muss den Spieltag vollständig abdecken.",
+                    _("home.cards.roster.below_minimum_title")
+                    % {
+                        "active": active_players,
+                        "minimum": minimum_player_strength,
+                    },
+                    _("home.cards.roster.below_minimum_reason"),
                 )
             )
         else:
             checks.append(
                 _check(
                     SEVERITY_OK,
-                    f"Kader erfüllt das Liga-Minimum "
-                    f"({active_players} von {minimum_player_strength})",
-                    "Alle Spieler sind aktiv gemeldet.",
+                    _("home.cards.roster.minimum_ok_title")
+                    % {
+                        "active": active_players,
+                        "minimum": minimum_player_strength,
+                    },
+                    _("home.cards.roster.minimum_ok_reason"),
                 )
             )
 
@@ -173,23 +212,32 @@ def roster_checks_card(
         checks.append(
             _check(
                 SEVERITY_WARNING,
-                f"{players_without_jersey} Spieler ohne Trikotnummer",
-                "Ohne Nummer ist der Spieler am Spieltag nicht eindeutig erfassbar.",
+                ngettext(
+                    "home.cards.roster.missing_jersey_one",
+                    "home.cards.roster.missing_jersey_other",
+                    players_without_jersey,
+                )
+                % {"count": players_without_jersey},
+                _("home.cards.roster.missing_jersey_reason"),
             )
         )
     else:
         checks.append(
             _check(
                 SEVERITY_OK,
-                "Trikotnummern vollständig",
-                "Jeder aktive Spieler hat eine Nummer.",
+                _("home.cards.roster.jersey_complete_title"),
+                _("home.cards.roster.jersey_complete_reason"),
             )
         )
 
-    card = _check_card("roster_checks", "Vor dem Spieltag zu erledigen", checks)
+    card = _check_card("roster_checks", _("home.cards.roster.title"), checks)
     if roster_url is not None:
         card["links"] = [
-            {"label": "Kader & Transfers", "url": roster_url, "primary": False}
+            {
+                "label": _("home.cards.roster.link"),
+                "url": roster_url,
+                "primary": False,
+            }
         ]
     return card
 
@@ -201,20 +249,25 @@ def pending_transfers_card(transfers: list):
     count = len(transfers)
     rows = [
         {
-            "text": (
-                f"{transfer['player_name']} · seit "
-                f"{_format_date(transfer['since'])}"
-            )
+            "text": _("home.cards.transfers.row")
+            % {
+                "player": transfer["player_name"],
+                "since": _format_date(transfer["since"]),
+            }
         }
         for transfer in transfers
     ]
     return {
         "key": "pending_transfers",
-        "title": f"{count} {_plural(count, 'Transfer wartet', 'Transfers warten')} "
-        "auf Genehmigung",
+        "title": ngettext(
+            "home.cards.transfers.waiting_one",
+            "home.cards.transfers.waiting_other",
+            count,
+        )
+        % {"count": count},
         "severity": SEVERITY_WARNING,
-        "severity_text": SEVERITY_TEXT[SEVERITY_WARNING],
-        "summary": "Zugänge für dieses Team brauchen eine Genehmigung.",
+        "severity_text": _severity_text(SEVERITY_WARNING),
+        "summary": _("home.cards.transfers.summary"),
         "rows": rows,
         "open_count": count,
         "links": [],
@@ -225,20 +278,20 @@ def officials_ready_card(assigned_officials: int):
     if assigned_officials:
         return {
             "key": "officials_ready",
-            "title": "Schiedsrichter zugewiesen",
+            "title": _("home.cards.officials.assigned_title"),
             "severity": SEVERITY_OK,
-            "severity_text": SEVERITY_TEXT[SEVERITY_OK],
-            "summary": f"{assigned_officials} Offizielle eingetragen.",
+            "severity_text": _severity_text(SEVERITY_OK),
+            "summary": _("home.cards.officials.assigned_summary")
+            % {"count": assigned_officials},
             "rows": [],
             "links": [],
         }
     return {
         "key": "officials_ready",
-        "title": "Noch keine Schiedsrichter eingetragen",
+        "title": _("home.cards.officials.missing_title"),
         "severity": SEVERITY_WARNING,
-        "severity_text": SEVERITY_TEXT[SEVERITY_WARNING],
-        "summary": "Noch keine Schiedsrichter eingetragen – ohne Offizielle "
-        "findet der Spieltag nicht statt.",
+        "severity_text": _severity_text(SEVERITY_WARNING),
+        "summary": _("home.cards.officials.missing_summary"),
         "rows": [],
         "links": [],
     }
@@ -261,16 +314,21 @@ def last_gameday_summary_card(
     rows = []
     for moment in moments:
         if moment["player"] is None:
-            label = f"ohne Nummer · {moment['count']}×"
+            label = _("home.cards.last_gameday.moment_no_number") % {
+                "count": moment["count"]
+            }
         else:
-            label = f"#{moment['player']} · {moment['count']}×"
+            label = _("home.cards.last_gameday.moment_number") % {
+                "player": moment["player"],
+                "count": moment["count"],
+            }
         rows.append({"event": moment["event"], "label": label})
 
     return {
         "key": "last_gameday",
-        "title": "Letzter Spieltag",
+        "title": _("home.cards.last_gameday.title"),
         "severity": SEVERITY_INFO,
-        "severity_text": SEVERITY_TEXT[SEVERITY_INFO],
+        "severity_text": _severity_text(SEVERITY_INFO),
         "summary": f"{gameday.name} · {_format_date(gameday.date)}",
         "score": f"{own} : {against}",
         "opponent": opponent,
@@ -287,17 +345,17 @@ def table_delta_card(previous_rank, current_rank):
 
     if current_rank < previous_rank:
         severity = SEVERITY_OK
-        severity_text = "verbessert"
+        severity_text = _("home.cards.table.improved")
     elif current_rank > previous_rank:
         severity = SEVERITY_WARNING
-        severity_text = "verschlechtert"
+        severity_text = _("home.cards.table.worsened")
     else:
         severity = SEVERITY_INFO
-        severity_text = "unverändert"
+        severity_text = _("home.cards.table.unchanged")
 
     return {
         "key": "table_delta",
-        "title": "Tabellenplatz",
+        "title": _("home.cards.table.title"),
         "severity": severity,
         "severity_text": severity_text,
         "summary": f"{previous_rank} → {current_rank}",
@@ -321,11 +379,14 @@ def staff_readiness_card(
         checks.append(
             _check(
                 SEVERITY_WARNING,
-                f"{understaffed_games} "
-                f"{_plural(understaffed_games, 'Spiel', 'Spiele')} "
-                "ohne vollständige Besetzung",
-                "Die zugewiesenen Offiziellen erfüllen die Mindestbesetzung nicht.",
-                label="Zuweisen",
+                ngettext(
+                    "home.cards.staff.readiness_understaffed_one",
+                    "home.cards.staff.readiness_understaffed_other",
+                    understaffed_games,
+                )
+                % {"count": understaffed_games},
+                _("home.cards.staff.readiness_understaffed_reason"),
+                label=_("home.cards.staff.action_assign"),
             )
         )
     if draft_gamedays:
@@ -333,21 +394,28 @@ def staff_readiness_card(
         checks.append(
             _check(
                 SEVERITY_WARNING,
-                f"{len(draft_gamedays)} "
-                f"{_plural(len(draft_gamedays), 'Spieltag ist', 'Spieltage sind')} "
-                "noch Entwurf",
-                f"Noch nicht veröffentlicht: {names}.",
-                label="Prüfen",
+                ngettext(
+                    "home.cards.staff.readiness_draft_one",
+                    "home.cards.staff.readiness_draft_other",
+                    len(draft_gamedays),
+                )
+                % {"count": len(draft_gamedays)},
+                _("home.cards.staff.readiness_draft_reason") % {"names": names},
+                label=_("home.cards.staff.action_check"),
             )
         )
     if expiring_licences:
         checks.append(
             _check(
                 SEVERITY_WARNING,
-                f"{expiring_licences} "
-                f"{_plural(expiring_licences, 'Lizenz läuft', 'Lizenzen laufen')} ab",
-                "Vor dem nächsten Spieltag nicht mehr gültig.",
-                label="Offizielle",
+                ngettext(
+                    "home.cards.staff.readiness_licence_one",
+                    "home.cards.staff.readiness_licence_other",
+                    expiring_licences,
+                )
+                % {"count": expiring_licences},
+                _("home.cards.staff.readiness_licence_reason"),
+                label=_("home.cards.staff.action_officials"),
             )
         )
 
@@ -355,16 +423,29 @@ def staff_readiness_card(
         checks.append(
             _check(
                 SEVERITY_OK,
-                "Alles bereit",
-                f"{game_count} Spiele, {officials_assigned} Offizielle eingetragen.",
+                _("home.cards.staff.readiness_ok_title"),
+                _("home.cards.staff.readiness_ok_reason")
+                % {
+                    "games": game_count,
+                    "officials": officials_assigned,
+                },
             )
         )
 
     return _check_card(
         "staff_readiness",
-        f"Bereitschaft · {gameday.name}" if gameday is not None else "Bereitschaft",
+        (
+            _("home.cards.staff.readiness_title_with_gameday")
+            % {"gameday": gameday.name}
+            if gameday is not None
+            else _("home.cards.staff.readiness_title")
+        ),
         checks,
-        summary=f"{officials_assigned} Offizielle · {game_count} Spiele",
+        summary=_("home.cards.staff.readiness_summary")
+        % {
+            "officials": officials_assigned,
+            "games": game_count,
+        },
     )
 
 
@@ -390,50 +471,50 @@ def staff_gameday_nudge_card(
     if season is not None:
         season_step = {
             "key": "season",
-            "label": "Schritt 1",
-            "title": "Saison",
+            "label": _("home.cards.staff.step_1"),
+            "title": _("home.cards.staff.season_title"),
             "state": "done",
-            "text": f"Saison {season.name} vorhanden",
+            "text": _("home.cards.staff.season_present") % {"season": season.name},
             "url": season_url,
         }
     else:
         season_step = {
             "key": "season",
-            "label": "Schritt 1",
-            "title": "Saison",
+            "label": _("home.cards.staff.step_1"),
+            "title": _("home.cards.staff.season_title"),
             "state": "missing",
-            "text": "Saison fehlt",
+            "text": _("home.cards.staff.season_missing"),
             "url": season_url,
         }
 
     if has_template:
-        annotation = "Vorlage vorhanden"
+        annotation = _("home.cards.staff.template_present")
     else:
-        annotation = "Keine Vorlage vorhanden"
+        annotation = _("home.cards.staff.template_missing")
 
     gameday_step = {
         "key": "gameday",
-        "label": "Schritt 2",
-        "title": "Spieltag",
+        "label": _("home.cards.staff.step_2"),
+        "title": _("home.cards.staff.gameday_title"),
         "state": "todo",
-        "text": "Spieltag im Designer anlegen",
+        "text": _("home.cards.staff.gameday_create"),
         "annotation": annotation,
         "url": designer_url,
     }
 
     return {
         "key": "staff_gameday_nudge",
-        "title": f"Noch nichts geplant · {league}",
+        "title": _("home.cards.staff.nudge_title") % {"league": league},
         "severity": SEVERITY_INFO,
-        "severity_text": SEVERITY_TEXT[SEVERITY_INFO],
-        "summary": "Der nächste Spieltag entsteht in wenigen Minuten aus einer Vorlage.",
+        "severity_text": _severity_text(SEVERITY_INFO),
+        "summary": _("home.cards.staff.nudge_summary"),
         "steps": [season_step, gameday_step],
         "rows": [],
         # Step 2 is the action; the classic form is a quiet "…oder" fallback,
         # never a button that could read as the primary way.
         "links": [],
         "fallback": {
-            "label": "Spieltag manuell anlegen",
+            "label": _("home.cards.staff.nudge_fallback"),
             "url": gameday_create_url,
         },
     }
@@ -453,37 +534,51 @@ def staff_review_card(
 ):
     """One card summarising the past: last season, and how the last gameday went."""
     if gameday_count == 0:
-        summary = "Noch kein Spieltag angelegt"
+        summary = _("home.cards.staff.review_no_gameday")
     elif is_finished:
-        summary = (
-            f"{gameday_count} {_plural(gameday_count, 'Spieltag', 'Spieltage')} "
-            "· abgeschlossen"
-        )
+        summary = ngettext(
+            "home.cards.staff.review_finished_one",
+            "home.cards.staff.review_finished_other",
+            gameday_count,
+        ) % {"count": gameday_count}
     else:
-        summary = (
-            f"{gameday_count} {_plural(gameday_count, 'Spieltag', 'Spieltage')} "
-            "· läuft noch"
-        )
+        summary = ngettext(
+            "home.cards.staff.review_running_one",
+            "home.cards.staff.review_running_other",
+            gameday_count,
+        ) % {"count": gameday_count}
 
     rows = []
     if team_count or league_count:
-        rows.append({"text": f"Teams {team_count} · Ligen {league_count}"})
+        rows.append(
+            {
+                "text": _("home.cards.staff.review_teams_leagues")
+                % {"teams": team_count, "leagues": league_count}
+            }
+        )
     if last_gameday_date is not None:
         rows.append(
             {
-                "text": "Letzter Spieltag: "
-                + _gameday_label(last_gameday_name, last_gameday_date)
-                + f" · {_ago((today - last_gameday_date).days)}"
+                "text": _("home.cards.staff.review_last_gameday")
+                % {
+                    "gameday": _gameday_label(last_gameday_name, last_gameday_date),
+                    "ago": _ago((today - last_gameday_date).days),
+                }
             }
         )
     if games_total:
-        rows.append({"text": f"Spiele erfasst {games_with_results} / {games_total}"})
+        rows.append(
+            {
+                "text": _("home.cards.staff.review_games")
+                % {"recorded": games_with_results, "total": games_total}
+            }
+        )
 
     return {
         "key": "staff_review",
-        "title": f"Saison {season_name}",
+        "title": _("home.cards.staff.review_title") % {"season": season_name},
         "severity": SEVERITY_INFO,
-        "severity_text": SEVERITY_TEXT[SEVERITY_INFO],
+        "severity_text": _severity_text(SEVERITY_INFO),
         "summary": summary,
         "rows": rows,
         "links": [],
@@ -494,23 +589,25 @@ def official_next_signup_card(signup):
     if signup is None:
         return {
             "key": "official_signup",
-            "title": "Nächster Einsatz",
+            "title": _("home.cards.official.next_signup_title"),
             "severity": SEVERITY_INFO,
-            "severity_text": SEVERITY_TEXT[SEVERITY_INFO],
-            "summary": "Für den nächsten Spieltag liegt keine Anmeldung vor.",
+            "severity_text": _severity_text(SEVERITY_INFO),
+            "summary": _("home.cards.official.no_signup_summary"),
             "rows": [],
             "links": [],
         }
 
     return {
         "key": "official_signup",
-        "title": "Nächster Einsatz",
+        "title": _("home.cards.official.next_signup_title"),
         "severity": SEVERITY_OK,
-        "severity_text": "Eingetragen",
-        "summary": (
-            f"{signup['gameday']} · {_format_date(signup['date'])} · "
-            f"{signup['games']} Spiele"
-        ),
+        "severity_text": _("home.cards.official.signed_up"),
+        "summary": _("home.cards.official.signup_summary")
+        % {
+            "gameday": signup["gameday"],
+            "date": _format_date(signup["date"]),
+            "games": signup["games"],
+        },
         "rows": [],
         "links": [],
     }
@@ -520,19 +617,20 @@ def official_licence_card(licence_name):
     if licence_name:
         return {
             "key": "official_licence",
-            "title": "Lizenz",
+            "title": _("home.cards.official.licence_title"),
             "severity": SEVERITY_OK,
-            "severity_text": "Gültig",
-            "summary": f"Lizenz {licence_name} · im laufenden Lizenzjahr erfasst.",
+            "severity_text": _("home.cards.official.licence_valid"),
+            "summary": _("home.cards.official.licence_summary")
+            % {"licence": licence_name},
             "rows": [],
             "links": [],
         }
     return {
         "key": "official_licence",
-        "title": "Lizenz",
+        "title": _("home.cards.official.licence_title"),
         "severity": SEVERITY_WARNING,
-        "severity_text": SEVERITY_TEXT[SEVERITY_WARNING],
-        "summary": "Keine Lizenz vorhanden.",
+        "severity_text": _severity_text(SEVERITY_WARNING),
+        "summary": _("home.cards.official.licence_missing"),
         "rows": [],
         "links": [],
     }
@@ -544,15 +642,27 @@ def official_open_results_card(games: list):
 
     total = sum(game["count"] for game in games)
     rows = [
-        {"text": f"{game['gameday']} · Feld {game['field']} · {game['count']} Spiele"}
+        {
+            "text": _("home.cards.official.open_results_row")
+            % {
+                "gameday": game["gameday"],
+                "field": game["field"],
+                "games": game["count"],
+            }
+        }
         for game in games
     ]
     return {
         "key": "official_open_results",
-        "title": "Ergebnisse erfassen",
+        "title": _("home.cards.official.open_results_title"),
         "severity": SEVERITY_WARNING,
-        "severity_text": SEVERITY_TEXT[SEVERITY_WARNING],
-        "summary": f"{total} {_plural(total, 'Spiel', 'Spiele')} ohne Ergebnis.",
+        "severity_text": _severity_text(SEVERITY_WARNING),
+        "summary": ngettext(
+            "home.cards.official.open_results_summary_one",
+            "home.cards.official.open_results_summary_other",
+            total,
+        )
+        % {"count": total},
         "rows": rows,
         "open_count": total,
         "links": [],
@@ -564,7 +674,7 @@ def info_card(key: str, title: str, summary: str, links: list):
         "key": key,
         "title": title,
         "severity": SEVERITY_INFO,
-        "severity_text": SEVERITY_TEXT[SEVERITY_INFO],
+        "severity_text": _severity_text(SEVERITY_INFO),
         "summary": summary,
         "rows": [],
         "links": links,

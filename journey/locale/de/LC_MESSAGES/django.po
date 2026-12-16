@@ -1,0 +1,40 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "journey.stats.days_invalid"
+msgstr "Must be comma-separated integers (e.g., \"7,30,90\")"
+
+msgid "journey.menu.title"
+msgstr "Analytics"
+
+msgid "journey.menu.dashboard"
+msgstr "Journey Dashboard"
+
+msgid "journey.events.event_name_invalid"
+msgstr "event_name must contain only letters, digits and underscores."
+
+msgid "journey.events.metadata_too_large"
+msgstr "metadata must be at most %(max)s bytes serialized (got %(size)s)."
+
+msgid "journey.dashboard.access_denied"
+msgstr "You do not have access to this resource."
+
+msgid "journey.api.permission_denied"
+msgstr "Permission denied."
