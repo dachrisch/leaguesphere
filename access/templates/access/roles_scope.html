@@ -1,4 +1,65 @@
 {% extends "base.html" %}
+{% block extra_css %}
+    <style>
+        /* Page-scoped (UI review #3146): section headings read stronger than
+           the bold field labels, and on phones every table becomes a stack of
+           cards - so no action hides behind a horizontal scroll. */
+        .roles-heading {
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: .35rem;
+        }
+
+        @media (max-width: 767.98px) {
+            .roles-table thead {
+                display: none;
+            }
+
+            .roles-table tr {
+                display: block;
+                background: #ffffff;
+                border: 1px solid #dee2e6;
+                border-radius: .5rem;
+                margin-bottom: .75rem;
+                padding: .5rem .75rem;
+            }
+
+            .roles-table td {
+                display: flex;
+                gap: .75rem;
+                align-items: flex-start;
+                justify-content: space-between;
+                border: 0;
+                padding: .3rem 0;
+            }
+
+            .roles-table td::before {
+                content: attr(data-label);
+                flex: 0 0 38%;
+                font-weight: 600;
+                color: #6c757d;
+            }
+
+            .roles-table td.roles-actions {
+                display: block;
+                padding-top: .5rem;
+            }
+
+            .roles-table td.roles-actions::before {
+                content: none;
+            }
+
+            .roles-table td.roles-actions .btn,
+            .roles-table td.roles-actions form {
+                width: 100%;
+            }
+
+            .roles-table td.roles-actions .btn + .btn,
+            .roles-table td.roles-actions form + form {
+                margin-top: .4rem;
+            }
+        }
+    </style>
+{% endblock %}
 {% block content %}
     <div class="py-3">
         <nav aria-label="breadcrumb">
@@ -13,34 +74,38 @@
             {% if kind == "league" %}<a href="{% url 'access-audit-league' scope.pk %}">Protokoll ansehen</a>{% endif %}
         </p>
 
-        <h2 class="h6 text-uppercase text-muted">Rollen</h2>
+        <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Rollen</h2>
         {% if grants %}
-            <div class="table-responsive mb-4">
-                <table class="table table-sm align-middle" id="grants">
+            <p class="small text-muted mb-2">Eine Person kann mehrere Zeilen haben - eine je Rolle.</p>
+            <div class="table-responsive mb-2">
+                <table class="table table-sm align-middle roles-table" id="grants">
                     <thead>
                     <tr>
                         <th>Person</th>
                         <th>Rolle</th>
-                        <th class="d-none d-md-table-cell">Herkunft</th>
+                        <th>Herkunft</th>
                         <th><span class="visually-hidden">Aktion</span></th>
                     </tr>
                     </thead>
                     <tbody>
                     {% for row in grants %}
                         <tr data-grant="{{ row.pk }}">
-                            <td>{{ row.username }}{% if row.full_name %} <span class="text-muted small">({{ row.full_name }})</span>{% endif %}</td>
-                            <td>
+                            <td data-label="Person">{{ row.username }}{% if row.full_name %} <span class="text-muted small">({{ row.full_name }})</span>{% endif %}</td>
+                            <td data-label="Rolle">
                                 {{ row.label }}
-                                {% if not row.preset %}<span class="badge bg-light text-dark border">Einzelrecht</span>{% endif %}
+                                {% if not row.preset %}<span class="badge bg-light text-dark border" title="Ein einzelnes Recht statt einer Rolle">Einzelrecht</span>{% endif %}
                                 {% if row.team_account %}<span class="badge bg-warning text-dark" title="Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der Rollenverwaltung">Teamkonto</span>{% endif %}
                             </td>
-                            <td class="d-none d-md-table-cell small text-muted">{% if row.source %}übernommen ({{ row.source }}){% else %}vergeben{% endif %}</td>
-                            <td class="text-end">
+                            <td data-label="Herkunft" class="small text-muted">{% if row.source %}übernommen ({{ row.source }}){% else %}vergeben{% endif %}</td>
+                            <td class="text-end roles-actions">
                                 {% if row.revocable %}
                                     <form method="post" action="{{ form_url }}" class="d-inline">
                                         {% csrf_token %}
-                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="revoke" value="{{ row.pk }}">Entfernen</button>
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="revoke" value="{{ row.pk }}"
+                                                onclick="return confirm('Rolle „{{ row.label|escapejs }}“ für {{ row.username|escapejs }} wirklich entfernen? Das lässt sich nicht rückgängig machen.');">Entfernen</button>
                                     </form>
+                                {% elif row.revoke_reason %}
+                                    <span class="small text-muted">{{ row.revoke_reason }}</span>
                                 {% endif %}
                             </td>
                         </tr>
@@ -48,12 +113,20 @@
                     </tbody>
                 </table>
             </div>
+            <p class="small text-muted mb-4">
+                <strong>Herkunft:</strong> „vergeben“ wurde über diese Seite erteilt.
+                „übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:
+                <span title="Aus den Demo-Daten übernommen">demo</span> = Demo-Daten,
+                <span title="Gemeinsames Konto eines Teams">team_account</span> = gemeinsames Teamkonto,
+                <span title="Bisheriges Mitarbeiterkonto">staff</span> = bisherige Mitarbeiterkonten,
+                weitere Quellen entsprechend ihrem Altsystem.
+            </p>
         {% else %}
             <p class="text-muted">Noch niemand hat hier eine Rolle.</p>
         {% endif %}
 
         {% if presets or single_actions %}
-            <h2 class="h6 text-uppercase text-muted">Rolle vergeben</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-3 mt-4">Rolle vergeben</h2>
             <form method="post" action="{{ form_url }}" class="mb-4" id="grant-form">
                 {% csrf_token %}
                 <div class="mb-3">
@@ -61,32 +134,23 @@
                     <input class="form-control" id="grant-user" name="user" required autocomplete="off">
                     <div class="form-text">Die Person braucht schon ein Konto.</div>
                 </div>
-                <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold fs-6">Rolle</legend>
-                    {% for option in presets %}
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="role" id="role-{{ option.key }}" value="{{ option.key }}" required{% if forloop.first %} checked{% endif %}>
-                            <label class="form-check-label" for="role-{{ option.key }}">{{ option.label }}</label>
-                        </div>
-                    {% endfor %}
-                    {% if single_actions %}
-                        <details class="mt-2">
-                            <summary class="small">Erweitert: ein einzelnes Recht</summary>
-                            {% for option in single_actions %}
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="role" id="role-{{ option.key }}" value="{{ option.key }}" required>
-                                    <label class="form-check-label" for="role-{{ option.key }}">{{ option.label }}</label>
-                                </div>
-                            {% endfor %}
-                        </details>
-                    {% endif %}
-                </fieldset>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="grant-role">Rolle</label>
+                    <select class="form-select" id="grant-role" name="role" required>
+                        {% for option in presets %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
+                        {% if single_actions %}
+                            <optgroup label="Erweitert: ein einzelnes Recht">
+                                {% for option in single_actions %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
+                            </optgroup>
+                        {% endif %}
+                    </select>
+                </div>
                 <button class="btn btn-primary w-100" type="submit">Rolle vergeben</button>
             </form>
         {% endif %}
 
         {% if presets or single_actions %}
-            <h2 class="h6 text-uppercase text-muted">Per E-Mail einladen</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-3 mt-4">Per E-Mail einladen</h2>
             <form method="post" action="{{ form_url }}" class="mb-4" id="invite-form">
                 {% csrf_token %}
                 <div class="mb-3">
@@ -110,20 +174,30 @@
         {% endif %}
 
         {% if invitations %}
-            <h2 class="h6 text-uppercase text-muted">Offene Einladungen</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Offene Einladungen</h2>
+            <p class="small text-muted mb-2">„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig.</p>
             <div class="table-responsive mb-4">
-                <table class="table table-sm align-middle" id="invitations">
+                <table class="table table-sm align-middle roles-table" id="invitations">
+                    <thead>
+                    <tr>
+                        <th>E-Mail</th>
+                        <th>Rolle</th>
+                        <th>Gültig</th>
+                        <th><span class="visually-hidden">Aktion</span></th>
+                    </tr>
+                    </thead>
                     <tbody>
                     {% for inv, label in invitations %}
                         <tr data-invitation="{{ inv.pk }}">
-                            <td>{{ inv.email }}</td>
-                            <td>{{ label }}</td>
-                            <td class="small text-muted">{% if inv.is_open %}bis {{ inv.expires_at|date:"d.m.Y" }}{% else %}abgelaufen{% endif %}</td>
-                            <td class="text-end">
+                            <td data-label="E-Mail">{{ inv.email }}</td>
+                            <td data-label="Rolle">{{ label }}</td>
+                            <td data-label="Gültig" class="small text-muted">{% if inv.is_open %}bis {{ inv.expires_at|date:"d.m.Y" }}{% else %}abgelaufen{% endif %}</td>
+                            <td class="text-end roles-actions">
                                 <form method="post" action="{{ form_url }}" class="d-inline">
                                     {% csrf_token %}
-                                    <button class="btn btn-sm btn-outline-secondary" type="submit" name="regenerate" value="{{ inv.pk }}">Neuer Link</button>
-                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="withdraw" value="{{ inv.pk }}">Zurückziehen</button>
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" name="regenerate" value="{{ inv.pk }}" title="Der bisherige Link wird ungültig">Neuer Link</button>
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="withdraw" value="{{ inv.pk }}"
+                                            onclick="return confirm('Einladung an {{ inv.email|escapejs }} wirklich zurückziehen? Der Link wird ungültig.');">Zurückziehen</button>
                                 </form>
                             </td>
                         </tr>
@@ -134,7 +208,7 @@
         {% endif %}
 
         {% if kind == "team" and join_presets %}
-            <h2 class="h6 text-uppercase text-muted">Beitrittslink (mit QR-Code)</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Beitrittslink (mit QR-Code)</h2>
             <p class="small text-muted">Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und beantragen eine Rolle; das Recht gibt es erst nach Zustimmung.</p>
             <form method="post" action="{{ form_url }}" class="mb-3 row g-2" id="join-form">
                 {% csrf_token %}
@@ -160,17 +234,30 @@
             </form>
         {% endif %}
         {% if join_links %}
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Aktive Beitrittslinks</h2>
             <div class="table-responsive mb-4">
-                <table class="table table-sm align-middle" id="join-links">
+                <table class="table table-sm align-middle roles-table" id="join-links">
+                    <thead>
+                    <tr>
+                        <th>Rolle</th>
+                        <th>Erstellt von</th>
+                        <th>Gültig bis</th>
+                        <th>Benutzt</th>
+                        <th><span class="visually-hidden">Aktion</span></th>
+                    </tr>
+                    </thead>
                     <tbody>
-                    {% for link in join_links %}
-                        <tr data-join="{{ link.pk }}">
-                            <td>bis {{ link.expires_at|date:"d.m.Y H:i" }}</td>
-                            <td>{{ link.uses }}/{{ link.max_uses }} benutzt</td>
-                            <td class="text-end">
+                    {% for entry in join_links %}
+                        <tr data-join="{{ entry.link.pk }}">
+                            <td data-label="Rolle">{{ entry.label }}</td>
+                            <td data-label="Erstellt von">{{ entry.link.created_by.username }}</td>
+                            <td data-label="Gültig bis">bis {{ entry.link.expires_at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="Benutzt">{{ entry.link.uses }}/{{ entry.link.max_uses }} benutzt</td>
+                            <td class="text-end roles-actions">
                                 <form method="post" action="{{ form_url }}" class="d-inline">
                                     {% csrf_token %}
-                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="join_revoke" value="{{ link.pk }}">Zurückziehen</button>
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="join_revoke" value="{{ entry.link.pk }}"
+                                            onclick="return confirm('Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt werden.');">Zurückziehen</button>
                                 </form>
                             </td>
                         </tr>
@@ -181,7 +268,7 @@
         {% endif %}
 
         {% if kind == "league" %}
-            <h2 class="h6 text-uppercase text-muted">Teams der aktuellen Saison</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Teams der aktuellen Saison</h2>
             {% if teams %}
                 <ul class="list-group mb-4" id="teams">
                     {% for team in teams %}

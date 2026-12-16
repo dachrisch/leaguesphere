@@ -80,6 +80,7 @@ class GrantRow:
     team_account: bool
     source: str
     revocable: bool
+    revoke_reason: str = ""
 
 
 def scope_of(scope) -> Tuple[Optional[League], Optional[Team]]:
@@ -258,6 +259,21 @@ def _revocable(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> bool:
     return True
 
 
+def _revoke_reason(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> str:
+    """Why a row shows no Entfernen (UI review #3146, LOW 16).
+
+    Only called for a row ``_revocable`` refused, so the two everyday cases
+    are named and anything else gets the short generic answer.
+    """
+    if grant.user_id == actor.user_id:
+        return (
+            "Eigene Rolle - eine andere Person mit Rollenverwaltung kann sie entfernen."
+        )
+    if holders is not None and grant.pk in holders and not holders - {grant.pk}:
+        return "Letzte Person mit Rollenverwaltung in dieser Liga."
+    return "Deine Rechte reichen für diese Rolle nicht."
+
+
 def grants_in(actor: Actor, scope) -> List[GrantRow]:
     """The grants held in ``scope``, presets first, with their seed source.
 
@@ -285,20 +301,25 @@ def grants_in(actor: Actor, scope) -> List[GrantRow]:
     ):
         sources[(subject_id, key)] = source  # the newest grant row wins
     holders = _active_league_holders(league.pk) if league is not None else None
-    result = [
-        GrantRow(
-            pk=row.pk,
-            username=row.user.username,
-            full_name=row.user.get_full_name(),
-            key=row.preset or row.action,
-            label=label_of(row.preset, row.action),
-            preset=bool(row.preset),
-            team_account=row.preset == "TEAM_ACCOUNT",
-            source=sources.get((row.user_id, row.preset or row.action), ""),
-            revocable=_revocable(actor, row, holders),
+    result = []
+    for row in rows:
+        revocable = _revocable(actor, row, holders)
+        result.append(
+            GrantRow(
+                pk=row.pk,
+                username=row.user.username,
+                full_name=row.user.get_full_name(),
+                key=row.preset or row.action,
+                label=label_of(row.preset, row.action),
+                preset=bool(row.preset),
+                team_account=row.preset == "TEAM_ACCOUNT",
+                source=sources.get((row.user_id, row.preset or row.action), ""),
+                revocable=revocable,
+                revoke_reason=(
+                    "" if revocable else _revoke_reason(actor, row, holders)
+                ),
+            )
         )
-        for row in rows
-    ]
     result.sort(key=lambda r: (not r.preset, r.label, r.username))
     return result
 

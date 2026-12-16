@@ -108,8 +108,43 @@ class LeaguePageTest(RolesTestBase):
         assert keys == ["LEAGUE_ADMIN"]  # presets first; team presets live on teams
         actions = [o.key for o in response.context["single_actions"]]
         assert "game.score" in actions and "league.create" not in actions
-        # the last people.manage holder is protected: no remove button for oneself
+        # the last people.manage holder is protected: no remove button for
+        # oneself, and the row says why (UI review #3146, LOW 16)
         assert not any(r.revocable for r in response.context["grants"])
+        assert all(r.revoke_reason for r in response.context["grants"])
+        assert "Eigene Rolle" in body
+
+    # query-assertion-exempt: template markup only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_one_role_picker_and_a_confirmation_before_revoking(self):
+        co = Grant.objects.grant(
+            self.target, preset="LEAGUE_ADMIN", league=self.w.a, by=self.la
+        )[0]
+        response = self.get(self.la, self.league_url())
+        body = response.content.decode()
+        # HIGH 3: the revoke asks first and names what is lost
+        assert "wirklich entfernen" in body
+        assert "nicht rückgängig" in body
+        # MEDIUM 13: the grant form picks the role like the invite form does
+        assert '<select class="form-select" id="grant-role" name="role"' in body
+        assert 'type="radio"' not in body
+        # MEDIUM 12: no muted uppercase h6 headings left
+        assert "text-uppercase" not in body
+        # MEDIUM 9: the origin values are explained
+        assert "Demo-Daten" in body and "gemeinsames Teamkonto" in body
+        rows = {r.username: r for r in response.context["grants"]}
+        assert rows["la"].revoke_reason and not rows["la"].revocable
+        assert rows["target"].revocable and rows["target"].revoke_reason == ""
+        assert co.pk == rows["target"].pk
+
+    # query-assertion-exempt: the row's reason only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_reason_for_a_row_the_actor_cannot_revoke(self):
+        watcher = User.objects.create_user("watcher")
+        Grant.objects.grant(watcher, action="people.manage", league=self.w.a, by=SYSTEM)
+        response = self.get(watcher, self.league_url())
+        rows = {r.username: r for r in response.context["grants"]}
+        assert not rows["la"].revocable
+        assert rows["la"].revoke_reason == "Deine Rechte reichen für diese Rolle nicht."
+        assert "Deine Rechte reichen" in response.content.decode()
 
     def test_other_league_refused(self):
         self.on(self.w.b)
@@ -154,6 +189,9 @@ class LeaguePageTest(RolesTestBase):
         sa = User.objects.create_user("sa")
         Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
         own = Grant.objects.get(user=self.la)
+        page = self.get(sa, self.league_url())
+        row = next(r for r in page.context["grants"] if r.username == "la")
+        assert row.revoke_reason == "Letzte Person mit Rollenverwaltung in dieser Liga."
         response = self.post(sa, self.league_url(), {"revoke": own.pk})
         assert response.status_code == 303
         assert Grant.objects.filter(pk=own.pk).exists()

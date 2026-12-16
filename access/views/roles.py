@@ -216,7 +216,10 @@ class TeamRolesView(_ScopeRolesView):
         actor, _ = actor_for(self.request)
         return super().get_context_data(
             kind="team",
-            join_links=join.active_links(self.scope),
+            join_links=[
+                {"link": link, "label": roles.label_of(link.preset, None)}
+                for link in join.active_links(self.scope)
+            ],
             join_presets=[
                 (p, roles.label_of(p, None))
                 for p in join.presets_for(actor, self.scope)

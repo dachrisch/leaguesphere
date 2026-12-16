@@ -94,8 +94,14 @@ class CreateTest(JoinTestBase):
             f"team:{self.w.x.pk}",
         )
         page = self.get(self.tm, self.team_url())
-        assert [lk.pk for lk in page.context["join_links"]] == [link.pk]
-        assert token not in page.content.decode()
+        entries = page.context["join_links"]
+        assert [entry["link"].pk for entry in entries] == [link.pk]
+        # UI review #3146: a link row names its role and who made it
+        assert entries[0]["label"] == "Spielwerter"
+        body = page.content.decode()
+        assert "Spielwerter" in body and self.tm.username in body
+        assert "wirklich zurückziehen" in body
+        assert token not in body
 
     def test_service_refusals(self):
         tm = Actor(user=self.tm)
