@@ -10,15 +10,21 @@
     "watch": "vite build --watch",
     "test": "vitest",
     "test:run": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
+    "verify": "python3 ../scripts/verify_app.py --app help-chat",
     "eslint": "eslint ./src",
     "eslint:junit": "eslint ./src --format junit -o /tmp/eslint/js-lint-results-help_chat.xml",
     "i18n:extract": "npm --loglevel=error exec --prefix ../packages/ls-i18n --no -- i18next 'src/**/*.{ts,tsx,js,jsx}' '!src/**/__tests__/**' --config ../packages/ls-i18n/i18next-parser.config.mjs",
     "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   },
   "dependencies": {
+    "i18next": "27.2.12",
+    "i18next-browser-languagedetector": "8.3.1",
+    "ls-i18n": "file:../packages/ls-i18n",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

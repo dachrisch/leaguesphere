@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getJson, postJson } from './api.js';
 import { fillTemplate } from './config.js';
 import { MarkdownBlock, MarkdownText } from './markdown.jsx';
@@ -7,34 +8,11 @@ import {
   readAttachmentFiles,
 } from './attachments.js';
 
-export const THINKING_PHRASES = [
-  'Ball in Bewegung …',
-  'Spielzug wird aufgebaut …',
-  'Auf zum Touchdown …',
-];
-
 export const STORAGE_KEY = 'leaguesphere.chat.conversation-id';
 
 const MAX_NETWORK_ERRORS = 2;
 const PHRASE_INTERVAL_MS = 1800;
 const MAX_MESSAGE_LENGTH = 4000;
-
-const STARTERS = [
-  {
-    label: 'Wie funktioniert die Tabelle?',
-    message: 'Wie funktioniert die Tabelle?',
-  },
-  {
-    label: 'Problem melden',
-    message: 'Ich möchte ein Problem melden.',
-    ticket: true,
-  },
-  {
-    label: 'Funktion vorschlagen',
-    message: 'Ich möchte eine Funktion vorschlagen.',
-    ticket: true,
-  },
-];
 
 function readStoredConversationId(storage = window.sessionStorage) {
   try {
@@ -71,8 +49,10 @@ function isApprovedHref(url) {
 /**
  * Only URLs supplied by the app API are rendered. The model never authors a
  * link, and the widget still refuses absolute or protocol-relative targets.
+ * The caller passes react-i18next's `t` for the built-in login label; without
+ * it (pure data use, tests) the key itself is returned.
  */
-export function approvedLinks(data) {
+export function approvedLinks(data, t = (key) => key) {
   if (!data || typeof data !== 'object') return [];
   const links = [];
   const seen = new Set();
@@ -84,7 +64,7 @@ export function approvedLinks(data) {
     links.push({ url, label: label.trim(), icon });
   };
 
-  add(data.login_url, 'Anmelden und fortfahren', 'box-arrow-in-right');
+  add(data.login_url, t('ui:links.loginAndContinue'), 'box-arrow-in-right');
   if (Array.isArray(data.suggestions)) {
     data.suggestions.forEach((suggestion) => {
       if (!suggestion || typeof suggestion !== 'object') return;
@@ -94,7 +74,7 @@ export function approvedLinks(data) {
   return links;
 }
 
-function turnsToMessages(turns) {
+function turnsToMessages(turns, t) {
   if (!Array.isArray(turns)) return [];
   return turns
     .filter(
@@ -107,7 +87,7 @@ function turnsToMessages(turns) {
     .map((turn) => ({
       role: turn.role,
       text: turn.text,
-      links: approvedLinks(turn),
+      links: approvedLinks(turn, t),
       attachments: Array.isArray(turn.attachments) ? turn.attachments : [],
       action: turn.action,
       ticket: turn.ticket,
@@ -152,6 +132,7 @@ function FootballSpinner() {
 }
 
 function Message({ busy, message, onAction, undone }) {
+  const { t } = useTranslation();
   const isUser = message.role === 'user';
   return (
     <div
@@ -176,7 +157,7 @@ function Message({ busy, message, onAction, undone }) {
           <ul className="ls-chat-attachments">
             {message.attachments.map((file, index) => (
               <li className="ls-chat-attachment" key={`${file.name}-${index}`}>
-                <img alt={file.name || 'Screenshot'} src={file.data} />
+                <img alt={file.name || t('ui:attachments.screenshotAlt')} src={file.data} />
               </li>
             ))}
           </ul>
@@ -204,7 +185,7 @@ function Message({ busy, message, onAction, undone }) {
               onClick={() => onAction('ticket_confirm')}
               type="button"
             >
-              Ticket erstellen
+              {t('ui:ticket.create')}
             </button>
             <button
               className="btn btn-outline-secondary btn-sm"
@@ -212,7 +193,7 @@ function Message({ busy, message, onAction, undone }) {
               onClick={() => onAction('ticket_cancel')}
               type="button"
             >
-              Abbrechen
+              {t('ui:ticket.cancel')}
             </button>
           </div>
         )}
@@ -229,11 +210,11 @@ function Message({ busy, message, onAction, undone }) {
                   aria-hidden="true"
                   className="bi bi-box-arrow-up-right me-1"
                 />
-                Ticket öffnen
+                {t('ui:ticket.open')}
               </a>
             )}
             {undone ? (
-              <span className="ls-chat-muted">Ticket geschlossen.</span>
+              <span className="ls-chat-muted">{t('ui:ticket.closed')}</span>
             ) : (
               message.run_id && (
                 <button
@@ -242,7 +223,7 @@ function Message({ busy, message, onAction, undone }) {
                   onClick={() => onAction('ticket_undo', message.run_id)}
                   type="button"
                 >
-                  Rückgängig
+                  {t('ui:ticket.undo')}
                 </button>
               )
             )}
@@ -254,16 +235,14 @@ function Message({ busy, message, onAction, undone }) {
 }
 
 function EmptyState({ onPick, starters }) {
+  const { t } = useTranslation();
   return (
     <div className="ls-chat-empty">
       <div aria-hidden="true" className="ls-chat-empty-icon">
         ⚽
       </div>
-      <p className="ls-chat-empty-title">Frag mich rund um LeagueSphere.</p>
-      <p className="ls-chat-empty-copy">
-        Spieltage, Tabellen, Ergebnisse – oder melde direkt ein Problem oder
-        einen Wunsch.
-      </p>
+      <p className="ls-chat-empty-title">{t('ui:empty.title')}</p>
+      <p className="ls-chat-empty-copy">{t('ui:empty.copy')}</p>
       <div className="ls-chat-starters">
         {starters.map((starter) => (
           <button
@@ -281,6 +260,7 @@ function EmptyState({ onPick, starters }) {
 }
 
 export default function ChatWidget({ config }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
@@ -293,9 +273,27 @@ export default function ChatWidget({ config }) {
   const [attachmentError, setAttachmentError] = useState('');
   const [undoneRuns, setUndoneRuns] = useState([]);
 
-  const starters = STARTERS.filter(
-    (starter) => !starter.ticket || config.ticketEnabled,
-  );
+  const thinkingPhrases = [
+    t('ui:thinking.movingBall'),
+    t('ui:thinking.buildingPlay'),
+    t('ui:thinking.touchdown'),
+  ];
+  const starters = [
+    {
+      label: t('ui:starters.table.label'),
+      message: t('ui:starters.table.message'),
+    },
+    {
+      label: t('ui:starters.report.label'),
+      message: t('ui:starters.report.message'),
+      ticket: true,
+    },
+    {
+      label: t('ui:starters.suggest.label'),
+      message: t('ui:starters.suggest.message'),
+      ticket: true,
+    },
+  ].filter((starter) => !starter.ticket || config.ticketEnabled);
 
   const launcherRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -332,10 +330,12 @@ export default function ChatWidget({ config }) {
   useEffect(() => {
     if (!pending) return undefined;
     const timer = window.setInterval(
-      () => setPhraseIndex((current) => (current + 1) % THINKING_PHRASES.length),
+      () => setPhraseIndex((current) => (current + 1) % thinkingPhrases.length),
       PHRASE_INTERVAL_MS,
     );
     return () => window.clearInterval(timer);
+    // The phrase list is rebuilt per render; only `pending` starts the cycle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending]);
 
   useEffect(() => {
@@ -368,7 +368,7 @@ export default function ChatWidget({ config }) {
         }
         if (messagesStateRef.current.length > 0) return;
         setConversationId(stored);
-        setMessages(turnsToMessages(data.turns));
+        setMessages(turnsToMessages(data.turns, t));
         const pendingJob = data.pending_job;
         if (
           pendingJob &&
@@ -378,7 +378,7 @@ export default function ChatWidget({ config }) {
         ) {
           setPending(true);
           setPhraseIndex(0);
-          setStatus('Antwort wird vorbereitet.');
+          setStatus(t('ui:status.preparingAnswer'));
           startPolling(pendingJob.job_id, generation);
         }
       })
@@ -416,11 +416,11 @@ export default function ChatWidget({ config }) {
     const reply =
       typeof data.reply === 'string' && data.reply.trim()
         ? data.reply.trim()
-        : 'Keine Antwort verfügbar.';
+        : t('error:reply.unavailable');
     addMessage({
       role: 'assistant',
       text: reply,
-      links: approvedLinks(data),
+      links: approvedLinks(data, t),
       attachments: [],
       action: data.action,
       ticket: data.ticket,
@@ -440,6 +440,7 @@ export default function ChatWidget({ config }) {
     const { attachments, error } = await readAttachmentFiles(
       files,
       pendingAttachments.length,
+      t,
     );
     setPendingAttachments((current) => [...current, ...attachments]);
     setAttachmentError(error);
@@ -454,18 +455,18 @@ export default function ChatWidget({ config }) {
 
   async function undoTicket(runId) {
     setTicketBusy(true);
-    setStatus('Ticket wird geschlossen.');
+    setStatus(t('ui:status.closingTicket'));
     try {
       await postJson(fillTemplate(config.ticketUndoTemplate, runId), {});
       setUndoneRuns((current) => [...current, runId]);
       addAssistant({
-        reply: 'Ticket wurde wieder geschlossen.',
+        reply: t('ui:ticket.undoneReply'),
         action: 'ticket_undone',
       });
-      setStatus('Ticket geschlossen.');
+      setStatus(t('ui:status.ticketClosed'));
     } catch {
-      addError('Das Ticket konnte nicht geschlossen werden.');
-      setStatus('Ticket schließen fehlgeschlagen.');
+      addError(t('error:ticket.closeFailed'));
+      setStatus(t('ui:status.ticketCloseFailed'));
     } finally {
       setTicketBusy(false);
     }
@@ -477,7 +478,7 @@ export default function ChatWidget({ config }) {
       return;
     }
     const cancelling = action === 'ticket_cancel';
-    sendMessage(cancelling ? 'Abbrechen' : 'Ticket erstellen', {
+    sendMessage(cancelling ? t('ui:ticket.cancel') : t('ui:ticket.create'), {
       intent: cancelling ? 'ticket_cancel' : 'ticket_confirm',
     });
   }
@@ -486,7 +487,7 @@ export default function ChatWidget({ config }) {
     if (generation !== generationRef.current) return;
     stopPolling();
     setPending(false);
-    setStatus('Antwort fehlgeschlagen.');
+    setStatus(t('ui:status.answerFailed'));
     addError(text);
   }
 
@@ -496,13 +497,11 @@ export default function ChatWidget({ config }) {
     setPending(false);
     if (data.stage === 'done') {
       addAssistant(data);
-      setStatus('Antwort erhalten.');
+      setStatus(t('ui:status.answerReceived'));
       return;
     }
-    setStatus('Antwort fehlgeschlagen.');
-    addError(
-      'Die Antwort konnte nicht erstellt werden. Bitte versuche es erneut.',
-    );
+    setStatus(t('ui:status.answerFailed'));
+    addError(t('error:reply.failed'));
   }
 
   function startPolling(jobId, generation) {
@@ -518,7 +517,7 @@ export default function ChatWidget({ config }) {
       attempt += 1;
       if (attempt >= maxAttempts) {
         failChat(
-          'Die Antwort dauert zu lange. Bitte versuche es später erneut.',
+          t('error:reply.timeout'),
           generation,
         );
         return;
@@ -548,7 +547,7 @@ export default function ChatWidget({ config }) {
           return;
         }
         failChat(
-          'Der Chat ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+          t('error:chat.unreachable'),
           generation,
         );
         return;
@@ -590,7 +589,7 @@ export default function ChatWidget({ config }) {
     setPendingAttachments([]);
     setPending(true);
     setPhraseIndex(0);
-    setStatus('Nachricht gesendet. Antwort wird vorbereitet.');
+    setStatus(t('ui:status.messageSent'));
     addMessage({
       role: 'user',
       text: message,
@@ -645,7 +644,7 @@ export default function ChatWidget({ config }) {
     } catch {
       if (generation !== generationRef.current) return;
       failChat(
-        'Der Chat ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+        t('error:chat.unreachable'),
         generation,
       );
     } finally {
@@ -673,7 +672,7 @@ export default function ChatWidget({ config }) {
     forgetConversationId();
     setMessages([]);
     setQuestion('');
-    setStatus('Neue Unterhaltung gestartet.');
+    setStatus(t('ui:status.newConversation'));
     inputRef.current?.focus();
 
     if (previousId === null) return;
@@ -714,14 +713,14 @@ export default function ChatWidget({ config }) {
       <button
         aria-controls={open ? 'ls-chat-panel' : undefined}
         aria-expanded={open}
-        aria-label={open ? 'Hilfe-Chat schließen' : 'Hilfe-Chat öffnen'}
+        aria-label={open ? t('ui:launcher.close') : t('ui:launcher.open')}
         className="ls-chat-launcher"
         onClick={open ? closePanel : () => setOpen(true)}
         ref={launcherRef}
         type="button"
       >
         <i aria-hidden="true" className="bi bi-chat-dots-fill" />
-        <span>Hilfe</span>
+        <span>{t('ui:launcher.label')}</span>
       </button>
 
       {open && (
@@ -738,9 +737,9 @@ export default function ChatWidget({ config }) {
               </span>
               <div>
                 <h2 className="ls-chat-title" id="ls-chat-title">
-                  Hilfe-Chat
+                  {t('ui:header.title')}
                 </h2>
-                <p className="ls-chat-subtitle">Fragen zu LeagueSphere</p>
+                <p className="ls-chat-subtitle">{t('ui:header.subtitle')}</p>
               </div>
             </div>
             <div className="ls-chat-header-actions">
@@ -749,10 +748,10 @@ export default function ChatWidget({ config }) {
                 onClick={startNewConversation}
                 type="button"
               >
-                Neue Unterhaltung
+                {t('ui:header.newConversation')}
               </button>
               <button
-                aria-label="Chat schließen"
+                aria-label={t('ui:header.close')}
                 className="ls-chat-close"
                 onClick={closePanel}
                 type="button"
@@ -763,7 +762,7 @@ export default function ChatWidget({ config }) {
           </header>
 
           <div
-            aria-label="Unterhaltung"
+            aria-label={t('ui:conversation.ariaLabel')}
             aria-live="polite"
             aria-relevant="additions"
             className="ls-chat-body"
@@ -778,7 +777,7 @@ export default function ChatWidget({ config }) {
               <div className="ls-chat-thinking">
                 <FootballSpinner />
                 <span className="ls-chat-thinking-text">
-                  {THINKING_PHRASES[phraseIndex]}
+                  {thinkingPhrases[phraseIndex]}
                 </span>
               </div>
             )}
@@ -790,7 +789,7 @@ export default function ChatWidget({ config }) {
 
           <form className="ls-chat-composer" onSubmit={send}>
             <label className="visually-hidden" htmlFor="ls-chat-input">
-              Deine Frage
+              {t('ui:composer.questionLabel')}
             </label>
             {pendingAttachments.length > 0 && (
               <ul className="ls-chat-attachments ls-chat-attachments--composer">
@@ -801,7 +800,9 @@ export default function ChatWidget({ config }) {
                   >
                     <img alt={file.name} src={file.data} />
                     <button
-                      aria-label={`${file.name} entfernen`}
+                      aria-label={t('ui:attachments.remove', {
+                        name: file.name,
+                      })}
                       className="ls-chat-attachment-remove"
                       onClick={() => removeAttachment(index)}
                       type="button"
@@ -823,19 +824,17 @@ export default function ChatWidget({ config }) {
               maxLength={MAX_MESSAGE_LENGTH}
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={onComposerKeyDown}
-              placeholder="Frag mich z. B. nach Ergebnissen …"
+              placeholder={t('ui:composer.placeholder')}
               ref={inputRef}
               rows={2}
               value={question}
             />
             <div className="ls-chat-composer-actions">
-              <span className="ls-chat-hint">
-                Enter sendet · Shift+Enter für eine neue Zeile
-              </span>
+              <span className="ls-chat-hint">{t('ui:composer.hint')}</span>
               <div className="ls-chat-composer-buttons">
                 <input
                   accept={ALLOWED_IMAGE_TYPES.join(',')}
-                  aria-label="Screenshot auswählen"
+                  aria-label={t('ui:composer.selectScreenshot')}
                   className="visually-hidden"
                   multiple
                   onChange={addAttachmentFiles}
@@ -843,7 +842,7 @@ export default function ChatWidget({ config }) {
                   type="file"
                 />
                 <button
-                  aria-label="Screenshot anhängen"
+                  aria-label={t('ui:composer.attachScreenshot')}
                   className="btn btn-outline-secondary ls-chat-attach"
                   onClick={() => fileInputRef.current?.click()}
                   type="button"
@@ -855,7 +854,7 @@ export default function ChatWidget({ config }) {
                   disabled={pending || !question.trim()}
                   type="submit"
                 >
-                  {pending ? 'Wartet …' : 'Senden'}
+                  {pending ? t('ui:composer.waiting') : t('ui:composer.send')}
                   <i aria-hidden="true" className="bi bi-send-fill ms-1" />
                 </button>
               </div>

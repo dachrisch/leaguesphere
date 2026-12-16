@@ -26,6 +26,7 @@ APPS = {
     "passcheck": ("passcheck", "passcheck", False),
     "gameday-designer": ("gameday_designer", "gameday-designer", False),
     "journey-dashboard": ("journey_dashboard", "journey-dashboard", False),
+    "help-chat": ("help_chat", "help-chat", False),
     "share": ("share", "share", False),
     "ls-client": ("packages/ls-client", "", True),
 }

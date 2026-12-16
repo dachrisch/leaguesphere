@@ -10,21 +10,28 @@ export const ALLOWED_IMAGE_TYPES = [
 /**
  * Read the selected image files as data URLs for the next chat message.
  * Returns the accepted attachments plus the first validation error.
+ *
+ * `t` is the react-i18next translator the widget passes in; without it the
+ * returned error is the translation key itself (tests, non-UI callers).
  */
-export async function readAttachmentFiles(files, existingCount = 0) {
+export async function readAttachmentFiles(
+  files,
+  existingCount = 0,
+  t = (key) => key,
+) {
   let error = '';
   const accepted = [];
   for (const file of files) {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      error = 'Nur PNG, JPEG, WebP oder GIF.';
+      error = t('validation:attachments.unsupportedType');
       continue;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      error = 'Jedes Bild darf höchstens 5 MB groß sein.';
+      error = t('validation:attachments.tooLarge');
       continue;
     }
     if (existingCount + accepted.length >= MAX_ATTACHMENTS) {
-      error = 'Maximal 3 Screenshots.';
+      error = t('validation:attachments.tooMany');
       break;
     }
     accepted.push(file);
@@ -50,7 +57,7 @@ export async function readAttachmentFiles(files, existingCount = 0) {
   ).filter(Boolean);
 
   if (attachments.length < accepted.length) {
-    error = 'Ein Bild konnte nicht gelesen werden.';
+    error = t('validation:attachments.unreadable');
   }
   return { attachments, error };
 }
