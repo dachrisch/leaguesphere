@@ -1,6 +1,6 @@
 # Fan App — User & Feature Plan (Weeks 1–4)
 
-> **Status:** AGREED with sparring 2026-12-16; proposed for Chris review; tracked in the Fan app GitHub epic/coordination issues and project board.
+> **Status:** AGREED with sparring 2026-12-16; proposed for Chris review; tracked in the Fan app GitHub epic #3103 and task sub-issues #3105–#3124 (coordination #3104).
 > **Scope:** item 1 of the agreed counter-minimum (`2026-12-15` accord). Trust pack (week 5) and governance (week 6) are separate plans.
 > **Source of truth:** liveticker v2 is the sole implementation source. The old liveticker has been replaced; this plan targets `liveticker/src/v2`, `liveticker/templates/liveticker/v2.html` and the v2 URL space.
 
