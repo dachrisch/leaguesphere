@@ -179,6 +179,18 @@ class PasscheckService:
         except Team.DoesNotExist:
             return None
 
+    def _active_bans(self, team_id, on_date, roster):
+        """The active bans of the roster's players: player id -> message.
+
+        One batched port call per team. A ban is roster data, so passcheck asks
+        ``core.roster_port`` and never imports roster; a missing port
+        registration raises instead of meaning "nobody is banned".
+        """
+        player_ids = [row["player__id"] for row in roster]
+        if not player_ids:
+            return {}
+        return roster_port.active_bans(team_id, on_date, player_ids)
+
     def get_roster_with_validation(self, team_id: int, gameday_id: int):
         gameday: Gameday = Gameday.objects.get(pk=gameday_id)
         if not self.user_permission.is_staff:
@@ -191,17 +203,20 @@ class PasscheckService:
                 )
         roster = self._roster_rows(team_id, gameday_id, on_date=gameday.date)
         try:
+            # The validator first: its missing rule is a 404 and asks no ban.
+            eligibility_validator = EligibilityValidator(gameday.league, gameday)
             team = {
                 "team": TeamData(
                     name=self._get_team(team_id).description,
                     roster=RosterSerializer(
                         instance=roster,
                         is_staff=self.user_permission.is_user_or_staff(),
+                        context={
+                            "bans": self._active_bans(team_id, gameday.date, roster)
+                        },
                         many=True,
                     ).data,
-                    validator=EligibilityValidator(
-                        gameday.league, gameday
-                    ).get_player_strength(),
+                    validator=eligibility_validator.get_player_strength(),
                 )
             }
         except EligibilityRule.DoesNotExist:
@@ -240,6 +255,11 @@ class PasscheckService:
                         context={
                             "validator": ev,
                             "all_leagues": [{"gamedays__league": gameday.league_id}],
+                            "bans": self._active_bans(
+                                additional_relation.team.pk,
+                                gameday.date,
+                                roster_addiational_team,
+                            ),
                         },
                         many=True,
                     ).data,

@@ -63,6 +63,9 @@ dem Spielplan berechnet, nicht fest gespeichert:
 - Wird ein Spieltag verlegt, verschiebt sich das Sperrende automatisch.
 - Ein vereinsinterner Aufstieg (z. B. Jugend in die Herrenmannschaft des selben
   Vereins) ist kein Transfer und löst keine Sperre aus.
+- Im **Passcheck** am Spieltag ist die gesperrte Person blockiert: sie lässt sich
+  nicht auswählen und die Zeile zeigt die Sperre mit Regel und Enddatum. Nach dem
+  Sperrende ist sie wieder wählbar.
 
 ## Häufige Fragen
 

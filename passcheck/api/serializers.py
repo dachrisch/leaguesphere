@@ -26,6 +26,7 @@ class RosterSerializer(ObfuscatorSerializer):
 
     ALL_FIELD_VALUES = [
         "id",
+        "player__id",
         JERSEY_NUMBER_C,
         "gameday_jersey",
         FIRST_NAME_C,
@@ -47,6 +48,34 @@ class RosterSerializer(ObfuscatorSerializer):
     isSelected = BooleanField(source="is_selected")
     joined_on = DateField(format="%d.%m.%Y")
     left_on = DateField(format="%d.%m.%Y")
+    validationError = SerializerMethodField(
+        required=False, method_name="get_validation_error"
+    )
+    isBanned = SerializerMethodField(required=False, method_name="get_is_banned")
+
+    def get_validation_error(self, player: dict):
+        """A ban is roster data and outranks every eligibility reason."""
+        return self._ban_message(player)
+
+    def get_is_banned(self, player: dict) -> bool:
+        """A ban apart from the other validation errors.
+
+        The UI locks only a ban: a max-gamedays, max-subs or max-strength
+        error keeps the checker's double-click override, a ban must not.
+        """
+        return bool(self._ban_message(player))
+
+    def _ban_message(self, player: dict):
+        bans = self.context.get("bans") or {}
+        return bans.get(player.get("player__id"))
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if data.get("validationError") is None:
+            data.pop("validationError", None)
+        if data.get("isBanned") is False:
+            data.pop("isBanned", None)
+        return data
 
     def get_jersey_number(self, obj: dict):
         gameday_jersey = obj["gameday_jersey"]
@@ -64,11 +93,12 @@ class RosterSerializer(ObfuscatorSerializer):
 
 
 class RosterValidationSerializer(RosterSerializer):
-    validationError = SerializerMethodField(
-        required=False, method_name="get_validation_error"
-    )
-
     def get_validation_error(self, player: dict):
+        # Before the validator, so before its exemption path too: a ban is
+        # not an eligibility rule a youth/female exemption may skip.
+        ban = self._ban_message(player)
+        if ban:
+            return ban
         validator: EligibilityValidator = self.context.get("validator")
         if not validator:
             return "Could not validate player due missing validator."
@@ -80,8 +110,6 @@ class RosterValidationSerializer(RosterSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        if "validationError" in data and data["validationError"] is None:
-            del data["validationError"]
         ignore_fields = ["sex", "gamedays_counter"]
         for field in ignore_fields:
             data.pop(field, None)

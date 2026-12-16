@@ -50,6 +50,11 @@ function PlayerModal({
   }, [player]);
 
   const update = () => {
+    // A ban is not overridable: the double-click confirm still applies to the
+    // other validation errors (max gamedays, max subs, max strength).
+    if (player.isBanned && !player.isSelected) {
+      return;
+    }
     if (!isJerseyNumberValid(`${jerseyNumber}`) || errorMessages.length > 0) {
       return;
     }

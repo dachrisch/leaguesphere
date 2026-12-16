@@ -45,6 +45,7 @@ export type Player = {
   pass_number: number;
   isSelected: boolean;
   validationError?: string;
+  isBanned?: boolean;
 };
 
 export type jsonTypeTeam = {

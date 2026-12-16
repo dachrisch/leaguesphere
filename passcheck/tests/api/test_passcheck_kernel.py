@@ -315,11 +315,11 @@ class TestRosterReadShadow(_KernelCase):
 
     def test_own_team_read_is_compared_as_roster_read(self):
         with self.assertNoLogs("authz.shadow", "WARNING"):
-            response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 10)
+            response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 9)
         assert response.status_code != 403  # 404: no eligibility rule in this world
 
     def test_opponents_roster_is_compared_as_passcheck_read(self):
         with self.assertLogs("authz.shadow", "WARNING") as logs:
-            self.roster(self.tm_x, self.w.y, self.w.gd_b, 10)
+            self.roster(self.tm_x, self.w.y, self.w.gd_b, 9)
         assert "action=passcheck.read" in logs.output[0]
         assert "kind=narrowing" in logs.output[0]

@@ -502,5 +502,14 @@ class BanQuery:
 
     @staticmethod
     def active_bans(team, on_date, player_ids=None) -> dict[int, str]:
-        infos = BanQuery.active_ban_infos(team, on_date, player_ids)
+        """player id -> message.
+
+        With ``player_ids`` the caller already read the team's roster rows on
+        ``on_date`` (passcheck does, through the port), so only the bans are
+        looked up: one query instead of the roster filter plus the bans.
+        """
+        if player_ids is not None:
+            infos = BanQuery.bans_for_players(player_ids, on_date)
+        else:
+            infos = BanQuery.active_ban_infos(team, on_date)
         return {player_id: info.message for player_id, info in infos.items()}

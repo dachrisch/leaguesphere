@@ -29,6 +29,14 @@ class RosterPortNotRegistered(RuntimeError):
     """No roster reader is registered (wiring is missing, not data)."""
 
 
+class BannedPlayerSelected(RuntimeError):
+    """A gameday selection includes a player banned on that gameday's date.
+
+    Raised by the registered writer (roster) so passcheck can refuse the write
+    and show the ban message without importing roster.
+    """
+
+
 def register_roster_reader(reader) -> None:
     """Install the reader. The last registration wins (``ready()`` may rerun)."""
     global _reader
@@ -62,11 +70,12 @@ def roster_for_gameday(
 ) -> List[Dict[str, Any]]:
     """The team's players available on ``gameday_id``, with the verification inputs.
 
-    Each row carries the player identity (name, pass number, sex, year of birth),
-    the roster jersey and the gameday jersey, ``is_selected`` for this gameday,
-    the join/leave dates, and -- for every league id in ``count_league_ids`` --
-    that league's gameday count for the player as a string key, excluding
-    ``gameday_id`` itself.
+    Each row carries the roster entry id (``id``), the player id
+    (``player__id``), the player identity (name, pass number, sex, year of
+    birth), the roster jersey and the gameday jersey, ``is_selected`` for this
+    gameday, the join/leave dates, and -- for every league id in
+    ``count_league_ids`` -- that league's gameday count for the player as a
+    string key, excluding ``gameday_id`` itself.
     """
     return _registered().roster_for_gameday(
         team_id,

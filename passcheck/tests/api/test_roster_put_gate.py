@@ -1,5 +1,7 @@
 """R0-5 (D28): interim gate on ``PUT`` of a gameday roster."""
 
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import TestCase
@@ -14,6 +16,8 @@ from gamedays.tests.setup_factories.factories import (
 )
 from passcheck.api.urls import API_PASSCHECK_SERVICE_PLAYERS
 from passcheck.models import PasscheckVerification
+from roster.models import PlayerBan, PlayerlistGameday
+from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 
 class TestRosterPutGate(TestCase):
@@ -83,6 +87,37 @@ class TestRosterPutGate(TestCase):
         with self.assertNumQueries(13):
             response = self.put(self.staff)
         assert response.status_code == 200
+
+    def put_selection(self, user, selections):
+        client = APIClient()
+        client.force_authenticate(user=user)
+        url = reverse(
+            API_PASSCHECK_SERVICE_PLAYERS,
+            kwargs={"pk": self.home.pk, "gameday": self.gameday.pk},
+        )
+        return client.put(
+            url,
+            {"roster": selections, "official_name": "Ref", "note": ""},
+            format="json",
+        )
+
+    def test_a_banned_player_cannot_be_submitted(self):
+        row = PlayerlistFactory(team=self.home)
+        PlayerBan.objects.create(
+            player=row.player,
+            ban_type="disciplinary",
+            start_date=self.gameday.date - timedelta(days=1),
+            end_date=self.gameday.date + timedelta(days=1),
+            rule_reference="§147",
+        )
+        with self.assertNumQueries(10):
+            response = self.put_selection(
+                self.users["HomeTeam"], [{"id": row.pk, "jersey_number": 5}]
+            )
+        assert response.status_code == 400
+        assert "§147" in str(response.data)
+        assert PasscheckVerification.objects.count() == 0
+        assert not PlayerlistGameday.objects.filter(gameday=self.gameday).exists()
 
     def test_an_unknown_gameday_is_404(self):
         class Missing:

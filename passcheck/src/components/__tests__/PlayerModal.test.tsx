@@ -217,6 +217,66 @@ describe('PlayerModal', () => {
     expect(screen.getByText('Some error')).toBeInTheDocument();
   });
 
+  it('shows a ban message and never selects the banned player on a confirmed double click', () => {
+    const banMessage =
+      'Gesperrt bis 01.02.2030 (§60a). Erster spielberechtigter Spieltag: 10.02.2030.';
+    const bannedPlayer: Player = {
+      ...mockPlayer,
+      validationError: banMessage,
+      isBanned: true
+    };
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<PlayerModal {...defaultProps} player={bannedPlayer} />);
+
+    expect(screen.getByText(banMessage)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Trikotnummer')).toBeDisabled();
+
+    const checkButton = document.querySelector('.modal-button-middle') as HTMLElement;
+    fireEvent.click(checkButton);
+    fireEvent.click(checkButton);
+
+    expect(confirm).toHaveBeenCalled();
+    expect(bannedPlayer.isSelected).toBe(false);
+    expect(defaultProps.nextPlayer).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it('still lets the checker confirm-select a player with a non-ban validation error', () => {
+    const ineligiblePlayer: Player = {
+      ...mockPlayer,
+      validationError: 'Person hat Maximum an erlaubte Spieltage (3) erreicht.'
+    };
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<PlayerModal {...defaultProps} player={ineligiblePlayer} />);
+
+    const checkButton = document.querySelector('.modal-button-middle') as HTMLElement;
+    fireEvent.click(checkButton);
+    fireEvent.click(checkButton);
+
+    expect(ineligiblePlayer.isSelected).toBe(true);
+    vi.runOnlyPendingTimers();
+    expect(defaultProps.nextPlayer).toHaveBeenCalledWith(1);
+  });
+
+  it('still lets a banned selected player be removed', () => {
+    const bannedSelected: Player = {
+      ...mockPlayer,
+      isSelected: true,
+      validationError: 'Gesperrt bis 01.02.2030 (§60a).',
+      isBanned: true
+    };
+
+    render(<PlayerModal {...defaultProps} player={bannedSelected} />);
+
+    const removeButton = document.querySelector('.modal-button-middle') as HTMLElement;
+    fireEvent.click(removeButton);
+
+    expect(bannedSelected.isSelected).toBe(false);
+    expect(defaultProps.nextPlayer).not.toHaveBeenCalled();
+  });
+
   it('calls handleClose and nextPlayer when closing modal', () => {
     render(<PlayerModal {...defaultProps} />);
 

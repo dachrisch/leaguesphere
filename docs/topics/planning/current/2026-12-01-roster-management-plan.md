@@ -326,6 +326,25 @@ No roster import in passcheck. Tests: `passcheck/tests/test_ban_enforcement.py` 
 roster registered), frontend `PlayerModal` test.
 **Acceptance:** banned player (incl. youth/female) can't be selected; after end, selectable.
 
+**As built (2026-12-15, branch `feat/roster-phase-5-bans`):** the port row `roster_for_gameday`
+carries `player__id` (additive: the REST row serializer does not declare it, so the wire shape is
+unchanged and no openapi/ls-client regeneration was needed). `PasscheckService._active_bans` asks
+`core.roster_port.active_bans(team_id, gameday.date, player_ids)` once per team (main roster and
+each additional team) and hands the map to the serializers as `bans`. `RosterSerializer` owns the
+`validationError` field: it returns the ban message or nothing; `RosterValidationSerializer`
+checks the ban **first**, then the eligibility validator, so a youth/female exemption cannot skip
+it. The row also carries `isBanned`: only a ban locks the selection in `PlayerModal`, while the
+other validation errors (max gamedays/subs/strength) keep the existing double-click confirm
+(removing an already selected player still works). The write side enforces it too:
+`RosterService.set_gameday_selection` refuses submitted ids of banned players with
+`core.roster_port.BannedPlayerSelected`, which the passcheck PUT answers as a 400 with the ban
+message; unchecking a banned player stays possible. `BanQuery.active_bans` uses the caller's
+`player_ids` directly, so the read costs one query less per team. Tests: 11 in
+`passcheck/tests/test_ban_enforcement.py` (port mocked, roster-registered real ban, expiry,
+unwired port raises, empty roster, exemption proof), the banned PUT and the narrowed-ban query
+in `passcheck/tests/api/test_roster_put_gate.py` / `roster/tests/test_transfer_ban.py`, and 3 new
+`PlayerModal` vitest cases (ban locked, non-ban override kept, banned selected player removable).
+
 ### Phase 6 — Sidelinepässe + presence (roster + passcheck via port/API)
 
 As rev2 Phase 6 in `roster`: `SidelineRole` (+seed), `Playerlist.sideline_role`,

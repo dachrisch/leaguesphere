@@ -14,6 +14,7 @@ from drf_spectacular.utils import extend_schema
 
 from core.authz import ON, SHADOW, can, decide, scopes_for, shadow_compare
 from core.authz.drf import CanPermission, OfficialAuthentication, bound
+from core.roster_port import BannedPlayerSelected
 from gamedays.models import Gameday, Gameinfo
 from gamedays.permissions import audited_write
 from passcheck.api.authz import (
@@ -268,11 +269,15 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
         user = request.user if actor.is_user else None
         # the roster, the verification and its audit row (D5) commit together
         with audited_write(request, "passcheck.run", game):
-            PasscheckServicePlayers().create_roster_and_passcheck_verification(
-                team_id,
-                gameday_id,
-                user,
-                data,
-                official_id=None if user is not None else actor.official_id,
-            )
+            try:
+                PasscheckServicePlayers().create_roster_and_passcheck_verification(
+                    team_id,
+                    gameday_id,
+                    user,
+                    data,
+                    official_id=None if user is not None else actor.official_id,
+                )
+            except BannedPlayerSelected as error:
+                # The ban is roster data: refuse the write with its message.
+                raise ValidationError(detail=str(error))
         return Response(status=HTTPStatus.OK)
