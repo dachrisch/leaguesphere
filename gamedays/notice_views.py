@@ -26,10 +26,29 @@ class GamedayNoticeFormMixin:
             prefix="notice",
         )
 
-    def notice_form_is_valid(self, notice_form) -> bool:
+    def notice_context(self, context):
+        """Put the notice form into the page context.
+
+        The form from the last POST wins so its errors survive a re-render;
+        a plain GET gets an unbound one.
+        """
+        context.setdefault(
+            "notice_form", getattr(self, "notice_form", None) or self.get_notice_form()
+        )
+        return context
+
+    def forms_valid(self, form, url_formset) -> bool:
+        """The gameday form, its urls and the notice are all valid."""
+        return (
+            form.is_valid() and url_formset.is_valid() and self.notice_form_is_valid()
+        )
+
+    def notice_form_is_valid(self) -> bool:
+        notice_form = getattr(self, "notice_form", None)
         return notice_form is None or notice_form.is_valid()
 
-    def save_notice_form(self, notice_form) -> None:
+    def save_notice_form(self) -> None:
+        notice_form = getattr(self, "notice_form", None)
         if notice_form is not None:
             data = notice_form.cleaned_data
             save_notice(

@@ -423,9 +423,7 @@ class GamedayUpdateView(StaffGamedayPageMixin, GamedayNoticeFormMixin, UpdateVie
                 context["url_formset"] = ResourceUrlFormSet(
                     instance=gameday, prefix="urls"
                 )
-        if "notice_form" not in context:
-            context["notice_form"] = self.get_notice_form()
-        return context
+        return self.notice_context(context)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -442,17 +440,12 @@ class GamedayUpdateView(StaffGamedayPageMixin, GamedayNoticeFormMixin, UpdateVie
         url_formset = ResourceUrlFormSet(
             request.POST, instance=self.object, prefix="urls"
         )
-        notice_form = self.get_notice_form(request.POST)
+        self.notice_form = self.get_notice_form(request.POST)
+        if self.forms_valid(form, url_formset):
+            return self.form_valid(form, url_formset)
+        return self.form_invalid(form, url_formset)
 
-        if (
-            form.is_valid()
-            and url_formset.is_valid()
-            and self.notice_form_is_valid(notice_form)
-        ):
-            return self.form_valid(form, url_formset, notice_form)
-        return self.form_invalid(form, url_formset, notice_form)
-
-    def form_valid(self, form, url_formset, notice_form):
+    def form_valid(self, form, url_formset):
         # the form has already set the new values on the object: the league
         # it is in now comes from the form's initial data
         current = form.initial.get("league")
@@ -467,15 +460,13 @@ class GamedayUpdateView(StaffGamedayPageMixin, GamedayNoticeFormMixin, UpdateVie
         ) as write:
             response = super().form_valid(form)  # saves GamedayForm, sets self.object
             url_formset.save()
-            self.save_notice_form(notice_form)
+            self.save_notice_form()
             write.obj = self.object  # a move is recorded in the league it enters
         return response
 
-    def form_invalid(self, form, url_formset, notice_form):
+    def form_invalid(self, form, url_formset):
         return self.render_to_response(
-            self.get_context_data(
-                form=form, url_formset=url_formset, notice_form=notice_form
-            )
+            self.get_context_data(form=form, url_formset=url_formset)
         )
 
     def get_success_url(self):
