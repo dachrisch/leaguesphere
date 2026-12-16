@@ -1582,6 +1582,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/liveticker/push/config/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET /api/liveticker/push/config/ -- feature flag and VAPID public key.
+         *
+         *     The public key is only exposed when the feature is enabled: it is useless
+         *     without a sender, and an empty string keeps a client from subscribing to
+         *     a deployment that would never deliver.
+         */
+        get: operations["liveticker_push_config_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/liveticker/push/subscriptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/liveticker/push/subscriptions/ -- idempotent upsert.
+         *
+         *     Upsert is keyed on the endpoint: a browser that resubscribes (or a fan who
+         *     changes teams/preferences) keeps one row. The response echoes the stored
+         *     state but never the keys.
+         */
+        post: operations["liveticker_push_subscriptions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/liveticker/push/subscriptions/unsubscribe/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/liveticker/push/subscriptions/unsubscribe/ -- remove by endpoint.
+         *
+         *     Idempotent and deliberately silent: the answer is the same 204 whether
+         *     the row existed or not, so it cannot be used to probe endpoints.
+         */
+        post: operations["liveticker_push_subscriptions_unsubscribe_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/leagues/": {
         parameters: {
             query?: never;
@@ -5440,6 +5508,60 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    liveticker_push_config_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    liveticker_push_subscriptions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    liveticker_push_subscriptions_unsubscribe_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

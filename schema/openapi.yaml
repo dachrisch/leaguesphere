@@ -2994,6 +2994,53 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/liveticker/push/config/:
+    get:
+      operationId: liveticker_push_config_retrieve
+      description: |-
+        GET /api/liveticker/push/config/ -- feature flag and VAPID public key.
+
+        The public key is only exposed when the feature is enabled: it is useless
+        without a sender, and an empty string keeps a client from subscribing to
+        a deployment that would never deliver.
+      tags:
+      - liveticker
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/liveticker/push/subscriptions/:
+    post:
+      operationId: liveticker_push_subscriptions_create
+      description: |-
+        POST /api/liveticker/push/subscriptions/ -- idempotent upsert.
+
+        Upsert is keyed on the endpoint: a browser that resubscribes (or a fan who
+        changes teams/preferences) keeps one row. The response echoes the stored
+        state but never the keys.
+      tags:
+      - liveticker
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/liveticker/push/subscriptions/unsubscribe/:
+    post:
+      operationId: liveticker_push_subscriptions_unsubscribe_create
+      description: |-
+        POST /api/liveticker/push/subscriptions/unsubscribe/ -- remove by endpoint.
+
+        Idempotent and deliberately silent: the answer is the same 204 whether
+        the row existed or not, so it cannot be used to probe endpoints.
+      tags:
+      - liveticker
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/me/leagues/:
     get:
       operationId: me_leagues_list

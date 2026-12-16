@@ -4,6 +4,7 @@ export type Side = "home" | "away" | null;
 
 // eslint-disable-next-line no-restricted-syntax -- C3b contract finding (#2748): the feed's team envelope, not `TeamSerializer`.
 export interface Team {
+  id: number;
   name: string;
   full_name: string;
   score: number | null;

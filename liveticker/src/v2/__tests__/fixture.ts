@@ -12,6 +12,7 @@ export const game: Game = {
   scheduled_at: "2026-08-15T11:30:00+02:00",
   tick_count: 1,
   home: {
+    id: 1,
     name: "Walldorf Wanderers",
     full_name: "Walldorf Wanderers",
     score: 7,
@@ -21,6 +22,7 @@ export const game: Game = {
     sh: 0,
   },
   away: {
+    id: 2,
     name: "Düsseldorf Firecats",
     full_name: "Düsseldorf Firecats",
     score: 6,

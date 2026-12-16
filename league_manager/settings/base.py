@@ -235,6 +235,10 @@ REST_FRAMEWORK = {
     # Public read surface (liveticker, gamedays, league table) is anonymous;
     # throttle unauthenticated traffic to protect the dynamic endpoints.
     "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.AnonRateThrottle",),
+    # Reverse proxies in front of the app (Caddy is one). DRF's throttles read
+    # the client from X-Forwarded-For using this count; with None it trusts the
+    # whole chain, which a client can forge to dodge a per-IP rate.
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "1")),
     "DEFAULT_THROTTLE_RATES": {
         "anon": "120/min",
         # The snapshot dump is expensive by design (whole scopes in one
@@ -243,6 +247,10 @@ REST_FRAMEWORK = {
         # Rebuilds of narrow (team/league/season/date) snapshot scopes; each
         # scope rebuilds at most every 30 s, this bounds one IP across scopes.
         "snapshot_rebuild": "600/hour",
+        # The anonymous fan-push endpoints (config, subscribe, unsubscribe):
+        # one device subscribes a handful of times, so this is generous for a
+        # fan and tight for a script.
+        "liveticker_push": "60/hour",
     },
 }
 
@@ -334,6 +342,21 @@ LIVETICKER_STREAM_MAX_TICK_FAILURES = int(
 LIVETICKER_STREAM_EXIT_ON_FAILURE = (
     os.environ.get("LIVETICKER_STREAM_EXIT_ON_FAILURE", "true") == "true"
 )
+
+# --- liveticker fan push (F2) ----------------------------------------------
+# Off and keyless by default: the VAPID key pair is deployment secret and is
+# never committed, and the sender only runs where an environment enables it.
+# liveticker/checks.py makes `manage.py check` fail if it is enabled without
+# keys, so a misconfigured deploy stops before the worker starts.
+LIVETICKER_PUSH_ENABLED = os.environ.get("LIVETICKER_PUSH_ENABLED", "false") == "true"
+LIVETICKER_VAPID_PUBLIC_KEY = os.environ.get("LIVETICKER_VAPID_PUBLIC_KEY", "")
+LIVETICKER_VAPID_PRIVATE_KEY = os.environ.get("LIVETICKER_VAPID_PRIVATE_KEY", "")
+# Contact the push services can reach the operator at (RFC 8292 subject).
+LIVETICKER_VAPID_SUBJECT = os.environ.get(
+    "LIVETICKER_VAPID_SUBJECT", "mailto:info@leaguesphere.app"
+)
+LIVETICKER_PUSH_POLL_SECONDS = int(os.environ.get("LIVETICKER_PUSH_POLL_SECONDS", "30"))
+LIVETICKER_PUSH_BATCH_SIZE = int(os.environ.get("LIVETICKER_PUSH_BATCH_SIZE", "100"))
 
 # --- temporary database access (dbaccess) ----------------------------------
 # Feature switch for the request/approval surface. Off unless the deployment

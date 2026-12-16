@@ -97,6 +97,7 @@ describe("selectLiveGame", () => {
     ticks: [],
   };
   const team: Team = {
+    id: 1,
     name: "A",
     full_name: "A",
     score: 0,

@@ -174,6 +174,12 @@ class LivetickerService:
             Gameinfo.objects.filter(filter_conditions)
             .distinct()
             .annotate(
+                id_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__id"
+                ),
+                id_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__id"
+                ),
                 name_home=self._get_gameresult_team_subquery(
                     is_home=True, team_column="team__name"
                 ),

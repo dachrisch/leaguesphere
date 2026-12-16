@@ -14,7 +14,9 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
 ---
 
 ## Backend (Django)
-- **No `models.py`** — reads from gamedays; `constants.py` holds shared values.
+- `models.py` — fan-push tables (F2): `PushSubscription` (endpoint + keys + switches,
+  deliberately no user/IP/UA), `PushSubscriptionTeam` and the transactional
+  `PushOutbox` the sender drains. The endpoint/keys are a capability: never logged.
 - `service/liveticker_service.py` — assembles the live feed (start here).
 - `service/calendar.py` — the ICS subscription feeds: RFC 5545 rendering (escaping,
   folding, Berlin → UTC times, sport-JSON period length) and the published-only
@@ -22,7 +24,11 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
 - `service/result_card.py` — the 1200x630 share image (Pillow): jersey-only
   card projection, deterministic PNG rendering, and the ETag/Last-Modified
   state over game/gameday/result/event/team versions.
-- `api/` (`views.py`, `serializers.py`, `urls.py`) — the polling endpoints.
+- `service/push_outbox.py` / `service/push_payloads.py` — the receiver of
+  gamedays' `game_milestone` signal (writes the outbox in the game write's
+  transaction) and the send-time notification text.
+- `api/` (`views.py`, `serializers.py`, `urls.py`, `push_views.py`) — the polling
+  endpoints and the anonymous push config/subscribe/unsubscribe API.
 - `urls.py`: `''` serves the legacy page, `v2/` (and `v2/gameday|game/...`)
   serves the v2 ticker, `v2/sw.js` the PWA worker, `v2/result-card/<id>.png`
   the share image, and `calendar/team|league|gameday/<id>.ics`

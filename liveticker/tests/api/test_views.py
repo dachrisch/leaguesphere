@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.urls import reverse
 from django_webtest import WebTest
 
-from gamedays.models import Gameinfo, Gameday
+from gamedays.models import Gameinfo, Gameday, Team
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
@@ -30,6 +30,7 @@ class TestLivetickerAPIView(WebTest):
         response = self.app.get(reverse(API_LIVETICKER_ALL))
         assert "max-age=5" in response.headers["Cache-Control"]
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_get_all_livetickers_only_scheduled(self):
         cache.clear()
         gameday_one = DBSetup().g62_status_empty()
@@ -58,6 +59,7 @@ class TestLivetickerAPIView(WebTest):
             ).isoformat(),
             "tick_count": 0,
             "home": {
+                "id": Team.objects.get(name="A1").pk,
                 "name": "A1",
                 "full_name": "AAAAAAA1",
                 "score": 3,
@@ -67,6 +69,7 @@ class TestLivetickerAPIView(WebTest):
                 "sh": 1,
             },
             "away": {
+                "id": Team.objects.get(name="A2").pk,
                 "name": "A2",
                 "full_name": "AAAAAAA2",
                 "score": 2,
@@ -82,6 +85,7 @@ class TestLivetickerAPIView(WebTest):
         expected_result["gameday"]["id"] = gameday_two.pk
         assert response.json[2] == expected_result
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_results_all_returns_every_finished_game(self):
         cache.clear()
         gameday = GamedayFactory()
