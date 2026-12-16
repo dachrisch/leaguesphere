@@ -191,14 +191,9 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
                     "confirm_landesverband",
                     _("Bitte bestätige, dass der Landesverband informiert ist."),
                 )
-        elif self.action_type in ("accept", "league_approve", "approved", "rejected"):
+        elif self.action_type in ("league_approve", "approved", "rejected"):
             if self.pending_transfer is None:
                 self.add_error(None, _("Es ist kein offener Transfer vorhanden."))
-            elif (
-                self.action_type == "accept"
-                and self.pending_transfer.team_confirmed_at is None
-            ):
-                self.add_error(None, _("Der Transfer wurde noch nicht freigegeben."))
         return cleaned
 
     def save(self, commit=True):

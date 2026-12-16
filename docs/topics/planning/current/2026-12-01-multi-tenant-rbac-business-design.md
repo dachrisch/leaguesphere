@@ -272,5 +272,6 @@ soon.
    roster. If nobody needs this soon, the role can come later.
 4. **Who approves transfers between leagues?** *Confirmed by Chris and the league admins (D26): each side by its team manager or
    its league's admin.* Some leagues may want their admin to approve every transfer.
+   **The owner amended this on 2026-12-16:** only the league admin approves (the receiving team manager may still reject).
 5. **Are youth leagues separate leagues?** *Confirmed by Chris and the league admins (D27): yes.* If yes, they get their own admins. If they are run by the
    adult league's admins, those admins get a role in both.

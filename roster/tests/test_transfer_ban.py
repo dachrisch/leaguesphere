@@ -77,6 +77,27 @@ class TestTransferBanQuote(TestCase):
         assert quote.ban_end == DAYS[0]
         assert quote.first_eligible_gameday == DAYS[1]
 
+    def test_age_19_is_still_youth(self):
+        # RC-9(a), owner decision 2026-12-16: youth is <= 19 inclusive.
+        scenario = create_ban_scenario(
+            receiving_dates=DAYS,
+            age=19,
+            config={"transfer_ban_gamedays": 3, "transfer_ban_gamedays_youth": 1},
+        )
+        with self.assertNumQueries(11):
+            quote = TransferBanService(scenario.transfer).quote()
+        assert quote.ban_gamedays == 1
+
+    def test_age_20_is_an_adult_male_floored_at_three(self):
+        scenario = create_ban_scenario(
+            receiving_dates=DAYS,
+            age=20,
+            config={"transfer_ban_gamedays": 1},
+        )
+        with self.assertNumQueries(11):
+            quote = TransferBanService(scenario.transfer).quote()
+        assert quote.ban_gamedays == 3
+
     def test_a_female_adult_keeps_the_config_value(self):
         scenario = create_ban_scenario(
             receiving_dates=DAYS,
@@ -180,7 +201,7 @@ class TestBanCreation(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("decider")
 
-    def test_accept_creates_the_ban_and_the_history_entry(self):
+    def test_league_approve_creates_the_ban_and_the_history_entry(self):
         scenario = create_ban_scenario(
             receiving_dates=DAYS,
             config={"transfer_ban_gamedays": 2},
@@ -188,8 +209,9 @@ class TestBanCreation(TestCase):
         service = TransferService(
             scenario.roster_row, scenario.receiving_team, user=self.user
         )
-        with self.assertNumQueries(28):
-            service.accept(note="ok")
+        # 27: the history payload records the status change, not team names.
+        with self.assertNumQueries(27):
+            service.league_approve(note="ok")
         ban = PlayerBan.objects.get(transfer=scenario.transfer)
         assert ban.player == scenario.player
         assert ban.ban_type == "transfer"
@@ -201,7 +223,7 @@ class TestBanCreation(TestCase):
 
     def test_league_approve_creates_the_ban(self):
         scenario = create_ban_scenario(receiving_dates=DAYS)
-        with self.assertNumQueries(28):
+        with self.assertNumQueries(27):
             TransferService(
                 scenario.roster_row, scenario.receiving_team, user=self.user
             ).league_approve(note="override")
@@ -229,10 +251,10 @@ class TestBanCreation(TestCase):
             league=higher, max_gamedays=3, minimum_player_strength=0
         )
         rule.eligible_in.add(scenario.league)
-        with self.assertNumQueries(26):
+        with self.assertNumQueries(25):
             TransferService(
                 scenario.roster_row, scenario.receiving_team, user=self.user
-            ).accept()
+            ).league_approve()
         assert PlayerBan.objects.filter(transfer=scenario.transfer).count() == 0
 
     def test_a_transfer_without_season_creates_no_ban(self):
@@ -241,10 +263,10 @@ class TestBanCreation(TestCase):
         scenario.transfer.save(update_fields=["season"])
         scenario.roster_row.season = None
         scenario.roster_row.save(update_fields=["season"])
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(15):
             TransferService(
                 scenario.roster_row, scenario.receiving_team, user=self.user
-            ).accept()
+            ).league_approve()
         assert PlayerBan.objects.filter(transfer=scenario.transfer).count() == 0
 
 
@@ -254,7 +276,7 @@ class TestBanOverrideAndQuery(TestCase):
         self.scenario = create_ban_scenario(receiving_dates=DAYS)
         TransferService(
             self.scenario.roster_row, self.scenario.receiving_team, user=self.user
-        ).accept()
+        ).league_approve()
         self.ban = PlayerBan.objects.get(transfer=self.scenario.transfer)
 
     def test_active_bans_reports_the_player(self):
@@ -493,7 +515,7 @@ class TestRosterPageBanBadge(TestCase):
         self.user = User.objects.create_user("badge-staff", is_staff=True)
         TransferService(
             self.scenario.roster_row, self.scenario.receiving_team, user=self.user
-        ).accept()
+        ).league_approve()
 
     def test_the_roster_page_shows_the_ban_badge(self):
         from django.urls import reverse
@@ -534,6 +556,11 @@ class TestTransferInboxBanPreview(TestCase):
         assert response.status_code == 200
         assert "Wechselsperre 3 Spieltag(e)" in body
         assert "Ende offen" in body
+        # the full quote sits in a click/tap disclosure, not a hover tooltip
+        assert "<details" in body
+        assert "Wechselsperre (§60a):" in body
+        assert "3 Spieltag(e) des aufnehmenden Teams" in body
+        assert "Grund: Anderer Verein: Transfer (§59)." in body
 
 
 class TestSetGamedaySelectionRefusesBanned(TestCase):

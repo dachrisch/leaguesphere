@@ -36,7 +36,7 @@ class TestTransferMarksATeamChange(TestCase):
     def _approved_transfer(self, receiving, user):
         service = TransferService(self.entry, receiving, user=user)
         service.initiate(confirmed=True)
-        return service.accept()
+        return service.league_approve()
 
     # query-assertion-exempt: asserts the leave state, not a budget
     def test_approving_a_transfer_closes_the_row_as_a_team_change(self):

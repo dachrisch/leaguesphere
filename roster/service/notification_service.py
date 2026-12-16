@@ -70,8 +70,8 @@ class NotificationService:
             ),
             body=gettext(
                 "Der Transfer von {player} aus {current_team} zu {new_team} "
-                "wurde freigegeben und wartet auf die Annahme durch das "
-                "aufnehmende Team."
+                "wurde freigegeben und wartet auf die Genehmigung durch die "
+                "Liga."
             ).format(
                 player=f"{player.first_name} {player.last_name}",
                 current_team=transfer.current_team.team.description,
@@ -84,7 +84,7 @@ class NotificationService:
         player = transfer.current_team.player.person
         recipient = cls.recipient_for(transfer)
         status = (
-            gettext("angenommen")
+            gettext("genehmigt")
             if transfer.status == "approved"
             else gettext("abgelehnt")
         )

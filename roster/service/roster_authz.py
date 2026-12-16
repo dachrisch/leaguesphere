@@ -49,10 +49,13 @@ def transfer_release_allowed(request, playerlist, league=None) -> bool:
 
 
 def transfer_accept_allowed(request, new_team, league=None) -> bool:
-    """The receiving side (D26): its team manager, or a league admin.
+    """The receiving side's decision right (D26, amended 2026-12-16).
 
-    The receiving team is an ordinary ``Team`` row, so the shared helper
-    decides it exactly like the sending side: staff, or the team's account.
+    Since the owner decided that only a Liga-Admin completes a transfer, this
+    gates the receiving team's remaining decision - rejecting - and the
+    transfer inbox's name masking for that side. The receiving team is an
+    ordinary ``Team`` row, so the shared helper decides it exactly like the
+    sending side: staff, or the team's account.
     """
     return PermissionHelper.has_staff_or_user_permission(
         request, new_team.pk, action="transfer.approve"

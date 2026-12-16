@@ -69,12 +69,13 @@ keeps it that way (the former models must not resolve, and no production module 
   transfer form instead of closing the row. A transfer closes the giving row with
   `left_reason="team_change"`, and reactivating such a row refuses while an **approved transfer**
   exists (trade the player back). A team-change leave *without* a transfer can be reactivated.
-- **Transfers are two-sided (D26)**: the sending team releases (`TransferService.initiate`,
-  Landesverband confirmation required), the receiving team accepts or rejects
-  (`accept`/`reject`), and a Liga-Admin may override (`league_approve`). The player moves only
-  on accept/override: the giving row closes and a receiving row opens in one
-  `select_for_update` transaction that re-checks `status="pending"`, so a stale second decision
-  cannot move the player twice. Notifications go through `NotificationService`, whose only
+- **Transfers are two-sided (D26; completion Liga-only since the owner decision
+  2026-12-16)**: the sending team releases (`TransferService.initiate`, Landesverband
+  confirmation required), the receiving team may reject (`reject`), and only a Liga-Admin
+  approves (`league_approve`) or rejects at league scope. The player moves only on the Liga
+  approval: the giving row closes and a receiving row opens in one `select_for_update`
+  transaction that re-checks `status="pending"`, so a stale second decision cannot move the
+  player twice. Notifications go through `NotificationService`, whose only
   backend records a `NotificationRecord` (no SMTP); the recipient is the receiving league's
   `LeagueSeasonConfig.staff_notification_email` for the transfer season, and an empty address
   records `status="no_recipient"` instead of dropping it. The player's games list and history
@@ -82,10 +83,11 @@ keeps it that way (the former models must not resolve, and no production module 
 - **Wechselsperren (`§60a`) are computed, not stored.** `TransferClassifier` decides whether a
   move is a transfer at all (`§59`: same Verein + upward `EligibilityRule` = no transfer);
   `TransferBanService.quote` counts the receiving team's next N Spieltage after the transfer's
-  `created_at` (config `LeagueSeasonConfig.transfer_ban_gamedays[_youth]`, floored at 3 for
-  adult males), so a rescheduled gameday moves the end with no data change. Accept/override
-  creates a `PlayerBan` link row whose `end_date` is the staff override (mandatory note) and
-  whose `lifted_at` ends it; `BanQuery` resolves the effective end. The roster page shows the
+  `created_at` (config `LeagueSeasonConfig.transfer_ban_gamedays[_youth]`, youth = 19 and
+  younger (RC-9(a), owner decision 2026-12-16), floored at 3 for adult males), so a
+  rescheduled gameday moves the end with no data change. Approval creates a `PlayerBan` link
+  row whose `end_date` is the staff override (mandatory note) and whose `lifted_at` ends it;
+  `BanQuery` resolves the effective end. The roster page shows the
   badge on the row, the transfer list and form show the forecast. The club group and the
   eligibility direction are passcheck's data, read through `core.roster_port` (passcheck
   registers the club reader in `ready()`); bans reach passcheck through

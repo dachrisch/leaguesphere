@@ -6,7 +6,7 @@
     {% for tab in status_tabs %}
     <li class="nav-item">
         <a class="nav-link {% if status == tab %}active{% endif %}" href="?status={{ tab }}">
-            {% if tab == "pending" %}Offen{% elif tab == "approved" %}Angenommen{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
+            {% if tab == "pending" %}Offen{% elif tab == "approved" %}Genehmigt{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
         </a>
     </li>
     {% endfor %}
@@ -26,19 +26,29 @@
                 : {{ transfer.current_team.team.description }} nach {{ transfer.new_team.description }}
                 <span class="badge bg-secondary">{{ transfer.get_status_display }}</span>
                 {% if transfer.team_confirmed_at %}
-                <span class="badge bg-info">Freigegeben {{ transfer.team_confirmed_at|date:"d.m.Y H:i" }}</span>
+                <span class="text-muted small">Initialisiert am {{ transfer.team_confirmed_at|date:"d.m.Y H:i" }}</span>
                 {% endif %}
-                {% if transfer.accepted_at %}
-                <span class="badge bg-success">Angenommen {{ transfer.accepted_at|date:"d.m.Y H:i" }}</span>
+                {% if transfer.status == "approved" and transfer.approval_date %}
+                <span class="badge bg-success">Genehmigt {{ transfer.approval_date|date:"d.m.Y H:i" }}</span>
                 {% endif %}
                 {% if transfer.status == "rejected" and transfer.approval_date %}
                 <span class="badge bg-danger">Abgelehnt {{ transfer.approval_date|date:"d.m.Y H:i" }}</span>
                 {% endif %}
                 {% if transfer.ban_quote.ban_gamedays %}
-                <span class="badge bg-warning text-dark">
-                    Wechselsperre {{ transfer.ban_quote.ban_gamedays }} Spieltag(e)
-                    {% if transfer.ban_quote.ban_end %}bis {{ transfer.ban_quote.ban_end|date:"d.m.Y" }}{% else %}– Ende offen{% endif %}
-                </span>
+                <details class="small">
+                    <summary class="badge bg-warning text-dark">
+                        Wechselsperre {{ transfer.ban_quote.ban_gamedays }} Spieltag(e)
+                        {% if transfer.ban_quote.ban_end %}bis {{ transfer.ban_quote.ban_end|date:"d.m.Y" }}{% else %}– Ende offen{% endif %}
+                    </summary>
+                    <div class="mt-1 border rounded p-2 bg-body-tertiary">
+                        <b>Wechselsperre ({{ transfer.ban_quote.rule_reference|default:"§60a" }}):</b>
+                        {{ transfer.ban_quote.ban_gamedays }} Spieltag(e) des aufnehmenden Teams
+                        {% if transfer.ban_quote.ban_end %}– gesperrt bis {{ transfer.ban_quote.ban_end|date:"d.m.Y" }}{% else %}– Ende offen{% endif %}
+                        {% if transfer.ban_quote.first_eligible_gameday %}, erster spielberechtigter Spieltag {{ transfer.ban_quote.first_eligible_gameday|date:"d.m.Y" }}{% endif %}
+                        {% if transfer.ban_quote.overridden %}<br>Die Liga hat die Sperre angepasst.{% endif %}
+                        <br>Grund: {{ transfer.ban_quote.reason }}
+                    </div>
+                </details>
                 {% endif %}
             </div>
             {% if transfer.may_decide %}
@@ -49,7 +59,7 @@
         </div>
         {% if user.is_staff %}
         {% if transfer.release_note %}<div class="small">Freigabe-Notiz: {{ transfer.release_note }}</div>{% endif %}
-        {% if transfer.acceptance_note %}<div class="small">Annahme-Notiz: {{ transfer.acceptance_note }}</div>{% endif %}
+        {% if transfer.acceptance_note %}<div class="small">Genehmigungs-Notiz: {{ transfer.acceptance_note }}</div>{% endif %}
         {% if transfer.note %}<div class="small">Entscheidung: {{ transfer.note }}</div>{% endif %}
         {% endif %}
     </div>

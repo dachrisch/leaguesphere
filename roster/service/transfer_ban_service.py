@@ -279,7 +279,8 @@ class _QuoteContext:
         if config is not None and config.transfer_ban_gamedays is not None:
             count = config.transfer_ban_gamedays
         age = reference.year - person.year_of_birth
-        youth = age < YOUTH_AGE
+        # RC-9(a), owner decision 2026-12-16: youth is <= 19 inclusive.
+        youth = age <= YOUTH_AGE
         if (
             youth
             and config is not None
@@ -392,7 +393,7 @@ class TransferBanService:
     def create_ban(self, actor=None, playerlist=None):
         """The ``PlayerBan`` link row for a completed transfer, if §60a bans it.
 
-        Called inside the completion transaction (accept / league override).
+        Called inside the completion transaction (Liga approval).
         The end stays derived (``end_date`` empty) so a schedule change still
         moves it; the row exists to carry the override and the lift.
         """

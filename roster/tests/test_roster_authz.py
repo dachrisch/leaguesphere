@@ -89,8 +89,9 @@ class TestRosterAuthzOff(TestCase):
             )
 
     def test_transfer_accept_belongs_to_the_receiving_team(self):
-        # D26: the receiving team's manager accepts; the league override
-        # stays with staff while the RBAC area is off.
+        # D26 (amended 2026-12-16): the receiving team's manager may still
+        # reject (and this right also unmasks the inbox for them); the Liga
+        # decides completion, and stays with staff while the RBAC area is off.
         staff = DBSetup().create_new_user("authz-transfer-staff", is_staff=True)
         team = TeamFactory(name="Authz Accept Team")
 

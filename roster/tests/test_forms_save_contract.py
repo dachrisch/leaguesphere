@@ -82,18 +82,9 @@ class TestPlayerlistTransferFormBranches(TestCase):
 
     # query-assertion-exempt: form validation only, asserted by the errors
     def test_a_decision_without_a_pending_transfer_is_refused(self):
-        form = self.form("accept")
+        form = self.form("league_approve")
         assert not form.is_valid()
         assert "kein offener Transfer" in str(form.non_field_errors())
-
-    # query-assertion-exempt: form validation only, asserted by the errors
-    def test_accept_before_the_release_is_refused(self):
-        PlayerlistTransfer.objects.create(
-            current_team=self.player, new_team=self.receiving
-        )
-        form = self.form("accept")
-        assert not form.is_valid()
-        assert "noch nicht freigegeben" in str(form.non_field_errors())
 
     # query-assertion-exempt: form validation only, asserted by the errors
     def test_a_row_that_already_left_is_refused(self):

@@ -198,7 +198,8 @@ class TestTransferApprovalGate(TestCase):
         PlayerlistTransfer.objects.create(current_team=player, new_team=receiving_team)
         self.client.force_login(staff)
         pin_request_path_caches()
-        with self.assertNumQueries(37):
+        # 36: the history payload records the status change, not team names.
+        with self.assertNumQueries(36):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )

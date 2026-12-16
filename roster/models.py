@@ -161,14 +161,15 @@ class PlayerlistTransferQuerySet(models.QuerySet):
 
 
 class PlayerlistTransfer(models.Model):
-    """One transfer request, two-sided (D26).
+    """One transfer request, two-sided (D26; completion Liga-only since 2026-12-16).
 
-    ``status`` stays ``pending`` from the release until a side completes it:
-    the sending team's release is the ``team_confirmed_at`` stamp, not a state.
-    ``status="approved"`` means the player moved - either the receiving team
-    accepted (``accepted_by`` set) or a Liga-Admin overrode it (``approved_by``
-    set without ``accepted_by``). ``status="rejected"`` records the decider in
-    ``approved_by`` and the reason in ``note``.
+    ``status`` stays ``pending`` from the release until the Liga decides: the
+    sending team's release is the ``team_confirmed_at`` stamp, not a state.
+    ``status="approved"`` means the player moved after the Liga approved it
+    (``approved_by``/``approval_date`` set). ``accepted_by``/``accepted_at``/
+    ``acceptance_note`` are legacy fields from the removed receiving-manager
+    acceptance path; old rows may still carry them. ``status="rejected"``
+    records the decider in ``approved_by`` and the reason in ``note``.
     """
 
     TRANSFER_STATUS = (

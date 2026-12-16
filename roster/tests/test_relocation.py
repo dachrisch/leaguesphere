@@ -19,6 +19,7 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
     UserFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from roster.models import Player, Playerlist
 
 
@@ -65,8 +66,12 @@ class TestRosterPageLivesAtRoster(RosterManagementFixture):
         assert "Rita" in response.content.decode()
 
     def test_the_legacy_year_url_redirects_to_the_season(self):
-        # A redirect renders nothing; the maintenance guard and the read gate's
-        # rollout lookup are the only query work.
+        # A redirect renders nothing: the read gate's rollout lookup, the team
+        # and the two season lookups (year slug, current-season fallback) are
+        # the query work. Pin the DB-guard and maintenance caches first - they
+        # are process-global, so without this the count is 6 in isolation but 4
+        # when a neighbour has warmed them.
+        pin_request_path_caches()
         with self.assertNumQueries(4):
             response = self.client.get(f"/roster/team/{self.team.pk}/list/2026/")
         assert response.status_code == 302

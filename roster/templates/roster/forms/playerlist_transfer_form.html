@@ -20,11 +20,11 @@
     <div class="alert alert-info" role="alert">
         Transfer zu <b>{{ pending_transfer.new_team.description }}</b>
         {% if pending_transfer.team_confirmed_at %}
-        – freigegeben am {{ pending_transfer.team_confirmed_at|date:"d.m.Y H:i" }}
+        – initialisiert am {{ pending_transfer.team_confirmed_at|date:"d.m.Y H:i" }}
         {% if pending_transfer.initiated_by %}von {{ pending_transfer.initiated_by.username }}{% endif %}
-        {% if pending_transfer.release_note %}<br>Freigabe-Notiz: {{ pending_transfer.release_note }}{% endif %}
+        {% if pending_transfer.release_note %}<br>Initialisierungs-Notiz: {{ pending_transfer.release_note }}{% endif %}
         {% else %}
-        – noch nicht vom abgebenden Team freigegeben
+        – noch nicht vom abgebenden Team initialisiert
         {% endif %}
     </div>
     {% if ban_quote %}
@@ -43,17 +43,10 @@
     {% endif %}
     {% endif %}
     <div class="row g-2">
-        {% if can_accept %}
-        <div class="col-6">
-            <button class="btn btn-success w-100" name="action_type" value="accept" type="submit">
-                Annehmen
-            </button>
-        </div>
-        {% endif %}
         {% if can_league_decide %}
         <div class="col-6">
             <button class="btn btn-success w-100" name="action_type" value="league_approve" type="submit">
-                Genehmigen (Liga)
+                Genehmigen
             </button>
         </div>
         {% endif %}

@@ -580,6 +580,7 @@ HISTORY_FIELD_LABELS = {
     "year_of_birth": "Geburtsjahr",
     "sex": "Geschlecht",
     "jersey_number": "Trikotnummer",
+    "status": "Status",
 }
 
 
@@ -651,8 +652,6 @@ class PlayerlistTransferView(
         action_msg = "für Transfer freigegeben"
         if action_type in ("approved", "league_approve"):
             action_msg = "für Transfer genehmigt"
-        elif action_type == "accept":
-            action_msg = "Transfer angenommen"
         elif action_type == "rejected":
             action_msg = "für Transfer abgelehnt"
         msg = build_message(action_msg, form)
@@ -707,20 +706,16 @@ class PlayerlistTransferView(
         return self._decision_league
 
     def post(self, request, *args, **kwargs):
-        # D26: the sending side releases, the receiving side accepts or
-        # rejects, a Liga-Admin approves or rejects at league scope. The gate
-        # in test_func says *someone* may act; this says *this action* is
-        # theirs.
+        # D26 (amended 2026-12-16): the sending side releases, the receiving
+        # side may reject, and only a Liga-Admin approves or rejects at league
+        # scope. The gate in test_func says *someone* may act; this says
+        # *this action* is theirs.
         action = request.POST.get("action_type")
         player = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
         pending = self.pending_transfer()
         league = self.decision_league()
         if action == "pending":
             allowed = transfer_release_allowed(request, player, league)
-        elif action == "accept":
-            allowed = pending is not None and transfer_accept_allowed(
-                request, pending.new_team, league
-            )
         elif action in ("approved", "league_approve"):
             allowed = transfer_league_allowed(request, league)
         elif action == "rejected":
@@ -749,9 +744,6 @@ class PlayerlistTransferView(
         context["pending_transfer"] = pending
         context["ban_quote"] = (
             TransferBanService(pending).quote() if pending is not None else None
-        )
-        context["can_accept"] = pending is not None and transfer_accept_allowed(
-            self.request, pending.new_team, league
         )
         context["can_league_decide"] = transfer_league_allowed(self.request, league)
         return context
