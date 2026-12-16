@@ -54,9 +54,12 @@ The fan-facing ticker stack, served from `/liveticker/v2/` unless noted
   game write's transaction, and the `fan-push` sender process. Flags:
   `LIVETICKER_PUSH_ENABLED` (default false) and VAPID public/private/subject from
   the environment (deployment secrets, never committed); `manage.py check`
-  fails when enabled without keys. Infra: `fan-push` in the deployed compose
-  files and the agent-stage pair behind `ls_agent_stage_push_enabled`
-  (default false).
+  fails when enabled without keys. While the flag is off the receivers queue
+  nothing and the subscribe/unsubscribe endpoints answer 503 (config still
+  answers 200 with `enabled: false`); a queued row older than its window is
+  retired by the sender instead of going out late. Infra: `fan-push` in the
+  deployed compose files and the agent-stage pair behind
+  `ls_agent_stage_push_enabled` (default false).
 - **Calendar (F3):** public `.ics` feeds at
   `/liveticker/calendar/{team,league,gameday}/<id>.ics`, outside the PWA
   scope, ETag/304, `STATUS:CANCELLED` for a cancelled gameday.
@@ -76,6 +79,10 @@ Known gaps and deferred checks:
   assigned.
 - A notice reaches every follower of the gameday's teams: the three match
   switches do not apply to it in v1.
+- No inactive-subscription sweep: the 180-day retention prunes outbox rows
+  only. A subscription is deleted only when the push service reports it gone
+  (404/410) or after five permanent rejections, so a device that never returns
+  can stay in the table longer than that.
 - The VAPID key pair must be added to the vault before an environment enables
   push, and the phone push/install checks are deferred until then.
 
