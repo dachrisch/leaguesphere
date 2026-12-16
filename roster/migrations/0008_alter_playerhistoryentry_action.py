@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("roster", "0006_playerban"),
+        ("roster", "0007_sideline_presence"),
     ]
 
     operations = [
