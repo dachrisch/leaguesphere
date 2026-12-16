@@ -169,6 +169,60 @@ services:
     restart: unless-stopped
 {% endif %}
 
+{% if ls_agent_stage_push_enabled %}
+  # Fan Web Push senders, one per side, mirroring the stage stack's
+  # `fan-push`. They serve no HTTP: the image healthcheck is disabled and the
+  # restart policy plus the per-batch log line are the liveness signal.
+  fan-push-ref:
+    image: {{ ls_agent_stage_ref_image }}
+    container_name: {{ ls_agent_stage_project }}.fan-push-ref
+    command: python manage.py run_fan_push_worker
+    mem_limit: {{ ls_agent_stage_push_mem }}
+    healthcheck:
+      disable: true
+    env_file: {{ ls_agent_stage_env_file }}
+    environment:
+      DJANGO_SETTINGS_MODULE: league_manager.settings.stage
+      RUN_MIGRATIONS: "false"
+      LIVETICKER_PUSH_ENABLED: "true"
+    labels:
+      - traefik.enable=false
+      - io.portainer.accesscontrol.teams=leaguesphere
+    networks:
+      - backend
+{% if not ls_agent_stage_standalone %}
+      - db_nonprod_backend
+{% endif %}
+      - egress
+    restart: unless-stopped
+
+  fan-push-cand:
+    image: {{ ls_agent_stage_cand_image }}
+    container_name: {{ ls_agent_stage_project }}.fan-push-cand
+    command: python manage.py run_fan_push_worker
+    mem_limit: {{ ls_agent_stage_push_mem }}
+    healthcheck:
+      disable: true
+    env_file: {{ ls_agent_stage_env_file }}
+    environment:
+      DJANGO_SETTINGS_MODULE: league_manager.settings.stage
+      RUN_MIGRATIONS: "false"
+      LIVETICKER_PUSH_ENABLED: "true"
+{% for key, value in ls_agent_stage_cand_env.items() %}
+      {{ key }}: "{{ value }}"
+{% endfor %}
+    labels:
+      - traefik.enable=false
+      - io.portainer.accesscontrol.teams=leaguesphere
+    networks:
+      - backend
+{% if not ls_agent_stage_standalone %}
+      - db_nonprod_backend
+{% endif %}
+      - egress
+    restart: unless-stopped
+{% endif %}
+
   # Phase 3 (#2539): static assets for each side. The frontend image is an
   # nginx static server; it needs no env_file, no DB network and no schema
   # check. The proxy routes `/static/` and the PWA root assets to the matching

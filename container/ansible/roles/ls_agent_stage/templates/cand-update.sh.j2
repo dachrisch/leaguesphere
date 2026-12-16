@@ -17,7 +17,7 @@ FILE="docker-compose.agent-stage.yaml"
 # with the SSE workers disabled (ls_agent_stage_stream_enabled: false, the 2 GB
 # stage) has no stream-cand service - `docker compose pull` then fails with
 # "no such service" and the candidate never moves.
-SERVICES="cand www-cand{% if ls_agent_stage_stream_enabled %} stream-cand{% endif %}"
+SERVICES="cand www-cand{% if ls_agent_stage_stream_enabled %} stream-cand{% endif %}{% if ls_agent_stage_push_enabled %} fan-push-cand{% endif %}"
 
 cd "$COMPOSE_DIR"
 

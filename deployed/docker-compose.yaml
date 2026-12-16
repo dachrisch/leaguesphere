@@ -158,6 +158,35 @@ services:
       - com.centurylinklabs.watchtower.update-strategy=blue-green
     restart: unless-stopped
 
+  # Fan Web Push sender (F2.5): drains the PushOutbox and calls the push
+  # services. A separate process on purpose -- a slow push service must never
+  # delay a live score or an SSE stream. It serves no HTTP, so the image
+  # healthcheck (which polls :8000) is disabled; the restart policy and the
+  # per-batch log line are the liveness signal.
+  fan-push:
+    image: leaguesphere/backend:latest
+    container_name: ${COMPOSE_PROJECT_NAME}.fan-push
+    command: python manage.py run_fan_push_worker
+    mem_limit: 192m
+    memswap_limit: 384m
+    environment:
+      DJANGO_SETTINGS_MODULE: league_manager.settings.prod
+      # Never migrate from this service: the app owns the schema.
+      RUN_MIGRATIONS: "false"
+      LIVETICKER_PUSH_ENABLED: "true"
+    env_file: ls.env
+    networks:
+      - backend
+      - database
+    healthcheck:
+      disable: true
+    labels:
+      - traefik.enable=false
+      - io.portainer.accesscontrol.teams=leaguesphere
+      - com.centurylinklabs.watchtower.scope=prod
+      - com.centurylinklabs.watchtower.update-strategy=blue-green
+    restart: unless-stopped
+
   db:
     # Pinned to the MINOR, the patch floats (D1): `mariadb:13.0` lets
     # watchtower's `db` scope deliver 13.0.x fixes in the daily 06:00 window

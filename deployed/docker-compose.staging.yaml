@@ -191,6 +191,31 @@ services:
       - db_nonprod_backend
     restart: unless-stopped
 
+  # Fan Web Push sender (F2.5); see the prod file. It serves no HTTP, so the
+  # image healthcheck (which polls :8000) is disabled.
+  fan-push:
+    image: leaguesphere/backend:staging
+    container_name: ${COMPOSE_PROJECT_NAME}.fan-push
+    command: python manage.py run_fan_push_worker
+    mem_limit: 192m
+    environment:
+      DJANGO_SETTINGS_MODULE: league_manager.settings.stage
+      RUN_MIGRATIONS: "false"
+      LIVETICKER_PUSH_ENABLED: "true"
+    env_file: ls.env.staging
+    healthcheck:
+      disable: true
+    labels:
+      - traefik.enable=false
+      - io.portainer.accesscontrol.teams=leaguesphere
+      - com.centurylinklabs.watchtower.scope=dev
+      - com.centurylinklabs.watchtower.update-strategy=blue-green
+    networks:
+      - backend
+      - db_nonprod_backend
+      - egress
+    restart: unless-stopped
+
 networks:
   backend:
     internal: true
