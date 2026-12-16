@@ -2,7 +2,7 @@
 
 import datetime as dt
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from gamedays.models import Gameday, Gameinfo, TeamLog
@@ -43,6 +43,7 @@ class PushTriggerFixture(TestCase):
         )
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestOutboxReceiver(PushTriggerFixture):
     def test_a_kickoff_enqueues_once(self):
         with self.assertNumQueries(2):
@@ -106,6 +107,17 @@ class TestOutboxReceiver(PushTriggerFixture):
         assert PushOutbox.objects.count() == 0
 
 
+class TestOutboxReceiverDisabled(PushTriggerFixture):
+    def test_nothing_is_written_while_push_is_disabled(self):
+        # The worker sends nothing while the feature is off, so a queued row
+        # would only wait and go out as a stale alert when it is turned on.
+        with self.assertNumQueries(0):
+            self.send("kickoff")
+
+        assert PushOutbox.objects.count() == 0
+
+
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestServiceSeams(PushTriggerFixture):
     def test_a_kickoff_write_emits_the_milestone(self):
         with self.assertNumQueries(10):

@@ -8,6 +8,7 @@ the rate), validate strictly, and never log the endpoint or the keys.
 """
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -26,8 +27,22 @@ from liveticker.models import (
     PushSubscriptionTeam,
     hash_endpoint,
 )
+from liveticker.service.push_outbox import push_enabled
 
 THROTTLE_SCOPE = "liveticker_push"
+
+
+def push_unavailable():
+    """The answer of a write endpoint while the feature flag is off.
+
+    503 matches the other feature-flagged endpoints of the project (the chat
+    API): the route exists but this deployment cannot serve it, unlike a 404
+    that would pretend it never existed.
+    """
+    return Response(
+        {"detail": _("Push notifications are disabled on this deployment.")},
+        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
 
 
 class PushView(APIView):
@@ -102,6 +117,8 @@ class PushSubscriptionView(PushView):
         responses={200: PushSubscriptionStateSerializer},
     )
     def post(self, request):
+        if not push_enabled():
+            return push_unavailable()
         serializer = PushSubscriptionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -147,6 +164,8 @@ class PushUnsubscribeView(PushView):
 
     @extend_schema(request=PushUnsubscribeSerializer, responses={204: None})
     def post(self, request):
+        if not push_enabled():
+            return push_unavailable()
         serializer = PushUnsubscribeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         PushSubscription.objects.filter(

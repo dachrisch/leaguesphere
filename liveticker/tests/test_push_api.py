@@ -183,6 +183,7 @@ class TestPushConfig(PushFixture):
         }
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestSubscribe(PushFixture):
     def test_it_stores_the_subscription_and_the_team(self):
         with self.assertNumQueries(10):
@@ -320,6 +321,7 @@ class TestSubscribe(PushFixture):
                 self.subscribe()
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestUnsubscribe(PushFixture):
     def test_it_removes_the_subscription_and_is_idempotent(self):
         self.subscribe()
@@ -349,6 +351,32 @@ class TestUnsubscribe(PushFixture):
             )
 
         assert response.status_code == 400
+
+
+class TestPushDisabledWrites(PushFixture):
+    """While the flag is off the write endpoints are unavailable, not accepted.
+
+    The config endpoint already tells a client that push is off; accepting a
+    subscription anyway would store rows no sender ever reads.
+    """
+
+    def test_subscribe_is_unavailable(self):
+        with self.assertNumQueries(0):
+            response = self.subscribe()
+
+        assert response.status_code == 503
+        assert PushSubscription.objects.count() == 0
+
+    def test_unsubscribe_is_unavailable(self):
+        subscription = PushSubscription.objects.create(
+            endpoint=ENDPOINT, p256dh=P256DH, auth=AUTH
+        )
+
+        with self.assertNumQueries(0):
+            response = self.unsubscribe()
+
+        assert response.status_code == 503
+        assert PushSubscription.objects.filter(pk=subscription.pk).exists()
 
 
 class TestPushThrottle(PushFixture):

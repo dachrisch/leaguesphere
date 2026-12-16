@@ -6,6 +6,7 @@ so the outbox count after a rebuild equals the count before it.
 """
 
 import pytest
+from django.test import override_settings
 
 from gameevents.service.reconcile import rebuild_game
 from gameevents.tests.api.support import login, make_game, post_events, sub_id
@@ -15,6 +16,7 @@ TD = {"type": "score", "code": "touchdown", "side": "home", "player": 7, "period
 
 
 @pytest.mark.django_db
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 def test_a_rebuild_enqueues_no_milestone(client, django_assert_num_queries):
     game, _home, _away = make_game("push-replay")
     login(client)
