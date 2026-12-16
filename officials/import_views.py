@@ -13,6 +13,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
+from django.utils.translation import gettext as _, ngettext
 from django.views import View
 
 from gamedays.models import Gameinfo
@@ -87,11 +88,11 @@ def _fixed_entry_error_message(error: Exception):
     returns these per row to the browser (CWE-209 /
     py/stack-trace-exposure)."""
     if isinstance(error, Gameinfo.DoesNotExist):
-        return "gameinfo_id nicht gefunden!"
+        return _("officials.import.gameinfo_not_found")
     if isinstance(error, Official.DoesNotExist):
-        return "official_id nicht gefunden!"
+        return _("officials.import.official_not_found")
     if isinstance(error, UnknownAssociationError):
-        return "Unbekannter Verband - Zeile nicht importiert"
+        return _("officials.import.unknown_association")
     if isinstance(error, DatabaseError):
         # Real production data has rows a model field can't hold as-is
         # (e.g. a free-text comment longer than 100 chars) - surfaced as
@@ -99,9 +100,9 @@ def _fixed_entry_error_message(error: Exception):
         # whole batch. The driver's own text names schema internals
         # ("Data too long for column ..."), so ``_commit`` logs it with
         # the row number instead; the response stays generic (CWE-209).
-        return "Datenbankfehler - Zeile vermutlich zu lang für ein Feld"
+        return _("officials.import.database_error")
     if isinstance(error, AmbiguousGameOfficialError):
-        return "Mehrere bestehende Einträge - Zeile nicht importiert"
+        return _("officials.import.multiple_entries")
     return None
 
 
@@ -135,10 +136,10 @@ def _import_row_error_message(error: Exception) -> str:
     if fixed is not None:
         return fixed
     if isinstance(error, TypeError):
-        return "Ungültige Zahl in dieser Zeile"
+        return _("officials.import.invalid_number")
     if isinstance(error, ValueError):
-        return "Ungültiger Wert in dieser Zeile"
-    return "Zeile konnte nicht importiert werden"
+        return _("officials.import.invalid_value")
+    return _("officials.import.row_failed")
 
 
 class GameOfficialImportUploadView(OfficialsManageMixin, View):
@@ -166,7 +167,7 @@ class GameOfficialImportUploadView(OfficialsManageMixin, View):
         except ImportColumnError as error:
             logger.warning("Game official import rejected: %s", error)
             return JsonResponse(
-                {"errors": {"file": ["Die Datei konnte nicht verarbeitet werden."]}},
+                {"errors": {"file": [_("officials.import.file_failed")]}},
                 status=400,
             )
 
@@ -373,7 +374,8 @@ class GameOfficialImportConfirmView(OfficialsManageMixin, View):
             external_created_count=len(external_created),
             internal_created_count=len(internal_created),
             errors=[
-                f"Zeile {entry['row_number']}: {entry['message']}"
+                _("officials.import.row_line")
+                % {"row": entry["row_number"], "message": entry["message"]}
                 for entry in external_errors + internal_errors
             ],
         )
@@ -433,10 +435,27 @@ class GameOfficialImportConfirmView(OfficialsManageMixin, View):
         line per row (the AddInternalGameOfficialUpdateView-style pattern
         used for small manual batches) would just recreate an
         unbounded-size response in the success message itself."""
-        summary = (
-            f"{external_created_count} externe Einsätze erstellt, "
-            f"{internal_created_count} Korrekturen angewendet, "
-            f"{len(errors)} Fehler."
+        summary = ", ".join(
+            [
+                ngettext(
+                    "officials.import.external_created_one",
+                    "officials.import.external_created_other",
+                    external_created_count,
+                )
+                % {"count": external_created_count},
+                ngettext(
+                    "officials.import.internal_created_one",
+                    "officials.import.internal_created_other",
+                    internal_created_count,
+                )
+                % {"count": internal_created_count},
+                ngettext(
+                    "officials.import.errors_one",
+                    "officials.import.errors_other",
+                    len(errors),
+                )
+                % {"count": len(errors)},
+            ]
         )
         if not errors:
             messages.success(request, summary)
@@ -445,5 +464,9 @@ class GameOfficialImportConfirmView(OfficialsManageMixin, View):
         remaining = len(errors) - len(capped)
         detail = format_html_join("; ", "{}", ((line,) for line in capped))
         if remaining > 0:
-            detail = format_html("{} (und {} weitere)", detail, remaining)
+            detail = format_html(
+                "{} {}",
+                detail,
+                _("officials.import.more_errors") % {"count": remaining},
+            )
         messages.warning(request, format_html("{}<br>{}", summary, detail))

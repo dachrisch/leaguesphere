@@ -19,6 +19,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
 
+from django.utils.translation import gettext as _
+
 import pandas as pd
 
 from gamedays.models import GameOfficial
@@ -136,8 +138,8 @@ def parse_uploaded_file(uploaded_file) -> pd.DataFrame:
     if name.endswith(".xlsx") or name.endswith(".xls"):
         return pd.read_excel(uploaded_file, dtype=str, keep_default_na=False)
     raise ImportColumnError(
-        f"Nicht unterstütztes Dateiformat: '{getattr(uploaded_file, 'name', '')}'. "
-        "Bitte eine .csv- oder .xlsx-Datei hochladen."
+        _("officials.import.unsupported_format")
+        % {"name": getattr(uploaded_file, "name", "")}
     )
 
 
@@ -154,8 +156,12 @@ def _require_columns(df: pd.DataFrame, required: dict, branch_label: str) -> Non
     missing = [header for header in required.values() if header not in df.columns]
     if missing:
         raise ImportColumnError(
-            f"Für den Bereich '{branch_label}' fehlen folgende Spalten: "
-            f"{', '.join(missing)}. Gefundene Spalten: {', '.join(df.columns)}"
+            _("officials.import.missing_columns")
+            % {
+                "branch": branch_label,
+                "missing": ", ".join(missing),
+                "found": ", ".join(df.columns),
+            }
         )
 
 
@@ -175,12 +181,15 @@ def _clean_str(raw_value) -> str:
 def _to_int(raw_value, label, errors) -> Optional[int]:
     stripped = _clean_str(raw_value)
     if not stripped:
-        errors.append(f"{label} fehlt.")
+        errors.append(_("officials.import.field_missing") % {"label": label})
         return None
     try:
         return int(float(stripped.replace(",", ".")))
     except (TypeError, ValueError):
-        errors.append(f"{label} muss eine Zahl sein: '{raw_value}'.")
+        errors.append(
+            _("officials.import.field_not_a_number")
+            % {"label": label, "value": raw_value}
+        )
         return None
 
 
@@ -188,7 +197,7 @@ def _to_position(raw_value, errors, allowed=ALLOWED_POSITIONS) -> str:
     stripped = _clean_str(raw_value)
     if stripped in allowed:
         return stripped
-    errors.append(f"Ungültige Position: '{stripped}'.")
+    errors.append(_("officials.import.invalid_position") % {"value": stripped})
     return stripped
 
 
@@ -242,11 +251,14 @@ def _parse_date_flexible(stripped: str) -> Optional[date]:
 def _to_date(raw_value, label, errors) -> Optional[date]:
     stripped = _clean_str(raw_value)
     if not stripped:
-        errors.append(f"{label} fehlt.")
+        errors.append(_("officials.import.field_missing") % {"label": label})
         return None
     parsed = _parse_date_flexible(stripped)
     if parsed is None:
-        errors.append(f"{label} hat ein unbekanntes Format: '{stripped}'.")
+        errors.append(
+            _("officials.import.field_unknown_date_format")
+            % {"label": label, "value": stripped}
+        )
     return parsed
 
 
@@ -259,7 +271,9 @@ def _to_notification_date(raw_value, errors) -> Optional[date]:
         return None
     parsed = _parse_date_flexible(stripped)
     if parsed is None:
-        errors.append(f"Zeitstempel hat ein unbekanntes Format: '{stripped}'.")
+        errors.append(
+            _("officials.import.timestamp_unknown_format") % {"value": stripped}
+        )
     return parsed
 
 
@@ -387,11 +401,16 @@ def _build_external_suggestion(
     if official_id is not None:
         official_display = officials_by_id.get(official_id, "")
         if not official_display:
-            errors.append(f"Official mit ID {official_id} wurde nicht gefunden.")
+            errors.append(
+                _("officials.import.official_not_found_by_id") % {"id": official_id}
+            )
 
     association = associations_by_value.get(parsed["association"])
     if association is None:
-        errors.append(f"Unbekannter Verband: '{parsed['association']}'.")
+        errors.append(
+            _("officials.import.unknown_association_value")
+            % {"value": parsed["association"]}
+        )
 
     is_duplicate = False
     if not errors:
@@ -408,7 +427,7 @@ def _build_external_suggestion(
         status, reason, include_default = "needs_attention", " ".join(errors), False
     elif is_duplicate:
         status = "duplicate"
-        reason = "Ein identischer Eintrag existiert bereits."
+        reason = _("officials.import.duplicate_entry")
         include_default = False
     else:
         status, reason, include_default = "ready", "", True
@@ -442,7 +461,9 @@ def _build_internal_fix_suggestion(
     if official_id is not None:
         official_display = officials_by_id.get(official_id, "")
         if not official_display:
-            errors.append(f"Official mit ID {official_id} wurde nicht gefunden.")
+            errors.append(
+                _("officials.import.official_not_found_by_id") % {"id": official_id}
+            )
 
     gameinfo_id = parsed["gameinfo_id"]
     action = "create"
@@ -455,12 +476,12 @@ def _build_internal_fix_suggestion(
             current_official_display = (
                 f"{current.first_name} {current.last_name}"
                 if current
-                else "(kein Official gesetzt)"
+                else _("officials.import.no_official_set")
             )
         elif action == "ambiguous":
             errors.append(
-                f"Mehrere bestehende Einträge für Spiel {gameinfo_id} - "
-                f"{parsed['position']} gefunden."
+                _("officials.import.multiple_entries_for_game")
+                % {"gameinfo_id": gameinfo_id, "position": parsed["position"]}
             )
 
     if errors:
@@ -485,8 +506,8 @@ def _build_internal_fix_suggestion(
 def build_import_result(df: pd.DataFrame) -> ParsedImportResult:
     if BRANCH_COLUMN not in df.columns:
         raise ImportColumnError(
-            f"Die Spalte '{BRANCH_COLUMN}' fehlt - Bereichs-Erkennung nicht möglich. "
-            f"Gefundene Spalten: {', '.join(df.columns)}"
+            _("officials.import.branch_column_missing")
+            % {"column": BRANCH_COLUMN, "found": ", ".join(df.columns)}
         )
 
     external_raw = []
@@ -505,10 +526,8 @@ def build_import_result(df: pd.DataFrame) -> ParsedImportResult:
             unclassified.append(
                 UnclassifiedRowSuggestion(
                     row_number=row_number,
-                    reason=(
-                        f"Wert '{value}' in Spalte '{BRANCH_COLUMN}' passt zu "
-                        "keinem bekannten Bereich (weder 'außerhalb DFFL' noch 'DFFL')."
-                    ),
+                    reason=_("officials.import.unknown_branch_value")
+                    % {"value": value, "column": BRANCH_COLUMN},
                     raw=raw,
                 )
             )

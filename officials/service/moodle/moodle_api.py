@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 from django.conf import settings
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext as _
 
 from officials.service.boff_license_calculation import (
     LicenseCalculator,
@@ -270,7 +270,9 @@ class MoodleAuth:
     def __init__(self, auth_json):
         self.error = auth_json.get("error")
         if self.error is not None:
-            raise MoodleApiException(f"Moodle-Fehler: {self.error}")
+            raise MoodleApiException(
+                _("officials.moodle.api_error") % {"error": self.error}
+            )
 
 
 def _moodle_date(timestamp) -> date | None:

@@ -27,6 +27,7 @@ from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from django.views import View
 
 from gamedays.models import Team
@@ -38,11 +39,9 @@ LINK_ACCOUNT_URL_NAME = "view-officials-link-account"
 # One-shot proof that this user just signed in as this official (see above).
 _OFFER = "officials_link_offer"
 
-SHARED_TEAM_ACCOUNT = (
-    "Ein gemeinsames Team-Konto kann nicht mit einem Official verknüpft werden."
-)
-ALREADY_LINKED = "Dieses Konto ist bereits mit einem Official verknüpft."
-OFFICIAL_TAKEN = "Dieser Official ist bereits mit einem anderen Konto verknüpft."
+SHARED_TEAM_ACCOUNT = _("officials.account_link.shared_team_account")
+ALREADY_LINKED = _("officials.account_link.already_linked")
+OFFICIAL_TAKEN = _("officials.account_link.official_taken")
 
 
 def refusal(user, official: Official) -> str | None:

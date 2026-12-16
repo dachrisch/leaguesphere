@@ -663,6 +663,21 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
             response.context["form"], "entries", ["official_id nicht gefunden!"]
         )
 
+    def test_too_many_values_in_one_line(self):
+        user = DBSetup().create_new_user("some user", is_staff=True)
+        self.app.set_user(user)
+        response: DjangoWebtestResponse = self.app.get(
+            reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
+        )
+        form = response.forms[1]
+        form["entries"] = "1, 2, Referee, extra"
+        response = form.submit()
+        self.assertFormError(
+            response.context["form"],
+            "entries",
+            ["Zu viele Einträge in der ersten Zeile! Maximal 3 erlaubt."],
+        )
+
     def test_position_illegal_entry(self):
         user = DBSetup().create_new_user("some user", is_staff=True)
         self.app.set_user(user)

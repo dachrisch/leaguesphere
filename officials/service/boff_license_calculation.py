@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
 
+from django.utils.translation import gettext_lazy as _
+
 
 class LicenseStrategy(ABC):
     """Base class defining the interface for all license strategies."""
@@ -68,7 +70,7 @@ class LicenseStrategy(ABC):
             "course_license": "F4",
             "user_current_license": {
                 NONE_LICENSE: {
-                    "name": "keine Lizenz",
+                    "name": _("officials.boff.no_license"),
                     "minimum_season_games": 0,
                     "minimum_total_games": 0,
                     "minimum_consecutive_license_years": 0,

@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views import View
 
 from core.authz.views import CanRequiredMixin
@@ -80,7 +81,7 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
         if not staff and gameinfo.gameday.date > date.today():
             form.add_error(
                 "gameinfo",
-                "Für einen zukünftigen Spieltag kann kein Einsatz nachgetragen werden.",
+                _("officials.assignment.future_gameday"),
             )
             messages.error(request, _form_error_message(form))
             return render(
@@ -91,7 +92,7 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
         try:
             target = self.target_official(request)
         except Official.DoesNotExist:
-            messages.error(request, "Bitte eine Offizielle-ID angeben.")
+            messages.error(request, _("officials.selfservice.official_id_required"))
             return render(
                 request,
                 self.template_name,
@@ -105,9 +106,7 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
             Gameinfo.objects.select_for_update().get(pk=gameinfo.pk)
 
             if GameOfficial.objects.filter(gameinfo=gameinfo, official=target).exists():
-                messages.error(
-                    request, "Für dieses Spiel ist bereits ein Einsatz eingetragen."
-                )
+                messages.error(request, _("officials.assignment.already_assigned"))
                 return render(
                     request,
                     self.template_name,
@@ -118,8 +117,7 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
             ).exists():
                 messages.error(
                     request,
-                    "Diese Position ist bereits besetzt. "
-                    'Bitte übernimm den vorhandenen Eintrag über "Mir zuordnen".',
+                    _("officials.assignment.position_taken"),
                 )
                 return render(
                     request,
@@ -132,7 +130,12 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
             )
         messages.success(
             request,
-            f"Einsatz als {position} für {target.first_name} {target.last_name} nachgetragen.",
+            _("officials.assignment.added")
+            % {
+                "position": position,
+                "first_name": target.first_name,
+                "last_name": target.last_name,
+            },
         )
         return redirect(assignments_return_url(request))
 
@@ -191,7 +194,7 @@ class UnassignGameOfficialView(
         row = get_object_or_404(GameOfficial, pk=pk)
         GameOfficial.objects.filter(pk=row.pk).update(official=None)
         invalidate_game_officials_list_cache()
-        messages.success(request, "Zuordnung aufgehoben - der Name bleibt erhalten.")
+        messages.success(request, _("officials.assignment.unassigned"))
         return redirect(assignments_return_url(request))
 
 

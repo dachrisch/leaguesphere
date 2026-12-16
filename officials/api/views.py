@@ -1,6 +1,7 @@
 from http import HTTPStatus
 
 from django.db.models import Case, Q, Value, When
+from django.utils.translation import gettext as _
 from rest_framework import permissions
 from core.authz.drf import CanPermission
 from rest_framework.exceptions import NotFound, ValidationError
@@ -54,10 +55,10 @@ class CrewPickerMixin:
             try:
                 pk = int(raw)
             except ValueError:
-                raise ValidationError(detail="'game' muss eine Zahl sein")
+                raise ValidationError(detail=_("officials.api.game_param_invalid"))
             game = Gameinfo.objects.select_related("gameday").filter(pk=pk).first()
             if game is None:
-                raise NotFound(f"Spiel {pk} wurde nicht gefunden")
+                raise NotFound(_("officials.api.game_not_found") % {"id": pk})
             return game
         if team_id is not None:
             return Team.objects.filter(pk=team_id).first()
@@ -120,16 +121,12 @@ class OfficialsSearchName(CrewPickerMixin, APIView):
         name_param = request.query_params.get("name")
         team_id = kwargs.get("pk")
         if name_param is None:
-            raise ValidationError(
-                detail="You need to specify a 'name' param to search for official"
-            )
+            raise ValidationError(detail=_("officials.api.name_param_required"))
         name = name_param.split()
         if len(name) < 2:
-            raise ValidationError(
-                detail="Bitte Vor- und Nachname getrennt durch Leerzeichen eingeben und Suche erneut starten"
-            )
+            raise ValidationError(detail=_("officials.api.name_full_required"))
         if len(name[0]) < 3:
-            raise ValidationError("Vorname muss mindestens 3 Zeichen haben")
+            raise ValidationError(_("officials.api.first_name_too_short"))
         # first/last name may each consist of several words, so try every split
         name_split_filter = Q()
         for split_at in range(1, len(name)):
@@ -146,7 +143,7 @@ class OfficialsSearchName(CrewPickerMixin, APIView):
         officials = _with_licenses(officials)
         if not officials:
             raise NotFound(
-                f'Es wurden keine Offiziellen gefunden für: {" ".join(name)}'
+                _("officials.api.no_officials_found") % {"name": " ".join(name)}
             )
         serializer = OfficialTeamListScorecardSerializer(instance=officials, many=True)
         return Response(_masked(serializer.data, unmasked), status=HTTPStatus.OK)
@@ -171,10 +168,11 @@ class OfficialsSearchList(CrewPickerMixin, APIView):
     def get(self, request: Request):
         query = " ".join((request.query_params.get("name") or "").split())
         if query == "":
-            raise ValidationError(detail="Bitte einen Namen eingeben")
+            raise ValidationError(detail=_("officials.api.name_required"))
         if len(query) < SEARCH_MIN_TERM_LENGTH:
             raise ValidationError(
-                detail=f"Bitte mindestens {SEARCH_MIN_TERM_LENGTH} Zeichen eingeben"
+                detail=_("officials.api.name_min_length")
+                % {"min": SEARCH_MIN_TERM_LENGTH}
             )
         limit = self._limit(request.query_params.get("limit"))
         team_id = self._team(request.query_params.get("team"))
@@ -209,9 +207,9 @@ class OfficialsSearchList(CrewPickerMixin, APIView):
         try:
             limit = int(raw)
         except ValueError:
-            raise ValidationError(detail="'limit' muss eine Zahl sein")
+            raise ValidationError(detail=_("officials.api.limit_not_a_number"))
         if limit < 1:
-            raise ValidationError(detail="'limit' muss mindestens 1 sein")
+            raise ValidationError(detail=_("officials.api.limit_min"))
         return min(limit, SEARCH_MAX_LIMIT)
 
     @staticmethod
@@ -221,7 +219,7 @@ class OfficialsSearchList(CrewPickerMixin, APIView):
         try:
             return int(raw)
         except ValueError:
-            raise ValidationError(detail="'team' muss eine Zahl sein")
+            raise ValidationError(detail=_("officials.api.team_not_a_number"))
 
 
 class CrewPositionsForGameAPIView(CrewPickerMixin, APIView):
@@ -244,6 +242,8 @@ class CrewPositionsForGameAPIView(CrewPickerMixin, APIView):
         try:
             positions = crew_positions_for_game(game_id)
         except Gameinfo.DoesNotExist:
-            raise NotFound(f"Spiel {game_id} wurde nicht gefunden") from None
+            raise NotFound(
+                _("officials.api.game_not_found") % {"id": game_id}
+            ) from None
         serializer = CrewPositionScorecardSerializer(instance=positions, many=True)
         return Response(serializer.data, status=HTTPStatus.OK)

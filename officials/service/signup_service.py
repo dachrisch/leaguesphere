@@ -17,6 +17,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Concat, Coalesce
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from gamedays.models import Gameday
 from league_table.models import LeagueSeasonConfig, OverrideOfficialGamedaySetting
@@ -100,8 +101,7 @@ class OfficialSignupService:
         # D43: signups close on the gameday's date.
         if gameday_with_limit.date < timezone.localdate():
             raise SignupClosedError(
-                f"{gameday_with_limit.name} - Die Anmeldung ist geschlossen, "
-                "der Spieltag liegt in der Vergangenheit."
+                _("officials.signup.closed") % {"gameday": gameday_with_limit.name}
             )
 
         # D47: the official needs a licence that is valid on the gameday's date.
@@ -109,8 +109,8 @@ class OfficialSignupService:
         history = bulk_history_by_official({official_id})[official_id]
         if best_valid_rank(history, gameday_with_limit.date) is None:
             raise SignupLicenseError(
-                f"{gameday_with_limit.name} - Für die Anmeldung wird eine am "
-                "Spieltag gültige Lizenz benötigt."
+                _("officials.signup.license_required")
+                % {"gameday": gameday_with_limit.name}
             )
 
         limit = gameday_with_limit.limit_signup
@@ -119,7 +119,8 @@ class OfficialSignupService:
             >= limit
         ):
             raise MaxSignupError(
-                f"{gameday_with_limit.name} - Das Limit von {limit} wurde erreicht."
+                _("officials.signup.limit_reached")
+                % {"gameday": gameday_with_limit.name, "limit": limit}
             )
         try:
             OfficialGamedaySignup.objects.create(

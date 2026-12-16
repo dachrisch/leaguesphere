@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views import View
 
 from core.serializer_utils import Obfuscator
@@ -102,11 +103,9 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
             messages.error(
                 request,
                 (
-                    "Dieser Eintrag ist einer anderen Person zugeordnet. "
-                    "Bitte wende dich an Staff."
+                    _("officials.claim.other_person_mapped")
                     if is_mapped
-                    else "Der eingetragene Name passt nicht zu dir. "
-                    "Bitte wende dich an Staff."
+                    else _("officials.claim.name_mismatch")
                 ),
             )
             return redirect(assignments_return_url(request))
@@ -125,7 +124,11 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
             invalidate_game_officials_list_cache()
             messages.success(
                 request,
-                f"Einsatz für {target.first_name} {target.last_name} zugeordnet.",
+                _("officials.claim.assigned")
+                % {
+                    "first_name": target.first_name,
+                    "last_name": target.last_name,
+                },
             )
         else:
             messages.error(request, RECLAIM_ERROR)
@@ -135,7 +138,7 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
         try:
             return self.target_official(request)
         except Official.DoesNotExist:
-            messages.error(request, "Bitte eine Offizielle-ID angeben.")
+            messages.error(request, _("officials.selfservice.official_id_required"))
             return None
 
     def _context(self, request, row, can_reclaim=True):

@@ -1,6 +1,7 @@
 import datetime
 
 from django.db.models import Prefetch, QuerySet, Max
+from django.utils.translation import gettext_lazy as _
 from rest_framework.fields import (
     CharField,
     SerializerMethodField,
@@ -154,7 +155,7 @@ class OfficialSerializer(ModelSerializer):
         try:
             return obj.team.association.abbr
         except AttributeError:
-            return "Kein Verband hinterlegt"
+            return _("officials.api.no_association")
 
     def check_license_validation(self, obj):
         newest_license = self._get_license_history(obj)

@@ -9,6 +9,8 @@ and none may be created, so the five values that have no row of their own are
 aliased onto an existing one (user-fixed mapping).
 """
 
+from django.utils.translation import gettext as _
+
 from gamedays.models import Association
 
 # Free-text values that must map onto an existing association instead of
@@ -45,7 +47,9 @@ def resolve_association(value: str) -> Association:
     """
     normalized = (value or "").strip()
     if not normalized:
-        raise UnknownAssociationError(f"Unbekannter Verband: {value}")
+        raise UnknownAssociationError(
+            _("officials.association.unknown") % {"value": value}
+        )
 
     association = Association.objects.filter(abbr=normalized).first()
     if association is not None:
@@ -61,10 +65,9 @@ def resolve_association(value: str) -> Association:
         return Association.objects.get(name__iexact=normalized)
     except Association.MultipleObjectsReturned:
         raise UnknownAssociationError(
-            f"Mehrdeutiger Verband: {value} - mehrere Verbände mit diesem Namen "
-            "vorhanden! Bitte eindeutige Abkürzung verwenden."
+            _("officials.association.ambiguous") % {"value": value}
         ) from None
     except Association.DoesNotExist:
         pass
 
-    raise UnknownAssociationError(f"Unbekannter Verband: {value}")
+    raise UnknownAssociationError(_("officials.association.unknown") % {"value": value})

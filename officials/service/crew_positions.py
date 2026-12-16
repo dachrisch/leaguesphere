@@ -30,6 +30,8 @@ configured additions follow in the order the league entered them.
 
 from typing import Dict, Iterable, List
 
+from django.utils.translation import gettext_lazy as _
+
 from gamedays.models import Gameinfo
 from officials.models import CrewPosition
 
@@ -43,7 +45,12 @@ DEFAULT_CREW_POSITIONS: List[Dict] = [
         "order": 1,
         "required": False,
     },
-    {"position": "Referee", "label": "Schiedsrichter", "order": 2, "required": True},
+    {
+        "position": "Referee",
+        "label": _("officials.crew.referee_label"),
+        "order": 2,
+        "required": True,
+    },
     {"position": "Down Judge", "label": "Down Judge", "order": 3, "required": True},
     {"position": "Field Judge", "label": "Field Judge", "order": 4, "required": True},
     {"position": "Side Judge", "label": "Side Judge", "order": 5, "required": True},

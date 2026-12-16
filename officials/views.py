@@ -13,6 +13,7 @@ from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.decorators.cache import cache_page
 
@@ -199,7 +200,7 @@ class OfficialsTeamListView(View):
                 _team_reveals(request, _team(team_id)),
             )
         except Team.DoesNotExist:
-            raise Http404("Team does not exist.")
+            raise Http404(_("officials.views.team_not_found"))
 
         # Officiated-games section: visible to any logged-in user other than
         # someone in the middle of the separate Moodle-officials-login
@@ -557,23 +558,24 @@ class AddInternalGameOfficialUpdateView(OfficialsManageMixin, View):
             if "positional arguments" in error_message:
                 form.add_error(
                     "entries",
-                    "Zu viele Einträge in der ersten Zeile! Maximal 3 erlaubt.",
+                    _("officials.views.too_many_entries"),
                 )
             else:
                 form.add_error("entries", error_message)
         # noinspection PyUnresolvedReferences
         except Gameinfo.DoesNotExist:
             all_lines = [current_line] + all_lines
-            form.add_error("entries", "gameinfo_id nicht gefunden!")
+            form.add_error("entries", _("officials.import.gameinfo_not_found"))
         except Official.DoesNotExist:
             all_lines = [current_line] + all_lines
-            form.add_error("entries", "official_id nicht gefunden!")
+            form.add_error("entries", _("officials.import.official_not_found"))
 
         if form.is_valid():
             messages.success(
                 self.request,
                 format_html(
-                    "Folgende Einträge erzeugt:<br>{}",
+                    "{}<br>{}",
+                    _("officials.views.entries_created"),
                     format_html_join("<br>", "{}", ((line,) for line in entry_lines)),
                 ),
             )
@@ -618,8 +620,8 @@ class AddExternalGameOfficialUpdateView(OfficialsManageMixin, View):
                 values = [x.strip() for x in current_line.split(",")]
                 if len(values) != len(EXTERNAL_MANUAL_ENTRY_FIELDS):
                     raise TypeError(
-                        f"Zeile muss genau {len(EXTERNAL_MANUAL_ENTRY_FIELDS)} "
-                        "Werte haben!"
+                        _("officials.views.row_value_count")
+                        % {"count": len(EXTERNAL_MANUAL_ENTRY_FIELDS)}
                     )
                 entry_lines.append(
                     official_service.create_external_official_entry(
@@ -631,13 +633,14 @@ class AddExternalGameOfficialUpdateView(OfficialsManageMixin, View):
             form.add_error("entries", _entry_error_message(error))
         except Official.DoesNotExist:
             all_lines = [current_line] + all_lines
-            form.add_error("entries", "official_id nicht gefunden!")
+            form.add_error("entries", _("officials.import.official_not_found"))
 
         if form.is_valid():
             messages.success(
                 self.request,
                 format_html(
-                    "Folgende Einträge erzeugt:<br>{}",
+                    "{}<br>{}",
+                    _("officials.views.entries_created"),
                     format_html_join("<br>", "{}", ((line,) for line in entry_lines)),
                 ),
             )

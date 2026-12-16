@@ -11,6 +11,7 @@ from urllib.parse import urlencode, urlsplit
 
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 
 from officials.identity import acting_official_id
 from officials.models import Official
@@ -147,4 +148,4 @@ def _form_error_message(form) -> str:
             form.fields[field_name].label if field_name in form.fields else field_name
         )
         return f"{label}: {messages[0]}".strip()
-    return "Bitte Eingaben prüfen."
+    return _("officials.selfservice.check_input")
