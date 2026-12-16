@@ -39,6 +39,52 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
   the share image, and `calendar/team|league|gameday/<id>.ics`
   the public calendar subscriptions (deliberately outside the `/liveticker/v2/` PWA scope).
 
+## Fan app (F1-F6)
+
+The fan-facing ticker stack, all under `/liveticker/v2/` (decision D1: the
+scope never moves):
+
+- **Installable PWA (F1):** manifest, icons, app/offline shell and the worker at
+  `/liveticker/v2/sw.js`. The worker never caches `/api/**` (SSE included),
+  non-GET or result-card PNGs; push/click/subscription-change handlers live in
+  the same worker.
+- **Push (F2):** anonymous subscription API under `/api/liveticker/push/`
+  (`config`, `subscriptions`, `subscriptions/unsubscribe`; endpoint capability,
+  no account), the `PushOutbox` written by the `game_milestone` receiver in the
+  game write's transaction, and the `fan-push` sender process. Flags:
+  `LIVETICKER_PUSH_ENABLED` (default false) and VAPID public/private/subject from
+  the environment (deployment secrets, never committed); `manage.py check`
+  fails when enabled without keys. Infra: `fan-push` in the deployed compose
+  files and the agent-stage pair behind `ls_agent_stage_push_enabled`
+  (default false).
+- **Calendar (F3):** public `.ics` feeds at
+  `/liveticker/calendar/{team,league,gameday}/<id>.ics`, outside the PWA
+  scope, ETag/304, `STATUS:CANCELLED` for a cancelled gameday.
+- **Result card (F4):** `/liveticker/v2/result-card/<game_id>.png`,
+  jersey-only, ETag/Last-Modified, per-game `og:image` on the game page.
+- **Gameday notice (F5):** `GamedayNotice` (OneToOne, kind info/cancel, message
+  <= 280, `updated_by`), edited from the gameday staff page under
+  `gameday.edit`. It is in the ticker gameday envelope, as a banner on the v2
+  pages and in the calendar. A `gameday_notice_changed` signal enqueues one
+  notice push per content; a clear cancels pending ones.
+
+Known gaps and deferred checks:
+
+- The final push only fires from the scorecard `/finalize` path; designer or
+  admin result entry sends none.
+- Placeholder bracket games are omitted from the calendar until their team is
+  assigned.
+- A notice reaches every follower of the gameday's teams: the three match
+  switches do not apply to it in v1.
+- The VAPID key pair must be added to the vault before an environment enables
+  push, and the phone push/install checks are deferred until then.
+
+Stage acceptance (not performed yet -- it needs the VAPID keys): open a match
+link, install to the home screen, follow a team and opt in, lock the phone,
+then check the kickoff/TD/final pushes and their deep link, the calendar
+subscription, the result card/OG preview, and a staff notice with its banner
+and push; inspect tables, payloads and logs for PII.
+
 ---
 
 ## Frontend (React + TypeScript, Context/hooks)

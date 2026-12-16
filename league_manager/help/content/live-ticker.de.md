@@ -38,6 +38,11 @@ Adresse hat dabei die Form
 `/liveticker/v2/gameday/<Spieltag>/game/<Spiel>/`; die Startseite des
 Livetickers bleibt `/liveticker/v2/`.
 
+## Mehr vom Ticker
+
+Teams folgen, Push-Nachrichten und Kalender-Abos erklärt
+[Benachrichtigungen & Kalender](/help/fan-notifications/).
+
 ## Häufige Fragen
 
 **Warum sehe ich kein Spiel?**
