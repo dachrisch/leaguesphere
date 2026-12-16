@@ -4,6 +4,7 @@ import datetime as dt
 import json
 from unittest import mock
 
+from django.db import transaction
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -134,6 +135,29 @@ class TestNoticeReceiver(NoticePushFixture):
         assert row.status == PushOutbox.STATUS_DEAD
         assert row.last_error == "notice cleared"
 
+    def test_a_rolled_back_notice_leaves_no_outbox_row(self):
+        with self.assertNumQueries(14):
+            with transaction.atomic():
+                save_notice(self.gameday, kind="cancel", message="Abgesagt", user=None)
+                # Roll the caller's transaction back without an exception, so
+                # the count above is still checked.
+                transaction.set_rollback(True)
+
+        assert not GamedayNotice.objects.filter(gameday=self.gameday).exists()
+        assert not PushOutbox.objects.exists()
+
+    def test_an_empty_direct_db_notice_enqueues_nothing(self):
+        notice = GamedayNotice.objects.create(
+            gameday=self.gameday, kind="info", message=""
+        )
+
+        with self.assertNumQueries(1):
+            enqueue_gameday_notice(
+                None, gameday_id=self.gameday.pk, ref=notice.content_ref()
+            )
+
+        assert PushOutbox.objects.count() == 0
+
     def test_a_draft_gameday_enqueues_nothing(self):
         draft = GamedayFactory(status=Gameday.STATUS_DRAFT)
 
@@ -213,6 +237,20 @@ class TestNoticeSender(NoticePushFixture):
             push_sender.run_once()
 
         assert self.payload()["title"] == "Hinweis · Spieltag am Waldrand"
+
+    def test_an_empty_notice_is_not_delivered(self):
+        self.make_subscription()
+        notice = GamedayNotice.objects.create(
+            gameday=self.gameday, kind="info", message=""
+        )
+        row = self.make_row(notice)
+
+        with self.assertNumQueries(8):
+            push_sender.run_once()
+
+        self.webpush.assert_not_called()
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_DEAD
 
     def test_a_changed_notice_is_not_delivered(self):
         self.make_subscription()

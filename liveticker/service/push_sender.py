@@ -210,7 +210,9 @@ def notice_is_current(row: PushOutbox) -> bool:
     if row.gameday is None or row.gameday.status == Gameday.STATUS_DRAFT:
         return False
     notice = getattr(row.gameday, "notice", None)
-    return notice is not None and notice.content_ref() == row.ref
+    return (
+        notice is not None and bool(notice.message) and notice.content_ref() == row.ref
+    )
 
 
 def _score(result) -> int:

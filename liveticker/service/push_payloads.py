@@ -6,6 +6,8 @@ therefore formats only what the sender resolved -- team short names, score,
 match context -- and never reads player data.
 """
 
+from django.utils.translation import gettext
+
 from gameevents.service.vocabulary import TOUCHDOWN
 from gamedays.models import GamedayNotice
 
@@ -35,8 +37,9 @@ def milestone_payload(kind, home, away, home_score, away_score, gameday_name, ur
 def notice_payload(notice_kind, message, gameday_name, url):
     """The title/body of a gameday notice; a cancellation says so."""
     cancelled = notice_kind == GamedayNotice.KIND_CANCEL
+    label = gettext("Absage") if cancelled else gettext("Hinweis")
     return {
-        "title": f"{'Absage' if cancelled else 'Hinweis'} · {gameday_name}",
+        "title": f"{label} · {gameday_name}",
         "body": message,
         "url": url,
     }

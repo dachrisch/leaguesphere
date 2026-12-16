@@ -104,8 +104,9 @@ def enqueue_gameday_notice(sender, gameday_id, ref="", **kwargs):
         # Not public: a draft gameday never pushes.
         return
     notice = getattr(gameday, "notice", None)
-    if notice is None:
-        # Cleared between the signal and this read: nothing to announce.
+    if notice is None or not notice.message:
+        # Cleared between the signal and this read, or a direct-DB row with
+        # no text: nothing to announce (the public payload hides it too).
         return
     PushOutbox.objects.bulk_create(
         [
