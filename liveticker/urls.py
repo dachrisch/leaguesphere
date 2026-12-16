@@ -12,6 +12,7 @@ from liveticker.constants import (
     LIVETICKER_V2_GAMEDAY,
     LIVETICKER_V2_GAME,
     LIVETICKER_V2_HOME,
+    LIVETICKER_V2_RESULT_CARD,
     LIVETICKER_V2_SW,
 )
 from liveticker.views import (
@@ -21,6 +22,7 @@ from liveticker.views import (
     SwissStandingsPublicView,
     calendar_feed,
     liveticker_status,
+    result_card,
 )
 
 
@@ -48,6 +50,13 @@ urlpatterns = [
         "v2/sw.js",
         LivetickerV2ServiceWorkerView.as_view(),
         name=LIVETICKER_V2_SW,
+    ),
+    # A share image, not a page: the worker already passes this prefix
+    # through uncached (F1), and the view revalidates with ETag/Last-Modified.
+    path(
+        "v2/result-card/<int:game_id>.png",
+        result_card,
+        name=LIVETICKER_V2_RESULT_CARD,
     ),
     path(
         "v2/gameday/<int:gameday_id>/",

@@ -6,6 +6,8 @@ LIVETICKER_V2_GAMEDAY = "liveticker-v2-gameday"
 LIVETICKER_V2_GAME = "liveticker-v2-game"
 # The PWA service worker, served at /liveticker/v2/sw.js.
 LIVETICKER_V2_SW = "liveticker-v2-sw"
+# The per-game share image, /liveticker/v2/result-card/<game_id>.png.
+LIVETICKER_V2_RESULT_CARD = "liveticker-v2-result-card"
 # Calendar subscriptions (ICS), outside the PWA scope:
 # /liveticker/calendar/{team,league,gameday}/<id>.ics
 LIVETICKER_CALENDAR_TEAM = "liveticker-calendar-team"

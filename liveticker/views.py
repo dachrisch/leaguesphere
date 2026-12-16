@@ -31,12 +31,18 @@ from liveticker.constants import (
     LIVETICKER_V2_GAMEDAY,
     LIVETICKER_V2_GAME,
     LIVETICKER_V2_HOME,
+    LIVETICKER_V2_RESULT_CARD,
 )
 from liveticker.service.calendar import (
     build_calendar,
     calendar_games,
     calendar_name,
     calendar_state,
+)
+from liveticker.service.result_card import (
+    card_from_game,
+    render_result_card,
+    result_card_state,
 )
 
 
@@ -178,6 +184,15 @@ class LivetickerV2View(TemplateView):
         # The canonical/OG URL is the path form the app itself writes; query
         # URLs never render, they redirect.
         context["canonical_url"] = self.request.build_absolute_uri(self.request.path)
+        # The per-game share image only exists for a game path; home and
+        # gameday pages keep the site-wide OG image from base.html.
+        context["og_image_url"] = (
+            self.request.build_absolute_uri(
+                reverse(LIVETICKER_V2_RESULT_CARD, kwargs={"game_id": game_id})
+            )
+            if game_id is not None
+            else None
+        )
         # The stream is a client switch: the template hands it to the app as a
         # data attribute, and the app keeps polling when it is false.
         context["stream_enabled"] = bool(
@@ -438,3 +453,45 @@ def calendar_feed(request, kind, team_id=None, league_id=None, gameday_id=None):
 
 
 calendar_feed.public_read = True
+
+
+# A live card changes with the score, but a shared link's preview is fetched
+# rarely; the ETag/Last-Modified pair makes a revalidation a cheap 304.
+RESULT_CARD_CACHE_SECONDS = 60
+
+
+def _result_card_state(request, game_id):
+    """Resolve the card's game once per request (validators and body share it)."""
+    cached = getattr(request, "_result_card_state", None)
+    if cached is None or cached[0] != game_id:
+        cached = (game_id, result_card_state(game_id, request.user))
+        request._result_card_state = cached
+    return cached[1]
+
+
+def result_card_etag(request, game_id):
+    return _result_card_state(request, game_id).etag
+
+
+def result_card_last_modified(request, game_id):
+    return _result_card_state(request, game_id).last_modified
+
+
+@require_safe
+@condition(etag_func=result_card_etag, last_modified_func=result_card_last_modified)
+def result_card(request, game_id):
+    """The 1200x630 share image of one game, as PNG.
+
+    Public like the ticker page it belongs to, and draft-hiding uses the same
+    rule, so a card can never show a game its page would 404. The image is
+    rendered fresh per request (no payload cache): Pillow takes milliseconds,
+    and the validators spare it on every revalidation.
+    """
+    state = _result_card_state(request, game_id)
+    if state.game is None:
+        raise Http404
+    response = HttpResponse(
+        render_result_card(card_from_game(state.game)), content_type="image/png"
+    )
+    patch_cache_control(response, public=True, max_age=RESULT_CARD_CACHE_SECONDS)
+    return response

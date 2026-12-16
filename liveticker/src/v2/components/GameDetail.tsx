@@ -1,5 +1,6 @@
 import type { Game } from "../types";
 import { EventList } from "./EventList";
+import { ResultCardButton } from "./ResultCardButton";
 import { Scoreboard } from "./Scoreboard";
 
 interface GameDetailProps {
@@ -30,6 +31,7 @@ export function GameDetail({
         {home} – {away}
       </h2>
       <Scoreboard game={game} />
+      <ResultCardButton gameId={game.gameId} />
       <EventList
         game={game}
         allExpanded={allExpanded}

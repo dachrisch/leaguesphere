@@ -19,9 +19,13 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
 - `service/calendar.py` — the ICS subscription feeds: RFC 5545 rendering (escaping,
   folding, Berlin → UTC times, sport-JSON period length) and the published-only
   team/league/gameday scopes with their ETag aggregate.
+- `service/result_card.py` — the 1200x630 share image (Pillow): jersey-only
+  card projection, deterministic PNG rendering, and the ETag/Last-Modified
+  state over game/gameday/result/event/team versions.
 - `api/` (`views.py`, `serializers.py`, `urls.py`) — the polling endpoints.
 - `urls.py`: `''` serves the legacy page, `v2/` (and `v2/gameday|game/...`)
-  serves the v2 ticker, `v2/sw.js` the PWA worker, and `calendar/team|league|gameday/<id>.ics`
+  serves the v2 ticker, `v2/sw.js` the PWA worker, `v2/result-card/<id>.png`
+  the share image, and `calendar/team|league|gameday/<id>.ics`
   the public calendar subscriptions (deliberately outside the `/liveticker/v2/` PWA scope).
 
 ---

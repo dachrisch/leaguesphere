@@ -308,6 +308,41 @@
   color: var(--lt-muted);
 }
 
+/* ---- result card share (F4) -------------------------------------------- */
+
+.lt-card-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.lt-card-share-button {
+  min-height: 44px;
+  border: 1px solid var(--lt-line);
+  border-radius: var(--lt-radius-sm);
+  padding: 8px 12px;
+  background: var(--lt-surface);
+  color: var(--lt-head);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.lt-card-share-button:hover {
+  border-color: var(--lt-line-strong);
+  background: #f9fbfc;
+}
+
+.lt-card-share-status {
+  min-height: 16px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--lt-muted);
+}
+
 /* ---- layout ------------------------------------------------------------ */
 
 .lt-layout {
