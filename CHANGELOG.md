@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.25.0](https://github.com/dachrisch/leaguesphere/compare/v6.24.0...v6.25.0) (2026-12-16)
+
+
+### Features
+
+* **gameday_designer:** gate template apply through authz and fix designer permissions (R6-8) ([13cc001](https://github.com/dachrisch/leaguesphere/commit/13cc00192afcaf8d8963631724945a828786e7a6))
+
+
+### Bug Fixes
+
+* **deps:** update dependency uvicorn to v0.58.0 ([f4f06fd](https://github.com/dachrisch/leaguesphere/commit/f4f06fdb8d8a5cc0c514712e42cf55fa303d1422))
+
 ## [6.24.0](https://github.com/dachrisch/leaguesphere/compare/v6.23.0...v6.24.0) (2026-12-16)
 
 
