@@ -259,6 +259,15 @@ class LeagueSeasonConfig(models.Model):
             "Verkürzte Wechselsperre für Jugendspieler (§60a). Leer = wie oben."
         ),
     )
+    transfer_deadline = models.DateField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text=_(
+            "Wechselschluss (§60b): letzter Tag, an dem ein Transfer in dieser "
+            "Saison abgeschlossen werden kann. Leer = kein Wechselschluss."
+        ),
+    )
 
     def get_gameday_statistic_settings(self):
         return {

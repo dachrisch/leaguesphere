@@ -199,7 +199,7 @@ class TestTransferApprovalGate(TestCase):
         self.client.force_login(staff)
         pin_request_path_caches()
         # 36: the history payload records the status change, not team names.
-        with self.assertNumQueries(39):
+        with self.assertNumQueries(40):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )

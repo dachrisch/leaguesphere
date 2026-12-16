@@ -18,6 +18,7 @@ from roster.models import (
     Playerlist,
     PlayerlistTransfer,
 )
+from roster.service.transfer_deadline_service import TransferDeadlineService
 from roster.service.transfer_service import TransferService
 
 
@@ -155,6 +156,14 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
         required=False,
         label="Notiz für Grund Genehmigung/Ablehnung",
     )
+    hardship_note = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 3}),
+        required=False,
+        label=_("Härtefall-Begründung (§60b)"),
+        help_text=_(
+            "Nach dem Wechselschluss erforderlich, um den Transfer zu genehmigen."
+        ),
+    )
     confirm_landesverband = forms.BooleanField(
         required=False,
         label=_(
@@ -167,10 +176,11 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
         super().__init__(*args, **kwargs)
         self.action_type = action_type
 
-        fields_order = ["new_team", "note", "confirm_landesverband"]
+        fields_order = ["new_team", "note", "hardship_note", "confirm_landesverband"]
         exclude_fields_for_disabled = [
             "new_team",
             "note",
+            "hardship_note",
             "confirm_landesverband",
         ]
         for field_name in self.fields:
@@ -178,7 +188,6 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
                 self.fields[field_name].disabled = True
                 self.fields[field_name].required = False
                 fields_order = fields_order + [field_name]
-        self.order_fields(fields_order)
         self.pending_transfer: PlayerlistTransfer | None = (
             PlayerlistTransfer.objects.filter(
                 current_team=self.instance, status="pending"
@@ -186,6 +195,16 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
             .order_by("-pk")
             .first()
         )
+        # §60b: the hardship reason is only asked for (and only required) once
+        # the season's Wechselschluss has passed.
+        self.deadline_verdict = (
+            TransferDeadlineService(self.pending_transfer).verdict()
+            if self.pending_transfer is not None
+            else None
+        )
+        if self.deadline_verdict is None or not self.deadline_verdict.passed:
+            self.fields.pop("hardship_note", None)
+        self.order_fields(fields_order)
         if self.pending_transfer:
             # Released already: the row's transfer is the authority, the
             # receiving team is not re-picked and there is nothing to release.
@@ -212,6 +231,19 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
         elif self.action_type in ("league_approve", "approved", "rejected"):
             if self.pending_transfer is None:
                 self.add_error(None, _("Es ist kein offener Transfer vorhanden."))
+            elif (
+                self.action_type in ("league_approve", "approved")
+                and self.deadline_verdict is not None
+                and self.deadline_verdict.passed
+                and not cleaned.get("hardship_note")
+            ):
+                self.add_error(
+                    "hardship_note",
+                    _(
+                        "Nach dem Wechselschluss ist eine Härtefall-Begründung "
+                        "erforderlich (§60b)."
+                    ),
+                )
         return cleaned
 
     def save(self, commit=True):
@@ -226,6 +258,7 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
         transfer_service.handle_transfer(
             self.action_type,
             confirmed=bool(self.cleaned_data.get("confirm_landesverband")),
+            hardship_note=self.cleaned_data.get("hardship_note") or "",
         )
 
         return self.instance

@@ -745,6 +745,9 @@ class PlayerlistTransferView(
         context["ban_quote"] = (
             TransferBanService(pending).quote() if pending is not None else None
         )
+        context["deadline_verdict"] = getattr(
+            context.get("form"), "deadline_verdict", None
+        )
         context["can_league_decide"] = transfer_league_allowed(self.request, league)
         return context
 

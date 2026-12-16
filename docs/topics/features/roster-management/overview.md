@@ -103,6 +103,12 @@ Two practical consequences of the split, worth knowing before touching a consume
   anwesend") and replaced on every PUT; the PUT inherits the passcheck R0-5 gate. A ban covers
   the sideline too: a banned entry cannot be ticked. The carry-over copies sideline entries with
   their role.
+- **Wechselschluss (Phase 8, §60b)**: `LeagueSeasonConfig.transfer_deadline` is the last day a
+  transfer can be completed in a season (empty = no deadline). `TransferDeadlineService` reads it
+  for the receiving team's league in the transfer's season; past it, the Liga approval is refused
+  (`TransferDeadlinePassed`) unless the Liga records a hardship reason, stored in
+  `PlayerlistTransfer.hardship_note`. The decision form shows the date and asks for the reason
+  only once the deadline has passed.
 
 ## The alpha (historical)
 
@@ -113,6 +119,6 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Sideline passes (6) and manual bans (7) are delivered; Wechselschluss §60b (8), pass-number
+Sideline passes (6), manual bans (7) and the Wechselschluss §60b (8) are delivered; pass-number
 approval (9), the import connector interface (10) are later phases. §57, §55 and automatic §16
 detection are out of scope entirely.

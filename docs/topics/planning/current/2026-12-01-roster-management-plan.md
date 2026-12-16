@@ -405,6 +405,22 @@ As rev2 Phase 8 in `roster`; `TransferDeadlineService`; `LeagueSeasonConfig.tran
 hardship override + note.
 **Acceptance:** past deadline blocks prior-eligible; hardship override allows.
 
+**As built (2026-12-16, branch `feat/roster-phase-8-transfer-deadline`):**
+`LeagueSeasonConfig.transfer_deadline` (league_table migration `0022`, editable in the admin and
+the league-admin surface through the existing config form) is one date per league and season;
+empty means no Wechselschluss. `TransferDeadlineService`
+(`roster/service/transfer_deadline_service.py`) resolves the config of the receiving team's
+league in the transfer's season (falling back to its current league - the same resolution the
+§60a quote uses) and returns a `DeadlineVerdict` (deadline, passed, German reason).
+`TransferService.league_approve` refuses a transfer decided after the deadline with
+`TransferDeadlinePassed` unless the Liga records a hardship reason; the reason is stored in the
+already-existing `PlayerlistTransfer.hardship_note` and the transfer completes normally. The
+decision form shows the deadline (info before, danger after), asks for the hardship field only
+once it has passed and requires it for an approval; `handle_transfer` passes it through. The
+deadline day itself still allows a transfer. Tests: `roster/tests/test_transfer_deadline.py`
+(lookup incl. season-less and current-league fallback, block, hardship override, deadline day,
+form field shown/hidden/required, hardship passed to the approval).
+
 ### Phase 9 — Pass-number approval (roster)
 
 As rev2 Phase 9 in `roster`; `PassNumberChangeRequest`; team request vs privileged direct edit;
