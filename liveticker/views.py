@@ -435,3 +435,6 @@ def calendar_feed(request, kind, team_id=None, league_id=None, gameday_id=None):
     response = HttpResponse(body, content_type="text/calendar; charset=utf-8")
     patch_cache_control(response, public=True, max_age=CALENDAR_CACHE_SECONDS)
     return response
+
+
+calendar_feed.public_read = True
