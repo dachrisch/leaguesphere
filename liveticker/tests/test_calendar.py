@@ -3,7 +3,7 @@
 import datetime as dt
 from zoneinfo import ZoneInfo
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from core.url_service import UrlService
@@ -22,6 +22,7 @@ from liveticker.constants import (
     LIVETICKER_V2_GAME,
 )
 from liveticker.service import calendar
+from liveticker.views import LIVETICKER_V2_SCOPE
 
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -63,6 +64,14 @@ class TestIcsGenerator:
         )
         assert calendar.kickoff(winter) == dt.datetime(
             2026, 1, 15, 17, 0, tzinfo=dt.timezone.utc
+        )
+
+    def test_a_dst_ambiguous_kickoff_takes_the_first_occurrence(self):
+        # 02:30 exists twice on 2026-10-25; fold=0 is the CEST reading.
+        ambiguous = game_event(date=dt.date(2026, 10, 25), start=dt.time(2, 30))
+
+        assert calendar.kickoff(ambiguous) == dt.datetime(
+            2026, 10, 25, 0, 30, tzinfo=dt.timezone.utc
         )
 
     def test_dtend_is_exclusive_and_derived_from_the_sport_periods(self):
@@ -303,6 +312,61 @@ class TestCalendarRoutes(CalendarFixture):
         assert response.status_code == 200
         assert "SUMMARY:BBS Neu – VAN" in response.content.decode()
 
+    def test_a_league_rename_busts_the_etag(self):
+        url = reverse(LIVETICKER_CALENDAR_LEAGUE, kwargs={"league_id": self.league.pk})
+        with self.assertNumQueries(6):
+            etag = self.client.get(url)["ETag"]
+
+        self.league.name = "Testliga Neu"
+        self.league.save()
+
+        with self.assertNumQueries(6):
+            response = self.client.get(url, HTTP_IF_NONE_MATCH=etag)
+
+        assert response.status_code == 200
+        assert "X-WR-CALNAME:LeagueSphere – Testliga Neu" in unfold(
+            response.content.decode()
+        )
+
+    def test_a_rename_of_a_team_without_games_busts_the_etag(self):
+        empty_team = TeamFactory(name="Niemand")
+        url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": empty_team.pk})
+        with self.assertNumQueries(5):
+            etag = self.client.get(url)["ETag"]
+
+        empty_team.name = "Jemand"
+        empty_team.save()
+
+        with self.assertNumQueries(5):
+            response = self.client.get(url, HTTP_IF_NONE_MATCH=etag)
+
+        assert response.status_code == 200
+        assert "X-WR-CALNAME:LeagueSphere – Jemand" in unfold(response.content.decode())
+
+    def test_a_game_with_the_same_team_on_both_sides_is_skipped(self):
+        weird = make_game(self.gameday, self.team, self.team)
+
+        url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": self.team.pk})
+        with self.assertNumQueries(6):
+            body = self.client.get(url).content.decode()
+
+        assert f"game-{weird.pk}@" not in body
+        assert body.count("BEGIN:VEVENT") == 1
+
+    def test_assigned_placeholder_team_rows_are_kept(self):
+        # Documented in calendar.calendar_games: the model has no placeholder
+        # marker, an assigned row is shown like the ticker shows it; only a
+        # NULL slot is skipped.
+        placeholder = TeamFactory(name="Gewinner HF1")
+        game = make_game(self.gameday, placeholder, self.other_team)
+
+        url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": placeholder.pk})
+        with self.assertNumQueries(6):
+            body = self.client.get(url).content.decode()
+
+        assert f"game-{game.pk}@" in body
+        assert "SUMMARY:Gewinner HF1 – VAN" in unfold(body)
+
     def test_gameday_feed_is_available_for_the_game_context(self):
         url = reverse(
             LIVETICKER_CALENDAR_GAMEDAY, kwargs={"gameday_id": self.gameday.pk}
@@ -333,3 +397,16 @@ class TestCalendarRoutes(CalendarFixture):
             {"gameday_id": self.gameday.pk, "game_id": self.game.pk},
         )
         assert f"DESCRIPTION:{expected}" in unfold(body)
+
+
+class TestCalendarScope(SimpleTestCase):
+    def test_calendar_urls_are_outside_the_service_worker_scope(self):
+        for name, key in (
+            (LIVETICKER_CALENDAR_TEAM, "team_id"),
+            (LIVETICKER_CALENDAR_LEAGUE, "league_id"),
+            (LIVETICKER_CALENDAR_GAMEDAY, "gameday_id"),
+        ):
+            url = reverse(name, kwargs={key: 1})
+
+            assert url.startswith("/liveticker/calendar/")
+            assert not url.startswith(LIVETICKER_V2_SCOPE)

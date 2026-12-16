@@ -112,7 +112,13 @@ def game_minutes(rules: dict | None = None) -> int:
 
 
 def kickoff(event: CalendarGame) -> dt.datetime:
-    """The event start as an aware UTC instant from Berlin wall-clock."""
+    """The event start as an aware UTC instant from Berlin wall-clock.
+
+    ``fold=0`` is deliberate: on the DST-change night a wall-clock time such
+    as 02:30 on 2026-10-25 exists twice. The calendar picks the first
+    occurrence (still CEST, 00:30 UTC) -- the same reading the ticker shows,
+    since it displays the stored wall-clock time without a zone.
+    """
     local = dt.datetime.combine(event.date, event.start).replace(tzinfo=BERLIN)
     return local.astimezone(UTC)
 
@@ -266,6 +272,10 @@ def calendar_state(kind: str, object_id: int) -> CalendarState:
         for part in (
             kind,
             object_id,
+            # The scope's own name is part of the feed (X-WR-CALNAME), and
+            # League has no updated_at at all: a rename must bust the ETag
+            # even when no game row changes.
+            scope.name,
             aggregate["count"],
             aggregate["latest_game"],
             aggregate["latest_gameday"],
@@ -283,7 +293,17 @@ def calendar_name(scope: CalendarScope) -> str:
 
 
 def calendar_games(games: QuerySet) -> list[CalendarGame]:
-    """Renderable events of ``games``, skipping games without two real teams."""
+    """Renderable events of ``games``, skipping games without two real teams.
+
+    "Real" here means an assigned ``Gameresult.team``: an unresolved bracket
+    slot is a NULL team (the ticker then shows a designer placeholder name),
+    so the calendar stays silent until the slot resolves. Assigned Team rows
+    are kept even when their name looks like a placeholder (``Gewinner HF1``):
+    the domain model has no placeholder marker, and the ticker page shows them
+    too, so the feed must not hide a game the page displays. A game whose two
+    sides resolve to the same team is skipped as well -- it would emit two
+    VEVENTs with one UID.
+    """
     events = []
     rows = games.select_related("gameday").prefetch_related(
         Prefetch("gameresult_set", queryset=Gameresult.objects.select_related("team"))
@@ -292,9 +312,10 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
         results = list(game.gameresult_set.all())
         home = next((r.team for r in results if r.isHome and r.team_id), None)
         away = next((r.team for r in results if not r.isHome and r.team_id), None)
-        if home is None or away is None:
-            # Unassigned slot: the ticker shows a placeholder name here, the
-            # calendar stays silent until a real team exists.
+        if home is None or away is None or home.pk == away.pk:
+            # Unassigned slot (or a degenerate both-sides team): the ticker
+            # shows a placeholder name here, the calendar stays silent until
+            # a real team exists.
             continue
         events.append(
             CalendarGame(

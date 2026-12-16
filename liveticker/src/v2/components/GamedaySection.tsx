@@ -15,6 +15,7 @@ import {
   selectUpcomingGames,
 } from "../selectors";
 import { calendarUrl } from "../urlState";
+import { CalendarButton } from "./CalendarButton";
 import { GameDetail } from "./GameDetail";
 import { LiveStrip } from "./LiveStrip";
 import { NoLive } from "./NoLive";
@@ -37,9 +38,11 @@ const teamName = (team: Team): string => team.name || team.full_name;
 function GamedayCard({
   group,
   liveCount,
+  calendarHref,
 }: {
   group: GamedayGroup;
   liveCount: number;
+  calendarHref: string;
 }) {
   const { t } = useTranslation();
   const date = group.games[0]?.scheduled_at
@@ -67,6 +70,7 @@ function GamedayCard({
         <dt>{t("ui:gameday.live")}</dt>
         <dd>{liveCount}</dd>
       </dl>
+      <CalendarButton url={calendarHref} />
     </section>
   );
 }
@@ -202,6 +206,7 @@ export function GamedaySection({
   const shareGame =
     selectedGame ?? detailGame ?? upcoming[0] ?? finished[0] ?? null;
   const headingId = `gameday-${group.gameday.id}`;
+  const calendarHref = calendarUrl("gameday", group.gameday.id);
   // Direct children only know game ids; the gameday id comes from the group.
   const selectInGroup = (gameId: number | null) =>
     onSelect(group.gameday.id, gameId);
@@ -213,7 +218,7 @@ export function GamedaySection({
         gamedayName={group.gameday.name}
         liveCount={liveGames.length}
         shareGame={shareGame}
-        calendarHref={calendarUrl("gameday", group.gameday.id)}
+        calendarHref={calendarHref}
       />
       <div className="lt-layout">
         <div className="lt-primary">
@@ -236,7 +241,11 @@ export function GamedaySection({
           )}
         </div>
         <aside className="lt-rail">
-          <GamedayCard group={group} liveCount={liveGames.length} />
+          <GamedayCard
+            group={group}
+            liveCount={liveGames.length}
+            calendarHref={calendarHref}
+          />
           <NextSection games={upcomingRows} now={now} />
           <ResultsSection
             games={finished}
