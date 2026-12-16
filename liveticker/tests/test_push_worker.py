@@ -231,7 +231,7 @@ class TestSender(PushWorkerFixture):
         self.make_row()
         self.webpush.side_effect = push_error(400)
 
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             stats = push_sender.run_once()
 
         subscription.refresh_from_db()
@@ -247,11 +247,22 @@ class TestSender(PushWorkerFixture):
         self.make_row()
         self.webpush.side_effect = push_error(403)
 
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(15):
             stats = push_sender.run_once()
 
         assert not PushSubscription.objects.filter(pk=subscription.pk).exists()
         assert stats.removed_subscriptions == 1
+
+    def test_two_stale_copies_of_one_subscription_count_both_failures(self):
+        subscription = self.make_subscription()
+        stale_copy = PushSubscription.objects.get(pk=subscription.pk)
+
+        with self.assertNumQueries(4):
+            push_sender._count_permanent_failure(subscription, push_sender.BatchStats())
+            push_sender._count_permanent_failure(stale_copy, push_sender.BatchStats())
+
+        subscription.refresh_from_db()
+        assert subscription.consecutive_failures == 2
 
     def test_a_success_resets_the_failure_counter(self):
         self.make_touchdown()
@@ -329,8 +340,8 @@ class TestSender(PushWorkerFixture):
         row = self.make_row()
         self.webpush.side_effect = push_error(400)
 
-        # + 1 for the failure counter of a permanent rejection.
-        with self.assertNumQueries(12):
+        # + 1 for the atomic failure counter of a permanent rejection.
+        with self.assertNumQueries(13):
             push_sender.run_once()
 
         assert PushSubscription.objects.filter(pk=subscription.pk).exists()
@@ -425,8 +436,30 @@ class TestClaiming(PushWorkerFixture):
         # 100 rows x (10 s timeout + margin) + margin > a 300 s fixed window,
         # so a live slow batch is never re-claimed by a second worker.
         assert push_sender.stale_lock_seconds() == 1560
+        # The actual claim size wins over the setting (--limit can exceed it).
+        assert push_sender.stale_lock_seconds(500) == 7560
         with self.assertNumQueries(0), override_settings(LIVETICKER_PUSH_BATCH_SIZE=1):
             assert push_sender.stale_lock_seconds() == 300
+
+    def test_a_claim_limit_above_the_setting_extends_the_window(self):
+        row = self.make_row()
+        PushOutbox.objects.filter(pk=row.pk).update(
+            locked_at=timezone.now() - dt.timedelta(seconds=400)
+        )
+
+        with override_settings(LIVETICKER_PUSH_BATCH_SIZE=1):
+            # 400 s is past the 300 s window of a one-row claim: reclaimed.
+            with self.assertNumQueries(5):
+                assert [claimed.pk for claimed in push_sender.claim_due(limit=1)] == [
+                    row.pk
+                ]
+            # The 100-row claim's window (1560 s) still protects a 400 s lock:
+            # a live slow batch is not stolen.
+            PushOutbox.objects.filter(pk=row.pk).update(
+                locked_at=timezone.now() - dt.timedelta(seconds=400)
+            )
+            with self.assertNumQueries(3):
+                assert push_sender.claim_due(limit=100) == []
 
     def test_an_empty_claim_does_not_write(self):
         with self.assertNumQueries(3):

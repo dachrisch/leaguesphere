@@ -27,6 +27,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
+from django.db.models import F
 from django.db.models import Q
 from django.utils import timezone
 from pywebpush import WebPushException, webpush
@@ -103,9 +104,14 @@ def ensure_vapid_keys() -> None:
         )
 
 
-def stale_lock_seconds() -> int:
-    """Claim age after which a row is considered abandoned, not in flight."""
-    worst_case_batch = settings.LIVETICKER_PUSH_BATCH_SIZE * (SEND_TIMEOUT_SECONDS + 5)
+def stale_lock_seconds(claim_size: int | None = None) -> int:
+    """Claim age after which a row is considered abandoned, not in flight.
+
+    ``claim_size`` is the actual batch of the claim (``--limit`` can exceed
+    the setting); without it the configured batch size is the bound.
+    """
+    size = claim_size or settings.LIVETICKER_PUSH_BATCH_SIZE
+    worst_case_batch = size * (SEND_TIMEOUT_SECONDS + 5)
     return max(MIN_STALE_LOCK_SECONDS, worst_case_batch + STALE_LOCK_MARGIN_SECONDS)
 
 
@@ -117,7 +123,7 @@ def claim_due(limit: int, now=None) -> list[PushOutbox]:
     read sees the committed claim.
     """
     now = now or timezone.now()
-    stale = now - timedelta(seconds=stale_lock_seconds())
+    stale = now - timedelta(seconds=stale_lock_seconds(limit))
     with transaction.atomic():
         ids = list(
             PushOutbox.objects.select_for_update()
@@ -276,7 +282,8 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
             send(subscription, payload)
             sent += 1
             if subscription.consecutive_failures:
-                # A success proves the subscription works again.
+                # A success proves the subscription works again; setting 0 (not
+                # a read-modify-write) cannot lose a concurrent increment.
                 PushSubscription.objects.filter(pk=subscription.pk).update(
                     consecutive_failures=0
                 )
@@ -305,18 +312,24 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
 def _count_permanent_failure(subscription, stats: BatchStats) -> None:
     """Count a 400/401/403 and drop the subscription after the threshold.
 
-    The reason is logged without the endpoint or keys: the status alone is what
-    an operator can act on.
+    The increment is an atomic ``F()`` update, so two outbox rows of the same
+    subscription processed by concurrent workers cannot lose one. The delete
+    re-reads the counter in its own ``WHERE``: exactly one caller deletes at
+    the threshold, the other sees no row. The reason is logged without the
+    endpoint or keys -- the status alone is what an operator can act on.
     """
-    failures = subscription.consecutive_failures + 1
-    if failures >= MAX_PERMANENT_FAILURES:
-        subscription.delete()
-        stats.removed_subscriptions += 1
-        logger.warning("fan push dropped a subscription after %s rejections", failures)
-        return
     PushSubscription.objects.filter(pk=subscription.pk).update(
-        consecutive_failures=failures
+        consecutive_failures=F("consecutive_failures") + 1
     )
+    deleted, _ = PushSubscription.objects.filter(
+        pk=subscription.pk, consecutive_failures__gte=MAX_PERMANENT_FAILURES
+    ).delete()
+    if deleted:
+        stats.removed_subscriptions += 1
+        logger.warning(
+            "fan push dropped a subscription after %s rejections",
+            MAX_PERMANENT_FAILURES,
+        )
 
 
 def prune(now=None) -> int:
