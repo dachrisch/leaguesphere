@@ -84,3 +84,5 @@ dbaccess/views.py	python	"This session has no live credential."	pre-i18n baselin
 matchreport/apps.py	python	"Matchreport"	pre-i18n baseline, extracted in Phase 1
 matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
 officials/course_signup_views.py	python	"text/csv; charset=utf-8"	HTTP content type, not user-facing text
+liveticker/views.py	python	"application/javascript; charset=utf-8"	HTTP header value, not user-facing (same as scorecard_v2/views.py)
+liveticker/views.py	python	"no-cache"	HTTP header value, not user-facing (same as scorecard_v2/views.py)
