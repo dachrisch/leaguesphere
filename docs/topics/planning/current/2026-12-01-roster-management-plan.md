@@ -1,4 +1,4 @@
-# Roster Management Implementation Plan (rev3, 2026-12-10)
+# Roster Management Implementation Plan (rev3.1, 2026-12-16)
 
 > **Status:** Approved direction, delivered through the contract. rev3 switched from "evolve
 > passcheck in place" (rev2) to **a new `roster` domain app that OWNS the roster tables**, via a
@@ -6,7 +6,10 @@
 > part: roster to own the tables … leave the tables in passcheck for now … migration without
 > deleting … after an alpha phase … we delete the tables."
 > **Cutover state (2026-12-13):** R1–R3, the alpha gate and **Phase C are done** — passcheck no
-> longer has roster tables, and the feature phases 3–10 build on `roster` alone.
+> longer has roster tables, and the feature phases 3–11 build on `roster` alone.
+> **Update (2026-12-16, rev3.1):** Phase 11 added, integrating the Spielberichtsbogen markers
+> A / 2 / J from [#3035](https://github.com/dachrisch/leaguesphere/issues/3035); see Phase 11
+> and decision 25.
 > **Baseline:** master `51f1f2be6`. The rev2 phases 1–2 lived on `feat/roster-phase-1`
 > (`c39925f94`) and `feat/roster-phase-2` (`2db9b7a40`); they were the SOURCE for relocation, and
 > both branches (and the worktree) are retired.
@@ -22,8 +25,9 @@
 > passcheck permanently; relocate them into `roster` (Phase R2).
 
 **Goal:** A `roster` domain app that owns the roster tables (players, roster entries,
-participation, transfers, history, bans, sideline, pass-number, notifications) and the whole
-management UI, exchanging objects with `passcheck` (verification) through a defined API/port.
+participation, transfers, history, bans, sideline, sheet markers, pass-number, notifications) and
+the whole management UI, exchanging objects with `passcheck` (verification) through a defined
+API/port.
 passcheck's old roster tables stay frozen during an alpha phase for rollback and are dropped
 only after the user signs off.
 
@@ -41,6 +45,8 @@ officials`). Neither imports the other. Both import `gamedays`, `league_table`, 
 (downward). The cross-app boundary is a **`core` port** (roster registers, passcheck calls) plus
 roster's **REST API** — the same sanctioned pattern as `core.authz`. In-process port beats
 self-HTTP in a monolith; the REST API serves the React app and is the object-exchange contract.
+`matchreport` sits above both siblings and reads roster rows plus `passcheck.TeamRelationship`
+directly, so the Phase 11 sheet markers need no new cross-app edge.
 
 **Tech Stack:** Django, templates + crispy forms, React/TS (`passcheck/` React app stays;
 `ls-client` generated types), pytest + query assertions, vitest.
@@ -90,6 +96,16 @@ sideline, history, email/import interfaces, out-of-scope list). rev3 changes:
 24. **(NEW) URL continuity.** Management moves to `/roster/…`; old `/passcheck/team/…`,
     `/passcheck/player/…` management paths redirect. passcheck's React app + verification API
     stay at `/passcheck/…`.
+25. **(NEW 2026-12-16) Spielberichtsbogen markers A / 2 / J (#3035).** The printed "A" column
+    is stored data, not derived: `roster.Player` carries two pass-level flags —
+    `foreigner_marker` for the A marker (§68/§98; the §68 No. 3/4 exceptions are handled by
+    leaving it off) and `has_youth_pass` for the J marker (§16/§98; never derived from the year
+    of birth). `passcheck.TeamRelationship` gains an explicit `lower_teams` relation so a
+    partner team can be marked as a lower team of the same Verein; a borrowed player gets the
+    "2" marker (§55/§98) only when that designation exists. Staff/`LIGA_ADMIN` maintain the
+    markers at league scope (team managers read them); changes enter the player history. The
+    game sheet fills its existing "A" column on screen and print. The §69/§55 count limits are a
+    later check on top of the stored markers, not a hard block in this phase.
 
 ---
 
@@ -101,6 +117,8 @@ sideline, history, email/import interfaces, out-of-scope list). rev3 changes:
 class Player(models.Model):            # roster_player
     person = FK(gamedays.Person, CASCADE)
     pass_number = CharField(20, validators=[integer_validator])
+    foreigner_marker = BooleanField(default=False)   # "A" on the Spielberichtsbogen (§68/§98)
+    has_youth_pass = BooleanField(default=False)     # "J" (§16/§98; not derived from birth year)
 
 class Playerlist(models.Model):        # roster_playerlist
     team = FK(gamedays.Team, DO_NOTHING)
@@ -141,7 +159,10 @@ Keeps its existing `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTrans
 `PlayerHistoryEntry` models + tables **unchanged and frozen** (no new writes). Keeps
 `PasscheckVerification`, `EligibilityRule`, `TeamRelationship`, the eligibility engine, the React
 app, and `PasscheckRosterAPIView`. Verification reads roster data through the **core port**.
-At contract these old roster models/tables are removed.
+At contract these old roster models/tables are removed. Phase 11 extends
+`TeamRelationship` with an explicit `lower_teams` relation (same-Verein partner teams that are
+lower teams of this team) so the sheet's "2" marker is deliberate league data, not a league
+order guess; passcheck keeps ownership of team relationships.
 
 ### `core/roster_port.py` (NEW — the boundary)
 
@@ -379,6 +400,48 @@ inbox + notification + history.
 As rev2 Phase 10 in `roster`; adapter protocol + preview/confirm + stub.
 **Acceptance:** fake adapter preview/apply with history; production stub message.
 
+### Phase 11 — Spielberichtsbogen markers A / 2 / J (roster + passcheck, #3035)
+
+Implements [#3035](https://github.com/dachrisch/leaguesphere/issues/3035) against the BSO Flag
+Football 2026 (§16, §55, §68, §69, §98): the Spielberichtsbogen's "A" column is filled per player
+from data instead of by hand. See decision 25.
+
+**Files:** modify `roster/models.py` + migration, `roster/forms.py`, `roster/views.py`,
+`roster/templates/roster/` (player edit/roster row), `roster/api/serializers.py`,
+`roster/admin.py`; `passcheck/models.py` + migration, `passcheck/admin.py` (`TeamRelationship`
+lower teams); `matchreport/service/report_data.py`,
+`matchreport/templates/matchreport/_players.html`, `matchreport/templates/matchreport/print/_game_sheet.html`;
+roster overview/help docs and this plan; `scripts/tenancy_matrix.txt` if a new table is used.
+**Tests:** `roster/tests/test_player_markers.py`,
+`passcheck/tests/test_team_relationship_lower_teams.py`, `matchreport/tests/test_report_data.py`
+(markers, borrowed lower-team player, fixed query count), sheet view/print tests and query
+assertions flat with roster size and games.
+
+- [ ] Failing test: `roster.Player.foreigner_marker` and `has_youth_pass` default False, are
+      editable through the player form only at league scope (`roster.edit` / staff or
+      `LIGA_ADMIN`; team manager reads them read-only), and changes enter the player history.
+- [ ] Implement the Player fields + form/authz + history + roster API/serializer fields and
+      migrations; show the maintenance fields in the admin/league surface.
+- [ ] Failing test: `passcheck.TeamRelationship.lower_teams` marks lower partner teams; members
+      are limited to the same-Verein partners and do not affect other clubs; admin/league surface.
+- [ ] Implement `lower_teams` + migration + admin/league surface; roster never imports passcheck.
+- [ ] Failing test — `matchreport` `PlayerRow.markers`: A when `foreigner_marker`, J when
+      `has_youth_pass` (never derived from birth year), 2 only for a borrowed row
+      (`lent_from` set) whose lending team is in the displayed team's `lower_teams`; markers
+      concatenate in fixed order A, 2, J (e.g. "A2", "J"; blank when none); no marker is loaded
+      when `rosters=False` / the reader lacks `passcheck.read`.
+- [ ] Implement `PlayerRow.markers` in `report_data.py` (same fixed query count; one
+      relationship read) and render it in the screen `_players.html` and print `_game_sheet.html`
+      A column; keep HTML escaping (no `|safe`).
+- [ ] Later check (follow-up, not blocking): §69 at most three "A" and §55 at most two "2"
+      players per game, with women and male players up to 19 exempt from the "2" limit. Phase 11
+      stores the markers and fills the column; it does not hard-block a sheet on those limits.
+
+**Acceptance:** a player with `foreigner_marker` prints A, one with `has_youth_pass` prints J
+(independent of birth year), a player borrowed from a marked lower team of the same club prints
+2, an unmarked or peer-club player prints blank; screen and print show the same markers (masked
+when the reader lacks `passcheck.read`); no manual entry is needed in the "A" column.
+
 ### Phase C — Contract: drop passcheck's old roster tables (AFTER alpha sign-off)
 
 **Precondition:** user alpha sign-off; parity clean; every consumer from the R3 audit migrated
@@ -486,6 +549,9 @@ is destructive — run only after alpha sign-off, on a prod-clone stage first.
 6. **PUT gate inheritance** — sideline presence keeps the R0-5 gate.
 7. **Concurrent transfer decisions** — `select_for_update` + status re-check.
 8. **Missing config / legacy NULL-season rows / crafted POSTs / jersey collisions** — as rev2.
+9. **Sheet markers A / 2 / J (§16/§55/§68/§98, #3035)** — pass-level flags only (never derived
+   from birth year), "2" only from the explicit same-Verein lower-team designation, blank when
+   none, role masking and flat query counts hold, and counts are not hard limits here.
 
 ---
 
@@ -502,9 +568,10 @@ append-only edits).
 
 ## 8. Out of scope
 
-§57; §55; automatic §16 youth detection; real SMTP; concrete import connector; sideline transfer
-workflow; re-implementing RBAC R3/R5; season date ranges. Dropping passcheck tables before alpha
-sign-off is forbidden.
+§57; automatic §16/§55 derivation (the youth-pass flag and lower-team designation are explicit
+Phase 11 data, not derived from birth year or league order); the §69/§55 count limits (later
+check); real SMTP; concrete import connector; sideline transfer workflow; re-implementing RBAC
+R3/R5; season date ranges. Dropping passcheck tables before alpha sign-off is forbidden.
 
 ---
 
@@ -527,6 +594,7 @@ sign-off is forbidden.
 | Wechselschluss | 8 |
 | Pass-number approval | 9 |
 | Import interface | 10 |
+| Spielberichtsbogen markers A / 2 / J (#3035) | 11 |
 | RBAC authz port (off) | R2 + all |
 | URL continuity (redirects) | R2 (removed in C) |
 | Drop legacy tables after sign-off | C (done 2026-12-13) |

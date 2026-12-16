@@ -26,6 +26,9 @@ Today "Spielberichtsbogen Lite" is one long accordion page per gameday
 - No server-side PDF generation.
 - No data for coaches, medical staff or cheerleaders (AFVD page 2) or for the "A" column.
   Since 2026-12-13 the sheet has empty fields for coaches and the "A" column, to fill in by hand.
+  **Update 2026-12-16:** the "A" column's A/2/J markers are planned as Phase 11 of the
+  [roster management plan](./2026-12-01-roster-management-plan.md) ([#3035](https://github.com/dachrisch/leaguesphere/issues/3035));
+  the hand-filled column remains until that phase lands.
 - The gameday list, the referee CSV export and the officials team list do not change.
 
 ## Anti-goals
