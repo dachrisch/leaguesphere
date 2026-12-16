@@ -4,12 +4,13 @@ import time
 
 from django.db import IntegrityError, OperationalError, transaction
 
-from gameevents.service.vocabulary import GAME_END, GAME_START, HALF_TIME
+from gameevents.service.vocabulary import GAME_END, GAME_START, HALF_TIME, TOUCHDOWN
 from gamedays.service.recorder import author_and_official
 from gamedays.models import Team, TeamLog, GameLogSubmission
 from gamedays.service.gamelog import GameLog, GameLogCreator
 from gamedays.service.wrapper.gameinfo_wrapper import GameinfoWrapper
 from gamedays.service.wrapper.gameresult_wrapper import GameresultWrapper
+from gamedays.signals import game_milestone
 
 logger = logging.getLogger(__name__)
 
@@ -50,12 +51,23 @@ class GameService(object):
         self._create_log_entry(HALF_TIME, user)
 
     def update_gamestart(self, user):
-        self.gameinfo.set_gamestarted_to_now()
-        self._create_log_entry(GAME_START, user)
+        # Explicit transaction: audited_game_write opens one only when write
+        # audit applies, and the milestone receiver writes its outbox row in
+        # this transaction -- marker, log entry and alert share one fate.
+        with transaction.atomic():
+            self.gameinfo.set_gamestarted_to_now()
+            self._create_log_entry(GAME_START, user)
+            game_milestone.send(
+                sender=GameService, kind="kickoff", game_id=self.game_id, ref=""
+            )
 
     def update_game_finished(self, user):
-        self.gameinfo.set_game_finished_to_now()
-        self._create_log_entry(GAME_END, user)
+        with transaction.atomic():
+            self.gameinfo.set_game_finished_to_now()
+            self._create_log_entry(GAME_END, user)
+            game_milestone.send(
+                sender=GameService, kind="final", game_id=self.game_id, ref=""
+            )
 
     def get_gamelog(self):
         return GameLog(self.gameinfo.gameinfo)
@@ -207,12 +219,14 @@ class GameService(object):
                         existing = claim()
                         if existing is not None:
                             return existing
+                    touchdown_sequences = self._touchdown_sequences()
                     before = self._half_scores(self.get_gamelog())
                     gamelog = write()
                     after = self._half_scores(gamelog)
                     self.gameresult.apply_score_change(
                         {key: after[key] - before[key] for key in after}
                     )
+                    self._emit_new_touchdowns(touchdown_sequences)
                 return gamelog
             except OperationalError as error:
                 last_error = error
@@ -231,6 +245,31 @@ class GameService(object):
                 )
                 time.sleep(0.05 * (2**attempt) + random.uniform(0, 0.05))
         raise last_error  # pragma: no cover -- loop always returns or raises
+
+    def _touchdown_sequences(self) -> set:
+        """Live (not deleted) touchdown sequences of this game, for the diff."""
+        return set(
+            TeamLog.objects.filter(
+                gameinfo_id=self.game_id, event=TOUCHDOWN, isDeleted=False
+            ).values_list("sequence", flat=True)
+        )
+
+    def _emit_new_touchdowns(self, before: set) -> None:
+        """Send one milestone per touchdown row this write inserted.
+
+        ``before`` was read inside the same transaction. A delete flips
+        ``isDeleted`` (no new sequence), a claim hit returns before the write,
+        and sequences are never reused -- so the difference is exactly the
+        rows of this write, once each per sequence (a TD + PAT pair shares
+        one).
+        """
+        for sequence in sorted(self._touchdown_sequences() - before):
+            game_milestone.send(
+                sender=GameService,
+                kind="touchdown",
+                game_id=self.game_id,
+                ref=sequence,
+            )
 
     @staticmethod
     def _half_scores(gamelog: GameLog) -> dict:

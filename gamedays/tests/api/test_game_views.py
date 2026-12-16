@@ -1377,16 +1377,18 @@ class TestGameLogQueryCounts(APITestCase):
         # deterministic regardless of test order.
         self.client.get(reverse(API_GAMELOG, kwargs={"id": game.pk}))
 
-        # 49 = 43 (the write itself, device-lock read included)
+        # 52 = 43 (the write itself, device-lock read included)
         #    + 1 for the answered log's per-row `seq` (the event store read);
         #    + 2 for the delete's transaction: SAVEPOINT/RELEASE;
-        #    + 3 for the undo's row/event lookup (the row has no linked event).
+        #    + 3 for the undo's row/event lookup (the row has no linked event);
+        #    + 2 for the milestone diff (touchdown sequences before/after the
+        #      write, both empty here -- F2.2).
         # Before the shadow removal this was 54: a no-event game got a sticky
         # reconciliation flag (SELECT + INSERT in savepoints). That flag can
         # never be cleared, so it is now skipped; five fewer queries is the
         # intended behaviour change, pinned exactly.
         pin_request_path_caches()
-        with self.assertNumQueries(50):
+        with self.assertNumQueries(52):
             response = self.client.delete(
                 reverse(API_GAMELOG, kwargs={"id": game.pk}),
                 {"team_log_id": row.pk},

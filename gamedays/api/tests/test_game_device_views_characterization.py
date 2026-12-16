@@ -195,7 +195,9 @@ class DeviceViewCharacterization(TestCase):
         assert response.status_code == HTTPStatus.OK
         self.game.refresh_from_db()
         assert self.game.status == STATUS_HALFTIME
-        with self.assertNumQueries(18):
+        # 25 = 18 + the F2.2 milestone work of the final transition (the
+        # touchdown diff and the push outbox row in its transaction).
+        with self.assertNumQueries(25):
             finalized = self._run(
                 GameFinalizeUpdateView(), "update", self._request(), pk=self.game.pk
             )

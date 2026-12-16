@@ -38,8 +38,10 @@ def test_after_removal_v1_post_rows_no_events_and_exact_query_count(
     # Cache warm-up (site config / rules catalogue) makes the count exact:
     # 55 = the pre-removal 77/75 minus the shadow append, plus the v2-owned
     # guard. Process-level request-path caches must be pinned for stability.
+    # 63 = 56 + the F2.2 milestone work of the touchdown write: the sequence
+    # diff (2) and the push outbox row in its transaction (5).
     pin_request_path_caches()
-    with django_assert_num_queries(56):
+    with django_assert_num_queries(63):
         response = post_legacy(client, game, body)
 
     assert response.status_code == 201

@@ -1,0 +1,58 @@
+"""The liveticker receiver of gamedays' game milestones (F2.2).
+
+It writes one ``PushOutbox`` row in the same transaction as the game write.
+The unique ``dedupe_key`` makes repeated signals, retries and two concurrent
+writers enqueue exactly once; sending and payload rendering belong to the
+F2.5 worker, never here.
+"""
+
+from datetime import timedelta
+
+from django.utils import timezone
+
+from gamedays.models import Gameday, Gameinfo
+from gamedays.signals import game_milestone
+from liveticker.models import PushOutbox
+
+#: A touchdown alert waits this long: an undo or a score correction inside
+#: the window is visible by the time the sender reads the game.
+TOUCHDOWN_DELAY_SECONDS = 45
+RECEIVER_ID = "liveticker.push_outbox"
+
+
+def dedupe_key(kind, game_id, ref=""):
+    """Stable natural key of one milestone (the outbox's unique column)."""
+    if kind == PushOutbox.KIND_TOUCHDOWN:
+        return f"game:{game_id}:td:{ref}"
+    return f"game:{game_id}:{kind}"
+
+
+def enqueue_game_milestone(sender, kind, game_id, ref="", **kwargs):
+    """Write the outbox row for one milestone, or nothing for a draft game."""
+    game = (
+        Gameinfo.objects.filter(pk=game_id)
+        .select_related("gameday")
+        .only("pk", "gameday_id", "gameday__status")
+        .first()
+    )
+    if game is None or game.gameday.status == Gameday.STATUS_DRAFT:
+        # A draft game is not public yet: never alert on it.
+        return
+    available_at = timezone.now()
+    if kind == PushOutbox.KIND_TOUCHDOWN:
+        available_at += timedelta(seconds=TOUCHDOWN_DELAY_SECONDS)
+    PushOutbox.objects.get_or_create(
+        dedupe_key=dedupe_key(kind, game_id, ref),
+        defaults={
+            "kind": kind,
+            "game": game,
+            "gameday": game.gameday,
+            "ref": str(ref),
+            "available_at": available_at,
+        },
+    )
+
+
+def connect():
+    """Connect the receiver; ``dispatch_uid`` makes repeated calls a no-op."""
+    game_milestone.connect(enqueue_game_milestone, dispatch_uid=RECEIVER_ID)
