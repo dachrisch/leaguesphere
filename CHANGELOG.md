@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.24.0](https://github.com/dachrisch/leaguesphere/compare/v6.23.0...v6.24.0) (2026-12-16)
+
+
+### Features
+
+* **deploy:** honor optional ls_deploy_ref pin in ls_app and ls_demo ([562e126](https://github.com/dachrisch/leaguesphere/commit/562e126f64703ccdbd9cd3506552c5ef28bc459b))
+* **deploy:** honor optional ls_deploy_ref pin in ls_app and ls_demo ([5574686](https://github.com/dachrisch/leaguesphere/commit/5574686c681405fde25d687a7dd452d658829d45))
+* **matchreport:** gameday report and printable sheets per game ([#3004](https://github.com/dachrisch/leaguesphere/issues/3004)) ([f236d41](https://github.com/dachrisch/leaguesphere/commit/f236d41ff74d2a1714f38d971b7b5c7cc63ac51c))
+* **officials:** course sign-ups on the association list and CSV ([#3085](https://github.com/dachrisch/leaguesphere/issues/3085)) ([fdfaebd](https://github.com/dachrisch/leaguesphere/commit/fdfaebd392f41cd423ae34bb0a37ddb596db1820))
+* **officials:** sync Moodle license course sign-ups ([#3084](https://github.com/dachrisch/leaguesphere/issues/3084)) ([3379890](https://github.com/dachrisch/leaguesphere/commit/33798907cec9df79d0a0b4539060e6bcaaa5d367))
+
+
+### Documentation
+
+* **fan-app:** add user & feature implementation plan ([2d0db64](https://github.com/dachrisch/leaguesphere/commit/2d0db64dd90c4f3b7a8dfb99c47c62e727ba5ad0))
+* **fan-app:** add user and feature plan for the fan app ([f5223c0](https://github.com/dachrisch/leaguesphere/commit/f5223c0b27671052ff1768ffa22f49eab4e763b5))
+* **fan-app:** point tracking at epic and task issues (no project board) ([8aea7e6](https://github.com/dachrisch/leaguesphere/commit/8aea7e69c10087c0adf17ef1ebf8cee1d528327e))
+
 ## [6.23.0](https://github.com/dachrisch/leaguesphere/compare/v6.22.0...v6.23.0) (2026-12-15)
 
 
