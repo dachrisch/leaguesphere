@@ -53,7 +53,7 @@ test = [
 prod = [
     "gunicorn>=22.0.0",
     # ASGI worker for the liveticker-stream service (deployed/*.yaml).
-    "uvicorn==0.56.0",
+    "uvicorn==0.58.0",
 ]
 
 [tool.setuptools.package-data]
