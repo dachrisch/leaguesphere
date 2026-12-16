@@ -286,6 +286,7 @@ NOT_EXPORTED: Dict[str, str] = {
     # snapshot), so it belongs to no league
     "roster.NotificationRecord": _PLATFORM,
     "league_table.TieBreakStep": _SHARED,
+    "officials.MoodleCourseSignup": "global: Moodle course sign-ups by Moodle user id, no league",
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
     "officials.OfficialLicense": _SHARED,
 }
