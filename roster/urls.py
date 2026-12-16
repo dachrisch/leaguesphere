@@ -11,6 +11,7 @@ from django.views.generic import TemplateView
 
 from roster.constants import (
     ROSTER_APP,
+    ROSTER_BAN_CREATE,
     ROSTER_BAN_LIFT,
     ROSTER_BAN_OVERRIDE,
     ROSTER_CARRYOVER,
@@ -29,7 +30,11 @@ from roster.constants import (
     ROSTER_TEAM_NOT_EXISTENT,
     ROSTER_TRANSFER_LIST,
 )
-from roster.ban_views import PlayerBanLiftView, PlayerBanOverrideView
+from roster.ban_views import (
+    PlayerBanCreateView,
+    PlayerBanLiftView,
+    PlayerBanOverrideView,
+)
 from roster.views import (
     AllTeamListView,
     PlayerlistCreateView,
@@ -136,6 +141,16 @@ urlpatterns = [
         name=ROSTER_PLAYER_TRANSFER,
     ),
     path("transfer/list/", TransferListView.as_view(), name=ROSTER_TRANSFER_LIST),
+    path(
+        "player/<int:pk>/ban/season/<int:season_id>/",
+        PlayerBanCreateView.as_view(),
+        name=ROSTER_BAN_CREATE,
+    ),
+    path(
+        "player/<int:pk>/ban/",
+        PlayerBanCreateView.as_view(),
+        name=ROSTER_BAN_CREATE,
+    ),
     path(
         "ban/<int:pk>/override/",
         PlayerBanOverrideView.as_view(),

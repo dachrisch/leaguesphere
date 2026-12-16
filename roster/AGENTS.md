@@ -93,6 +93,11 @@ keeps it that way (the former models must not resolve, and no production module 
   eligibility direction are passcheck's data, read through `core.roster_port` (passcheck
   registers the club reader in `ready()`); bans reach passcheck through
   `core.roster_port.active_bans` and `/api/roster/team/<team>/bans/`.
+- **Manual bans (Phase 7) are the staff-set kind.** A Liga-Admin (`roster.edit` at league scope)
+  sets a disciplinary `PlayerBan` from a roster or sideline row: `PlayerBanCreateView` writes the
+  row's player with a period, an optional rule reference and a mandatory reason, then the
+  `ban_set` history entry. It shares the lift (`ban_lifted`), the override and the passcheck
+  enforcement of the §60a bans - nothing is computed for it, the row itself is the ban.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in
