@@ -534,6 +534,11 @@ class TestTransferInboxBanPreview(TestCase):
         assert response.status_code == 200
         assert "Wechselsperre 3 Spieltag(e)" in body
         assert "Ende offen" in body
+        # the full quote sits in a click/tap disclosure, not a hover tooltip
+        assert "<details" in body
+        assert "Wechselsperre (§60a):" in body
+        assert "3 Spieltag(e) des aufnehmenden Teams" in body
+        assert "Grund: Anderer Verein: Transfer (§59)." in body
 
 
 class TestSetGamedaySelectionRefusesBanned(TestCase):

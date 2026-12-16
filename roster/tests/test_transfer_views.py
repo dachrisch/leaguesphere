@@ -7,6 +7,7 @@ this file proves the D26 permissions and the form wiring.
 
 from http import HTTPStatus
 
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -22,9 +23,12 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
 )
-from roster.constants import ROSTER_PLAYER_TRANSFER
+from roster.constants import ROSTER_PLAYER_TRANSFER, ROSTER_TRANSFER_LIST
 from roster.models import Playerlist, PlayerlistTransfer
-from roster.tests.setup_factories.factories_roster import PlayerlistFactory
+from roster.tests.setup_factories.factories_roster import (
+    PlayerlistFactory,
+    PlayerlistTransferFactory,
+)
 from roster.service.transfer_service import TransferService
 
 
@@ -244,9 +248,28 @@ class TestTransferFormRendering(TransferViewFixture):
     def test_the_sending_manager_sees_the_released_state_without_accept(self):
         self.released()
         body = self.get(self.giving_user).content.decode()
-        assert "freigegeben am" in body
+        assert "initialisiert am" in body
         assert "Annehmen" not in body
         assert "Ablehnen" in body
+
+    # query-assertion-exempt: renders per role, asserted by the banner wording
+    def test_the_unreleased_banner_says_not_initialized(self):
+        PlayerlistTransferFactory(
+            current_team=self.entry, new_team=self.receiving, season=self.season
+        )
+        body = self.get(self.giving_user).content.decode()
+        assert "noch nicht vom abgebenden Team initialisiert" in body
+        assert "noch nicht vom abgebenden Team freigegeben" not in body
+
+    # query-assertion-exempt: renders per role, asserted by the note label
+    def test_the_release_note_is_labelled_as_initialization(self):
+        transfer = self.released()
+        PlayerlistTransfer.objects.filter(pk=transfer.pk).update(
+            release_note="Kader geprüft"
+        )
+        body = self.get(self.giving_user).content.decode()
+        assert "Initialisierungs-Notiz: Kader geprüft" in body
+        assert "Freigabe-Notiz" not in body
 
     # query-assertion-exempt: renders per role, asserted by the buttons
     def test_the_league_admin_sees_the_league_decision(self):
@@ -303,3 +326,19 @@ class TestLeagueDecisionUnderRbac(TransferViewFixture):
         )
         assert response.status_code == HTTPStatus.FOUND
         assert PlayerlistTransfer.objects.get(current_team=entry).status == "approved"
+
+
+class TestTransferListWording(TestCase):
+    """The release stamp is the initialization time, not an approval badge."""
+
+    # query-assertion-exempt: renders the wording, not a query budget
+    def test_the_stamp_is_plain_initialized_text(self):
+        PlayerlistTransferFactory(team_confirmed_at=timezone.now(), status="pending")
+        self.client.force_login(
+            User.objects.create_user("wording-staff", is_staff=True)
+        )
+        pin_request_path_caches()
+        body = self.client.get(reverse(ROSTER_TRANSFER_LIST)).content.decode()
+        assert "Initialisiert am" in body
+        assert "Freigegeben" not in body
+        assert "badge bg-info" not in body

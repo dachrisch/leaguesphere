@@ -20,11 +20,11 @@
     <div class="alert alert-info" role="alert">
         Transfer zu <b>{{ pending_transfer.new_team.description }}</b>
         {% if pending_transfer.team_confirmed_at %}
-        – freigegeben am {{ pending_transfer.team_confirmed_at|date:"d.m.Y H:i" }}
+        – initialisiert am {{ pending_transfer.team_confirmed_at|date:"d.m.Y H:i" }}
         {% if pending_transfer.initiated_by %}von {{ pending_transfer.initiated_by.username }}{% endif %}
-        {% if pending_transfer.release_note %}<br>Freigabe-Notiz: {{ pending_transfer.release_note }}{% endif %}
+        {% if pending_transfer.release_note %}<br>Initialisierungs-Notiz: {{ pending_transfer.release_note }}{% endif %}
         {% else %}
-        – noch nicht vom abgebenden Team freigegeben
+        – noch nicht vom abgebenden Team initialisiert
         {% endif %}
     </div>
     {% if ban_quote %}
