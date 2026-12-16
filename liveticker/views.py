@@ -218,6 +218,8 @@ class LivetickerV2ServiceWorkerView(View):
     and the per-game result card are passed straight through.
     """
 
+    public_read = True
+
     def get(self, request):
         template_path = finders.find("liveticker/v2/sw.js")
         if template_path is None:
