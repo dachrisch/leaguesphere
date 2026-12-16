@@ -232,6 +232,11 @@ class TestStaffControl(TestCase):
     def test_staff_clears_a_cancel_notice_with_the_explicit_control(self):
         save_notice(self.gameday, kind="cancel", message="Abgesagt", user=None)
         self.client.force_login(self.staff)
+        # Warm this exact request path (the update page) so the pin measures
+        # the POST alone, whatever suite ran before.
+        self.client.get(
+            reverse("league-gameday-update", kwargs={"pk": self.gameday.pk})
+        )
 
         with self.assertNumQueries(16):
             response = self.post_update(
