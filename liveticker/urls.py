@@ -3,6 +3,9 @@ from django.urls import path
 
 from core.url_service import UrlService
 from liveticker.constants import (
+    LIVETICKER_CALENDAR_GAMEDAY,
+    LIVETICKER_CALENDAR_LEAGUE,
+    LIVETICKER_CALENDAR_TEAM,
     LIVETICKER_HOME,
     LIVETICKER_STATUS,
     LIVETICKER_SWISS_STANDINGS,
@@ -16,6 +19,7 @@ from liveticker.views import (
     LivetickerV2View,
     LivetickerView,
     SwissStandingsPublicView,
+    calendar_feed,
     liveticker_status,
 )
 
@@ -59,5 +63,26 @@ urlpatterns = [
         "swiss/<int:gameday_id>/standings/",
         SwissStandingsPublicView.as_view(),
         name=LIVETICKER_SWISS_STANDINGS,
+    ),
+    # Calendar subscriptions live outside /liveticker/v2/ on purpose: the
+    # service worker's scope must not cover a feed a phone polls in the
+    # background.
+    path(
+        "calendar/team/<int:team_id>.ics",
+        calendar_feed,
+        {"kind": "team"},
+        name=LIVETICKER_CALENDAR_TEAM,
+    ),
+    path(
+        "calendar/league/<int:league_id>.ics",
+        calendar_feed,
+        {"kind": "league"},
+        name=LIVETICKER_CALENDAR_LEAGUE,
+    ),
+    path(
+        "calendar/gameday/<int:gameday_id>.ics",
+        calendar_feed,
+        {"kind": "gameday"},
+        name=LIVETICKER_CALENDAR_GAMEDAY,
     ),
 ]

@@ -58,6 +58,18 @@ export function tickerPath(state: {
 const listeners = new Set<() => void>();
 let listeningForPopState = false;
 
+/** The kinds of ICS subscription feed the backend serves (F3). */
+export type CalendarFeed = "team" | "league" | "gameday";
+
+/**
+ * Absolute subscription URL of a calendar feed. The ICS routes deliberately
+ * live outside the app scope (``/liveticker/v2/``), so the path is spelled
+ * here rather than derived from the current location.
+ */
+export function calendarUrl(kind: CalendarFeed, id: number): string {
+  return `${window.location.origin}/liveticker/calendar/${kind}/${id}.ics`;
+}
+
 function notify(): void {
   for (const listener of [...listeners]) listener();
 }

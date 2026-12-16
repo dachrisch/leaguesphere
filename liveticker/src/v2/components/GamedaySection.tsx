@@ -14,6 +14,7 @@ import {
   selectLiveGames,
   selectUpcomingGames,
 } from "../selectors";
+import { calendarUrl } from "../urlState";
 import { GameDetail } from "./GameDetail";
 import { LiveStrip } from "./LiveStrip";
 import { NoLive } from "./NoLive";
@@ -212,6 +213,7 @@ export function GamedaySection({
         gamedayName={group.gameday.name}
         liveCount={liveGames.length}
         shareGame={shareGame}
+        calendarHref={calendarUrl("gameday", group.gameday.id)}
       />
       <div className="lt-layout">
         <div className="lt-primary">

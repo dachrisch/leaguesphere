@@ -289,6 +289,7 @@ describe("TopBar", () => {
         gamedayName="Testtag"
         liveCount={2}
         shareGame={null}
+        calendarHref="https://leaguesphere.app/liveticker/calendar/gameday/2.ics"
       />,
     );
 
@@ -297,6 +298,12 @@ describe("TopBar", () => {
     expect(league).toHaveTextContent("Testliga");
     expect(container.querySelector(".lt-topbar-title")).toHaveTextContent("Testtag");
     expect(container.querySelector(".lt-live-count")).toHaveTextContent("2 LIVE");
+    expect(
+      screen.getByRole("link", { name: "Kalender abonnieren" }),
+    ).toHaveAttribute(
+      "href",
+      "https://leaguesphere.app/liveticker/calendar/gameday/2.ics",
+    );
   });
 });
 

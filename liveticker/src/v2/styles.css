@@ -232,6 +232,82 @@
   text-align: center;
 }
 
+/* ---- calendar subscription (F3) ---------------------------------------- */
+
+.lt-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lt-calendar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lt-calendar-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid var(--lt-line);
+  border-radius: var(--lt-radius-sm);
+  padding: 8px 12px;
+  background: var(--lt-surface);
+  color: var(--lt-head);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.lt-calendar-link:hover {
+  border-color: var(--lt-line-strong);
+  background: #f9fbfc;
+  color: var(--lt-head);
+}
+
+.lt-calendar-icon .lt-calendar-link {
+  min-width: 44px;
+  padding: 8px;
+}
+
+.lt-calendar-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.lt-calendar-copy {
+  min-height: 44px;
+  border: 1px dashed var(--lt-line-strong);
+  border-radius: var(--lt-radius-sm);
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--lt-head);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lt-calendar-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 11px;
+  color: var(--lt-muted);
+}
+
+.lt-calendar-status {
+  flex-basis: 100%;
+  min-height: 16px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--lt-muted);
+}
+
 /* ---- layout ------------------------------------------------------------ */
 
 .lt-layout {

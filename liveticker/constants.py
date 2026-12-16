@@ -6,5 +6,10 @@ LIVETICKER_V2_GAMEDAY = "liveticker-v2-gameday"
 LIVETICKER_V2_GAME = "liveticker-v2-game"
 # The PWA service worker, served at /liveticker/v2/sw.js.
 LIVETICKER_V2_SW = "liveticker-v2-sw"
+# Calendar subscriptions (ICS), outside the PWA scope:
+# /liveticker/calendar/{team,league,gameday}/<id>.ics
+LIVETICKER_CALENDAR_TEAM = "liveticker-calendar-team"
+LIVETICKER_CALENDAR_LEAGUE = "liveticker-calendar-league"
+LIVETICKER_CALENDAR_GAMEDAY = "liveticker-calendar-gameday"
 # JSON the site header polls for the LIVE / heute / Liveticker entry.
 LIVETICKER_STATUS = "liveticker-status"

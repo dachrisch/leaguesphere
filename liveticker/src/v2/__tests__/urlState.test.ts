@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  calendarUrl,
   readUrlState,
   replaceGame,
   selectGame,
@@ -115,6 +116,15 @@ describe("url state", () => {
     selectGame(888, null);
 
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("builds absolute calendar subscription URLs", () => {
+    expect(calendarUrl("team", 5)).toBe(
+      `${window.location.origin}/liveticker/calendar/team/5.ics`,
+    );
+    expect(calendarUrl("gameday", 2)).toMatch(
+      /\/liveticker\/calendar\/gameday\/2\.ics$/,
+    );
   });
 
   it("restores the state on popstate", () => {
