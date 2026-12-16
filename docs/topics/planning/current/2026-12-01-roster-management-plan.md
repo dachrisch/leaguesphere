@@ -73,7 +73,9 @@ migration + alpha + contract gives a rollback net while the cutover is proven.
 sideline, history, email/import interfaces, out-of-scope list). rev3 changes:
 18. **Permissions** via `core.authz.decide` (unchanged); the authz touchpoint splits — roster
     owns `roster.*`/`transfer.*`, passcheck keeps `passcheck.run` + `_may_write_roster`.
-19. **Two-sided transfers** (D26, unchanged).
+19. **Two-sided transfers** (D26). Amended by the owner decision 2026-12-16: only the
+    Liga-Admin completes a transfer (the receiving manager no longer accepts, but may still
+    reject), and for the §60a ban youth means 19 and younger (RC-9(a)).
 20. **(NEW) roster OWNS the roster tables.** New app `roster`, sibling of passcheck. Domain
     models duplicated into roster with their own tables; data copied PK-preserving;
     passcheck tables frozen during alpha, dropped at contract.

@@ -1,15 +1,16 @@
-"""Two-sided transfers (D26, plan Phase 3).
+"""Two-sided transfers (D26, plan Phase 3; completion is Liga-only since 2026-12-16).
 
 State machine on ``PlayerlistTransfer``::
 
     (none)  --initiate(confirmed=True)-->  pending   (released: team_confirmed_at)
-    pending --accept(note)------------>  approved  (accepted_by/at, player moves)
     pending --league_approve(note)---->  approved  (approved_by, player moves)
     pending --reject(note)------------>  rejected  (approved_by + note, no move)
 
 ``pending`` covers both "waiting for the release" (older rows without a
-``team_confirmed_at``) and "released, waiting for the receiving side": the
+``team_confirmed_at``) and "released, waiting for the Liga decision": the
 release is a stamp, not a state, matching the transfer row's completion rule.
+The owner decided on 2026-12-16 that only a Liga-Admin completes a transfer;
+the receiving team's manager no longer accepts it (they may still reject).
 
 Every state change locks the transfer row (and, when the player moves, the
 source roster row) with ``SELECT … FOR UPDATE`` and re-checks the status inside
@@ -45,10 +46,6 @@ class TransferAlreadyPending(TransferError):
 
 class TransferNotPending(TransferError):
     """The transfer was decided (or never existed) in the meantime."""
-
-
-class TransferNotReleased(TransferError):
-    """The receiving side cannot accept before the sending side releases."""
 
 
 class TransferSourceInactive(TransferError):
@@ -141,50 +138,6 @@ class TransferService:
             NotificationService.transfer_initiated(transfer)
         return transfer
 
-    def accept(self, note: str = "") -> PlayerlistTransfer:
-        """The receiving manager accepts: the player moves."""
-        with transaction.atomic():
-            transfer = self._lock_pending()
-            if transfer.team_confirmed_at is None:
-                raise TransferNotReleased(
-                    "The sending team has not released this transfer yet."
-                )
-            source = Playerlist.objects.select_for_update().get(
-                pk=transfer.current_team_id
-            )
-            now = timezone.now()
-            transfer.status = "approved"
-            transfer.accepted_by = self.user
-            transfer.accepted_at = now
-            transfer.acceptance_note = note
-            transfer.approved_by = self.user
-            transfer.approval_date = now
-            transfer.save(
-                update_fields=[
-                    "status",
-                    "accepted_by",
-                    "accepted_at",
-                    "acceptance_note",
-                    "approved_by",
-                    "approval_date",
-                ]
-            )
-            moved = self._move_player(source, transfer)
-            TransferBanService(transfer).create_ban(actor=self.user, playerlist=moved)
-            RosterHistoryService.record(
-                actor=self.user,
-                action="transfer_accepted",
-                player=source.player,
-                playerlist=moved,
-                changes={
-                    "from_team": source.team.description,
-                    "to_team": transfer.new_team.description,
-                },
-                note=note,
-            )
-            NotificationService.transfer_decided(transfer)
-        return transfer
-
     def league_approve(
         self, note: str = "", hardship_note: str = ""
     ) -> PlayerlistTransfer:
@@ -251,13 +204,14 @@ class TransferService:
 
     # -- compatibility dispatcher ----------------------------------------
 
-    TRANSFER_ACTIONS = ("pending", "approved", "rejected", "accept", "league_approve")
+    TRANSFER_ACTIONS = ("pending", "approved", "rejected", "league_approve")
 
     def handle_transfer(self, status="pending", confirmed=False):
-        """Dispatch the form's action name to the four operations.
+        """Dispatch the form's action name to the operations.
 
         ``pending``/``approved``/``rejected`` are the names the pre-D26 form
-        posted; they map to release / league override / reject.
+        posted; they map to release / league approve / reject. ``accept`` is no
+        longer an action (owner decision 2026-12-16: the Liga completes).
         """
         if status == "pending":
             return self.initiate(confirmed=confirmed)
@@ -265,8 +219,6 @@ class TransferService:
             return self.league_approve(note=self.note or "")
         if status == "rejected":
             return self.reject(note=self.note or "")
-        if status == "accept":
-            return self.accept(note=self.note or "")
         if status == "league_approve":
             return self.league_approve(note=self.note or "")
         raise ValueError(f"Unknown transfer action: {status}")

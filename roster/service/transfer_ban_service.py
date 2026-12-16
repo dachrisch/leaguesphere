@@ -279,7 +279,8 @@ class _QuoteContext:
         if config is not None and config.transfer_ban_gamedays is not None:
             count = config.transfer_ban_gamedays
         age = reference.year - person.year_of_birth
-        youth = age < YOUTH_AGE
+        # RC-9(a), owner decision 2026-12-16: youth is <= 19 inclusive.
+        youth = age <= YOUTH_AGE
         if (
             youth
             and config is not None

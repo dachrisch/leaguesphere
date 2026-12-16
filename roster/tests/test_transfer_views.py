@@ -118,18 +118,19 @@ class TestRelease(TransferViewFixture):
 
 
 class TestDecision(TransferViewFixture):
-    # query-assertion-exempt: workflow behaviour; middleware/cache TTLs make exact counts flaky and the service tests assert the budget
-    def test_the_receiving_manager_accepts_and_the_player_moves(self):
+    # query-assertion-exempt: asserts the permission refusal, not a budget
+    def test_the_receiving_manager_can_no_longer_accept(self):
+        # Owner decision 2026-12-16: only the Liga completes a transfer.
         self.released()
         self.login(self.receiving_user)
         response = self.client.post(
             self.url, {"action_type": "accept", "note": "Willkommen"}
         )
-        assert response.status_code == HTTPStatus.FOUND
+        assert response.status_code == HTTPStatus.FORBIDDEN
         transfer = PlayerlistTransfer.objects.get()
-        assert transfer.status == "approved"
-        assert transfer.accepted_by == self.receiving_user
-        assert Playerlist.objects.filter(team=self.receiving).exists()
+        assert transfer.status == "pending"
+        assert transfer.accepted_by is None
+        assert not Playerlist.objects.filter(team=self.receiving).exists()
 
     # query-assertion-exempt: workflow behaviour; middleware/cache TTLs make exact counts flaky and the service tests assert the budget
     def test_an_unrelated_manager_cannot_accept(self):
@@ -188,22 +189,12 @@ class TestDecision(TransferViewFixture):
         response = self.client.post(self.url, {"action_type": "rejected"})
         assert response.status_code == HTTPStatus.FORBIDDEN
 
-    # query-assertion-exempt: workflow behaviour; middleware/cache TTLs make exact counts flaky and the service tests assert the budget
-    def test_accept_before_the_release_is_refused(self):
-        PlayerlistTransfer.objects.create(
-            current_team=self.entry, new_team=self.receiving
-        )
-        self.login(self.receiving_user)
-        response = self.client.post(self.url, {"action_type": "accept"})
-        assert response.status_code == HTTPStatus.OK
-        assert not Playerlist.objects.filter(team=self.receiving).exists()
-
 
 class TestSecondTransfer(TransferViewFixture):
     # query-assertion-exempt: workflow behaviour; middleware/cache TTLs make exact counts flaky and the service tests assert the budget
     def test_a_second_transfer_from_the_new_row_is_allowed(self):
         self.released()
-        TransferService(self.entry, self.receiving, user=self.receiving_user).accept()
+        TransferService(self.entry, self.receiving, user=self.staff).league_approve()
         moved = Playerlist.objects.get(team=self.receiving)
         self.login(self.receiving_user)
         response = self.client.post(
@@ -238,11 +229,14 @@ class TestTransferFormRendering(TransferViewFixture):
         assert "Annehmen" not in body
 
     # query-assertion-exempt: renders per role, asserted by the buttons
-    def test_the_receiving_manager_sees_accept(self):
+    def test_the_receiving_manager_sees_only_the_reject(self):
+        # Owner decision 2026-12-16: the receiving manager no longer accepts;
+        # rejecting stays theirs.
         self.released()
         body = self.get(self.receiving_user).content.decode()
-        assert "Annehmen" in body
-        assert "Genehmigen (Liga)" not in body
+        assert "Annehmen" not in body
+        assert "Genehmigen" not in body
+        assert "Ablehnen" in body
 
     # query-assertion-exempt: renders per role, asserted by the buttons
     def test_the_sending_manager_sees_the_released_state_without_accept(self):
@@ -275,7 +269,8 @@ class TestTransferFormRendering(TransferViewFixture):
     def test_the_league_admin_sees_the_league_decision(self):
         self.released()
         body = self.get(self.staff).content.decode()
-        assert "Genehmigen (Liga)" in body
+        assert "Genehmigen" in body
+        assert "Genehmigen (Liga)" not in body
 
     # query-assertion-exempt: asserts the refusal, not a budget
     def test_an_outsider_sees_no_decision_actions(self):

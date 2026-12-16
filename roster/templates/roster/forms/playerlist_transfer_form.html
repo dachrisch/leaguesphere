@@ -43,17 +43,10 @@
     {% endif %}
     {% endif %}
     <div class="row g-2">
-        {% if can_accept %}
-        <div class="col-6">
-            <button class="btn btn-success w-100" name="action_type" value="accept" type="submit">
-                Annehmen
-            </button>
-        </div>
-        {% endif %}
         {% if can_league_decide %}
         <div class="col-6">
             <button class="btn btn-success w-100" name="action_type" value="league_approve" type="submit">
-                Genehmigen (Liga)
+                Genehmigen
             </button>
         </div>
         {% endif %}

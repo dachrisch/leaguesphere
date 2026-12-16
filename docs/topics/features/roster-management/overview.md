@@ -71,18 +71,20 @@ Two practical consequences of the split, worth knowing before touching a consume
 - **URL continuity is over**: the old `/passcheck/team|player/…` management paths served 302
   redirects during the alpha; Phase C removed them (404) together with the `?season=` fallback.
   The season is a path segment (`/roster/player/<id>/leave/season/<n>/`) and nothing else.
-- **Two-sided transfers (Phase 3, D26)**: the sending team releases (confirming the
-  Landesverband was informed), the receiving team accepts or rejects, and a Liga-Admin may
-  override; only acceptance or the override closes the giving row (`left_reason=team_change`)
-  and opens the receiving one, in one `select_for_update` transaction. Notifications are
-  *recorded* (`NotificationRecord`) rather than emailed - email stays an interface. The
-  player's games list and history aggregate across both rows by `Player`.
+- **Two-sided transfers (Phase 3, D26; completion Liga-only since the owner decision
+  2026-12-16)**: the sending team releases (confirming the Landesverband was informed), the
+  receiving team may reject, and only a Liga-Admin approves (`league_approve`) or rejects at
+  league scope; the approval closes the giving row (`left_reason=team_change`) and opens the
+  receiving one, in one `select_for_update` transaction. Notifications are *recorded*
+  (`NotificationRecord`) rather than emailed - email stays an interface. The player's games
+  list and history aggregate across both rows by `Player`.
 - **Wechselsperren (Phase 4, §60a) are quoted on the fly**: the classifier skips same-Verein
   upward moves (§59), the quote counts the receiving team's next N Spieltage after the
   transfer's `created_at` (config per league/season, floor 3 for adult males, optional youth
-  value), and a schedule change moves the end without touching data. Completion creates a
-  `PlayerBan` link row; staff can override the end with a mandatory note or lift the ban, both
-  visible in the quote, the roster badge, the inbox and the history.
+  value for players aged 19 or younger - RC-9(a), owner decision 2026-12-16), and a schedule
+  change moves the end without touching data. Completion creates a `PlayerBan` link row;
+  staff can override the end with a mandatory note or lift the ban, both visible in the
+  quote, the roster badge, the inbox and the history.
 - **The ban is enforced in the passcheck (Phase 5)**: verification asks
   `core.roster_port.active_bans` for the gameday date and the roster's players, and a banned
   player carries the ban message as `validationError` *before* the eligibility validator (so a

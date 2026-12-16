@@ -39,13 +39,14 @@ statt still umnummeriert.
    informiert ist, und **Transfer freigeben**. Der Eintrag bleibt bis dahin im
    alten Team.
 2. **Aufnehmendes Team:** sieht den Eingang unter **Transfers** im Menü und
-   kann **Annehmen** oder **Ablehnen** (mit Notiz).
-3. **Ligaorganisation:** kann jederzeit **Genehmigen (Liga)** oder ablehnen.
+   kann **Ablehnen** (mit Notiz).
+3. **Ligaorganisation:** genehmigt den Transfer (**Genehmigen**) oder lehnt ihn
+   ab. Nur die Ligaorganisation schließt den Wechsel ab.
 
-Erst mit der Annahme oder der Liga-Genehmigung wechselt der Eintrag das Team:
-die alte Zeile bekommt ein Austrittsdatum (Grund Teamwechsel), die neue einen
-Kader-Eintrag im aufnehmenden Team. Spieltage und Verlauf bleiben über beide
-Einträge sichtbar. Ein weiterer Transfer ist danach wieder möglich.
+Erst mit der Genehmigung durch die Ligaorganisation wechselt der Eintrag das
+Team: die alte Zeile bekommt ein Austrittsdatum (Grund Teamwechsel), die neue
+einen Kader-Eintrag im aufnehmenden Team. Spieltage und Verlauf bleiben über
+beide Einträge sichtbar. Ein weiterer Transfer ist danach wieder möglich.
 
 ## Wechselsperren
 
@@ -60,6 +61,9 @@ dem Spielplan berechnet, nicht fest gespeichert:
   Regel, Grund, Ende und den ersten spielberechtigten Spieltag.
 - Die **Ligaorganisation** kann die Sperre unter dem Abzeichen **Anpassen**
   (neues Enddatum und Begründung, beides Pflicht) oder **Aufheben**.
+- Für Jugendliche bis einschließlich 19 Jahre gilt der hinterlegte Jugend-Wert
+  der Sperre; die Mindestdauer von 3 Spieltagen für männliche Spieler gilt erst
+  ab 20 Jahren.
 - Wird ein Spieltag verlegt, verschiebt sich das Sperrende automatisch.
 - Ein vereinsinterner Aufstieg (z. B. Jugend in die Herrenmannschaft des selben
   Vereins) ist kein Transfer und löst keine Sperre aus.

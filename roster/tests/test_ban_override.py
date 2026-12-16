@@ -23,7 +23,7 @@ class BanOverrideFixture(TestCase):
         self.scenario = create_ban_scenario(receiving_dates=DAYS)
         TransferService(
             self.scenario.roster_row, self.scenario.receiving_team, user=self.staff
-        ).accept()
+        ).league_approve()
         self.ban = PlayerBan.objects.get(transfer=self.scenario.transfer)
         self.url = reverse(ROSTER_BAN_OVERRIDE, kwargs={"pk": self.ban.pk})
         # warm the per-process middleware caches (db guard + maintenance
