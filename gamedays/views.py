@@ -12,6 +12,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import SimpleLazyObject, cached_property
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import (
     DetailView,
@@ -340,7 +341,7 @@ class GamedayCreateView(StaffGamedayPageMixin, CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["cancel_url"] = reverse(LEAGUE_GAMEDAY_LIST)
-        context["action_label"] = "Spieltag erstellen"
+        context["action_label"] = _("gamedays.views.create_gameday_action")
 
         if "url_formset" not in context:
             if self.request.method == "POST":
@@ -410,7 +411,7 @@ class GamedayUpdateView(StaffGamedayPageMixin, UpdateView):
         context["cancel_url"] = reverse(
             LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}
         )
-        context["action_label"] = "Spieltag aktualisieren"
+        context["action_label"] = _("gamedays.views.update_gameday_action")
 
         if "url_formset" not in context:
             if self.request.method == "POST":
@@ -513,7 +514,7 @@ class GamedayGameDetailView(DetailView):
 
         if split_score_repaired:
             split_score_table_html = f"""{split_score_table_html}<br>
-<small>Die Aufteilung der Punkte je Halbzeit kann eventuell inkorrekt sein.</small>"""
+<small>{_("gamedays.views.split_score_warning")}</small>"""
 
         events_table = ggs.get_events_table()
         context["info"] = {
@@ -577,10 +578,13 @@ class GamedayGameDetailView(DetailView):
             "@context": "https://schema.org",
             "@type": "SportsEvent",
             "name": f"{info['home_team']} vs. {info['away_team']}",
-            "description": (
-                f"{info['home_team']} vs. {info['away_team']} – "
-                f"{gameday.league.name}, gespielt am {gameday.date.strftime('%d.%m.%Y')}."
-            ),
+            "description": _("gamedays.views.sports_event_description")
+            % {
+                "home": info["home_team"],
+                "away": info["away_team"],
+                "league": gameday.league.name,
+                "date": gameday.date.strftime("%d.%m.%Y"),
+            },
             "sport": "American Flag Football",
             "eventStatus": event_status,
             "startDate": f"{start.date().isoformat()}T{start.strftime('%H:%M')}:00Z",
@@ -654,16 +658,18 @@ class GameinfoWizard(StaffGamedayPageMixin, SessionWizardView):
         context["cancel_url"] = reverse(
             LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": self.gameday.pk}
         )
-        context["action_label"] = "Spielplan erstellen"
+        context["action_label"] = _("gamedays.views.create_schedule_action")
         if self.steps.current == GAMEDAY_FORMAT_STEP:
             field_group_step = self.wizard_state.get(FIELD_GROUP_STEP) or {}
             schedule_format = field_group_step.get(
                 GamedayGaminfoFieldsAndGroupsForm.FORMAT_C
             )
             schedule_name = SCHEDULE_MAP.get(schedule_format, {}).get(
-                "name", "ERROR - Name nicht gefunden für Format!"
+                "name", _("gamedays.views.schedule_name_missing")
             )
-            context["action_label"] = f"Spielplan erstellen - {schedule_name}"
+            context["action_label"] = _(
+                "gamedays.views.create_schedule_action_with_name"
+            ) % {"name": schedule_name}
             context["schedule_name"] = schedule_name
         return context
 
@@ -730,7 +736,7 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
         context["cancel_url"] = reverse(
             LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}
         )
-        context["action_label"] = "Spielplan aktualisieren"
+        context["action_label"] = _("gamedays.views.update_schedule_action")
         return context
 
     def get(self, request, *args, **kwargs):
@@ -769,7 +775,10 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
         }
         number_fields = qs.aggregate(Max("field"))["field__max"] or 1
 
-        field_choices = [(f"{n}", f"Feld {n}") for n in range(1, number_fields + 1)]
+        field_choices = [
+            (f"{n}", _("gamedays.views.field_choice") % {"number": n})
+            for n in range(1, number_fields + 1)
+        ]
 
         kwargs.update(
             {
@@ -833,7 +842,7 @@ class GamedayDeleteView(StaffDeleteView):
     def get_success_url(self):
         from django.contrib import messages
 
-        messages.success(self.request, "Der Spieltag wurde erfolgreich gelöscht.")
+        messages.success(self.request, _("gamedays.views.gameday_deleted"))
 
         return reverse(LEAGUE_GAMEDAY_LIST)
 
@@ -851,7 +860,7 @@ class GameinfoDeleteView(StaffDeleteView):
 
         messages.success(
             self.request,
-            "Der Spielplan für diesen Spieltag wurde erfolgreich gelöscht.",
+            _("gamedays.views.schedule_deleted"),
         )
 
         return redirect(LEAGUE_GAMEDAY_DETAIL, pk=gameday.pk)

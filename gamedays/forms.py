@@ -11,6 +11,8 @@ from django.forms import (
 )
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from gamedays.models import (
     Season,
@@ -26,31 +28,37 @@ SCHEDULE_CUSTOM_CHOICE_C = "CUSTOM"
 SCHEDULE_MAP_GROUPS_C = "groups"
 SCHEDULE_MAP_TEAMS_C = "teams"
 SCHEDULE_CHOICES = (
-    ("", "Bitte auswählen"),
-    (SCHEDULE_CUSTOM_CHOICE_C, "Selber anlegen"),
-    ("3_1", "3 Teams 1 Gruppe 1 Feld"),
-    ("3_hinrunde_1", "3 Teams 1 Gruppe 1 Feld (nur Hinrunde)"),
-    ("4_1", "4 Teams 1 Gruppe 1 Feld"),
-    ("4_4spiele_1", "4 Teams 1 Gruppe 1 Feld - 4 Spiele 30 Min Mittagspause"),
-    ("4_final4_1", "4 Teams 1 Gruppe 1 Feld - 2 Niederlagen KO (Final 4)"),
-    ("4_final4_day1", "4 Teams 1 Gruppe 2 Felder - (Final 4 2026 Tag 1)"),
-    ("4_final4_day2", "4 Teams P3/HF & P1 - (Final 4 2026 Tag 2)"),
-    ("4_3_final8_day2", "4 Teams 2 Gruppen 3 Felder HF, P3, P1 (Final8 2026 Tag 2)"),
-    ("5_2", "5 Teams 1 Gruppe 2 Felder"),
-    ("5_dfflf_2", "5 Teams 1 Grupppe 2 Felder - 20 Min Pause (DFFL Frauen)"),
-    ("5_dffl1_2", "5 Teams 1 Gruppe 2 Felder - 30 Min Pause"),
-    ("6_2", "6 Teams 2 Gruppen 2 Feldern"),
+    ("", gettext_lazy("gamedays.forms.select_placeholder")),
+    (SCHEDULE_CUSTOM_CHOICE_C, gettext_lazy("gamedays.forms.schedule_custom")),
+    ("3_1", gettext_lazy("gamedays.forms.schedule_3_1")),
+    ("3_hinrunde_1", gettext_lazy("gamedays.forms.schedule_3_hinrunde_1")),
+    ("4_1", gettext_lazy("gamedays.forms.schedule_4_1")),
+    ("4_4spiele_1", gettext_lazy("gamedays.forms.schedule_4_4spiele_1")),
+    ("4_final4_1", gettext_lazy("gamedays.forms.schedule_4_final4_1")),
+    ("4_final4_day1", gettext_lazy("gamedays.forms.schedule_4_final4_day1")),
+    ("4_final4_day2", gettext_lazy("gamedays.forms.schedule_4_final4_day2")),
+    ("4_3_final8_day2", gettext_lazy("gamedays.forms.schedule_4_3_final8_day2")),
+    ("5_2", gettext_lazy("gamedays.forms.schedule_5_2")),
+    ("5_dfflf_2", gettext_lazy("gamedays.forms.schedule_5_dfflf_2")),
+    ("5_dffl1_2", gettext_lazy("gamedays.forms.schedule_5_dffl1_2")),
+    ("6_2", gettext_lazy("gamedays.forms.schedule_6_2")),
     # ("7_2", "7 Teams 2 Gruppen 2 Feldern"), -> kein Ranking für diesen Spielplan
-    ("8_2", "8 Teams 2 Gruppen 2 Felder"),
-    ("8_vfpd_2", "8 Teams 1 Gruppe 2 Felder nur Viertelfinale und Playdown"),
-    ("8_doublevictory_2", "8 Teams 1 Gruppe 2 Felder - Double Victory"),
+    ("8_2", gettext_lazy("gamedays.forms.schedule_8_2")),
+    ("8_vfpd_2", gettext_lazy("gamedays.forms.schedule_8_vfpd_2")),
+    ("8_doublevictory_2", gettext_lazy("gamedays.forms.schedule_8_doublevictory_2")),
     # ("8_final8_3", "8 Teams 2 Gruppen 3 Felder - PD direkt - PO ab HF (Final8)"),
     # ("8_final8_2026", "8 Teams 2 Gruppen 2 Felder - keine PD - PO ab HF (Final8 2026)"),
-    ("8_2_final8_day1", "8 Teams 2 Gruppen 2 Felder nur Vorrunde (Final8 2026 Tag 1)"),
-    ("8_doublevictory_2", "8 Teams 2 Felder Double Victory"),
-    ("8_3", "8 Teams 2 Gruppen 3 Felder"),
-    ("9_2", "9 Teams 3 Gruppen 2 Felder"),
-    ("9_3", "9 Teams 3 Gruppen 3 Felder"),
+    (
+        "8_2_final8_day1",
+        gettext_lazy("gamedays.forms.schedule_8_2_final8_day1"),
+    ),
+    (
+        "8_doublevictory_2",
+        gettext_lazy("gamedays.forms.schedule_8_doublevictory_2_short"),
+    ),
+    ("8_3", gettext_lazy("gamedays.forms.schedule_8_3")),
+    ("9_2", gettext_lazy("gamedays.forms.schedule_9_2")),
+    ("9_3", gettext_lazy("gamedays.forms.schedule_9_3")),
     # Spielpläne deaktiviert, weil erst einmal nicht mehr gebraucht werden
     # ("2_1", "2 Teams 1 Feld"),
     # ("6_oneDivision_2", "DFFL 7er Division"),
@@ -64,72 +72,72 @@ SCHEDULE_CHOICES = (
 
 SCHEDULE_MAP = {
     "3_1": {
-        "name": "3 Teams 1 Gruppe 1 Feld",
+        "name": gettext_lazy("gamedays.forms.schedule_3_1"),
         "fields": 1,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 3}],
     },
     "3_hinrunde_1": {
-        "name": "3 Teams 1 Gruppe 1 Feld (nur Hinrunde)",
+        "name": gettext_lazy("gamedays.forms.schedule_3_hinrunde_1"),
         "fields": 1,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 3}],
     },
     "4_1": {
-        "name": "4 Teams 1 Gruppe 1 Feld",
+        "name": gettext_lazy("gamedays.forms.schedule_4_1"),
         "fields": 1,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "4_4spiele_1": {
-        "name": "4 Teams 1 Gruppe 1 Feld - 4 Spiele 30 Min Mittagspause",
+        "name": gettext_lazy("gamedays.forms.schedule_4_4spiele_1"),
         "fields": 1,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "4_final4_1": {
-        "name": "4 Teams 1 Gruppe 1 Feld - 2 Niederlagen KO (Final 4)",
+        "name": gettext_lazy("gamedays.forms.schedule_4_final4_1"),
         "fields": 1,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "5_dffl1_2": {
-        "name": "5 Teams 1 Gruppe 2 Felder - 30 Min Pause",
+        "name": gettext_lazy("gamedays.forms.schedule_5_dffl1_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 5}],
     },
     "5_2": {
-        "name": "5 Teams 1 Gruppe 2 Felder",
+        "name": gettext_lazy("gamedays.forms.schedule_5_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 5}],
     },
     "6_2": {
-        "name": "6 Teams 2 Gruppen 2 Feldern",
+        "name": gettext_lazy("gamedays.forms.schedule_6_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 3}, {SCHEDULE_MAP_TEAMS_C: 3}],
     },
     "7_2": {
-        "name": "7 Teams 2 Gruppen 2 Feldern",
+        "name": gettext_lazy("gamedays.forms.schedule_name_7_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}, {SCHEDULE_MAP_TEAMS_C: 3}],
     },
     "8_2": {
-        "name": "8 Teams 2 Gruppen 2 Felder",
+        "name": gettext_lazy("gamedays.forms.schedule_8_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}, {SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "8_vfpd_2": {
-        "name": "8 Teams 1 Gruppe 2 Felder nur Viertelfinale und Playdown",
+        "name": gettext_lazy("gamedays.forms.schedule_8_vfpd_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}, {SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "8_doublevictory_2": {
-        "name": "8 Teams 1 Gruppe 2 Felder - Double Victory",
+        "name": gettext_lazy("gamedays.forms.schedule_8_doublevictory_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 8}],
     },
     "8_3": {
-        "name": "8 Teams 2 Gruppen 3 Felder",
+        "name": gettext_lazy("gamedays.forms.schedule_8_3"),
         "fields": 3,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}, {SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "9_2": {
-        "name": "9 Teams 3 Gruppen 2 Felder",
+        "name": gettext_lazy("gamedays.forms.schedule_9_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [
             {SCHEDULE_MAP_TEAMS_C: 3},
@@ -138,7 +146,7 @@ SCHEDULE_MAP = {
         ],
     },
     "9_groupfinals_2": {
-        "name": "9 Teams 3 Gruppen 2 Felder mit Gruppen Finale",
+        "name": gettext_lazy("gamedays.forms.schedule_name_9_groupfinals_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [
             {SCHEDULE_MAP_TEAMS_C: 3},
@@ -147,7 +155,7 @@ SCHEDULE_MAP = {
         ],
     },
     "9_3": {
-        "name": "9 Teams 3 Gruppen 3 Felder",
+        "name": gettext_lazy("gamedays.forms.schedule_9_3"),
         "fields": 3,
         SCHEDULE_MAP_GROUPS_C: [
             {SCHEDULE_MAP_TEAMS_C: 3},
@@ -156,32 +164,32 @@ SCHEDULE_MAP = {
         ],
     },
     "5_dfflf_2": {
-        "name": "5 Teams 1 Grupppe 2 Felder - 20 Min Pause (DFFL Frauen)",
+        "name": gettext_lazy("gamedays.forms.schedule_5_dfflf_2"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 5}],
     },
     "8_final8_3": {
-        "name": "8 Teams 2 Gruppen 3 Felder - PD direkt - PO ab HF (Final8)",
+        "name": gettext_lazy("gamedays.forms.schedule_name_8_final8_3"),
         "fields": 3,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}, {SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "8_2_final8_day1": {
-        "name": "8 Teams 2 Gruppen 2 Felder nur Vorrunde (Final8 2026 Tag 1)",
+        "name": gettext_lazy("gamedays.forms.schedule_8_2_final8_day1"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}, {SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "4_3_final8_day2": {
-        "name": "4 Teams 2 Gruppen 3 Felder HF, P3, P1 (Final8 2026 Tag 2)",
+        "name": gettext_lazy("gamedays.forms.schedule_4_3_final8_day2"),
         "fields": 3,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 2}, {SCHEDULE_MAP_TEAMS_C: 2}],
     },
     "4_final4_day1": {
-        "name": "4 Teams 1 Gruppe 2 Felder - (Final 4 2026 Tag 1)",
+        "name": gettext_lazy("gamedays.forms.schedule_4_final4_day1"),
         "fields": 2,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}],
     },
     "4_final4_day2": {
-        "name": "4 Teams P3/HF & P1 - (Final 4 2026 Tag 2)",
+        "name": gettext_lazy("gamedays.forms.schedule_4_final4_day2"),
         "fields": 1,
         SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}],
     },
@@ -215,10 +223,12 @@ class GamedayForm(forms.ModelForm):
     name = forms.CharField(max_length=100)
     season = forms.ModelChoiceField(queryset=Season.objects.all())
     league = forms.ModelChoiceField(
-        queryset=League.objects.all(), empty_label="Bitte auswählen"
+        queryset=League.objects.all(),
+        empty_label=gettext_lazy("gamedays.forms.select_placeholder"),
     )
     address = forms.CharField(
-        label="Adresse", widget=forms.TextInput(attrs=FORM_CONTROL)
+        label=gettext_lazy("gamedays.forms.address_label"),
+        widget=forms.TextInput(attrs=FORM_CONTROL),
     )
 
     class Meta:
@@ -263,24 +273,24 @@ class GamedayGaminfoFieldsAndGroupsForm(forms.Form):
     NUMBER_GROUPS_C = "number_groups"
 
     number_groups = forms.IntegerField(
-        label="Anzahl der Gruppen",
+        label=gettext_lazy("gamedays.forms.number_groups_label"),
         required=False,
         widget=forms.NumberInput(attrs=FORM_CONTROL_REQUIRED_TRUE),
     )
     group_names = forms.MultipleChoiceField(
         choices=(),
-        label="Gruppenauswahl",
+        label=gettext_lazy("gamedays.forms.group_names_label"),
         required=False,
         widget=forms.SelectMultiple(attrs=FORM_CONTROL_REQUIRED_TRUE),
     )
     number_fields = forms.IntegerField(
-        label="Anzahl der Felder",
+        label=gettext_lazy("gamedays.forms.number_fields_label"),
         required=True,
         widget=forms.NumberInput(attrs=FORM_CONTROL_REQUIRED_TRUE),
     )
     format = forms.ChoiceField(
         choices=SCHEDULE_CHOICES,
-        label="Spieltagsformat",
+        label=gettext_lazy("gamedays.forms.schedule_format_label"),
         widget=forms.Select(attrs=FORM_CONTROL_REQUIRED_TRUE),
     )
 
@@ -302,7 +312,7 @@ class GamedayFormatForm(forms.Form):
     LEAGUE_GROUP_C = "league_group"
     GROUP_NAME_C = "group_name"
     group = forms.ModelMultipleChoiceField(
-        label="Gruppe",
+        label=gettext_lazy("gamedays.forms.group_label"),
         queryset=Team.objects.all(),
         required=True,
         widget=autocomplete.ModelSelect2Multiple(
@@ -330,7 +340,8 @@ class GamedayFormatForm(forms.Form):
 
         if group and len(group) != self.needed_teams:
             self.add_error(
-                f"{self.GROUP_C}", f"Bitte genau {self.needed_teams} Teams auswählen."
+                f"{self.GROUP_C}",
+                _("gamedays.forms.exact_team_count") % {"count": self.needed_teams},
             )
         return cleaned
 
@@ -353,14 +364,20 @@ class GameinfoForm(forms.ModelForm):
         required=False,
         label="",
         widget=forms.NumberInput(
-            attrs={**FORM_CONTROL, "aria-label": "Punkte 1. HZ Heim"}
+            attrs={
+                **FORM_CONTROL,
+                "aria-label": gettext_lazy("gamedays.forms.points_first_half_home"),
+            }
         ),
     )
     sh_home = forms.IntegerField(
         required=False,
         label="",
         widget=forms.NumberInput(
-            attrs={**FORM_CONTROL, "aria-label": "Punkte 2. HZ Heim"}
+            attrs={
+                **FORM_CONTROL,
+                "aria-label": gettext_lazy("gamedays.forms.points_second_half_home"),
+            }
         ),
     )
     away = forms.ModelChoiceField(
@@ -373,14 +390,20 @@ class GameinfoForm(forms.ModelForm):
         required=False,
         label="",
         widget=forms.NumberInput(
-            attrs={**FORM_CONTROL, "aria-label": "Punkte 1. HZ Gast"}
+            attrs={
+                **FORM_CONTROL,
+                "aria-label": gettext_lazy("gamedays.forms.points_first_half_away"),
+            }
         ),
     )
     sh_away = forms.IntegerField(
         required=False,
         label="",
         widget=forms.NumberInput(
-            attrs={**FORM_CONTROL, "aria-label": "Punkte 2. HZ Gast"}
+            attrs={
+                **FORM_CONTROL,
+                "aria-label": gettext_lazy("gamedays.forms.points_second_half_away"),
+            }
         ),
     )
     field = forms.ChoiceField(
@@ -430,10 +453,16 @@ class GameinfoForm(forms.ModelForm):
             ),
             "status": forms.Select(
                 choices=(
-                    ("Geplant", "Geplant"),
-                    ("1. Halbzeit", "1. Halbzeit"),
-                    ("2. Halbzeit", "2. Halbzeit"),
-                    ("beendet", "Beendet"),
+                    ("Geplant", gettext_lazy("gamedays.forms.game_status_planned")),
+                    (
+                        "1. Halbzeit",
+                        gettext_lazy("gamedays.forms.game_status_first_half"),
+                    ),
+                    (
+                        "2. Halbzeit",
+                        gettext_lazy("gamedays.forms.game_status_second_half"),
+                    ),
+                    ("beendet", gettext_lazy("gamedays.forms.game_status_finished")),
                 ),
                 attrs=FORM_CONTROL_AUTO,
             ),
@@ -477,7 +506,11 @@ class GameinfoForm(forms.ModelForm):
             self.fields["sh_away"].initial = away_result.sh
 
     # noinspection PyMethodMayBeStatic
-    def _add_placeholder(self, choices, placeholder="Bitte auswählen"):
+    def _add_placeholder(
+        self,
+        choices,
+        placeholder=gettext_lazy("gamedays.forms.select_placeholder"),
+    ):
         if not choices:
             return [("", placeholder)]
         return (
@@ -512,21 +545,18 @@ class SeasonForm(forms.ModelForm):
         cleaned_data = super().clean()
         name = (cleaned_data.get("name") or "").strip()
         if not name:
-            raise forms.ValidationError("Bitte einen Namen für die Saison angeben.")
+            raise forms.ValidationError(_("gamedays.forms.season_name_required"))
         cleaned_data["name"] = name
 
         if self.instance.pk is None:
             slug = slugify(name)
             if not slug:
-                raise forms.ValidationError(
-                    "Aus diesem Namen lässt sich kein Kürzel erzeugen. Bitte "
-                    "Buchstaben oder Zahlen verwenden."
-                )
+                raise forms.ValidationError(_("gamedays.forms.season_slug_impossible"))
             existing = Season.objects.filter(slug=slug).first()
             if existing is not None:
                 raise forms.ValidationError(
-                    f"Eine Saison mit dem Kürzel „{slug}“ existiert bereits "
-                    f"({existing.name}). Bitte einen anderen Namen wählen."
+                    _("gamedays.forms.season_slug_taken")
+                    % {"slug": slug, "name": existing.name}
                 )
         return cleaned_data
 
@@ -554,8 +584,8 @@ class SeasonLeagueTeamForm(forms.ModelForm):
             duplicates = duplicates.exclude(pk=self.instance.pk)
         if duplicates.exists():
             raise forms.ValidationError(
-                f"Für {league.name} in {season.name} existiert bereits eine "
-                "Zuordnung. Bitte diese bearbeiten statt eine zweite anzulegen."
+                _("gamedays.forms.season_league_duplicate")
+                % {"league": league.name, "season": season.name}
             )
         return cleaned_data
 
@@ -564,5 +594,5 @@ class SeasonLeagueTeamAssignForm(forms.Form):
     teams = forms.ModelMultipleChoiceField(
         queryset=Team.objects.all(),
         required=False,
-        label="Teams",
+        label=gettext_lazy("gamedays.forms.teams_label"),
     )

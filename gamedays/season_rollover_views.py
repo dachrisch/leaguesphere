@@ -21,6 +21,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.functional import SimpleLazyObject, cached_property
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
@@ -179,7 +180,7 @@ class SeasonCreateView(StaffOnlyMixin, CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["action_label"] = "Saison anlegen"
+        context["action_label"] = _("gamedays.season.create_action")
         context["cancel_url"] = reverse(LEAGUE_SEASON_LIST)
         return context
 
@@ -187,7 +188,7 @@ class SeasonCreateView(StaffOnlyMixin, CreateView):
         response = super().form_valid(form)
         messages.success(
             self.request,
-            f"Saison „{self.object.name}“ angelegt. Jetzt Ligen und Teams zuordnen.",
+            _("gamedays.season.created") % {"name": self.object.name},
         )
         return response
 
@@ -202,13 +203,15 @@ class SeasonUpdateView(StaffOnlyMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["action_label"] = "Saison umbenennen"
+        context["action_label"] = _("gamedays.season.rename_action")
         context["cancel_url"] = reverse(LEAGUE_SEASON_LIST)
         return context
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        messages.success(self.request, f"Saison „{self.object.name}“ gespeichert.")
+        messages.success(
+            self.request, _("gamedays.season.saved") % {"name": self.object.name}
+        )
         return response
 
     def get_success_url(self):
@@ -283,7 +286,7 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
         if source_id:
             source = Season.objects.filter(pk=source_id).exclude(pk=season.pk).first()
             if source is None:
-                messages.error(request, "Die gewählte Vorsaison wurde nicht gefunden.")
+                messages.error(request, _("gamedays.season.source_not_found"))
                 return redirect(
                     reverse(LEAGUE_SEASON_LEAGUE_SETUP, kwargs={"pk": season.pk})
                 )
@@ -292,7 +295,7 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
             if source is None:
                 messages.warning(
                     request,
-                    "Keine Vorsaison gefunden – es wurde nichts übernommen.",
+                    _("gamedays.season.no_previous_season"),
                 )
                 return redirect(
                     reverse(LEAGUE_SEASON_LEAGUE_SETUP, kwargs={"pk": season.pk})
@@ -323,8 +326,12 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
                         audit_write(actor, "league.configure", league)
         messages.success(
             request,
-            f"{summary.created} Zuordnung(en) übernommen, "
-            f"{summary.skipped} übersprungen. (aus {source.name})",
+            _("gamedays.season.copy_summary")
+            % {
+                "created": summary.created,
+                "skipped": summary.skipped,
+                "source": source.name,
+            },
         )
         return redirect(reverse(LEAGUE_SEASON_LEAGUE_SETUP, kwargs={"pk": season.pk}))
 
@@ -375,7 +382,7 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
         if not form.is_valid():
             messages.error(
                 request,
-                f"Die Teamauswahl für {league.name} konnte nicht gespeichert werden.",
+                _("gamedays.season.team_selection_not_saved") % {"league": league.name},
             )
             return redirect(setup_url)
 
@@ -390,11 +397,13 @@ class SeasonLeagueTeamAssignView(LeagueSetupMixin, View):
                 # get_or_create: a concurrent request (double click) that
                 # created the row first is read back instead of hitting the
                 # unique constraint (R2-1).
-                assignment, _ = SeasonLeagueTeam.objects.get_or_create(
+                assignment, _created = SeasonLeagueTeam.objects.get_or_create(
                     season=season, league=league
                 )
             assignment.teams.set(teams)
-        messages.success(request, f"Teams für {league.name} gespeichert.")
+        messages.success(
+            request, _("gamedays.season.teams_saved") % {"league": league.name}
+        )
         return redirect(setup_url)
 
     @staticmethod

@@ -6,6 +6,8 @@ from http import HTTPStatus
 from django.db import transaction
 from django.db.models import Case, F, Value, When
 from django.utils.functional import SimpleLazyObject
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.shortcuts import get_object_or_404
 
 from gamedays.service.draft_visibility import (
@@ -117,7 +119,9 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     json.loads(gamelog.as_json(), object_pairs_hook=OrderedDict)
                 )
             except Gameinfo.DoesNotExist:
-                raise NotFound(detail=f"No game found for gameId {game_id}")
+                raise NotFound(
+                    detail=_("gamedays.api.game_not_found") % {"id": game_id}
+                )
         gamelog = (
             Gameinfo.objects.filter(id=game_id)
             .annotate(
@@ -154,7 +158,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
             )
         )
         if not gamelog.exists():
-            raise NotFound(detail=f"No game found for gameId {game_id}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": game_id})
         gamelog = list(gamelog)[0]
         if not gamelog.get(GameLogSerializer.IN_POSSESSION):
             # A blank stored value means "no possession", not "the empty team".
@@ -234,10 +238,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     game=game, source=GameEvent.Source.V2
                 ).exists():
                     return Response(
-                        {
-                            "detail": "this game is event-sourced; use "
-                            "/api/game/<id>/events"
-                        },
+                        {"detail": _("gamedays.api.game_is_event_sourced")},
                         status=HTTPStatus.CONFLICT,
                     )
                 finished = finished_game_response(game)
@@ -276,11 +277,13 @@ class GameLogAPIView(ActorDependentMixin, APIView):
             )
         except Gameinfo.DoesNotExist:
             raise NotFound(
-                detail=f'Could not create team logs ... gameId {request.data.get("gameId")} not found'
+                detail=_("gamedays.api.create_team_logs_game_not_found")
+                % {"id": request.data.get("gameId")}
             )
         except Team.DoesNotExist:
             raise NotFound(
-                detail=f'Could not create team logs ... team {request.data.get("team")} not found'
+                detail=_("gamedays.api.create_team_logs_team_not_found")
+                % {"team": request.data.get("team")}
             )
         except InvalidEnvelope as error:
             # An event name the store cannot represent (e.g. a client typo):
@@ -295,10 +298,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
         has_team_log_id = team_log_id is not None
         if has_sequence == has_team_log_id:
             raise ValidationError(
-                {
-                    "detail": "Send exactly one of 'sequence' (whole play) or "
-                    "'team_log_id' (one row)."
-                }
+                {"detail": _("gamedays.api.send_exactly_one_identifier")}
             )
         # One transaction: the legacy delete and the correction event that
         # records it are both or neither, and locking the game row serialises
@@ -308,7 +308,8 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 game = Gameinfo.objects.select_for_update().get(pk=game_id)
             except Gameinfo.DoesNotExist:
                 raise NotFound(
-                    detail=f"Could not delete team logs ... gameId {game_id} not found"
+                    detail=_("gamedays.api.delete_team_logs_game_not_found")
+                    % {"id": game_id}
                 )
             # A finished game cannot be undone: the result already covers the log.
             finished = finished_game_response(game)
@@ -327,15 +328,18 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 try:
                     team_log_id = int(team_log_id)
                 except (TypeError, ValueError):
-                    raise ValidationError({"team_log_id": "must be an integer"})
+                    raise ValidationError(
+                        {"team_log_id": _("gamedays.api.team_log_id_integer")}
+                    )
                 row = TeamLog.objects.filter(gameinfo=game, pk=team_log_id).first()
                 if row is None:
                     raise NotFound(
-                        detail=f"Could not delete team log {team_log_id} of game {game_id}"
+                        detail=_("gamedays.api.delete_team_log_not_found")
+                        % {"team_log_id": team_log_id, "game_id": game_id}
                     )
                 if not self._can_delete_team_log(who, game, row):
                     raise PermissionDenied(
-                        detail="You do not have permission to delete this game log entry."
+                        detail=_("gamedays.api.delete_game_log_entry_denied")
                     )
                 gamelog = game_service.delete_gamelog_entry(row.pk)
                 record_legacy_undo(game, team_log_id=row.pk, author=who)
@@ -343,7 +347,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
             else:
                 if not self._can_delete_log_entry(who, game, sequence):
                     raise PermissionDenied(
-                        detail="You do not have permission to delete this game log entry."
+                        detail=_("gamedays.api.delete_game_log_entry_denied")
                     )
                 gamelog = game_service.delete_gamelog(sequence)
                 # The rows are deleted; the log must say so too, or GameState
@@ -499,11 +503,11 @@ class GameSetupCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView):
                     serializer.save()
                 record_game_write(request)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": pk})
         except IllegalGameTransition as e:
             logger.warning("Rejected gamestart for game %s: %s", pk, e)
             return Response(
-                {"detail": "Dieser Spielstatus erlaubt keinen Spielstart."},
+                {"detail": _("gamedays.api.game_start_not_allowed")},
                 status=HTTPStatus.CONFLICT,
             )
         return Response(serializer.data, status=HTTPStatus.OK)
@@ -596,7 +600,7 @@ class GameSummaryAPIView(ActorDependentMixin, APIView):
                 "gameday__",
             ).get(pk=pk)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": pk})
 
         self.check_object_permissions(request, game)
         row = self._row(game)
@@ -683,7 +687,7 @@ class GameRosterAPIView(ActorDependentMixin, APIView):
                 "gameday__",
             ).get(pk=pk)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": pk})
 
         self.check_object_permissions(request, game)
         sides = {
@@ -751,15 +755,11 @@ def _an_open_game(gameday_id) -> Gameinfo:
 # Fixed client-facing details per ScoreInputError.reason. The service's own
 # message is internal validation text and stays in the server log.
 _SCORE_INPUT_DETAILS = {
-    "half": "The result cannot be recorded: half must be 1 or 2.",
-    "non-negative": "The result cannot be recorded: each team's score must "
-    "be a non-negative number.",
-    "below-first": "The result cannot be recorded: the total cannot be "
-    "below the first-half score.",
+    "half": gettext_lazy("gamedays.api.score_half_invalid"),
+    "non-negative": gettext_lazy("gamedays.api.score_non_negative"),
+    "below-first": gettext_lazy("gamedays.api.score_below_first_half"),
 }
-_SCORE_INPUT_FALLBACK_DETAIL = (
-    "The result cannot be recorded: the game has no complete home/away result."
-)
+_SCORE_INPUT_FALLBACK_DETAIL = gettext_lazy("gamedays.api.score_incomplete_result")
 
 
 def _score_input_detail(reason: str) -> str:
@@ -816,10 +816,7 @@ class GameScoreAPIView(APIView):
             )
         except NegativeResult:
             return Response(
-                {
-                    "detail": "The result cannot be recorded: each team's "
-                    "score must be a non-negative number."
-                },
+                {"detail": _("gamedays.api.score_non_negative")},
                 status=400,
             )
         except InvalidEnvelope:
@@ -828,10 +825,7 @@ class GameScoreAPIView(APIView):
                 game.pk,
             )
             return Response(
-                {
-                    "detail": "The result cannot be recorded in this game's "
-                    "event log. Please contact an administrator."
-                },
+                {"detail": _("gamedays.api.result_event_log_failed")},
                 status=400,
             )
         return Response(answer)
@@ -849,7 +843,7 @@ class GamePossessionAPIView(APIView):
         try:
             game_service = GameService(pk)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {pk}")
+            raise NotFound(detail=_("gamedays.api.game_not_found") % {"id": pk})
         conflict = device_lock_response(request, pk)
         if conflict is not None:
             return conflict
@@ -863,7 +857,10 @@ class GamePossessionAPIView(APIView):
         valid_teams = {str(home.pk), home.name, str(away.pk), away.name}
         if team not in valid_teams:
             raise ValidationError(
-                {"team": f"must be one of the game's teams ({home.name}, {away.name})"}
+                {
+                    "team": _("gamedays.api.team_must_be_one_of")
+                    % {"home": home.name, "away": away.name}
+                }
             )
         with audited_game_write(request):
             game_service.update_team_in_possesion(team)

@@ -8,6 +8,7 @@ canvas, the legacy endpoint does neither.
 """
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from gamedays.models import Gameday, GamedayDesignerState
 from gamedays.service import designer_hooks
@@ -46,21 +47,15 @@ def publish_gameday(gameday, *, sync_canvas, forbid_entered_results):
     ``GamedayPublishAPIView`` passes both ``False``.
     """
     if gameday.status != Gameday.STATUS_DRAFT:
-        raise PublishRejected("Gameday is already published or completed.")
+        raise PublishRejected(_("gamedays.publish.already_published"))
 
     if forbid_entered_results and gameday.has_entered_results():
-        raise PublishConflict(
-            "Cannot re-publish: this gameday already has entered game "
-            "results. Re-publishing regenerates the schedule and would "
-            "delete them. Clear the results first if you really need to "
-            "regenerate."
-        )
+        raise PublishConflict(_("gamedays.publish.conflict_entered_results"))
 
     issues = designer_hooks.validate_canvas_progression(gameday)
     if issues:
         raise PublishRejected(
-            "Cannot publish: this gameday's progression is invalid. "
-            "Fix the highlighted games first.",
+            _("gamedays.publish.invalid_progression"),
             issues=[
                 {
                     "code": issue.code,

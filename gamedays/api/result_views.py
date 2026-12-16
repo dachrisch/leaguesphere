@@ -6,6 +6,7 @@ edit itself in ``gamedays/service/result_update_service.py``.
 """
 
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from django.utils.functional import SimpleLazyObject
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -140,7 +141,9 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
                 data.append(_shown({**row, **(license_data or {})}, official, unmasked))
             return Response(data, status=status.HTTP_200_OK)
         except GameOfficial.DoesNotExist:
-            raise NotFound(detail=f"No officials found for gameId {game_id}")
+            raise NotFound(
+                detail=_("gamedays.api.no_officials_found") % {"id": game_id}
+            )
 
     def update(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
@@ -155,7 +158,7 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
         response_data = []
         with audited_game_write(request):
             for item in request.data:
-                official, _ = GameOfficial.objects.get_or_create(
+                official, _created = GameOfficial.objects.get_or_create(
                     gameinfo_id=pk, position=item["position"]
                 )
                 serializer = GameOfficialSerializer(instance=official, data=item)
@@ -262,7 +265,8 @@ class GameResultsUpdateView(APIView):
             game = Gameinfo.objects.get(pk=game_pk, gameday_id=gameday_pk)
         except Gameinfo.DoesNotExist:
             return Response(
-                {"error": "Game not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": _("gamedays.api.game_not_found_error")},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         self.check_object_permissions(request, game.gameday)

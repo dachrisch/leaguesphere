@@ -50,6 +50,8 @@ import uuid
 
 from django.db import transaction
 from django.http import HttpResponseNotModified
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotFound
@@ -172,12 +174,12 @@ class GameFeedAPIView(APIView):
                 pk=game_id
             )
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {game_id}")
+            raise NotFound(detail=_("gameevents.api.game_not_found") % {"id": game_id})
 
         after = self._after(request)
         if after is None:
             return Response(
-                {"detail": "after must be a non-negative integer"},
+                {"detail": _("gameevents.api.after_non_negative")},
                 status=HTTPStatus.BAD_REQUEST,
             )
 
@@ -241,9 +243,7 @@ def _v1_submission_applied(game, client_id) -> bool:
     return GameLogSubmission.objects.filter(gameinfo=game, client_id=client_id).exists()
 
 
-V1_OWNED_DETAIL = (
-    "Dieses Spiel wurde in der alten Scorecard begonnen. Bitte dort zu Ende führen."
-)
+V1_OWNED_DETAIL = gettext_lazy("gameevents.api.v1_owned")
 
 
 def v1_owned_response(game):
@@ -296,7 +296,7 @@ class GameEventsAPIView(APIView):
         try:
             game = Gameinfo.objects.get(pk=game_id)
         except Gameinfo.DoesNotExist:
-            raise NotFound(detail=f"No game found for gameId {game_id}")
+            raise NotFound(detail=_("gameevents.api.game_not_found") % {"id": game_id})
 
         try:
             parsed = parse_event_request(request.data)
@@ -304,7 +304,7 @@ class GameEventsAPIView(APIView):
             return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
         if parsed.game_id is not None and parsed.game_id != game.pk:
             return Response(
-                {"detail": "gameId does not match the game in the URL"},
+                {"detail": _("gameevents.api.game_id_mismatch")},
                 status=HTTPStatus.BAD_REQUEST,
             )
 
@@ -364,7 +364,7 @@ class GameEventsAPIView(APIView):
             # "Team matching query does not exist: 4" names the ORM object
             # and the id; the client only needs to know the team is unknown
             # (CWE-209).
-            raise NotFound(detail="team not found")
+            raise NotFound(detail=_("gameevents.api.team_not_found"))
 
         return _response(
             outcome.state,

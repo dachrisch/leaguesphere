@@ -9,6 +9,7 @@ import logging
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from gameevents.service.projector import InvalidEnvelope
 from gameevents.service.result import NegativeResult, record_result_correction
@@ -92,10 +93,9 @@ def update_game_result(
             # the result edit's established message.
             transaction.set_rollback(True)
             detail = (
-                "The result cannot be recorded: each team's score must be "
-                "a non-negative number."
+                _("gamedays.results.non_negative_score")
                 if error.reason == "non-negative"
-                else "The final score cannot be below the first-half score."
+                else _("gamedays.results.final_below_first_half")
             )
             raise ResultUpdateError(detail) from error
 
@@ -111,20 +111,14 @@ def update_game_result(
             # disagree. Fixed messages: the exception text is internal
             # (CodeQL py/stack-trace-exposure).
             transaction.set_rollback(True)
-            raise ResultUpdateError(
-                "The result cannot be recorded: each team's score must be "
-                "a non-negative number."
-            ) from None
+            raise ResultUpdateError(_("gamedays.results.non_negative_score")) from None
         except InvalidEnvelope:
             logger.exception(
                 "Result edit of game %s could not be recorded in its event log",
                 game.pk,
             )
             transaction.set_rollback(True)
-            raise ResultUpdateError(
-                "The result cannot be recorded in this game's "
-                "event log. Please contact an administrator."
-            ) from None
+            raise ResultUpdateError(_("gamedays.results.event_log_failed")) from None
 
         # Mirror the result onto the designer canvas node so its scores
         # survive a reload without the client PUTting the whole state.

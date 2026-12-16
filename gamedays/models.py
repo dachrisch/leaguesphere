@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models import QuerySet, CASCADE
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
 
@@ -69,7 +70,10 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
     description = models.CharField(max_length=255, unique=True)
     location = models.CharField(max_length=100)
     logo = models.ImageField(
-        "Logo", upload_to="teammanager/logos", blank=True, null=True
+        _("gamedays.models.team_logo"),
+        upload_to="teammanager/logos",
+        blank=True,
+        null=True,
     )
     association = models.ForeignKey(Association, on_delete=models.DO_NOTHING, null=True)
     # The public snapshot (include=teams) serves name/description/logo; its
@@ -130,10 +134,10 @@ class Gameday(models.Model):
     STATUS_COMPLETED = "COMPLETED"
 
     STATUS_CHOICES = [
-        (STATUS_DRAFT, "Draft"),
-        (STATUS_PUBLISHED, "Published"),
-        (STATUS_IN_PROGRESS, "In Progress"),
-        (STATUS_COMPLETED, "Completed"),
+        (STATUS_DRAFT, _("gamedays.models.gameday_status_draft")),
+        (STATUS_PUBLISHED, _("gamedays.models.gameday_status_published")),
+        (STATUS_IN_PROGRESS, _("gamedays.models.gameday_status_in_progress")),
+        (STATUS_COMPLETED, _("gamedays.models.gameday_status_completed")),
     ]
 
     name = models.CharField(max_length=100)
@@ -206,7 +210,7 @@ class GamedayDesignerState(models.Model):
     )
 
     state_data = models.JSONField(
-        default=dict, help_text="React Flow designer state (nodes, edges, teams)"
+        default=dict, help_text=_("gamedays.models.designer_state_help")
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -410,7 +414,10 @@ class TeamLog(BumpUpdatedAtOnSaveMixin, models.Model):
 class UserProfile(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     avatar = models.ImageField(
-        "Avatar", upload_to="media/teammanager/avatars", blank=True, null=True
+        _("gamedays.models.user_profile_avatar"),
+        upload_to="media/teammanager/avatars",
+        blank=True,
+        null=True,
     )
     team = models.ForeignKey(Team, on_delete=models.PROTECT, null=True)
     firstname = models.CharField(max_length=20, null=True)
@@ -495,8 +502,8 @@ class Person(models.Model):
     MALE = 2
 
     SEX_CHOICES = [
-        (FEMALE, "Weiblich"),
-        (MALE, "Männlich"),
+        (FEMALE, _("gamedays.models.person_sex_female")),
+        (MALE, _("gamedays.models.person_sex_male")),
     ]
 
     first_name = models.CharField(max_length=50)
@@ -528,9 +535,11 @@ class ResourceUrl(models.Model):
     )
 
     url = models.URLField(
-        max_length=500, help_text="URL welche auf der Gameday Seite sichtbar sein soll"
+        max_length=500, help_text=_("gamedays.models.resource_url_help")
     )
-    description = models.CharField(max_length=50, help_text="Beschreibung der URL")
+    description = models.CharField(
+        max_length=50, help_text=_("gamedays.models.resource_description_help")
+    )
 
     objects: QuerySet["ResourceUrl"] = models.Manager()
 

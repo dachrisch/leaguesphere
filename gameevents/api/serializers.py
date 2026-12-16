@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Optional
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
@@ -63,12 +64,21 @@ def _offline_recorded_by(data) -> Optional[str]:
     if raw in (None, ""):
         return None
     if not isinstance(raw, str):
-        raise ValidationError({"offline_recorded_by": "must be a string"})
+        raise ValidationError(
+            {"offline_recorded_by": _("gameevents.api.offline_recorded_by_string")}
+        )
     claimed = raw.strip()
     if not claimed:
         return None
     if len(claimed) > 150:
-        raise ValidationError({"offline_recorded_by": "must be at most 150 characters"})
+        raise ValidationError(
+            {
+                "offline_recorded_by": _(
+                    "gameevents.api.offline_recorded_by_max_length"
+                )
+                % {"max": 150}
+            }
+        )
     return claimed
 
 
@@ -86,8 +96,8 @@ def _validate_challenge_lengths(events):
         if text is not None and len(text) > MAX_CHALLENGE_TEXT:
             raise ValidationError(
                 {
-                    "events": f"a challenge text may be at most "
-                    f"{MAX_CHALLENGE_TEXT} characters"
+                    "events": _("gameevents.api.challenge_text_max_length")
+                    % {"max": MAX_CHALLENGE_TEXT}
                 }
             )
 
@@ -99,22 +109,17 @@ def _game_id(data) -> Optional[int]:
     try:
         return int(raw)
     except (TypeError, ValueError):
-        raise ValidationError({"gameId": "must be an integer"})
+        raise ValidationError({"gameId": _("gameevents.api.game_id_integer")})
 
 
 def parse_event_request(data) -> EventRequest:
     if not isinstance(data, dict):
-        raise ValidationError({"detail": "a JSON object is required"})
+        raise ValidationError({"detail": _("gameevents.api.json_object_required")})
 
     has_envelopes = "events" in data
     has_legacy = "event" in data
     if has_envelopes == has_legacy:
-        raise ValidationError(
-            {
-                "detail": "send exactly one of 'events' (envelopes) or "
-                "'event' (the legacy gamelog payload)"
-            }
-        )
+        raise ValidationError({"detail": _("gameevents.api.exactly_one_payload")})
 
     client_id = normalise_client_id(data.get("client_id"))
     game_id = _game_id(data)
@@ -125,7 +130,7 @@ def parse_event_request(data) -> EventRequest:
         # uses the same payload validation as the gamelog view.
         validate_gamelog_payload(data)
         if data.get("team") in (None, ""):
-            raise ValidationError({"team": "is required for a legacy payload"})
+            raise ValidationError({"team": _("gameevents.api.legacy_team_required")})
         return EventRequest(
             mode="legacy",
             client_id=client_id or str(uuid.uuid4()),
@@ -138,7 +143,7 @@ def parse_event_request(data) -> EventRequest:
 
     raw = data["events"]
     if not isinstance(raw, list) or not raw:
-        raise ValidationError({"events": "must be a non-empty list of event objects"})
+        raise ValidationError({"events": _("gameevents.api.events_non_empty_list")})
     serializer = EventEnvelopeSerializer(data=raw, many=True)
     serializer.is_valid(raise_exception=True)
     events = serializer.validated_data
@@ -151,16 +156,11 @@ def parse_event_request(data) -> EventRequest:
         # ``PATCH /api/gameinfo/<id>/result/`` writes one (by the gameday's
         # staff). A scorecard device must not set the score by fiat.
         raise ValidationError(
-            {
-                "events": "correction/result is recorded by the result edit, "
-                "not by the scorecard"
-            }
+            {"events": _("gameevents.api.result_correction_via_result_edit")}
         )
     ids = {event["client_id"] for event in events if event.get("client_id")}
     if len(ids) > 1:
-        raise ValidationError(
-            {"client_id": "all events of one submission share one client_id"}
-        )
+        raise ValidationError({"client_id": _("gameevents.api.client_id_shared")})
     if ids:
         event_client_id = normalise_client_id(ids.pop())
         if (
@@ -168,12 +168,7 @@ def parse_event_request(data) -> EventRequest:
             and event_client_id is not None
             and client_id != event_client_id
         ):
-            raise ValidationError(
-                {
-                    "client_id": "the request's client_id contradicts the events' "
-                    "client_id"
-                }
-            )
+            raise ValidationError({"client_id": _("gameevents.api.client_id_mismatch")})
         client_id = event_client_id or client_id
     return EventRequest(
         mode="envelope",
