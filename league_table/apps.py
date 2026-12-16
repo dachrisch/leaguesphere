@@ -19,6 +19,7 @@ def _current_season_override(league_id):
 
 class LeagueTableConfig(AppConfig):
     name = "league_table"
+    verbose_name = "Liga-Tabelle"
 
     def ready(self):
         from gamedays.service.season import register_season_override

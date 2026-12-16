@@ -1163,6 +1163,13 @@ class QueryBudgetTest(LeagueAdminBase):
         with self.assertNumQueries(6):
             response = self.client.get(reverse("access:league-admin"))
         assert response.status_code == 200
+        body = response.content.decode()
+        # UI review #3146 (MEDIUM 11): the site index is German, with no raw
+        # app label and no "adjustmentss" typo.
+        assert "Liga-Tabelle" in body
+        assert "Team-Punktkorrekturen" in body
+        assert "League_Table" not in body
+        assert "Team point adjustmentss" not in body
         LeagueGroup.objects.create(
             league=self.w.b, season=self.w.season, name="B-Gruppe"
         )
