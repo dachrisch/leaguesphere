@@ -135,7 +135,6 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: league_manager.settings.demo
       RUN_MIGRATIONS: "false"
-      LIVETICKER_PUSH_ENABLED: "true"
     env_file: ls.env.demo
     healthcheck:
       disable: true

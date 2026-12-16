@@ -173,7 +173,6 @@ services:
       DJANGO_SETTINGS_MODULE: league_manager.settings.prod
       # Never migrate from this service: the app owns the schema.
       RUN_MIGRATIONS: "false"
-      LIVETICKER_PUSH_ENABLED: "true"
     env_file: ls.env
     networks:
       - backend

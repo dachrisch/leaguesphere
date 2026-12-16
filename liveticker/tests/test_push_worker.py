@@ -212,6 +212,73 @@ class TestSender(PushWorkerFixture):
         with self.assertNumQueries(1):
             assert list(push_sender.subscriptions_for(row)) == [subscription]
 
+    def test_an_unmapped_kind_reaches_followers_without_a_switch(self):
+        # F5's notice kind has no preference yet: it must not KeyError and it
+        # is not filtered by a game switch.
+        self.make_subscription(
+            notify_kickoff=False, notify_touchdown=False, notify_final=False
+        )
+        row = self.make_row(kind="notice")
+
+        with self.assertNumQueries(1):
+            recipients = list(push_sender.subscriptions_for(row))
+
+        assert len(recipients) == 1
+
+    def test_a_permanent_rejection_is_counted(self):
+        self.make_touchdown()
+        subscription = self.make_subscription()
+        self.make_row()
+        self.webpush.side_effect = push_error(400)
+
+        with self.assertNumQueries(12):
+            stats = push_sender.run_once()
+
+        subscription.refresh_from_db()
+        assert subscription.consecutive_failures == 1
+        assert stats.removed_subscriptions == 0
+
+    def test_the_threshold_drops_a_permanently_rejected_subscription(self):
+        self.make_touchdown()
+        subscription = self.make_subscription()
+        PushSubscription.objects.filter(pk=subscription.pk).update(
+            consecutive_failures=push_sender.MAX_PERMANENT_FAILURES - 1
+        )
+        self.make_row()
+        self.webpush.side_effect = push_error(403)
+
+        with self.assertNumQueries(13):
+            stats = push_sender.run_once()
+
+        assert not PushSubscription.objects.filter(pk=subscription.pk).exists()
+        assert stats.removed_subscriptions == 1
+
+    def test_a_success_resets_the_failure_counter(self):
+        self.make_touchdown()
+        subscription = self.make_subscription()
+        PushSubscription.objects.filter(pk=subscription.pk).update(
+            consecutive_failures=3
+        )
+        self.make_row()
+
+        with self.assertNumQueries(12):
+            push_sender.run_once()
+
+        subscription.refresh_from_db()
+        assert subscription.consecutive_failures == 0
+
+    def test_a_transient_failure_does_not_count(self):
+        self.make_touchdown()
+        subscription = self.make_subscription()
+        self.make_row()
+        self.webpush.side_effect = push_error(503)
+
+        with self.assertNumQueries(11):
+            push_sender.run_once()
+
+        subscription.refresh_from_db()
+        assert subscription.consecutive_failures == 0
+
     def test_a_503_retries_with_backoff(self):
         self.make_touchdown()
         self.make_subscription()
@@ -262,7 +329,8 @@ class TestSender(PushWorkerFixture):
         row = self.make_row()
         self.webpush.side_effect = push_error(400)
 
-        with self.assertNumQueries(11):
+        # + 1 for the failure counter of a permanent rejection.
+        with self.assertNumQueries(12):
             push_sender.run_once()
 
         assert PushSubscription.objects.filter(pk=subscription.pk).exists()
@@ -343,7 +411,8 @@ class TestClaiming(PushWorkerFixture):
         stale = self.make_row()
         fresh = self.make_row()
         PushOutbox.objects.filter(pk=stale.pk).update(
-            locked_at=timezone.now() - dt.timedelta(minutes=10)
+            locked_at=timezone.now()
+            - dt.timedelta(seconds=push_sender.stale_lock_seconds() + 10)
         )
         PushOutbox.objects.filter(pk=fresh.pk).update(locked_at=timezone.now())
 
@@ -351,6 +420,13 @@ class TestClaiming(PushWorkerFixture):
             rows = push_sender.claim_due(limit=5)
 
         assert [row.pk for row in rows] == [stale.pk]
+
+    def test_the_stale_window_covers_a_full_slow_batch(self):
+        # 100 rows x (10 s timeout + margin) + margin > a 300 s fixed window,
+        # so a live slow batch is never re-claimed by a second worker.
+        assert push_sender.stale_lock_seconds() == 1560
+        with self.assertNumQueries(0), override_settings(LIVETICKER_PUSH_BATCH_SIZE=1):
+            assert push_sender.stale_lock_seconds() == 300
 
     def test_an_empty_claim_does_not_write(self):
         with self.assertNumQueries(3):

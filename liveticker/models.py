@@ -40,6 +40,9 @@ class PushSubscription(models.Model):
     notify_kickoff = models.BooleanField(default=True)
     notify_touchdown = models.BooleanField(default=True)
     notify_final = models.BooleanField(default=True)
+    # Permanent rejections (400/401/403) in a row; the sender drops the
+    # subscription at the threshold and resets this on a success.
+    consecutive_failures = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

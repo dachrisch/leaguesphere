@@ -172,7 +172,9 @@ services:
 {% if ls_agent_stage_push_enabled %}
   # Fan Web Push senders, one per side, mirroring the stage stack's
   # `fan-push`. They serve no HTTP: the image healthcheck is disabled and the
-  # restart policy plus the per-batch log line are the liveness signal.
+  # restart policy plus the per-batch log line are the liveness signal. The
+  # push switch itself comes from the env file (one value for web API and
+  # sender), not from here.
   fan-push-ref:
     image: {{ ls_agent_stage_ref_image }}
     container_name: {{ ls_agent_stage_project }}.fan-push-ref
@@ -184,7 +186,6 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: league_manager.settings.stage
       RUN_MIGRATIONS: "false"
-      LIVETICKER_PUSH_ENABLED: "true"
     labels:
       - traefik.enable=false
       - io.portainer.accesscontrol.teams=leaguesphere
@@ -207,7 +208,6 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: league_manager.settings.stage
       RUN_MIGRATIONS: "false"
-      LIVETICKER_PUSH_ENABLED: "true"
 {% for key, value in ls_agent_stage_cand_env.items() %}
       {{ key }}: "{{ value }}"
 {% endfor %}

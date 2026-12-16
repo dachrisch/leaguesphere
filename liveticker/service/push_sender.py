@@ -47,8 +47,11 @@ MAX_ATTEMPTS = 5
 BACKOFF_BASE_SECONDS = 60
 BACKOFF_MAX_SECONDS = 3600
 #: A claim older than this is considered abandoned (worker crash) and may be
-#: claimed again.
-STALE_LOCK_SECONDS = 300
+#: claimed again. It must exceed the worst case of one batch -- every claimed
+#: row timing out at the HTTP timeout -- or a second worker would re-claim rows
+#: a live worker is still sending and notify twice.
+MIN_STALE_LOCK_SECONDS = 300
+STALE_LOCK_MARGIN_SECONDS = 60
 #: Sent/dead outbox rows older than this are pruned.
 RETENTION_DAYS = 180
 #: HTTP timeout of one push send, in seconds.
@@ -62,6 +65,13 @@ PREFERENCE_BY_KIND = {
 
 #: Statuses a push service uses when the subscription is gone for good.
 GONE_STATUSES = (404, 410)
+#: Statuses that are permanent for one subscription but not proof that it is
+#: gone: 400 is a bad payload/keys, 401/403 usually a VAPID mismatch. They are
+#: counted and the subscription is dropped after this many in a row; a success
+#: resets the counter. A deployment-wide key error would eventually drop the
+#: subscriptions it can never authenticate anyway.
+PERMANENT_STATUSES = (400, 401, 403)
+MAX_PERMANENT_FAILURES = 5
 
 
 @dataclass
@@ -93,6 +103,12 @@ def ensure_vapid_keys() -> None:
         )
 
 
+def stale_lock_seconds() -> int:
+    """Claim age after which a row is considered abandoned, not in flight."""
+    worst_case_batch = settings.LIVETICKER_PUSH_BATCH_SIZE * (SEND_TIMEOUT_SECONDS + 5)
+    return max(MIN_STALE_LOCK_SECONDS, worst_case_batch + STALE_LOCK_MARGIN_SECONDS)
+
+
 def claim_due(limit: int, now=None) -> list[PushOutbox]:
     """Claim up to ``limit`` due rows in one short transaction.
 
@@ -101,7 +117,7 @@ def claim_due(limit: int, now=None) -> list[PushOutbox]:
     read sees the committed claim.
     """
     now = now or timezone.now()
-    stale = now - timedelta(seconds=STALE_LOCK_SECONDS)
+    stale = now - timedelta(seconds=stale_lock_seconds())
     with transaction.atomic():
         ids = list(
             PushOutbox.objects.select_for_update()
@@ -136,15 +152,21 @@ def touchdown_is_live(row: PushOutbox) -> bool:
 
 
 def subscriptions_for(row: PushOutbox):
-    """The subscriptions following either team of the game, by preference."""
+    """The subscriptions following either team of the game, by preference.
+
+    A kind without a mapped preference (a future F5 notice) is not filtered by
+    a switch: it reaches every follower of the game's teams until F5 adds its
+    own preference and mapping.
+    """
     if row.game_id is None:
         # A gameday notice (F5) has no team scope yet.
         return PushSubscription.objects.none()
     team_ids = Gameresult.objects.filter(gameinfo_id=row.game_id).values("team_id")
-    return PushSubscription.objects.filter(
-        **{PREFERENCE_BY_KIND[row.kind]: True},
-        team_links__team_id__in=team_ids,
-    ).distinct()
+    queryset = PushSubscription.objects.filter(team_links__team_id__in=team_ids)
+    preference = PREFERENCE_BY_KIND.get(row.kind)
+    if preference is not None:
+        queryset = queryset.filter(**{preference: True})
+    return queryset.distinct()
 
 
 def _score(result) -> int:
@@ -253,19 +275,21 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
         try:
             send(subscription, payload)
             sent += 1
+            if subscription.consecutive_failures:
+                # A success proves the subscription works again.
+                PushSubscription.objects.filter(pk=subscription.pk).update(
+                    consecutive_failures=0
+                )
         except WebPushException as error:
             status = error.status_code
             if status in GONE_STATUSES:
                 subscription.delete()
                 stats.removed_subscriptions += 1
-            elif status is None or status == 429 or status >= 500:
-                transient += 1
+            elif status in PERMANENT_STATUSES:
+                _count_permanent_failure(subscription, stats)
             else:
-                # 400/401/403: this subscription's payload or keys are wrong;
-                # retrying the row cannot fix it.
-                logger.warning(
-                    "fan push rejected one subscription (%s); keeping it", status
-                )
+                # 429/5xx/no response: worth retrying the row.
+                transient += 1
         except OSError:
             # requests timeouts/connection errors are OSError subclasses.
             transient += 1
@@ -276,6 +300,23 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
     # that already got the message.
     _mark_sent(row, now)
     return "sent"
+
+
+def _count_permanent_failure(subscription, stats: BatchStats) -> None:
+    """Count a 400/401/403 and drop the subscription after the threshold.
+
+    The reason is logged without the endpoint or keys: the status alone is what
+    an operator can act on.
+    """
+    failures = subscription.consecutive_failures + 1
+    if failures >= MAX_PERMANENT_FAILURES:
+        subscription.delete()
+        stats.removed_subscriptions += 1
+        logger.warning("fan push dropped a subscription after %s rejections", failures)
+        return
+    PushSubscription.objects.filter(pk=subscription.pk).update(
+        consecutive_failures=failures
+    )
 
 
 def prune(now=None) -> int:
