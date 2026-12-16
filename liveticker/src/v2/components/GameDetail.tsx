@@ -1,5 +1,6 @@
 import type { Game } from "../types";
 import { EventList } from "./EventList";
+import { FollowTeamButton } from "./FollowTeamButton";
 import { ResultCardButton } from "./ResultCardButton";
 import { Scoreboard } from "./Scoreboard";
 
@@ -32,6 +33,12 @@ export function GameDetail({
       </h2>
       <Scoreboard game={game} />
       <ResultCardButton gameId={game.gameId} />
+      <FollowTeamButton
+        teams={[
+          { id: game.home.id, name: game.home.name || game.home.full_name },
+          { id: game.away.id, name: game.away.name || game.away.full_name },
+        ]}
+      />
       <EventList
         game={game}
         allExpanded={allExpanded}

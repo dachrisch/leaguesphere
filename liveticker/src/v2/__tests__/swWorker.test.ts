@@ -47,7 +47,9 @@ type FetchCall = (
 
 interface WorkerEvent {
   request?: FakeRequest;
-  data?: unknown;
+  data?: { json(): unknown };
+  notification?: { close(): void; data?: { url?: string } };
+  oldSubscription?: { options: { applicationServerKey?: Uint8Array } };
   respondWith?: (response: Promise<unknown>) => void;
   waitUntil?: (promise: Promise<unknown>) => void;
 }
@@ -159,9 +161,27 @@ function createWorker(
     options.fetch ??
       ((input: string | FakeRequest) => Promise.resolve(responseFor(input))),
   );
+  const shown: { title: string; options: Record<string, unknown> }[] = [];
+  const opened: string[] = [];
+  let windows: { url: string; focus: () => Promise<void> }[] = [];
+  const subscribe = vi.fn(async () => ({ endpoint: "renewed" }));
   const self = {
     location: { origin: ORIGIN },
-    clients: { claim: vi.fn(() => Promise.resolve()) },
+    registration: {
+      showNotification: vi.fn(
+        async (title: string, notificationOptions: Record<string, unknown>) => {
+          shown.push({ title, options: notificationOptions });
+        },
+      ),
+      pushManager: { subscribe },
+    },
+    clients: {
+      claim: vi.fn(() => Promise.resolve()),
+      matchAll: vi.fn(async () => windows),
+      openWindow: vi.fn(async (url: string) => {
+        opened.push(url);
+      }),
+    },
     skipWaiting: vi.fn(() => Promise.resolve()),
     addEventListener: (type: string, listener: WorkerListener) => {
       listeners.set(type, listener);
@@ -198,6 +218,20 @@ function createWorker(
     runtimeName: `liveticker-v2-runtime-${VERSION}`,
     runInstall: () => runWaitUntil("install", {}),
     runActivate: () => runWaitUntil("activate", {}),
+    shown,
+    opened,
+    subscribe,
+    setWindows: (next: { url: string; focus: () => Promise<void> }[]) => {
+      windows = next;
+    },
+    runPush: (data?: { json(): unknown }) => runWaitUntil("push", { data }),
+    runNotificationClick: (notification: {
+      close(): void;
+      data?: { url?: string };
+    }) => runWaitUntil("notificationclick", { notification }),
+    runPushSubscriptionChange: (oldSubscription?: {
+      options: { applicationServerKey?: Uint8Array };
+    }) => runWaitUntil("pushsubscriptionchange", { oldSubscription }),
     dispatchFetch(request: FakeRequest): Promise<unknown> | undefined {
       let responded: Promise<unknown> | undefined;
       listener("fetch")({
@@ -373,5 +407,124 @@ describe("rendered service worker", () => {
       worker.dispatchFetch(asset("/static/scorecard_v2/js/scorecard_v2.js")),
     ).toBeUndefined();
     expect(worker.caches.store.get(worker.runtimeName)?.size ?? 0).toBe(0);
+  });
+});
+
+describe("fan push handlers", () => {
+  it("shows a notification from the push payload", async () => {
+    const worker = createWorker();
+
+    await worker.runPush({
+      json: () => ({
+        title: "BBS 20:14 VAN",
+        body: "Touchdown · Spieltag",
+        tag: "game-1-touchdown",
+        url: "https://liveticker.test/liveticker/v2/gameday/2/game/1/",
+        icon: "https://liveticker.test/icon.png",
+      }),
+    });
+
+    expect(worker.shown).toEqual([
+      {
+        title: "BBS 20:14 VAN",
+        options: {
+          body: "Touchdown · Spieltag",
+          tag: "game-1-touchdown",
+          icon: "https://liveticker.test/icon.png",
+          data: {
+            url: "https://liveticker.test/liveticker/v2/gameday/2/game/1/",
+          },
+        },
+      },
+    ]);
+  });
+
+  it("falls back to defaults for malformed JSON", async () => {
+    const worker = createWorker();
+
+    await worker.runPush({
+      json: () => {
+        throw new Error("not json");
+      },
+    });
+
+    expect(worker.shown[0].title).toBe("Liveticker");
+    expect(worker.shown[0].options.data).toEqual({ url: "/liveticker/v2/" });
+  });
+
+  it("falls back for a missing or non-object payload", async () => {
+    const worker = createWorker();
+
+    await worker.runPush(undefined);
+    await worker.runPush({ json: () => "oops" });
+
+    expect(worker.shown).toHaveLength(2);
+    expect(worker.shown[1].title).toBe("Liveticker");
+  });
+
+  it("focuses an open ticker window on click", async () => {
+    const worker = createWorker();
+    const focus = vi.fn(async () => undefined);
+    const target = `${ORIGIN}/liveticker/v2/gameday/2/game/1/`;
+    worker.setWindows([{ url: target, focus }]);
+    const close = vi.fn();
+
+    await worker.runNotificationClick({ close, data: { url: target } });
+
+    expect(close).toHaveBeenCalled();
+    expect(focus).toHaveBeenCalled();
+    expect(worker.opened).toEqual([]);
+  });
+
+  it("opens the deep link when no window matches", async () => {
+    const worker = createWorker();
+    const target = `${ORIGIN}/liveticker/v2/gameday/2/game/1/`;
+    worker.setWindows([{ url: `${ORIGIN}/other`, focus: vi.fn() }]);
+
+    await worker.runNotificationClick({ close: vi.fn(), data: { url: target } });
+
+    expect(worker.opened).toEqual([target]);
+  });
+
+  it("opens the app scope when the notification carries no url", async () => {
+    const worker = createWorker();
+
+    await worker.runNotificationClick({ close: vi.fn() });
+
+    expect(worker.opened).toEqual([`${ORIGIN}/liveticker/v2/`]);
+  });
+
+  it("renews a changed subscription with the old key", async () => {
+    const worker = createWorker();
+    const applicationServerKey = new Uint8Array([4, 1, 2]);
+
+    await worker.runPushSubscriptionChange({
+      options: { applicationServerKey },
+    });
+
+    expect(worker.subscribe).toHaveBeenCalledWith({
+      userVisibleOnly: true,
+      applicationServerKey,
+    });
+  });
+
+  it("tolerates a change without an old subscription", async () => {
+    const worker = createWorker();
+
+    await worker.runPushSubscriptionChange(undefined);
+
+    expect(worker.subscribe).toHaveBeenCalledWith({
+      userVisibleOnly: true,
+      applicationServerKey: undefined,
+    });
+  });
+
+  it("tolerates a failed renewal", async () => {
+    const worker = createWorker();
+    worker.subscribe.mockRejectedValueOnce(new Error("offline"));
+
+    await expect(
+      worker.runPushSubscriptionChange(undefined),
+    ).resolves.toBeUndefined();
   });
 });
