@@ -3,7 +3,7 @@
 import datetime as dt
 from unittest.mock import Mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from gameevents.service.vocabulary import GAME_START, TOUCHDOWN
 from gamedays.models import Gameday, Gameinfo, TeamLog
@@ -21,7 +21,10 @@ TOUCHDOWN_EVENT = [{"name": "Touchdown", "input": None, "player": "12"}]
 RECEIVER_ID = "test.game_milestones"
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestGameMilestones(TestCase):
+    """The counts include the connected outbox receiver, so push is on."""
+
     @classmethod
     def setUpTestData(cls):
         cls.user = UserFactory(username="milestone-author")
@@ -56,6 +59,17 @@ class TestGameMilestones(TestCase):
         # The marker row's ref carries no information; only its existence does.
         assert milestone["ref"] == ""
         assert TeamLog.objects.filter(gameinfo=self.game, event=GAME_START).exists()
+
+    @override_settings(LIVETICKER_PUSH_ENABLED=False)
+    def test_push_disabled_keeps_the_signal_but_skips_the_outbox(self):
+        # The signal still fires; the connected outbox receiver returns
+        # before its game lookup and insert, i.e. two queries less than the
+        # enabled kickoff pin above.
+        with self.assertNumQueries(8):
+            GameService(self.game.pk).update_gamestart(self.user)
+
+        (milestone,) = self.milestones("kickoff")
+        assert milestone["game_id"] == self.game.pk
 
     def test_a_touchdown_carries_its_teamlog_sequence(self):
         with self.assertNumQueries(35):

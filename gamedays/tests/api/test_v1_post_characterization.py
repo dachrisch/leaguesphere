@@ -24,8 +24,10 @@ SUB_ID = sub_id(1)
 
 @pytest.mark.django_db
 def test_after_removal_v1_post_rows_no_events_and_exact_query_count(
-    client, django_assert_num_queries
+    client, django_assert_num_queries, settings
 ):
+    # Push is on so the count below includes the touchdown's outbox row.
+    settings.LIVETICKER_PUSH_ENABLED = True
     game, home, _away = make_game("char-after-removal")
     login(client)
     body = legacy_body(
