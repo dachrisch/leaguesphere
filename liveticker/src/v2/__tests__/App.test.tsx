@@ -158,6 +158,20 @@ describe("Liveticker v2 App", () => {
     expect(screen.getByRole("heading", { name: "Nächstes Spiel" })).toBeInTheDocument();
   });
 
+  it("mounts the gameday calendar with copy action and phone hint", () => {
+    renderApp([liveGame]);
+
+    const calendarHref = `${window.location.origin}/liveticker/calendar/gameday/2.ics`;
+    const links = screen.getAllByRole("link", { name: "Kalender abonnieren" });
+    expect(links.some((link) => link.getAttribute("href") === calendarHref)).toBe(
+      true,
+    );
+    expect(
+      screen.getByRole("button", { name: "Link kopieren" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Handy-Kalender/)).toBeInTheDocument();
+  });
+
   it("shows every finished game newest first", () => {
     renderApp([secondFinished, finishedGame]);
 

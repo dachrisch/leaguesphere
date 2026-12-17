@@ -16,9 +16,13 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
 ## Backend (Django)
 - **No `models.py`** — reads from gamedays; `constants.py` holds shared values.
 - `service/liveticker_service.py` — assembles the live feed (start here).
+- `service/calendar.py` — the ICS subscription feeds: RFC 5545 rendering (escaping,
+  folding, Berlin → UTC times, sport-JSON period length) and the published-only
+  team/league/gameday scopes with their ETag aggregate.
 - `api/` (`views.py`, `serializers.py`, `urls.py`) — the polling endpoints.
 - `urls.py`: `''` serves the legacy page, `v2/` (and `v2/gameday|game/...`)
-  serves the v2 ticker, `v2/sw.js` the PWA worker.
+  serves the v2 ticker, `v2/sw.js` the PWA worker, and `calendar/team|league|gameday/<id>.ics`
+  the public calendar subscriptions (deliberately outside the `/liveticker/v2/` PWA scope).
 
 ---
 

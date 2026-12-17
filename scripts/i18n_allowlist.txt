@@ -86,3 +86,4 @@ matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extract
 officials/course_signup_views.py	python	"text/csv; charset=utf-8"	HTTP content type, not user-facing text
 liveticker/views.py	python	"application/javascript; charset=utf-8"	HTTP header value, not user-facing (same as scorecard_v2/views.py)
 liveticker/views.py	python	"no-cache"	HTTP header value, not user-facing (same as scorecard_v2/views.py)
+liveticker/views.py	python	"text/calendar; charset=utf-8"	HTTP content type, not user-facing text

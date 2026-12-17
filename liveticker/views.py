@@ -18,7 +18,7 @@ from django.template import engines
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.cache import patch_cache_control
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import condition, require_safe
 from django.views.generic import TemplateView, View
 
 from gameday_designer.service.swiss_tournament_service import (
@@ -31,6 +31,12 @@ from liveticker.constants import (
     LIVETICKER_V2_GAMEDAY,
     LIVETICKER_V2_GAME,
     LIVETICKER_V2_HOME,
+)
+from liveticker.service.calendar import (
+    build_calendar,
+    calendar_games,
+    calendar_name,
+    calendar_state,
 )
 
 
@@ -385,3 +391,50 @@ class SwissStandingsPublicView(TemplateView):
             return hide_drafts(Gameday.objects.all(), user).get(pk=gameday_id)
         except (Gameday.DoesNotExist, ValueError, TypeError):
             raise Http404
+
+
+# Subscriptions are polled by phones on their own schedule; the ETag makes a
+# revalidation a 304 with no payload, so a short TTL is enough.
+CALENDAR_CACHE_SECONDS = 300
+
+
+def _calendar_object_id(kind, team_id=None, league_id=None, gameday_id=None):
+    """The id of the URL converter, normalised across the three feed routes."""
+    return {"team": team_id, "league": league_id, "gameday": gameday_id}[kind]
+
+
+def _calendar_state(request, kind, object_id):
+    """Resolve the calendar scope once per request (the ETag and body share it)."""
+    cached = getattr(request, "_calendar_state", None)
+    if cached is None or cached[0] != (kind, object_id):
+        cached = ((kind, object_id), calendar_state(kind, object_id))
+        request._calendar_state = cached
+    return cached[1]
+
+
+def calendar_etag(request, kind, team_id=None, league_id=None, gameday_id=None):
+    object_id = _calendar_object_id(kind, team_id, league_id, gameday_id)
+    return _calendar_state(request, kind, object_id).etag
+
+
+@require_safe
+@condition(etag_func=calendar_etag)
+def calendar_feed(request, kind, team_id=None, league_id=None, gameday_id=None):
+    """One ICS subscription feed for a team, league or gameday.
+
+    Public on purpose (a phone's calendar app has no session) and outside the
+    service-worker scope, so a worker update never has to know about it. An
+    unknown id (or a draft gameday) is a 404; a known target without games is
+    a valid, empty calendar.
+    """
+    object_id = _calendar_object_id(kind, team_id, league_id, gameday_id)
+    state = _calendar_state(request, kind, object_id)
+    if state.scope is None:
+        raise Http404
+    body = build_calendar(calendar_games(state.scope.games), calendar_name(state.scope))
+    response = HttpResponse(body, content_type="text/calendar; charset=utf-8")
+    patch_cache_control(response, public=True, max_age=CALENDAR_CACHE_SECONDS)
+    return response
+
+
+calendar_feed.public_read = True

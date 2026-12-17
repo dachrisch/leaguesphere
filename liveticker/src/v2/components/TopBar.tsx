@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
+import { CalendarButton } from "./CalendarButton";
 import { ShareButton } from "./ShareButton";
 
 interface TopBarProps {
@@ -8,14 +9,17 @@ interface TopBarProps {
   gamedayName: string;
   liveCount: number;
   shareGame: Game | null;
+  /** Absolute .ics URL of the gameday's calendar feed. */
+  calendarHref: string;
 }
 
-/** One compact line: league · gameday, live count, share. */
+/** One compact line: league · gameday, live count, calendar, share. */
 export function TopBar({
   league,
   gamedayName,
   liveCount,
   shareGame,
+  calendarHref,
 }: TopBarProps) {
   const { t } = useTranslation();
   return (
@@ -34,6 +38,7 @@ export function TopBar({
         </span>
       )}
       <ShareButton game={shareGame} variant="icon" />
+      <CalendarButton url={calendarHref} variant="icon" />
     </header>
   );
 }
