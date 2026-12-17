@@ -19,31 +19,31 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "Push notifications are disabled on this deployment."
-msgstr ""
+msgstr "Push notifications are disabled on this deployment."
 
 #, python-format
 msgid "%(field)s must be base64url encoded."
-msgstr ""
+msgstr "%(field)s must be base64url encoded."
 
 #, python-format
 msgid "%(field)s must decode to %(bytes)s bytes."
-msgstr ""
+msgstr "%(field)s must decode to %(bytes)s bytes."
 
 #, python-format
 msgid "placeholder teams cannot be followed: %(teams)s"
-msgstr ""
+msgstr "placeholder teams cannot be followed: %(teams)s"
 
 msgid "endpoint must be an https URL."
-msgstr ""
+msgstr "endpoint must be an https URL."
 
 msgid "endpoint must not be an IP address."
-msgstr ""
+msgstr "endpoint must not be an IP address."
 
 msgid "endpoint must not use an explicit port."
-msgstr ""
+msgstr "endpoint must not use an explicit port."
 
 msgid "endpoint is not a known push service."
-msgstr ""
+msgstr "endpoint is not a known push service."
 
 msgid "liveticker.shell.title"
 msgstr "LeagueSphere - Liveticker"
