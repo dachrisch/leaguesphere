@@ -46,10 +46,10 @@ msgid "endpoint is not a known push service."
 msgstr "Der Endpunkt gehört zu keinem bekannten Push-Dienst."
 
 msgid "Absage"
-msgstr ""
+msgstr "Absage"
 
 msgid "Hinweis"
-msgstr ""
+msgstr "Hinweis"
 
 msgid "liveticker.shell.title"
 msgstr "LeagueSphere - Liveticker"
