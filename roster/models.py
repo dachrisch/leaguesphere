@@ -48,6 +48,9 @@ HISTORY_ACTIONS = [
     ("pass_number_requested", "Passnummer beantragt"),
     ("pass_number_approved", "Passnummer genehmigt"),
     ("pass_number_rejected", "Passnummer abgelehnt"),
+    ("markers_requested", "Kennzeichnungen beantragt"),
+    ("markers_approved", "Kennzeichnungen genehmigt"),
+    ("markers_rejected", "Kennzeichnungen abgelehnt"),
     ("ban_set", "Sperre verhängt"),
     ("ban_overridden", "Sperre angepasst"),
     ("ban_lifted", "Sperre aufgehoben"),
@@ -398,13 +401,16 @@ class PlayerHistoryEntry(models.Model):
 
 
 class PassNumberChangeRequest(models.Model):
-    """One team request to change a player's pass number (plan Phase 9).
+    """One team request to change a player's pass number or sheet markers.
 
-    The team asks, the league decides: an approval writes the requested
-    number onto ``Player.pass_number`` (the pass belongs to the player, not to
-    one roster row). A Liga-Admin can still edit the number directly - that
-    path creates no request at all. Only one request per player may be pending;
-    the service enforces it (a conditional unique index is ignored on MariaDB).
+    The team asks, the league decides: an approval writes the requested values
+    onto ``Player`` (the pass number and markers belong to the player, not to
+    one roster row). A Liga-Admin can still edit directly - that path creates
+    no request at all. Only one request per player may be pending; the service
+    enforces it (a conditional unique index is ignored on MariaDB).
+
+    ``requested_number`` is empty for a marker-only request; the two marker
+    fields are ``None`` when that marker was not part of the request.
     """
 
     STATUS_CHOICES = (
@@ -415,7 +421,13 @@ class PassNumberChangeRequest(models.Model):
     player = models.ForeignKey(
         Player, on_delete=models.CASCADE, related_name="pass_number_requests"
     )
-    requested_number = models.CharField(max_length=20, validators=[integer_validator])
+    requested_number = models.CharField(
+        max_length=20, blank=True, default="", validators=[integer_validator]
+    )
+    requested_foreigner_marker = models.BooleanField(
+        null=True, blank=True, default=None
+    )
+    requested_has_youth_pass = models.BooleanField(null=True, blank=True, default=None)
     note = models.TextField(blank=True, default="")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     requested_by = models.ForeignKey(
@@ -440,5 +452,19 @@ class PassNumberChangeRequest(models.Model):
     class Meta:
         ordering = ["-created_at"]
 
+    @property
+    def requests_markers(self) -> bool:
+        return (
+            self.requested_foreigner_marker is not None
+            or self.requested_has_youth_pass is not None
+        )
+
     def __str__(self):
-        return f"{self.player} -> {self.requested_number} ({self.status})"
+        parts = []
+        if self.requested_number:
+            parts.append(f"Passnummer {self.requested_number}")
+        if self.requested_foreigner_marker is not None:
+            parts.append(f"A {self.requested_foreigner_marker}")
+        if self.requested_has_youth_pass is not None:
+            parts.append(f"J {self.requested_has_youth_pass}")
+        return f"{self.player} -> {', '.join(parts) or 'Änderung'} ({self.status})"

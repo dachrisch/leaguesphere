@@ -166,8 +166,8 @@ class TestHistoryIsRecordedByViews(TestCase):
         DbSetupRoster.create_playerlist_for_team(team)
         playerlist = Playerlist.objects.filter(team=team).first()
         self.client.force_login(user)
-        # +2: the league lookup and marker permission decision on the update form
-        with self.assertNumQueries(26):
+        # +1: the marker permission decision on the update form
+        with self.assertNumQueries(25):
             response = self.client.post(
                 reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": playerlist.pk}),
                 {

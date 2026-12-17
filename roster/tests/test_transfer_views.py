@@ -23,7 +23,11 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
 )
-from roster.constants import ROSTER_PLAYER_TRANSFER, ROSTER_TRANSFER_LIST
+from roster.constants import (
+    ROSTER_PLAYER_TRANSFER,
+    ROSTER_TRANSFER_LIST,
+    ROSTER_TRANSFER_STATUS,
+)
 from roster.models import Playerlist, PlayerlistTransfer
 from roster.tests.setup_factories.factories_roster import (
     PlayerlistFactory,
@@ -382,7 +386,7 @@ class TestTransferListWording(TestCase):
         )
         pin_request_path_caches()
         body = self.client.get(
-            reverse(ROSTER_TRANSFER_LIST) + "?status=approved"
+            reverse(ROSTER_TRANSFER_STATUS, kwargs={"status": "approved"})
         ).content.decode()
         assert "Genehmigt" in body
         assert "Genehmigungs-Notiz: Liga war einverstanden" in body

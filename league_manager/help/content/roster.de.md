@@ -9,9 +9,12 @@ dann das Team.
 1. Team wählen. Oben stehen die **Saisons** des Teams; die neueste ist die
    aktuelle.
 2. **Person hinzufügen** legt einen neuen Kader-Eintrag an: Name, Geburtsjahr,
-   Geschlecht, Passnummer und Trikotnummer.
-3. Das Stift-Symbol bearbeitet einen Eintrag. Die **Passnummer** ist dabei
-   gesperrt; wenn sie falsch ist, wende dich an deine Ligaorganisation.
+   Geschlecht, Passnummer, Trikotnummer und die Kennzeichnungen **A** und **J**
+   für den Spielberichtsbogen.
+3. Das Stift-Symbol bearbeitet einen Eintrag. Änderungen an **Passnummer**,
+   **A** oder **J** werden als Antrag an die Ligaorganisation gestellt und erst
+   nach deren Genehmigung übernommen; alle anderen Felder speichert das Team
+   direkt. Die Ligaorganisation kann diese Felder direkt bearbeiten.
 4. Das Personen-Symbol mit dem Pfeil nach unten markiert einen Austritt
    (**Grund** angeben). Der Eintrag verschwindet nicht, sondern bleibt mit
    Austrittsdatum im Kader und kann über **Reaktivieren** zurückkommen.
@@ -45,8 +48,15 @@ statt still umnummeriert.
 
 Erst mit der Genehmigung durch die Ligaorganisation wechselt der Eintrag das
 Team: die alte Zeile bekommt ein Austrittsdatum (Grund Teamwechsel), die neue
-einen Kader-Eintrag im aufnehmenden Team. Spieltage und Verlauf bleiben über
-beide Einträge sichtbar. Ein weiterer Transfer ist danach wieder möglich.
+einen Kader-Eintrag im aufnehmenden Team. Der neue Eintrag landet in der
+aktuellen Saison des aufnehmenden Teams (auch wenn die alte Zeile aus einer
+früheren Saison stammt); Spieltage und Verlauf bleiben über beide Einträge
+sichtbar. Ein weiterer Transfer ist danach wieder möglich.
+
+Nach dem **Wechselschluss** (§60b) – dem letzten Tag, den die Ligaorganisation
+in den Ligaeinstellungen der Saison setzt – ist eine Genehmigung nur mit einer
+Härtefall-Begründung möglich. Der Wechselschluss gilt für die Liga des
+aufnehmenden Teams in der Saison des Transfers.
 
 ## Wechselsperren
 
@@ -73,7 +83,7 @@ dem Spielplan berechnet, nicht fest gespeichert:
 
 ## Sideline
 
-Nicht nur Spieler:innen gehören zum Kader: Trainer, Physio, Mannschaftsarzt,
+Nicht nur Spieler:innen gehören zum Kader: Trainer, Physio, Teamarzt,
 Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
 **Sideline-Eintrag**. Im Roster gibt es dafür den Reiter **Sideline**.
 
@@ -111,8 +121,12 @@ Die Spalte **A** auf dem Spielberichtsbogen wird aus Daten gefüllt:
   Spielern, wenn das abgebende Team in der Teambeziehung des aufnehmenden Teams
   ausdrücklich als unteres Team markiert ist.
 
-Diese Felder pflegt die Ligaorganisation; das Team sieht sie nur lesend. Mehrere
-Kennzeichnungen stehen zusammen in fester Reihenfolge (z. B. A2J).
+Beim Anlegen setzt das Team die Kennzeichnungen selbst. Später kann das Team
+Änderungen an **Passnummer**, **A** und **J** im Spielerformular beantragen;
+die Ligaorganisation genehmigt oder lehnt sie im Menü **Passnummern-Anträge**
+ab (dort sieht das Team auch, wer entschieden hat). Die Ligaorganisation kann
+die Felder direkt bearbeiten. Mehrere Kennzeichnungen stehen zusammen in
+fester Reihenfolge (z. B. A2J).
 
 ## Häufige Fragen
 

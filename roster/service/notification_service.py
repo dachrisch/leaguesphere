@@ -111,23 +111,128 @@ class NotificationService:
             ),
         )
 
+    @staticmethod
+    def _change_summary(request_row) -> str:
+        parts = []
+        if request_row.requested_number:
+            parts.append(
+                gettext("Passnummer {number}").format(
+                    number=request_row.requested_number
+                )
+            )
+        if request_row.requested_foreigner_marker is not None:
+            parts.append(
+                gettext("A-Kennzeichnung {value}").format(
+                    value=(
+                        gettext("ja")
+                        if request_row.requested_foreigner_marker
+                        else gettext("nein")
+                    )
+                )
+            )
+        if request_row.requested_has_youth_pass is not None:
+            parts.append(
+                gettext("Jugendpass {value}").format(
+                    value=(
+                        gettext("ja")
+                        if request_row.requested_has_youth_pass
+                        else gettext("nein")
+                    )
+                )
+            )
+        return ", ".join(parts)
+
     @classmethod
-    def pass_number_requested(cls, request_row, playerlist) -> NotificationRecord:
-        """A team asked for a new pass number: tell the league that owns it."""
+    def player_change_requested(cls, request_row, playerlist) -> NotificationRecord:
+        """A team asked for a pass-number or marker change: tell the league."""
         person = request_row.player.person
         recipient = cls.recipient_for_season(playerlist.team_id, playerlist.season_id)
+        kind = (
+            "pass_number_requested"
+            if request_row.requested_number
+            else "markers_requested"
+        )
+        subject_prefix = (
+            gettext("Passnummer beantragt: {player}")
+            if request_row.requested_number
+            else gettext("Kennzeichnungen beantragt: {player}")
+        )
+        summary = cls._change_summary(request_row)
         return cls.backend.send(
-            kind="pass_number_requested",
+            kind=kind,
             recipient=recipient,
-            subject=gettext("Passnummer beantragt: {player}").format(
+            subject=subject_prefix.format(
                 player=f"{person.first_name} {person.last_name}"
             ),
             body=gettext(
-                "Für {player} ({team}) wurde die Passnummer {number} "
-                "beantragt. Bitte im Kader entscheiden."
+                "Für {player} ({team}) wurde eine Änderung beantragt: {changes}. "
+                "Bitte im Kader entscheiden."
             ).format(
                 player=f"{person.first_name} {person.last_name}",
                 team=playerlist.team.description,
-                number=request_row.requested_number,
+                changes=summary,
+            ),
+        )
+
+    @classmethod
+    def pass_number_requested(cls, request_row, playerlist) -> NotificationRecord:
+        """Backwards-compatible name for the pass-number/change request notice."""
+        return cls.player_change_requested(request_row, playerlist)
+
+    @staticmethod
+    def team_recipient(team_id, team_name=None) -> str:
+        """The team account's e-mail address, when one is configured."""
+        from django.contrib.auth.models import User
+
+        if team_name is None:
+            from gamedays.models import Team
+
+            team_name = (
+                Team.objects.filter(pk=team_id).values_list("name", flat=True).first()
+            )
+        if not team_name:
+            return ""
+        return (
+            User.objects.filter(username=team_name)
+            .exclude(email="")
+            .values_list("email", flat=True)
+            .first()
+            or ""
+        )
+
+    @classmethod
+    def player_change_decided(
+        cls, request_row, playerlist, actor, player=None
+    ) -> NotificationRecord:
+        """Tell the team account that the league decided its request."""
+        person = (player or request_row.player).person
+        recipient = ""
+        team_description = ""
+        if playerlist is not None:
+            team = playerlist.team
+            recipient = cls.team_recipient(playerlist.team_id, team_name=team.name)
+            team_description = team.description
+        approved = request_row.status == "approved"
+        kind = (
+            "pass_number_decided" if request_row.requested_number else "markers_decided"
+        )
+        outcome = gettext("genehmigt") if approved else gettext("abgelehnt")
+        summary = cls._change_summary(request_row)
+        return cls.backend.send(
+            kind=kind,
+            recipient=recipient,
+            subject=gettext("Änderung {outcome}: {player}").format(
+                outcome=outcome,
+                player=f"{person.first_name} {person.last_name}",
+            ),
+            body=gettext(
+                "Die Liga hat die Änderung für {player} ({team}) {outcome}: "
+                "{changes}. Entscheidung durch {actor}."
+            ).format(
+                player=f"{person.first_name} {person.last_name}",
+                team=team_description,
+                outcome=outcome,
+                changes=summary,
+                actor=getattr(actor, "username", "") or "-",
             ),
         )

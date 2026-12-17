@@ -30,7 +30,8 @@ class TestTransferService(TestCase):
         return TransferService(self.female, self.transferred_team, user=self.user)
 
     def test_handle_pending_releases_the_transfer(self):
-        with self.assertNumQueries(10):
+        # +2: the target-season lookup for both teams decides the transfer season
+        with self.assertNumQueries(12):
             self.service().handle_transfer("pending", confirmed=True)
         player_to_transfer = PlayerlistTransfer.objects.last()
         assert player_to_transfer.current_team == self.female

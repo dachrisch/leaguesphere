@@ -165,14 +165,14 @@ class DeadlineViewFixture(TestCase):
 
 class TestDeadlineInTheTransferView(DeadlineViewFixture):
     def test_the_form_requires_a_hardship_note_after_the_deadline(self):
-        with self.assertNumQueries(44):
+        with self.assertNumQueries(43):
             response = self.client.post(self.url, {"action_type": "league_approve"})
         assert response.status_code == 200
         assert "hardship_note" in response.context["form"].errors
         assert PlayerlistTransfer.objects.get().status == "pending"
 
     def test_the_hardship_note_is_passed_to_the_approval(self):
-        with self.assertNumQueries(52):
+        with self.assertNumQueries(51):
             response = self.client.post(
                 self.url,
                 {"action_type": "league_approve", "hardship_note": "Umzug"},
@@ -183,7 +183,7 @@ class TestDeadlineInTheTransferView(DeadlineViewFixture):
         assert transfer.hardship_note == "Umzug"
 
     def test_the_field_is_shown_after_the_deadline(self):
-        with self.assertNumQueries(33):
+        with self.assertNumQueries(32):
             response = self.client.get(self.url)
         assert "hardship_note" in response.context["form"].fields
         assert "Wechselschluss" in response.content.decode()
@@ -191,6 +191,6 @@ class TestDeadlineInTheTransferView(DeadlineViewFixture):
     def test_the_field_is_hidden_before_the_deadline(self):
         self.config.transfer_deadline = TODAY + timedelta(days=1)
         self.config.save(update_fields=["transfer_deadline"])
-        with self.assertNumQueries(33):
+        with self.assertNumQueries(32):
             response = self.client.get(self.url)
         assert "hardship_note" not in response.context["form"].fields

@@ -33,7 +33,7 @@ from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 SEEDED_ROLES = [
     "Trainer",
     "Physio",
-    "Mannschaftsarzt",
+    "Teamarzt",
     "Betreuer",
     "Cheerleader",
     "Social-Media",

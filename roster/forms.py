@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 from gamedays.models import Person, Team
 from roster.models import (
     LEFT_REASON_CHOICES,
+    PassNumberChangeRequest,
     Player,
     PlayerBan,
     Playerlist,
@@ -39,6 +40,10 @@ class PlayerlistCreateForm(forms.ModelForm):
         label="Geschlecht", choices=Person.SEX_CHOICES, coerce=int
     )
     pass_number = forms.IntegerField(label="Passnummer")
+    foreigner_marker = forms.BooleanField(
+        required=False, label=_("A – Ausländerkennzeichnung")
+    )
+    has_youth_pass = forms.BooleanField(required=False, label=_("J – Jugendpass"))
 
     class Meta:
         model = Playerlist
@@ -61,11 +66,15 @@ class PlayerlistCreateForm(forms.ModelForm):
         self.fields["year_of_birth"].widget.attrs["min"] = current_year - 70
         self.fields["year_of_birth"].widget.attrs["max"] = current_year - 5
 
-        try:
-            self.fields["team"].initial = Team.objects.get(name=self.user.username)
+        initial_team = self.initial.get("team")
+        if initial_team is None:
+            try:
+                initial_team = Team.objects.get(name=self.user.username)
+            except (Team.DoesNotExist, AttributeError):
+                initial_team = None
+        if initial_team is not None:
+            self.fields["team"].initial = initial_team
             self.fields["team"].label_from_instance = lambda obj: obj.description
-        except Team.DoesNotExist:
-            pass
 
         if self.user and self.user.is_staff:
             self.fields["team"].queryset = Team.objects.all()
@@ -80,6 +89,10 @@ class PlayerlistCreateForm(forms.ModelForm):
                 self.instance.player.person.year_of_birth
             )
             self.fields["sex"].initial = self.instance.player.person.sex
+            self.fields["foreigner_marker"].initial = (
+                self.instance.player.foreigner_marker
+            )
+            self.fields["has_youth_pass"].initial = self.instance.player.has_youth_pass
 
     def clean(self):
         cleaned = super().clean()
@@ -98,7 +111,12 @@ class PlayerlistCreateForm(forms.ModelForm):
             year_of_birth=self.cleaned_data.get("year_of_birth"),
             sex=self.cleaned_data.get("sex"),
         )
-        player = Player(person=person, pass_number=self.cleaned_data.get("pass_number"))
+        player = Player(
+            person=person,
+            pass_number=self.cleaned_data.get("pass_number"),
+            foreigner_marker=bool(self.cleaned_data.get("foreigner_marker")),
+            has_youth_pass=bool(self.cleaned_data.get("has_youth_pass")),
+        )
         playerlist = super().save(commit=False)
         playerlist.player = player
 
@@ -112,30 +130,65 @@ class PlayerlistCreateForm(forms.ModelForm):
 
 
 class PlayerlistUpdateForm(PlayerlistCreateForm):
-    foreigner_marker = forms.BooleanField(
-        required=False, label=_("A – Ausländerkennzeichnung")
+    change_note = forms.CharField(
+        required=False,
+        label=_("Begründung für die Liga"),
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
-    has_youth_pass = forms.BooleanField(required=False, label=_("J – Jugendpass"))
 
     def __init__(self, *args, can_edit_markers=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.can_edit_markers = can_edit_markers
-
-        self.fields["pass_number"].widget.attrs["readonly"] = "true"
-        self.fields["pass_number"].widget.attrs["class"] = "bg-light"
-        self.fields["pass_number"].help_text = (
-            "Die Passnummer ist nicht bearbeitbar. "
-            "Wenn diese nicht stimmen sollte, "
-            "stelle über die Passnummer-Schaltfläche im Kader einen Antrag an deine Ligaorganisation."
-        )
-        if self.instance and self.instance.pk:
-            self.fields["foreigner_marker"].initial = (
-                self.instance.player.foreigner_marker
+        if can_edit_markers:
+            self.fields.pop("change_note", None)
+        else:
+            self.fields["change_note"].help_text = _(
+                "Optional: kurze Begründung für die Änderung an Passnummer oder "
+                "Kennzeichnungen."
             )
-            self.fields["has_youth_pass"].initial = self.instance.player.has_youth_pass
-        if not can_edit_markers:
-            self.fields["foreigner_marker"].disabled = True
-            self.fields["has_youth_pass"].disabled = True
+        if self.instance and self.instance.pk:
+            player = self.instance.player
+            self._original = {
+                "pass_number": str(player.pass_number),
+                "foreigner_marker": bool(player.foreigner_marker),
+                "has_youth_pass": bool(player.has_youth_pass),
+            }
+        else:
+            self._original = {
+                "pass_number": str(self.initial.get("pass_number", "") or ""),
+                "foreigner_marker": bool(self.initial.get("foreigner_marker")),
+                "has_youth_pass": bool(self.initial.get("has_youth_pass")),
+            }
+
+    def restricted_changes(self) -> dict:
+        """The pass-number/marker changes a team asks the league to approve."""
+        if self.can_edit_markers or not hasattr(self, "_original"):
+            return {}
+        changes = {}
+        number = self.cleaned_data.get("pass_number")
+        if number is not None and str(number) != self._original["pass_number"]:
+            changes["pass_number"] = str(number)
+        for field in ("foreigner_marker", "has_youth_pass"):
+            value = bool(self.cleaned_data.get(field))
+            if value != self._original[field]:
+                changes[field] = value
+        return changes
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            not self.can_edit_markers
+            and self.instance.pk
+            and self.restricted_changes()
+            and PassNumberChangeRequest.objects.filter(
+                player_id=self.instance.player_id, status="pending"
+            ).exists()
+        ):
+            self.add_error(
+                None,
+                _("Für diesen Spieler ist bereits ein Änderungsantrag offen."),
+            )
+        return cleaned
 
     def save(self, commit=True):
         # Deliberately not super(): that is PlayerlistCreateForm.save, which
@@ -147,7 +200,14 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
         person.year_of_birth = self.cleaned_data.get("year_of_birth")
         person.sex = self.cleaned_data.get("sex")
         player = playerlist.player
-        if self.can_edit_markers:
+        if not self.can_edit_markers:
+            # A team's changes to pass number/markers become a league request;
+            # the view creates it from ``restricted_changes`` after the save.
+            player.pass_number = self._original["pass_number"]
+            player.foreigner_marker = self._original["foreigner_marker"]
+            player.has_youth_pass = self._original["has_youth_pass"]
+        else:
+            player.pass_number = str(self.cleaned_data["pass_number"])
             player.foreigner_marker = bool(self.cleaned_data.get("foreigner_marker"))
             player.has_youth_pass = bool(self.cleaned_data.get("has_youth_pass"))
 
@@ -156,7 +216,13 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
                 update_fields=["first_name", "last_name", "year_of_birth", "sex"]
             )
             if self.can_edit_markers:
-                player.save(update_fields=["foreigner_marker", "has_youth_pass"])
+                player.save(
+                    update_fields=[
+                        "pass_number",
+                        "foreigner_marker",
+                        "has_youth_pass",
+                    ]
+                )
             playerlist.save()
             self.save_m2m()
 
@@ -194,6 +260,9 @@ class PlayerlistTransferForm(PlayerlistCreateForm):
 
     def __init__(self, *args, action_type=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # Markers belong to the player form, not the transfer decision form.
+        self.fields.pop("foreigner_marker", None)
+        self.fields.pop("has_youth_pass", None)
         self.action_type = action_type
 
         fields_order = ["new_team", "note", "hardship_note", "confirm_landesverband"]

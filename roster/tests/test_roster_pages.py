@@ -114,6 +114,36 @@ class TestPlayerlistCreateView(WebTest):
         assert Playerlist.objects.filter(team=team).count() == 1
 
 
+class TestCreatePageTeamPrefill(WebTest):
+
+    # query-assertion-exempt: asserts an unknown team query is ignored, not a budget
+    def test_an_unknown_team_query_is_ignored(self):
+        user = DBSetup().create_new_user("prefill-bad-staff", is_staff=True)
+        self.app.set_user(user)
+        response = self.app.get(reverse(ROSTER_PLAYER_CREATE) + "?team=999999")
+        assert response.status_code == HTTPStatus.OK
+        assert response.context["form"].fields["team"].initial is None
+
+    # query-assertion-exempt: asserts a non-numeric team query is ignored, not a budget
+    def test_a_non_numeric_team_query_is_ignored(self):
+        user = DBSetup().create_new_user("prefill-abc-staff", is_staff=True)
+        self.app.set_user(user)
+        response = self.app.get(reverse(ROSTER_PLAYER_CREATE) + "?team=abc")
+        assert response.status_code == HTTPStatus.OK
+        assert response.context["form"].fields["team"].initial is None
+
+    # query-assertion-exempt: asserts the prefilled team field, not a budget
+    def test_staff_gets_the_team_prefilled_from_the_roster_page_query(self):
+        user = DBSetup().create_new_user("prefill-staff", is_staff=True)
+        team = TeamFactory(name="Prefill Team", description="Prefill Team")
+        self.app.set_user(user)
+        roster_body = self.app.get(reverse(ROSTER_LIST, kwargs={"pk": team.pk})).text
+        assert f"?team={team.pk}" in roster_body
+        response = self.app.get(reverse(ROSTER_PLAYER_CREATE) + f"?team={team.pk}")
+        assert response.status_code == HTTPStatus.OK
+        assert response.context["form"].fields["team"].initial.pk == team.pk
+
+
 class TestPlayerlistUpdateView(WebTest):
     # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
     def test_update_player(self):
@@ -199,7 +229,7 @@ class TestTransferApprovalGate(TestCase):
         self.client.force_login(staff)
         pin_request_path_caches()
         # 36: the history payload records the status change, not team names.
-        with self.assertNumQueries(40):
+        with self.assertNumQueries(39):
             response = self.client.post(
                 url, {"new_team": receiving_team.pk, "action_type": "approved"}
             )

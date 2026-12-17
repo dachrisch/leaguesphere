@@ -29,6 +29,7 @@ from roster.service.history_service import RosterHistoryService
 from roster.service.notification_service import NotificationService
 from roster.service.repositories.playerlist_repository import PlayerlistRepository
 from roster.service.repositories.transfer_repository import TransferRepository
+from roster.service.roster_season_service import RosterSeasonService
 from roster.service.transfer_ban_service import TransferBanService
 from roster.service.transfer_deadline_service import TransferDeadlineService
 
@@ -86,6 +87,28 @@ class TransferService:
         return transfer
 
     @staticmethod
+    def _target_season(playerlist: Playerlist, new_team):
+        """The season the receiving row belongs to.
+
+        The transfer starts in the giving team's current season (a legacy row
+        keeps the newer season it has been playing in); if the receiving team
+        already has a newer season, the player moves into that newer season so
+        they show up on the receiving team's current roster.
+        """
+        target = playerlist.season
+        source_current = RosterSeasonService.current_season(playerlist.team_id)
+        if source_current is not None and (
+            target is None or source_current.slug > target.slug
+        ):
+            target = source_current
+        receiving_current = RosterSeasonService.current_season(new_team.pk)
+        if receiving_current is not None and (
+            target is None or receiving_current.slug > target.slug
+        ):
+            target = receiving_current
+        return target
+
+    @staticmethod
     def _move_player(source: Playerlist, transfer: PlayerlistTransfer) -> Playerlist:
         """Close the giving row and open the receiving one.
 
@@ -128,7 +151,7 @@ class TransferService:
             transfer = TransferRepository.create(
                 current_team=playerlist,
                 new_team=self.new_team,
-                season=playerlist.season,
+                season=self._target_season(playerlist, self.new_team),
                 initiated_by=self.user,
                 team_confirmed_at=timezone.now(),
                 release_note=self.note or "",

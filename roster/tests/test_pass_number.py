@@ -17,6 +17,7 @@ from roster.constants import (
     ROSTER_PASS_NUMBER,
     ROSTER_PASS_NUMBER_DECIDE,
     ROSTER_PASS_NUMBER_LIST,
+    ROSTER_PASS_NUMBER_STATUS,
 )
 from roster.models import NotificationRecord, PassNumberChangeRequest, Player
 from roster.service.notification_service import NotificationService
@@ -79,7 +80,7 @@ class TestPassNumberService(PassNumberFixture):
 
     def test_an_approval_changes_the_number(self):
         request = self.request()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(10):
             PassNumberService().decide(request, self.staff, True, note="geprüft")
         request.refresh_from_db()
         self.player.refresh_from_db()
@@ -95,7 +96,7 @@ class TestPassNumberService(PassNumberFixture):
     def test_a_rejection_keeps_the_number(self):
         request = self.request()
         old = str(self.player.pass_number)
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(9):
             PassNumberService().decide(request, self.staff, False, note="nein")
         request.refresh_from_db()
         self.player.refresh_from_db()
@@ -139,6 +140,134 @@ class TestPassNumberService(PassNumberFixture):
                 PassNumberService().direct_edit(
                     self.row, self.player.pass_number, self.staff
                 )
+
+    # query-assertion-exempt: asserts the team notification, not a budget
+    def test_a_decision_notifies_the_team_account(self):
+        self.team_user.email = "team@example.org"
+        self.team_user.save(update_fields=["email"])
+        request = self.request()
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        notification = NotificationRecord.objects.get(kind="pass_number_decided")
+        assert notification.recipient == "team@example.org"
+        assert notification.status == "recorded"
+        assert "genehmigt" in notification.subject
+
+    # query-assertion-exempt: asserts decider display/masking, not a budget
+    def test_the_inbox_shows_the_decider_and_masks_it_when_anonymous(self):
+        request = self.request()
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        url = reverse(ROSTER_PASS_NUMBER_STATUS, kwargs={"status": "all"})
+        self.login(self.staff)
+        body = self.client.get(url).content.decode()
+        assert "Entschieden von" in body
+        assert "pass-staff" in body
+        self.client.logout()
+        body = self.client.get(url).content.decode()
+        assert "***" in body
+        assert "pass-staff" not in body
+
+    # query-assertion-exempt: asserts the tab URLs, not a budget
+    def test_the_inbox_tabs_are_path_urls(self):
+        self.login(self.staff)
+        body = self.client.get(self.list_url).content.decode()
+        for status in ("pending", "approved", "rejected", "all"):
+            assert reverse(ROSTER_PASS_NUMBER_STATUS, kwargs={"status": status}) in body
+        assert "?status=" not in body
+
+    # query-assertion-exempt: asserts the marker request state machine, not a budget
+    def test_a_marker_request_changes_only_after_approval(self):
+        request = PassNumberService().request_change(
+            self.row,
+            foreigner_marker=True,
+            has_youth_pass=True,
+            note="Pass geprüft",
+            actor=self.team_user,
+        )
+        assert request.requested_number == ""
+        assert request.requested_foreigner_marker is True
+        assert request.requested_has_youth_pass is True
+        self.player.refresh_from_db()
+        assert self.player.foreigner_marker is False
+        assert self.player.has_youth_pass is False
+        assert self.player.history.filter(action="markers_requested").count() == 1
+        assert NotificationRecord.objects.filter(kind="markers_requested").exists()
+
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        request.refresh_from_db()
+        self.player.refresh_from_db()
+        assert request.status == "approved"
+        assert self.player.foreigner_marker is True
+        assert self.player.has_youth_pass is True
+        assert self.player.history.filter(action="markers_approved").count() == 1
+        assert NotificationRecord.objects.filter(kind="markers_decided").exists()
+
+    # query-assertion-exempt: asserts the marker rejection keeps values, not a budget
+    def test_a_marker_rejection_keeps_the_values(self):
+        request = PassNumberService().request_change(
+            self.row,
+            foreigner_marker=True,
+            note="Pass geprüft",
+            actor=self.team_user,
+        )
+        PassNumberService().decide(request, self.staff, False, note="nein")
+        self.player.refresh_from_db()
+        assert self.player.foreigner_marker is False
+        assert self.player.history.filter(action="markers_rejected").count() == 1
+
+    # query-assertion-exempt: asserts the request state machine, not a budget
+    def test_an_unchanged_marker_request_is_refused(self):
+        from roster.service.pass_number_service import PlayerChangeUnchanged
+
+        with self.assertRaises(PlayerChangeUnchanged):
+            PassNumberService().request_change(
+                self.row,
+                number=self.player.pass_number,
+                foreigner_marker=False,
+                actor=self.team_user,
+            )
+
+    # query-assertion-exempt: asserts an empty request renders harmless text, not a budget
+    def test_the_request_str_lists_number_and_markers(self):
+        cases = [
+            {"requested_number": "123"},
+            {"requested_foreigner_marker": True},
+            {"requested_has_youth_pass": False},
+            {
+                "requested_number": "123",
+                "requested_foreigner_marker": True,
+                "requested_has_youth_pass": True,
+            },
+            {},
+        ]
+        for fields in cases:
+            request = PassNumberChangeRequest(player=self.player, **fields)
+            text = str(request)
+            assert "(" in text
+            if fields.get("requested_number"):
+                assert "Passnummer" in text
+            if fields.get("requested_foreigner_marker") is not None:
+                assert "A " in text
+            if fields.get("requested_has_youth_pass") is not None:
+                assert "J " in text
+
+    # query-assertion-exempt: asserts a malformed empty request is harmless, not a budget
+    def test_an_empty_request_can_be_approved_harmlessly(self):
+        request = PassNumberChangeRequest.objects.create(player=self.player)
+        PassNumberService().decide(request, self.staff, True, note="leer")
+        request.refresh_from_db()
+        assert request.status == "approved"
+        self.player.refresh_from_db()
+        assert self.player.history.filter(action="pass_number_approved").count() == 0
+
+    # query-assertion-exempt: asserts a player without roster rows still decides, not a budget
+    def test_a_decision_without_a_roster_row_still_notifies_safely(self):
+        request = self.request()
+        self.row.delete()
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        request.refresh_from_db()
+        assert request.status == "approved"
+        notification = NotificationRecord.objects.get(kind="pass_number_decided")
+        assert notification.recipient == ""
 
     def test_without_an_address_the_notification_is_kept_as_no_recipient(self):
         NotificationRecord.objects.all().delete()
@@ -209,7 +338,7 @@ class TestPassNumberViews(PassNumberFixture):
         request = self.request()
         PassNumberService().decide(request, self.staff, True)
         self.login(self.staff)
-        url = self.list_url + "?status=all"
+        url = reverse(ROSTER_PASS_NUMBER_STATUS, kwargs={"status": "all"})
         self.client.get(url)  # warm the per-process caches
         with self.assertNumQueries(6):
             response = self.client.get(url)
@@ -269,7 +398,7 @@ class TestPassNumberViews(PassNumberFixture):
         self.login(self.staff)
         decide_url = reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk})
         self.client.get(decide_url)  # warm the per-process caches
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(20):
             response = self.client.post(
                 decide_url, {"decision": "approve", "note": "geprüft"}
             )
@@ -279,5 +408,16 @@ class TestPassNumberViews(PassNumberFixture):
 
 
 class TestRecipientForSeason(SimpleTestCase):
+    # query-assertion-exempt: pure lookup helper, no database
     def test_without_a_season_there_is_no_recipient(self):
         assert NotificationService.recipient_for_season(team_id=1, season_id=None) == ""
+
+
+class TestTeamRecipient(TestCase):
+    # query-assertion-exempt: asserts the recipient lookup, not a budget
+    def test_team_recipient_resolves_team_name_and_missing_team(self):
+        from gamedays.tests.setup_factories.factories import TeamFactory
+
+        team = TeamFactory(name="Recipient Team")
+        assert NotificationService.team_recipient(team.pk) == ""
+        assert NotificationService.team_recipient(999999) == ""

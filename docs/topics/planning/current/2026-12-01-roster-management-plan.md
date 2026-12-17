@@ -107,7 +107,7 @@ sideline, history, email/import interfaces, out-of-scope list). rev3 changes:
     they are the only teams that can produce a "2"), and `lower_teams` never becomes an input
     to `club_groups` / the §59 classifier. A borrowed player gets the "2" marker (§55/§98) only
     when the lender team is in the displayed team's `lower_teams`. Staff/`LEAGUE_ADMIN` maintain
-    the markers at league scope (team managers read them); changes enter the player history. The
+    the markers at league scope; team managers set them while creating a player and request later pass-number/marker changes through the approved change request (Phase 9); changes enter the player history. The
     real league-admin surface is `access/league_admin.py` (`PlayerAdmin` fields and
     `TeamRelationshipAdmin` `lower_teams` field, queryset and guard), not only the is_staff
     `/admin/` registrations. The game sheet fills its existing "A" column on screen and print.

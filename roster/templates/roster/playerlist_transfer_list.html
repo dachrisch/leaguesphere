@@ -5,7 +5,7 @@
 <ul class="nav nav-tabs mb-3">
     {% for tab in status_tabs %}
     <li class="nav-item">
-        <a class="nav-link {% if status == tab %}active{% endif %}" href="?status={{ tab }}">
+        <a class="nav-link {% if status == tab %}active{% endif %}" href="{% url status_url_name status=tab %}">
             {% if tab == "pending" %}Offen{% elif tab == "approved" %}Genehmigt{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
         </a>
     </li>
@@ -33,6 +33,12 @@
                 {% endif %}
                 {% if transfer.status == "rejected" and transfer.approval_date %}
                 <span class="badge bg-danger">Abgelehnt {{ transfer.approval_date|date:"d.m.Y H:i" }}</span>
+                {% endif %}
+                {% if transfer.approved_by %}
+                <span class="small text-muted">
+                    {% if transfer.status == "approved" %}Genehmigt{% else %}Abgelehnt{% endif %} von
+                    {% if user.is_authenticated %}{{ transfer.approved_by.username }}{% else %}***{% endif %}
+                </span>
                 {% endif %}
                 {% if transfer.ban_quote.ban_gamedays %}
                 <details class="small">

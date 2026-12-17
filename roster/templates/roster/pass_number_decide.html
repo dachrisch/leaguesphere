@@ -6,7 +6,12 @@
     <p>
         {{ object.player.person.first_name }} {{ object.player.person.last_name }}
         <br>Aktuelle Passnummer: <b>{{ object.player.pass_number }}</b>
-        <br>Beantragt: <b>{{ object.requested_number }}</b>
+        {% if object.player.foreigner_marker %}<span class="badge bg-info text-dark">A</span>{% endif %}
+        {% if object.player.has_youth_pass %}<span class="badge bg-info text-dark">J</span>{% endif %}
+        <br>Beantragt:
+        {% if object.requested_number %}<b>{{ object.requested_number }}</b>{% endif %}
+        {% if object.requested_foreigner_marker is not None %}<span class="badge bg-secondary">A {% if object.requested_foreigner_marker %}ja{% else %}nein{% endif %}</span>{% endif %}
+        {% if object.requested_has_youth_pass is not None %}<span class="badge bg-secondary">J {% if object.requested_has_youth_pass %}ja{% else %}nein{% endif %}</span>{% endif %}
         am {{ object.created_at|date:"d.m.Y H:i" }}
         {% if object.requested_by %}von {{ object.requested_by.username }}{% endif %}
         {% if object.note %}<br>Begründung: {{ object.note }}{% endif %}
