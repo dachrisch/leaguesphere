@@ -1,10 +1,16 @@
 import { useState } from 'react';
+import { getI18n } from 'react-i18next';
 
 import type { ScheduleEntry } from '../lib/schedule';
 
+/**
+ * German dates stay `dd.mm.yyyy`; English uses the day-first `dd/mm/yyyy`
+ * (matching the `en-GB` Intl locale the rest of the i18n work uses).
+ */
 export function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-');
-  return `${day}.${month}.${year}`;
+  const language = getI18n()?.language?.split('-')[0] ?? 'de'; // pragma: no branch -- i18n is initialized before any render
+  return language === 'en' ? `${day}/${month}/${year}` : `${day}.${month}.${year}`;
 }
 
 export function GameRow({ entry }: { entry: ScheduleEntry }) {

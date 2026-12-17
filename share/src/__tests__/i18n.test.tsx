@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import i18n from '../i18n/testConfig';
 import { detectShareLanguage } from '../i18n/detection';
+import { formatDate } from '../components/GameRow';
 import { StandingsTable } from '../components/StandingsTable';
 import { TeamBlock } from '../components/TeamBlock';
 import { App as WidgetApp } from '../widget/App';
@@ -92,6 +93,14 @@ describe('detectShareLanguage', () => {
 describe('share renders in both languages', () => {
   afterEach(async () => {
     await i18n.changeLanguage('de');
+  });
+
+  it('formats dates for the active language', async () => {
+    expect(formatDate('2026-08-15')).toBe('15.08.2026');
+
+    await i18n.changeLanguage('en');
+
+    expect(formatDate('2026-08-15')).toBe('15/08/2026');
   });
 
   it('renders the standings table in German by default', () => {
