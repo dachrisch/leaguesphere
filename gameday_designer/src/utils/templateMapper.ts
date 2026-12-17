@@ -34,6 +34,8 @@ export interface GenericTemplateSlot {
 
 export interface GenericTemplate {
   id?: number | string;
+  /** The gameday the designer is open on: its league becomes the template's. */
+  gameday_id?: number;
   name: string;
   description: string;
   num_teams: number;

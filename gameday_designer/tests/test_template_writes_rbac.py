@@ -14,7 +14,8 @@ from http import HTTPStatus
 
 from django.apps import apps as django_apps
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.contrib.auth.models import AnonymousUser
+from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
 from access.models import AuditEvent
@@ -215,7 +216,7 @@ class TestSharing(Base):
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert self.rename(self.sa, self.assoc_b, sharing=GLOBAL).status_code == 200
 
-    def save(self, user, sharing):
+    def save(self, user, sharing, **extra):
         return self.api(user).post(
             "/api/designer/templates/save-from-designer/",
             {
@@ -225,6 +226,7 @@ class TestSharing(Base):
                 "num_groups": 1,
                 "sharing": sharing,
                 "slots": [],
+                **extra,
             },
             format="json",
         )
@@ -236,6 +238,33 @@ class TestSharing(Base):
         self.on()
         assert self.save(self.sa, GLOBAL).status_code == HTTPStatus.CREATED
         assert self.save(self.la, GLOBAL).status_code == HTTPStatus.BAD_REQUEST
+
+    # query-assertion-exempt: the stamped league is the observable; the save's cost is measured in test_save_from_designer_shares_globally_through_the_kernel
+    def test_a_template_saved_from_a_gameday_carries_its_league(self):
+        # R3-8: without the league the league admin's template.share cannot
+        # apply to the template he just saved from his gameday (M2 step 4b)
+        self.on()
+        response = self.save(self.la, PRIVATE, gameday_id=self.w.gd.pk)
+        assert response.status_code == HTTPStatus.CREATED
+        template = ScheduleTemplate.objects.get(pk=response.data["id"])
+        assert template.league_id == self.w.a.pk
+
+    def test_an_unknown_gameday_is_a_400(self):
+        self.on()
+        response = self.save(self.sa, PRIVATE, gameday_id=999999)
+        assert response.status_code == HTTPStatus.BAD_REQUEST
+        assert response.data["error"] == "Unknown gameday."
+
+    # query-assertion-exempt: the refusal and the row count are the observable; no query budget changes
+    def test_a_bad_slot_is_a_400_and_leaves_no_orphan_template(self):
+        self.on()
+        before = ScheduleTemplate.objects.count()
+        response = self.save(
+            self.sa, PRIVATE, slots=[{"field": "one", "slot_order": 1}]
+        )
+        assert response.status_code == HTTPStatus.BAD_REQUEST
+        assert response.data["error"] == "Invalid slot data."
+        assert ScheduleTemplate.objects.count() == before
 
 
 class TestSaveServiceDefault(Base):
@@ -257,9 +286,48 @@ class TestSaveServiceDefault(Base):
         }
         with self.assertRaises(TemplateActionError):
             save_template_from_designer(data, self.sa)
-        with self.assertNumQueries(1):  # the insert, no decision
+        with self.assertNumQueries(3):  # savepoint, insert, release; no decision
             template = save_template_from_designer(data, self.staff)
         assert template.sharing == GLOBAL
+
+
+class TestSaveValidation(SimpleTestCase):
+    """Bad payloads are refused before any row is written (M2 step 4b)."""
+
+    def payload(self, **extra):
+        return {
+            "name": "x",
+            "num_teams": 4,
+            "num_fields": 1,
+            "num_groups": 1,
+            "slots": [],
+            **extra,
+        }
+
+    def refused(self, data):
+        from gameday_designer.service.template_actions import (
+            TemplateActionError,
+            save_template_from_designer,
+        )
+
+        with self.assertRaises(TemplateActionError) as caught:
+            save_template_from_designer(data, AnonymousUser())
+        return caught.exception.reason
+
+    # query-assertion-exempt: the payload is refused before any query
+    def test_a_non_integer_gameday_id(self):
+        assert self.refused(self.payload(gameday_id="1")) == "gameday"
+
+    # query-assertion-exempt: the payload is refused before any query
+    def test_num_groups_must_be_a_positive_integer(self):
+        assert self.refused(self.payload(num_groups="1")) == "num-groups"
+
+    # query-assertion-exempt: the payload is refused before any query
+    def test_slots_must_be_a_list_of_objects_with_integer_ids(self):
+        assert self.refused(self.payload(slots="x")) == "slot"
+        assert self.refused(self.payload(slots=["x"])) == "slot"
+        assert self.refused(self.payload(slots=[{"field": True}])) == "slot"
+        assert self.refused(self.payload(slots=[{"home_team": "7"}])) == "slot"
 
 
 class TestMockTeams(Base):

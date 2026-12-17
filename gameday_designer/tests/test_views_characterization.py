@@ -28,9 +28,9 @@ Q_CLONE_NAMED = 8
 Q_VALIDATE = 2
 Q_PREVIEW = 2
 Q_USAGE = 3
-Q_SAVE = 4
+Q_SAVE = 6  # savepoint, insert, release (+ the pre-existing three)
 Q_SAVE_BAD = 0
-Q_SAVE_FALLBACK = 4
+Q_SAVE_FALLBACK = 6  # the same, with an unknown sharing falling back
 Q_SAVE_NON_STAFF = 1  # the rollout rows (R3-8)
 Q_SWISS_AUTHOR = 2  # the gameday with its author, the rollout rows (R3-8)
 

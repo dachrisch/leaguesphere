@@ -516,7 +516,12 @@ export function useDesignerController(
     const genericTemplate = genericizeFlowState(currentState, name, description, sharing);
 
     try {
-      await gamedayApi.saveTemplate(genericTemplate);
+      await gamedayApi.saveTemplate({
+        ...genericTemplate,
+        // R3-8: the template belongs to the gameday's league, so the league
+        // admin's template.share applies to it.
+        gameday_id: gamedayId ? Number(gamedayId) : undefined,
+      });
       addNotification('Template saved successfully', 'success', 'Template Saved');
 
       // Track template save event
