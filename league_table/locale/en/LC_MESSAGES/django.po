@@ -1,0 +1,178 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Aktuelle Saison dieser Liga"
+msgstr "Current season of this league"
+
+msgid ""
+"Überschreibt die abgeleitete aktuelle Saison (die neueste Saison mit einer "
+"Teamzuordnung). Nur vorwärts, nie auf eine ältere Saison."
+msgstr ""
+"Overrides the derived current season (the newest season with a team "
+"assignment). Forward only, never to an older season."
+
+msgid ""
+"Diese Zeile setzt die aktuelle Saison vor die abgeleitete Saison; das "
+"Häkchen kann nicht entfernt werden (D10: nur vorwärts)."
+msgstr ""
+"This row sets the current season ahead of the derived season; the checkmark "
+"cannot be removed (D10: forward only)."
+
+msgid "Für die aktuelle Saison werden Liga und Saison benötigt."
+msgstr "League and season are required for the current season."
+
+#, python-format
+msgid ""
+"Die Saison %(season)s ist bereits als aktuelle Saison von %(league)s "
+"markiert. Entferne dort zuerst das Häkchen."
+msgstr ""
+"Season %(season)s is already marked as the current season of %(league)s. "
+"Remove that checkmark there first."
+
+#, python-format
+msgid ""
+"Die aktuelle Saison von %(league)s kann nur vorwärts gesetzt werden, nicht "
+"auf %(season)s (aktuell: %(current)s)."
+msgstr ""
+"The current season of %(league)s can only be set forward, not to %(season)s "
+"(current: %(current)s)."
+
+msgid ""
+"Leer = geteilte Vorgabe (nur lesbar); eine Liga bearbeitet ihre eigene Kopie."
+msgstr "Empty = shared default (read-only); a league edits its own copy."
+
+msgid "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
+msgstr "= league ID if this row sets the league's current season."
+
+msgid ""
+"Adresse der Liga-Organisation für Benachrichtigungen (z. B. Transfers). Leer "
+"= keine Benachrichtigung."
+msgstr ""
+"Address of the league organisation for notifications (e.g. transfers). Empty "
+"= no notification."
+
+msgid ""
+"Wechselsperre in Spieltagen (§60a). Leer = nächster Spieltag. Mindestens 1, "
+"bei männlichen Erwachsenen mindestens 3."
+msgstr ""
+"Transfer ban in gamedays (§60a). Empty = next gameday. At least 1, at least "
+"3 for male adults."
+
+msgid "Verkürzte Wechselsperre für Jugendspieler (§60a). Leer = wie oben."
+msgstr "Shortened transfer ban for youth players (§60a). Empty = as above."
+
+#, python-format
+msgid "league_table.schedules.date %(date)s"
+msgstr "Date: %(date)s"
+
+msgid "league_table.schedules.title"
+msgstr "Schedule"
+
+msgid "league_table.schedules.not_created"
+msgstr "The schedule has not been created yet."
+
+msgid "league_table.schedules.search_placeholder"
+msgstr "Search by team name"
+
+msgid "league_table.table.short_names"
+msgstr "Show short table names"
+
+msgid "league_table.table.long_names"
+msgstr "Show full table names"
+
+msgid "league_table.table.hide_tiebreak"
+msgstr "Hide tiebreak columns"
+
+msgid "league_table.table.show_tiebreak"
+msgstr "Show tiebreak columns"
+
+msgid "league_table.table.search_placeholder"
+msgstr "Search team…"
+
+msgid "league_table.table.team_id"
+msgstr "Team ID"
+
+msgid "league_table.table.rank"
+msgstr "Rank"
+
+msgid "league_table.table.team"
+msgstr "Team"
+
+msgid "league_table.table.win_quotient"
+msgstr "Win quotient"
+
+msgid "league_table.table.points_scored"
+msgstr "Points scored"
+
+msgid "league_table.table.opponent_points"
+msgstr "Opponent points"
+
+msgid "league_table.table.point_diff"
+msgstr "Point difference"
+
+msgid "league_table.table.wins"
+msgstr "Wins"
+
+msgid "league_table.table.draws"
+msgstr "Draws"
+
+msgid "league_table.table.losses"
+msgstr "Losses"
+
+msgid "league_table.table.games"
+msgstr "Games"
+
+msgid "league_table.table.round"
+msgstr "Round"
+
+msgid "league_table.table.league_points"
+msgstr "League points"
+
+msgid "league_table.table.max_league_points"
+msgstr "Max league points"
+
+msgid "league_table.table.direct_wins"
+msgstr "Direct wins"
+
+msgid "league_table.table.direct_point_diff"
+msgstr "Direct point difference"
+
+msgid "league_table.table.direct_points_scored"
+msgstr "Direct points scored"
+
+msgid "league_table.table.overall_point_diff"
+msgstr "Total point difference"
+
+msgid "league_table.table.overall_points_scored"
+msgstr "Total points scored"
+
+#, python-format
+msgid "league_table.overview.og_title %(league)s %(season)s"
+msgstr "%(league)s %(season)s table"
+
+#, python-format
+msgid "league_table.overview.og_description %(league)s"
+msgstr "Table of %(league)s"
+
+msgid "league_table.overview.title"
+msgstr "Overall table"
+
+msgid "league_table.overview.not_created"
+msgstr "The table has not been created yet."

@@ -1,16 +1,16 @@
-<div class="card mb-3">
+{% load i18n %}<div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h2 class="h5 mb-0">Teams und Passcheck</h2>
+        <h2 class="h5 mb-0">{% translate "matchreport.gameday_teams.title" %}</h2>
         {% if permissions.passchecks %}
             <a href="{% url 'matchreport-gameday-passcheck-download' pk=report.gameday.pk %}" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-download"></i> Passcheck CSV
+                <i class="bi bi-download"></i> {% translate "matchreport.gameday_teams.passcheck_csv" %}
             </a>
         {% endif %}
     </div>
     {% if permissions.passchecks %}
         <div class="card-body p-0 table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead class="table-light"><tr><th>Team</th><th>Kader</th></tr></thead>
+                <thead class="table-light"><tr><th>{% translate "matchreport.common.team" %}</th><th>{% translate "matchreport.common.roster" %}</th></tr></thead>
                 <tbody>
                 {% for team in report.teams %}
                     {% if team.players %}
@@ -20,7 +20,7 @@
                                         data-bs-target="#team-{{ team.team_id }}" aria-expanded="false"
                                         aria-controls="team-{{ team.team_id }}">{{ team.name }}</button>
                             </td>
-                            <td>{{ team.players|length }} Spieler</td>
+                            <td>{% blocktranslate count count=team.players|length %}matchreport.gameday_teams.player_count_one {{ count }}{% plural %}matchreport.gameday_teams.player_count_other {{ count }}{% endblocktranslate %}</td>
                         </tr>
                         <tr class="collapse" id="team-{{ team.team_id }}">
                             <td colspan="2">{% include "matchreport/_players.html" with players=team.players %}</td>
@@ -36,7 +36,7 @@
             {% if report.passchecks %}
                 <table class="table table-sm align-middle mb-0">
                     <thead class="table-light">
-                    <tr><th>Zeitpunkt</th><th>Schiedsrichter</th><th>Account</th><th>Team</th><th>Notiz</th></tr>
+                    <tr><th>{% translate "matchreport.common.timestamp" %}</th><th>{% translate "matchreport.common.referee" %}</th><th>{% translate "matchreport.common.account" %}</th><th>{% translate "matchreport.common.team" %}</th><th>{% translate "matchreport.common.note" %}</th></tr>
                     </thead>
                     <tbody>
                     {% for passcheck in report.passchecks %}
@@ -51,7 +51,7 @@
                     </tbody>
                 </table>
             {% else %}
-                <p class="p-3 mb-0">An diesem Spieltag gab es keine Passchecks</p>
+                <p class="p-3 mb-0">{% translate "matchreport.gameday_teams.no_passchecks" %}</p>
             {% endif %}
         </div>
     {% else %}

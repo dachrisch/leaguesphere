@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
     <form method="POST">
@@ -17,8 +17,7 @@
 
             {{ form.name|as_crispy_field }}
             <p class="text-muted small">
-                Das Kürzel der Saison wird aus dem Namen erzeugt. Beim Umbenennen bleibt das
-                bisherige Kürzel erhalten, damit vorhandene Links weiter funktionieren.
+                {% translate "gamedays.season.slug_hint" %}
             </p>
         </fieldset>
 

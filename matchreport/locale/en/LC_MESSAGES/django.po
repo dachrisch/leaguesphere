@@ -1,0 +1,430 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "matchreport.ejections.title"
+msgstr "Ejections"
+
+msgid "matchreport.common.team"
+msgstr "Team"
+
+msgid "matchreport.common.jersey"
+msgstr "Jersey no."
+
+msgid "matchreport.common.reason"
+msgstr "Reason"
+
+msgid "matchreport.ejections.justification"
+msgstr "Justification"
+
+msgid "matchreport.game_officials.title"
+msgstr "Referees"
+
+#, python-format
+msgid "matchreport.game_officials.team %(team)s"
+msgstr "Team: %(team)s"
+
+msgid "matchreport.game_officials.incomplete"
+msgstr "Officials incomplete:"
+
+msgid "matchreport.game_officials.adjust_hint"
+msgstr "Assignments can be adjusted directly here."
+
+msgid "matchreport.common.position"
+msgstr "Position"
+
+msgid "matchreport.common.name"
+msgstr "Name"
+
+msgid "matchreport.common.license"
+msgstr "Licence"
+
+msgid "matchreport.common.license_number"
+msgstr "Licence no."
+
+msgid "matchreport.common.action"
+msgstr "Action"
+
+msgid "matchreport.game_officials.assign"
+msgstr "Assign"
+
+msgid "matchreport.game_officials.unassign"
+msgstr "Remove assignment"
+
+msgid "matchreport.common.no_officials"
+msgstr "No officials entered."
+
+msgid "matchreport.common.penalties"
+msgstr "Penalties"
+
+msgid "matchreport.common.half"
+msgstr "Half"
+
+msgid "matchreport.common.time"
+msgstr "Time"
+
+msgid "matchreport.common.penalty"
+msgstr "Penalty"
+
+msgid "matchreport.common.no_penalties"
+msgstr "There were no penalties in this game"
+
+#, python-format
+msgid "matchreport.rosters.title %(team)s"
+msgstr "Roster %(team)s"
+
+#, python-format
+msgid "matchreport.rosters.captain %(label)s %(captain)s"
+msgstr "Captain %(label)s: %(captain)s"
+
+#, python-format
+msgid "matchreport.game_score.scheduled %(time)s"
+msgstr "Scheduled %(time)s"
+
+msgid "matchreport.common.first_half"
+msgstr "1st half"
+
+msgid "matchreport.common.second_half"
+msgstr "2nd half"
+
+msgid "matchreport.common.total"
+msgstr "Total"
+
+msgid "matchreport.common.penalties_first_half"
+msgstr "Penalties 1st half"
+
+msgid "matchreport.common.penalties_second_half"
+msgstr "Penalties 2nd half"
+
+msgid "matchreport.common.penalties_total"
+msgstr "Penalties total"
+
+msgid "matchreport.common.home"
+msgstr "Home"
+
+msgid "matchreport.common.away"
+msgstr "Away"
+
+msgid "matchreport.gameday_games.title"
+msgstr "Games and results"
+
+msgid "matchreport.gameday_games.hint"
+msgstr "Click a row to open the game sheet"
+
+msgid "matchreport.common.field"
+msgstr "Field"
+
+msgid "matchreport.common.halftime"
+msgstr "Halftime"
+
+msgid "matchreport.common.status"
+msgstr "Status"
+
+msgid "matchreport.common.referee_team"
+msgstr "Referee team"
+
+#, python-format
+msgid "matchreport.gameday_games.open_game %(number)s"
+msgstr "Open game %(number)s"
+
+msgid "matchreport.gameday_games.empty"
+msgstr "There are no games on this gameday."
+
+msgid "matchreport.incidents.title"
+msgstr "Incidents"
+
+#, python-format
+msgid "matchreport.incidents.game %(number)s"
+msgstr "Game %(number)s:"
+
+msgid "matchreport.incidents.penalties_per_team"
+msgstr "Penalties per team"
+
+msgid "matchreport.common.officials"
+msgstr "Officials"
+
+msgid "matchreport.common.games"
+msgstr "Games"
+
+msgid "matchreport.gameday_teams.title"
+msgstr "Teams and passcheck"
+
+msgid "matchreport.gameday_teams.passcheck_csv"
+msgstr "Passcheck CSV"
+
+msgid "matchreport.common.roster"
+msgstr "Roster"
+
+#, python-format
+msgid "matchreport.gameday_teams.player_count_one %(count)s"
+msgid_plural "matchreport.gameday_teams.player_count_other %(count)s"
+msgstr[0] "%(count)s player"
+msgstr[1] "%(count)s players"
+
+msgid "matchreport.common.timestamp"
+msgstr "Timestamp"
+
+msgid "matchreport.common.referee"
+msgstr "Referee"
+
+msgid "matchreport.common.account"
+msgstr "Account"
+
+msgid "matchreport.common.note"
+msgstr "Note"
+
+msgid "matchreport.gameday_teams.no_passchecks"
+msgstr "There were no passchecks on this gameday"
+
+msgid "matchreport.violations.title"
+msgstr "Rule violations"
+
+#, python-format
+msgid "matchreport.violations.count_one %(count)s"
+msgid_plural "matchreport.violations.count_other %(count)s"
+msgstr[0] "%(count)s game with officials violations"
+msgstr[1] "%(count)s games with officials violations"
+
+#, python-format
+msgid "matchreport.violations.not_checked %(reason)s"
+msgstr "Automatic check of the officials: %(reason)s"
+
+#, python-format
+msgid "matchreport.violations.game %(number)s %(home)s %(away)s %(violations)s"
+msgstr "Game %(number)s (%(home)s – %(away)s): %(violations)s"
+
+msgid "matchreport.violations.none"
+msgstr "No violations"
+
+#, python-format
+msgid "matchreport.common.license_expired %(date)s"
+msgstr "expired since %(date)s"
+
+msgid "matchreport.common.official_profile"
+msgstr "To the official's profile"
+
+msgid "matchreport.no_permission"
+msgstr "You are not allowed to see this data."
+
+msgid "matchreport.no_roster"
+msgstr "No passcheck"
+
+#, python-format
+msgid "matchreport.passcheck_entries.entry %(date)s %(name)s"
+msgstr "Passcheck: %(date)s, %(name)s"
+
+msgid "matchreport.common.number"
+msgstr "No."
+
+msgid "matchreport.common.pass_number"
+msgstr "Pass no."
+
+msgid "matchreport.common.year_of_birth"
+msgstr "Year of birth"
+
+msgid "matchreport.common.sex"
+msgstr "Sex"
+
+#, python-format
+msgid "matchreport.players.lent_from %(team)s"
+msgstr "(from %(team)s)"
+
+msgid "matchreport.common.reports"
+msgstr "Match reports"
+
+#, python-format
+msgid "matchreport.common.game_number %(number)s"
+msgstr "Game %(number)s"
+
+msgid "matchreport.game_detail.title"
+msgstr "Game sheet"
+
+msgid "matchreport.game_detail.pdf"
+msgstr "As PDF"
+
+msgid "matchreport.common.league"
+msgstr "League"
+
+msgid "matchreport.common.date"
+msgstr "Date"
+
+msgid "matchreport.common.venue"
+msgstr "Venue"
+
+msgid "matchreport.common.kickoff"
+msgstr "Kick-off"
+
+msgid "matchreport.common.game_end"
+msgstr "End of game"
+
+msgid "matchreport.game_detail.coaches_title"
+msgstr "Coach / supervisor"
+
+msgid "matchreport.game_detail.coaches_hint"
+msgstr "Not recorded yet. The printout has empty rows for this."
+
+msgid "matchreport.common.remarks"
+msgstr "Remarks"
+
+msgid "matchreport.gameday_detail.title"
+msgstr "Gameday report"
+
+msgid "matchreport.gameday_detail.pdf"
+msgstr "Gameday report PDF"
+
+msgid "matchreport.gameday_detail.all_pdf"
+msgstr "Everything as PDF"
+
+msgid "matchreport.common.gameday"
+msgstr "Gameday"
+
+msgid "matchreport.common.start"
+msgstr "Start"
+
+#, python-format
+msgid "matchreport.common.clock_time %(time)s"
+msgstr "%(time)s"
+
+msgid "matchreport.gameday_list.title"
+msgstr "Game sheet Lite"
+
+msgid "matchreport.gameday_list.download_csv"
+msgstr "Download Referee Game Info"
+
+msgid "matchreport.gameday_list.only_violations"
+msgstr "Only gamedays with violations"
+
+msgid "matchreport.gameday_list.auto_check"
+msgstr "Automatic check"
+
+msgid "matchreport.gameday_list.violations"
+msgstr "Violations"
+
+msgid "matchreport.gameday_list.active"
+msgstr "Active"
+
+#, python-format
+msgid "matchreport.gameday_list.not_checked %(reason)s"
+msgstr "Not checked (%(reason)s)"
+
+msgid "matchreport.gameday_list.open"
+msgstr "Open"
+
+msgid "matchreport.gameday_list.empty"
+msgstr ""
+"No gamedays found for this selection. Please choose a year and a league."
+
+msgid "matchreport.print.game_sheet_title"
+msgstr "Game sheet"
+
+#, python-format
+msgid "matchreport.print.game_of %(number)s %(total)s"
+msgstr "Game %(number)s of %(total)s"
+
+msgid "matchreport.common.scheduled"
+msgstr "Scheduled"
+
+#, python-format
+msgid "matchreport.players.lent_from_short %(team)s"
+msgstr "(lent from %(team)s)"
+
+msgid "matchreport.print.late_entries"
+msgstr "Added after the coin toss (no.):"
+
+msgid "matchreport.print.initials_referee"
+msgstr "Referee initials"
+
+msgid "matchreport.print.initials_opponent"
+msgstr "Opponent initials"
+
+msgid "matchreport.common.coach"
+msgstr "Coach / supervisor"
+
+msgid "matchreport.common.function"
+msgstr "Function"
+
+msgid "matchreport.print.a_column_legend"
+msgstr "A: A = foreigner, 2 = lower team, J = youth pass"
+
+msgid "matchreport.print.objections"
+msgstr "Objections"
+
+msgid "matchreport.print.signature_referee"
+msgstr "Referee signature"
+
+msgid "matchreport.print.signature_home"
+msgstr "Home signature"
+
+msgid "matchreport.print.signature_away"
+msgstr "Away signature"
+
+#, python-format
+msgid "matchreport.print.captain_home %(captain)s"
+msgstr "Home captain: %(captain)s"
+
+#, python-format
+msgid "matchreport.print.captain_away %(captain)s"
+msgstr "Away captain: %(captain)s"
+
+#, python-format
+msgid "matchreport.print.head_referee %(referee)s"
+msgstr "Head referee: %(referee)s"
+
+msgid "matchreport.print.gameday_sheet"
+msgstr "Gameday report"
+
+msgid "matchreport.print.overview"
+msgstr "Overview"
+
+msgid "matchreport.print.section_games"
+msgstr "1 · Games and results"
+
+msgid "matchreport.common.result"
+msgstr "Result"
+
+msgid "matchreport.print.see_section_4"
+msgstr "see 4"
+
+msgid "matchreport.print.section_teams"
+msgstr "2 · Teams and passcheck"
+
+msgid "matchreport.print.section_officials"
+msgstr "3 · Officials"
+
+msgid "matchreport.print.section_violations"
+msgstr "4 · Rule violations"
+
+msgid "matchreport.print.section_incidents"
+msgstr "5 · Incidents"
+
+msgid "matchreport.print.gameday_lead_signature"
+msgstr "Gameday lead (name, signature)"
+
+msgid "matchreport.print.place_date"
+msgstr "Place, date"
+
+#, python-format
+msgid "matchreport.print.game_sheet %(number)s"
+msgstr "Game sheet %(number)s"
+
+msgid "matchreport.print.print_button"
+msgstr "Print / Save as PDF"
+
+msgid "matchreport.print.back"
+msgstr "Back"

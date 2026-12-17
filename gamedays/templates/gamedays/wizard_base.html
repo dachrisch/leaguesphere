@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 <div class="content-section">
-    <h1>{% block heading %}Gameday Setup{% endblock %}</h1>
+    <h1>{% block heading %}{% translate "gamedays.wizard.heading" %}{% endblock %}</h1>
     <section>{% block content %}{% endblock %}</section>
 </div>

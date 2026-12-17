@@ -1,9 +1,9 @@
-<!DOCTYPE html>
-<html lang="de">
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% if gameday_sheet %}Spieltagsbericht{% else %}Spielberichtsbogen Spiel {{ sheets.0.game.number }}{% endif %} {{ report.gameday.name }} {{ report.gameday.date|date:"d.m.Y" }}</title>
+    <title>{% if gameday_sheet %}{% translate "matchreport.print.gameday_sheet" %}{% else %}{% blocktranslate with number=sheets.0.game.number %}matchreport.print.game_sheet {{ number }}{% endblocktranslate %}{% endif %} {{ report.gameday.name }} {{ report.gameday.date|date:"d.m.Y" }}</title>
     <style>
         @page { size: A4 portrait; margin: 10mm; }
         .sheet { break-after: page; }
@@ -50,8 +50,8 @@
 </head>
 <body>
 <div class="no-print">
-    <button type="button" onclick="window.print()">Drucken / Als PDF speichern</button>
-    <a href="{{ back_url }}">Zurück</a>
+    <button type="button" onclick="window.print()">{% translate "matchreport.print.print_button" %}</button>
+    <a href="{{ back_url }}">{% translate "matchreport.print.back" %}</a>
 </div>
 <main>
     {% if gameday_sheet %}{% include "matchreport/print/_gameday_sheet.html" %}{% endif %}

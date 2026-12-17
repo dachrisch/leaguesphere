@@ -1,27 +1,28 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 {% with gameday=report.gameday %}
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb small">
         {% if not request.GET.isExtern %}
-            <li class="breadcrumb-item"><a href="{% url 'matchreport-gameday-list' %}">Spielberichte</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'matchreport-gameday-list' %}">{% translate "matchreport.common.reports" %}</a></li>
         {% endif %}
         <li class="breadcrumb-item"><a href="{% url 'matchreport-gameday-detail' pk=gameday.pk %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">{{ gameday.name }}</a></li>
-        <li class="breadcrumb-item active">Spiel {{ game.number }}</li>
+        <li class="breadcrumb-item active">{% blocktranslate with number=game.number %}matchreport.common.game_number {{ number }}{% endblocktranslate %}</li>
     </ol>
 </nav>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    {% if not request.GET.isExtern %}<h1 class="h2 mb-0">Spielberichtsbogen</h1>{% endif %}
-    <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'matchreport-game-print' pk=gameday.pk game_pk=game.gameinfo_id %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">Als PDF</a>
+    {% if not request.GET.isExtern %}<h1 class="h2 mb-0">{% translate "matchreport.game_detail.title" %}</h1>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'matchreport-game-print' pk=gameday.pk game_pk=game.gameinfo_id %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">{% translate "matchreport.game_detail.pdf" %}</a>
     <div class="btn-group">
         {% if previous_game %}
             <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-game-detail' pk=gameday.pk game_pk=previous_game.gameinfo_id %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">
-                <i class="bi bi-chevron-left"></i> Spiel {{ previous_game.number }}
+                <i class="bi bi-chevron-left"></i> {% blocktranslate with number=previous_game.number %}matchreport.common.game_number {{ number }}{% endblocktranslate %}
             </a>
         {% endif %}
         {% if next_game %}
             <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-game-detail' pk=gameday.pk game_pk=next_game.gameinfo_id %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">
-                Spiel {{ next_game.number }} <i class="bi bi-chevron-right"></i>
+                {% blocktranslate with number=next_game.number %}matchreport.common.game_number {{ number }}{% endblocktranslate %} <i class="bi bi-chevron-right"></i>
             </a>
         {% endif %}
     </div>
@@ -29,14 +30,14 @@
 
 <div class="card mb-3">
     <div class="card-body row g-3">
-        <div class="col-6 col-md-2"><div class="small text-muted">Liga</div>{{ gameday.league.name }}</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Datum</div>{{ gameday.date|date:"d.m.Y" }}</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Spielort</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.league" %}</div>{{ gameday.league.name }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.date" %}</div>{{ gameday.date|date:"d.m.Y" }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.venue" %}</div>
             <a href="https://www.google.com/maps/search/?api=1&query={{ gameday.address|urlencode }}"
                target="_blank" rel="noopener">{{ gameday.address }}</a></div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Feld</div>{{ game.field }}</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Kick-off</div><div data-field="kickoff">{% if game.is_completed %}{{ game.started|time:"H:i" }}{% endif %}</div></div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Spielende</div><div data-field="finished">{% if game.is_completed %}{{ game.finished|time:"H:i" }}{% endif %}</div></div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.field" %}</div>{{ game.field }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.kickoff" %}</div><div data-field="kickoff">{% if game.is_completed %}{{ game.started|time:"H:i" }}{% endif %}</div></div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.game_end" %}</div><div data-field="finished">{% if game.is_completed %}{{ game.finished|time:"H:i" }}{% endif %}</div></div>
     </div>
 </div>
 
@@ -47,12 +48,12 @@
 {% include "matchreport/_game_officials.html" %}
 
 <div class="card mb-3">
-    <div class="card-header"><h2 class="h5 mb-0">Trainer / Betreuer</h2></div>
-    <div class="card-body text-muted">Noch nicht erfasst. Im Ausdruck gibt es dafür leere Zeilen.</div>
+    <div class="card-header"><h2 class="h5 mb-0">{% translate "matchreport.game_detail.coaches_title" %}</h2></div>
+    <div class="card-body text-muted">{% translate "matchreport.game_detail.coaches_hint" %}</div>
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><h2 class="h5 mb-0">Bemerkungen</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0">{% translate "matchreport.common.remarks" %}</h2></div>
     <div class="card-body">{{ game.note|linebreaksbr }}</div>
 </div>
 {% endwith %}

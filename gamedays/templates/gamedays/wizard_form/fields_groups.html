@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
     <form method="POST" id="fields-groups-form">
@@ -8,7 +8,8 @@
         {{ form.non_field_errors }}
 
         <fieldset class="form-group">
-            {% include "partials/legend_with_cancel.html" with title="Spielplan - Format, Feld und Gruppen" cancel_url=cancel_url %}
+            {% translate "gamedays.fields_groups.title" as legend_title %}
+            {% include "partials/legend_with_cancel.html" with title=legend_title cancel_url=cancel_url %}
             <div class="mb-3">
                 {% if form.group_names.field.widget.choices|length == 0 %}
                 <label for="{{ form.number_groups.id_for_label }}">{{ form.number_groups.label }}*</label>
@@ -23,13 +24,13 @@
                 {{ form.number_fields }}
             </div>
             <div class="mb-3">
-                <label for="{{ form.format.id_for_label }}">{{ form.format.label }} <a href="{{ PAGES_LINKS.GENERIC_GAME_SCHEDULE_GOOGLE_SHEETS }}" target="_blank">auswählen</a>*</label>
+                <label for="{{ form.format.id_for_label }}">{{ form.format.label }} <a href="{{ PAGES_LINKS.GENERIC_GAME_SCHEDULE_GOOGLE_SHEETS }}" target="_blank">{% translate "gamedays.fields_groups.choose" %}</a>*</label>
                 {{ form.format }}
             </div>
 
             <div class="wizard-controls">
                 <div class="form-group">
-                    <button class="btn btn-primary w-100" type="submit">Weiter</button>
+                    <button class="btn btn-primary w-100" type="submit">{% translate "gamedays.common.next" %}</button>
                 </div>
             </div>
         </fieldset>

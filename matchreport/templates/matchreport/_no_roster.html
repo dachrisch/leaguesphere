@@ -1,1 +1,1 @@
-{% if team_id in report.teams_missing_passcheck %}<span class="badge text-bg-danger">Kein Passcheck</span>{% else %}<span class="text-muted">Kein Passcheck</span>{% endif %}
+{% load i18n %}{% if team_id in report.teams_missing_passcheck %}<span class="badge text-bg-danger">{% translate "matchreport.no_roster" %}</span>{% else %}<span class="text-muted">{% translate "matchreport.no_roster" %}</span>{% endif %}

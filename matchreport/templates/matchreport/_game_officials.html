@@ -1,26 +1,26 @@
-<div class="card mb-3">
+{% load i18n %}<div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h2 class="h5 mb-0">Schiedsrichter</h2>
-        <span class="small text-muted">Team: {{ game.officiating_team }}</span>
+        <h2 class="h5 mb-0">{% translate "matchreport.game_officials.title" %}</h2>
+        <span class="small text-muted">{% blocktranslate with team=game.officiating_team %}matchreport.game_officials.team {{ team }}{% endblocktranslate %}</span>
     </div>
     <div class="card-body">
         {% if game.violations %}
             <div class="alert alert-danger py-2">
-                <strong>Offizielle unvollständig:</strong>
+                <strong>{% translate "matchreport.game_officials.incomplete" %}</strong>
                 <ul class="mb-0">
                     {% for violation in game.violations %}<li>{{ violation }}</li>{% endfor %}
                 </ul>
             </div>
         {% endif %}
         {% if permissions.names %}
-            <p class="text-muted small mb-2">Zuordnungen können hier direkt angepasst werden.</p>
+            <p class="text-muted small mb-2">{% translate "matchreport.game_officials.adjust_hint" %}</p>
         {% endif %}
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead class="table-light">
                 <tr>
-                    <th>Position</th><th>Name</th><th>Team</th><th>Lizenz</th><th>Lizenznr.</th>
-                    {% if permissions.names %}<th>Aktion</th>{% endif %}
+                    <th>{% translate "matchreport.common.position" %}</th><th>{% translate "matchreport.common.name" %}</th><th>{% translate "matchreport.common.team" %}</th><th>{% translate "matchreport.common.license" %}</th><th>{% translate "matchreport.common.license_number" %}</th>
+                    {% if permissions.names %}<th>{% translate "matchreport.common.action" %}</th>{% endif %}
                 </tr>
                 </thead>
                 <tbody>
@@ -33,15 +33,15 @@
                         <td>{% include "matchreport/_license_number.html" %}</td>
                         {% if permissions.names %}
                             <td class="text-nowrap">
-                                <a class="btn btn-sm btn-outline-primary" href="{% url 'view-officials-selfservice-claim' pk=row.game_official_id %}?next={{ request.get_full_path|urlencode:"" }}">Zuordnen</a>
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'view-officials-selfservice-claim' pk=row.game_official_id %}?next={{ request.get_full_path|urlencode:"" }}">{% translate "matchreport.game_officials.assign" %}</a>
                                 {% if row.official_id %}
-                                    <a class="btn btn-sm btn-outline-danger" href="{% url 'view-officials-selfservice-unassign' pk=row.game_official_id %}?next={{ request.get_full_path|urlencode:"" }}">Zuordnung aufheben</a>
+                                    <a class="btn btn-sm btn-outline-danger" href="{% url 'view-officials-selfservice-unassign' pk=row.game_official_id %}?next={{ request.get_full_path|urlencode:"" }}">{% translate "matchreport.game_officials.unassign" %}</a>
                                 {% endif %}
                             </td>
                         {% endif %}
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="text-muted">Keine Offiziellen eingetragen.</td></tr>
+                    <tr><td colspan="6" class="text-muted">{% translate "matchreport.common.no_officials" %}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

@@ -1,22 +1,22 @@
-{% with gameday=report.gameday %}
+{% load i18n %}{% with gameday=report.gameday %}
 <section class="sheet">
     <header>
-        <h1>Spieltagsbericht</h1>
-        <small>LeagueSphere · Übersicht</small>
+        <h1>{% translate "matchreport.print.gameday_sheet" %}</h1>
+        <small>LeagueSphere · {% translate "matchreport.print.overview" %}</small>
     </header>
 
     <div class="meta">
-        <div><i>Liga</i>{{ gameday.league.name }}</div>
-        <div><i>Datum</i>{{ gameday.date|date:"d.m.Y" }}</div>
-        <div><i>Spieltag</i>{{ gameday.name }}</div>
-        <div><i>Spielort</i>{{ gameday.address }}</div>
-        <div><i>Beginn</i>{{ gameday.start|time:"H:i" }} Uhr</div>
-        <div><i>Spiele</i>{{ report.games|length }}</div>
+        <div><i>{% translate "matchreport.common.league" %}</i>{{ gameday.league.name }}</div>
+        <div><i>{% translate "matchreport.common.date" %}</i>{{ gameday.date|date:"d.m.Y" }}</div>
+        <div><i>{% translate "matchreport.common.gameday" %}</i>{{ gameday.name }}</div>
+        <div><i>{% translate "matchreport.common.venue" %}</i>{{ gameday.address }}</div>
+        <div><i>{% translate "matchreport.common.start" %}</i>{% blocktranslate with time=gameday.start|time:"H:i" %}matchreport.common.clock_time {{ time }}{% endblocktranslate %}</div>
+        <div><i>{% translate "matchreport.common.games" %}</i>{{ report.games|length }}</div>
     </div>
 
-    <h2>1 · Spiele und Ergebnisse</h2>
+    <h2>{% translate "matchreport.print.section_games" %}</h2>
     <table>
-        <thead><tr><th>Zeit</th><th>Feld</th><th>Heim</th><th>Gast</th><th>Ergebnis</th><th>Halbzeit</th><th>Status</th><th>Schiri-Team</th><th class="mark">s.&nbsp;4</th></tr></thead>
+        <thead><tr><th>{% translate "matchreport.common.time" %}</th><th>{% translate "matchreport.common.field" %}</th><th>{% translate "matchreport.common.home" %}</th><th>{% translate "matchreport.common.away" %}</th><th>{% translate "matchreport.common.result" %}</th><th>{% translate "matchreport.common.halftime" %}</th><th>{% translate "matchreport.common.status" %}</th><th>{% translate "matchreport.common.referee_team" %}</th><th class="mark">{% translate "matchreport.print.see_section_4" %}</th></tr></thead>
         <tbody>
         {% for game in report.games %}
             <tr>
@@ -31,24 +31,24 @@
                 <td class="mark">{% if game.violations %}<span class="warn">!</span>{% endif %}</td>
             </tr>
         {% empty %}
-            <tr><td colspan="9">An diesem Spieltag gibt es keine Spiele.</td></tr>
+            <tr><td colspan="9">{% translate "matchreport.gameday_games.empty" %}</td></tr>
         {% endfor %}
         </tbody>
     </table>
 
-    <h2>2 · Teams und Passcheck</h2>
+    <h2>{% translate "matchreport.print.section_teams" %}</h2>
     {% if permissions.passchecks %}
         <table>
-            <thead><tr><th>Team</th><th>Kader</th></tr></thead>
+            <thead><tr><th>{% translate "matchreport.common.team" %}</th><th>{% translate "matchreport.common.roster" %}</th></tr></thead>
             <tbody>
             {% for team in report.teams %}
-                <tr><td>{{ team.name }}</td><td>{% if team.players %}{{ team.players|length }} Spieler{% elif team.team_id in report.teams_missing_passcheck %}<span class="warn">Kein Passcheck</span>{% endif %}</td></tr>
+                <tr><td>{{ team.name }}</td><td>{% if team.players %}{% blocktranslate count count=team.players|length %}matchreport.gameday_teams.player_count_one {{ count }}{% plural %}matchreport.gameday_teams.player_count_other {{ count }}{% endblocktranslate %}{% elif team.team_id in report.teams_missing_passcheck %}<span class="warn">{% translate "matchreport.no_roster" %}</span>{% endif %}</td></tr>
             {% endfor %}
             </tbody>
         </table>
         {% if report.passchecks %}
             <table>
-                <thead><tr><th>Zeitpunkt</th><th>Schiedsrichter</th><th>Account</th><th>Team</th><th>Notiz</th></tr></thead>
+                <thead><tr><th>{% translate "matchreport.common.timestamp" %}</th><th>{% translate "matchreport.common.referee" %}</th><th>{% translate "matchreport.common.account" %}</th><th>{% translate "matchreport.common.team" %}</th><th>{% translate "matchreport.common.note" %}</th></tr></thead>
                 <tbody>
                 {% for passcheck in report.passchecks %}
                     <tr>
@@ -62,15 +62,15 @@
                 </tbody>
             </table>
         {% else %}
-            <p>An diesem Spieltag gab es keine Passchecks</p>
+            <p>{% translate "matchreport.gameday_teams.no_passchecks" %}</p>
         {% endif %}
     {% else %}
         {% include "matchreport/_no_permission.html" %}
     {% endif %}
 
-    <h2>3 · Offizielle</h2>
+    <h2>{% translate "matchreport.print.section_officials" %}</h2>
     <table>
-        <thead><tr><th>Name</th><th>Lizenz</th><th>Lizenznr.</th><th>Spiele</th></tr></thead>
+        <thead><tr><th>{% translate "matchreport.common.name" %}</th><th>{% translate "matchreport.common.license" %}</th><th>{% translate "matchreport.common.license_number" %}</th><th>{% translate "matchreport.common.games" %}</th></tr></thead>
         <tbody>
         {% for row in report.officials %}
             <tr>
@@ -80,32 +80,32 @@
                 <td>{{ row.games|join:", " }}</td>
             </tr>
         {% empty %}
-            <tr><td colspan="4">Keine Offiziellen eingetragen.</td></tr>
+            <tr><td colspan="4">{% translate "matchreport.common.no_officials" %}</td></tr>
         {% endfor %}
         </tbody>
     </table>
 
-    <h2>4 · Regelverstöße</h2>
+    <h2>{% translate "matchreport.print.section_violations" %}</h2>
     {% if not report.compliance.is_checked %}
-        <p>Automatische Prüfung der Offiziellen: {{ report.compliance.reason_not_checked }}</p>
+        <p>{% blocktranslate with reason=report.compliance.reason_not_checked %}matchreport.violations.not_checked {{ reason }}{% endblocktranslate %}</p>
     {% else %}
         {% for game in report.games %}
             {% if game.violations %}
-                <p class="warn">Spiel {{ game.number }} ({{ game.home.name }} – {{ game.away.name }}): {{ game.violations|join:" / " }}</p>
+                <p class="warn">{% blocktranslate with number=game.number home=game.home.name away=game.away.name violations=game.violations|join:" / " %}matchreport.violations.game {{ number }} {{ home }} {{ away }} {{ violations }}{% endblocktranslate %}</p>
             {% endif %}
         {% endfor %}
-        {% if not report.compliance.violation_count %}<p>Keine Verstöße</p>{% endif %}
+        {% if not report.compliance.violation_count %}<p>{% translate "matchreport.violations.none" %}</p>{% endif %}
     {% endif %}
 
-    <h2>5 · Vorkommnisse</h2>
+    <h2>{% translate "matchreport.print.section_incidents" %}</h2>
     {% for game in report.games %}
-        {% if game.note %}<p><b>Spiel {{ game.number }}:</b> {{ game.note|linebreaksbr }}</p>{% endif %}
+        {% if game.note %}<p><b>{% blocktranslate with number=game.number %}matchreport.incidents.game {{ number }}{% endblocktranslate %}</b> {{ game.note|linebreaksbr }}</p>{% endif %}
     {% endfor %}
-    <p>Strafen je Team: {% for team, count in report.penalty_totals %}{{ team }}: {{ count }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+    <p>{% translate "matchreport.incidents.penalties_per_team" %}: {% for team, count in report.penalty_totals %}{{ team }}: {{ count }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
 
     <div class="sigs">
-        <div>Spieltagsleitung (Name, Unterschrift)</div>
-        <div>Ort, Datum</div>
+        <div>{% translate "matchreport.print.gameday_lead_signature" %}</div>
+        <div>{% translate "matchreport.print.place_date" %}</div>
     </div>
 </section>
 {% endwith %}

@@ -287,7 +287,7 @@ class TestPrintPages(PrintPages):
         checked = self.page(gameday_print_url(gameday), CHECKED_PRINT_QUERIES)
 
         assert mark not in unchecked
-        assert '<th class="mark">s.&nbsp;4</th>' in checked
+        assert '<th class="mark">s. 4</th>' in checked
         assert "4 · Regelverstöße" in checked
         assert checked.count(mark) == 1
 

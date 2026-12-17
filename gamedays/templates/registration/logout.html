@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
-<h2>You have been logged out</h2>
+<h2>{% translate "gamedays.logout.heading" %}</h2>
 <div class="border-top pt-3">
     <small class="text-muted">
-        <a href="{% url 'login' %}">Log In Again</a>
+        <a href="{% url 'login' %}">{% translate "gamedays.logout.login_again" %}</a>
     </small>
 </div>
 {% endblock content %}

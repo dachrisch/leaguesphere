@@ -1,1 +1,1 @@
-{% if row.official_id %}<a href="{{ row.profile_url }}" target="_blank" title="Zum Profil des Offiziellen">#{{ row.official_id }}</a>{% endif %}
+{% load i18n %}{% if row.official_id %}<a href="{{ row.profile_url }}" target="_blank" title="{% translate 'matchreport.common.official_profile' %}">#{{ row.official_id }}</a>{% endif %}
