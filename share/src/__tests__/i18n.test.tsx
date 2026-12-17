@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import i18n from '../i18n/testConfig';
 import { detectShareLanguage } from '../i18n/detection';
-import { formatDate } from '../components/GameRow';
+import { formatDate, GameRow } from '../components/GameRow';
 import { StandingsTable } from '../components/StandingsTable';
 import { TeamBlock } from '../components/TeamBlock';
 import { App as WidgetApp } from '../widget/App';
@@ -117,6 +117,67 @@ describe('share renders in both languages', () => {
 
     expect(screen.getByText('Rank')).toBeInTheDocument();
     expect(screen.getByText('Pts')).toBeInTheDocument();
+  });
+
+  it('formats the quotient for the active language', async () => {
+    const quotientTable = {
+      ...table,
+      ranking: ['win_quotient'],
+      rows: [{ ...table.rows[0], win_quotient: 0.625 }],
+    } as unknown as LeagueTable;
+
+    const first = render(
+      <StandingsTable table={quotientTable} highlightTeamIds={[]} />
+    );
+    expect(screen.getByText('0,625')).toBeInTheDocument();
+    first.unmount();
+
+    await i18n.changeLanguage('en');
+    render(<StandingsTable table={quotientTable} highlightTeamIds={[]} />);
+    expect(screen.getByText('0.625')).toBeInTheDocument();
+  });
+
+  it('renders the live badge from the catalog in both languages', async () => {
+    const liveEntry = {
+      gameId: 1,
+      date: '2026-01-01',
+      isHome: true,
+      opponent: 'X',
+      opponentLogo: null,
+      isFinal: false,
+      homeScore: 0,
+      awayScore: 0,
+      isLive: true,
+      time: '10:00',
+    } as unknown as ScheduleEntry;
+
+    render(<GameRow entry={liveEntry} />);
+    expect(screen.getByText('LIVE')).toBeInTheDocument();
+
+    await i18n.changeLanguage('en');
+    render(<GameRow entry={liveEntry} />);
+    expect(screen.getAllByText('LIVE')).toHaveLength(2);
+  });
+
+  it('renders the load error in English', async () => {
+    await i18n.changeLanguage('en');
+    window.history.replaceState({}, '', '/?t=1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      })
+    );
+    try {
+      render(<WidgetApp />);
+
+      expect(
+        await screen.findByText('Data could not be loaded.', {}, { timeout: 5000 })
+      ).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+      window.history.replaceState({}, '', '/');
+    }
   });
 
   it('renders the show-more button when past games are hidden', () => {

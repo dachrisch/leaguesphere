@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getI18n } from 'react-i18next';
+import { getI18n, useTranslation } from 'react-i18next';
 
 import type { ScheduleEntry } from '../lib/schedule';
 
@@ -14,6 +14,7 @@ export function formatDate(isoDate: string): string {
 }
 
 export function GameRow({ entry }: { entry: ScheduleEntry }) {
+  const { t } = useTranslation();
   const [logoFailed, setLogoFailed] = useState(false);
   return (
     <tr className={entry.isLive ? 'table-warning' : undefined}>
@@ -35,7 +36,7 @@ export function GameRow({ entry }: { entry: ScheduleEntry }) {
           // Always home : away, matching the H/A column, not own : opponent.
           `${entry.homeScore} : ${entry.awayScore}`
         ) : entry.isLive ? (
-          <span className="badge text-bg-danger">LIVE</span>
+          <span className="badge text-bg-danger">{t('ui:live')}</span>
         ) : (
           <span className="text-muted">{entry.time}</span>
         )}

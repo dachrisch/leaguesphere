@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { useTranslation } from 'react-i18next';
+import { getI18n, useTranslation } from 'react-i18next';
 
 import { ranksByQuotient } from '../lib/table';
 import type { LeagueTable, StandingRow } from '../lib/types';
@@ -23,10 +23,13 @@ function groupStandings(rows: StandingRow[]): StandingGroup[] {
 }
 
 function formatQuotient(value: number): string {
-  // German decimal comma, without relying on runtime ICU data: Node's
-  // small-icu build (CI, some test envs) lacks de-DE, so toLocaleString
-  // silently falls back to en-US ('0.625'). toFixed is deterministic.
-  return value.toFixed(3).replace('.', ',');
+  // The decimal separator follows the active language, without relying on
+  // runtime ICU data: Node's small-icu build (CI, some test envs) lacks
+  // de-DE, so toLocaleString silently falls back to en-US ('0.625') and
+  // would break the German comma. toFixed is deterministic.
+  const fixed = value.toFixed(3);
+  const language = getI18n()?.language?.split('-')[0] ?? 'de'; // pragma: no branch -- i18n is initialized before any render
+  return language === 'en' ? fixed : fixed.replace('.', ',');
 }
 
 export function StandingsTable({

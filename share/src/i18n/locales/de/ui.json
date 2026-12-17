@@ -67,5 +67,6 @@
     "dataJson": "Daten als JSON (öffentliche API, für eigene Darstellungen)",
     "copied": "Kopiert!",
     "copy": "Kopieren"
-  }
+  },
+  "loadError": "Daten konnten nicht geladen werden."
 }
