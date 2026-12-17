@@ -1256,6 +1256,23 @@ class QueryBudgetTest(LeagueAdminBase):
         assert "Team-Punktkorrekturen" in body
         assert "League_Table" not in body
         assert "Team point adjustmentss" not in body
+        for english in (
+            "Season league teams",
+            "Eligibility rules",
+            "Team relationships",
+            ">Players<",
+        ):
+            assert english not in body, english
+        for german in (
+            "Saison-Liga-Teams",
+            "Spielberechtigungen",
+            "Team-Beziehungen",
+            ">Spieler<",
+        ):
+            assert german in body, german
+        assert ">Spieltage<" in body
+        assert ">Passkontrolle<" in body
+        assert ">Kader<" in body
         LeagueGroup.objects.create(
             league=self.w.b, season=self.w.season, name="B-Gruppe"
         )

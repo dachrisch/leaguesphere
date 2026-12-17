@@ -85,6 +85,10 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
     def __str__(self):
         return self.name
 
+    class Meta:
+        verbose_name = _("Team")
+        verbose_name_plural = _("Teams")
+
 
 class SeasonLeagueTeam(models.Model):
     season = models.ForeignKey(Season, on_delete=models.CASCADE)
@@ -92,6 +96,8 @@ class SeasonLeagueTeam(models.Model):
     teams = models.ManyToManyField(Team)
 
     class Meta:
+        verbose_name = _("Saison-Liga-Team")
+        verbose_name_plural = _("Saison-Liga-Teams")
         # One assignment per (season, league) (D8). Migration 0050 merged the
         # historic duplicates into the lowest pk before adding this.
         constraints = [

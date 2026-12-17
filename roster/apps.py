@@ -1,9 +1,11 @@
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy as _
 
 
 class RosterConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "roster"
+    verbose_name = _("Kader")
 
     def ready(self):
         from core.roster_port import register_roster_reader

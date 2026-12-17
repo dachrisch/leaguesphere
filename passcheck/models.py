@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import QuerySet, Q
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Gameday, Team, League
 from gamedays.service.roster_visibility import visible_team_ids
@@ -65,6 +66,10 @@ class TeamRelationship(models.Model):
     def __str__(self):
         return f"{self.team} # {self.league.name} - {[team.name for team in self.additional_teams.all()]}"
 
+    class Meta:
+        verbose_name = _("Team-Beziehung")
+        verbose_name_plural = _("Team-Beziehungen")
+
 
 class EligibilityRule(models.Model):
     league = models.ForeignKey(
@@ -83,6 +88,8 @@ class EligibilityRule(models.Model):
     objects: QuerySet = models.Manager()
 
     class Meta:
+        verbose_name = _("Spielberechtigung")
+        verbose_name_plural = _("Spielberechtigungen")
         constraints = [
             models.CheckConstraint(
                 condition=(

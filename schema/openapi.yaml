@@ -3514,7 +3514,7 @@ paths:
         name: id
         schema:
           type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der team identifiziert.
+        description: Ein eindeutiger Ganzzahl-Wert, der Team identifiziert.
         required: true
       tags:
       - teams
