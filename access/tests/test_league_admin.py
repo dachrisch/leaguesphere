@@ -1039,6 +1039,43 @@ class TeamRelationshipTeamGuardTest(LeagueAdminBase):
         assert response.status_code == 403, response.context["adminform"].form.errors
         assert self.relationship.lower_teams.count() == 0
 
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_partner_playing_in_another_league_too_is_refused(self):
+        extra = SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.b)
+        extra.teams.add(self.w.x)
+        response = self.client.post(
+            reverse(
+                "access:passcheck_teamrelationship_change", args=[self.relationship.pk]
+            ),
+            {
+                "team": self.w.x.pk,
+                "league": self.w.a.pk,
+                "additional_teams": [self.w.x.pk],
+                "lower_teams": [],
+            },
+        )
+        assert response.status_code == 403
+        assert self.relationship.additional_teams.count() == 0
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_guard_refuses_a_relationship_whose_team_is_outside_the_editable_leagues(
+        self,
+    ):
+        from types import SimpleNamespace
+
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+
+        from access.league_admin import league_admin_site
+
+        relationship = TeamRelationship.objects.create(team=self.w.z, league=self.w.a)
+        request = RequestFactory().get("/")
+        request.user = self.la
+        admin = league_admin_site._registry[TeamRelationship]
+        form = SimpleNamespace(cleaned_data={"additional_teams": [], "lower_teams": []})
+        with self.assertRaises(PermissionDenied):
+            admin.guard(request, relationship, form, change=True)
+
 
 @override_settings(AUTHZ_CONTEXT=True)
 class RemainingRegistrationsTest(LeagueAdminBase):

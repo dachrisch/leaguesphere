@@ -723,7 +723,10 @@ class TeamRelationshipAdmin(TenantModelAdmin):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
-        if db_field.name in ("additional_teams", "lower_teams"):
+        if db_field.name in (
+            "additional_teams",
+            "lower_teams",
+        ):  # pragma: no branch -- TeamRelationship has only these two M2Ms
             league_ids = self.configurable_leagues(request)
             kwargs["queryset"] = Team.objects.filter(
                 Q(seasonleagueteam__league_id__in=league_ids)
