@@ -52,10 +52,13 @@ class TestPlayerMarkerForm(PlayerMarkerFormFixture):
         self.client.force_login(self.staff)
 
         response = self.client.post(
-            self.url, self.data(foreigner_marker="on", has_youth_pass="on")
+            self.url,
+            self.data(jersey_number=11, foreigner_marker="on", has_youth_pass="on"),
         )
 
         assert response.status_code == 302
+        self.row.refresh_from_db()
+        assert self.row.jersey_number == 11
         self.row.player.refresh_from_db()
         assert self.row.player.foreigner_marker is True
         assert self.row.player.has_youth_pass is True
@@ -116,6 +119,33 @@ class TestPlayerMarkerForm(PlayerMarkerFormFixture):
         assert response.status_code == 200
         assert PassNumberChangeRequest.objects.count() == 1
         assert "bereits ein Änderungsantrag offen" in response.content.decode()
+
+    # query-assertion-exempt: asserts the jersey-number request, not a budget
+    def test_team_manager_requests_a_jersey_number_change_from_the_player_form(self):
+        from roster.service.pass_number_service import PassNumberService
+
+        team_user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(team_user)
+        response = self.client.post(
+            self.url, self.data(jersey_number=11, change_note="Neue Nummer")
+        )
+        assert response.status_code == 302
+        self.row.refresh_from_db()
+        assert self.row.jersey_number == 7
+        request = PassNumberChangeRequest.objects.get()
+        assert request.requested_jersey_number == 11
+        assert request.requested_number == ""
+        assert request.requested_foreigner_marker is None
+        assert request.requested_has_youth_pass is None
+        entry = PlayerHistoryEntry.objects.get(action="jersey_number_requested")
+        assert entry.changes["jersey_number"] == {"old": 7, "new": 11}
+
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        self.row.refresh_from_db()
+        assert self.row.jersey_number == 11
+        assert PlayerHistoryEntry.objects.filter(
+            action="jersey_number_approved"
+        ).exists()
 
     # query-assertion-exempt: asserts the pass-number request, not a budget
     def test_team_manager_requests_a_pass_number_from_the_player_form(self):
@@ -275,8 +305,10 @@ class TestPlayerMarkerForm(PlayerMarkerFormFixture):
             reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk})
         )
         body = page.content.decode()
-        assert "Beantragt:" in body
-        assert "A ja" in body
+        assert "Beantragt" in body
+        assert "A – Ausländerkennzeichnung" in body
+        assert "Feld" not in body
+        assert ">Ja<" in body
         self.client.force_login(team_user)
         form_page = self.client.get(
             reverse(ROSTER_PASS_NUMBER, kwargs={"pk": self.row.pk})

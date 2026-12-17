@@ -89,16 +89,21 @@ class PassNumberService:
         playerlist: Playerlist,
         *,
         number=None,
+        jersey_number=None,
         foreigner_marker=None,
         has_youth_pass=None,
         note: str = "",
         actor,
     ) -> PassNumberChangeRequest:
-        """Ask for a pass-number and/or marker change (one pending per player)."""
+        """Ask for a pass-number, jersey-number and/or marker change."""
         with transaction.atomic():
             player = Player.objects.select_for_update().get(pk=playerlist.player_id)
             old_number = str(player.pass_number)
             number_changed = number is not None and str(number) != old_number
+            jersey_changed = (
+                jersey_number is not None
+                and int(jersey_number) != playerlist.jersey_number
+            )
             marker_changes = {}
             if foreigner_marker is not None and bool(foreigner_marker) != bool(
                 player.foreigner_marker
@@ -108,9 +113,10 @@ class PassNumberService:
                 player.has_youth_pass
             ):
                 marker_changes["has_youth_pass"] = bool(has_youth_pass)
-            if not number_changed and not marker_changes:
+            if not number_changed and not jersey_changed and not marker_changes:
                 if (
                     number is not None
+                    and jersey_number is None
                     and foreigner_marker is None
                     and has_youth_pass is None
                 ):
@@ -122,7 +128,11 @@ class PassNumberService:
                 raise PassNumberRequestPending()
             request = PassNumberChangeRequest.objects.create(
                 player=player,
+                playerlist=playerlist,
                 requested_number=str(number) if number_changed else "",
+                requested_jersey_number=(
+                    int(jersey_number) if jersey_changed else None
+                ),
                 requested_foreigner_marker=marker_changes.get("foreigner_marker"),
                 requested_has_youth_pass=marker_changes.get("has_youth_pass"),
                 note=note,
@@ -135,6 +145,20 @@ class PassNumberService:
                     player=player,
                     playerlist=playerlist,
                     changes={"pass_number": {"old": old_number, "new": str(number)}},
+                    note=note,
+                )
+            if jersey_changed:
+                RosterHistoryService.record(
+                    actor=actor,
+                    action="jersey_number_requested",
+                    player=player,
+                    playerlist=playerlist,
+                    changes={
+                        "jersey_number": {
+                            "old": playerlist.jersey_number,
+                            "new": int(jersey_number),
+                        }
+                    },
                     note=note,
                 )
             if marker_changes:
@@ -165,8 +189,10 @@ class PassNumberService:
     ) -> PassNumberChangeRequest:
         """The league approves (the changes apply) or rejects."""
         with transaction.atomic():
-            request = PassNumberChangeRequest.objects.select_for_update().get(
-                pk=request.pk
+            request = (
+                PassNumberChangeRequest.objects.select_for_update()
+                .select_related("playerlist")
+                .get(pk=request.pk)
             )
             if request.status != "pending":
                 raise PassNumberNotPending()
@@ -193,6 +219,11 @@ class PassNumberService:
                 field: bool(getattr(player, field))
                 for field in ("foreigner_marker", "has_youth_pass")
             }
+            old_jersey = (
+                request.playerlist.jersey_number
+                if request.playerlist is not None
+                else None
+            )
             updated_fields = []
             if approve:
                 if request.requested_number:
@@ -206,6 +237,32 @@ class PassNumberService:
                     updated_fields.append("has_youth_pass")
                 player.save(update_fields=updated_fields)
             playerlist = self.row_for(player)
+            if request.requested_jersey_number is not None:
+                target_row = request.playerlist or playerlist
+                if approve and target_row is not None:
+                    target_row.jersey_number = request.requested_jersey_number
+                    target_row.save(update_fields=["jersey_number"])
+                RosterHistoryService.record(
+                    actor=actor,
+                    action=(
+                        "jersey_number_approved"
+                        if approve
+                        else "jersey_number_rejected"
+                    ),
+                    player=player,
+                    playerlist=target_row or playerlist,
+                    changes={
+                        "jersey_number": {
+                            "old": old_jersey,
+                            "new": (
+                                request.requested_jersey_number
+                                if approve
+                                else old_jersey
+                            ),
+                        }
+                    },
+                    note=note or request.note,
+                )
             if request.requested_number:
                 RosterHistoryService.record(
                     actor=actor,
@@ -266,7 +323,7 @@ class PassNumberService:
         foreigner_marker=None,
         has_youth_pass=None,
     ) -> Player:
-        """A privileged edit: pass number and/or markers change without a request."""
+        """A privileged edit: pass number and/or markers change directly."""
         with transaction.atomic():
             player = Player.objects.select_for_update().get(pk=playerlist.player_id)
             old_number = str(player.pass_number)

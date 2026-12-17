@@ -90,6 +90,8 @@
                         <th scope="col">Nachname</th>
                         {% if is_user_or_staff %}
                         <th scope="col">Passnummer</th>
+                        <th scope="col">A</th>
+                        <th scope="col">J</th>
                         {% endif %}
                         <th scope="col">Gestartet am</th>
                         <th scope="col">Gegangen am</th>
@@ -127,6 +129,9 @@
                         <td>{% if player.jersey_number is None %}-{% else %}{{player.jersey_number}}{% endif %}</td>
                         <td>
                             {{player.first_name}}
+                            {% if player.has_pending_change %}
+                            <span class="badge bg-warning text-dark" title="Offener Änderungsantrag">Änderung offen</span>
+                            {% endif %}
                             {% if player.ban %}
                             <details class="small">
                                 <summary class="badge bg-danger">Gesperrt</summary>
@@ -149,6 +154,12 @@
                         <td>{{player.last_name}}</td>
                         {% if is_user_or_staff %}
                         <td>{{player.pass_number}}</td>
+                        <td>
+                            {% if player.foreigner_marker %}<span class="badge bg-info text-dark" title="A – Ausländerkennzeichnung">A</span>{% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if player.has_youth_pass %}<span class="badge bg-info text-dark" title="J – Jugendpass">J</span>{% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
                         {% endif %}
                         <td>{{player.joined_on}}</td>
                         <td>{% if player.left_on is not None %}{{player.left_on}}{% if player.left_reason_display %} ({{player.left_reason_display}}){% endif %}{% endif %}</td>
@@ -198,6 +209,8 @@
                         <th scope="col">Nachname</th>
                         {% if is_user_or_staff %}
                         <th scope="col">Passnummer</th>
+                        <th scope="col">A</th>
+                        <th scope="col">J</th>
                         {% endif %}
                         <th scope="col">Gestartet am</th>
                         <th scope="col">Gegangen am</th>
@@ -232,6 +245,9 @@
                         <td><span class="badge bg-info text-dark">{{ entry.sideline_role_name }}</span></td>
                         <td>
                             {{entry.first_name}}
+                            {% if entry.has_pending_change %}
+                            <span class="badge bg-warning text-dark" title="Offener Änderungsantrag">Änderung offen</span>
+                            {% endif %}
                             {% if entry.ban %}
                             <details class="small">
                                 <summary class="badge bg-danger">Gesperrt</summary>
@@ -254,6 +270,12 @@
                         <td>{{entry.last_name}}</td>
                         {% if is_user_or_staff %}
                         <td>{{entry.pass_number}}</td>
+                        <td>
+                            {% if entry.foreigner_marker %}<span class="badge bg-info text-dark" title="A – Ausländerkennzeichnung">A</span>{% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if entry.has_youth_pass %}<span class="badge bg-info text-dark" title="J – Jugendpass">J</span>{% else %}<span class="text-muted">-</span>{% endif %}
+                        </td>
                         {% endif %}
                         <td>{{entry.joined_on}}</td>
                         <td>{% if entry.left_on is not None %}{{entry.left_on}}{% if entry.left_reason_display %} ({{entry.left_reason_display}}){% endif %}{% endif %}</td>

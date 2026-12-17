@@ -99,10 +99,12 @@ Two practical consequences of the split, worth knowing before touching a consume
   (Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media, Sonstiges) is a
   sideline entry: no jersey, never counted as a player or in the strength, never run through the
   eligibility validator, and split from the players in the roster page tabs and the passcheck.
-  Presence is `SidelinePresence` per gameday, ticked in passcheck's sideline table below the
-  relation teams (role instead of jersey, pass number shown, "x von y anwesend") and replaced on every PUT; the PUT inherits the passcheck R0-5 gate. A ban covers
-  the sideline too: a banned entry cannot be ticked. The carry-over copies sideline entries with
-  their role.
+  Presence is `SidelinePresence` per gameday, selected in passcheck's sideline table below the
+  relation teams (role instead of jersey, pass number shown, "x von y anwesend"): clicking a
+  row opens the same detail popup flow as a player (select/deselect or skip with the arrows,
+  saved on every roster PUT, which inherits the passcheck R0-5 gate). A ban covers the sideline
+  too: a banned entry cannot be selected. The carry-over copies sideline entries with their
+  role.
 - **Wechselschluss (Phase 8, §60b)**: `LeagueSeasonConfig.transfer_deadline` is the last day a
   transfer can be completed in a season (empty = no deadline). `TransferDeadlineService` reads it
   for the receiving team's league in the transfer's season; past it, the Liga approval is refused
@@ -119,9 +121,13 @@ Two practical consequences of the split, worth knowing before touching a consume
   writes the number. A Liga-Admin edits it directly instead - no request. Every step is a
   history entry (`pass_number_requested/approved/rejected`, a direct edit as `updated`) and a
   request records a notification for the league. The player edit form and pass-number page let a team request
-  pass-number and marker changes in one pending request (`markers_requested/approved/rejected`
-  for A/J); the league inbox also uses path status URLs and shows the deciding user (masked
-  for anonymous visitors), and a decision records a notification for the team account.
+  pass-number, jersey-number and marker changes in one pending request
+  (`jersey_number_requested/approved/rejected` for the team's jersey number,
+  `markers_requested/approved/rejected` for A/J); the roster list shows the A and J columns
+  (for team users/staff) and a pending-change badge beside the player's name until the request
+  is decided. The decision page lists one row per change with the previous and requested value.
+  The league inbox also uses path status URLs and shows the deciding user (masked for anonymous
+  visitors), and a decision records a notification for the team account.
 - **Import interface (Phase 10)**: `roster.service.import_service` defines the swappable adapter
   protocol (`RosterImportAdapter`, `ImportRow`), preview (marks pass numbers that already exist)
   and transactional apply (creates `Person`, `Player` and `Playerlist`, writes `imported`
@@ -135,9 +141,9 @@ Two practical consequences of the split, worth knowing before touching a consume
   marks direct partner teams as lower teams of the Verein (subset of `additional_teams`, never
   an input to `club_groups`/§59). `league_admin.PlayerAdmin` and `TeamRelationshipAdmin` are the
   LEAGUE_ADMIN surface (guard enforces the subset); the create form lets a team manager set
-  A/J while adding a player, and on the edit form a team manager requests later pass-number
-  and marker changes while a league-scope `roster.edit` edits directly; changes enter the
-  player history. The game sheet's "A" column is filled on screen and in print: A when
+  A/J while adding a player, and on the edit form a team manager requests later pass-number,
+  jersey-number and marker changes while a league-scope `roster.edit` edits directly; changes
+  enter the player history. The game sheet's "A" column is filled on screen and in print: A when
   `foreigner_marker`, J when `has_youth_pass`, 2 only for a borrowed player whose lender team id
   is in the displayed team's `lower_teams` (order A, 2, J; blank when none). The §69/§55 count
   limits are a later check.

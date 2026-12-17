@@ -150,24 +150,29 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
             player = self.instance.player
             self._original = {
                 "pass_number": str(player.pass_number),
+                "jersey_number": self.instance.jersey_number,
                 "foreigner_marker": bool(player.foreigner_marker),
                 "has_youth_pass": bool(player.has_youth_pass),
             }
         else:
             self._original = {
                 "pass_number": str(self.initial.get("pass_number", "") or ""),
+                "jersey_number": self.initial.get("jersey_number"),
                 "foreigner_marker": bool(self.initial.get("foreigner_marker")),
                 "has_youth_pass": bool(self.initial.get("has_youth_pass")),
             }
 
     def restricted_changes(self) -> dict:
-        """The pass-number/marker changes a team asks the league to approve."""
+        """The pass/jersey-number and marker changes a team asks the league to approve."""
         if self.can_edit_markers or not hasattr(self, "_original"):
             return {}
         changes = {}
         number = self.cleaned_data.get("pass_number")
         if number is not None and str(number) != self._original["pass_number"]:
             changes["pass_number"] = str(number)
+        jersey = self.cleaned_data.get("jersey_number")
+        if jersey is not None and jersey != self._original["jersey_number"]:
+            changes["jersey_number"] = jersey
         for field in ("foreigner_marker", "has_youth_pass"):
             value = bool(self.cleaned_data.get(field))
             if value != self._original[field]:
@@ -201,9 +206,14 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
         person.sex = self.cleaned_data.get("sex")
         player = playerlist.player
         if not self.can_edit_markers:
-            # A team's changes to pass number/markers become a league request;
-            # the view creates it from ``restricted_changes`` after the save.
+            # A team's changes to pass/jersey number/markers become a league
+            # request; the view creates it from ``restricted_changes`` after
+            # the save.
             player.pass_number = self._original["pass_number"]
+            if self.cleaned_data.get("sideline_role") is not None:
+                playerlist.jersey_number = None
+            else:
+                playerlist.jersey_number = self._original["jersey_number"]
             player.foreigner_marker = self._original["foreigner_marker"]
             player.has_youth_pass = self._original["has_youth_pass"]
         else:

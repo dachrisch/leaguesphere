@@ -142,7 +142,7 @@ class PassNumberInboxView(RosterReadGate, ListView):
         if self.status() != "all":
             queryset = queryset.filter(status=self.status())
         return queryset.select_related(
-            "player__person", "requested_by", "decided_by"
+            "player__person", "playerlist", "requested_by", "decided_by"
         ).order_by("-pk")
 
     def get_context_data(self, **kwargs):
@@ -183,7 +183,7 @@ class PassNumberDecideView(UserPassesTestMixin, RosterEditGate, View):
         if not hasattr(self, "_request_row"):
             self._request_row = get_object_or_404(
                 PassNumberChangeRequest.objects.select_related(
-                    "player__person", "requested_by", "decided_by"
+                    "player__person", "playerlist", "requested_by", "decided_by"
                 ),
                 pk=self.kwargs.get("pk"),
             )

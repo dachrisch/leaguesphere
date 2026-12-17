@@ -413,6 +413,7 @@ class PlayerlistUpdateView(
                 PassNumberService().request_change(
                     obj,
                     number=restricted.get("pass_number"),
+                    jersey_number=restricted.get("jersey_number"),
                     foreigner_marker=restricted.get("foreigner_marker"),
                     has_youth_pass=restricted.get("has_youth_pass"),
                     note=form.cleaned_data.get("change_note", "") or "",

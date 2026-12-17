@@ -48,6 +48,9 @@ HISTORY_ACTIONS = [
     ("pass_number_requested", "Passnummer beantragt"),
     ("pass_number_approved", "Passnummer genehmigt"),
     ("pass_number_rejected", "Passnummer abgelehnt"),
+    ("jersey_number_requested", "Trikotnummer beantragt"),
+    ("jersey_number_approved", "Trikotnummer genehmigt"),
+    ("jersey_number_rejected", "Trikotnummer abgelehnt"),
     ("markers_requested", "Kennzeichnungen beantragt"),
     ("markers_approved", "Kennzeichnungen genehmigt"),
     ("markers_rejected", "Kennzeichnungen abgelehnt"),
@@ -421,9 +424,17 @@ class PassNumberChangeRequest(models.Model):
     player = models.ForeignKey(
         Player, on_delete=models.CASCADE, related_name="pass_number_requests"
     )
+    playerlist = models.ForeignKey(
+        Playerlist,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="change_requests",
+    )
     requested_number = models.CharField(
         max_length=20, blank=True, default="", validators=[integer_validator]
     )
+    requested_jersey_number = models.IntegerField(null=True, blank=True, default=None)
     requested_foreigner_marker = models.BooleanField(
         null=True, blank=True, default=None
     )
@@ -463,6 +474,8 @@ class PassNumberChangeRequest(models.Model):
         parts = []
         if self.requested_number:
             parts.append(f"Passnummer {self.requested_number}")
+        if self.requested_jersey_number is not None:
+            parts.append(f"Trikotnummer {self.requested_jersey_number}")
         if self.requested_foreigner_marker is not None:
             parts.append(f"A {self.requested_foreigner_marker}")
         if self.requested_has_youth_pass is not None:

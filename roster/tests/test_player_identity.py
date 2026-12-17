@@ -89,9 +89,10 @@ class TestPlayerlistUpdateFormIdentity(TestCase):
             data=_data(team, first_name="Again", jersey_number=22, pass_number="12345"),
             instance=playerlist,
             initial={"user": user},
+            can_edit_markers=True,
         )
         assert form2.is_valid(), form2.errors
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             form2.save()
         playerlist.refresh_from_db()
         assert playerlist.player.person.first_name == "Again"

@@ -20,6 +20,8 @@ JERSEY_NUMBER_C = "jersey_number"
 FIRST_NAME_C = "player__person__first_name"
 LAST_NAME_C = "player__person__last_name"
 PASS_NUMBER_C = "player__pass_number"
+FOREIGNER_MARKER_C = "player__foreigner_marker"
+HAS_YOUTH_PASS_C = "player__has_youth_pass"
 SEX_C = "player__person__sex"
 YEAR_OF_BIRTH_C = "player__person__year_of_birth"
 
@@ -31,6 +33,8 @@ ROW_FIELDS = [
     FIRST_NAME_C,
     LAST_NAME_C,
     PASS_NUMBER_C,
+    FOREIGNER_MARKER_C,
+    HAS_YOUTH_PASS_C,
     SEX_C,
     YEAR_OF_BIRTH_C,
     "is_selected",
@@ -50,6 +54,9 @@ class RosterRowSerializer(ObfuscatorSerializer):
     first_name = ObfuscateField(field_name=FIRST_NAME_C)
     last_name = ObfuscateField(field_name=LAST_NAME_C)
     pass_number = IntegerField(source=PASS_NUMBER_C)
+    foreigner_marker = BooleanField(source=FOREIGNER_MARKER_C)
+    has_youth_pass = BooleanField(source=HAS_YOUTH_PASS_C)
+    has_pending_change = SerializerMethodField()
     sex = IntegerField(source=SEX_C)
     gamedays_counter = SerializerMethodField()
     isSelected = BooleanField(source="is_selected")
@@ -82,3 +89,6 @@ class RosterRowSerializer(ObfuscatorSerializer):
     def get_sideline_role_name(self, obj: dict):
         """The sideline role's label; empty for a player."""
         return obj.get("sideline_role__name") or ""
+
+    def get_has_pending_change(self, obj: dict) -> bool:
+        return bool(obj.get("has_pending_change", False))

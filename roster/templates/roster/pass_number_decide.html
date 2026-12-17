@@ -2,20 +2,52 @@
 {% load crispy_forms_tags %}
 {% block content %}
 <div class="content-section">
-    <h2>Passnummer entscheiden</h2>
+    <h2>Änderungsantrag entscheiden</h2>
     <p>
         {{ object.player.person.first_name }} {{ object.player.person.last_name }}
-        <br>Aktuelle Passnummer: <b>{{ object.player.pass_number }}</b>
-        {% if object.player.foreigner_marker %}<span class="badge bg-info text-dark">A</span>{% endif %}
-        {% if object.player.has_youth_pass %}<span class="badge bg-info text-dark">J</span>{% endif %}
-        <br>Beantragt:
-        {% if object.requested_number %}<b>{{ object.requested_number }}</b>{% endif %}
-        {% if object.requested_foreigner_marker is not None %}<span class="badge bg-secondary">A {% if object.requested_foreigner_marker %}ja{% else %}nein{% endif %}</span>{% endif %}
-        {% if object.requested_has_youth_pass is not None %}<span class="badge bg-secondary">J {% if object.requested_has_youth_pass %}ja{% else %}nein{% endif %}</span>{% endif %}
-        am {{ object.created_at|date:"d.m.Y H:i" }}
+        <br>Beantragt am {{ object.created_at|date:"d.m.Y H:i" }}
         {% if object.requested_by %}von {{ object.requested_by.username }}{% endif %}
         {% if object.note %}<br>Begründung: {{ object.note }}{% endif %}
     </p>
+    <table class="table table-sm table-bordered">
+        <thead>
+        <tr>
+            <th scope="col">Änderung</th>
+            <th scope="col">Bisher</th>
+            <th scope="col">Beantragt</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% if object.requested_number %}
+        <tr>
+            <td>Passnummer</td>
+            <td>{{ object.player.pass_number }}</td>
+            <td><b>{{ object.requested_number }}</b></td>
+        </tr>
+        {% endif %}
+        {% if object.requested_jersey_number is not None %}
+        <tr>
+            <td>Trikotnummer</td>
+            <td>{% if object.playerlist %}{{ object.playerlist.jersey_number|default:"-" }}{% else %}-{% endif %}</td>
+            <td><b>{{ object.requested_jersey_number }}</b></td>
+        </tr>
+        {% endif %}
+        {% if object.requested_foreigner_marker is not None %}
+        <tr>
+            <td>A – Ausländerkennzeichnung</td>
+            <td>{% if object.player.foreigner_marker %}Ja{% else %}Nein{% endif %}</td>
+            <td><b>{% if object.requested_foreigner_marker %}Ja{% else %}Nein{% endif %}</b></td>
+        </tr>
+        {% endif %}
+        {% if object.requested_has_youth_pass is not None %}
+        <tr>
+            <td>J – Jugendpass</td>
+            <td>{% if object.player.has_youth_pass %}Ja{% else %}Nein{% endif %}</td>
+            <td><b>{% if object.requested_has_youth_pass %}Ja{% else %}Nein{% endif %}</b></td>
+        </tr>
+        {% endif %}
+        </tbody>
+    </table>
     {% if object.status == "pending" %}
     <form method="POST">
         {% csrf_token %}
