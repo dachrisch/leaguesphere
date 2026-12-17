@@ -1,5 +1,6 @@
 from django.apps import AppConfig
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 
 def _current_season_override(league_id):
@@ -19,7 +20,7 @@ def _current_season_override(league_id):
 
 class LeagueTableConfig(AppConfig):
     name = "league_table"
-    verbose_name = "Liga-Tabelle"
+    verbose_name = _("Liga-Tabelle")
 
     def ready(self):
         from gamedays.service.season import register_season_override
