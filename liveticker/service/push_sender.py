@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime, time as wall_time, timedelta
 
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import transaction
 from django.db.models import F
 from django.db.models import Q
@@ -38,6 +38,7 @@ from gameevents.service.vocabulary import TOUCHDOWN
 from gamedays.models import Gameinfo, Gameresult, TeamLog
 from liveticker.constants import LIVETICKER_V2_GAME
 from liveticker.models import PushOutbox, PushSubscription
+from liveticker.service.push_endpoint import validate_push_endpoint
 from liveticker.service.push_payloads import milestone_payload
 
 logger = logging.getLogger(__name__)
@@ -256,7 +257,13 @@ def _push_session() -> requests.Session:
 
 
 def send(subscription: PushSubscription, payload: dict) -> None:
-    """One Web Push call with a timeout; raises on any non-success."""
+    """One Web Push call with a timeout; raises on any non-success.
+
+    The endpoint allowlist is enforced again here: a stored row may predate
+    it or come from a direct DB write, and the endpoint decides where the
+    device's key is sent.
+    """
+    validate_push_endpoint(subscription.endpoint)
     webpush(
         subscription_info={
             "endpoint": subscription.endpoint,
@@ -335,6 +342,10 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
                 PushSubscription.objects.filter(pk=subscription.pk).update(
                     consecutive_failures=0
                 )
+        except ValidationError:
+            # An endpoint outside the allowlist can never be sent to; the
+            # permanent-failure counter eventually drops it (same as 400/401/403).
+            _count_permanent_failure(subscription, stats)
         except WebPushException as error:
             status = error.status_code
             if status in GONE_STATUSES:
@@ -358,7 +369,9 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
 
 
 def _count_permanent_failure(subscription, stats: BatchStats) -> None:
-    """Count a 400/401/403 and drop the subscription after the threshold.
+    """Count a permanent rejection and drop the subscription at the threshold.
+
+    A rejection is a 400/401/403 or an endpoint outside the push allowlist.
 
     The increment is an atomic ``F()`` update, so two outbox rows of the same
     subscription processed by concurrent workers cannot lose one. The delete

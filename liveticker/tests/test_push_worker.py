@@ -25,7 +25,7 @@ from liveticker.service import push_sender
 
 P256DH = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ"
 AUTH = "AgICAgICAgICAgICAgICAg"
-ENDPOINT = "https://push.example.com/subscription/worker"
+ENDPOINT = "https://fcm.googleapis.com/subscription/worker"
 
 _KEYS = itertools.count()
 
@@ -206,6 +206,23 @@ class TestSender(PushWorkerFixture):
         assert stats.skipped == 1
         row.refresh_from_db()
         assert row.status == PushOutbox.STATUS_DEAD
+
+    def test_a_stored_endpoint_outside_the_allowlist_is_not_sent(self):
+        self.make_touchdown()
+        subscription = self.make_subscription()
+        subscription.endpoint = "https://evil.example.net/x"
+        subscription.save(update_fields=["endpoint"])
+        row = self.make_row()
+
+        with self.assertNumQueries(13):
+            stats = push_sender.run_once()
+
+        self.webpush.assert_not_called()
+        subscription.refresh_from_db()
+        assert subscription.consecutive_failures == 1
+        assert stats.removed_subscriptions == 0
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_SENT
 
     def test_undo_then_redo_before_the_send_is_still_one_push(self):
         touchdown = self.make_touchdown(is_deleted=True)
