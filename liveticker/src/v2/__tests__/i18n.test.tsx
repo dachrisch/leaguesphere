@@ -1,9 +1,11 @@
-import { render, screen } from "@testing-library/react";
-import { afterAll, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import i18n from "../../i18n/testConfig";
 import { NoLive } from "../components/NoLive";
+import { ShareButton } from "../components/ShareButton";
 import { TopBar } from "../components/TopBar";
+import { game } from "./fixture";
 
 describe("liveticker renders in both languages", () => {
   afterAll(async () => {
@@ -33,5 +35,26 @@ describe("liveticker renders in both languages", () => {
 
     expect(screen.getByText("2 LIVE")).toBeInTheDocument();
     expect(screen.getAllByText("Liveticker")).not.toHaveLength(0);
+  });
+
+  it("shares the translated title", async () => {
+    await i18n.changeLanguage("en");
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { share });
+    try {
+      render(<ShareButton game={game} variant="icon" />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Share ticker" }));
+
+      await waitFor(() =>
+        expect(share).toHaveBeenCalledWith({
+          title: "Walldorf Wanderers – Düsseldorf Firecats · Liveticker",
+          url: expect.any(String),
+        }),
+      );
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+      await i18n.changeLanguage("de");
+    }
   });
 });

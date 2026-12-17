@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { useTranslation } from "react-i18next";
+
 import { fetchGames } from "../api";
 import type { Game, Tick } from "../types";
 import { selectGame as selectGameInUrl, useUrlState } from "../urlState";
@@ -62,6 +64,7 @@ export function LivetickerProvider({
   initialGames,
   streamEnabled = streamEnabledFromDom(),
 }: LivetickerProviderProps) {
+  const { t } = useTranslation();
   const { gameday, gameId } = useUrlState();
   const gamedayParam = gameday === null ? "" : String(gameday);
   // "Alle Ereignisse" is UI state, deliberately not part of the URL.
@@ -159,7 +162,7 @@ export function LivetickerProvider({
           active &&
           !(reason instanceof DOMException && reason.name === "AbortError")
         ) {
-          setError("Der Liveticker konnte nicht geladen werden.");
+          setError(t("ui:app.loadError"));
         }
       } finally {
         if (active) setLoading(false);
@@ -180,6 +183,7 @@ export function LivetickerProvider({
     gamedayParam,
     initialGames,
     streamEnabled,
+    t,
   ]);
 
   useEffect(() => {

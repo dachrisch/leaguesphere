@@ -32,7 +32,8 @@
     "shared": "Geteilt",
     "copied": "Link kopiert",
     "failed": "Teilen fehlgeschlagen",
-    "button": "Ticker teilen"
+    "button": "Ticker teilen",
+    "title": "{{home}} – {{away}} · Liveticker"
   },
   "context": {
     "tipoff": "Anstoß {{time}}"
@@ -73,7 +74,8 @@
   "app": {
     "title": "Liveticker",
     "loading": "Lade Liveticker …",
-    "gameGone": "Spiel nicht mehr im Ticker"
+    "gameGone": "Spiel nicht mehr im Ticker",
+    "loadError": "Der Liveticker konnte nicht geladen werden."
   },
   "event": {
     "extraPoint": "Extrapunkt",

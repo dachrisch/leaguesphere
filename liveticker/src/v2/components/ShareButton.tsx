@@ -41,10 +41,11 @@ export function ShareButton({ game = null, variant = "text" }: ShareButtonProps)
   };
 
   const title = game
-    ? `${game.home.name || game.home.full_name} – ${
-        game.away.name || game.away.full_name
-      } · Liveticker`
-    : "Liveticker";
+    ? t("ui:share.title", {
+        home: game.home.name || game.home.full_name,
+        away: game.away.name || game.away.full_name,
+      })
+    : t("ui:topbar.default");
 
   const copy = async (url: string): Promise<boolean> => {
     try {

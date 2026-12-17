@@ -1,21 +1,10 @@
 import { getI18n } from "react-i18next";
 
+import { activeLocale } from "../i18n/locale";
+
+export { activeLocale };
+
 const TIME_ONLY = /^\d{2}:\d{2}$/;
-
-/** Intl locales for the languages the app ships. German is today's output. */
-const LOCALES: Record<string, string> = {
-  de: "de-DE",
-  en: "en-GB",
-};
-
-/**
- * The Intl locale of the active language: `de-DE` keeps the German output
- * byte-identical, `en-GB` keeps the European day-first date and 24h clock.
- */
-export function activeLocale(): string {
-  const language = (getI18n()?.language ?? "de").split("-")[0]; // pragma: no branch -- react-i18next has an instance once the app rendered
-  return LOCALES[language] ?? LOCALES.de;
-}
 
 function t(key: string, values?: Record<string, unknown>): string {
   const i18n = getI18n();

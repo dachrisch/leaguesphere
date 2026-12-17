@@ -32,7 +32,8 @@
     "shared": "Shared",
     "copied": "Link copied",
     "failed": "Sharing failed",
-    "button": "Share ticker"
+    "button": "Share ticker",
+    "title": "{{home}} – {{away}} · Liveticker"
   },
   "context": {
     "tipoff": "Kickoff {{time}}"
@@ -73,7 +74,8 @@
   "app": {
     "title": "Liveticker",
     "loading": "Loading live ticker …",
-    "gameGone": "Game no longer in the ticker"
+    "gameGone": "Game no longer in the ticker",
+    "loadError": "The live ticker could not be loaded."
   },
   "event": {
     "extraPoint": "Extra point",
