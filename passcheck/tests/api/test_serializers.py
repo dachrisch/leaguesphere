@@ -49,6 +49,7 @@ class TestPasscheckGamesListSerializer:
 
 
 class TestRosterValidationSerializer(TestCase):
+    # query-assertion-exempt: pre-existing test; asserts serializer output, not a budget
     def test_serializer_is_working_with_validator(self):
         prime_league, _, _, season, second_league_team = (
             DbSetupPasscheck.create_eligibility_rules()
@@ -66,6 +67,8 @@ class TestRosterValidationSerializer(TestCase):
                 "player__person__last_name": "Oldus",
                 "jersey_number": 98,
                 "player__pass_number": 9898989,
+                "player__foreigner_marker": False,
+                "player__has_youth_pass": False,
                 "player__person__sex": 2,
                 "player__person__year_of_birth": 1909,
                 league_id: 55,
@@ -82,6 +85,8 @@ class TestRosterValidationSerializer(TestCase):
                 "jersey_number": 7,
                 "gameday_jersey": 77,
                 "player__pass_number": 7,
+                "player__foreigner_marker": False,
+                "player__has_youth_pass": False,
                 "player__person__sex": 1,
                 "player__person__year_of_birth": 1982,
                 league_id: 7,
@@ -107,10 +112,13 @@ class TestRosterValidationSerializer(TestCase):
             "left_on": None,
             "jersey_number": 98,
             "pass_number": 9898989,
+            "foreigner_marker": False,
+            "has_youth_pass": False,
             "validationError": "Person hat Maximum an erlaubte Spieltage (3) erreicht.",
             "isSelected": True,
         }
 
+    # query-assertion-exempt: pre-existing test; asserts serializer output, not a budget
     def test_serializer_sets_validationError_when_no_validator_is_set(self):
         team = [
             {
@@ -119,6 +127,8 @@ class TestRosterValidationSerializer(TestCase):
                 "player__person__last_name": "MissingValidator",
                 "jersey_number": 0,
                 "player__pass_number": 0000000,
+                "player__foreigner_marker": False,
+                "player__has_youth_pass": False,
                 "player__person__sex": 2,
                 "player__person__year_of_birth": 1909,
                 "1": 0,
@@ -142,6 +152,8 @@ class TestRosterValidationSerializer(TestCase):
             "last_name": "MissingValidator",
             "jersey_number": 7,
             "pass_number": 0000000,
+            "foreigner_marker": False,
+            "has_youth_pass": False,
             "validationError": "Could not validate player due missing validator.",
             "isSelected": False,
         }

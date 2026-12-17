@@ -287,6 +287,38 @@ describe('PlayerModal', () => {
     expect(defaultProps.nextPlayer).toHaveBeenCalledWith(null);
   });
 
+  it('shows A and J badges when the player has those markers', () => {
+    const markedPlayer: Player = {
+      ...mockPlayer,
+      foreigner_marker: true,
+      has_youth_pass: true
+    };
+
+    render(<PlayerModal {...defaultProps} player={markedPlayer} />);
+
+    expect(screen.getByTitle('A \u2013 Ausl\u00e4nderkennzeichnung')).toHaveTextContent('A');
+    expect(screen.getByTitle('J \u2013 Jugendpass')).toHaveTextContent('J');
+  });
+
+  it('blocks selecting a player once the maximum A player count is reached', () => {
+    const limitedPlayer: Player = {
+      ...mockPlayer,
+      foreigner_marker: true,
+      validationError:
+        'Maximale Anzahl an A-Spielern (3) wurde erreicht. Zum Ausw\u00e4hlen muss eine vorherige Auswahl verworfen werden.',
+      isMarkerLimitReached: true
+    };
+
+    render(<PlayerModal {...defaultProps} player={limitedPlayer} />);
+
+    expect(screen.getByText(limitedPlayer.validationError!)).toBeInTheDocument();
+    const checkButton = document.querySelector('.modal-button-middle') as HTMLButtonElement;
+    expect(checkButton).toBeDisabled();
+    fireEvent.click(checkButton);
+    expect(limitedPlayer.isSelected).toBe(false);
+    expect(defaultProps.nextPlayer).not.toHaveBeenCalled();
+  });
+
   it('updates jersey number when player prop changes', () => {
     const { rerender } = render(<PlayerModal {...defaultProps} />);
 

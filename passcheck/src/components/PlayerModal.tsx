@@ -50,9 +50,10 @@ function PlayerModal({
   }, [player]);
 
   const update = () => {
-    // A ban is not overridable: the double-click confirm still applies to the
-    // other validation errors (max gamedays, max subs, max strength).
-    if (player.isBanned && !player.isSelected) {
+    // A ban and the reached A-player limit are not overridable: the
+    // double-click confirm still applies to the other validation errors
+    // (max gamedays, max subs, max strength).
+    if ((player.isBanned || player.isMarkerLimitReached) && !player.isSelected) {
       return;
     }
     if (!isJerseyNumberValid(`${jerseyNumber}`) || errorMessages.length > 0) {
@@ -119,6 +120,22 @@ function PlayerModal({
         <Modal.Header closeButton>
           <Modal.Title>
             {player.first_name} {player.last_name}
+            {player.foreigner_marker && (
+              <span
+                className="badge bg-info text-dark ms-1"
+                title="A – Ausländerkennzeichnung"
+              >
+                A
+              </span>
+            )}
+            {player.has_youth_pass && (
+              <span
+                className="badge bg-info text-dark ms-1"
+                title="J – Jugendpass"
+              >
+                J
+              </span>
+            )}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
@@ -212,7 +229,7 @@ function PlayerModal({
                   variant={"danger"}
                   className="modal-button-middle"
                   style={{ opacity: 0.5 }}
-                  disabled={showSuccessMessage}
+                  disabled={showSuccessMessage || !!player.isMarkerLimitReached}
                   onClick={() => {
                     setClick(click + 1);
                   }}

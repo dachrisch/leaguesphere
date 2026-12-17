@@ -33,6 +33,7 @@ from matchreport.tests.report_fixtures import (
     GROSS_CONDUCT,
     add_penalty,
     add_conduct_penalty,
+    add_sideline,
     report_gameday,
     roster_player,
 )
@@ -48,7 +49,7 @@ from roster.models import Player
 # check of a gameday without a LeagueSeasonConfig
 EXPECTED = 8
 # + rosters, passchecks, team relationships
-EXPECTED_WITH_ROSTERS = EXPECTED + 3
+EXPECTED_WITH_ROSTERS = EXPECTED + 4
 
 
 def _official_with_licence(created_at, name="F2"):
@@ -595,6 +596,45 @@ class TestRosters(TestCase):
             ("Bären Demo", []),
         ]
         assert not report.has_any_roster
+
+    # query-assertion-exempt: asserts the checked sideline rows, not a budget
+    def test_checked_sideline_is_loaded_per_team(self):
+        gameday = report_gameday(with_rosters=True)
+        home = Team.objects.get(name="Adler Demo")
+        away = Team.objects.get(name="Bären Demo")
+        add_sideline(
+            gameday, home, role="Physio", first_name="Petra", last_name="Physio"
+        )
+        add_sideline(
+            gameday,
+            away,
+            role="Trainer",
+            first_name="Tom",
+            last_name="Trainer",
+            present=False,
+        )
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        adler = next(team for team in report.teams if team.name == "Adler Demo")
+        assert [(row.role, row.name) for row in adler.sideline] == [
+            ("Physio", "Physio, Petra")
+        ]
+        assert report.sideline_of(adler.team_id)[0].name == "Physio, Petra"
+        assert report.sideline_of(away.pk) == []
+
+    # query-assertion-exempt: asserts the permission gate, not a budget
+    def test_without_permission_the_sideline_is_not_loaded(self):
+        gameday = report_gameday(with_rosters=True)
+        home = Team.objects.get(name="Adler Demo")
+        add_sideline(gameday, home)
+
+        with self.assertNumQueries(EXPECTED):
+            report = load_gameday_report(gameday, rosters=False)
+
+        assert all(team.sideline == [] for team in report.teams)
+        assert report.sideline_of(home.pk) == []
 
     def test_query_count_does_not_grow_with_games(self):
         gameday = report_gameday(games=6, with_rosters=True)

@@ -529,9 +529,10 @@ roster size and games.
 - [ ] Implement `PlayerRow.markers` in `report_data.py` (same fixed query count; one
       relationship read) and render it in the screen `_players.html` and print `_game_sheet.html`
       A column; keep HTML escaping (no `|safe`).
-- [ ] Later check (follow-up, not blocking): §69 at most three "A" and §55 at most two "2"
-      players per game, with women and male players up to 19 exempt from the "2" limit. Phase 11
-      stores the markers and fills the column; it does not hard-block a sheet on those limits.
+- [ ] Later check (follow-up, not blocking): §55 at most two "2" players per game, with women
+      and male players up to 19 exempt from the "2" limit. The §69 "A" limit is now enforced
+      in passcheck through `LeagueSeasonConfig.max_foreigner_marker_players` (default 3,
+      configurable); Phase 11 also stores the markers and fills the column.
 
 **Acceptance:** a player with `foreigner_marker` prints A, one with `has_youth_pass` prints J
 (independent of birth year), a player borrowed from a marked lower team of the same club prints

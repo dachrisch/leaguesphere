@@ -111,7 +111,7 @@ class TestReportBody(Base):
             official_name="Schmidt",
         )
         client = self.as_(self.staff)
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(17):
             response = client.get(self.detail(self.w.gd))
         assert response.status_code == HTTPStatus.OK
         assert response.context["permissions"].names
@@ -141,7 +141,7 @@ class TestSections(Base):
         for area in ("rosters", "officials"):
             set_rollout(league="all", area=area, mode=ON)
         client = self.as_(self.la)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = client.get(self.detail(self.w.gd))
         assert response.context["report"].rosters_visible is True
         assert response.context["permissions"].names is True

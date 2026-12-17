@@ -78,8 +78,12 @@
                 <table class="staff">
                     <thead><tr><th>{% translate "matchreport.common.coach" %}</th><th>{% translate "matchreport.common.function" %}</th></tr></thead>
                     <tbody>
-                        <tr><td>&nbsp;</td><td></td></tr>
-                        <tr><td>&nbsp;</td><td></td></tr>
+                        {% for person in side.sideline %}
+                            <tr><td>{{ person.name }}</td><td>{{ person.role }}</td></tr>
+                        {% empty %}
+                            <tr><td>&nbsp;</td><td></td></tr>
+                            <tr><td>&nbsp;</td><td></td></tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>

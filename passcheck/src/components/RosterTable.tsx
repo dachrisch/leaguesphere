@@ -10,6 +10,7 @@ type Props = {
   filteredRoster: Roster;
   showModal: boolean;
   allSelectedPlayers: Player[];
+  allRoster: Roster;
   onUpdate(): void;
   onModalClose(): void;
 };
@@ -19,6 +20,7 @@ function RosterTable({
   filteredRoster,
   showModal,
   allSelectedPlayers,
+  allRoster,
   onModalClose,
   onUpdate,
 }: Props) {
@@ -61,7 +63,7 @@ function RosterTable({
     onModalClose();
   };
   const checkValidation = () => {
-    const teamValidator = new Validator(team.validator, team.roster);
+    const teamValidator = new Validator(team.validator, allRoster);
     teamValidator.validateAndUpdate();
   };
   const handleNextPlayer = (value: number | null) => {

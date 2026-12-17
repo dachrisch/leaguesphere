@@ -21,6 +21,7 @@ from gamedays.tests.setup_factories.factories import (
 )
 
 from passcheck.models import PasscheckVerification
+from roster.models import SidelinePresence, SidelineRole
 from roster.tests.setup_factories.factories_roster import (
     PlayerFactory,
     PlayerlistFactory,
@@ -67,6 +68,30 @@ def roster_player(
         gameday=gameday,
         gameday_jersey=jersey,
     )
+
+
+def add_sideline(
+    gameday: Gameday,
+    team: Team,
+    *,
+    role: str = "Physio",
+    first_name: str = "Petra",
+    last_name: str = "Physio",
+    present: bool = True,
+):
+    """One sideline entry of ``team`` with its gameday presence."""
+    role_row, _ = SidelineRole.objects.get_or_create(
+        name=role, defaults={"sort_order": 20}
+    )
+    person = PersonFactory(first_name=first_name, last_name=last_name)
+    row = PlayerlistFactory(
+        team=team,
+        jersey_number=None,
+        sideline_role=role_row,
+        player=PlayerFactory(person=person, pass_number="424242"),
+    )
+    SidelinePresence.objects.create(playerlist=row, gameday=gameday, present=present)
+    return row
 
 
 def _add_rosters(gameday: Gameday, home: Team, away: Team) -> None:

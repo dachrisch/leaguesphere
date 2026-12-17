@@ -21,6 +21,8 @@ class RosterSerializer(ObfuscatorSerializer):
     FIRST_NAME_C = "player__person__first_name"
     LAST_NAME_C = "player__person__last_name"
     PASS_NUMBER_C = "player__pass_number"
+    FOREIGNER_MARKER_C = "player__foreigner_marker"
+    HAS_YOUTH_PASS_C = "player__has_youth_pass"
     SEX_C = "player__person__sex"
     YEAR_OF_BIRTH_C = "player__person__year_of_birth"
 
@@ -32,6 +34,8 @@ class RosterSerializer(ObfuscatorSerializer):
         FIRST_NAME_C,
         LAST_NAME_C,
         PASS_NUMBER_C,
+        FOREIGNER_MARKER_C,
+        HAS_YOUTH_PASS_C,
         SEX_C,
         YEAR_OF_BIRTH_C,
         "is_selected",
@@ -43,6 +47,8 @@ class RosterSerializer(ObfuscatorSerializer):
     first_name = ObfuscateField(field_name=FIRST_NAME_C)
     last_name = ObfuscateField(field_name=LAST_NAME_C)
     pass_number = IntegerField(source=PASS_NUMBER_C)
+    foreigner_marker = BooleanField(source=FOREIGNER_MARKER_C)
+    has_youth_pass = BooleanField(source=HAS_YOUTH_PASS_C)
     sex = IntegerField(source=SEX_C)
     gamedays_counter = SerializerMethodField()
     isSelected = BooleanField(source="is_selected")

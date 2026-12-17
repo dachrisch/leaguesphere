@@ -31,6 +31,7 @@ from matchreport.tests.report_fixtures import (
     add_home_passchecks,
     add_second_half_penalty,
     add_placeholder_game,
+    add_sideline,
     report_gameday,
     roster_player,
 )
@@ -48,12 +49,12 @@ CLAIM = "view-officials-selfservice-claim"
 UNASSIGN = "view-officials-selfservice-unassign"
 
 # both pages load the whole gameday, so they cost the same
-GAMEDAY_QUERIES = 16
-GAME_QUERIES = 16
+GAMEDAY_QUERIES = 17
+GAME_QUERIES = 17
 # without playing teams there is nobody who could have lent a player
-NO_TEAMS_QUERIES = 15
+NO_TEAMS_QUERIES = 16
 # an officials check that runs also reads the officials and their licences
-CHECKED_QUERIES = 19
+CHECKED_QUERIES = 20
 DENIED_GAMEDAY_QUERIES = 15
 DENIED_GAME_QUERIES = 15
 
@@ -112,6 +113,30 @@ class TestGamePage(StaffPages):
         assert "Noch nicht erfasst" in html
         # the gameday's player lists are not a sheet
         assert 'data-column="a"' not in overview
+
+    # query-assertion-exempt: asserts the rendered sideline persons, not a budget
+    def test_game_page_shows_checked_sideline_persons_of_each_team(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+        home = game.gameresult_set.get(isHome=True).team
+        away = game.gameresult_set.get(isHome=False).team
+        add_sideline(
+            gameday, home, role="Physio", first_name="Petra", last_name="Physio"
+        )
+        add_sideline(
+            gameday,
+            away,
+            role="Trainer",
+            first_name="Tom",
+            last_name="Trainer",
+            present=False,
+        )
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        self.assertContains(resp, "Physio, Petra")
+        self.assertContains(resp, "Physio")
+        self.assertNotContains(resp, "Trainer, Tom")
 
     def test_game_of_another_gameday_is_404(self):
         first, other = report_gameday(), report_gameday()

@@ -145,6 +145,7 @@ def _sides(report: GamedayReport, game: GameReport) -> list[dict]:
             "label": label,
             "team": side,
             "players": report.players_of(side.team_id),
+            "sideline": report.sideline_of(side.team_id),
             "passchecks": report.passchecks_of(side.team_id),
         }
         for label, side in (("Heim", game.home), ("Gast", game.away))

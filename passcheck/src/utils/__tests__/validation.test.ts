@@ -119,6 +119,90 @@ describe('Validator', () => {
     });
   });
 
+  describe('MaximumForeignerMarkerPlayersValidator', () => {
+    const marked = (id: number, isSelected: boolean, foreigner_marker = true): Player => ({
+      ...createPlayer(id, isSelected),
+      foreigner_marker,
+    });
+
+    it('marks all unselected A players once the configured limit is reached', () => {
+      const unselectedA = marked(4, false);
+      const unselectedOther = marked(5, false, false);
+      const roster: Roster = [
+        marked(1, true),
+        marked(2, true),
+        marked(3, true),
+        unselectedA,
+        unselectedOther,
+      ];
+      const validator = new Validator({ max_foreigner_marker_players: 3 }, roster);
+      const setMessage = vi.fn();
+
+      const isValid = validator.validateAndUpdate(setMessage);
+
+      expect(isValid).toBe(false);
+      expect(unselectedA.validationError).toContain('Maximale Anzahl an A-Spielern');
+      expect(unselectedA.isMarkerLimitReached).toBe(true);
+      expect(unselectedOther.validationError).toBeUndefined();
+      expect(unselectedOther.isMarkerLimitReached).toBeUndefined();
+      expect(roster[0].validationError).toBeUndefined();
+      expect(setMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: expect.stringContaining('Maximale Anzahl an A-Spielern'),
+          color: MessageColor.Danger,
+        })
+      );
+    });
+
+    it('uses the configured limit and does not overwrite an existing error', () => {
+      const existing = { ...marked(3, false), validationError: 'Person hat Maximum an erlaubte Spieltage (3) erreicht.' };
+      const roster: Roster = [marked(1, true), marked(2, true), existing];
+      const validator = new Validator({ max_foreigner_marker_players: 2 }, roster);
+
+      expect(validator.validateAndUpdate()).toBe(false);
+      expect(existing.validationError).toBe('Person hat Maximum an erlaubte Spieltage (3) erreicht.');
+      expect(existing.isMarkerLimitReached).toBe(true);
+    });
+
+    it('passes below the limit and clears marker errors when the count drops', () => {
+      const blocked = {
+        ...marked(3, false),
+        validationError:
+          'Maximale Anzahl an A-Spielern (3) wurde erreicht. Zum Auswählen muss eine vorherige Auswahl verworfen werden.',
+        isMarkerLimitReached: true,
+      };
+      const blockedWithOtherError = {
+        ...marked(4, false),
+        validationError: 'Anderer Fehler',
+        isMarkerLimitReached: true,
+      };
+      const roster: Roster = [marked(1, true), marked(2, true), blocked, blockedWithOtherError];
+      const validator = new Validator({ max_foreigner_marker_players: 3 }, roster);
+
+      expect(validator.validateAndUpdate()).toBe(true);
+      expect(blocked.validationError).toBeUndefined();
+      expect(blocked.isMarkerLimitReached).toBeUndefined();
+      expect(blockedWithOtherError.validationError).toBe('Anderer Fehler');
+      expect(blockedWithOtherError.isMarkerLimitReached).toBeUndefined();
+    });
+
+    it('clears marker errors from a selected A player when the limit is reached', () => {
+      const selected = {
+        ...marked(1, true),
+        validationError:
+          'Maximale Anzahl an A-Spielern (1) wurde erreicht. Zum Auswählen muss eine vorherige Auswahl verworfen werden.',
+        isMarkerLimitReached: true,
+      };
+      const roster: Roster = [selected, marked(2, false)];
+      const validator = new Validator({ max_foreigner_marker_players: 1 }, roster);
+
+      expect(validator.validateAndUpdate()).toBe(false);
+      expect(selected.validationError).toBeUndefined();
+      expect(selected.isMarkerLimitReached).toBeUndefined();
+      expect(roster[1].isMarkerLimitReached).toBe(true);
+    });
+  });
+
   describe('MaxSubsInOtherLeagues', () => {
     it('validates max subs in other leagues', () => {
       const roster: Roster = [

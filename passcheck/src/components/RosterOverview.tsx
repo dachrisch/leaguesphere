@@ -290,6 +290,7 @@ function RosterOverview() {
         showModal={showPlayerModal}
         onUpdate={checkValidation}
         allSelectedPlayers={getAllSelectedPlayers()}
+        allRoster={getAllRoster()}
         onModalClose={() => {
           setShowStartButton(false);
           checkValidation();
@@ -320,6 +321,7 @@ function RosterOverview() {
                 team={additionalTeams[index]}
                 filteredRoster={roster}
                 allSelectedPlayers={getAllSelectedPlayers()}
+                allRoster={additionalTeams[index].roster}
                 showModal={false}
                 onUpdate={checkValidation}
                 onModalClose={() => setShowStartButton(false)}
