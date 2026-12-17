@@ -376,3 +376,50 @@ class PlayerHistoryEntry(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class PassNumberChangeRequest(models.Model):
+    """One team request to change a player's pass number (plan Phase 9).
+
+    The team asks, the league decides: an approval writes the requested
+    number onto ``Player.pass_number`` (the pass belongs to the player, not to
+    one roster row). A Liga-Admin can still edit the number directly - that
+    path creates no request at all. Only one request per player may be pending;
+    the service enforces it (a conditional unique index is ignored on MariaDB).
+    """
+
+    STATUS_CHOICES = (
+        ("pending", "Offen"),
+        ("approved", "Genehmigt"),
+        ("rejected", "Abgelehnt"),
+    )
+    player = models.ForeignKey(
+        Player, on_delete=models.CASCADE, related_name="pass_number_requests"
+    )
+    requested_number = models.CharField(max_length=20, validators=[integer_validator])
+    note = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    requested_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="roster_pass_number_requests",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="roster_decided_pass_number_requests",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True, default="")
+
+    objects: QuerySet = models.Manager()
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.player} -> {self.requested_number} ({self.status})"

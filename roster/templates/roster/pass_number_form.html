@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="content-section">
+    <h2>Passnummer</h2>
+    <p>
+        {{ object.player.person.first_name }} {{ object.player.person.last_name }}
+        – {{ object.team.description }}{% if object.season %} ({{ object.season.name }}){% endif %}
+        <br>Aktuelle Passnummer: <b>{{ object.player.pass_number }}</b>
+    </p>
+    {% if pending %}
+    <div class="alert alert-info" role="alert">
+        Offener Antrag: <b>{{ pending.requested_number }}</b>
+        vom {{ pending.created_at|date:"d.m.Y H:i" }}
+        {% if pending.requested_by %}von {{ pending.requested_by.username }}{% endif %}
+        {% if pending.note %}<br>Begründung: {{ pending.note }}{% endif %}
+    </div>
+    {% endif %}
+    {% if direct %}
+    <p>Du kannst die Passnummer direkt ändern.</p>
+    {% else %}
+    <p>Die Liga entscheidet über den Antrag.</p>
+    {% endif %}
+    <form method="POST">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button class="btn btn-success w-100" type="submit">
+            {% if direct %}Speichern{% else %}Antrag stellen{% endif %}
+        </button>
+        <a class="btn btn-outline-danger w-100 mt-2" href="{{ cancel_url }}">Abbrechen</a>
+    </form>
+</div>
+{% endblock content %}

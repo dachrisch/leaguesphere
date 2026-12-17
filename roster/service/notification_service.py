@@ -32,30 +32,36 @@ class NotificationService:
     backend = RecordingBackend()
 
     @staticmethod
-    def recipient_for(transfer: PlayerlistTransfer) -> str:
-        """The receiving league's staff address for the transfer's season.
+    def recipient_for_season(team_id, season_id) -> str:
+        """The team's league staff address in one season.
 
-        The receiving team's leagues are taken *in the transfer's own season*
-        (``SeasonLeagueTeam``), not from its newest season: an older transfer
-        must reach the league it belonged to back then, even if the team has
-        moved on since. Empty when the transfer has no season, the team was
-        not registered in a league that season, or the league configured no
-        address.
+        The team's leagues are taken *in that season* (``SeasonLeagueTeam``),
+        not from its newest season: an older row must reach the league it
+        belonged to back then, even if the team has moved on since. Empty when
+        there is no season, the team was not registered in a league that
+        season, or the league configured no address.
         """
-        if transfer.season_id is None:
+        if season_id is None:
             return ""
         league_ids = SeasonLeagueTeam.objects.filter(
-            teams=transfer.new_team_id, season_id=transfer.season_id
+            teams=team_id, season_id=season_id
         ).values_list("league_id", flat=True)
         return (
             LeagueSeasonConfig.objects.filter(
-                league_id__in=league_ids, season_id=transfer.season_id
+                league_id__in=league_ids, season_id=season_id
             )
             .exclude(staff_notification_email="")
             .order_by("pk")
             .values_list("staff_notification_email", flat=True)
             .first()
             or ""
+        )
+
+    @staticmethod
+    def recipient_for(transfer: PlayerlistTransfer) -> str:
+        """The receiving league's staff address for the transfer's season."""
+        return NotificationService.recipient_for_season(
+            transfer.new_team_id, transfer.season_id
         )
 
     @classmethod
@@ -102,5 +108,26 @@ class NotificationService:
                 current_team=transfer.current_team.team.description,
                 new_team=transfer.new_team.description,
                 status=status,
+            ),
+        )
+
+    @classmethod
+    def pass_number_requested(cls, request_row, playerlist) -> NotificationRecord:
+        """A team asked for a new pass number: tell the league that owns it."""
+        person = request_row.player.person
+        recipient = cls.recipient_for_season(playerlist.team_id, playerlist.season_id)
+        return cls.backend.send(
+            kind="pass_number_requested",
+            recipient=recipient,
+            subject=gettext("Passnummer beantragt: {player}").format(
+                player=f"{person.first_name} {person.last_name}"
+            ),
+            body=gettext(
+                "Für {player} ({team}) wurde die Passnummer {number} "
+                "beantragt. Bitte im Kader entscheiden."
+            ).format(
+                player=f"{person.first_name} {person.last_name}",
+                team=playerlist.team.description,
+                number=request_row.requested_number,
             ),
         )
