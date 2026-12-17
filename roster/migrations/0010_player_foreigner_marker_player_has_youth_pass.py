@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("roster", "0008_alter_playerhistoryentry_action"),
+        ("roster", "0009_passnumberchangerequest"),
     ]
 
     operations = [
