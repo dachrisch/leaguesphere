@@ -324,6 +324,28 @@ def grants_in(actor: Actor, scope) -> List[GrantRow]:
     return result
 
 
+def holder_counts(team_ids) -> Dict[int, int]:
+    """How many people hold a role on each team, by team pk (UI review #3146,
+    LOW 17): distinct active accounts with a grant scoped to the team.
+
+    One query for any number of teams. A person with several roles counts
+    once, a team account counts as the one shared login it is (D42), and an
+    inactive account is not a holder. League grants are not team roles; the
+    team page lists them separately.
+    """
+    team_ids = list(team_ids)
+    if not team_ids:
+        return {}
+    counts: Dict[int, int] = defaultdict(int)
+    for team_id, _user_id in (
+        Grant.objects.filter(team_id__in=team_ids, user__is_active=True)
+        .values_list("team_id", "user_id")
+        .distinct()
+    ):
+        counts[team_id] += 1
+    return dict(counts)
+
+
 def teams_of(league: League) -> List[Team]:
     """The teams in SLT(league, its current season) (D10, D52) whose current
     league (D32) includes it, by name: the teams the league's admins staff.

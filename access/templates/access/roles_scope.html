@@ -272,7 +272,14 @@
             {% if teams %}
                 <ul class="list-group mb-4" id="teams">
                     {% for team in teams %}
-                        <li class="list-group-item"><a href="{% url 'access-roles-team' team.pk %}">{{ team.name }}</a></li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <a href="{% url 'access-roles-team' team.pk %}">{{ team.name }}</a>
+                            {% if team.holders %}
+                                <span class="badge bg-secondary rounded-pill" title="Aktive Personen mit einer Rolle in diesem Team">{{ team.holders }} {% if team.holders == 1 %}Person{% else %}Personen{% endif %}</span>
+                            {% else %}
+                                <span class="text-muted small">Noch niemand</span>
+                            {% endif %}
+                        </li>
                     {% endfor %}
                 </ul>
             {% else %}
