@@ -198,7 +198,9 @@ class TestTeamCards:
         context = build_context(_manager(team), today=TODAY)
 
         card = next(c for c in context["cards"] if c["key"] == "pending_transfers")
-        assert "1 Transfer wartet" in card["title"]
+        assert card["title"] == "1 Transfer wartet auf Genehmigung"
+        assert "Freigabe" not in card["title"]
+        assert card["summary"] == "Zugänge für dieses Team brauchen eine Genehmigung."
 
     @pytest.mark.django_db
     # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture

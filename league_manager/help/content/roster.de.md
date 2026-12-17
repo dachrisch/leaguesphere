@@ -36,7 +36,7 @@ statt still umnummeriert.
 **Zum Transfer** startet einen Teamwechsel, und zwar zweistufig:
 
 1. **Abgebendes Team:** neues Team wählen, bestätigen, dass der Landesverband
-   informiert ist, und **Transfer freigeben**. Der Eintrag bleibt bis dahin im
+   informiert ist, und **Transfer initialisieren**. Der Eintrag bleibt bis dahin im
    alten Team.
 2. **Aufnehmendes Team:** sieht den Eingang unter **Transfers** im Menü und
    kann **Ablehnen** (mit Notiz).

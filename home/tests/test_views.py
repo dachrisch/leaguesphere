@@ -148,6 +148,7 @@ def test_teamless_user_sees_no_roster_checks(client):
     content = response.content.decode()
     assert "Trikotnummer" not in content
     assert "wartet auf Freigabe" not in content
+    assert "wartet auf Genehmigung" not in content
 
 
 @pytest.mark.django_db

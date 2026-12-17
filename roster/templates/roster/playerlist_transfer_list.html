@@ -58,7 +58,7 @@
             {% endif %}
         </div>
         {% if user.is_staff %}
-        {% if transfer.release_note %}<div class="small">Freigabe-Notiz: {{ transfer.release_note }}</div>{% endif %}
+        {% if transfer.release_note %}<div class="small">Initialisierungs-Notiz: {{ transfer.release_note }}</div>{% endif %}
         {% if transfer.acceptance_note %}<div class="small">Genehmigungs-Notiz: {{ transfer.acceptance_note }}</div>{% endif %}
         {% if transfer.note %}<div class="small">Entscheidung: {{ transfer.note }}</div>{% endif %}
         {% endif %}

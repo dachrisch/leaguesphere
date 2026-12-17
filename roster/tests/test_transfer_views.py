@@ -91,6 +91,22 @@ class TestRelease(TransferViewFixture):
         assert transfer.team_confirmed_at is not None
         assert transfer.initiated_by == self.giving_user
 
+    # query-assertion-exempt: renders the flash wording after the redirect
+    def test_the_release_flash_says_initialized(self):
+        self.login(self.giving_user)
+        response = self.client.post(
+            self.url,
+            {
+                "new_team": self.receiving.pk,
+                "action_type": "pending",
+                "confirm_landesverband": True,
+            },
+            follow=True,
+        )
+        body = response.content.decode()
+        assert "für Transfer initialisiert" in body
+        assert "für Transfer freigegeben" not in body
+
     # query-assertion-exempt: workflow behaviour; middleware/cache TTLs make exact counts flaky and the service tests assert the budget
     def test_release_without_the_confirmation_is_refused(self):
         self.login(self.giving_user)
@@ -223,9 +239,10 @@ class TestTransferFormRendering(TransferViewFixture):
         return self.client.get(self.url)
 
     # query-assertion-exempt: renders per role, asserted by the buttons
-    def test_the_sending_manager_sees_the_release(self):
+    def test_the_sending_manager_sees_the_initialization(self):
         body = self.get(self.giving_user).content.decode()
-        assert "Transfer freigeben" in body
+        assert "Transfer initialisieren" in body
+        assert "Transfer freigeben" not in body
         assert "Annehmen" not in body
 
     # query-assertion-exempt: renders per role, asserted by the buttons
@@ -337,6 +354,21 @@ class TestTransferListWording(TestCase):
         assert "Initialisiert am" in body
         assert "Freigegeben" not in body
         assert "badge bg-info" not in body
+
+    # query-assertion-exempt: renders the wording, not a query budget
+    def test_the_release_note_is_labelled_as_initialization_on_the_list(self):
+        PlayerlistTransferFactory(
+            team_confirmed_at=timezone.now(),
+            status="pending",
+            release_note="Kader geprüft",
+        )
+        self.client.force_login(
+            User.objects.create_user("wording-list-staff", is_staff=True)
+        )
+        pin_request_path_caches()
+        body = self.client.get(reverse(ROSTER_TRANSFER_LIST)).content.decode()
+        assert "Initialisierungs-Notiz: Kader geprüft" in body
+        assert "Freigabe-Notiz" not in body
 
     # query-assertion-exempt: renders the wording, not a query budget
     def test_the_approved_stamp_and_note_use_genehmigt(self):

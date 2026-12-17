@@ -211,10 +211,10 @@ def pending_transfers_card(transfers: list):
     return {
         "key": "pending_transfers",
         "title": f"{count} {_plural(count, 'Transfer wartet', 'Transfers warten')} "
-        "auf Freigabe",
+        "auf Genehmigung",
         "severity": SEVERITY_WARNING,
         "severity_text": SEVERITY_TEXT[SEVERITY_WARNING],
-        "summary": "Zugänge für dieses Team brauchen eine Freigabe.",
+        "summary": "Zugänge für dieses Team brauchen eine Genehmigung.",
         "rows": rows,
         "open_count": count,
         "links": [],
