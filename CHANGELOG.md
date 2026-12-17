@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.28.1](https://github.com/dachrisch/leaguesphere/compare/v6.28.0...v6.28.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **roster:** decide roster page gates on the team scope ([4fabfee](https://github.com/dachrisch/leaguesphere/commit/4fabfee1118ef4329ef89293619a20487f43a3dc))
+* **roster:** decide roster.read on the page's team ([b970e64](https://github.com/dachrisch/leaguesphere/commit/b970e649e555e7b90ae02c84ec825ba05e2899cb))
+* **roster:** decide row-page writes on the page's team ([1a17653](https://github.com/dachrisch/leaguesphere/commit/1a1765334f44fed263a48aa13a33587cd0bb9690))
+
 ## [6.28.0](https://github.com/dachrisch/leaguesphere/compare/v6.27.0...v6.28.0) (2026-12-17)
 
 
