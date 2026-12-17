@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.29.1](https://github.com/dachrisch/leaguesphere/compare/v6.29.0...v6.29.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **passcheck:** auto-advance sideline popup and show selection count badge ([c1fdaf5](https://github.com/dachrisch/leaguesphere/commit/c1fdaf5117b4319a5e468cae10ff90b404d4e9c6))
+* **passcheck:** auto-advance sideline popup and show selection count badge ([5b63b5b](https://github.com/dachrisch/leaguesphere/commit/5b63b5bd07ca5e09882731ff6408bca080f1d7a5))
+
 ## [6.29.0](https://github.com/dachrisch/leaguesphere/compare/v6.28.1...v6.29.0) (2026-12-17)
 
 
