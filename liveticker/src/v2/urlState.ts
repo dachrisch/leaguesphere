@@ -70,6 +70,11 @@ export function calendarUrl(kind: CalendarFeed, id: number): string {
   return `${window.location.origin}/liveticker/calendar/${kind}/${id}.ics`;
 }
 
+/** Absolute URL of a game's shareable result card PNG (F4). */
+export function resultCardUrl(gameId: number): string {
+  return `${window.location.origin}/liveticker/v2/result-card/${gameId}.png`;
+}
+
 function notify(): void {
   for (const listener of [...listeners]) listener();
 }

@@ -24,3 +24,12 @@ path = "**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2020-2026 Christian Daehn and LeagueSphere contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Bundled Open Sans fonts (the liveticker result card): Apache-2.0 from the
+# Open Sans Project Authors, not the project licence. The licence text ships
+# in LICENSES/Apache-2.0.txt and the attribution in NOTICE.
+[[annotations]]
+path = "liveticker/static/liveticker/fonts/*.ttf"
+precedence = "closest"
+SPDX-FileCopyrightText = "2018 The Open Sans Project Authors"
+SPDX-License-Identifier = "Apache-2.0"

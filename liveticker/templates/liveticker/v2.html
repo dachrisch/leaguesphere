@@ -36,6 +36,9 @@
 {% block og_description %}{{ page_description }}{% endblock %}
 {% block og_type %}website{% endblock %}
 {% block og_url %}{{ canonical_url }}{% endblock %}
+{# A game page previews its own result card; home and gameday keep the site image. #}
+{% block og_image %}{% if og_image_url %}{{ og_image_url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image_meta %}{% if og_image_url %}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endif %}{% endblock %}
 {% block canonical %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
 
 {% block content %}

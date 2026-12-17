@@ -52,6 +52,7 @@
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     {% load static %}
     <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'teammanager/icons/football-og.jpg' %}{% endblock %}">
+    {% block og_image_meta %}{% endblock %}
     <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
     {% block canonical %}{% endblock %}
     {% block ld_json %}{% endblock %}
