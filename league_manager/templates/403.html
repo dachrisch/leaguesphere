@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% load access_display %}
+{% load access_display i18n %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body alert alert-danger" role="alert">
-        <h1>403 - Kein Zugriff</h1>
-        <p>Diese Seite oder Aktion ist für dein Konto nicht freigegeben.</p>
+        <h1>{% translate "league_manager.error.403.title" %}</h1>
+        <p>{% translate "league_manager.error.403.detail" %}</p>
         {% refusal_sentence request.authz_refusal as refusal_text %}
         {% if refusal_text %}
             <p>{{ refusal_text }}</p>
-            <p class="mb-2">Du kannst den fehlenden Zugang hier beantragen - jemand aus dem Team oder der Liga entscheidet darüber.</p>
+            <p class="mb-2">{% translate "league_manager.error.403.request_hint" %}</p>
             {% include "includes/request_access.html" with refusal=request.authz_refusal %}
         {% else %}
-            <p>Melde dich an, oder wende dich an die Turnierleitung.</p>
+            <p>{% translate "league_manager.error.403.contact" %}</p>
         {% endif %}
     </div>
 </article>

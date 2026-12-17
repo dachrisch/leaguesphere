@@ -23,3 +23,6 @@ msgstr "📺 Embed widget"
 
 msgid "share.generator.noscript"
 msgstr "You need JavaScript to use the generator."
+
+msgid "share.widget.noscript"
+msgstr "You need JavaScript to display this widget."

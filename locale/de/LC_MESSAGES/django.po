@@ -84,6 +84,126 @@ msgstr ""
 "List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
 "api/.*\", \"^/dashboard/.*\"]"
 
+msgid "league_manager.error.403.title"
+msgstr "403 - Kein Zugriff"
+
+msgid "league_manager.error.403.detail"
+msgstr "Diese Seite oder Aktion ist für dein Konto nicht freigegeben."
+
+msgid "league_manager.error.403.request_hint"
+msgstr ""
+"Du kannst den fehlenden Zugang hier beantragen - jemand aus dem Team oder "
+"der Liga entscheidet darüber."
+
+msgid "league_manager.error.403.contact"
+msgstr "Melde dich an, oder wende dich an die Turnierleitung."
+
+msgid "league_manager.error.404.title"
+msgstr "404 - Spielzug incomplete"
+
+msgid "league_manager.error.404.detail"
+msgstr ""
+"Anscheinend gab es eine Misskommunikation zwischen QB und Receiver, "
+"entsprechend konnte der gesuchte Receiver nicht gefunden werden."
+
+msgid "league_manager.error.500.title"
+msgstr "500 - Disqualifikation"
+
+msgid "league_manager.error.500.detail"
+msgstr ""
+"Leider gab es ein grob unsportliches Foul, was zu einem Fehler auf dem "
+"Server führte."
+
+msgid "league_manager.base.demo_prefix"
+msgstr "⚠️ Du siehst die"
+
+msgid "league_manager.base.demo_environment"
+msgstr "DEMO-Umgebung"
+
+msgid "league_manager.base.demo_reset"
+msgstr "• Daten werden täglich um Mitternacht UTC zurückgesetzt"
+
+msgid "league_manager.base.demo_learn_more"
+msgstr "Mehr erfahren"
+
+msgid "league_manager.chat.launcher.noscript"
+msgstr "Bitte aktiviere JavaScript für den Hilfe-Chat."
+
+msgid "league_manager.nav.live_ticker_open"
+msgstr "Liveticker öffnen"
+
+msgid "league_manager.nav.live_ticker"
+msgstr "Liveticker"
+
+msgid "league_manager.access.request_access"
+msgstr "Zugang beantragen"
+
+msgid "league_manager.footer.imprint"
+msgstr "Impressum"
+
+msgid "league_manager.footer.privacy"
+msgstr "Datenschutz"
+
+msgid "league_manager.footer.made_with"
+msgstr "Made in 🥨 with ♥️"
+
+msgid "league_manager.nav.league"
+msgstr "Liga"
+
+msgid "league_manager.nav.home"
+msgstr "Start"
+
+msgid "league_manager.nav.switch_league"
+msgstr "Liga wechseln"
+
+msgid "league_manager.nav.help"
+msgstr "Hilfe"
+
+msgid "league_manager.nav.my_access"
+msgstr "Mein Zugang"
+
+msgid "league_manager.nav.requests"
+msgstr "Anfragen"
+
+msgid "league_manager.nav.requests_open"
+msgstr "offen"
+
+msgid "league_manager.nav.logout"
+msgstr "Abmelden"
+
+msgid "league_manager.nav.login"
+msgstr "Login"
+
+msgid "league_manager.delete.confirm"
+msgstr "Ja, löschen"
+
+msgid "league_manager.delete.deleting"
+msgstr "Wird gelöscht ..."
+
+msgid "league_manager.delete.title"
+msgstr "Löschen bestätigen"
+
+msgid "league_manager.actions.close"
+msgstr "Schließen"
+
+msgid "league_manager.delete.question"
+msgstr "Bist du sicher, dass du dieses Element löschen möchtest?"
+
+msgid "league_manager.actions.cancel"
+msgstr "Abbrechen"
+
+msgid "league_manager.filter.league"
+msgstr "Liga"
+
+msgid "league_manager.filter.not_selected"
+msgstr "Nicht ausgewählt"
+
+msgid "league_manager.filter.show_all"
+msgstr "Alle anzeigen"
+
+msgid "league_manager.filter.season"
+msgstr "Saison"
+
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hallo"
 

@@ -1,4 +1,5 @@
-{% load static league_switch access_header %}
+{% load static league_switch access_header i18n %}
+{% translate "league_manager.nav.league" as league_label %}
 <header class="site-header">
     <nav class="navbar navbar-expand-xl navbar-dark bg-steel">
         <div class="container">
@@ -23,7 +24,7 @@
                 {% endcomment %}
                 <ul class="navbar-nav me-xl-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'home' %}">Start</a>
+                        <a class="nav-link" href="{% url 'home' %}">{% translate "league_manager.nav.home" %}</a>
                     </li>
                     {% for key, menu in menu_items.items %}
                     {% if menu.items %}
@@ -64,7 +65,7 @@
                     <a class="nav-link dropdown-toggle" href="#" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ switcher.active_name|default:"Liga wählen" }}
-                        <span class="visually-hidden">Liga wechseln</span>
+                        <span class="visually-hidden">{% translate "league_manager.nav.switch_league" %}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
                         {% for league in switcher.leagues %}
@@ -84,7 +85,7 @@
                 </div>
 {% endif %}                <div class="navbar-nav">
                     <a class="nav-link" href="{% url 'help-index' %}">
-                        <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Hilfe
+                        <i class="bi bi-question-circle me-1" aria-hidden="true"></i>{% translate "league_manager.nav.help" %}
                     </a>
                 </div>
                 {% if user.is_authenticated %}
@@ -97,12 +98,12 @@
                     <ul class="dropdown-menu dropdown-menu-end">
                         {% if access %}
                         <li id="access-nav">
-                            <a class="dropdown-item" href="{{ access.my_url }}">Mein Zugang</a>
+                            <a class="dropdown-item" href="{{ access.my_url }}">{% translate "league_manager.nav.my_access" %}</a>
                         </li>
                         {% if access.inbox_url %}
                         <li>
-                            <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ access.inbox_url }}">Anfragen{% if access.count %}
-                                <span class="badge rounded-pill bg-danger" id="access-badge">{{ access.count }}<span class="visually-hidden"> offen</span></span>{% endif %}</a>
+                            <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ access.inbox_url }}">{% translate "league_manager.nav.requests" %}{% if access.count %}
+                                <span class="badge rounded-pill bg-danger" id="access-badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>{% endif %}</a>
                         </li>
                         {% endif %}
                         <li><hr class="dropdown-divider"></li>
@@ -110,14 +111,14 @@
                         <li>
                             <form id="logout-form" method="post" action="{% url 'logout' %}">
                                 {% csrf_token %}
-                                <button class="dropdown-item" type="submit">Abmelden</button>
+                                <button class="dropdown-item" type="submit">{% translate "league_manager.nav.logout" %}</button>
                             </form>
                         </li>
                     </ul>
                 </div>
                 {% else %}
                 <div class="navbar-nav">
-                    <a class="nav-link" href="{% url 'login' %}">Login</a>
+                    <a class="nav-link" href="{% url 'login' %}">{% translate "league_manager.nav.login" %}</a>
                 </div>
                 {% endif %}
             </div>

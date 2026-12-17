@@ -1,9 +1,8 @@
-<!DOCTYPE html>
-<html data-theme="auto" lang="de">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html data-theme="auto" lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="UTF-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  {% load static %}
   <link href='{% static "scorecard_v2/manifest.webmanifest" %}' rel="manifest"/>
   <meta content="light dark" name="color-scheme"/>
   <meta content="#fafafa" media="(prefers-color-scheme: light)" name="theme-color"/>
@@ -12,7 +11,7 @@
   <link href='{% static "league_manager/favicon.svg" %}' rel="icon" type="image/svg+xml"/>
   <link href='{% static "league_manager/favicon.ico" %}' rel="alternate icon" sizes="any"/>
   <meta content="{{ version }}" name="app-version"/>
-  <title>LeagueSphere - Scorecard v2</title>
+  <title>{% translate "scorecard_v2.shell.title" %}</title>
   <link href='{% static "scorecard_v2/js/scorecard_v2.css" %}' rel="stylesheet"/>
 </head>
 <body>

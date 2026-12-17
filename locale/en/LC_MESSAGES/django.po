@@ -81,6 +81,124 @@ msgstr ""
 "List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
 "api/.*\", \"^/dashboard/.*\"]"
 
+msgid "league_manager.error.403.title"
+msgstr "403 - Access denied"
+
+msgid "league_manager.error.403.detail"
+msgstr "This page or action is not available for your account."
+
+msgid "league_manager.error.403.request_hint"
+msgstr ""
+"You can request the missing access here - someone from the team or the "
+"league decides on it."
+
+msgid "league_manager.error.403.contact"
+msgstr "Sign in, or contact the tournament management."
+
+msgid "league_manager.error.404.title"
+msgstr "404 - Incomplete play"
+
+msgid "league_manager.error.404.detail"
+msgstr ""
+"There seems to have been a miscommunication between QB and receiver, so the "
+"receiver you were looking for could not be found."
+
+msgid "league_manager.error.500.title"
+msgstr "500 - Disqualification"
+
+msgid "league_manager.error.500.detail"
+msgstr "Unfortunately there was a flagrant foul, which caused a server error."
+
+msgid "league_manager.base.demo_prefix"
+msgstr "⚠️ You are viewing the"
+
+msgid "league_manager.base.demo_environment"
+msgstr "DEMO ENVIRONMENT"
+
+msgid "league_manager.base.demo_reset"
+msgstr "• Data resets daily at midnight UTC"
+
+msgid "league_manager.base.demo_learn_more"
+msgstr "Learn more"
+
+msgid "league_manager.chat.launcher.noscript"
+msgstr "Please enable JavaScript for the help chat."
+
+msgid "league_manager.nav.live_ticker_open"
+msgstr "Open live ticker"
+
+msgid "league_manager.nav.live_ticker"
+msgstr "Live ticker"
+
+msgid "league_manager.access.request_access"
+msgstr "Request access"
+
+msgid "league_manager.footer.imprint"
+msgstr "Legal notice"
+
+msgid "league_manager.footer.privacy"
+msgstr "Privacy policy"
+
+msgid "league_manager.footer.made_with"
+msgstr "Made in 🥨 with ♥️"
+
+msgid "league_manager.nav.league"
+msgstr "League"
+
+msgid "league_manager.nav.home"
+msgstr "Home"
+
+msgid "league_manager.nav.switch_league"
+msgstr "Switch league"
+
+msgid "league_manager.nav.help"
+msgstr "Help"
+
+msgid "league_manager.nav.my_access"
+msgstr "My access"
+
+msgid "league_manager.nav.requests"
+msgstr "Requests"
+
+msgid "league_manager.nav.requests_open"
+msgstr "open"
+
+msgid "league_manager.nav.logout"
+msgstr "Log out"
+
+msgid "league_manager.nav.login"
+msgstr "Log in"
+
+msgid "league_manager.delete.confirm"
+msgstr "Yes, delete"
+
+msgid "league_manager.delete.deleting"
+msgstr "Deleting ..."
+
+msgid "league_manager.delete.title"
+msgstr "Confirm deletion"
+
+msgid "league_manager.actions.close"
+msgstr "Close"
+
+msgid "league_manager.delete.question"
+msgstr "Are you sure you want to delete this item?"
+
+msgid "league_manager.actions.cancel"
+msgstr "Cancel"
+
+msgid "league_manager.filter.league"
+msgstr "League"
+
+msgid "league_manager.filter.not_selected"
+msgstr "Not selected"
+
+msgid "league_manager.filter.show_all"
+msgstr "Show all"
+
+msgid "league_manager.filter.season"
+msgstr "Season"
+
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hello"
 

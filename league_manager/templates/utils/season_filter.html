@@ -1,4 +1,4 @@
-{% if url_pattern and selected_season and seasons %}
+{% load i18n %}{% if url_pattern and selected_season and seasons %}
 <div class="dropdown">
     <button
         class="btn btn-primary dropdown-toggle"
@@ -6,7 +6,7 @@
         data-bs-toggle="dropdown"
         aria-expanded="false"
     >
-        Saison: {{ selected_season }}
+        {% translate "league_manager.filter.season" %}: {{ selected_season }}
     </button>
 
     <ul class="dropdown-menu">

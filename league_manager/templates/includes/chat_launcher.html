@@ -1,4 +1,4 @@
-{% load static %}
+{% load static i18n %}
 {% comment %}
 Global in-app chat copilot. Mounted from base.html on every page except
 ``?isExtern`` embeds, where the surrounding page owns the UI.
@@ -19,7 +19,7 @@ Global in-app chat copilot. Mounted from base.html on every page except
     <form hidden id="help-chat-csrf">{% csrf_token %}</form>
     <div id="help-chat-react"></div>
     <noscript>
-        <div class="alert alert-info m-3">Bitte aktiviere JavaScript für den Hilfe-Chat.</div>
+        <div class="alert alert-info m-3">{% translate "league_manager.chat.launcher.noscript" %}</div>
     </noscript>
 </div>
 <script defer src="{% static 'league_manager/js/chat_agent.js' %}?v=12"></script>

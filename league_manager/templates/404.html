@@ -1,10 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body alert alert-danger" role="alert">
-        <h1>404 - Spielzug incomplete</h1>
-        <p>Anscheinend gab es eine Misskommunikation zwischen QB und Receiver, entsprechend konnte
-            der gesuchte Receiver nicht gefunden werden.</p>
+        <h1>{% translate "league_manager.error.404.title" %}</h1>
+        <p>{% translate "league_manager.error.404.detail" %}</p>
     </div>
 </article>
 {% endblock content %}
