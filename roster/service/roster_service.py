@@ -22,7 +22,12 @@ from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery,
 from core.roster_port import BannedPlayerSelected
 from gamedays.models import Gameday, Team
 from gamedays.service.team_permission import UserRequestPermission
-from roster.models import Playerlist, PlayerlistGameday, SidelinePresence
+from roster.models import (
+    PassNumberChangeRequest,
+    Playerlist,
+    PlayerlistGameday,
+    SidelinePresence,
+)
 from roster.serializers import ROW_FIELDS, RosterRowSerializer
 from roster.service.roster_season_service import RosterSeasonService
 from roster.service.season_carryover_service import SeasonCarryoverService
@@ -124,7 +129,17 @@ class RosterService:
             **league_annotations,
             is_selected=_is_selected(None),
             gameday_jersey=_gameday_jersey(None),
-        ).values(*ROW_FIELDS, "player_id", *list(league_annotations.keys()))
+            has_pending_change=Exists(
+                PassNumberChangeRequest.objects.filter(
+                    player_id=OuterRef("player_id"), status="pending"
+                )
+            ),
+        ).values(
+            *ROW_FIELDS,
+            "player_id",
+            "has_pending_change",
+            *list(league_annotations.keys()),
+        )
         roster_rows = list(roster)
         team_data = TeamData(
             name=team.description,

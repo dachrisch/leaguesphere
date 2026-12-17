@@ -12,9 +12,11 @@ dann das Team.
    Geschlecht, Passnummer, Trikotnummer und die Kennzeichnungen **A** und **J**
    für den Spielberichtsbogen.
 3. Das Stift-Symbol bearbeitet einen Eintrag. Änderungen an **Passnummer**,
-   **A** oder **J** werden als Antrag an die Ligaorganisation gestellt und erst
-   nach deren Genehmigung übernommen; alle anderen Felder speichert das Team
-   direkt. Die Ligaorganisation kann diese Felder direkt bearbeiten.
+   **Trikotnummer**, **A** oder **J** werden als Antrag an die Ligaorganisation
+   gestellt und erst nach deren Genehmigung übernommen; alle anderen Felder
+   speichert das Team direkt. Die Ligaorganisation kann diese Felder direkt
+   bearbeiten. Solange ein Antrag offen ist, steht neben dem Namen im Roster ein
+   Abzeichen **Änderung offen**; der Verlauf zeigt alt und neu.
 4. Das Personen-Symbol mit dem Pfeil nach unten markiert einen Austritt
    (**Grund** angeben). Der Eintrag verschwindet nicht, sondern bleibt mit
    Austrittsdatum im Kader und kann über **Reaktivieren** zurückkommen.
@@ -91,11 +93,13 @@ Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
    Eine Trikotnummer braucht ein Sideline-Eintrag nicht.
 2. Sideline-Einträge zählen nicht als Spieler:innen: sie erscheinen nicht in
    der Spielendenliste und nicht in der Spielstärke.
-3. Im **Passcheck** am Spieltag stehen sie unter **Sideline** mit Kästchen:
-   anwesende Personen ankreuzen, gespeichert wird mit der Passliste. Der
-   Zähler zeigt „x von y anwesend“.
-4. Eine gesperrte Person lässt sich nicht ankreuzen; die Sperre steht am
-   Eintrag.
+3. Im **Passcheck** am Spieltag stehen sie unter **Sideline**: ein Klick auf
+   eine Zeile öffnet das Detailfenster, in dem du die Person auswählst oder
+   überspringst (wie bei den Spieler:innen), gespeichert wird mit der Passliste.
+   Der Zähler zeigt „x von y anwesend“; die Tabelle zeigt Rolle, Name und
+   Passnummer.
+4. Eine gesperrte Person lässt sich nicht auswählen; die Sperre steht am
+   Eintrag und im Detailfenster.
 
 Beim Saisonwechsel werden Sideline-Einträge mit ihrer Rolle übernommen.
 

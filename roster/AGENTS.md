@@ -110,12 +110,16 @@ keeps it that way (the former models must not resolve, and no production module 
   inbox `/roster/pass-number/list/` decides, and only an approval writes the number. A
   Liga-Admin edits directly instead (no request). A request records a notification for the
   league and the history (`pass_number_requested/approved/rejected`); a direct edit is an
-  `updated` entry with the old and new number. The same request model also carries marker
-  changes from the player edit form or the player pass-number page (`markers_requested/approved/rejected`, optional
-  `requested_foreigner_marker`/`requested_has_youth_pass`); the inbox status tabs are path
-  URLs (`/roster/pass-number/list/status/<status>/`), show the deciding user (masked
-  anonymously), and decisions record a `pass_number_decided`/`markers_decided` notification
-  for the team account.
+  `updated` entry with the old and new number. The same request model also carries jersey
+  number and marker changes from the player edit form (`jersey_number_requested/approved/rejected`,
+  `markers_requested/approved/rejected`, optional `requested_jersey_number`,
+  `requested_foreigner_marker`/`requested_has_youth_pass`); a request stores its
+  `playerlist` row, the roster list renders A/J columns and a pending-change badge on a player
+  with an open request, and the decision page shows one row per change with the old and the
+  requested value. The inbox status tabs are path URLs (`/roster/pass-number/list/status/<status>/`),
+  show the deciding user (masked anonymously), and decisions record a
+  `pass_number_decided`/`jersey_number_decided`/`markers_decided` notification for the team
+  account.
 - **Import interface (Phase 10).** `service/import_service.py` defines `RosterImportAdapter`
   (`fetch_rows(team, season) -> list[ImportRow]`), `ImportPreview` and `RosterImportService`:
   preview dedupes by pass number and marks existing `Player.pass_number` rows; apply runs one
@@ -130,8 +134,8 @@ keeps it that way (the former models must not resolve, and no production module 
   is a subset of the row's direct `additional_teams` and never feeds `club_groups`/§59; the
   LEAGUE_ADMIN surfaces are `access.league_admin.PlayerAdmin` and `TeamRelationshipAdmin` (guard
   enforces the subset). `PlayerlistCreateForm` lets a team manager set both flags while
-  creating a player; `PlayerlistUpdateForm` lets a team manager request pass-number and
-  marker changes (one pending `PassNumberChangeRequest`), while a league-scope
+  creating a player; `PlayerlistUpdateForm` lets a team manager request pass-number, jersey
+  number and marker changes (one pending `PassNumberChangeRequest`), while a league-scope
   `roster.edit` edits directly; changes land in the history. `matchreport` fills the game sheet's A column on screen and print from the
   borrowed-player lender team id and `lower_teams`: A if `foreigner_marker`, J if
   `has_youth_pass`, 2 only when the lender is marked lower (order A, 2, J; blank when none).

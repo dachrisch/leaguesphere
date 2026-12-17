@@ -1,5 +1,7 @@
-import { Badge, Form, Table } from "react-bootstrap";
+import { useState } from "react";
+import { Badge, Table } from "react-bootstrap";
 import { SidelineEntry } from "../common/types";
+import SidelineModal from "./SidelineModal";
 
 type Props = {
   entries: SidelineEntry[];
@@ -10,15 +12,42 @@ type Props = {
  * The non-playing squad of the gameday (Trainer, Physio, ...).
  *
  * Presented like the player roster table: one row per sideline entry with the
- * role instead of a jersey, the name and the pass number, plus a checkbox for
- * presence saved with the roster PUT. A banned entry cannot be ticked, exactly
- * like a banned player.
+ * role instead of a jersey, the name and the pass number. Clicking a row opens
+ * the detail popup where the official selects or skips the person, saved with
+ * the roster PUT. A banned entry cannot be selected, exactly like a banned
+ * player.
  */
 function SidelinePanel({ entries, onToggle }: Props) {
+  const [modalVisible, setModalVisible] = useState<boolean>(false);
+  const [currentIndex, setCurrentIndex] = useState<number>(0);
+
   if (entries.length === 0) {
     return null;
   }
   const present = entries.filter((entry) => entry.present).length;
+  const currentEntry = entries[Math.min(currentIndex, entries.length - 1)];
+
+  const handleClose = () => {
+    setCurrentIndex(0);
+  };
+
+  const nextEntry = (value: number | null) => {
+    if (value === null) {
+      setModalVisible(false);
+      return;
+    }
+    if (value === -1) {
+      setCurrentIndex((index) => Math.max(0, index - 1));
+      return;
+    }
+    if (currentIndex + 1 >= entries.length) {
+      setModalVisible(false);
+      setCurrentIndex(0);
+      return;
+    }
+    setCurrentIndex(currentIndex + 1);
+  };
+
   return (
     <div className="mb-3" data-testid="sideline-panel">
       <h5>
@@ -30,16 +59,14 @@ function SidelinePanel({ entries, onToggle }: Props) {
       <Table bordered hover size="sm" className="rounded-table">
         <thead>
           <tr>
-            <th className="table-border">Anwesend</th>
             <th className="table-border">Rolle</th>
             <th className="table-border">Name</th>
             <th className="table-border">Passnr</th>
           </tr>
         </thead>
         <tbody>
-          {entries.map((entry) => (
+          {entries.map((entry, index) => (
             <tr
-              key={entry.id}
               className={
                 entry.isBanned
                   ? "disabled-row"
@@ -47,17 +74,12 @@ function SidelinePanel({ entries, onToggle }: Props) {
                     ? "table-success"
                     : ""
               }
+              key={entry.id}
+              onClick={() => {
+                setCurrentIndex(index);
+                setModalVisible(true);
+              }}
             >
-              <td className="table-border">
-                <Form.Check
-                  id={`sideline-${entry.id}`}
-                  type="checkbox"
-                  checked={entry.present && !entry.isBanned}
-                  disabled={entry.isBanned}
-                  onChange={() => onToggle(entry.id)}
-                  aria-label={`${entry.first_name} ${entry.last_name} (${entry.role})`}
-                />
-              </td>
               <td className="table-border">{entry.role}</td>
               <td className="table-border">
                 <span>
@@ -72,6 +94,13 @@ function SidelinePanel({ entries, onToggle }: Props) {
           ))}
         </tbody>
       </Table>
+      <SidelineModal
+        modalVisible={modalVisible}
+        handleClose={handleClose}
+        nextEntry={nextEntry}
+        entry={currentEntry}
+        onToggle={onToggle}
+      />
     </div>
   );
 }

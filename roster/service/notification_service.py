@@ -120,6 +120,12 @@ class NotificationService:
                     number=request_row.requested_number
                 )
             )
+        if request_row.requested_jersey_number is not None:
+            parts.append(
+                gettext("Trikotnummer {number}").format(
+                    number=request_row.requested_jersey_number
+                )
+            )
         if request_row.requested_foreigner_marker is not None:
             parts.append(
                 gettext("A-Kennzeichnung {value}").format(
@@ -147,16 +153,21 @@ class NotificationService:
         """A team asked for a pass-number or marker change: tell the league."""
         person = request_row.player.person
         recipient = cls.recipient_for_season(playerlist.team_id, playerlist.season_id)
-        kind = (
-            "pass_number_requested"
-            if request_row.requested_number
-            else "markers_requested"
-        )
-        subject_prefix = (
-            gettext("Passnummer beantragt: {player}")
-            if request_row.requested_number
-            else gettext("Kennzeichnungen beantragt: {player}")
-        )
+        if request_row.requested_number:
+            kind = "pass_number_requested"
+            subject_prefix = gettext("Passnummer beantragt: {player}")
+        elif (
+            request_row.requested_jersey_number is not None
+            and not request_row.requests_markers
+        ):
+            kind = "jersey_number_requested"
+            subject_prefix = gettext("Trikotnummer beantragt: {player}")
+        elif request_row.requests_markers:
+            kind = "markers_requested"
+            subject_prefix = gettext("Kennzeichnungen beantragt: {player}")
+        else:
+            kind = "player_change_requested"
+            subject_prefix = gettext("Änderung beantragt: {player}")
         summary = cls._change_summary(request_row)
         return cls.backend.send(
             kind=kind,
@@ -213,9 +224,17 @@ class NotificationService:
             recipient = cls.team_recipient(playerlist.team_id, team_name=team.name)
             team_description = team.description
         approved = request_row.status == "approved"
-        kind = (
-            "pass_number_decided" if request_row.requested_number else "markers_decided"
-        )
+        if request_row.requested_number:
+            kind = "pass_number_decided"
+        elif (
+            request_row.requested_jersey_number is not None
+            and not request_row.requests_markers
+        ):
+            kind = "jersey_number_decided"
+        elif request_row.requests_markers:
+            kind = "markers_decided"
+        else:
+            kind = "player_change_decided"
         outcome = gettext("genehmigt") if approved else gettext("abgelehnt")
         summary = cls._change_summary(request_row)
         return cls.backend.send(

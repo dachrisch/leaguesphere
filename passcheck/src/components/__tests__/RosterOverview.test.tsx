@@ -188,8 +188,11 @@ describe('RosterOverview', () => {
     const officialInput = screen.getByPlaceholderText('Vor- und Nachname Official');
     fireEvent.change(officialInput, { target: { value: 'New Official' } });
 
-    // Tick the first sideline entry: it is saved with the same PUT.
-    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    // Open the sideline popup for the first entry, select it and close the
+    // popup: it is saved with the same PUT.
+    fireEvent.click(screen.getByText('Petra Physio'));
+    fireEvent.click(document.querySelector('.modal-button-middle') as HTMLElement);
+    fireEvent.click(screen.getByLabelText('Close'));
 
     // Submit form
     const submitButton = screen.getByText('Passliste abschicken');

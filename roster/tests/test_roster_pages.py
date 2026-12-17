@@ -246,3 +246,46 @@ class TestTransferListView(WebTest):
         # newest first: the inbox shows the latest release on top
         assert response.context["object_list"].first().pk == playerlist_transfer[1].pk
         assert "****" in response.text
+
+
+class TestRosterListMarkersAndPendingBadge(TestCase):
+    def setUp(self):
+        pin_request_path_caches()
+        self.team = DBSetup().create_teams("MarkerListTeam", 1)[0]
+        self.staff = DBSetup().create_new_user("marker-list-staff", is_staff=True)
+        from roster.tests.setup_factories.factories_roster import PlayerlistFactory
+
+        self.row = PlayerlistFactory(
+            team=self.team,
+            jersey_number=7,
+            player__pass_number="12345",
+            player__person__first_name="Mara",
+            player__person__last_name="Marker",
+        )
+        self.player = self.row.player
+        self.player.foreigner_marker = True
+        self.player.has_youth_pass = True
+        self.player.save(update_fields=["foreigner_marker", "has_youth_pass"])
+        self.url = reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
+
+    # query-assertion-exempt: asserts the rendered markers and badge, not a budget
+    def test_markers_are_visible_and_pending_badge_vanishes_after_approval(self):
+        from roster.service.pass_number_service import PassNumberService
+
+        request = PassNumberService().request_change(
+            self.row,
+            number="99999",
+            note="Wechsel",
+            actor=DBSetup().create_new_user(self.team.name, is_staff=False),
+        )
+        self.client.force_login(self.staff)
+        body = self.client.get(self.url).content.decode()
+        assert "Änderung offen" in body
+        assert 'title="A – Ausländerkennzeichnung">A</span>' in body
+        assert 'title="J – Jugendpass">J</span>' in body
+        assert '<th scope="col">A</th>' in body
+        assert '<th scope="col">J</th>' in body
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        body = self.client.get(self.url).content.decode()
+        assert "Änderung offen" not in body
+        assert "99999" in body

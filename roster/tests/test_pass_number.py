@@ -174,6 +174,42 @@ class TestPassNumberService(PassNumberFixture):
             assert reverse(ROSTER_PASS_NUMBER_STATUS, kwargs={"status": status}) in body
         assert "?status=" not in body
 
+    # query-assertion-exempt: asserts the jersey request state machine, not a budget
+    def test_a_jersey_request_changes_only_after_approval(self):
+        request = PassNumberService().request_change(
+            self.row,
+            jersey_number=77,
+            note="Trikot neu",
+            actor=self.team_user,
+        )
+        assert request.requested_jersey_number == 77
+        assert request.requested_number == ""
+        assert "Trikotnummer 77" in str(request)
+        self.row.refresh_from_db()
+        assert self.row.jersey_number != 77
+        assert self.player.history.filter(action="jersey_number_requested").count() == 1
+        assert NotificationRecord.objects.filter(
+            kind="jersey_number_requested"
+        ).exists()
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        self.row.refresh_from_db()
+        assert self.row.jersey_number == 77
+        assert self.player.history.filter(action="jersey_number_approved").count() == 1
+        assert NotificationRecord.objects.filter(kind="jersey_number_decided").exists()
+
+    # query-assertion-exempt: asserts the jersey rejection keeps the number, not a budget
+    def test_a_jersey_rejection_keeps_the_number(self):
+        request = PassNumberService().request_change(
+            self.row,
+            jersey_number=77,
+            note="Trikot neu",
+            actor=self.team_user,
+        )
+        PassNumberService().decide(request, self.staff, False, note="nein")
+        self.row.refresh_from_db()
+        assert self.row.jersey_number != 77
+        assert self.player.history.filter(action="jersey_number_rejected").count() == 1
+
     # query-assertion-exempt: asserts the marker request state machine, not a budget
     def test_a_marker_request_changes_only_after_approval(self):
         request = PassNumberService().request_change(
@@ -230,6 +266,7 @@ class TestPassNumberService(PassNumberFixture):
     def test_the_request_str_lists_number_and_markers(self):
         cases = [
             {"requested_number": "123"},
+            {"requested_jersey_number": 77},
             {"requested_foreigner_marker": True},
             {"requested_has_youth_pass": False},
             {
@@ -245,6 +282,8 @@ class TestPassNumberService(PassNumberFixture):
             assert "(" in text
             if fields.get("requested_number"):
                 assert "Passnummer" in text
+            if fields.get("requested_jersey_number") is not None:
+                assert "Trikotnummer" in text
             if fields.get("requested_foreigner_marker") is not None:
                 assert "A " in text
             if fields.get("requested_has_youth_pass") is not None:
@@ -252,7 +291,11 @@ class TestPassNumberService(PassNumberFixture):
 
     # query-assertion-exempt: asserts a malformed empty request is harmless, not a budget
     def test_an_empty_request_can_be_approved_harmlessly(self):
+        from roster.service.notification_service import NotificationService
+
         request = PassNumberChangeRequest.objects.create(player=self.player)
+        record = NotificationService.player_change_requested(request, self.row)
+        assert record.kind == "player_change_requested"
         PassNumberService().decide(request, self.staff, True, note="leer")
         request.refresh_from_db()
         assert request.status == "approved"
@@ -312,6 +355,52 @@ class TestPassNumberViews(PassNumberFixture):
         assert self.player.has_youth_pass is False
 
     # query-assertion-exempt: asserts the form fields and initial markers, not a budget
+    # query-assertion-exempt: asserts the decision table contents, not a budget
+    def test_the_decision_page_shows_each_change_with_prior_and_new(self):
+        from roster.constants import ROSTER_PASS_NUMBER_DECIDE
+
+        self.player.foreigner_marker = False
+        self.player.has_youth_pass = True
+        self.player.save(update_fields=["foreigner_marker", "has_youth_pass"])
+        request = PassNumberService().request_change(
+            self.row,
+            number="654321",
+            jersey_number=44,
+            foreigner_marker=True,
+            has_youth_pass=False,
+            note="Alles neu",
+            actor=self.team_user,
+        )
+        self.login(self.staff)
+        response = self.client.get(
+            reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk})
+        )
+        body = response.content.decode()
+        assert response.status_code == 200
+        assert "Änderung" in body
+        assert "Bisher" in body
+        assert "Beantragt" in body
+        for needle in (
+            "Passnummer",
+            "654321",
+            "Trikotnummer",
+            "44",
+            "A – Ausländerkennzeichnung",
+            "J – Jugendpass",
+            "Ja",
+            "Nein",
+        ):
+            assert needle in body
+
+    # query-assertion-exempt: asserts the button classes/markup, not a budget
+    def test_the_request_page_puts_save_and_cancel_on_one_row(self):
+        self.login(self.team_user)
+        body = self.client.get(self.url).content.decode()
+        assert "flex: 0 0 80%" in body
+        assert "btn btn-danger flex-grow-1" in body
+        assert "btn-outline-danger w-100 mt-2" not in body
+
+    # query-assertion-exempt: asserts the marker form rendering, not a budget
     def test_the_page_shows_the_marker_checkboxes_and_current_values(self):
         self.player.foreigner_marker = True
         self.player.save(update_fields=["foreigner_marker"])

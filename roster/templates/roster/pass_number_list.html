@@ -37,6 +37,9 @@
                 </td>
                 <td>
                     {% if row.requested_number %}{{ row.requested_number }}{% endif %}
+                    {% if row.requested_jersey_number is not None %}
+                    <span class="badge bg-secondary">Trikot {{ row.requested_jersey_number }}</span>
+                    {% endif %}
                     {% if row.requested_foreigner_marker is not None %}
                     <span class="badge bg-secondary">A {% if row.requested_foreigner_marker %}ja{% else %}nein{% endif %}</span>
                     {% endif %}
