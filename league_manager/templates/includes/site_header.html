@@ -1,6 +1,6 @@
-{% load static i18n league_switch access_header %}
-<header class="site-header">
-    <nav class="navbar navbar-expand-xl navbar-dark bg-steel sticky-top">
+{% load static league_switch access_header %}
+<header class="site-header sticky-top">
+    <nav class="navbar navbar-expand-xl navbar-dark bg-steel">
         <div class="container">
             <a class="navbar-brand" href="{% url 'league-home' %}">LeagueSphere</a>
             {% comment %}
@@ -30,13 +30,7 @@
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                            aria-expanded="false">
-                            {% comment %}
-                            Menu group names are code labels (the journey menu's
-                            is "Analytics"); the header is where they are shown,
-                            so they are translated here. Already-translated
-                            names pass through unchanged.
-                            {% endcomment %}
-                            {% translate menu.name %}
+                            {{ menu.name }}
                         </a>
                         <ul class="dropdown-menu">
                             {% for menu_item in menu.items %}
