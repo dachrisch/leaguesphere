@@ -35,7 +35,7 @@ import requests
 
 from core.url_service import UrlService
 from gameevents.service.vocabulary import TOUCHDOWN
-from gamedays.models import Gameresult, TeamLog
+from gamedays.models import Gameinfo, Gameresult, TeamLog
 from liveticker.constants import LIVETICKER_V2_GAME
 from liveticker.models import PushOutbox, PushSubscription
 from liveticker.service.push_payloads import milestone_payload
@@ -164,6 +164,19 @@ def touchdown_is_live(row: PushOutbox) -> bool:
         event=TOUCHDOWN,
         isDeleted=False,
     ).exists()
+
+
+def game_is_final(row: PushOutbox) -> bool:
+    """The game already got its final push: a held TD must not follow it.
+
+    The touchdown row waits out the undo window; the final milestone is
+    enqueued immediately. Fans would otherwise read "Endstand" and then
+    "Touchdown". ``claim_due`` selects the game, so this adds no query.
+    """
+    game = row.game
+    if game is None:
+        return True
+    return game.gameFinished is not None or game.status == Gameinfo.STATUS_COMPLETED
 
 
 def subscriptions_for(row: PushOutbox):
@@ -296,9 +309,13 @@ def deliver(row: PushOutbox, now=None, stats: BatchStats | None = None) -> str:
         # never send it late, just retire it.
         _mark_dead(row, now, "too old to send")
         return "dead"
-    if row.kind == PushOutbox.KIND_TOUCHDOWN and not touchdown_is_live(row):
-        _mark_dead(row, now, "touchdown was undone or corrected")
-        return "skipped"
+    if row.kind == PushOutbox.KIND_TOUCHDOWN:
+        if not touchdown_is_live(row):
+            _mark_dead(row, now, "touchdown was undone or corrected")
+            return "skipped"
+        if game_is_final(row):
+            _mark_dead(row, now, "the game is already final")
+            return "skipped"
 
     subscriptions = list(subscriptions_for(row))
     if not subscriptions:

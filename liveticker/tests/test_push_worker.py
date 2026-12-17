@@ -176,6 +176,37 @@ class TestSender(PushWorkerFixture):
         assert row.status == PushOutbox.STATUS_DEAD
         assert "undone" in row.last_error
 
+    def test_a_held_touchdown_is_retired_when_the_game_is_already_final(self):
+        self.make_touchdown()
+        self.make_subscription()
+        row = self.make_row()
+        Gameinfo.objects.filter(pk=self.game.pk).update(gameFinished=dt.time(15, 45))
+
+        with self.assertNumQueries(9):
+            stats = push_sender.run_once()
+
+        self.webpush.assert_not_called()
+        assert stats.skipped == 1
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_DEAD
+        assert "final" in row.last_error
+
+    def test_a_held_touchdown_is_retired_when_the_game_is_completed(self):
+        self.make_touchdown()
+        self.make_subscription()
+        row = self.make_row()
+        Gameinfo.objects.filter(pk=self.game.pk).update(
+            status=Gameinfo.STATUS_COMPLETED
+        )
+
+        with self.assertNumQueries(9):
+            stats = push_sender.run_once()
+
+        self.webpush.assert_not_called()
+        assert stats.skipped == 1
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_DEAD
+
     def test_undo_then_redo_before_the_send_is_still_one_push(self):
         touchdown = self.make_touchdown(is_deleted=True)
         self.make_subscription()
