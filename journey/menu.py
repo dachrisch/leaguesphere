@@ -1,3 +1,5 @@
+from django.utils.translation import gettext as _
+
 from core.authz.menu import menu_can
 from core.base_menu import BaseMenu, MenuItem
 
@@ -7,7 +9,7 @@ class JourneyMenu(BaseMenu):
 
     def get_name(self):
         """Return the menu group name."""
-        return "Analytics"
+        return _("journey.menu.title")
 
     def get_menu_items(self, request):
         """The usage dashboard is ``analytics.read`` (staff while it is off)."""
@@ -20,6 +22,8 @@ class JourneyMenu(BaseMenu):
 
         return [
             MenuItem.create(
-                name="Journey Dashboard", url="journey-dashboard", permissions=[]
+                name=_("journey.menu.dashboard"),
+                url="journey-dashboard",
+                permissions=[],
             )
         ]

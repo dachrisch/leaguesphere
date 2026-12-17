@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 
 from django.db.models import Count, Max, Q
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from core.authz import OFF, ON, mode_for, scopes_for, shadow_compare
 from gamedays.constants import LEAGUE_GAMEDAY_CREATE
@@ -191,7 +192,7 @@ def _team_context(team, today) -> dict:
 
     return {
         "team": team,
-        "role_text": f"Teamverantwortlich für {team.description}",
+        "role_text": _("home.providers.team_role") % {"team": team.description},
         "context_text": " · ".join(context_parts) or None,
         "table_url": _table_url(memberships[0] if memberships else None),
         "cards": [card for card in cards if card is not None],
@@ -199,7 +200,11 @@ def _team_context(team, today) -> dict:
 
 
 def _season_text(season_name):
-    return f"Saison {season_name}" if season_name else None
+    return (
+        _("home.providers.season_context") % {"season": season_name}
+        if season_name
+        else None
+    )
 
 
 def _games_for_team(gameday, team) -> list:
@@ -273,7 +278,10 @@ def _previous_scores(team, before) -> dict:
         own = _score_of(row)
         if own is None or row.pa is None:
             continue
-        scores[opponent.pk] = f"Hinspiel {own}:{row.pa}"
+        scores[opponent.pk] = _("home.providers.previous_score") % {
+            "own": own,
+            "against": row.pa,
+        }
     return scores
 
 
@@ -364,17 +372,17 @@ def _rank_of(table, team_pk):
 def _season_break_card(team, memberships, today):
     season_name = memberships[0]["season__name"] if memberships else None
     reason = (
-        f"Für die Saison {season_name} ist noch kein Spielplan veröffentlicht."
+        _("home.providers.season_break_no_schedule") % {"season": season_name}
         if season_name
-        else "Für dieses Team ist noch keine Liga eingetragen."
+        else _("home.providers.season_break_no_league")
     )
     return info_card(
         "season_break",
-        "Keine Spieltage geplant",
-        f"{reason} Kein Spieltag mit Datum ab heute.",
+        _("home.providers.season_break_title"),
+        _("home.providers.season_break_summary") % {"reason": reason},
         links=[
             {
-                "label": "Kader & Transfers",
+                "label": _("home.providers.roster_link"),
                 "url": _roster_url(team),
                 "primary": False,
             },
@@ -454,7 +462,7 @@ def _official_context(official_id, today) -> dict:
 
     return {
         "official": official,
-        "role_text": "Schiedsrichter:in · keinem Team zugeordnet",
+        "role_text": _("home.providers.official_role"),
         "context_text": None,
         "cards": cards,
     }
@@ -528,8 +536,8 @@ def _staff_role_text(overview) -> str:
     While the switch is off the legacy staff answer keeps the old label.
     """
     if overview is not None and overview.live and overview.league_ids is EVERY_LEAGUE:
-        return "System-Administration"
-    return "Liga-Verwaltung"
+        return _("home.providers.staff_role_system_admin")
+    return _("home.providers.staff_role")
 
 
 def _staff_context(today, overview=None) -> dict:
@@ -547,11 +555,11 @@ def _staff_context(today, overview=None) -> dict:
             "cards": [
                 info_card(
                     "staff_empty",
-                    "Noch keine Saison und kein Spieltag",
-                    "Lege zuerst eine Saison an - danach den ersten Spieltag.",
+                    _("home.providers.staff_empty_title"),
+                    _("home.providers.staff_empty_summary"),
                     links=[
                         {
-                            "label": "Saison anlegen",
+                            "label": _("home.providers.staff_empty_action"),
                             "url": reverse("league-season-create"),
                             "primary": True,
                         }
@@ -596,7 +604,8 @@ def _staff_context(today, overview=None) -> dict:
 
     return {
         "role_text": _staff_role_text(overview),
-        "context_text": f"{league.name} · Saison {latest.season.name}",
+        "context_text": _("home.providers.staff_context")
+        % {"league": league.name, "season": latest.season.name},
         "table_url": reverse(
             LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE,
             kwargs={"league": league.slug, "season": latest.season.slug},
@@ -702,18 +711,20 @@ class StaffProvider(CardProvider):
 # --------------------------------------------------------------------------- #
 def _guest_context() -> dict:
     return {
-        "role_text": "Deinem Konto ist noch kein Team zugeordnet",
+        "role_text": _("home.providers.guest_role"),
         "context_text": None,
         "cards": [
             info_card(
                 "guest",
-                "Nichts zu tun",
-                "Deinem Konto ist kein Team zugeordnet. Spieltage und Tabellen "
-                "sind trotzdem offen.",
+                _("home.providers.guest_title"),
+                _("home.providers.guest_summary"),
                 links=[
-                    {"label": "Spieltage", "url": reverse("league-gameday-list")},
                     {
-                        "label": "Offizielle",
+                        "label": _("home.providers.guest_link_gamedays"),
+                        "url": reverse("league-gameday-list"),
+                    },
+                    {
+                        "label": _("home.providers.guest_link_officials"),
                         "url": reverse("view-officials-list-for-all-teams"),
                     },
                 ],

@@ -25,6 +25,7 @@ from contextlib import ExitStack
 from typing import Optional, Tuple
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 from drf_spectacular.authentication import SessionScheme
 from knox.auth import TokenAuthentication as KnoxTokenAuthentication
 from rest_framework.authentication import BaseAuthentication, SessionAuthentication
@@ -116,7 +117,7 @@ def request_league(request) -> Optional[int]:
     try:
         return sources.league(token=is_token_request(request))
     except UnknownLeague:
-        raise NotFound("unknown league")
+        raise NotFound(_("core.authz.unknown_league"))
     except SourceConflict:
         user = request.user
         audit.warning(

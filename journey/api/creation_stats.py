@@ -1,6 +1,7 @@
 import hashlib
 from datetime import datetime, timedelta
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import condition
 from django.utils.decorators import method_decorator
 from drf_spectacular.types import OpenApiTypes
@@ -234,9 +235,7 @@ class GameCreationStatsViewSet(viewsets.ViewSet):
         try:
             days_list = [int(d.strip()) for d in days_param.split(",")]
         except (ValueError, AttributeError):
-            raise ValidationError(
-                {"days": 'Must be comma-separated integers (e.g., "7,30,90")'}
-            )
+            raise ValidationError({"days": _("journey.stats.days_invalid")})
 
         # Get optional filters
         league_filter = request.query_params.get("league")

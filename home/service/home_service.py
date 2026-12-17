@@ -21,6 +21,8 @@ from data every request.
 
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from core.authz import ON, decide, mode_for, scopes_for
 from gamedays.constants import LEAGUE_GAMEDAY_LIST
@@ -39,15 +41,23 @@ OFFICIALS_URL_NAME = "view-officials-list-for-all-teams"
 HELP_URL_NAME = "help-index"
 SEASON_LIST_URL_NAME = "league-season-list"
 
-WEEKDAYS = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+WEEKDAYS = (
+    gettext_lazy("home.shell.weekday_mo"),
+    gettext_lazy("home.shell.weekday_di"),
+    gettext_lazy("home.shell.weekday_mi"),
+    gettext_lazy("home.shell.weekday_do"),
+    gettext_lazy("home.shell.weekday_fr"),
+    gettext_lazy("home.shell.weekday_sa"),
+    gettext_lazy("home.shell.weekday_so"),
+)
 
 
 def _greeting(now) -> str:
     if now.hour < 11:
-        return "Guten Morgen"
+        return _("home.shell.greeting_morning")
     if now.hour < 18:
-        return "Guten Tag"
-    return "Guten Abend"
+        return _("home.shell.greeting_day")
+    return _("home.shell.greeting_evening")
 
 
 def _profile_for_user(user):
@@ -98,24 +108,28 @@ def _sections(*, table_url=None, oversees=False) -> list:
     """Quiet links into the rest of the site - this page is the landing page."""
     sections = [
         {
-            "label": "Spieltage",
+            "label": _("home.nav.gamedays"),
             "icon": "bi-calendar3",
             "url": reverse(LEAGUE_GAMEDAY_LIST),
         }
     ]
     if table_url is not None:
         sections.append(
-            {"label": "Ligen & Tabellen", "icon": "bi-bar-chart", "url": table_url}
+            {
+                "label": _("home.nav.leagues_tables"),
+                "icon": "bi-bar-chart",
+                "url": table_url,
+            }
         )
     sections.extend(
         [
             {
-                "label": "Offizielle",
+                "label": _("home.nav.officials"),
                 "icon": "bi-person-badge",
                 "url": reverse(OFFICIALS_URL_NAME),
             },
             {
-                "label": "Team",
+                "label": _("home.nav.team"),
                 "icon": "bi-people",
                 "url": reverse(TEAMMANAGER_URL_NAME),
             },
@@ -124,13 +138,17 @@ def _sections(*, table_url=None, oversees=False) -> list:
     if oversees:
         sections.append(
             {
-                "label": "Saisons",
+                "label": _("home.nav.seasons"),
                 "icon": "bi-tags",
                 "url": reverse(SEASON_LIST_URL_NAME),
             }
         )
     sections.append(
-        {"label": "Hilfe", "icon": "bi-question-circle", "url": reverse(HELP_URL_NAME)}
+        {
+            "label": _("home.nav.help"),
+            "icon": "bi-question-circle",
+            "url": reverse(HELP_URL_NAME),
+        }
     )
     return sections
 
@@ -210,8 +228,16 @@ def build_context(user, *, official_id=None, today=None, now=None) -> dict:
         today=today,
         greeting=greeting,
         display_name=display_name,
-        heading=f"{greeting}, {display_name}" if display_name else greeting,
-        date_text=f"{WEEKDAYS[today.weekday()]}, {today.strftime('%d.%m.%Y')}",
+        heading=(
+            _("home.shell.heading") % {"greeting": greeting, "name": display_name}
+            if display_name
+            else greeting
+        ),
+        date_text=_("home.shell.date")
+        % {
+            "weekday": WEEKDAYS[today.weekday()],
+            "date": today.strftime("%d.%m.%Y"),
+        },
         avatar=_avatar(profile, team, user, display_name),
         sections=_sections(table_url=table_url, oversees=league_overview(user).allowed),
     )

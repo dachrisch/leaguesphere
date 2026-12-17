@@ -2,6 +2,8 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from datetime import timedelta
 from django.db.models import Count
 from django.core.exceptions import PermissionDenied
@@ -16,7 +18,7 @@ from gamedays.permissions import authz_actor
 from .models import Journey, JourneyEvent
 from .serializers import JourneySerializer, JourneyEventSerializer
 
-DASHBOARD_REFUSAL = "You do not have access to this resource."
+DASHBOARD_REFUSAL = gettext_lazy("journey.dashboard.access_denied")
 
 
 def reaches_all_journeys(request) -> bool:
@@ -136,7 +138,7 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
         *off* any signed-in user reads them, as before.
         """
         if not reads_aggregate_stats(request):
-            return Response({"detail": "Permission denied."}, status=403)
+            return Response({"detail": _("journey.api.permission_denied")}, status=403)
 
         seven_days_ago = timezone.now() - timedelta(days=7)
         filters = {"created_at__gte": seven_days_ago}
@@ -157,7 +159,7 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
     def adoption(self, request):
         """Return adoption metrics for staff users (``analytics.read``)."""
         if not reads_all_journeys(request):
-            return Response({"detail": "Permission denied."}, status=403)
+            return Response({"detail": _("journey.api.permission_denied")}, status=403)
 
         thirty_days_ago = timezone.now() - timedelta(days=30)
         events = JourneyEvent.objects.filter(created_at__gte=thirty_days_ago)
@@ -213,7 +215,7 @@ class JourneyViewSet(viewsets.ModelViewSet):
     def sessions(self, request):
         """Return per-session user journeys (``analytics.read``) for the last N days."""
         if not reads_all_journeys(request):
-            return Response({"detail": "Permission denied."}, status=403)
+            return Response({"detail": _("journey.api.permission_denied")}, status=403)
 
         try:
             days = int(request.query_params.get("days", 7))
