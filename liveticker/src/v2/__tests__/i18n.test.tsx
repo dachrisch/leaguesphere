@@ -31,7 +31,15 @@ describe("liveticker renders in both languages", () => {
   it("renders the live count from the catalog", async () => {
     await i18n.changeLanguage("en");
 
-    render(<TopBar league="" gamedayName="" liveCount={2} shareGame={null} />);
+    render(
+      <TopBar
+        league=""
+        gamedayName=""
+        liveCount={2}
+        shareGame={null}
+        calendarHref="/liveticker/calendar/gameday/1.ics"
+      />,
+    );
 
     expect(screen.getByText("2 LIVE")).toBeInTheDocument();
     expect(screen.getAllByText("Liveticker")).not.toHaveLength(0);
