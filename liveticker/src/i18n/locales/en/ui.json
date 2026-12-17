@@ -1,0 +1,98 @@
+{
+  "status": {
+    "firstHalf": "1st half",
+    "secondHalf": "2nd half",
+    "final": "Final score",
+    "scheduled": "Scheduled"
+  },
+  "halves": {
+    "first": "1st half {{home}}:{{away}}",
+    "second": "2nd half {{home}}:{{away}}"
+  },
+  "topbar": {
+    "default": "Liveticker",
+    "liveCount": "{{count}} LIVE"
+  },
+  "noLive": {
+    "aria": "No game live",
+    "kicker": "No game running",
+    "nextGame": "Next game",
+    "inMinutes": "in {{count}} min",
+    "delayed": "delayed",
+    "status": "The ticker starts at kickoff."
+  },
+  "common": {
+    "field": "Field {{field}}"
+  },
+  "connection": {
+    "reconnecting": "Reconnecting …",
+    "polling": "Refreshing every 60 s"
+  },
+  "share": {
+    "shared": "Shared",
+    "copied": "Link copied",
+    "failed": "Sharing failed",
+    "button": "Share ticker"
+  },
+  "context": {
+    "tipoff": "Kickoff {{time}}"
+  },
+  "events": {
+    "title": "Game log",
+    "empty": "No events yet.",
+    "aria": "Events",
+    "showLess": "Show less",
+    "showAll": "All {{count}} events"
+  },
+  "gameday": {
+    "aria": "Gameday",
+    "date": "Date",
+    "venue": "Venue",
+    "games": "Games",
+    "live": "Live",
+    "next": "Up next",
+    "upcomingAria": "Upcoming games",
+    "results": "Results",
+    "finishedAria": "Finished games"
+  },
+  "liveStrip": {
+    "aria": "Live games",
+    "field": "F{{field}}"
+  },
+  "scoreboard": {
+    "possession": "Possession",
+    "final": "Final score",
+    "live": "LIVE",
+    "aria": "Score",
+    "tipoff": "Kickoff {{time}}",
+    "halvesAria": "Halftime scores",
+    "team": "Team",
+    "firstShort": "1st",
+    "secondShort": "2nd"
+  },
+  "app": {
+    "title": "Liveticker",
+    "loading": "Loading live ticker …",
+    "gameGone": "Game no longer in the ticker"
+  },
+  "event": {
+    "extraPoint": "Extra point",
+    "safety": "Safety",
+    "turnover": "Turnover",
+    "run": "Run",
+    "periodStart": "Kickoff",
+    "periodHalf": "Halftime",
+    "periodOvertime": "Overtime start",
+    "periodEnd": "End of game"
+  },
+  "v1": {
+    "noGames": "No games are taking place right now.",
+    "tipoffTitle": "Kickoff",
+    "clock": "{{time}}",
+    "gameFinished": "The game has already ended.",
+    "noEntries": "No entries yet.",
+    "possessionTitle": "Team has possession",
+    "showLastTicks": "Click to show the last 5 entries",
+    "showAllTicks": "Click to show all entries"
+  }
+}

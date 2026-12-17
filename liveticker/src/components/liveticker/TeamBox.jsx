@@ -1,9 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {FaFootballBall} from 'react-icons/fa';
+import { useTranslation } from 'react-i18next';
 
 
 const TeamBox = (props) => {
+  const { t } = useTranslation();
   const {img, name, showPossession} = props;
   return (
     <div className='col-4 text-center align-self-center fs-6'>
@@ -15,7 +17,7 @@ const TeamBox = (props) => {
       )}
       <span className=''>{name}</span><br/>
       { showPossession &&
-        <FaFootballBall title='Team hat Ballbesitz' size='17' />
+        <FaFootballBall title={t('ui:v1.possessionTitle')} size='17' />
       }
     </div>
   );

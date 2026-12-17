@@ -36,6 +36,14 @@ export default defineConfig({
     assetsInlineLimit: 4096,
   },
   resolve: {
+    // ls-i18n is a file: symlink; its peer imports must resolve from this app.
+    dedupe: [
+      'react',
+      'react-dom',
+      'i18next',
+      'react-i18next',
+      'i18next-browser-languagedetector',
+    ],
     alias: {
       '@v2': path.resolve(__dirname, './src/v2'),
     },

@@ -15,7 +15,7 @@ export default [
                 ...globals.jest,
                 process: 'readonly',
             },
-            ecmaVersion: 12,
+            ecmaVersion: 2022, // top-level await in the i18n test config
             sourceType: "module",
             parserOptions: {
                 ecmaFeatures: {

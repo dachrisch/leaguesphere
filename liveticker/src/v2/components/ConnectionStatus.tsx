@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { StreamStatus } from "../context/useLivetickerStream";
 
 interface ConnectionStatusProps {
@@ -7,8 +9,8 @@ interface ConnectionStatusProps {
 type DegradedStatus = Exclude<StreamStatus, "live">;
 
 const LABELS: Record<DegradedStatus, string> = {
-  reconnecting: "Verbindung wird wiederhergestellt …",
-  polling: "Aktualisierung alle 60 s",
+  reconnecting: "ui:connection.reconnecting",
+  polling: "ui:connection.polling",
 };
 
 /**
@@ -16,6 +18,7 @@ const LABELS: Record<DegradedStatus, string> = {
  * live badge in the header, so only a degraded connection gets a line.
  */
 export function ConnectionStatus({ status }: ConnectionStatusProps) {
+  const { t } = useTranslation();
   if (status === "live") return null;
 
   return (
@@ -25,7 +28,7 @@ export function ConnectionStatus({ status }: ConnectionStatusProps) {
       aria-live="polite"
     >
       <span className="lt-connection-dot" aria-hidden="true" />
-      {LABELS[status]}
+      {t(LABELS[status])}
     </p>
   );
 }

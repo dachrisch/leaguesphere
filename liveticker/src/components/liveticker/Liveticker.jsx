@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { connect } from "react-redux";
+import { useTranslation } from "react-i18next";
 import { getLiveticker } from "../../actions/liveticker";
 
 import GameTicker from "./GameTicker";
 
 const Liveticker = (props) => {
+  const { t } = useTranslation();
   const [endlessCounter, setEndlessCounter] = useState(0);
   const searchParams = new URLSearchParams(document.location.search);
   const league = searchParams.get("league") || "";
@@ -39,7 +41,7 @@ const Liveticker = (props) => {
   return (
     <>
       {props.liveticker.length == 0 && (
-        <div>Aktuell finden keine Spiele statt.</div>
+        <div>{t("ui:v1.noGames")}</div>
       )}
       {props.liveticker.map((teamEntry, index) => {
         return (

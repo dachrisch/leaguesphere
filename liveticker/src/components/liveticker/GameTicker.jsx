@@ -5,8 +5,10 @@ import DisplayAllTicks from './DisplayAllTicks';
 import Ticks from './Ticks';
 import toLocalTime from '../../utils/time';
 import { MdAccessTime } from 'react-icons/md';
+import { useTranslation } from 'react-i18next';
 
 const GameTicker = (props) => {
+  const { t } = useTranslation();
   const { home, away, status, standing, ticks, time, updateGamesToDisplay, gameIndex } = props;
   const [loadAllTicks, setLoadAllTicks] = useState(false);
   const isFinished = status === 'beendet';
@@ -33,8 +35,8 @@ const GameTicker = (props) => {
             <br />
             <span className='fs-6'>{status}</span>
             <br />
-            <span className='text-muted smaller'><MdAccessTime title='Anstoß'
-              style={{ marginBottom: '2px' }} />{displayTime} Uhr</span>
+            <span className='text-muted smaller'><MdAccessTime title={t('ui:v1.tipoffTitle')}
+              style={{ marginBottom: '2px' }} />{t('ui:v1.clock', { time: displayTime })}</span>
           </div>
           <TeamBox img={away.img} name={away.name}
             showPossession={!isFinished && away.isInPossession} />

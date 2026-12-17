@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { Game } from "../types";
 import { tickIdentity } from "../context/LivetickerContext";
 import { eventDetail, eventMeta } from "../eventTypes";
@@ -29,6 +31,7 @@ export function EventList({
   onToggleAll = () => undefined,
   highlighted,
 }: EventListProps) {
+  const { t } = useTranslation();
   const eventsId = `events-${game.gameId}`;
   const keys = tickKeys(game.ticks);
   const teamFor = (side: "home" | "away" | null): string | null => {
@@ -38,15 +41,15 @@ export function EventList({
   };
 
   return (
-    <section className="lt-events-card" aria-label="Spielverlauf">
-      <h2>Spielverlauf</h2>
+    <section className="lt-events-card" aria-label={t("ui:events.title")}>
+      <h2>{t("ui:events.title")}</h2>
       {game.ticks.length === 0 ? (
-        <p className="lt-empty">Noch keine Ereignisse.</p>
+        <p className="lt-empty">{t("ui:events.empty")}</p>
       ) : (
         <ol
           id={eventsId}
           className="lt-events"
-          aria-label="Ereignisse"
+          aria-label={t("ui:events.aria")}
           aria-live="polite"
           aria-atomic="false"
         >
@@ -86,8 +89,8 @@ export function EventList({
         >
           <span>
             {allExpanded
-              ? "Weniger anzeigen"
-              : `Alle ${game.tick_count} Ereignisse`}
+              ? t("ui:events.showLess")
+              : t("ui:events.showAll", { count: game.tick_count })}
           </span>
           <span className="lt-chevron" aria-hidden="true" />
         </button>

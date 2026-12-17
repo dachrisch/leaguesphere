@@ -22,6 +22,12 @@ const setup = () => {
 };
 
 describe('Liveticker component', () => {
+  it('shows the empty message without games', () => {
+    const store = testStore({livetickerReducer: {liveticker: []}});
+    render(<Liveticker store={store} />);
+    expect(screen.getByText('Aktuell finden keine Spiele statt.')).toBeInTheDocument();
+  });
+
   it('should render correct', () => {
     setup();
     const GAME_TICKER_DATA = LIVETICKER_DATA[0];

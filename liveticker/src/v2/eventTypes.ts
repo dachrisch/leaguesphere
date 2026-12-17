@@ -1,3 +1,4 @@
+import { getI18n } from 'react-i18next';
 import { labelOf } from 'ls-client';
 
 export const BACKEND_TYPES = [
@@ -55,8 +56,26 @@ export const EVENT_META: Record<BackendType, EventMeta> = {
   other: { code: "•", label: null },
 };
 
+// The labels that are not vocabulary labels are rendered from the catalog;
+// the literals in EVENT_META stay as the pre-init fallback.
+const LOCAL_LABEL_KEYS: Partial<Record<BackendType, string>> = {
+  extra_point: "ui:event.extraPoint",
+  safety: "ui:event.safety",
+  turnover: "ui:event.turnover",
+  run: "ui:event.run",
+  period_start: "ui:event.periodStart",
+  period_half: "ui:event.periodHalf",
+  period_overtime: "ui:event.periodOvertime",
+  period_end: "ui:event.periodEnd",
+};
+
 export function eventMeta(type: string): EventMeta {
-  return EVENT_META[type as BackendType] ?? EVENT_META.other;
+  const meta = EVENT_META[type as BackendType] ?? EVENT_META.other;
+  const key = LOCAL_LABEL_KEYS[type as BackendType];
+  if (!key) return meta;
+  const i18n = getI18n();
+  const label = i18n ? i18n.t(key) : meta.label; // pragma: no branch -- the catalog is filled; fallback covers pre-init
+  return { ...meta, label };
 }
 
 /** The detail part of the legacy rendered tick, without guessing its type. */

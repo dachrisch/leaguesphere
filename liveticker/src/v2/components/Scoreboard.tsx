@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { Game, Team } from "../types";
 import {
   formatBerlinClock,
@@ -15,6 +17,7 @@ interface TeamSideProps {
 }
 
 function TeamSide({ team, side, finished, badge }: TeamSideProps) {
+  const { t } = useTranslation();
   const name = team.name || team.full_name;
   return (
     <div className={`lt-team lt-team-${side}`}>
@@ -28,7 +31,7 @@ function TeamSide({ team, side, finished, badge }: TeamSideProps) {
       <div>
         <h3 className="lt-team-name">{name}</h3>
         {!finished && team.isInPossession && (
-          <p className="lt-possession">Ballbesitz</p>
+          <p className="lt-possession">{t("ui:scoreboard.possession")}</p>
         )}
       </div>
     </div>
@@ -40,6 +43,7 @@ interface ScoreboardProps {
 }
 
 export function Scoreboard({ game }: ScoreboardProps) {
+  const { t } = useTranslation();
   const finished = game.status === "beendet";
   const homeName = game.home.name || game.home.full_name;
   const awayName = game.away.name || game.away.full_name;
@@ -48,12 +52,16 @@ export function Scoreboard({ game }: ScoreboardProps) {
   const kickoff = game.scheduled_at
     ? formatBerlinClock(game.scheduled_at)
     : formatClock(game.time);
-  const status = finished ? "Endstand" : "LIVE";
+  const status = finished
+    ? t("ui:scoreboard.final")
+    : t("ui:scoreboard.live");
   const half = finished ? null : statusLabel(game.status);
-  const field = game.field ? `Feld ${game.field}` : null;
+  const field = game.field
+    ? t("ui:common.field", { field: game.field })
+    : null;
 
   return (
-    <section className="lt-board-card" aria-label="Spielstand">
+    <section className="lt-board-card" aria-label={t("ui:scoreboard.aria")}>
       <p className={finished ? "lt-board-meta lt-final" : "lt-board-meta"}>
         {!finished && <span className="lt-live-dot" aria-hidden="true" />}
         <span className="lt-meta-status">
@@ -68,7 +76,7 @@ export function Scoreboard({ game }: ScoreboardProps) {
           {game.stage ? (
             <span className="lt-meta-stage">{`${game.stage} · `}</span>
           ) : null}
-          {`Anstoß ${kickoff}`}
+          {t("ui:scoreboard.tipoff", { time: kickoff })}
         </span>
       </p>
       <div className="lt-board">
@@ -92,14 +100,14 @@ export function Scoreboard({ game }: ScoreboardProps) {
       </div>
       {halves && <p className="lt-halves-line">{halves}</p>}
       {halves && (
-        <table className="lt-halves" aria-label="Halbzeitergebnisse">
+        <table className="lt-halves" aria-label={t("ui:scoreboard.halvesAria")}>
           <thead>
             <tr>
               <th scope="col">
-                <span className="lt-sr">Team</span>
+                <span className="lt-sr">{t("ui:scoreboard.team")}</span>
               </th>
-              <th scope="col">1.</th>
-              <th scope="col">2.</th>
+              <th scope="col">{t("ui:scoreboard.firstShort")}</th>
+              <th scope="col">{t("ui:scoreboard.secondShort")}</th>
             </tr>
           </thead>
           <tbody>

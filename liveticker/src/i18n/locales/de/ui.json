@@ -1,0 +1,98 @@
+{
+  "status": {
+    "firstHalf": "1. HZ",
+    "secondHalf": "2. HZ",
+    "final": "Endstand",
+    "scheduled": "Geplant"
+  },
+  "halves": {
+    "first": "1. HZ {{home}}:{{away}}",
+    "second": "2. HZ {{home}}:{{away}}"
+  },
+  "topbar": {
+    "default": "Liveticker",
+    "liveCount": "{{count}} LIVE"
+  },
+  "noLive": {
+    "aria": "Kein Spiel live",
+    "kicker": "Kein Spiel läuft",
+    "nextGame": "Nächstes Spiel",
+    "inMinutes": "in {{count}} Min",
+    "delayed": "verspätet",
+    "status": "Der Ticker startet mit dem Anpfiff."
+  },
+  "common": {
+    "field": "Feld {{field}}"
+  },
+  "connection": {
+    "reconnecting": "Verbindung wird wiederhergestellt …",
+    "polling": "Aktualisierung alle 60 s"
+  },
+  "share": {
+    "shared": "Geteilt",
+    "copied": "Link kopiert",
+    "failed": "Teilen fehlgeschlagen",
+    "button": "Ticker teilen"
+  },
+  "context": {
+    "tipoff": "Anstoß {{time}}"
+  },
+  "events": {
+    "title": "Spielverlauf",
+    "empty": "Noch keine Ereignisse.",
+    "aria": "Ereignisse",
+    "showLess": "Weniger anzeigen",
+    "showAll": "Alle {{count}} Ereignisse"
+  },
+  "gameday": {
+    "aria": "Spieltag",
+    "date": "Datum",
+    "venue": "Ort",
+    "games": "Spiele",
+    "live": "Live",
+    "next": "Als Nächstes",
+    "upcomingAria": "Kommende Spiele",
+    "results": "Ergebnisse",
+    "finishedAria": "Beendete Spiele"
+  },
+  "liveStrip": {
+    "aria": "Live-Spiele",
+    "field": "F{{field}}"
+  },
+  "scoreboard": {
+    "possession": "Ballbesitz",
+    "final": "Endstand",
+    "live": "LIVE",
+    "aria": "Spielstand",
+    "tipoff": "Anstoß {{time}}",
+    "halvesAria": "Halbzeitergebnisse",
+    "team": "Team",
+    "firstShort": "1.",
+    "secondShort": "2."
+  },
+  "app": {
+    "title": "Liveticker",
+    "loading": "Lade Liveticker …",
+    "gameGone": "Spiel nicht mehr im Ticker"
+  },
+  "event": {
+    "extraPoint": "Extrapunkt",
+    "safety": "Safety",
+    "turnover": "Ballabgabe",
+    "run": "Lauf",
+    "periodStart": "Anpfiff",
+    "periodHalf": "Halbzeit",
+    "periodOvertime": "Overtime-Start",
+    "periodEnd": "Spielende"
+  },
+  "v1": {
+    "noGames": "Aktuell finden keine Spiele statt.",
+    "tipoffTitle": "Anstoß",
+    "clock": "{{time}} Uhr",
+    "gameFinished": "Spiel ist bereits beendet.",
+    "noEntries": "Keine Einträge bisher vorhanden.",
+    "possessionTitle": "Team hat Ballbesitz",
+    "showLastTicks": "Klicken, um die letzten 5 Einträge anzuzeigen",
+    "showAllTicks": "Klicken, um alle Einträge anzuzeigen"
+  }
+}
