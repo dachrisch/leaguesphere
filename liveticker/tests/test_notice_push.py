@@ -23,7 +23,7 @@ from liveticker.service.push_outbox import enqueue_gameday_notice
 
 P256DH = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ"
 AUTH = "AgICAgICAgICAgICAgICAg"
-ENDPOINT = "https://push.example.com/subscription/notice"
+ENDPOINT = "https://fcm.googleapis.com/subscription/notice"
 
 
 class NoticePushFixture(TestCase):
