@@ -624,6 +624,24 @@ class TestRosters(TestCase):
         assert report.sideline_of(adler.team_id)[0].name == "Physio, Petra"
         assert report.sideline_of(away.pk) == []
 
+    # query-assertion-exempt: asserts a non-playing sideline team is ignored, not a budget
+    def test_a_checked_sideline_of_a_team_not_in_the_games_is_ignored(self):
+        gameday = report_gameday(with_rosters=True)
+        outsider = TeamFactory(name="Outsider", description="Outsider")
+        add_sideline(
+            gameday,
+            outsider,
+            role="Physio",
+            first_name="Petra",
+            last_name="Physio",
+        )
+
+        with self.assertNumQueries(EXPECTED_WITH_ROSTERS):
+            report = load_gameday_report(gameday, rosters=True)
+
+        assert [team.name for team in report.teams] == ["Adler Demo", "Bären Demo"]
+        assert report.sideline_of(outsider.pk) == []
+
     # query-assertion-exempt: asserts the permission gate, not a budget
     def test_without_permission_the_sideline_is_not_loaded(self):
         gameday = report_gameday(with_rosters=True)

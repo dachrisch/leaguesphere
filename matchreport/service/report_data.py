@@ -585,7 +585,7 @@ def _team_summaries(
             players=players.get(team_id, []),
             sideline=sideline.get(team_id, []),
         )
-        for team_id in playing.keys() | players.keys() | sideline.keys()
+        for team_id in playing.keys() | players.keys()
     ]
     return sorted(teams, key=lambda team: team.name)
 
