@@ -27,6 +27,11 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
 - `service/push_outbox.py` / `service/push_payloads.py` — the receiver of
   gamedays' `game_milestone` signal (writes the outbox in the game write's
   transaction) and the send-time notification text.
+- `service/push_endpoint.py` — the Web Push endpoint allowlist: subscribe and
+  the sender accept only https endpoints on `LIVETICKER_PUSH_ALLOWED_HOSTS`
+  (the browser vendors' push services; comma-separated env override), never an
+  IP literal or an explicit port. A deployment that routes push through
+  another host must add it to that setting.
 - `api/` (`views.py`, `serializers.py`, `urls.py`, `push_views.py`) — the polling
   endpoints and the anonymous push config/subscribe/unsubscribe API.
 - `urls.py`: `''` serves the legacy page, `v2/` (and `v2/gameday|game/...`)
