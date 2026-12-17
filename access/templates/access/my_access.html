@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load access_display %}
 {% block content %}
     <div class="py-3">
         <h1 class="h4 mb-1">Mein Zugang</h1>
@@ -10,7 +11,7 @@
                 {% for label, held in grants %}
                     <li class="list-group-item">
                         {{ label }}
-                        <span class="text-muted small">{% if held.team_id %}Team {{ held.team_id }}{% elif held.league_id %}Liga {{ held.league_id }}{% else %}Plattform{% endif %}</span>
+                        <span class="text-muted small">{{ held|scope_name:scope_names }}</span>
                     </li>
                 {% endfor %}
             </ul>
@@ -25,10 +26,12 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="request-scope">Wo</label>
                     <select class="form-select" id="request-scope" name="scope" required>
-                        <option value="sys"{% if prefill_scope == "sys" %} selected{% endif %}>Plattform (Schiedsrichter-Koordination)</option>
+                        <optgroup label="Plattform">
+                            <option value="sys"{% if selected_scope == "sys" %} selected{% endif %}>Schiedsrichter-Koordination</option>
+                        </optgroup>
                         {% for league_name, choices in scopes %}
                             <optgroup label="{{ league_name }}">
-                                {% for choice in choices %}<option value="{{ choice.key }}"{% if choice.key == prefill_scope %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+                                {% for choice in choices %}<option value="{{ choice.key }}"{% if choice.key == selected_scope %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
                             </optgroup>
                         {% endfor %}
                     </select>
@@ -36,10 +39,10 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="request-role">Was</label>
                     <select class="form-select" id="request-role" name="role" required>
-                        {% if prefill_action_label %}<option value="{{ prefill_action }}" selected>{{ prefill_action_label }}</option>{% endif %}
-                        {% for key, label in presets %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                        {% if prefill_action_label %}<option value="{{ prefill_action }}" data-scope="{{ prefill_action_scopes }}"{% if prefill_action == selected_role %} selected{% endif %}>{{ prefill_action_label }}</option>{% endif %}
+                        {% for key, label, scope_types in presets %}<option value="{{ key }}" data-scope="{{ scope_types }}"{% if key == selected_role %} selected{% endif %}>{{ label }}</option>{% endfor %}
                     </select>
-                    <div class="form-text">Teammanager und Spielwerter gibt es für ein Team, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform.</div>
+                    <div class="form-text">Die Auswahl richtet sich nach „Wo“: Teammanager und Spielwerter gibt es für ein Team, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform.</div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="request-reason">Begründung</label>
@@ -47,6 +50,30 @@
                 </div>
                 <button class="btn btn-primary w-100" type="submit">Beantragen</button>
             </form>
+            <script>
+                // Progressive enhancement (UI review #3146): disable the roles
+                // that do not fit the chosen scope. Without JS every option
+                // stays visible and the server still validates the pair.
+                (function () {
+                    var scope = document.getElementById("request-scope");
+                    var role = document.getElementById("request-role");
+                    if (!scope || !role) return;
+                    function sync() {
+                        var kind = scope.value === "sys" ? "platform" : scope.value.split(":")[0];
+                        var first = null;
+                        Array.prototype.forEach.call(role.options, function (option) {
+                            var fits = !option.dataset.scope
+                                || option.dataset.scope.split(" ").indexOf(kind) !== -1;
+                            option.disabled = !fits;
+                            if (fits && first === null) first = option;
+                        });
+                        var current = role.options[role.selectedIndex];
+                        if (current && current.disabled && first) first.selected = true;
+                    }
+                    scope.addEventListener("change", sync);
+                    sync();
+                })();
+            </script>
         {% endif %}
 
         <h2 class="h6 text-uppercase text-muted">Meine Anfragen</h2>

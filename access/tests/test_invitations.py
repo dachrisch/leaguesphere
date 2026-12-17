@@ -117,6 +117,16 @@ class CreateTest(InvitationTestBase):
                 )
 
 
+class SignupFormTest(InvitationTestBase):
+    # query-assertion-exempt: widget attributes only, no database
+    def test_every_signup_field_is_styled(self):
+        from access.views.invite import SignupForm
+
+        form = SignupForm()
+        for name in ("username", "first_name", "last_name", "password1", "password2"):
+            assert "form-control" in form.fields[name].widget.attrs.get("class", "")
+
+
 class AcceptTest(InvitationTestBase):
     def test_signup_creates_own_account_and_the_grant(self):
         _, token = self.invite()

@@ -48,6 +48,13 @@ class SignupForm(UserCreationForm):
     first_name = forms.CharField(label="Vorname", max_length=150, required=False)
     last_name = forms.CharField(label="Nachname", max_length=150, required=False)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The join/invite pages style their own fields; the Django widgets
+        # come bare (UI review #3146). One class for every text input.
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-control")
+
 
 class AcceptInvitationView(View):
     """Accept an invitation: the visitor's own new account or the signed-in one.

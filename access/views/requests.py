@@ -23,6 +23,7 @@ from access.service import requests as service
 from access.service.roles import label_of
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
+from gamedays.models import League, Team
 
 PER_PAGE = 25
 
@@ -43,6 +44,48 @@ def _int(value) -> int:
         return int(value)
     except (TypeError, ValueError):
         return 0
+
+
+def _scope_names(held) -> dict:
+    """``{"league:<id>": name, "team:<id>": name}`` for the held grants.
+
+    Two queries at most (none without a scoped grant): the list says the name,
+    not the id (UI review #3146).
+    """
+    league_ids = {h.league_id for h in held if h.league_id}
+    team_ids = {h.team_id for h in held if h.team_id}
+    names = {}
+    if league_ids:
+        names.update(
+            {
+                f"league:{pk}": name
+                for pk, name in League.objects.filter(pk__in=league_ids).values_list(
+                    "pk", "name"
+                )
+            }
+        )
+    if team_ids:
+        names.update(
+            {
+                f"team:{pk}": name
+                for pk, name in Team.objects.filter(pk__in=team_ids).values_list(
+                    "pk", "name"
+                )
+            }
+        )
+    return names
+
+
+def _scope_types(key: str) -> str:
+    """The scope types a role can be requested in, space separated (the form's
+    ``data-scope``, for the client-side filter; the server still decides)."""
+    if key in catalogue.PRESETS:
+        return " ".join(
+            scope_type
+            for scope_type, preset_keys in service.REQUESTABLE_PRESETS.items()
+            if key in preset_keys
+        )
+    return " ".join(getattr(catalogue.ACTIONS.get(key), "scopes", ()))
 
 
 class MyAccessView(LoginRequiredMixin, TemplateView):
@@ -67,20 +110,42 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         actor, _ = actor_for(self.request)
         held, requests = service.mine(actor)
+        scopes = service.requestable_scopes(actor)
         prefill_action = self.request.GET.get("action", "")
         prefill_scope = self.request.GET.get("scope", "")
+        # A valid default pair (UI review #3146): the first offered scope and
+        # the first role that fits it, unless a 403 prefilled them.
+        offered = [choice.key for _name, choices in scopes for choice in choices]
+        offered.append("sys")
+        selected_scope = prefill_scope if prefill_scope in offered else offered[0]
+        scope_type = (
+            "platform" if selected_scope == "sys" else selected_scope.partition(":")[0]
+        )
+        selected_role = prefill_action or next(
+            (
+                key
+                for key, _label in PRESET_CHOICES
+                if key in service.REQUESTABLE_PRESETS.get(scope_type, ())
+            ),
+            "",
+        )
         return super().get_context_data(
             grants=[(_held_label(h), h) for h in held],
+            scope_names=_scope_names(held),
             requests=[(row, label_of(row.preset, row.action)) for row in requests],
-            scopes=service.requestable_scopes(actor),
-            presets=PRESET_CHOICES,
+            scopes=scopes,
+            presets=[(key, label, _scope_types(key)) for key, label in PRESET_CHOICES],
             prefill_action=prefill_action,
             prefill_action_label=(
                 catalogue.ACTIONS[prefill_action].label_de
                 if prefill_action in catalogue.ACTIONS
                 else ""
             ),
-            prefill_scope=prefill_scope,
+            prefill_action_scopes=(
+                _scope_types(prefill_action) if prefill_action else ""
+            ),
+            selected_scope=selected_scope,
+            selected_role=selected_role,
             **kwargs,
         )
 

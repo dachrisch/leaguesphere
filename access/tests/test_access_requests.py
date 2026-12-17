@@ -1,11 +1,12 @@
 """R4-7: access requests with derived approvers (R40, R66, R70, D34, D44)."""
 
 from datetime import timedelta
+import re
 from io import StringIO
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import RequestFactory, override_settings
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -223,12 +224,13 @@ class PagesTest(RequestTestBase):
     def test_my_access_page_and_free_form(self):
         url = reverse("access-my") + f"?action=roster.edit&scope=team:{self.w.x.pk}"
         # session, user, rollout, grants, own requests, leagues, teams, the
-        # league menu
+        # league menu (the held scopes' names add a query each only when the
+        # user holds a scoped grant; target holds none here)
         response = self.get(self.target, url, queries=8)
         assert response.status_code == 200
         body = response.content.decode()
-        assert 'value="roster.edit" selected' in body
-        assert f'value="team:{self.w.x.pk}" selected' in body
+        assert re.search(r'<option value="roster.edit"[^>]*selected', body)
+        assert re.search(rf'<option value="team:{self.w.x.pk}"[^>]*selected', body)
         assert response.context["scopes"][0][0] == "A"
         self.client.post(
             reverse("access-my"),
@@ -240,6 +242,36 @@ class PagesTest(RequestTestBase):
             reverse("access-my"), {"withdraw": row.pk}, follow=True
         )
         assert "zurückgezogen" in response.content.decode()
+
+    # query-assertion-exempt: page content only; the page cost is measured in test_my_access_page_and_free_form
+    def test_my_access_names_the_held_scope(self):
+        response = self.get(self.tm, reverse("access-my"))
+        body = response.content.decode()
+        assert self.w.x.name in body
+        assert f"Team {self.w.x.pk}" not in body
+
+    # query-assertion-exempt: page content only; the page cost is measured in test_my_access_page_and_free_form
+    def test_request_form_defaults_to_a_pair_the_server_accepts(self):
+        response = self.get(self.target, reverse("access-my"))
+        scope = response.context["selected_scope"]
+        role = response.context["selected_role"]
+        league, team = service.parse_scope(scope)
+        service.target(role, league, team)  # raises RequestError if it refuses
+        body = response.content.decode()
+        assert re.search(rf'<option value="{scope}"[^>]*selected', body)
+        assert re.search(rf'<option value="{role}"[^>]*selected', body)
+        # every role says which scopes it fits, for the filter (and the text)
+        assert 'data-scope="team"' in body
+        assert 'data-scope="league"' in body
+        assert 'data-scope="platform"' in body
+
+    # query-assertion-exempt: page content only; the inbox page cost is measured in test_inbox_page_approves
+    def test_inbox_names_the_requester(self):
+        self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
+        response = self.get(self.tm, reverse("access-inbox"))
+        body = response.content.decode()
+        assert self.target.username in body
+        assert "t@example.org" in body
 
     # query-assertion-exempt: refusal outcomes; the page is measured in test_my_access_page_and_free_form
     def test_my_access_refusals(self):
@@ -353,6 +385,27 @@ class RefusalPayloadTest(RequestTestBase):
             }
 
 
+class AccessDisplayTest(SimpleTestCase):
+    """The display helpers of the access pages (UI review #3146)."""
+
+    # query-assertion-exempt: a template filter, no database
+    def test_scope_name_for_team_league_and_platform(self):
+        from access.policy import Held
+        from access.templatetags.access_display import scope_name
+
+        names = {"team:1": "X", "league:2": "A"}
+        assert scope_name(Held(frozenset(), None, 1, None), names) == "X"
+        assert scope_name(Held(frozenset(), 2, None, None), names) == "A"
+        assert scope_name(Held(frozenset(), None, None, None), {}) == "Plattform"
+
+    # query-assertion-exempt: no refusal, so no lookup
+    def test_refusal_sentence_without_a_refusal(self):
+        from access.templatetags.access_display import refusal_sentence
+
+        assert refusal_sentence(None) == ""
+        assert refusal_sentence({}) == ""
+
+
 class EdgeTest(RequestTestBase):
     def test_empty_inbox_and_scopes(self):
         with self.assertNumQueries(0):
@@ -363,12 +416,12 @@ class EdgeTest(RequestTestBase):
         with self.assertNumQueries(1):  # rollout rows
             assert service.requestable_scopes(self.actor(self.target)) == []
 
-    # query-assertion-exempt: the page is measured through self.get(queries=8)
+    # query-assertion-exempt: the page is measured through self.get(queries=10)
     def test_my_access_lists_presets_and_single_actions(self):
         Grant.objects.grant(
             self.tm, action="officials.assign", league=self.w.a, by=SYSTEM
         )
-        response = self.get(self.tm, reverse("access-my"), queries=8)
+        response = self.get(self.tm, reverse("access-my"), queries=10)
         labels = [label for label, _ in response.context["grants"]]
         assert sorted(labels) == ["Schiedsrichter einteilen", "Teammanager"]
 
