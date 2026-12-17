@@ -56,10 +56,10 @@ Added to #3004 on 2026-12-13 (B1 to B6). Plans for section A:
 
 | § | Missing | Note |
 |---|---|---|
-| 98, 55, 16, 68 | "A" / "2" / "J" per player | No nationality or youth-pass data. "2" is only partly guessable: `TeamRelationship` names partner teams but not whether one is a lower team of the same club. |
+| 98, 55, 16, 68 | "A" / "2" / "J" per player | Planned as roster Phase 11 ([#3035](https://github.com/dachrisch/leaguesphere/issues/3035)): `roster.Player` flags for A (incl. §68 No. 3/4 exceptions) and J, plus an explicit lower-team designation on `passcheck.TeamRelationship` for the borrowed-player "2"; the game sheet's A column prints them. |
 | 98 | Coaches, other sideline persons (Zusatzbogen) | No model |
 | 99, 76 | Nomination per game | We print the gameday roster on every game. The number of players is deliberately not limited: § 99 names 15 but lets league operators decide otherwise. Being on a sheet counts as taking part, and a borrowed player appears under every partner team playing that day. |
-| 69, 55 | Limits: at most three "A" and two "2" players per game | Follows from the markers |
+| 69, 55 | Limits: at most three "A" and two "2" players per game | Follows from the markers; a later check after Phase 11 (women and male players up to 19 exempt from the "2" limit) |
 | 101 | Who arrived late, and from which half they may play | |
 | 102.2, 102.3 | Opposing official at the pass check, objections as such | |
 | 102, 105.1 | Signatures, and returning signed sheets within 24 hours | Today: print, sign, scan. "Alles als PDF" gives the unsigned bundle. |
@@ -76,4 +76,4 @@ requirements (§ 98).
 1. A1, as it loses data already recorded.
 2. A2, A3, A5 and all of B: template changes that close most of what paper needs.
 3. A4.
-4. C, starting with nomination per game and the A/2/J markers.
+4. C, starting with nomination per game and the A/2/J markers (the markers are planned as roster Phase 11, #3035).

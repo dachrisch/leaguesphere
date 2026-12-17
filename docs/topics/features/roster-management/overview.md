@@ -3,7 +3,7 @@
 > **Status:** complete through the contract (Phase C) of the rev3 plan
 > ([roster management plan](../../planning/current/2026-12-01-roster-management-plan.md)).
 > The alpha gate was signed off on 2026-12-13 and Phase C dropped passcheck's frozen tables the
-> same day. The feature phases 3–10 continue on top of this cutover.
+> same day. The feature phases 3–11 continue on top of this cutover.
 
 ## What it is
 
