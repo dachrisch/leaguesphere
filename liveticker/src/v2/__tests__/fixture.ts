@@ -7,7 +7,7 @@ export const game: Game = {
   stage: "Vorrunde",
   field: 1,
   league: "Testliga",
-  gameday: { id: 2, name: "Testtag", address: "Testfeld" },
+  gameday: { id: 2, name: "Testtag", address: "Testfeld", notice: null },
   time: "2026-08-15T11:30:00+00:00",
   scheduled_at: "2026-08-15T11:30:00+02:00",
   tick_count: 1,

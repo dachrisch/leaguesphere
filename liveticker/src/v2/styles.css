@@ -1340,3 +1340,38 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ---- gameday notice (F5.2) --------------------------------------------- */
+
+.lt-notice {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--lt-line);
+  border-radius: var(--lt-radius-sm);
+}
+
+.lt-notice-info {
+  background: var(--lt-home-wash);
+}
+
+.lt-notice-cancel {
+  border-color: var(--lt-live);
+  background: var(--lt-live-wash);
+}
+
+.lt-notice-kind {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lt-notice-cancel .lt-notice-kind {
+  color: var(--lt-live);
+}
+
+.lt-notice-message {
+  margin: 2px 0 0;
+  font-weight: 600;
+}

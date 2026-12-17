@@ -21,8 +21,16 @@ export interface Tick {
   time: string;
 }
 
+/** The public notice (or cancellation) of a gameday (F5.2). */
+export interface GamedayNotice {
+  kind: "info" | "cancel";
+  message: string;
+}
+
 /** The gameday reference the feed sends (`GamedaySerializer` subset). */
-export type Gameday = Required<Pick<ApiGameday, 'id' | 'name' | 'address'>>;
+export type Gameday = Required<Pick<ApiGameday, 'id' | 'name' | 'address'>> & {
+  notice: GamedayNotice | null;
+};
 
 export interface Game {
   gameId: number;

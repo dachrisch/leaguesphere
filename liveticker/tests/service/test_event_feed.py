@@ -107,6 +107,7 @@ class CharacterisationTest(TestCase):
                     "id": game.gameday_id,
                     "name": "Test Spieltag",
                     "address": "",
+                    "notice": None,
                 },
                 "time": "2026-10-28T10:00:00+00:00",
                 "scheduled_at": timezone.make_aware(

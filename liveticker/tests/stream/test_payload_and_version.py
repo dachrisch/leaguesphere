@@ -3,11 +3,14 @@
 import datetime
 import json
 
+from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from gamedays.models import GamedayNotice
+from gamedays.service.gameday_notice import save_notice
 from liveticker.api.urls import API_LIVETICKER_ALL
 from liveticker.stream.broadcaster import (
     Broadcaster,
@@ -23,6 +26,7 @@ class StreamPayloadTests(TestCase):
     def setUp(self):
         self.fixture = make_ticker_fixture()
 
+    # query-assertion-exempt: pre-existing test; it asserts payload equality, not query cost
     def test_stream_payload_is_the_get_payload_for_the_same_query(self):
         params = {"results": "all", "gameday": str(self.fixture["gameday"].pk)}
         response = self.client.get(reverse(API_LIVETICKER_ALL), params)
@@ -36,6 +40,7 @@ class StreamPayloadTests(TestCase):
 
         assert json.loads(payload) == response.json()
 
+    # query-assertion-exempt: pre-existing test; it asserts payload equality, not query cost
     def test_stream_payload_follows_the_expanded_game_parameter(self):
         game_id = self.fixture["game"].pk
         params = {"results": "all", "getAllTicksFor": str(game_id)}
@@ -52,6 +57,7 @@ class LivetickerVersionTests(TestCase):
     def setUp(self):
         self.fixture = make_ticker_fixture()
 
+    # query-assertion-exempt: pre-existing test; the ETag cost is pinned in test_the_version_query_count_is_pinned
     def test_etag_is_the_shared_version(self):
         gameday_id = self.fixture["gameday"].pk
         response = self.client.get(
@@ -64,6 +70,7 @@ class LivetickerVersionTests(TestCase):
         assert response["ETag"] == version
         assert gameday_ids == [self.fixture["gameday"].pk]
 
+    # query-assertion-exempt: pre-existing test; the ETag cost is pinned in test_the_version_query_count_is_pinned
     def test_a_new_tick_changes_the_version(self):
         before, _ = liveticker_version("q", [], [self.fixture["gameday"].pk])
 
@@ -85,6 +92,7 @@ class LivetickerVersionTests(TestCase):
 
         assert before != after
 
+    # query-assertion-exempt: pre-existing test; the ETag cost is pinned in test_the_version_query_count_is_pinned
     def test_editing_a_game_changes_the_version(self):
         before, _ = liveticker_version("q", [], [self.fixture["gameday"].pk])
 
@@ -96,12 +104,89 @@ class LivetickerVersionTests(TestCase):
         assert before != after
 
 
+class LivetickerNoticeVersionTests(TestCase):
+    """The public notice is payload, so its edits must bust the ETag.
+
+    A cancelled gameday may see no game event at all; without the notice in
+    the version, ``@condition`` would keep answering 304 and fans would never
+    see the Absage.
+    """
+
+    def setUp(self):
+        self.fixture = make_ticker_fixture()
+        self.gameday = self.fixture["gameday"]
+        self.params = {"gameday": str(self.gameday.pk)}
+        cache.clear()
+
+    def _get(self, etag=None):
+        headers = {"HTTP_IF_NONE_MATCH": etag} if etag else {}
+        return self.client.get(reverse(API_LIVETICKER_ALL), self.params, **headers)
+
+    @staticmethod
+    def _notice(response):
+        return response.json()[0]["gameday"]["notice"]
+
+    def test_a_conditional_get_follows_save_clear_and_kind_change(self):
+        first = self._get()
+        assert first.status_code == 200
+        assert self._notice(first) is None
+
+        save_notice(
+            self.gameday,
+            kind=GamedayNotice.KIND_INFO,
+            message="Feld 2 gesperrt",
+            user=self.fixture["author"],
+        )
+        # A stale ETag re-renders once: the notice is in the new body.
+        with self.assertNumQueries(12):
+            after_save = self._get(first["ETag"])
+        assert after_save.status_code == 200
+        assert after_save["ETag"] != first["ETag"]
+        assert self._notice(after_save) == {
+            "kind": "info",
+            "message": "Feld 2 gesperrt",
+        }
+
+        save_notice(
+            self.gameday,
+            kind=GamedayNotice.KIND_INFO,
+            message="",
+            user=self.fixture["author"],
+            clear=True,
+        )
+        after_clear = self._get(after_save["ETag"])
+        assert after_clear.status_code == 200
+        assert self._notice(after_clear) is None
+
+        save_notice(
+            self.gameday,
+            kind=GamedayNotice.KIND_INFO,
+            message="Feld 2",
+            user=self.fixture["author"],
+        )
+        info = self._get(after_clear["ETag"])
+        save_notice(
+            self.gameday,
+            kind=GamedayNotice.KIND_CANCEL,
+            message="Abgesagt",
+            user=self.fixture["author"],
+        )
+        after_kind = self._get(info["ETag"])
+        assert after_kind.status_code == 200
+        assert self._notice(after_kind)["kind"] == "cancel"
+
+    def test_the_version_query_count_is_pinned(self):
+        with self.assertNumQueries(6):
+            liveticker_version("q", [], [self.gameday.pk])
+
+
 class StreamQueryBudgetTests(TransactionTestCase):
     """The poller's cost follows queries, never subscribers."""
 
     def setUp(self):
         self.fixture = make_ticker_fixture()
 
+    # query-assertion-exempt: pre-existing test; it asserts that the cost does not grow with subscribers
     async def test_fifty_subscribers_cost_the_same_queries_per_tick(self):
         fixture = self.fixture
         counts = []

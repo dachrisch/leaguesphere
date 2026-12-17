@@ -15,6 +15,10 @@
   },
   "noLive": {
     "aria": "Kein Spiel live",
+    "cancelledAria": "Spieltag abgesagt",
+    "cancelledKicker": "Absage",
+    "cancelledStatus": "Der Ticker startet nicht.",
+    "cancelledTitle": "Spieltag abgesagt",
     "kicker": "Kein Spiel läuft",
     "nextGame": "Nächstes Spiel",
     "inMinutes": "in {{count}} Min",

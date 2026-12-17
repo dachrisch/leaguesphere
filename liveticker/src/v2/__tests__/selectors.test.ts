@@ -187,7 +187,12 @@ describe("selectors", () => {
   });
 
   it("groups the games per gameday and keeps their league", () => {
-    const secondGameday = { id: 9, name: "Zweiter Tag", address: "Feld 2" };
+    const secondGameday = {
+      id: 9,
+      name: "Zweiter Tag",
+      address: "Feld 2",
+      notice: null,
+    };
     const groups = groupGamesByGameday([
       game,
       { ...game, gameId: 2, gameday: secondGameday, league: "Andere Liga" },

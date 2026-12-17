@@ -6,10 +6,22 @@
  */
 import type { Gameday } from '../types';
 
-const GAMEDAY: Gameday = { id: 1, name: 'Spieltag', address: 'Sportplatz' };
+const GAMEDAY: Gameday = {
+  id: 1,
+  name: 'Spieltag',
+  address: 'Sportplatz',
+  notice: null,
+};
 
 describe('liveticker v2 Gameday reference', () => {
-  it('keeps id, name and address', () => {
-    expect(Object.keys(GAMEDAY).sort()).toEqual(['address', 'id', 'name']);
+  it('keeps id, name, address and the public notice', () => {
+    // The notice is the feed's own extension (F5.2), not part of the
+    // generated GamedaySerializer subset.
+    expect(Object.keys(GAMEDAY).sort()).toEqual([
+      'address',
+      'id',
+      'name',
+      'notice',
+    ]);
   });
 });

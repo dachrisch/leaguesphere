@@ -9,7 +9,7 @@ never be added to one answer and forgotten in the other.
 from django.db.models import Count, Max, Min, Sum
 
 from gameevents.models import GameState
-from gamedays.models import Gameresult, Gameinfo, TeamLog
+from gamedays.models import Gameday, Gameresult, Gameinfo, TeamLog
 from core.etag import build_etag
 from liveticker.service.liveticker_service import resolve_gameday_ids
 
@@ -36,6 +36,14 @@ def liveticker_version(etag_data, league, gameday_ids):
     the version includes the projection's cursor. An event that writes no
     ``TeamLog`` row (a plain possession change) would otherwise answer a stale
     ``304`` and the widget would keep the old state.
+
+    The gameday envelope is payload too: its public notice (F5.2), name and
+    address. A notice save bumps ``Gameday.updated_at``
+    (``gamedays.service.gameday_notice.save_notice``) without touching a game
+    row, and a cancelled gameday may see no game event at all -- without this
+    a conditional poll would keep answering ``304`` and fans would never see
+    the Absage. The notice's own count and ``updated_at`` cover a direct DB
+    write or a delete that skipped the service.
     """
     gameday_ids = resolve_gameday_ids(gameday_ids, league)
     games = Gameinfo.objects.filter(gameday_id__in=gameday_ids).aggregate(
@@ -88,5 +96,20 @@ def liveticker_version(etag_data, league, gameday_ids):
         projection["sum_home"],
         projection["sum_away"],
         projection["latest_updated"],
+    ]
+    # One aggregate covers the gameday envelope and its notice: a notice save
+    # bumps Gameday.updated_at, while notice_count/notice_latest also catch a
+    # direct notice write or delete.
+    gamedays = Gameday.objects.filter(pk__in=gameday_ids).aggregate(
+        count=Count("pk"),
+        latest_update=Max("updated_at"),
+        notice_count=Count("notice"),
+        notice_latest=Max("notice__updated_at"),
+    )
+    parts += [
+        gamedays["count"],
+        gamedays["latest_update"],
+        gamedays["notice_count"],
+        gamedays["notice_latest"],
     ]
     return build_etag(*parts), gameday_ids

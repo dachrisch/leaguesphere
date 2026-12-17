@@ -16,6 +16,7 @@ import {
 } from "../selectors";
 import { calendarUrl } from "../urlState";
 import { CalendarButton } from "./CalendarButton";
+import { GamedayNoticeBanner } from "./GamedayNoticeBanner";
 import { GameDetail } from "./GameDetail";
 import { LiveStrip } from "./LiveStrip";
 import { NoLive } from "./NoLive";
@@ -188,6 +189,7 @@ export function GamedaySection({
   const liveGames = selectLiveGames(group.games);
   const upcoming = selectUpcomingGames(group.games);
   const finished = selectFinishedGames(group.games);
+  const cancelled = group.gameday.notice?.kind === "cancel";
   const liveSelected =
     liveGames.find((game) => game.gameId === selectedId) ?? liveGames[0];
   const selectedFinished =
@@ -213,6 +215,7 @@ export function GamedaySection({
 
   return (
     <section className="lt-gameday" aria-labelledby={headingId}>
+      <GamedayNoticeBanner notice={group.gameday.notice} />
       <TopBar
         league={group.league}
         gamedayName={group.gameday.name}
@@ -237,7 +240,7 @@ export function GamedaySection({
               highlighted={highlighted}
             />
           ) : (
-            <NoLive next={lead} now={now} />
+            <NoLive next={lead} now={now} cancelled={cancelled} />
           )}
         </div>
         <aside className="lt-rail">

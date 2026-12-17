@@ -15,6 +15,10 @@
   },
   "noLive": {
     "aria": "No game live",
+    "cancelledAria": "Gameday cancelled",
+    "cancelledKicker": "Cancelled",
+    "cancelledStatus": "The ticker will not start.",
+    "cancelledTitle": "Gameday cancelled",
     "kicker": "No game running",
     "nextGame": "Next game",
     "inMinutes": "in {{count}} min",
