@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.26.4](https://github.com/dachrisch/leaguesphere/compare/v6.26.3...v6.26.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* **roster:** owner feedback round 2 (transfer list, sideline table, marker request page) ([b09adde](https://github.com/dachrisch/leaguesphere/commit/b09addece12c4dccd4a2bdc54cb302cdad0100f8))
+* **roster:** owner feedback round 2 (transfer list, sideline table, marker request page) ([a1804ed](https://github.com/dachrisch/leaguesphere/commit/a1804ed1c1e6541d6d657306881b27569eff9715))
+
 ## [6.26.3](https://github.com/dachrisch/leaguesphere/compare/v6.26.2...v6.26.3) (2026-12-17)
 
 
