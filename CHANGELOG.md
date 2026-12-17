@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.27.0](https://github.com/dachrisch/leaguesphere/compare/v6.26.5...v6.27.0) (2026-12-17)
+
+
+### Features
+
+* **access:** team role-holder counts and roles overview search (UI-2b) ([f199778](https://github.com/dachrisch/leaguesphere/commit/f199778e2a08872d596adbef1e07dd3a621557ab))
+
 ## [6.26.5](https://github.com/dachrisch/leaguesphere/compare/v6.26.4...v6.26.5) (2026-12-17)
 
 
