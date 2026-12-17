@@ -235,6 +235,24 @@ class TestSender(PushWorkerFixture):
 
         self.webpush.assert_called_once()
 
+    def test_a_row_without_a_game_is_already_final(self):
+        row = self.make_row(game=None)
+
+        with self.assertNumQueries(0):
+            assert push_sender.game_is_final(row) is True
+
+    def test_a_non_touchdown_row_skips_the_touchdown_checks(self):
+        self.make_subscription()
+        row = self.make_row(kind=PushOutbox.KIND_FINAL)
+
+        with self.assertNumQueries(10):
+            stats = push_sender.run_once()
+
+        self.webpush.assert_called_once()
+        assert stats.sent == 1
+        row.refresh_from_db()
+        assert row.status == PushOutbox.STATUS_SENT
+
     def test_a_notice_row_without_a_game_has_no_recipients(self):
         self.make_subscription()
         row = self.make_row(game=None, gameday=self.gameday)
