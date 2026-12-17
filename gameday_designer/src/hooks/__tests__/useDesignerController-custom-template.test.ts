@@ -54,7 +54,8 @@ vi.mock('../../api/designerApi', () => ({
   },
 }));
 
-import { applyGenericTemplate } from '../../utils/templateMapper';
+import { applyGenericTemplate, genericizeFlowState } from '../../utils/templateMapper';
+import { gamedayApi } from '../../api/gamedayApi';
 import { generateTournament } from '../../utils/tournamentGenerator';
 import { generateTeamsForTournament } from '../../utils/teamAssignment';
 
@@ -136,6 +137,33 @@ describe('useDesignerController - custom template generation', () => {
         (n) => n.type === 'success' && n.message.includes('custom template')
       )
     ).toBe(true);
+  });
+
+  it('sends the gameday id with the saved template, and omits it without one', async () => {
+    vi.mocked(genericizeFlowState).mockReturnValue(fullTemplate());
+    const saveTemplate = vi.mocked(gamedayApi.saveTemplate);
+
+    const withId = renderHook(() => {
+      const flowState = useFlowState();
+      return useDesignerController('42', flowState);
+    });
+    await act(async () => {
+      await withId.result.current.handlers.handleSaveTemplate('N', '', 'PRIVATE');
+    });
+    expect(saveTemplate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ gameday_id: 42 })
+    );
+
+    const withoutId = renderHook(() => {
+      const flowState = useFlowState();
+      return useDesignerController(undefined, flowState);
+    });
+    await act(async () => {
+      await withoutId.result.current.handlers.handleSaveTemplate('N', '', 'PRIVATE');
+    });
+    expect(saveTemplate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ gameday_id: undefined })
+    );
   });
 
   it('scaffolds groups from group_config, generates teams, times nodes and keeps metadata', async () => {
