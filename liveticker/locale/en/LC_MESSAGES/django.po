@@ -45,6 +45,9 @@ msgstr ""
 msgid "endpoint is not a known push service."
 msgstr ""
 
+msgid "liveticker.shell.title"
+msgstr "LeagueSphere - Liveticker"
+
 msgid "liveticker.swiss.title"
 msgstr "Swiss standings"
 
@@ -86,6 +89,3 @@ msgstr "Liveticker – live results"
 
 msgid "liveticker.v2.noscript"
 msgstr "The live ticker requires JavaScript."
-
-msgid "liveticker.shell.title"
-msgstr "LeagueSphere - Liveticker"

@@ -45,6 +45,9 @@ msgstr "Der Endpunkt darf keinen expliziten Port verwenden."
 msgid "endpoint is not a known push service."
 msgstr "Der Endpunkt gehört zu keinem bekannten Push-Dienst."
 
+msgid "liveticker.shell.title"
+msgstr "LeagueSphere - Liveticker"
+
 msgid "liveticker.swiss.title"
 msgstr "Swiss Tabelle"
 
@@ -86,6 +89,3 @@ msgstr "Liveticker – Live-Ergebnisse"
 
 msgid "liveticker.v2.noscript"
 msgstr "Der Liveticker benötigt JavaScript."
-
-msgid "liveticker.shell.title"
-msgstr "LeagueSphere - Liveticker"
