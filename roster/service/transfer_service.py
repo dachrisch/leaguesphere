@@ -30,6 +30,7 @@ from roster.service.notification_service import NotificationService
 from roster.service.repositories.playerlist_repository import PlayerlistRepository
 from roster.service.repositories.transfer_repository import TransferRepository
 from roster.service.transfer_ban_service import TransferBanService
+from roster.service.transfer_deadline_service import TransferDeadlineService
 
 
 class TransferError(Exception):
@@ -50,6 +51,10 @@ class TransferNotPending(TransferError):
 
 class TransferSourceInactive(TransferError):
     """A row that already left cannot start another transfer."""
+
+
+class TransferDeadlinePassed(TransferError):
+    """§60b: after the Wechselschluss only a hardship transfer is possible."""
 
 
 class TransferService:
@@ -142,9 +147,16 @@ class TransferService:
     def league_approve(
         self, note: str = "", hardship_note: str = ""
     ) -> PlayerlistTransfer:
-        """A Liga-Admin approves: the player moves (the only completion path)."""
+        """A Liga-Admin approves: the player moves (the only completion path).
+
+        §60b: after the season's Wechselschluss the approval is refused unless
+        the Liga records a hardship reason - that reason is the override.
+        """
         with transaction.atomic():
             transfer = self._lock_pending()
+            verdict = TransferDeadlineService(transfer).verdict()
+            if verdict.passed and not hardship_note:
+                raise TransferDeadlinePassed(verdict.reason)
             source = Playerlist.objects.select_for_update().get(
                 pk=transfer.current_team_id
             )
@@ -203,7 +215,7 @@ class TransferService:
 
     TRANSFER_ACTIONS = ("pending", "approved", "rejected", "league_approve")
 
-    def handle_transfer(self, status="pending", confirmed=False):
+    def handle_transfer(self, status="pending", confirmed=False, hardship_note=""):
         """Dispatch the form's action name to the operations.
 
         ``pending``/``approved``/``rejected`` are the names the pre-D26 form
@@ -213,9 +225,13 @@ class TransferService:
         if status == "pending":
             return self.initiate(confirmed=confirmed)
         if status == "approved":
-            return self.league_approve(note=self.note or "")
+            return self.league_approve(
+                note=self.note or "", hardship_note=hardship_note
+            )
         if status == "rejected":
             return self.reject(note=self.note or "")
         if status == "league_approve":
-            return self.league_approve(note=self.note or "")
+            return self.league_approve(
+                note=self.note or "", hardship_note=hardship_note
+            )
         raise ValueError(f"Unknown transfer action: {status}")

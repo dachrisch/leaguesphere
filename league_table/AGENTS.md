@@ -24,7 +24,8 @@ and assume a single match.
 `exclude_gamedays` M2M, reused as the exclusion list for this check too) are read by
 [officials](../officials/AGENTS.md)'s `officials_compliance_service.py`, itself consumed by
 [matchreport](../matchreport/AGENTS.md) — a cross-app dependency to keep in mind when changing
-this model's shape.
+this model's shape. Its `transfer_ban_gamedays*` and `transfer_deadline` fields are read by
+[roster](../roster/AGENTS.md)'s ban and Wechselschluss services, not here.
 
 ## Service layer (`service/`)
 Standings logic is centralized here so the web UI and exports stay consistent — **change ranking

@@ -210,7 +210,7 @@ class TestBanCreation(TestCase):
             scenario.roster_row, scenario.receiving_team, user=self.user
         )
         # 27: the history payload records the status change, not team names.
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(29):
             service.league_approve(note="ok")
         ban = PlayerBan.objects.get(transfer=scenario.transfer)
         assert ban.player == scenario.player
@@ -223,7 +223,7 @@ class TestBanCreation(TestCase):
 
     def test_league_approve_creates_the_ban(self):
         scenario = create_ban_scenario(receiving_dates=DAYS)
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(29):
             TransferService(
                 scenario.roster_row, scenario.receiving_team, user=self.user
             ).league_approve(note="override")
@@ -251,7 +251,7 @@ class TestBanCreation(TestCase):
             league=higher, max_gamedays=3, minimum_player_strength=0
         )
         rule.eligible_in.add(scenario.league)
-        with self.assertNumQueries(25):
+        with self.assertNumQueries(27):
             TransferService(
                 scenario.roster_row, scenario.receiving_team, user=self.user
             ).league_approve()

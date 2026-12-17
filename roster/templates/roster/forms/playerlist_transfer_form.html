@@ -42,6 +42,18 @@
     </div>
     {% endif %}
     {% endif %}
+    {% if deadline_verdict and deadline_verdict.deadline %}
+    {% if deadline_verdict.passed %}
+    <div class="alert alert-danger" role="alert">
+        <b>Wechselschluss (§60b):</b> Die Wechselfrist endete am {{ deadline_verdict.deadline|date:"d.m.Y" }}.
+        Ein Transfer ist nur mit einer Härtefall-Begründung der Liga möglich.
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        <b>Wechselschluss (§60b):</b> Wechsel sind bis {{ deadline_verdict.deadline|date:"d.m.Y" }} möglich.
+    </div>
+    {% endif %}
+    {% endif %}
     <div class="row g-2">
         {% if can_league_decide %}
         <div class="col-6">

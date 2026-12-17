@@ -98,6 +98,12 @@ keeps it that way (the former models must not resolve, and no production module 
   row's player with a period, an optional rule reference and a mandatory reason, then the
   `ban_set` history entry. It shares the lift (`ban_lifted`), the override and the passcheck
   enforcement of the §60a bans - nothing is computed for it, the row itself is the ban.
+- **The Wechselschluss (§60b) is the season's transfer deadline.** `LeagueSeasonConfig.transfer_deadline`
+  (in `league_table`) is the last day a transfer can be completed; `TransferDeadlineService`
+  resolves it through the receiving team's league in the transfer's season (its current league
+  as fallback) and `TransferService.league_approve` raises `TransferDeadlinePassed` after it
+  unless the Liga records a hardship reason, stored in `PlayerlistTransfer.hardship_note`. The
+  decision form shows the date and only asks for the reason once it has passed.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in

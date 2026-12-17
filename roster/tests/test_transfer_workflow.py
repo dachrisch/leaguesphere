@@ -162,7 +162,7 @@ class TestLeagueApprove(TransferWorkflowFixture):
         self.released()
         # 25: the history payload records the status change, not team names,
         # so the two lazy team lookups are gone.
-        with self.assertNumQueries(25):
+        with self.assertNumQueries(27):
             decided = self.service(user=self.league_admin).league_approve(
                 note="Override"
             )
