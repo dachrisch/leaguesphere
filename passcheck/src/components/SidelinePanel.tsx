@@ -55,6 +55,16 @@ function SidelinePanel({ entries, onToggle }: Props) {
         <Badge bg="info" text="dark">
           {present} von {entries.length} anwesend
         </Badge>
+        {present > 0 && (
+          <>
+            {" "}
+            <Badge bg="success">
+              <i className="bi bi-check-lg" style={{ fontSize: "1rem" }}></i>
+              {"  "}
+              {present}
+            </Badge>
+          </>
+        )}
       </h5>
       <Table bordered hover size="sm" className="rounded-table">
         <thead>

@@ -102,9 +102,11 @@ Two practical consequences of the split, worth knowing before touching a consume
   Presence is `SidelinePresence` per gameday, selected in passcheck's sideline table below the
   relation teams (role instead of jersey, pass number shown, "x von y anwesend"): clicking a
   row opens the same detail popup flow as a player (select/deselect or skip with the arrows,
-  saved on every roster PUT, which inherits the passcheck R0-5 gate). A ban covers the sideline
-  too: a banned entry cannot be selected. The carry-over copies sideline entries with their
-  role.
+  saved on every roster PUT, which inherits the passcheck R0-5 gate). Selecting a person waits
+  briefly and jumps to the next entry, closing after the last; the heading also carries the
+  player-list green check badge with the selected count, hidden while nobody is selected. A ban
+  covers the sideline too: a banned entry cannot be selected. The carry-over copies sideline
+  entries with their role.
 - **Wechselschluss (Phase 8, §60b)**: `LeagueSeasonConfig.transfer_deadline` is the last day a
   transfer can be completed in a season (empty = no deadline). `TransferDeadlineService` reads it
   for the receiving team's league in the transfer's season; past it, the Liga approval is refused

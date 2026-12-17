@@ -96,8 +96,11 @@ Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
 3. Im **Passcheck** am Spieltag stehen sie unter **Sideline**: ein Klick auf
    eine Zeile öffnet das Detailfenster, in dem du die Person auswählst oder
    überspringst (wie bei den Spieler:innen), gespeichert wird mit der Passliste.
-   Der Zähler zeigt „x von y anwesend“; die Tabelle zeigt Rolle, Name und
-   Passnummer.
+   Nach dem Auswählen springt das Fenster kurz verzögert zur nächsten Person und
+   schließt nach der letzten. Der Zähler zeigt „x von y anwesend“; sobald
+   mindestens eine Person ausgewählt ist, steht dahinter ein grünes Abzeichen
+   mit Haken und Anzahl (wie in der Spielendenliste), die Tabelle zeigt Rolle,
+   Name und Passnummer.
 4. Eine gesperrte Person lässt sich nicht auswählen; die Sperre steht am
    Eintrag und im Detailfenster.
 
