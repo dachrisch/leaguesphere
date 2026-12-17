@@ -6,7 +6,8 @@
 > part: roster to own the tables … leave the tables in passcheck for now … migration without
 > deleting … after an alpha phase … we delete the tables."
 > **Cutover state (2026-12-13):** R1–R3, the alpha gate and **Phase C are done** — passcheck no
-> longer has roster tables, and the feature phases 3–11 build on `roster` alone.
+> longer has roster tables; phases 3–10 build on `roster` alone, while Phase 11 also extends
+> `passcheck.TeamRelationship` (`lower_teams`), because team/Verein data stays passcheck-owned.
 > **Update (2026-12-16, rev3.1):** Phase 11 added, integrating the Spielberichtsbogen markers
 > A / 2 / J from [#3035](https://github.com/dachrisch/leaguesphere/issues/3035); see Phase 11
 > and decision 25.
@@ -101,11 +102,17 @@ sideline, history, email/import interfaces, out-of-scope list). rev3 changes:
     `foreigner_marker` for the A marker (§68/§98; the §68 No. 3/4 exceptions are handled by
     leaving it off) and `has_youth_pass` for the J marker (§16/§98; never derived from the year
     of birth). `passcheck.TeamRelationship` gains an explicit `lower_teams` relation so a
-    partner team can be marked as a lower team of the same Verein; a borrowed player gets the
-    "2" marker (§55/§98) only when that designation exists. Staff/`LIGA_ADMIN` maintain the
-    markers at league scope (team managers read them); changes enter the player history. The
-    game sheet fills its existing "A" column on screen and print. The §69/§55 count limits are a
-    later check on top of the stored markers, not a hard block in this phase.
+    partner team can be marked as a lower team of the same Verein. Invariant:
+    `lower_teams ⊆ additional_teams` (only the row's *direct* partners move borrowed rows, so
+    they are the only teams that can produce a "2"), and `lower_teams` never becomes an input
+    to `club_groups` / the §59 classifier. A borrowed player gets the "2" marker (§55/§98) only
+    when the lender team is in the displayed team's `lower_teams`. Staff/`LEAGUE_ADMIN` maintain
+    the markers at league scope (team managers read them); changes enter the player history. The
+    real league-admin surface is `access/league_admin.py` (`PlayerAdmin` fields and
+    `TeamRelationshipAdmin` `lower_teams` field, queryset and guard), not only the is_staff
+    `/admin/` registrations. The game sheet fills its existing "A" column on screen and print.
+    The §69/§55 count limits are a later check on top of the stored markers, not a hard block in
+    this phase.
 
 ---
 
@@ -160,9 +167,10 @@ Keeps its existing `Player`, `Playerlist`, `PlayerlistGameday`, `PlayerlistTrans
 `PasscheckVerification`, `EligibilityRule`, `TeamRelationship`, the eligibility engine, the React
 app, and `PasscheckRosterAPIView`. Verification reads roster data through the **core port**.
 At contract these old roster models/tables are removed. Phase 11 extends
-`TeamRelationship` with an explicit `lower_teams` relation (same-Verein partner teams that are
-lower teams of this team) so the sheet's "2" marker is deliberate league data, not a league
-order guess; passcheck keeps ownership of team relationships.
+`TeamRelationship` with an explicit `lower_teams` relation (a subset of the row's direct
+`additional_teams`: same-Verein partner teams that are lower teams of this team) so the sheet's
+"2" marker is deliberate league data, not a league order guess; passcheck keeps ownership of
+team relationships, and `lower_teams` never feeds `club_groups` / §59 classification.
 
 ### `core/roster_port.py` (NEW — the boundary)
 
@@ -289,8 +297,9 @@ general read API (routing a page through it would duplicate every field). Rollba
 walkthrough are in `docs/topics/features/roster-management/cutover.md`.
 
 **ALPHA GATE (user):** run the full management + verification flow on roster; parity clean;
-rollback proven. The user signs off before any contract step. Feature phases 3–10 proceed during
-alpha; the contract (Phase C) waits for sign-off.
+rollback proven. The user signs off before any contract step. Feature phases 3–10 proceeded during
+alpha (Phase 11 extends `passcheck.TeamRelationship` after the contract); the contract (Phase C)
+waits for sign-off.
 
 **Signed off 2026-12-13** by the owner (coordination issue #3036, RC-5). Evidence: alpha verified
 at tiers 3.1 and 3.3 — static gates 10/10 and #3032 CI green; parity on the stage clone clean
@@ -409,27 +418,40 @@ from data instead of by hand. See decision 25.
 **Files:** modify `roster/models.py` + migration, `roster/forms.py`, `roster/views.py`,
 `roster/templates/roster/` (player edit/roster row), `roster/api/serializers.py`,
 `roster/admin.py`; `passcheck/models.py` + migration, `passcheck/admin.py` (`TeamRelationship`
-lower teams); `matchreport/service/report_data.py`,
+lower teams); `access/league_admin.py` (`PlayerAdmin` fields for the two markers,
+`TeamRelationshipAdmin` `lower_teams` field + queryset + guard); `matchreport/service/report_data.py`,
 `matchreport/templates/matchreport/_players.html`, `matchreport/templates/matchreport/print/_game_sheet.html`;
 roster overview/help docs and this plan; `scripts/tenancy_matrix.txt` if a new table is used.
+The `roster/admin.py` and `passcheck/admin.py` registrations are the is_staff `/admin/` surfaces;
+the real `LEAGUE_ADMIN` maintenance surface is `access/league_admin.py` (preset `LEAGUE_ADMIN`
+in `access/actions.py`). Migrations are renumbered on rebase after Phase 6/7 if needed, and
+`makemigrations --check` must stay clean.
 **Tests:** `roster/tests/test_player_markers.py`,
 `passcheck/tests/test_team_relationship_lower_teams.py`, `matchreport/tests/test_report_data.py`
-(markers, borrowed lower-team player, fixed query count), sheet view/print tests and query
-assertions flat with roster size and games.
+(markers, borrowed lower-team player, fixed query count), `access` league-admin tests for the
+Player fields and `lower_teams` guard, sheet view/print tests and query assertions flat with
+roster size and games.
 
 - [ ] Failing test: `roster.Player.foreigner_marker` and `has_youth_pass` default False, are
       editable through the player form only at league scope (`roster.edit` / staff or
-      `LIGA_ADMIN`; team manager reads them read-only), and changes enter the player history.
+      `LEAGUE_ADMIN`; team manager reads them read-only), and changes enter the player history.
 - [ ] Implement the Player fields + form/authz + history + roster API/serializer fields and
-      migrations; show the maintenance fields in the admin/league surface.
+      migrations; expose the fields in `access/league_admin.PlayerAdmin` (LEAGUE_ADMIN surface)
+      and the staff admin.
 - [ ] Failing test: `passcheck.TeamRelationship.lower_teams` marks lower partner teams; members
-      are limited to the same-Verein partners and do not affect other clubs; admin/league surface.
-- [ ] Implement `lower_teams` + migration + admin/league surface; roster never imports passcheck.
+      are limited to the row's direct `additional_teams` (same Verein) and do not affect other
+      clubs; `lower_teams` does not change `club_groups` / §59 classification; the
+      `access/league_admin.TeamRelationshipAdmin` queryset/guard only allows configurable
+      leagues and same-Verein direct partners.
+- [ ] Implement `lower_teams` + migration + `access/league_admin.py` `TeamRelationshipAdmin`
+      field/queryset/guard tests; roster never imports passcheck.
 - [ ] Failing test — `matchreport` `PlayerRow.markers`: A when `foreigner_marker`, J when
-      `has_youth_pass` (never derived from birth year), 2 only for a borrowed row
-      (`lent_from` set) whose lending team is in the displayed team's `lower_teams`; markers
-      concatenate in fixed order A, 2, J (e.g. "A2", "J"; blank when none); no marker is loaded
-      when `rosters=False` / the reader lacks `passcheck.read`.
+      `has_youth_pass` (never derived from birth year), 2 only for a borrowed row whose lender
+      team id (carried through the borrowed-row move, not matched on the `lent_from` display
+      label) is in the displayed team's `lower_teams`; the existing `_move_borrowed_players`
+      skip when the lender also plays is intended (that lender keeps its own team and no "2" row
+      is produced); markers concatenate in fixed order A, 2, J (e.g. "A2", "J"; blank when
+      none); no marker is loaded when `rosters=False` / the reader lacks `passcheck.read`.
 - [ ] Implement `PlayerRow.markers` in `report_data.py` (same fixed query count; one
       relationship read) and render it in the screen `_players.html` and print `_game_sheet.html`
       A column; keep HTML escaping (no `|safe`).
@@ -550,8 +572,10 @@ is destructive — run only after alpha sign-off, on a prod-clone stage first.
 7. **Concurrent transfer decisions** — `select_for_update` + status re-check.
 8. **Missing config / legacy NULL-season rows / crafted POSTs / jersey collisions** — as rev2.
 9. **Sheet markers A / 2 / J (§16/§55/§68/§98, #3035)** — pass-level flags only (never derived
-   from birth year), "2" only from the explicit same-Verein lower-team designation, blank when
-   none, role masking and flat query counts hold, and counts are not hard limits here.
+   from birth year), "2" only from the explicit same-Verein lower-team designation
+   (`lower_teams ⊆ additional_teams`, never an input to `club_groups`), blank when none, role
+   masking and flat query counts hold, LEAGUE_ADMIN surface covered, and counts are not hard
+   limits here.
 
 ---
 
