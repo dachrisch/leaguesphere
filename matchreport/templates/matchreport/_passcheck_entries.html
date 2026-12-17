@@ -1,3 +1,3 @@
-{% for passcheck in passchecks %}
-    <p class="passcheck small mb-1">Passcheck: {{ passcheck.created_at|date:"d.m.Y H:i" }}, {{ passcheck.official_name }}{% if passcheck.note %}<br>Notiz: {{ passcheck.note|linebreaksbr }}{% endif %}</p>
+{% load i18n %}{% for passcheck in passchecks %}
+    <p class="passcheck small mb-1">{% blocktranslate with date=passcheck.created_at|date:"d.m.Y H:i" name=passcheck.official_name %}matchreport.passcheck_entries.entry {{ date }} {{ name }}{% endblocktranslate %}{% if passcheck.note %}<br>{% translate "matchreport.common.note" %}: {{ passcheck.note|linebreaksbr }}{% endif %}</p>
 {% endfor %}

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block og_title %}
     {% if selected_league %}
-        {{ selected_season }} {{ selected_league }} Spieltage
+        {% blocktranslate with season=selected_season league=selected_league %}gamedays.list.og_title_league {{ season }} {{ league }}{% endblocktranslate %}
     {% else %}
-        Leaguesphere {{ selected_season }} Spieltage
+        {% blocktranslate with season=selected_season %}gamedays.list.og_title {{ season }}{% endblocktranslate %}
     {% endif %}
 {% endblock %}
 
@@ -16,8 +17,8 @@
     {% if can_manage_seasons %}
         <a class="btn btn-outline-secondary btn-sm"
            href="{% url 'league-season-list' %}"
-           title="Saisons, Ligen und Teams verwalten">
-            <i class="bi bi-calendar3"></i> Saisons
+           title="{% translate 'gamedays.list.manage_seasons_title' %}">
+            <i class="bi bi-calendar3"></i> {% translate "gamedays.list.seasons" %}
         </a>
     {% endif %}
     {% if request.GET.showAllGames == "true" %}
@@ -27,8 +28,8 @@
            {% else %}
                href="{% url season_year_pattern season=selected_season %}"
            {% endif %}
-           title="Spiele ab heute anzeigen">
-            <i class="bi bi-calendar"></i> Spiele ab heute anzeigen
+           title="{% translate 'gamedays.list.show_from_today_title' %}">
+            <i class="bi bi-calendar"></i> {% translate "gamedays.list.show_from_today" %}
         </a>
     {% else %}
         <a class="btn btn-outline-info btn-sm ms-auto"
@@ -37,8 +38,8 @@
            {% else %}
                href="{% url season_year_pattern season=selected_season %}?showAllGames=true"
            {% endif %}
-           title="Alle Spiele anzeigen">
-            <i class="bi bi-list"></i> Alle Spiele anzeigen
+           title="{% translate 'gamedays.list.show_all_title' %}">
+            <i class="bi bi-list"></i> {% translate "gamedays.list.show_all" %}
         </a>
     {% endif %}
 </div>
@@ -46,10 +47,10 @@
 {% if selected_league %}
 <article class="media content-section">
     <div class="media-body">
-        <h2><a class="article-title" href="{% url season_year_league_statistic_pattern season=selected_season league=selected_league %}"><i class="bi bi-table"></i> {{ selected_league }} Statistiken</a></h2>
+        <h2><a class="article-title" href="{% url season_year_league_statistic_pattern season=selected_season league=selected_league %}"><i class="bi bi-table"></i> {% blocktranslate with league=selected_league %}gamedays.list.statistics {{ league }}{% endblocktranslate %}</a></h2>
     </div>
 </article>
-<h2>Spieltage</h2>
+<h2>{% translate "gamedays.list.gamedays" %}</h2>
 {% endif %}
 {% for gameday in gamedays %}
 <article class="media content-section gameday-row">
@@ -63,7 +64,7 @@
         {% if gameday.today_status %}
             <a class="gb gb--{{ gameday.today_status.badge }}"
                href="{{ gameday.today_status.href }}"
-               aria-label="Liveticker {{ gameday.league.name }} {{ gameday.name }}: {{ gameday.today_status.label }}">
+               aria-label="{% blocktranslate with league=gameday.league.name name=gameday.name label=gameday.today_status.label %}gamedays.list.ticker_aria {{ league }} {{ name }} {{ label }}{% endblocktranslate %}">
                 <span class="gb__dot" aria-hidden="true"></span>{{ gameday.today_status.label }}<i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>
         {% endif %}

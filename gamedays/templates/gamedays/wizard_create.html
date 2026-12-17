@@ -1,11 +1,12 @@
 {% extends "gamedays/wizard_base.html" %}
+{% load i18n %}
 {% block content %}
   <form method="post" novalidate>
     {% csrf_token %}
-      <p><strong>Current step:</strong> {{ wizard.steps.current }}</p>
-      <p><strong>Current step:</strong> {{ wizard.steps.last }}</p>
-<p><strong>Step index (0-based):</strong> {{ wizard.steps.step1 }}</p>
-<p><strong>Total steps:</strong> {{ wizard.steps.count }}</p>
+      <p><strong>{% translate "gamedays.wizard.current_step" %}</strong> {{ wizard.steps.current }}</p>
+      <p><strong>{% translate "gamedays.wizard.last_step" %}</strong> {{ wizard.steps.last }}</p>
+<p><strong>{% translate "gamedays.wizard.step_index" %}</strong> {{ wizard.steps.step1 }}</p>
+<p><strong>{% translate "gamedays.wizard.total_steps" %}</strong> {{ wizard.steps.count }}</p>
     {{ wizard.management_form }}
     {{ form.non_field_errors }}
     <table>
@@ -23,9 +24,9 @@
 
     <div class="wizard-controls">
       {% if wizard.steps.prev %}
-        <button name="wizard_goto_step" value="{{ wizard.steps.prev }}" type="submit">Back</button>
+        <button name="wizard_goto_step" value="{{ wizard.steps.prev }}" type="submit">{% translate "gamedays.common.back" %}</button>
       {% endif %}
-      <button type="submit">{% if wizard.steps.last %}Finish{% else %}Next{% endif %}</button>
+      <button type="submit">{% if wizard.steps.last %}{% translate "gamedays.common.finish" %}{% else %}{% translate "gamedays.common.next" %}{% endif %}</button>
     </div>
   </form>
 {% endblock %}

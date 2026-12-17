@@ -1,3 +1,8 @@
+{% load i18n %}
+{% translate "league_table.table.short_names" as label_short_names %}
+{% translate "league_table.table.long_names" as label_long_names %}
+{% translate "league_table.table.hide_tiebreak" as label_hide_tiebreak %}
+{% translate "league_table.table.show_tiebreak" as label_show_tiebreak %}
 <div x-data="{
                     showTieBreakCols: false,
                     showTableLong: false,
@@ -26,7 +31,7 @@
         <button class="btn btn-sm btn-outline-secondary"
                 @click="showTableLong = !showTableLong">
                     <span class="ms-1"
-                          x-text="showTableLong ? 'Kurze Tabellennamen anzeigen' : 'Tabellennamen ausschreiben'"></span>
+                          x-text="showTableLong ? '{{ label_short_names|escapejs }}' : '{{ label_long_names|escapejs }}'"></span>
         </button>
         <button class="btn btn-sm btn-outline-secondary"
                 @click="showTieBreakCols = !showTieBreakCols">
@@ -34,13 +39,13 @@
                :class="showTieBreakCols ? 'bi-arrows-collapse-vertical' : 'bi-arrows-expand-vertical'">
             </i>
             <span class="ms-1"
-                  x-text="showTieBreakCols ? 'TieBreak Spalten ausblenden' : 'TieBreak Spalten anzeigen'"></span>
+                  x-text="showTieBreakCols ? '{{ label_hide_tiebreak|escapejs }}' : '{{ label_show_tiebreak|escapejs }}'"></span>
         </button>
     </div>
     <div class="">
         <input type="text"
                class="form-control"
-               placeholder="Team suchen…"
+               placeholder="{% translate 'league_table.table.search_placeholder' %}"
                x-model="search"
         >
     </div>
@@ -49,86 +54,86 @@
         <thead>
         <tr>
             {% if show_team_ids %}
-            <th>Team-ID</th>
+            <th>{% translate "league_table.table.team_id" %}</th>
             {% endif %}
 
-            <th>Rang</th>
-            <th>Team</th>
+            <th>{% translate "league_table.table.rank" %}</th>
+            <th>{% translate "league_table.table.team" %}</th>
             <th>
                 <span x-show="!showTableLong">SQ</span>
-                <span x-show="showTableLong">Siegquotient</span>
+                <span x-show="showTableLong">{% translate "league_table.table.win_quotient" %}</span>
             </th>
             <th>
                 <span x-show="!showTableLong">EP</span>
-                <span x-show="showTableLong">Erzielte Punkte</span>
+                <span x-show="showTableLong">{% translate "league_table.table.points_scored" %}</span>
             </th>
             <th>
                 <span x-show="!showTableLong">GP</span>
-                <span x-show="showTableLong">Gegnerpunkte</span>
+                <span x-show="showTableLong">{% translate "league_table.table.opponent_points" %}</span>
             </th>
             <th>
                 <span x-show="!showTableLong">PD</span>
-                <span x-show="showTableLong">Punktedifferenz</span>
+                <span x-show="showTableLong">{% translate "league_table.table.point_diff" %}</span>
             </th>
             <th>
                 <span x-show="!showTableLong">S</span>
-                <span x-show="showTableLong">Siege</span>
+                <span x-show="showTableLong">{% translate "league_table.table.wins" %}</span>
             </th>
             <th>
                 <span x-show="!showTableLong">U</span>
-                <span x-show="showTableLong">Unentschieden</span>
+                <span x-show="showTableLong">{% translate "league_table.table.draws" %}</span>
             </th>
             <th>
                 <span x-show="!showTableLong">N</span>
-                <span x-show="showTableLong">Niederlagen</span>
+                <span x-show="showTableLong">{% translate "league_table.table.losses" %}</span>
             </th>
             <th>
                 <span x-show="!showTableLong">Sp</span>
-                <span x-show="showTableLong">Spiele</span>
+                <span x-show="showTableLong">{% translate "league_table.table.games" %}</span>
             </th>
             <th>
-                Runde
+                {% translate "league_table.table.round" %}
             </th>
             <template x-if="showTieBreakCols">
                 <th>
                     <span x-show="!showTableLong">LP</span>
-                    <span x-show="showTableLong">Ligapunkte</span>
+                    <span x-show="showTableLong">{% translate "league_table.table.league_points" %}</span>
                 </th>
             </template>
             <template x-if="showTieBreakCols">
                 <th>
                     <span x-show="!showTableLong">MaxLP</span>
-                    <span x-show="showTableLong">Max Ligapunkte</span>
+                    <span x-show="showTableLong">{% translate "league_table.table.max_league_points" %}</span>
                 </th>
             </template>
             <template x-if="showTieBreakCols">
                 <th>
                     <span x-show="!showTableLong">DS</span>
-                    <span x-show="showTableLong">Direkte Siege</span>
+                    <span x-show="showTableLong">{% translate "league_table.table.direct_wins" %}</span>
                 </th>
             </template>
             <template x-if="showTieBreakCols">
                 <th>
                     <span x-show="!showTableLong">DPD</span>
-                    <span x-show="showTableLong">Direkte Punktedifferenz</span>
+                    <span x-show="showTableLong">{% translate "league_table.table.direct_point_diff" %}</span>
                 </th>
             </template>
             <template x-if="showTieBreakCols">
                 <th>
                     <span x-show="!showTableLong">DEP</span>
-                    <span x-show="showTableLong">Direkt Erzielte Punkte</span>
+                    <span x-show="showTableLong">{% translate "league_table.table.direct_points_scored" %}</span>
                 </th>
             </template>
             <template x-if="showTieBreakCols">
                 <th>
                     <span x-show="!showTableLong">SPD</span>
-                    <span x-show="showTableLong">Summe Punktedifferenz</span>
+                    <span x-show="showTableLong">{% translate "league_table.table.overall_point_diff" %}</span>
                 </th>
             </template>
             <template x-if="showTieBreakCols">
                 <th>
                     <span x-show="!showTableLong">SEP</span>
-                    <span x-show="showTableLong">Summe Erzielte Punkte</span>
+                    <span x-show="showTableLong">{% translate "league_table.table.overall_points_scored" %}</span>
                 </th>
             </template>
         </tr>

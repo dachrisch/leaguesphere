@@ -1,0 +1,179 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Aktuelle Saison dieser Liga"
+msgstr "Aktuelle Saison dieser Liga"
+
+msgid ""
+"Überschreibt die abgeleitete aktuelle Saison (die neueste Saison mit einer "
+"Teamzuordnung). Nur vorwärts, nie auf eine ältere Saison."
+msgstr ""
+"Überschreibt die abgeleitete aktuelle Saison (die neueste Saison mit einer "
+"Teamzuordnung). Nur vorwärts, nie auf eine ältere Saison."
+
+msgid ""
+"Diese Zeile setzt die aktuelle Saison vor die abgeleitete Saison; das "
+"Häkchen kann nicht entfernt werden (D10: nur vorwärts)."
+msgstr ""
+"Diese Zeile setzt die aktuelle Saison vor die abgeleitete Saison; das "
+"Häkchen kann nicht entfernt werden (D10: nur vorwärts)."
+
+msgid "Für die aktuelle Saison werden Liga und Saison benötigt."
+msgstr "Für die aktuelle Saison werden Liga und Saison benötigt."
+
+#, python-format
+msgid ""
+"Die Saison %(season)s ist bereits als aktuelle Saison von %(league)s "
+"markiert. Entferne dort zuerst das Häkchen."
+msgstr ""
+"Die Saison %(season)s ist bereits als aktuelle Saison von %(league)s "
+"markiert. Entferne dort zuerst das Häkchen."
+
+#, python-format
+msgid ""
+"Die aktuelle Saison von %(league)s kann nur vorwärts gesetzt werden, nicht "
+"auf %(season)s (aktuell: %(current)s)."
+msgstr ""
+"Die aktuelle Saison von %(league)s kann nur vorwärts gesetzt werden, nicht "
+"auf %(season)s (aktuell: %(current)s)."
+
+msgid ""
+"Leer = geteilte Vorgabe (nur lesbar); eine Liga bearbeitet ihre eigene Kopie."
+msgstr ""
+"Leer = geteilte Vorgabe (nur lesbar); eine Liga bearbeitet ihre eigene Kopie."
+
+msgid "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
+msgstr "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
+
+msgid ""
+"Adresse der Liga-Organisation für Benachrichtigungen (z. B. Transfers). Leer "
+"= keine Benachrichtigung."
+msgstr ""
+"Adresse der Liga-Organisation für Benachrichtigungen (z. B. Transfers). Leer "
+"= keine Benachrichtigung."
+
+msgid ""
+"Wechselsperre in Spieltagen (§60a). Leer = nächster Spieltag. Mindestens 1, "
+"bei männlichen Erwachsenen mindestens 3."
+msgstr ""
+"Wechselsperre in Spieltagen (§60a). Leer = nächster Spieltag. Mindestens 1, "
+"bei männlichen Erwachsenen mindestens 3."
+
+msgid "Verkürzte Wechselsperre für Jugendspieler (§60a). Leer = wie oben."
+msgstr "Verkürzte Wechselsperre für Jugendspieler (§60a). Leer = wie oben."
+
+#, python-format
+msgid "league_table.schedules.date %(date)s"
+msgstr "Datum: %(date)s"
+
+msgid "league_table.schedules.title"
+msgstr "Spielplan"
+
+msgid "league_table.schedules.not_created"
+msgstr "Spielplan wurde noch nicht erstellt."
+
+msgid "league_table.schedules.search_placeholder"
+msgstr "Suche nach Teamname"
+
+msgid "league_table.table.short_names"
+msgstr "Kurze Tabellennamen anzeigen"
+
+msgid "league_table.table.long_names"
+msgstr "Tabellennamen ausschreiben"
+
+msgid "league_table.table.hide_tiebreak"
+msgstr "TieBreak Spalten ausblenden"
+
+msgid "league_table.table.show_tiebreak"
+msgstr "TieBreak Spalten anzeigen"
+
+msgid "league_table.table.search_placeholder"
+msgstr "Team suchen…"
+
+msgid "league_table.table.team_id"
+msgstr "Team-ID"
+
+msgid "league_table.table.rank"
+msgstr "Rang"
+
+msgid "league_table.table.team"
+msgstr "Team"
+
+msgid "league_table.table.win_quotient"
+msgstr "Siegquotient"
+
+msgid "league_table.table.points_scored"
+msgstr "Erzielte Punkte"
+
+msgid "league_table.table.opponent_points"
+msgstr "Gegnerpunkte"
+
+msgid "league_table.table.point_diff"
+msgstr "Punktedifferenz"
+
+msgid "league_table.table.wins"
+msgstr "Siege"
+
+msgid "league_table.table.draws"
+msgstr "Unentschieden"
+
+msgid "league_table.table.losses"
+msgstr "Niederlagen"
+
+msgid "league_table.table.games"
+msgstr "Spiele"
+
+msgid "league_table.table.round"
+msgstr "Runde"
+
+msgid "league_table.table.league_points"
+msgstr "Ligapunkte"
+
+msgid "league_table.table.max_league_points"
+msgstr "Max Ligapunkte"
+
+msgid "league_table.table.direct_wins"
+msgstr "Direkte Siege"
+
+msgid "league_table.table.direct_point_diff"
+msgstr "Direkte Punktedifferenz"
+
+msgid "league_table.table.direct_points_scored"
+msgstr "Direkt Erzielte Punkte"
+
+msgid "league_table.table.overall_point_diff"
+msgstr "Summe Punktedifferenz"
+
+msgid "league_table.table.overall_points_scored"
+msgstr "Summe Erzielte Punkte"
+
+#, python-format
+msgid "league_table.overview.og_title %(league)s %(season)s"
+msgstr "%(league)s %(season)s Tabelle"
+
+#, python-format
+msgid "league_table.overview.og_description %(league)s"
+msgstr "Tabelle der %(league)s"
+
+msgid "league_table.overview.title"
+msgstr "Gesamttabelle"
+
+msgid "league_table.overview.not_created"
+msgstr "Tabelle wurde noch nicht erstellt."

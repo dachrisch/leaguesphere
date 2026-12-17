@@ -1,0 +1,61 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "liveticker.swiss.title"
+msgstr "Swiss Tabelle"
+
+msgid "liveticker.swiss.table_fallback"
+msgstr "Tabelle"
+
+#, python-format
+msgid "liveticker.swiss.round_info %(completed)s %(total)s"
+msgstr ""
+"Runde %(completed)s/%(total)s — Siege 2 P., Unentschieden 1 P., Spielfrei 2 "
+"P. (Sortierung: Punkte, dann Setzliste)"
+
+msgid "liveticker.swiss.col_team"
+msgstr "Team"
+
+msgid "liveticker.swiss.col_played"
+msgstr "Sp"
+
+msgid "liveticker.swiss.col_wins"
+msgstr "S"
+
+msgid "liveticker.swiss.col_draws"
+msgstr "U"
+
+msgid "liveticker.swiss.col_losses"
+msgstr "N"
+
+msgid "liveticker.swiss.col_points"
+msgstr "Pkte"
+
+msgid "liveticker.swiss.bye"
+msgstr "Spielfrei"
+
+msgid "liveticker.swiss.no_standings"
+msgstr "Für diesen Spieltag existiert (noch) keine Schweizer-Tabelle."
+
+msgid "liveticker.v2.og_title"
+msgstr "Liveticker – Live-Ergebnisse"
+
+msgid "liveticker.v2.noscript"
+msgstr "Der Liveticker benötigt JavaScript."

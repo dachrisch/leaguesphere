@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
     <form method="POST" id="gamedays-format-form">
@@ -11,9 +11,9 @@
         <fieldset class="form-group">
             {% include "partials/legend_with_cancel.html" with title=action_label cancel_url=cancel_url %}
             <div class="alert alert-info" role="alert">
-                Bitte Teams in der jeweiligen Gruppe auswählen, wie auf dem <a
+                {% translate "gamedays.format.intro_prefix" %} <a
                     href="{{ PAGES_LINKS.GENERIC_GAME_SCHEDULE_GOOGLE_SHEETS }}"
-                    target="_blank">Spielplan</a> angegeben ist - siehe: {{ schedule_name }}
+                    target="_blank">{% translate "gamedays.format.schedule_link" %}</a> {% blocktranslate with name=schedule_name %}gamedays.format.intro_suffix {{ name }}{% endblocktranslate %}
             </div>
             {% for subform in form %}
             <div class="mb-3">
@@ -26,10 +26,10 @@
             <div class="wizard-controls">
                 <div class="d-flex gap-2 mt-3">
                     <button class="btn btn-primary flex-grow-1" type="submit">
-                        Spielplan erstellen
+                        {% translate "gamedays.format.create_schedule" %}
                     </button>
                     <a href="?wizard_goto_step={{ wizard.steps.prev }}" class="btn btn-outline-info">
-                        Zurück
+                        {% translate "gamedays.common.back" %}
                     </a>
                 </div>
             </div>

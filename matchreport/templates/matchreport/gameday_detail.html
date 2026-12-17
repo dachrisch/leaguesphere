@@ -1,31 +1,32 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 {% with gameday=report.gameday %}
 {% if not request.GET.isExtern %}
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb small">
-        <li class="breadcrumb-item"><a href="{% url 'matchreport-gameday-list' %}">Spielberichte</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'matchreport-gameday-list' %}">{% translate "matchreport.common.reports" %}</a></li>
         <li class="breadcrumb-item active">{{ gameday.name }}</li>
     </ol>
 </nav>
-<h1 class="h2 mb-3">Spieltagsbericht</h1>
+<h1 class="h2 mb-3">{% translate "matchreport.gameday_detail.title" %}</h1>
 {% endif %}
 
 <div class="d-flex justify-content-end flex-wrap gap-2 mb-3">
-    <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-gameday-print' pk=gameday.pk %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">Spieltagsbericht PDF</a>
-    <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-gameday-print' pk=gameday.pk %}?games=all{% if request.GET.isExtern %}&isExtern=1{% endif %}">Alles als PDF</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-gameday-print' pk=gameday.pk %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">{% translate "matchreport.gameday_detail.pdf" %}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-gameday-print' pk=gameday.pk %}?games=all{% if request.GET.isExtern %}&isExtern=1{% endif %}">{% translate "matchreport.gameday_detail.all_pdf" %}</a>
 </div>
 
 <div class="card mb-3">
     <div class="card-body row g-3">
-        <div class="col-6 col-md-2"><div class="small text-muted">Liga</div>{{ gameday.league.name }}</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Datum</div>{{ gameday.date|date:"d.m.Y" }}</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Spieltag</div>{{ gameday.name }}</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Beginn</div>{{ gameday.start|time:"H:i" }} Uhr</div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Spielort</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.league" %}</div>{{ gameday.league.name }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.date" %}</div>{{ gameday.date|date:"d.m.Y" }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.gameday" %}</div>{{ gameday.name }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.start" %}</div>{% blocktranslate with time=gameday.start|time:"H:i" %}matchreport.common.clock_time {{ time }}{% endblocktranslate %}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.venue" %}</div>
             <a href="https://www.google.com/maps/search/?api=1&query={{ gameday.address|urlencode }}"
                target="_blank" rel="noopener">{{ gameday.address }}</a></div>
-        <div class="col-6 col-md-2"><div class="small text-muted">Spiele</div>{{ report.games|length }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.games" %}</div>{{ report.games|length }}</div>
     </div>
 </div>
 

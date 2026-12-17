@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block og_title %}{{ info.home_team }} vs. {{ info.away_team }}{% endblock %}
-{% block og_description %}Spielzusammenfassung vom {{ info.date | date:"D, j. F Y " }}{% endblock %}
+{% block og_description %}{% blocktranslate with date=info.date|date:"D, j. F Y" %}gamedays.game_detail.og_description {{ date }}{% endblocktranslate %}{% endblock %}
 
 {% block ld_json %}
 <script type="application/ld+json">{{ sports_event_ld | safe }}</script>
@@ -21,7 +22,7 @@
 
 <div class="d-flex justify-content-between align-items-center me-2">
     <a href="{% url 'league-gameday-detail' pk=object.gameday.pk%}" class="btn btn-primary">
-        <span><i class="bi bi-chevron-left"></i>Zurück zum Spieltag</span>
+        <span><i class="bi bi-chevron-left"></i>{% translate "gamedays.game_detail.back_to_gameday" %}</span>
     </a>
 </div>
 <div class="d-flex justify-content-between align-items-center">
@@ -34,22 +35,22 @@
 <div class="card" style="overflow: auto">
     <div aria-controls="collapseDetails" aria-expanded="true" class="card-header" data-bs-target="#collapseDetails"
          data-bs-toggle="collapse" id="headingDetails" role="button">
-        <h2>Details</h2>
+        <h2>{% translate "gamedays.game_detail.details" %}</h2>
     </div>
 
     <div aria-labelledby="headingDetails" class="collapse show" id="collapseDetails">
         <div class="card-body">
             <div class="row mb-1">
-                <div class="col"><b>Spielbeginn:</b> {{ object.scheduled|time:"H:i" }} Uhr</div>
+                <div class="col"><b>{% translate "gamedays.common.kickoff" %}:</b> {% blocktranslate with time=object.scheduled|time:"H:i" %}gamedays.common.clock_time {{ time }}{% endblocktranslate %}</div>
             </div>
             <div class="row mb-1">
-                <div class="col"><b>Feld:</b> {{ object.field }}</div>
+                <div class="col"><b>{% translate "gamedays.common.field" %}:</b> {{ object.field }}</div>
             </div>
             <div class="row mb-1">
-                <div class="col"><b>Status:</b> {{ object.status }}</div>
+                <div class="col"><b>{% translate "gamedays.common.status" %}:</b> {{ object.status }}</div>
             </div>
             <div class="row mb-1">
-                <div class="col"><b>Officials:</b> {{ object.officials.description }}</div>
+                <div class="col"><b>{% translate "gamedays.common.officials" %}:</b> {{ object.officials.description }}</div>
             </div>
         </div>
         <div class="card-body">
@@ -60,14 +61,14 @@
 <div class="card" style="overflow: auto">
     <div aria-controls="collapseFinal" aria-expanded="true" class="card-header" data-bs-target="#collapseFinal"
          data-bs-toggle="collapse" id="headingFinal" role="button">
-        <h2>Spielverlauf</h2>
+        <h2>{% translate "gamedays.game_detail.progress" %}</h2>
     </div>
 
     <div aria-labelledby="headingFinal" class="collapse show" id="collapseFinal">
         <div class="card-body">
             {% if "Ereignisdaten für dieses Spiel" in info.events_table %}
                 <div class="alert alert-warning" role="alert">
-                    <strong>Warnung:</strong> {{ info.events_table | safe }}
+                    <strong>{% translate "gamedays.common.warning" %}:</strong> {{ info.events_table | safe }}
                 </div>
             {% else %}
                 {{ info.events_table | safe }}

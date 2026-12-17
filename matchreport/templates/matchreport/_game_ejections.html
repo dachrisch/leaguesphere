@@ -1,10 +1,10 @@
-{% with ejections=game.ejections %}
+{% load i18n %}{% with ejections=game.ejections %}
     {% if ejections %}
         <div class="card mb-3">
-            <div class="card-header"><h2 class="h5 mb-0">Platzverweise</h2></div>
+            <div class="card-header"><h2 class="h5 mb-0">{% translate "matchreport.ejections.title" %}</h2></div>
             <div class="card-body p-0 table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead class="table-light"><tr><th>Team</th><th>Trikotnr.</th><th>Grund</th><th>Begründung</th></tr></thead>
+                    <thead class="table-light"><tr><th>{% translate "matchreport.common.team" %}</th><th>{% translate "matchreport.common.jersey" %}</th><th>{% translate "matchreport.common.reason" %}</th><th>{% translate "matchreport.ejections.justification" %}</th></tr></thead>
                     <tbody>
                     {% for ejection in ejections %}
                         <tr>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block extra_css %}
     <link href='{% static "liveticker/v2/js/liveticker-v2-style.css" %}' rel="stylesheet"/>
@@ -25,7 +25,7 @@
 {% block meta_description %}
     <meta name="description" content="{{ page_description }}">
 {% endblock %}
-{% block og_title %}Liveticker – Live-Ergebnisse{% endblock %}
+{% block og_title %}{% translate "liveticker.v2.og_title" %}{% endblock %}
 {% block og_description %}{{ page_description }}{% endblock %}
 {% block og_type %}website{% endblock %}
 {% block og_url %}{{ canonical_url }}{% endblock %}
@@ -36,7 +36,7 @@
          data-gameday-id="{{ gameday_id }}"
          data-game-id="{{ game_id }}"
          data-stream-enabled="{% if stream_enabled %}true{% else %}false{% endif %}"></div>
-    <noscript>Der Liveticker benötigt JavaScript.</noscript>
+    <noscript>{% translate "liveticker.v2.noscript" %}</noscript>
 {% endblock %}
 
 {% block extra_js %}

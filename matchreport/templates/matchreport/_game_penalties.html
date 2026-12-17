@@ -1,12 +1,12 @@
-<div class="card mb-3">
+{% load i18n %}<div class="card mb-3">
     <div class="card-header d-flex align-items-center gap-2">
-        <h2 class="h5 mb-0">Strafen</h2>
+        <h2 class="h5 mb-0">{% translate "matchreport.common.penalties" %}</h2>
         {% if game.penalties %}<span class="badge text-bg-secondary">{{ game.penalties|length }}</span>{% endif %}
     </div>
     {% if game.penalties %}
         <div class="card-body p-0 table-responsive">
             <table class="table table-sm mb-0">
-                <thead class="table-light"><tr><th>HZ</th><th>Zeit</th><th>Team</th><th>Trikotnr.</th><th>Strafe</th></tr></thead>
+                <thead class="table-light"><tr><th>{% translate "matchreport.common.half" %}</th><th>{% translate "matchreport.common.time" %}</th><th>{% translate "matchreport.common.team" %}</th><th>{% translate "matchreport.common.jersey" %}</th><th>{% translate "matchreport.common.penalty" %}</th></tr></thead>
                 <tbody>
                 {% for penalty in game.penalties %}
                     <tr>
@@ -21,6 +21,6 @@
             </table>
         </div>
     {% else %}
-        <div class="card-body">In diesem Spiel gab es keine Strafen</div>
+        <div class="card-body">{% translate "matchreport.common.no_penalties" %}</div>
     {% endif %}
 </div>

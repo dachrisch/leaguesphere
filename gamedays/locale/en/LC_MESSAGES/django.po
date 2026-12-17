@@ -409,6 +409,576 @@ msgstr "Placement"
 msgid "gamedays.models.stage_category_custom"
 msgstr "Custom"
 
+msgid "gamedays.create_chooser.title"
+msgstr "Create a new gameday"
+
+msgid "gamedays.create_chooser.intro"
+msgstr "Choose how you want to create your gameday."
+
+msgid "gamedays.create_chooser.design"
+msgstr "Design gameday"
+
+msgid "gamedays.create_chooser.recommended"
+msgstr "Recommended"
+
+msgid "gamedays.create_chooser.design_hint"
+msgstr "Visual designer with templates, teams & schedule."
+
+msgid "gamedays.create_chooser.classic_form"
+msgstr "…or use the classic form"
+
+#, python-format
+msgid "gamedays.detail.og_description %(date)s %(address)s %(start)s"
+msgstr "Gameday on %(date)s in %(address)s. Tournament start: %(start)s."
+
+msgid "gamedays.detail.info_title"
+msgstr "Gameday information"
+
+msgid "gamedays.common.league"
+msgstr "League"
+
+msgid "gamedays.common.date"
+msgstr "Date"
+
+msgid "gamedays.common.start"
+msgstr "Tournament start"
+
+#, python-format
+msgid "gamedays.common.clock_time %(time)s"
+msgstr "%(time)s"
+
+msgid "gamedays.common.address"
+msgstr "Address"
+
+msgid "gamedays.detail.admin_options"
+msgstr "Admin options"
+
+msgid "gamedays.detail.edit_gameday"
+msgstr "Edit gameday"
+
+msgid "gamedays.detail.match_report"
+msgstr "Game sheet"
+
+msgid "gamedays.detail.download_passcheck"
+msgstr "Download passcheck list"
+
+msgid "gamedays.detail.delete_gameday_prefix"
+msgstr "Are you really sure that the gameday"
+
+msgid "gamedays.detail.delete_gameday_middle"
+msgstr "and all its games and entries"
+
+msgid "gamedays.detail.irreversible"
+msgstr "permanently deleted"
+
+msgid "gamedays.detail.delete_gameday_suffix"
+msgstr "should be deleted?"
+
+msgid "gamedays.detail.delete_gameday"
+msgstr "Delete gameday"
+
+msgid "gamedays.common.links"
+msgstr "Links"
+
+msgid "gamedays.common.live_ticker"
+msgstr "Live ticker"
+
+msgid "gamedays.common.open"
+msgstr "Open"
+
+msgid "gamedays.common.no_links"
+msgstr "No links available"
+
+msgid "gamedays.detail.schedule"
+msgstr "Schedule"
+
+msgid "gamedays.detail.edit_in_designer"
+msgstr "Edit in the designer"
+
+msgid "gamedays.detail.migrate_to_designer"
+msgstr "Migrate to the designer"
+
+msgid "gamedays.detail.create_schedule"
+msgstr "create"
+
+msgid "gamedays.detail.edit_schedule"
+msgstr "edit"
+
+msgid "gamedays.detail.delete_schedule_prefix"
+msgstr "Are you really sure that the schedule and all its entries"
+
+msgid "gamedays.detail.delete_schedule"
+msgstr "Delete schedule"
+
+msgid "gamedays.detail.signed_up_officials"
+msgstr "Signed-up officials"
+
+msgid "gamedays.detail.to_signup"
+msgstr "To signup"
+
+msgid "gamedays.detail.schedule_missing"
+msgstr "The schedule has not been created yet."
+
+msgid "gamedays.common.search_team"
+msgstr "Search by team name"
+
+msgid "gamedays.detail.preliminary_table"
+msgstr "Preliminary table"
+
+msgid "gamedays.detail.final_table"
+msgstr "Final table"
+
+msgid "gamedays.detail.overall_table"
+msgstr "Overall table"
+
+msgid "gamedays.detail.statistics"
+msgstr "Gameday statistics"
+
+msgid "gamedays.detail.scoring_plays"
+msgstr "Scoring plays"
+
+msgid "gamedays.detail.stats_after_first_games"
+msgstr "Statistics are available after the first games."
+
+msgid "gamedays.detail.defense_plays"
+msgstr "Defense plays"
+
+msgid "gamedays.detail.player_stats_prefix"
+msgstr "The player statistics sum all events of a player. The listed"
+
+msgid "gamedays.detail.player_stats_names"
+msgstr "names"
+
+msgid "gamedays.detail.player_stats_suffix"
+msgstr "correspond to the players from the passcheck."
+
+msgid "gamedays.form.links"
+msgstr "Links"
+
+msgid "gamedays.form.delete"
+msgstr "Delete"
+
+msgid "gamedays.form.add_url"
+msgstr "Add URL"
+
+msgid "gamedays.form.update"
+msgstr "Update gameday"
+
+msgid "gamedays.form.adjust_games"
+msgstr "Adjust games"
+
+msgid "gamedays.form.create"
+msgstr "Create gameday"
+
+msgid "gamedays.form.create_games"
+msgstr "Create games"
+
+msgid "gamedays.form_update.create"
+msgstr "Create gameday"
+
+msgid "gamedays.form_update.edit_details"
+msgstr "Edit details"
+
+msgid "gamedays.form_update.choose_type"
+msgstr "Choose type"
+
+msgid "gamedays.common.next"
+msgstr "Next"
+
+#, python-format
+msgid "gamedays.list.og_title_league %(season)s %(league)s"
+msgstr "%(season)s %(league)s gamedays"
+
+#, python-format
+msgid "gamedays.list.og_title %(season)s"
+msgstr "Leaguesphere %(season)s gamedays"
+
+msgid "gamedays.list.manage_seasons_title"
+msgstr "Manage seasons, leagues and teams"
+
+msgid "gamedays.list.seasons"
+msgstr "Seasons"
+
+msgid "gamedays.list.show_from_today_title"
+msgstr "Show games from today"
+
+msgid "gamedays.list.show_from_today"
+msgstr "Show games from today"
+
+msgid "gamedays.list.show_all_title"
+msgstr "Show all games"
+
+msgid "gamedays.list.show_all"
+msgstr "Show all games"
+
+#, python-format
+msgid "gamedays.list.statistics %(league)s"
+msgstr "%(league)s statistics"
+
+msgid "gamedays.list.gamedays"
+msgstr "Gamedays"
+
+#, python-format
+msgid "gamedays.list.ticker_aria %(league)s %(name)s %(label)s"
+msgstr "Liveticker %(league)s %(name)s: %(label)s"
+
+#, python-format
+msgid "gamedays.game_detail.og_description %(date)s"
+msgstr "Game summary of %(date)s"
+
+msgid "gamedays.game_detail.back_to_gameday"
+msgstr "Back to the gameday"
+
+msgid "gamedays.game_detail.details"
+msgstr "Details"
+
+msgid "gamedays.common.kickoff"
+msgstr "Kickoff"
+
+msgid "gamedays.common.field"
+msgstr "Field"
+
+msgid "gamedays.common.status"
+msgstr "Status"
+
+msgid "gamedays.common.officials"
+msgstr "Officials"
+
+msgid "gamedays.game_detail.progress"
+msgstr "Game log"
+
+msgid "gamedays.common.warning"
+msgstr "Warning"
+
+msgid "gamedays.season.slug_hint"
+msgstr ""
+"The season's slug is derived from its name. Renaming keeps the existing slug "
+"so existing links keep working."
+
+#, python-format
+msgid "gamedays.season.setup_title %(season)s"
+msgstr "Leagues & teams · %(season)s"
+
+msgid "gamedays.season.setup_intro"
+msgstr ""
+"Which leagues and teams belong to this season? Copy them from the previous "
+"season or assign them one by one."
+
+msgid "gamedays.season.all_seasons"
+msgstr "All seasons"
+
+msgid "gamedays.season.copy_title"
+msgstr "Copy from the previous season"
+
+#, python-format
+msgid "gamedays.season.copy_hint %(season)s"
+msgstr ""
+"Copies the leagues and teams from %(season)s. Already assigned leagues are "
+"skipped, not overwritten."
+
+msgid "gamedays.season.copy_no_previous"
+msgstr ""
+"No previous season was found. Choose a season as source below or assign the "
+"teams one by one."
+
+msgid "gamedays.season.source"
+msgstr "Source"
+
+msgid "gamedays.season.copy_submit"
+msgstr "Copy from the previous season"
+
+msgid "gamedays.season.assign_title"
+msgstr "Assign manually"
+
+msgid "gamedays.common.teams"
+msgstr "Teams"
+
+msgid "gamedays.season.not_assigned"
+msgstr "not assigned yet"
+
+#, python-format
+msgid "gamedays.season.teams_aria %(league)s"
+msgstr "Teams for %(league)s"
+
+msgid "gamedays.season.multi_select_hint"
+msgstr ""
+"Multi-select with Ctrl/Cmd. An empty selection removes all teams from this "
+"league."
+
+#, python-format
+msgid "gamedays.season.save_teams %(league)s"
+msgstr "Save teams for %(league)s"
+
+msgid "gamedays.season.next_title"
+msgstr "Continue to the gameday"
+
+msgid "gamedays.season.next_hint"
+msgstr ""
+"Once leagues and teams are set, the first gameday of this season can be "
+"created."
+
+msgid "gamedays.season.apply_template"
+msgstr "Apply from template"
+
+msgid "gamedays.season.create_gameday"
+msgstr "Create gameday manually"
+
+msgid "gamedays.season.list_title"
+msgstr "Seasons"
+
+msgid "gamedays.season.list_intro"
+msgstr ""
+"Create a season, copy leagues and teams, then create the first gameday."
+
+msgid "gamedays.season.create"
+msgstr "Create a new season"
+
+msgid "gamedays.season.col_season"
+msgstr "Season"
+
+msgid "gamedays.season.col_slug"
+msgstr "Slug"
+
+msgid "gamedays.season.col_leagues"
+msgstr "Leagues"
+
+msgid "gamedays.season.col_teams"
+msgstr "Teams"
+
+msgid "gamedays.season.col_gamedays"
+msgstr "Gamedays"
+
+msgid "gamedays.season.leagues_teams"
+msgstr "Leagues & teams"
+
+msgid "gamedays.season.rename"
+msgstr "Rename"
+
+msgid "gamedays.season.none"
+msgstr ""
+"No season yet. Create a season first – without a season no gameday can be "
+"created."
+
+msgid "gamedays.season.back_to_gamedays"
+msgstr "Back to the gamedays"
+
+#, python-format
+msgid "gamedays.statistics.og_title %(league)s %(season)s"
+msgstr "%(league)s %(season)s statistics"
+
+#, python-format
+msgid "gamedays.statistics.og_description %(league)s %(season)s"
+msgstr "Player and team statistics for %(league)s %(season)s"
+
+msgid "gamedays.statistics.back_to_league"
+msgstr "Back to the league"
+
+#, python-format
+msgid "gamedays.statistics.title %(league)s %(season)s"
+msgstr "%(league)s - %(season)s - statistics"
+
+msgid "gamedays.statistics.player_stats"
+msgstr "Player statistics"
+
+msgid "gamedays.statistics.tab_scores"
+msgstr "Points"
+
+msgid "gamedays.statistics.tab_touchdowns"
+msgstr "Touchdowns"
+
+msgid "gamedays.statistics.tab_extra_points"
+msgstr "Extra points"
+
+msgid "gamedays.statistics.tab_interceptions"
+msgstr "Interceptions"
+
+msgid "gamedays.statistics.tab_safeties"
+msgstr "Safeties"
+
+msgid "gamedays.statistics.not_available"
+msgstr "Statistics are available after the first games of the league."
+
+msgid "gamedays.statistics.extended_info_prefix"
+msgstr "The player statistics sum all events of a player. The listed"
+
+msgid "gamedays.statistics.extended_info_names"
+msgstr "names"
+
+msgid "gamedays.statistics.extended_info_suffix"
+msgstr ""
+"correspond to the players from the passchecks of the individual gamedays."
+
+msgid "gamedays.statistics.basic_info_prefix"
+msgstr "The player statistics sum all events of one"
+
+msgid "gamedays.statistics.basic_info_jersey"
+msgstr "jersey number"
+
+msgid "gamedays.statistics.basic_info_suffix"
+msgstr ", of a team, in a season in the league named above."
+
+msgid "gamedays.statistics.team_stats"
+msgstr "Team statistics"
+
+msgid "gamedays.statistics.scope_prefix"
+msgstr "The statistics include"
+
+msgid "gamedays.statistics.scope_none"
+msgstr "no"
+
+msgid "gamedays.statistics.scope_suffix"
+msgstr "final / relegation gamedays."
+
+msgid "gamedays.tournament_detail.info_title"
+msgstr "Tournament information"
+
+msgid "gamedays.tournament_detail.description"
+msgstr "Description"
+
+msgid "gamedays.tournament_detail.location"
+msgstr "Location"
+
+msgid "gamedays.tournament_detail.links"
+msgstr "Links"
+
+msgid "gamedays.tournament_detail.open"
+msgstr "Open"
+
+msgid "gamedays.tournament_detail.no_links"
+msgstr "No links available"
+
+msgid "gamedays.tournament_detail.no_games"
+msgstr "No games"
+
+msgid "gamedays.wizard.heading"
+msgstr "Gameday setup"
+
+msgid "gamedays.wizard.current_step"
+msgstr "Current step:"
+
+msgid "gamedays.wizard.last_step"
+msgstr "Current step:"
+
+msgid "gamedays.wizard.step_index"
+msgstr "Step index (0-based):"
+
+msgid "gamedays.wizard.total_steps"
+msgstr "Total steps:"
+
+msgid "gamedays.common.back"
+msgstr "Back"
+
+msgid "gamedays.common.finish"
+msgstr "Finish"
+
+msgid "gamedays.fields_groups.title"
+msgstr "Schedule - format, field and groups"
+
+msgid "gamedays.fields_groups.choose"
+msgstr "choose"
+
+msgid "gamedays.format.intro_prefix"
+msgstr "Please select the teams in each group as given on the"
+
+msgid "gamedays.format.schedule_link"
+msgstr "schedule"
+
+#, python-format
+msgid "gamedays.format.intro_suffix %(name)s"
+msgstr "given - see: %(name)s"
+
+msgid "gamedays.format.create_schedule"
+msgstr "Create schedule"
+
+msgid "gamedays.gameinfos.games_suffix"
+msgstr " - games"
+
+msgid "gamedays.common.time"
+msgstr "Time"
+
+msgid "gamedays.common.home"
+msgstr "Home"
+
+msgid "gamedays.common.away"
+msgstr "Away"
+
+msgid "gamedays.common.round"
+msgstr "Round"
+
+msgid "gamedays.common.group"
+msgstr "Group"
+
+msgid "gamedays.common.referee_team"
+msgstr "Referee team"
+
+msgid "gamedays.common.game_start"
+msgstr "Start"
+
+msgid "gamedays.common.halftime"
+msgstr "Halftime"
+
+msgid "gamedays.common.game_end"
+msgstr "End"
+
+msgid "gamedays.common.no_games"
+msgstr "No games yet."
+
+msgid "gamedays.common.first_half_short"
+msgstr "1st half"
+
+msgid "gamedays.common.second_half_short"
+msgstr "2nd half"
+
+msgid "gamedays.gameinfos.add_game"
+msgstr "+ Add game"
+
+msgid "gamedays.gameinfos.reset_confirm"
+msgstr ""
+"Warning: this resets all current input INCLUDING existing game results! "
+"Really continue?"
+
+msgid "gamedays.gameinfos.reset_schedule"
+msgstr "Reset schedule"
+
+msgid "gamedays.login.legend"
+msgstr "Log in"
+
+msgid "gamedays.login.submit"
+msgstr "Log in"
+
+msgid "gamedays.login.demo_credentials"
+msgstr "🎮 Demo credentials"
+
+msgid "gamedays.login.demo_hint"
+msgstr "Try logging in with one of these demo accounts:"
+
+msgid "gamedays.login.role_admin"
+msgstr "Admin"
+
+msgid "gamedays.login.role_referee"
+msgstr "Referee"
+
+msgid "gamedays.login.role_manager"
+msgstr "Manager"
+
+msgid "gamedays.login.role_user"
+msgstr "User"
+
+msgid "gamedays.login.demo_learn_more"
+msgstr "Learn more about the demo"
+
+msgid "gamedays.login.need_account"
+msgstr "Need an account?"
+
+msgid "gamedays.login.sign_up"
+msgstr "Sign up now"
+
+msgid "gamedays.logout.heading"
+msgstr "You have been logged out"
+
+msgid "gamedays.logout.login_again"
+msgstr "Log in again"
+
 msgid "gamedays.views.create_gameday_action"
 msgstr "Create gameday"
 

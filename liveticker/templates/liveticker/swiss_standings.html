@@ -1,5 +1,5 @@
-{% load static %}<!DOCTYPE html>
-<html lang="de">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -9,26 +9,25 @@
             integrity="sha384-giJF6kkoqNQ00vy+HMDP7azOuL0xtbfIcaT9wjKHr8RbDVddVHyTfAAsrekwKmP1"
             rel="stylesheet"
     />
-    <title>LeagueSphere — Swiss Tabelle{% if gameday %} — {{ gameday.name }}{% endif %}</title>
+    <title>LeagueSphere — {% translate "liveticker.swiss.title" %}{% if gameday %} — {{ gameday.name }}{% endif %}</title>
 </head>
 <body>
 <div class="container py-4" data-testid="swiss-public-standings">
-    <h1>{% if gameday %}{{ gameday.name }}{% else %}Tabelle{% endif %}</h1>
+    <h1>{% if gameday %}{{ gameday.name }}{% else %}{% translate "liveticker.swiss.table_fallback" %}{% endif %}</h1>
     {% if standings %}
         <p class="text-muted">
-            Runde {{ rounds_completed }}/{{ rounds_total }} — Siege 2 P., Unentschieden 1 P.,
-            Spielfrei 2 P. (Sortierung: Punkte, dann Setzliste)
+            {% blocktranslate with completed=rounds_completed total=rounds_total %}liveticker.swiss.round_info {{ completed }} {{ total }}{% endblocktranslate %}
         </p>
         <table class="table table-striped table-hover">
             <thead>
             <tr>
                 <th>#</th>
-                <th>Team</th>
-                <th>Sp</th>
-                <th>S</th>
-                <th>U</th>
-                <th>N</th>
-                <th>Pkte</th>
+                <th>{% translate "liveticker.swiss.col_team" %}</th>
+                <th>{% translate "liveticker.swiss.col_played" %}</th>
+                <th>{% translate "liveticker.swiss.col_wins" %}</th>
+                <th>{% translate "liveticker.swiss.col_draws" %}</th>
+                <th>{% translate "liveticker.swiss.col_losses" %}</th>
+                <th>{% translate "liveticker.swiss.col_points" %}</th>
             </tr>
             </thead>
             <tbody>
@@ -37,7 +36,7 @@
                     <td>{{ forloop.counter }}</td>
                     <td>
                         {{ row.team_name }}
-                        {% if row.byes %}<span class="badge bg-warning text-dark">Spielfrei</span>{% endif %}
+                        {% if row.byes %}<span class="badge bg-warning text-dark">{% translate "liveticker.swiss.bye" %}</span>{% endif %}
                     </td>
                     <td>{{ row.played }}</td>
                     <td>{{ row.wins }}</td>
@@ -50,8 +49,9 @@
         </table>
     {% else %}
         <div class="alert alert-info" role="alert">
-            Für diesen Spieltag existiert (noch) keine Schweizer-Tabelle.
+            {% translate "liveticker.swiss.no_standings" %}
         </div>
     {% endif %}
 </div>
 </body>
+</html>

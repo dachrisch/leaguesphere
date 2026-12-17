@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
     <h2>
-        {% if wizard.steps.current == 'create' %} Gameday anlegen
-        {% elif wizard.steps.current == 'edit' %} Details bearbeiten
-        {% elif wizard.steps.current == 'type' %} Typ auswählen
+        {% if wizard.steps.current == 'create' %} {% translate "gamedays.form_update.create" %}
+        {% elif wizard.steps.current == 'edit' %} {% translate "gamedays.form_update.edit_details" %}
+        {% elif wizard.steps.current == 'type' %} {% translate "gamedays.form_update.choose_type" %}
         {% endif %}
     </h2>
     <form method="POST">
@@ -13,7 +13,7 @@
         {{ wizard.management_form }}
         {{ wizard.form.as_p }}
         <div class="form-group">
-            <button class="btn btn-outline-info" type="submit">Weiter</button>
+            <button class="btn btn-outline-info" type="submit">{% translate "gamedays.common.next" %}</button>
         </div>
     </form>
 </div>

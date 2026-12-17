@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
     <form method="POST" id="gameday-form">
         {% csrf_token %}
         <fieldset class="form-group">
             {% include "partials/legend_with_cancel.html" with title=action_label cancel_url=cancel_url %}
+
             {{ form|crispy }}
         </fieldset>
 
         <fieldset class="form-group">
-            <legend>Links</legend>
+            <legend>{% translate "gamedays.form.links" %}</legend>
             {{ url_formset.management_form }}
 
             <div id="url-formset-rows">
@@ -28,7 +29,7 @@
                         {% if url_form.instance.pk %}
                             <div class="form-check">
                                 {{ url_form.DELETE }}
-                                <label class="form-check-label" for="{{ url_form.DELETE.id_for_label }}">Löschen</label>
+                                <label class="form-check-label" for="{{ url_form.DELETE.id_for_label }}">{% translate "gamedays.form.delete" %}</label>
                             </div>
                         {% endif %}
                     </div>
@@ -51,7 +52,7 @@
         </fieldset>
         <div class="mt-2 mb-4">
             <button type="button" id="add-url-row" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 px-3">
-                <i class="bi bi-plus-lg"></i> URL hinzufügen
+                <i class="bi bi-plus-lg"></i> {% translate "gamedays.form.add_url" %}
             </button>
         </div>
 
@@ -59,19 +60,19 @@
             {% if object %}
             <div class="d-flex gap-2">
                 <button class="btn btn-primary flex-grow-1" type="submit" name="action" value="update">
-                    Spieltag aktualisieren
+                    {% translate "gamedays.form.update" %}
                 </button>
                 <button class="btn btn-outline-primary" type="submit" name="action" value="gameinfos_update">
-                    Spiele anpassen
+                    {% translate "gamedays.form.adjust_games" %}
                 </button>
             </div>
             {% else %}
             <div class="d-flex gap-2">
                 <button class="btn btn-primary flex-grow-1" type="submit" name="action" value="create">
-                    Spieltag erstellen
+                    {% translate "gamedays.form.create" %}
                 </button>
                 <button class="btn btn-outline-primary" type="submit" name="action" value="gameinfos_create">
-                    Spiele erstellen
+                    {% translate "gamedays.form.create_games" %}
                 </button>
             </div>
             {% endif %}

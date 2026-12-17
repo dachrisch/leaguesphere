@@ -1,20 +1,22 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block og_title %}{{ league }} {{ season }} Statistiken{% endblock %}
-{% block og_description %}Spieler und Teamstatistiken für die {{ league }} {{ season }}{% endblock %}
+{% block og_title %}{% blocktranslate with league=league season=season %}gamedays.statistics.og_title {{ league }} {{ season }}{% endblocktranslate %}{% endblock %}
+{% block og_description %}{% blocktranslate with league=league season=season %}gamedays.statistics.og_description {{ league }} {{ season }}{% endblocktranslate %}{% endblock %}
 
+{% load i18n %}
 {% block content %}
     <div class="d-flex justify-content-between align-items-center me-2">
         <a href="{% url season_year_league_pattern season=season league=league %}" class="btn btn-primary">
-            <span><i class="bi bi-chevron-left"></i>Zurück zur Liga</span>
+            <span><i class="bi bi-chevron-left"></i>{% translate "gamedays.statistics.back_to_league" %}</span>
         </a>
     </div>
-    <h2><b>{{ league }} - {{ season }} - Statistiken</b></h2>
+    <h2><b>{% blocktranslate with league=league season=season %}gamedays.statistics.title {{ league }} {{ season }}{% endblocktranslate %}</b></h2>
 
     <div class="card">
         <div aria-controls="collapseStats" aria-expanded="true" class="card-header" data-bs-target="#collapseStats"
              data-bs-toggle="collapse" id="headingStats" role="button">
-            <h3 class="card-title mb-0">Spieler Statistiken</h3>
+            <h3 class="card-title mb-0">{% translate "gamedays.statistics.player_stats" %}</h3>
         </div>
         <div aria-labelledby="headingStats" class="collapse show" id="collapseStats">
             <div class="card-header">
@@ -26,7 +28,7 @@
                                 data-bs-target="#scores"
                                 type="button"
                                 role="tab">
-                            Punkte
+                            {% translate "gamedays.statistics.tab_scores" %}
                         </button>
                     </li>
                     <li class="nav-item">
@@ -36,7 +38,7 @@
                                 data-bs-target="#touchdowns"
                                 type="button"
                                 role="tab">
-                            Touchdowns
+                            {% translate "gamedays.statistics.tab_touchdowns" %}
                         </button>
                     </li>
                     <li class="nav-item">
@@ -46,7 +48,7 @@
                                 data-bs-target="#extrapoints"
                                 type="button"
                                 role="tab">
-                            Extra Punkte
+                            {% translate "gamedays.statistics.tab_extra_points" %}
                         </button>
                     </li>
                     <li class="nav-item">
@@ -56,7 +58,7 @@
                                 data-bs-target="#interceptions"
                                 type="button"
                                 role="tab">
-                            Interceptions
+                            {% translate "gamedays.statistics.tab_interceptions" %}
                         </button>
                     </li>
                     <li class="nav-item">
@@ -66,7 +68,7 @@
                                 data-bs-target="#safeties"
                                 type="button"
                                 role="tab">
-                            Safeties
+                            {% translate "gamedays.statistics.tab_safeties" %}
                         </button>
                     </li>
                 </ul>
@@ -77,7 +79,7 @@
                 <!-- Scores -->
                 <div class="tab-pane fade show active" id="scores" role="tabpanel">
                     {% if info.player_scoring_table == None %}
-                        Statistiken sind nach den ersten Spielen der Liga verfügbar.
+                        {% translate "gamedays.statistics.not_available" %}
                     {% else %}
                         {{ info.player_scoring_table | safe }}
                     {% endif %}
@@ -86,7 +88,7 @@
                 <!-- Touchdowns -->
                 <div class="tab-pane fade show" id="touchdowns" role="tabpanel">
                     {% if info.player_touchdown_table == None %}
-                        Statistiken sind nach den ersten Spielen der Liga verfügbar.
+                        {% translate "gamedays.statistics.not_available" %}
                     {% else %}
                         {{ info.player_touchdown_table | safe }}
                     {% endif %}
@@ -109,7 +111,7 @@
                 <!-- Interceptions -->
                 <div class="tab-pane fade" id="interceptions" role="tabpanel">
                     {% if info.player_touchdown_table == None %}
-                        Statistiken sind nach den ersten Spielen der Liga verfügbar.
+                        {% translate "gamedays.statistics.not_available" %}
                     {% else %}
                         {{ info.player_interception_table | safe }}
                     {% endif %}
@@ -119,15 +121,15 @@
                 <!-- Safeties -->
                 <div class="tab-pane fade" id="safeties" role="tabpanel">
                     {% if info.player_touchdown_table == None %}
-                        Statistiken sind nach den ersten Spielen der Liga verfügbar.
+                        {% translate "gamedays.statistics.not_available" %}
                     {% else %}
                         {{ info.player_safety_table | safe }}
                     {% endif %}
                 </div>
                 {% if info.extended_info %}
-                    <small><i class="bi bi-info"></i>Die Spieler Statistiken summiert die Anzahl aller Events eines Spielers. Die aufgeführten <b>Namen</b> entsprechen den Spielern aus den Passchecks der einzelnen Spieltage.</small>
+                    <small><i class="bi bi-info"></i>{% translate "gamedays.statistics.extended_info_prefix" %} <b>{% translate "gamedays.statistics.extended_info_names" %}</b> {% translate "gamedays.statistics.extended_info_suffix" %}</small>
                 {% else %}
-                    <small><i class="bi bi-info"></i>Die Spieler Statistiken summiert die Anzahl aller Events einer <b>Trikotnummer</b>, eines Teams, in einer Saison in der oben genannten Liga.</small>
+                    <small><i class="bi bi-info"></i>{% translate "gamedays.statistics.basic_info_prefix" %} <b>{% translate "gamedays.statistics.basic_info_jersey" %}</b>{% translate "gamedays.statistics.basic_info_suffix" %}</small>
                 {% endif %}
             </div>
 
@@ -137,7 +139,7 @@
     <div class="card">
         <div aria-controls="collapseStats" aria-expanded="false" class="card-header" data-bs-target="#collapseTeamStats"
              data-bs-toggle="collapse" id="headingTeamStats" role="button">
-            <h3 class="card-title mb-0">Team Statistiken</h3>
+            <h3 class="card-title mb-0">{% translate "gamedays.statistics.team_stats" %}</h3>
         </div>
         <div aria-labelledby="headingTeamStats" class="collapse" id="collapseTeamStats">
             <div class="card-body">
@@ -149,6 +151,6 @@
             </div>
         </div>
     </div>
-    <small><i class="bi bi-info"></i>Die Statistiken beinhaltet <b>keine</b> Final- / Relegations Spieltage.</small>
+    <small><i class="bi bi-info"></i>{% translate "gamedays.statistics.scope_prefix" %} <b>{% translate "gamedays.statistics.scope_none" %}</b> {% translate "gamedays.statistics.scope_suffix" %}</small>
 
 {% endblock content %}
