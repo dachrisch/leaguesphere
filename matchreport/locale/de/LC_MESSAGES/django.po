@@ -400,7 +400,7 @@ msgid "matchreport.common.result"
 msgstr "Ergebnis"
 
 msgid "matchreport.print.see_section_4"
-msgstr "s. 4"
+msgstr "s. 4"
 
 msgid "matchreport.print.section_teams"
 msgstr "2 · Teams und Passcheck"

@@ -144,7 +144,7 @@
         <div aria-labelledby="headingTeamStats" class="collapse" id="collapseTeamStats">
             <div class="card-body">
                 {% if info.team_statistics_table == None %}
-                    Statistiken sind nach den ersten Spielen der Liga verfügbar.
+                    {% translate "gamedays.statistics.not_available" %}
                 {% else %}
                     {{ info.team_statistics_table | safe }}
                 {% endif %}

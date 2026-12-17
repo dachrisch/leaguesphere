@@ -671,10 +671,10 @@ msgid "gamedays.season.copy_title"
 msgstr "Copy from the previous season"
 
 #, python-format
-msgid "gamedays.season.copy_hint %(season)s"
+msgid "gamedays.season.copy_hint <strong>%(season)s</strong>"
 msgstr ""
-"Copies the leagues and teams from %(season)s. Already assigned leagues are "
-"skipped, not overwritten."
+"Copies the leagues and teams from <strong>%(season)s</strong>. Already "
+"assigned leagues are skipped, not overwritten."
 
 msgid "gamedays.season.copy_no_previous"
 msgstr ""

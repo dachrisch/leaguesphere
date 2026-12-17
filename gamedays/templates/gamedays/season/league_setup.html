@@ -18,7 +18,7 @@
         <h5 class="mb-1">{% translate "gamedays.season.copy_title" %}</h5>
         {% if previous_season %}
         <p class="text-muted mb-2">
-            {% blocktranslate with season=previous_season.name %}gamedays.season.copy_hint {{ season }}{% endblocktranslate %}
+            {% blocktranslate with season=previous_season.name %}gamedays.season.copy_hint <strong>{{ season }}</strong>{% endblocktranslate %}
         </p>
         {% else %}
         <p class="text-muted mb-2">

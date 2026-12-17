@@ -677,10 +677,10 @@ msgid "gamedays.season.copy_title"
 msgstr "Aus Vorsaison übernehmen"
 
 #, python-format
-msgid "gamedays.season.copy_hint %(season)s"
+msgid "gamedays.season.copy_hint <strong>%(season)s</strong>"
 msgstr ""
-"Übernimmt die Ligen und Teams aus %(season)s. Bereits zugeordnete Ligen "
-"werden übersprungen, nicht überschrieben."
+"Übernimmt die Ligen und Teams aus <strong>%(season)s</strong>. Bereits "
+"zugeordnete Ligen werden übersprungen, nicht überschrieben."
 
 msgid "gamedays.season.copy_no_previous"
 msgstr ""
