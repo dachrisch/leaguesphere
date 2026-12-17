@@ -64,6 +64,9 @@ _TEMPLATE_ACTION_ERRORS = {
     "num-fields": "num_fields must be a positive integer",
     "game-duration": "game_duration must be an integer between 30 and 120",
     "sharing-staff": "Only staff can save templates as association or global.",
+    "gameday": "Unknown gameday.",
+    "slot": "Invalid slot data.",
+    "num-groups": "num_groups must be a positive integer",
 }
 _TEMPLATE_ACTION_FALLBACK_ERROR = "The template could not be saved."
 

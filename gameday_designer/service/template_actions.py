@@ -5,6 +5,7 @@ these functions and format the response. The write logic lives here so it can
 be tested without an HTTP request and reused by other callers later.
 """
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 
 from gamedays.models import Gameday
@@ -22,6 +23,20 @@ SHARING_CHOICES = (
     ScheduleTemplate.SHARING_ASSOCIATION,
     ScheduleTemplate.SHARING_GLOBAL,
 )
+
+
+# Slot keys that reach an integer column, with the value a missing key gets.
+SLOT_INT_FIELDS = {
+    "field": 1,
+    "slot_order": 1,
+    "home_group": None,
+    "away_group": None,
+    "official_group": None,
+    "home_team": None,
+    "away_team": None,
+    "official_team": None,
+    "break_after": 0,
+}
 
 
 class TemplateActionError(Exception):
@@ -189,31 +204,87 @@ def save_template_from_designer(data, user, may_share=None) -> ScheduleTemplate:
             reason="game-duration",
         )
 
+    num_groups = data["num_groups"]
+    if (
+        isinstance(num_groups, bool)
+        or not isinstance(num_groups, int)
+        or num_groups < 1
+    ):
+        raise TemplateActionError(
+            "num_groups must be a positive integer", reason="num-groups"
+        )
+
+    # Validate every slot before anything is written: a string id used to
+    # raise deep in the insert and leave an orphan template behind (UI of the
+    # designer; M2 rehearsal). A bad slot is a 400, not a 500.
+    slots = _validated_slots(data)
+
+    gameday = None
+    gameday_id = data.get("gameday_id")
+    if gameday_id is not None:
+        if isinstance(gameday_id, bool) or not isinstance(gameday_id, int):
+            raise TemplateActionError("gameday_id must be an integer", reason="gameday")
+        gameday = Gameday.objects.filter(pk=gameday_id).first()
+        if gameday is None:
+            raise TemplateActionError("Unknown gameday", reason="gameday")
+
     sharing = data.get("sharing", ScheduleTemplate.SHARING_PRIVATE)
     if sharing not in SHARING_CHOICES:
         sharing = ScheduleTemplate.SHARING_PRIVATE
 
     if sharing != ScheduleTemplate.SHARING_PRIVATE and not may_share(
-        ScheduleTemplate(sharing=sharing)
+        ScheduleTemplate(
+            sharing=sharing, league=gameday.league if gameday is not None else None
+        )
     ):
         raise TemplateActionError(
             "Only staff can save templates as association or global.",
             reason="sharing-staff",
         )
 
-    template = ScheduleTemplate.objects.create(
-        name=data["name"],
-        description=data.get("description", ""),
-        num_teams=num_teams,
-        num_fields=num_fields,
-        num_groups=data["num_groups"],
-        game_duration=game_duration,
-        sharing=sharing,
-        created_by=user if user.is_authenticated else None,
-        updated_by=user if user.is_authenticated else None,
-    )
+    with transaction.atomic():
+        template = ScheduleTemplate.objects.create(
+            name=data["name"],
+            description=data.get("description", ""),
+            num_teams=num_teams,
+            num_fields=num_fields,
+            num_groups=num_groups,
+            game_duration=game_duration,
+            sharing=sharing,
+            # R3-8: a template saved from a gameday belongs to its league, so
+            # the league admin's template.share applies to it.
+            league=gameday.league if gameday is not None else None,
+            created_by=user if user.is_authenticated else None,
+            updated_by=user if user.is_authenticated else None,
+        )
+        _create_slots(template, slots)
 
-    for slot_data in data.get("slots", []):
+    return template
+
+
+def _validated_slots(data) -> list:
+    """The payload's slots, or ``TemplateActionError``: a list of objects whose
+    integer columns really hold non-negative integers."""
+    slots = data.get("slots", [])
+    if not isinstance(slots, list):
+        raise TemplateActionError("slots must be a list", reason="slot")
+    for slot in slots:
+        if not isinstance(slot, dict):
+            raise TemplateActionError("A slot must be an object", reason="slot")
+        for name, default in SLOT_INT_FIELDS.items():
+            value = slot.get(name, default)
+            if value is None and default is None:
+                continue
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise TemplateActionError(
+                    f"Slot field {name} must be a non-negative integer",
+                    reason="slot",
+                )
+    return slots
+
+
+def _create_slots(template, slots):
+    for slot_data in slots:
         TemplateSlot.objects.create(
             template=template,
             field=slot_data.get("field", 1),
@@ -232,8 +303,6 @@ def save_template_from_designer(data, user, may_share=None) -> ScheduleTemplate:
             official_reference=slot_data.get("official_reference", ""),
             break_after=slot_data.get("break_after", 0),
         )
-
-    return template
 
 
 def template_usage(template: ScheduleTemplate):
