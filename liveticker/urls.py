@@ -9,8 +9,10 @@ from liveticker.constants import (
     LIVETICKER_V2_GAMEDAY,
     LIVETICKER_V2_GAME,
     LIVETICKER_V2_HOME,
+    LIVETICKER_V2_SW,
 )
 from liveticker.views import (
+    LivetickerV2ServiceWorkerView,
     LivetickerV2View,
     LivetickerView,
     SwissStandingsPublicView,
@@ -38,6 +40,11 @@ urlpatterns = [
     path("", LivetickerView.as_view(), name=LIVETICKER_HOME),
     path("status/", liveticker_status, name=LIVETICKER_STATUS),
     path("v2/", LivetickerV2View.as_view(), name=LIVETICKER_V2_HOME),
+    path(
+        "v2/sw.js",
+        LivetickerV2ServiceWorkerView.as_view(),
+        name=LIVETICKER_V2_SW,
+    ),
     path(
         "v2/gameday/<int:gameday_id>/",
         LivetickerV2View.as_view(),

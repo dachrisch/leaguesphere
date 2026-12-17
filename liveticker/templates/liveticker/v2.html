@@ -2,6 +2,13 @@
 {% load static i18n %}
 
 {% block extra_css %}
+    {# base.html has no dedicated head block; these belong in <head>, so they ride here. #}
+    <link href='{% static "liveticker/v2/manifest.webmanifest" %}' rel="manifest"/>
+    <meta content="light dark" name="color-scheme"/>
+    <meta content="#f3f5f7" media="(prefers-color-scheme: light)" name="theme-color"/>
+    <meta content="#111820" media="(prefers-color-scheme: dark)" name="theme-color"/>
+    <link href='{% static "liveticker/v2/icons/icon-192.png" %}' rel="apple-touch-icon"/>
+    <meta content="{{ APP_VERSION_NUMBER }}" name="app-version"/>
     <link href='{% static "liveticker/v2/js/liveticker-v2-style.css" %}' rel="stylesheet"/>
     <style>
         /* Page-scoped only: the v2 app owns its own background and reset rules

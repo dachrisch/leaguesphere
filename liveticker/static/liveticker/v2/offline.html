@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content="#111820" media="(prefers-color-scheme: dark)"/>
+  <title>Keine Verbindung – LeagueSphere Liveticker</title>
+  <!-- Self-contained on purpose: this page is what the service worker shows
+       when the network is gone and the ticker shell was never stored, so it
+       must not need a stylesheet, a font or a script from anywhere else.
+       Colours mirror src/v2/styles.css. -->
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f5f7;
+      --panel: #ffffff;
+      --fg: #26313a;
+      --muted: #5a6672;
+      --live: #b42318;
+      /* Darkened from the live red: #fff on #b42318 is 6.5:1. */
+      --live-action: #a02117;
+      --line: #e2e7eb;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #111820;
+        --panel: #1a232c;
+        --fg: #e9ecef;
+        --muted: #adb5bd;
+        --live: #d9534f;
+        /* #fff on #b32722 is 5.9:1. */
+        --live-action: #b32722;
+        --line: #35414d;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      text-align: center;
+    }
+
+    main {
+      max-width: 22rem;
+      padding: 28px 22px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      border-radius: 8px;
+      background: var(--live);
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    button {
+      min-height: 44px;
+      width: 100%;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--live-action);
+      color: #ffffff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--fg);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true">LS</div>
+  <h1>Keine Verbindung</h1>
+  <p>Der Liveticker wurde auf diesem Gerät noch nicht gespeichert. Verbinde
+    dich einmal mit dem Internet und lade die Seite neu.</p>
+  <button type="button" onclick="location.reload()">Neu laden</button>
+</main>
+</body>
+</html>
