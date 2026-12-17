@@ -18,6 +18,33 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Push notifications are disabled on this deployment."
+msgstr ""
+
+#, python-format
+msgid "%(field)s must be base64url encoded."
+msgstr ""
+
+#, python-format
+msgid "%(field)s must decode to %(bytes)s bytes."
+msgstr ""
+
+#, python-format
+msgid "placeholder teams cannot be followed: %(teams)s"
+msgstr ""
+
+msgid "endpoint must be an https URL."
+msgstr ""
+
+msgid "endpoint must not be an IP address."
+msgstr ""
+
+msgid "endpoint must not use an explicit port."
+msgstr ""
+
+msgid "endpoint is not a known push service."
+msgstr ""
+
 msgid "liveticker.swiss.title"
 msgstr "Swiss standings"
 
