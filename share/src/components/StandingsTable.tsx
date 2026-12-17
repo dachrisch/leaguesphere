@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { ranksByQuotient } from '../lib/table';
 import type { LeagueTable, StandingRow } from '../lib/types';
@@ -35,6 +36,7 @@ export function StandingsTable({
   table: LeagueTable;
   highlightTeamIds: number[];
 }) {
+  const { t } = useTranslation();
   const groups = groupStandings(table.rows);
   const showGroups = groups.length > 1;
   // Tables ranked by league quotient would read as mis-sorted by points
@@ -47,17 +49,17 @@ export function StandingsTable({
       <table className="table table-sm table-hover share-table mb-0">
         <thead>
           <tr>
-            <th>Rang</th>
-            <th>Team</th>
-            <th>Sp</th>
-            <th>S</th>
-            <th>U</th>
-            <th>N</th>
-            <th>EP</th>
-            <th>GP</th>
-            <th>Diff</th>
-            <th>Pkt</th>
-            {showQuotient && <th title="Ligaquotient">Quote</th>}
+            <th>{t('ui:table.rank')}</th>
+            <th>{t('ui:table.team')}</th>
+            <th>{t('ui:table.played')}</th>
+            <th>{t('ui:table.wins')}</th>
+            <th>{t('ui:table.draws')}</th>
+            <th>{t('ui:table.losses')}</th>
+            <th>{t('ui:table.pointsFor')}</th>
+            <th>{t('ui:table.pointsAgainst')}</th>
+            <th>{t('ui:table.diff')}</th>
+            <th>{t('ui:table.points')}</th>
+            {showQuotient && <th title={t('ui:table.quotientTitle')}>{t('ui:table.quotient')}</th>}
           </tr>
         </thead>
         <tbody>

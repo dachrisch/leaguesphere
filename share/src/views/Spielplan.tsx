@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { TeamBlock } from '../components/TeamBlock';
 import { WidgetShell } from '../components/WidgetShell';
@@ -45,8 +46,9 @@ export function Spielplan({
   snapshot: Snapshot;
   config: WidgetConfig;
 }) {
+  const { t } = useTranslation();
   if (config.teams.length === 0) {
-    return <p className="share-empty">Kein Team konfiguriert.</p>;
+    return <p className="share-empty">{t('ui:noTeamConfigured')}</p>;
   }
   return (
     <WidgetShell config={config}>

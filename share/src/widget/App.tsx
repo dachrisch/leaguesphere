@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { ErrorBanner } from '../components/ErrorBanner';
 import { PoweredBy } from '../components/PoweredBy';
@@ -51,6 +52,7 @@ export function snapshotFilters(config: WidgetConfig, today: string): SnapshotFi
 }
 
 export function App() {
+  const { t } = useTranslation();
   const config = parseWidgetConfig(new URLSearchParams(window.location.search));
   const isLive = config.view === 'live';
   const {
@@ -75,13 +77,13 @@ export function App() {
   useAutoHeight();
 
   if (config.teams.length === 0) {
-    return <p className="share-empty">Kein Team konfiguriert.</p>;
+    return <p className="share-empty">{t('ui:noTeamConfigured')}</p>;
   }
   if (error !== null) {
     return <ErrorBanner message={error} />;
   }
   if (loading || snapshot === null) {
-    return <p className="share-loading">Lädt…</p>;
+    return <p className="share-loading">{t('ui:loading')}</p>;
   }
   if (isLive) {
     // Today's scope is usually empty; the live view says so itself.
@@ -91,7 +93,7 @@ export function App() {
     return (
       <div className="share-widget">
         <p className="share-empty">
-          Für dieses Team liegen noch keine Spiele vor.
+          {t('ui:noGamesForTeam')}
         </p>
         <PoweredBy />
       </div>
