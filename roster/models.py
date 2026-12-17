@@ -87,6 +87,10 @@ class Player(models.Model):
 
     objects: QuerySet = PlayerQuerySet.as_manager()
 
+    class Meta:
+        verbose_name = _("Spieler")
+        verbose_name_plural = _("Spieler")
+
 
 class PlayerlistQuerySet(models.QuerySet):
     def visible_to(self, actor):

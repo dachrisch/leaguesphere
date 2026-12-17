@@ -5878,7 +5878,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Ein eindeutiger Ganzzahl-Wert, der team identifiziert. */
+                /** @description Ein eindeutiger Ganzzahl-Wert, der Team identifiziert. */
                 id: number;
             };
             cookie?: never;
