@@ -1582,6 +1582,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/liveticker/push/config/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET /api/liveticker/push/config/ -- feature flag and VAPID public key.
+         *
+         *     Public contract: anonymous read; the public key is only exposed when the
+         *     feature is enabled, because it is useless without a sender, and an empty
+         *     string keeps a client from subscribing to a deployment that would never
+         *     deliver.
+         */
+        get: operations["liveticker_push_config_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/liveticker/push/subscriptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/liveticker/push/subscriptions/ -- idempotent upsert.
+         *
+         *     Self-service of the device context: the endpoint is the caller's own
+         *     device capability, so the request may change its own teams/preferences
+         *     without any account. Ownership is the endpoint itself (the row is only
+         *     reachable with the exact endpoint the browser holds). The response echoes
+         *     the stored state but never the keys.
+         */
+        post: operations["liveticker_push_subscriptions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/liveticker/push/subscriptions/unsubscribe/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/liveticker/push/subscriptions/unsubscribe/ -- remove by endpoint.
+         *
+         *     Self-service of the device context: the endpoint is the capability; the
+         *     answer is the same 204 whether the row existed or not, so it cannot be
+         *     used to probe endpoints.
+         */
+        post: operations["liveticker_push_subscriptions_unsubscribe_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/leagues/": {
         parameters: {
             query?: never;
@@ -2700,6 +2772,45 @@ export interface components {
         PlayerGamedayLeague: {
             league_name: string;
             gamedays: components["schemas"]["PlayerGameday"][];
+        };
+        /** @description GET payload of the push config endpoint. */
+        PushConfig: {
+            enabled: boolean;
+            vapid_public_key: string;
+        };
+        PushKeysRequest: {
+            p256dh: string;
+            auth: string;
+        };
+        PushPreferencesRequest: {
+            /** @default true */
+            kickoff: boolean;
+            /** @default true */
+            touchdown: boolean;
+            /** @default true */
+            final: boolean;
+        };
+        PushPreferencesState: {
+            kickoff: boolean;
+            touchdown: boolean;
+            final: boolean;
+        };
+        /** @description The subscribe body: endpoint, keys, followed teams and switches. */
+        PushSubscriptionRequest: {
+            endpoint: string;
+            keys: components["schemas"]["PushKeysRequest"];
+            team_ids?: number[];
+            preferences?: components["schemas"]["PushPreferencesRequest"];
+        };
+        /** @description The stored state the upsert echoes; never the endpoint's keys. */
+        PushSubscriptionState: {
+            /** Format: uuid */
+            id: string;
+            team_ids: number[];
+            preferences: components["schemas"]["PushPreferencesState"];
+        };
+        PushUnsubscribeRequest: {
+            endpoint: string;
         };
         Register: {
             readonly id: number;
@@ -5440,6 +5551,74 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    liveticker_push_config_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushConfig"];
+                };
+            };
+        };
+    };
+    liveticker_push_subscriptions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PushSubscriptionRequest"];
+                "multipart/form-data": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionState"];
+                };
+            };
+        };
+    };
+    liveticker_push_subscriptions_unsubscribe_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushUnsubscribeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PushUnsubscribeRequest"];
+                "multipart/form-data": components["schemas"]["PushUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

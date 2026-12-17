@@ -24,8 +24,10 @@ SUB_ID = sub_id(1)
 
 @pytest.mark.django_db
 def test_after_removal_v1_post_rows_no_events_and_exact_query_count(
-    client, django_assert_num_queries
+    client, django_assert_num_queries, settings
 ):
+    # Push is on so the count below includes the touchdown's outbox row.
+    settings.LIVETICKER_PUSH_ENABLED = True
     game, home, _away = make_game("char-after-removal")
     login(client)
     body = legacy_body(
@@ -38,8 +40,11 @@ def test_after_removal_v1_post_rows_no_events_and_exact_query_count(
     # Cache warm-up (site config / rules catalogue) makes the count exact:
     # 55 = the pre-removal 77/75 minus the shadow append, plus the v2-owned
     # guard. Process-level request-path caches must be pinned for stability.
+    # 60 = 56 + the F2.2 milestone work of the touchdown write: the sequence
+    # diff (2) and the push outbox row in its transaction (2, one
+    # INSERT ... ON CONFLICT DO NOTHING after the game lookup).
     pin_request_path_caches()
-    with django_assert_num_queries(56):
+    with django_assert_num_queries(60):
         response = post_legacy(client, game, body)
 
     assert response.status_code == 201

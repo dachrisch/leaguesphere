@@ -1,10 +1,22 @@
 from datetime import datetime
 
+import base64
+import binascii
+
 from django.conf import settings
 from django.utils import timezone
-from rest_framework.fields import CharField, SerializerMethodField, IntegerField
-from rest_framework.serializers import Serializer
+from django.utils.translation import gettext
+from rest_framework.fields import (
+    BooleanField,
+    CharField,
+    IntegerField,
+    ListField,
+    SerializerMethodField,
+    UUIDField,
+)
+from rest_framework.serializers import Serializer, ValidationError
 
+from gamedays.models import SeasonLeagueTeam, Team
 from gamedays.service.utils import utc_time_as_iso
 from gameevents.service.legacy import LEGACY_EVENTS
 from gameevents.service.vocabulary import (
@@ -24,6 +36,7 @@ from gameevents.service.vocabulary import (
     TOUCHDOWN,
     TURNOVER,
 )
+from liveticker.service.push_endpoint import validate_push_endpoint
 
 # The rows whose ``input`` is part of the story rather than bookkeeping (the
 # play-by-play, the clocks and the penalty name).
@@ -171,6 +184,8 @@ class LivetickerSerializer(Serializer):
     SCHEDULED_DATE = "scheduled_date"
     TICK_COUNT = "tick_count"
     ID = "id"
+    ID_HOME = "id_home"
+    ID_AWAY = "id_away"
     NAME_HOME = "name_home"
     FULL_NAME_HOME = "full_name_home"
     NAME_AWAY = "name_away"
@@ -194,6 +209,8 @@ class LivetickerSerializer(Serializer):
     ALL_VALUE_FIELDS = [
         "status",
         "standing",
+        ID_HOME,
+        ID_AWAY,
         NAME_HOME,
         NAME_AWAY,
         SCORE_HOME,
@@ -277,6 +294,7 @@ class LivetickerSerializer(Serializer):
 
     def get_home(self, obj: dict):
         return self._get_team_dict(
+            team_id=obj[self.ID_HOME],
             full_team_name=obj[self.FULL_NAME_HOME],
             team_name=obj[self.NAME_HOME],
             score=obj[self.SCORE_HOME],
@@ -288,6 +306,7 @@ class LivetickerSerializer(Serializer):
 
     def get_away(self, obj: dict):
         return self._get_team_dict(
+            team_id=obj[self.ID_AWAY],
             full_team_name=obj[self.FULL_NAME_AWAY],
             team_name=obj[self.NAME_AWAY],
             score=obj[self.SCORE_AWAY],
@@ -300,6 +319,7 @@ class LivetickerSerializer(Serializer):
     # noinspection PyMethodMayBeStatic
     def _get_team_dict(
         self,
+        team_id,
         full_team_name,
         team_name: str,
         score: int,
@@ -312,6 +332,9 @@ class LivetickerSerializer(Serializer):
         if logo:
             logo_url = f"{settings.MEDIA_URL}{logo}"
         return {
+            # Stable team id: the follow/calendar UI needs to address a team,
+            # and names are neither unique nor stable enough.
+            "id": team_id,
             # ``name`` is the team's short name (Team.name, e.g. "Wall");
             # ``full_name`` keeps the long description for clients that want
             # the former display string.
@@ -323,3 +346,118 @@ class LivetickerSerializer(Serializer):
             "fh": first_half,
             "sh": second_half,
         }
+
+
+# --- fan push subscriptions (F2.1) ------------------------------------------
+
+#: One device follows at most this many teams; a fan follows a handful, and
+#: the cap keeps a subscription row bounded.
+MAX_PUSH_TEAMS = 50
+
+# Expected decoded sizes of the Web Push keys (RFC 8291): an uncompressed
+# P-256 public key is 65 bytes, the shared auth secret 16.
+P256DH_BYTES = 65
+AUTH_BYTES = 16
+
+
+def _validate_push_key(value, expected_bytes, field):
+    """Validate a base64url Web Push key by its decoded size, not its spelling."""
+    padded = value + "=" * (-len(value) % 4)
+    try:
+        raw = base64.urlsafe_b64decode(padded.encode("ascii"))
+    except (binascii.Error, UnicodeEncodeError):
+        raise ValidationError(
+            gettext("%(field)s must be base64url encoded.") % {"field": field}
+        )
+    if len(raw) != expected_bytes:
+        raise ValidationError(
+            gettext("%(field)s must decode to %(bytes)s bytes.")
+            % {"field": field, "bytes": expected_bytes}
+        )
+    return value
+
+
+def placeholder_team_names(teams):
+    """Names of teams no competition rosters -- schedule-template placeholders.
+
+    The model has no placeholder marker; ``SeasonLeagueTeam`` is the app's
+    roster of real club teams, so a team outside every roster is a template
+    artifact (``Gewinner HF1``, ``P3 Gruppe 1``). Documented limitation: a real
+    team that is not rostered yet is rejected too, until it is assigned.
+    """
+    registered = set(
+        SeasonLeagueTeam.objects.filter(teams__in=teams).values_list(
+            "teams__id", flat=True
+        )
+    )
+    return sorted(team.name for team in teams if team.pk not in registered)
+
+
+class PushKeysSerializer(Serializer):
+    p256dh = CharField(max_length=255)
+    auth = CharField(max_length=255)
+
+    def validate_p256dh(self, value):
+        return _validate_push_key(value, P256DH_BYTES, "p256dh")
+
+    def validate_auth(self, value):
+        return _validate_push_key(value, AUTH_BYTES, "auth")
+
+
+class PushPreferencesSerializer(Serializer):
+    kickoff = BooleanField(required=False, default=True)
+    touchdown = BooleanField(required=False, default=True)
+    final = BooleanField(required=False, default=True)
+
+
+class PushSubscriptionSerializer(Serializer):
+    """The subscribe body: endpoint, keys, followed teams and switches."""
+
+    endpoint = CharField(max_length=1000)
+    keys = PushKeysSerializer()
+    team_ids = ListField(
+        child=IntegerField(), required=False, default=list, max_length=MAX_PUSH_TEAMS
+    )
+    preferences = PushPreferencesSerializer(required=False, default=dict)
+
+    def validate_endpoint(self, value):
+        return validate_push_endpoint(value)
+
+    def validate_team_ids(self, value):
+        wanted = sorted(set(value))
+        teams = list(Team.objects.filter(pk__in=wanted))
+        if len(teams) != len(wanted):
+            found = {team.pk for team in teams}
+            raise ValidationError(f"unknown team ids: {sorted(set(wanted) - found)}")
+        placeholders = placeholder_team_names(teams)
+        if placeholders:
+            raise ValidationError(
+                gettext("placeholder teams cannot be followed: %(teams)s")
+                % {"teams": ", ".join(placeholders)}
+            )
+        return wanted
+
+
+class PushUnsubscribeSerializer(Serializer):
+    endpoint = CharField(max_length=1000)
+
+
+class PushConfigSerializer(Serializer):
+    """GET payload of the push config endpoint."""
+
+    enabled = BooleanField()
+    vapid_public_key = CharField()
+
+
+class PushPreferencesStateSerializer(Serializer):
+    kickoff = BooleanField()
+    touchdown = BooleanField()
+    final = BooleanField()
+
+
+class PushSubscriptionStateSerializer(Serializer):
+    """The stored state the upsert echoes; never the endpoint's keys."""
+
+    id = UUIDField()
+    team_ids = ListField(child=IntegerField())
+    preferences = PushPreferencesStateSerializer()

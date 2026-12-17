@@ -10,7 +10,7 @@ import uuid
 from http import HTTPStatus
 from types import SimpleNamespace
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from gameevents.models import GameEvent
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -185,7 +185,10 @@ class DeviceViewCharacterization(TestCase):
         assert finalize.status_code == HTTPStatus.CONFLICT
         assert finalize.data["device_id"] == "stored-a"
 
+    @override_settings(LIVETICKER_PUSH_ENABLED=True)
     def test_halftime_and_finalize_apply_real_transitions(self):
+        # Push is on so the final transition really writes its outbox row,
+        # which the 22-query pin below counts.
         self.game.status = STATUS_FIRST_HALF
         self.game.save(update_fields=["status"])
         with self.assertNumQueries(8):
@@ -195,7 +198,9 @@ class DeviceViewCharacterization(TestCase):
         assert response.status_code == HTTPStatus.OK
         self.game.refresh_from_db()
         assert self.game.status == STATUS_HALFTIME
-        with self.assertNumQueries(18):
+        # 22 = 18 + the F2.2 milestone work of the final transition (the
+        # touchdown diff and the push outbox INSERT in its transaction).
+        with self.assertNumQueries(22):
             finalized = self._run(
                 GameFinalizeUpdateView(), "update", self._request(), pk=self.game.pk
             )

@@ -18,6 +18,36 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Push notifications are disabled on this deployment."
+msgstr "Push-Benachrichtigungen sind in dieser Installation deaktiviert."
+
+#, python-format
+msgid "%(field)s must be base64url encoded."
+msgstr "%(field)s muss base64url-kodiert sein."
+
+#, python-format
+msgid "%(field)s must decode to %(bytes)s bytes."
+msgstr "%(field)s muss sich zu %(bytes)s Bytes dekodieren lassen."
+
+#, python-format
+msgid "placeholder teams cannot be followed: %(teams)s"
+msgstr "Platzhalter-Teams können nicht abonniert werden: %(teams)s"
+
+msgid "endpoint must be an https URL."
+msgstr "Der Endpunkt muss eine HTTPS-URL sein."
+
+msgid "endpoint must not be an IP address."
+msgstr "Der Endpunkt darf keine IP-Adresse sein."
+
+msgid "endpoint must not use an explicit port."
+msgstr "Der Endpunkt darf keinen expliziten Port verwenden."
+
+msgid "endpoint is not a known push service."
+msgstr "Der Endpunkt gehört zu keinem bekannten Push-Dienst."
+
+msgid "liveticker.shell.title"
+msgstr "LeagueSphere - Liveticker"
+
 msgid "liveticker.swiss.title"
 msgstr "Swiss Tabelle"
 
@@ -59,6 +89,3 @@ msgstr "Liveticker – Live-Ergebnisse"
 
 msgid "liveticker.v2.noscript"
 msgstr "Der Liveticker benötigt JavaScript."
-
-msgid "liveticker.shell.title"
-msgstr "LeagueSphere - Liveticker"

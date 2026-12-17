@@ -16,7 +16,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from gameevents.models import GameEvent, GameState
-from gamedays.models import Gameresult, Gameinfo, TeamLog
+from gamedays.models import Gameresult, Gameinfo, Team, TeamLog
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     GameresultFactory,
@@ -91,6 +91,7 @@ class CharacterisationTest(TestCase):
         return game
 
     @patch("django.utils.timezone.now", return_value=FIXED_NOW)
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_flag_off_payload_is_byte_identical(self, _now):
         game = self._legacy_fixture()
 
@@ -113,6 +114,7 @@ class CharacterisationTest(TestCase):
                 ).isoformat(),
                 "tick_count": 9,
                 "home": {
+                    "id": Team.objects.get(name="char-home").pk,
                     "name": "char-home",
                     "full_name": "Char Home",
                     "score": 12,
@@ -122,6 +124,7 @@ class CharacterisationTest(TestCase):
                     "sh": 6,
                 },
                 "away": {
+                    "id": Team.objects.get(name="char-away").pk,
                     "name": "char-away",
                     "full_name": "Char Away",
                     "score": 6,
@@ -225,6 +228,7 @@ class EventProjectionTest(TestCase):
             )
         return twin
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_same_game_scores_period_and_last_five_ticks_match_the_row_path(self):
         game, _home, _away = make_live_game("parity")
         submit(
@@ -263,6 +267,7 @@ class EventProjectionTest(TestCase):
         assert home_result.fh + home_result.sh == projected[0]["home"]["score"]
         assert away_result.fh + away_result.sh == projected[0]["away"]["score"]
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_period_comes_from_the_projection_not_the_gameinfo_status(self):
         game, _home, _away = make_live_game("period")
         submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -283,6 +288,7 @@ class EventProjectionTest(TestCase):
         assert payload[0]["status"] == "2. Halbzeit"
         assert payload[0]["home"]["score"] == 6
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_projected_score_wins_over_a_stale_result_table(self):
         game, _home, _away = make_live_game("score-source")
         submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -293,6 +299,7 @@ class EventProjectionTest(TestCase):
 
         assert payload[0]["home"]["score"] == 6
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_a_shadow_only_game_is_served_from_the_rows(self):
         """Ownership is a ``source=v2`` event; shadow events stay audit-only.
 
@@ -313,6 +320,7 @@ class EventProjectionTest(TestCase):
         assert payload[0]["home"]["score"] == 0
         assert payload[0]["ticks"][0]["text"] == "Touchdown: #7"
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_a_flagged_projection_falls_back_to_the_rows_and_warns_once(self):
         first, _home, _away = make_live_game("flagged-one")
         submit(first, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -349,6 +357,7 @@ class EventProjectionTest(TestCase):
         assert str(first.pk) in logs.output[0]
         assert str(second.pk) in logs.output[0]
 
+    # query-assertion-exempt: pre-existing test, no stable count; file touched only for the team-id envelope
     def test_a_mixed_gameday_renders_the_event_sourced_and_the_legacy_game(self):
         gameday = GamedayFactory()
         projected, _home, _away = make_live_game("mixed-projected", gameday=gameday)

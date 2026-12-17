@@ -2994,6 +2994,89 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/liveticker/push/config/:
+    get:
+      operationId: liveticker_push_config_retrieve
+      description: |-
+        GET /api/liveticker/push/config/ -- feature flag and VAPID public key.
+
+        Public contract: anonymous read; the public key is only exposed when the
+        feature is enabled, because it is useless without a sender, and an empty
+        string keeps a client from subscribing to a deployment that would never
+        deliver.
+      tags:
+      - liveticker
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushConfig'
+          description: ''
+  /api/liveticker/push/subscriptions/:
+    post:
+      operationId: liveticker_push_subscriptions_create
+      description: |-
+        POST /api/liveticker/push/subscriptions/ -- idempotent upsert.
+
+        Self-service of the device context: the endpoint is the caller's own
+        device capability, so the request may change its own teams/preferences
+        without any account. Ownership is the endpoint itself (the row is only
+        reachable with the exact endpoint the browser holds). The response echoes
+        the stored state but never the keys.
+      tags:
+      - liveticker
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscriptionState'
+          description: ''
+  /api/liveticker/push/subscriptions/unsubscribe/:
+    post:
+      operationId: liveticker_push_subscriptions_unsubscribe_create
+      description: |-
+        POST /api/liveticker/push/subscriptions/unsubscribe/ -- remove by endpoint.
+
+        Self-service of the device context: the endpoint is the capability; the
+        answer is the same 204 whether the row existed or not, so it cannot be
+        used to probe endpoints.
+      tags:
+      - liveticker
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushUnsubscribeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PushUnsubscribeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PushUnsubscribeRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/me/leagues/:
     get:
       operationId: me_leagues_list
@@ -5279,6 +5362,102 @@ components:
       required:
       - gamedays
       - league_name
+    PushConfig:
+      type: object
+      description: GET payload of the push config endpoint.
+      properties:
+        enabled:
+          type: boolean
+        vapid_public_key:
+          type: string
+      required:
+      - enabled
+      - vapid_public_key
+    PushKeysRequest:
+      type: object
+      properties:
+        p256dh:
+          type: string
+          minLength: 1
+          maxLength: 255
+        auth:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+      - auth
+      - p256dh
+    PushPreferencesRequest:
+      type: object
+      properties:
+        kickoff:
+          type: boolean
+          default: true
+        touchdown:
+          type: boolean
+          default: true
+        final:
+          type: boolean
+          default: true
+    PushPreferencesState:
+      type: object
+      properties:
+        kickoff:
+          type: boolean
+        touchdown:
+          type: boolean
+        final:
+          type: boolean
+      required:
+      - final
+      - kickoff
+      - touchdown
+    PushSubscriptionRequest:
+      type: object
+      description: 'The subscribe body: endpoint, keys, followed teams and switches.'
+      properties:
+        endpoint:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        keys:
+          $ref: '#/components/schemas/PushKeysRequest'
+        team_ids:
+          type: array
+          items:
+            type: integer
+          maxItems: 50
+        preferences:
+          $ref: '#/components/schemas/PushPreferencesRequest'
+      required:
+      - endpoint
+      - keys
+    PushSubscriptionState:
+      type: object
+      description: The stored state the upsert echoes; never the endpoint's keys.
+      properties:
+        id:
+          type: string
+          format: uuid
+        team_ids:
+          type: array
+          items:
+            type: integer
+        preferences:
+          $ref: '#/components/schemas/PushPreferencesState'
+      required:
+      - id
+      - preferences
+      - team_ids
+    PushUnsubscribeRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - endpoint
     Register:
       type: object
       properties:

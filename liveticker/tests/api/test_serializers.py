@@ -1,5 +1,7 @@
 from datetime import UTC, date, datetime
 
+from django.conf import settings
+
 from gameevents.service.legacy import LEGACY_EVENTS
 from liveticker.api.serializers import (
     EVENT_TYPE_BY_NAME,
@@ -301,6 +303,8 @@ class TestLivetickerSerializer:
             "status",
             "standing",
             "gameStarted",
+            "id_home",
+            "id_away",
             "name_home",
             "name_away",
             "score_home",
@@ -332,6 +336,8 @@ class TestLivetickerSerializer:
             "stage": "Vorrunde",
             "field": 1,
             "gameStarted": None,
+            "id_home": 1,
+            "id_away": 2,
             "name_home": "home",
             "full_name_home": "home team",
             "name_away": "away",
@@ -377,6 +383,7 @@ class TestLivetickerSerializer:
             "scheduled_at": "2021-12-07T10:00:00+01:00",
             "tick_count": 1,
             "home": {
+                "id": 1,
                 "name": "home",
                 "full_name": "home team",
                 "score": 7,
@@ -386,6 +393,7 @@ class TestLivetickerSerializer:
                 "sh": 3,
             },
             "away": {
+                "id": 2,
                 "name": "away",
                 "full_name": "away team",
                 "score": 25,
@@ -396,6 +404,16 @@ class TestLivetickerSerializer:
             },
             "ticks": [],
         }
+
+    def test_a_logo_is_served_as_a_media_url(self):
+        liveticker_entries = [
+            TestLivetickerSerializer.create_some_liveticker(logo_home="teams/home.png")
+        ]
+        serializer = LivetickerSerializer(instance=liveticker_entries, many=True)
+
+        assert serializer.data[0]["home"]["logo"] == (
+            f"{settings.MEDIA_URL}teams/home.png"
+        )
 
     def test_home_name_uses_the_short_name_and_keeps_the_description(self):
         liveticker_entries = [
