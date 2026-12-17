@@ -234,13 +234,13 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
             assert anchor["data-live-nav"] == ""
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
-    def test_one_anchor_in_the_phone_bar_and_one_in_the_desktop_block(self):
+    def test_one_anchor_in_the_bar_below_xl_and_one_in_the_desktop_block(self):
         assert re.search(
-            r'<div class="d-md-none me-auto">\s*<a\b[^>]*data-live-nav',
+            r'<div class="d-xl-none me-auto ls-ticker-bar">\s*<a\b[^>]*data-live-nav',
             self.content,
         )
         assert re.search(
-            r'<div class="d-none d-md-flex align-items-center">\s*'
+            r'<div class="d-none d-xl-flex align-items-center">\s*'
             r"<a\b[^>]*data-live-nav",
             self.content,
         )
@@ -265,11 +265,19 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_menu_list_carries_the_auto_right_margin(self):
-        # me-md-auto, not ms-md-auto: the menu stays left and the right block
-        # (ticker, Hilfe, Login) is pushed to the far right.
+        # me-xl-auto, not ms-xl-auto: the menu stays left and the right block
+        # (ticker, Hilfe, account menu) is pushed to the far right.
         assert re.search(
-            r'<ul class="navbar-nav[^"]*\bme-md-auto\b[^"]*">', self.content
+            r'<ul class="navbar-nav[^"]*\bme-xl-auto\b[^"]*">', self.content
         )
+
+    # query-assertion-exempt: header markup only; the page render's query cost is not what this test asserts
+    def test_the_navbar_collapses_at_xl_and_names_the_site(self):
+        # 768-1199px used to wrap and clip the right-hand items; the menu now
+        # collapses into the hamburger until xl.
+        assert "navbar-expand-xl" in self.content
+        assert "navbar-expand-md" not in self.content
+        assert re.search(r'<a class="navbar-brand"[^>]*>LeagueSphere</a>', self.content)
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_header_loads_the_polling_script(self):

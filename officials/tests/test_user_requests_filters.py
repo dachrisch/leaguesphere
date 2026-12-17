@@ -68,14 +68,18 @@ class BannerStaffWinsTest(TestCase):
     def tearDown(self):
         cache.clear()
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_moodle_official_without_staff_sees_abmelden(self):
         client = _moodle_login(Client(), self.official)
 
         content = client.get(LIST_URL).content.decode()
 
-        assert ">Abmelden<" in content
+        # the banner's own link (the site header's account menu also says
+        # Abmelden, so the assertion is scoped to the <a> the banner renders)
+        assert ">Abmelden</a>" in content
         assert "Angemeldet als" in content
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_staff_with_moodle_session_does_not_see_abmelden(self):
         staff = User.objects.create_user(
             username="turnierleitung", password="secret", is_staff=True
@@ -88,7 +92,9 @@ class BannerStaffWinsTest(TestCase):
 
         assert "Angemeldet als" in content
         assert "<strong>turnierleitung</strong>" in content
-        assert ">Abmelden<" not in content
+        # scope the assertion to the banner: the site header's account menu
+        # has its own Abmelden button on every page
+        assert ">Abmelden</a>" not in content
 
 
 class OpenFilterTest(TestCase):
@@ -118,6 +124,7 @@ class OpenFilterTest(TestCase):
             int(row["id"]) for row in response.context["object_list"] if row.get("id")
         }
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_open_filter_shows_only_unmapped_rows(self):
         response = self._page({"open": "1"})
 
@@ -125,6 +132,7 @@ class OpenFilterTest(TestCase):
         assert response.context["open_filter"] is True
         assert self._row_ids(response) == {self.open_row.pk}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_without_open_filter_shows_mapped_and_unmapped_rows(self):
         response = self._page()
 
@@ -135,6 +143,7 @@ class OpenFilterTest(TestCase):
             self.open_row.pk,
         }
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_open_and_mine_together_show_only_unmapped_rows(self):
         response = self._page({"mine": "1", "open": "1"})
 
@@ -145,6 +154,7 @@ class OpenFilterTest(TestCase):
             not row.get("official_id") for row in response.context["object_list"]
         )
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_open_toggle_activates_and_restores_the_normal_list(self):
         normal = self._page().content.decode()
         activate = _toggle_href(normal)
@@ -164,6 +174,7 @@ class OpenFilterTest(TestCase):
             self.open_row.pk,
         }
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_active_toggle_uses_primary_button_style(self):
         content = self._page({"open": "1"}).content.decode()
 
@@ -173,6 +184,7 @@ class OpenFilterTest(TestCase):
             content,
         ), content
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_anonymous_visitor_is_not_offered_the_toggle(self):
         anonymous = Client()
 
@@ -182,6 +194,7 @@ class OpenFilterTest(TestCase):
 
 
 class OfficialsListInternalLinkTest(TestCase):
+    # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
     def test_nachmelden_hint_links_to_internal_route(self):
         team = TeamFactory(name="Link Team")
         url = reverse("view-officials-list-for-team", kwargs={"pk": team.pk})

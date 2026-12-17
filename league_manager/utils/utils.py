@@ -1,6 +1,16 @@
 import inspect
 from importlib import import_module
+
 from django.apps import apps
+from django.utils.functional import Promise
+from django.utils.translation import gettext
+
+
+def display_menu_name(name):
+    """The menu group's shown name: a plain code label is translated
+    ("Analytics" -> "Auswertungen"), a lazy proxy is already translated and
+    is returned unchanged (UI review #3146)."""
+    return name if isinstance(name, Promise) else gettext(name)
 
 
 def get_menu_items(request):
@@ -14,7 +24,7 @@ def get_menu_items(request):
                 if name.startswith(app_config.name.capitalize() + "Menu"):
                     menu_instance = obj()
 
-                    menu_name = menu_instance.get_name()
+                    menu_name = display_menu_name(menu_instance.get_name())
                     try:
                         menu_items = menu_instance.get_menu_items(request)
                     except Exception:

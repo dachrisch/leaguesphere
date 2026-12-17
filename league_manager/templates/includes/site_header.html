@@ -1,14 +1,13 @@
 {% load static league_switch access_header %}
 <header class="site-header">
-    <nav class="navbar navbar-expand-md navbar-dark bg-steel fixed-top">
+    <nav class="navbar navbar-expand-xl navbar-dark bg-steel">
         <div class="container">
-            <a class="navbar-brand mr-4" href="{% url 'league-home' %}">
-            </a>
+            <a class="navbar-brand" href="{% url 'league-home' %}">LeagueSphere</a>
             {% comment %}
-            Phone bar: the ticker link sits next to the (empty) brand, and
-            me-auto keeps the hamburger on the right.
+            Phone/tablet bar (< xl): the ticker sits next to the brand and the
+            hamburger; the full menu is in the collapse.
             {% endcomment %}
-            <div class="d-md-none me-auto">
+            <div class="d-xl-none me-auto ls-ticker-bar">
                 {% include "includes/live_nav.html" %}
             </div>
             <button aria-controls="navbarToggle" aria-expanded="false" class="navbar-toggler"
@@ -18,13 +17,13 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarToggle">
                 {% comment %}
-                me-md-auto pushes the right block to the right edge; below
-                768 px there is no auto margin, so the collapsed menu stays
+                me-xl-auto pushes the right block to the right edge; below
+                1200 px there is no auto margin, so the collapsed menu stays
                 left-aligned.
                 {% endcomment %}
-                <ul class="navbar-nav me-md-auto">
+                <ul class="navbar-nav me-xl-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'home' %}">Home</a>
+                        <a class="nav-link" href="{% url 'home' %}">Start</a>
                     </li>
                     {% for key, menu in menu_items.items %}
                     {% if menu.items %}
@@ -53,7 +52,7 @@
                     {% endfor %}
                 </ul>
                 <!-- Navbar Right Side -->
-                <div class="d-none d-md-flex align-items-center">
+                <div class="d-none d-xl-flex align-items-center">
                     {% include "includes/live_nav.html" %}
                 </div>
 {% league_switcher as switcher %}{% if switcher %}{% comment %}
@@ -64,7 +63,7 @@
                 <div class="navbar-nav dropdown" data-testid="league-switcher">
                     <a class="nav-link dropdown-toggle" href="#" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-trophy me-1"></i>{{ switcher.active_name|default:"Liga" }}
+                        <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ switcher.active_name|default:"Liga wählen" }}
                         <span class="visually-hidden">Liga wechseln</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -75,7 +74,9 @@
                                 <input type="hidden" name="league" value="{{ league.slug }}">
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 <button class="dropdown-item{% if league.active %} active{% endif %}" type="submit"
-                                        {% if league.active %}aria-current="true"{% endif %}>{{ league.name }}</button>
+                                        {% if league.active %}aria-current="true"{% endif %}>
+                                    {% if league.active %}<i class="bi bi-check2 me-1" aria-hidden="true"></i>{% endif %}{{ league.name }}
+                                </button>
                             </form>
                         </li>
                         {% endfor %}
@@ -83,26 +84,36 @@
                 </div>
 {% endif %}                <div class="navbar-nav">
                     <a class="nav-link" href="{% url 'help-index' %}">
-                        <i class="bi bi-question-circle me-1"></i>Hilfe
+                        <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Hilfe
                     </a>
                 </div>
                 {% if user.is_authenticated %}
-                {% access_header as access %}{% if access %}{% comment %}
-                    R6-6: only while some league's people area is on.
-                {% endcomment %}
-                <div class="navbar-nav" id="access-nav">
-                    <a class="nav-link" href="{{ access.my_url }}">Mein Zugang</a>
-                    {% if access.inbox_url %}
-                    <a class="nav-link" href="{{ access.inbox_url }}">Anfragen{% if access.count %}
-                        <span class="badge rounded-pill bg-danger" id="access-badge">{{ access.count }}<span class="visually-hidden"> offen</span></span>{% endif %}</a>
-                    {% endif %}
-                </div>
-                {% endif %}
-                <div class="navbar-nav">
-                    <form id="logout-form" method="post" action="{% url 'logout' %}">
-                        {% csrf_token %}
-                        <button class="nav-link" type="submit">Logout</button>
-                    </form>
+                {% access_header as access %}
+                <div class="navbar-nav dropdown" id="account-nav">
+                    <a class="nav-link dropdown-toggle" href="#" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle me-1" aria-hidden="true"></i>Mein Konto
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% if access %}
+                        <li id="access-nav">
+                            <a class="dropdown-item" href="{{ access.my_url }}">Mein Zugang</a>
+                        </li>
+                        {% if access.inbox_url %}
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ access.inbox_url }}">Anfragen{% if access.count %}
+                                <span class="badge rounded-pill bg-danger" id="access-badge">{{ access.count }}<span class="visually-hidden"> offen</span></span>{% endif %}</a>
+                        </li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+                        <li>
+                            <form id="logout-form" method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button class="dropdown-item" type="submit">Abmelden</button>
+                            </form>
+                        </li>
+                    </ul>
                 </div>
                 {% else %}
                 <div class="navbar-nav">

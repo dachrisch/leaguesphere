@@ -58,9 +58,10 @@
 </head>
 <body>
 {% if DEMO_MODE %}
-<div style="background-color: #ff6b35; color: white; padding: 8px; text-align: center; font-weight: bold;">
-    ⚠️ You are viewing the <strong>DEMO ENVIRONMENT</strong> • Data resets daily at midnight UTC
-    <a href="{% url 'demo_info' %}" style="color: white; text-decoration: underline; margin-left: 15px;">Learn more</a>
+{# Dark text on the orange: white was only 2.84:1, #1f2328 is 5.57:1. #}
+<div style="background-color: #ff6b35; color: #1f2328; padding: 8px; text-align: center; font-weight: bold;">
+    ⚠️ Du siehst die <strong>DEMO-Umgebung</strong> • Daten werden täglich um Mitternacht UTC zurückgesetzt
+    <a href="{% url 'demo_info' %}" style="color: #1f2328; text-decoration: underline; margin-left: 15px;">Mehr erfahren</a>
 </div>
 {% endif %}
 {% if not request.GET.isExtern %}
