@@ -1,5 +1,37 @@
 # Changelog
 
+## [6.28.0](https://github.com/dachrisch/leaguesphere/compare/v6.27.0...v6.28.0) (2026-12-17)
+
+
+### Features
+
+* **i18n:** extract backend strings from core, home and journey ([53f6532](https://github.com/dachrisch/leaguesphere/commit/53f6532e98075adb8a8bf5c164cc944614fcafad))
+* **i18n:** extract backend strings from core, home and journey ([52f8e9b](https://github.com/dachrisch/leaguesphere/commit/52f8e9b943b79afd19a7cf5d3f573c84a79a7990))
+* **i18n:** extract dbaccess and share templates ([1057710](https://github.com/dachrisch/leaguesphere/commit/105771004701a060fc69d401948f05e2872e6645))
+* **i18n:** extract dbaccess and share templates ([ccd810e](https://github.com/dachrisch/leaguesphere/commit/ccd810e800ba1490c834a306ab7251e072bc05bd))
+* **i18n:** extract gamedays, league table, matchreport and liveticker templates ([d0291d3](https://github.com/dachrisch/leaguesphere/commit/d0291d31efc824292a1db2087dd47eb2f44d5c69))
+* **i18n:** extract gamedays, league table, matchreport and liveticker templates ([bcc30ee](https://github.com/dachrisch/leaguesphere/commit/bcc30ee00697523025976cd1d80899d14eb17d3b))
+* **i18n:** extract liveticker strings and localize formatting ([41ea6e1](https://github.com/dachrisch/leaguesphere/commit/41ea6e189f5e4fce1cf8e217a7468e1a80fcc0f1))
+* **i18n:** extract liveticker strings and localize formatting ([bda0719](https://github.com/dachrisch/leaguesphere/commit/bda07195897fa0591117b23ed3d3ae199f69ed2c))
+* **i18n:** extract officials template strings ([c5d7460](https://github.com/dachrisch/leaguesphere/commit/c5d7460d04c05dda898e96c06df662f42ca1bda0))
+* **i18n:** extract officials template strings ([2e095bf](https://github.com/dachrisch/leaguesphere/commit/2e095bfa6caec8c837bd630d2884d8b9bde0334d))
+* **i18n:** extract scorecard strings ([db038ba](https://github.com/dachrisch/leaguesphere/commit/db038babecb8bcc7604eac2bb41ef781b771f916))
+* **i18n:** extract scorecard strings ([af2045f](https://github.com/dachrisch/leaguesphere/commit/af2045fbdba1ca6e39c4f192dbf8626198db2585))
+* **i18n:** extract share widget and generator strings ([4eaf4e1](https://github.com/dachrisch/leaguesphere/commit/4eaf4e12e75c1465664925ecd85d496206b40f34))
+* **i18n:** extract share widget and generator strings ([f6b0f27](https://github.com/dachrisch/leaguesphere/commit/f6b0f2793c79974665d0c1587fcf717451de06a0))
+* **i18n:** extract shared template and error page strings ([f1c7d52](https://github.com/dachrisch/leaguesphere/commit/f1c7d526c3442e5beddac46556cfc01eac0c69c7))
+* **i18n:** extract shared template and error page strings ([208871f](https://github.com/dachrisch/leaguesphere/commit/208871fefd8f1d01bc146d960f9ed886f75e5810))
+
+
+### Bug Fixes
+
+* **designer:** add ls-i18n resolve dedupe to the phase3 vitest config ([2c983dc](https://github.com/dachrisch/leaguesphere/commit/2c983dcf3bc5d9fae5eb29c4c196376f7e870ea8))
+* **i18n:** add template render tests and fix review findings for app templates ([f881430](https://github.com/dachrisch/leaguesphere/commit/f881430a7b83a8cf03389b46098bd4cda328b6ba))
+* **i18n:** format share dates for the active language ([fa525bb](https://github.com/dachrisch/leaguesphere/commit/fa525bb43e75db5acfc34bfeb6c9ba4620666f56))
+* **i18n:** render the dbaccess overflow chip with a single plus ([d8a46ef](https://github.com/dachrisch/leaguesphere/commit/d8a46ef6bdd70e9105055c59ae52264095ae92a2))
+* **i18n:** wrap remaining liveticker literals and locale-aware time ([9c6e685](https://github.com/dachrisch/leaguesphere/commit/9c6e6852df8a3173fd6cd6e2b0a5b0c1d5adad59))
+* **i18n:** wrap share load error and localize quotient format ([74aa97a](https://github.com/dachrisch/leaguesphere/commit/74aa97a6e833e1a0f98d2f692779855b663eef3b))
+
 ## [6.27.0](https://github.com/dachrisch/leaguesphere/compare/v6.26.5...v6.27.0) (2026-12-17)
 
 
