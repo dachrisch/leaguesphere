@@ -1,23 +1,25 @@
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 
 const Gamedays = ({gamedays, onClick: emitEvent}) => {
+  const {t} = useTranslation();
   const [activeRow, setActiveRow] = useState(null);
   return (
     <>
-      <h3>Bitte einen Spieltag auswählen</h3>
+      <h3>{t('ui:gamedays.pickGameday')}</h3>
       <table className="table table-striped">
         <thead>
           <tr>
-            <th>Datum</th>
-            <th>Name</th>
+            <th>{t('ui:common.date')}</th>
+            <th>{t('ui:common.name')}</th>
             <th />
           </tr>
         </thead>
         <tbody>
           {gamedays.length == 0 &&
             <tr className="text-center fw-bold">
-              <td colSpan="3">Keine Spieltage verfügbar</td>
+              <td colSpan="3">{t('ui:gamedays.noneAvailable')}</td>
             </tr>
           }
           {gamedays.map((gameday) => (
@@ -35,7 +37,7 @@ const Gamedays = ({gamedays, onClick: emitEvent}) => {
                   }}
                   className="btn btn-success btn-sm"
                 >
-                  Auswählen
+                  {t('ui:gamedays.select')}
                 </button>
               </td>
             </tr>

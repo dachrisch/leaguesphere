@@ -1,10 +1,12 @@
 import React from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {wireOf} from 'ls-client';
 
 const TURNOVER = wireOf('turnover');
 
 const Turnover = (props) => {
+  const {t} = useTranslation();
   const {update} = props;
   update({
     event: [
@@ -14,7 +16,7 @@ const Turnover = (props) => {
   return (
     <div className="row">
       <div className="mt-2 text-center">
-      Angriffswechsel? Bitte speichern klicken.</div>
+      {t('ui:turnover.hint')}</div>
     </div>
   );
 };

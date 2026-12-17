@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import PropTypes from 'prop-types';
 import Timeout from './Timeout';
 import { FaArrowLeft, FaArrowRight, FaCheck, FaTimes } from 'react-icons/fa';
@@ -9,6 +10,7 @@ import { createLogEntry } from '../../actions/games';
 import { connect } from 'react-redux';
 
 const Halftime = (props) => {
+  const { t } = useTranslation();
   const { gameLog, isFirstHalf, onSubmit: handleCallback } = props;
   const [timerIsOn, setTimerIsOn] = useState(false);
   const handleSubmit = (ev) => {
@@ -45,12 +47,12 @@ const Halftime = (props) => {
             data-bs-toggle="modal"
             data-bs-target="#halftimeTimer"
             data-testid='halftimeButton'>
-            Halbzeit
+            {t('ui:halftime.halftime')}
           </button>}
         {!isFirstHalf &&
           <button type='button' className='btn btn-primary' onClick={() => handleCallback(false, null)}
             data-testid='finalizeButton'>
-            Ende
+            {t('ui:halftime.end')}
           </button>}
       </div>
       <div className='col-2'>
@@ -66,16 +68,16 @@ const Halftime = (props) => {
         <form className="modal-content" onSubmit={handleSubmit}>
           <div className="modal-header">
             <h5 className="modal-title">
-              Halbzeit {gameLog.home.name} {gameLog.home.score}:{gameLog.away.score} {gameLog.away.name}
+              {t('ui:halftime.modalTitle', {home: gameLog.home.name, homeScore: gameLog.home.score, awayScore: gameLog.away.score, away: gameLog.away.name})}
             </h5>
           </div>
           <div className="modal-body">
             <Timer isOn={timerIsOn} durationInSeconds={120} />
             <div className="row mt-2">
-              <div>Spielrichtung 2. HZ: {props.gameSetup.direction == 'directionLeft' ?
-                <FaArrowLeft title="directionLeft" /> : <FaArrowRight title="directionRight" />}</div>
+              <div>{t('ui:halftime.direction')}: {props.gameSetup.direction == 'directionLeft' ?
+                <FaArrowLeft title={t('ui:halftime.directionLeft')} /> : <FaArrowRight title={t('ui:halftime.directionRight')} />}</div>
               <div>
-                Ball hat: <strong>
+                {t('ui:halftime.possession')}: <strong>
                   {props.gameSetup.fhPossession == gameLog.home.name ? gameLog.away.name : gameLog.home.name}
                   </strong>
               </div>
@@ -88,7 +90,7 @@ const Halftime = (props) => {
                 className="btn btn-dark"
                 data-bs-dismiss="modal"
                 data-testid="halftime-cancel">
-                Abbrechen
+                {t('ui:common.cancel')}
                 <FaTimes className="ms-3" />
               </button>
             </div>
@@ -96,7 +98,7 @@ const Halftime = (props) => {
               <button type="submit"
                 className="btn btn-success"
                 data-testid="halftime-done">
-                Fertig
+                {t('ui:halftime.done')}
                 <FaCheck className="ms-3" />
               </button>
             </div>

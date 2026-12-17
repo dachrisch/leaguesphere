@@ -1,4 +1,5 @@
 import React, {useEffect} from 'react';
+import {useTranslation} from 'react-i18next';
 import {Provider} from 'react-redux';
 import {HashRouter as Router, Route, Routes} from 'react-router-dom';
 
@@ -24,6 +25,7 @@ import MessageToaster from './scorecard/MessageToaster';
 import SelectPasscheckOrScorecard from './scorecard/SelectPasscheckOrScorecard';
 
 const App = () => {
+  const {t} = useTranslation();
   useEffect(() => {
     store.dispatch(loadUser());
   });
@@ -68,7 +70,7 @@ const App = () => {
                 path='*'
                 element={
                   <main style={{padding: '1rem'}}>
-                    <p>There is nothing here!</p>
+                    <p>{t('ui:app.nothingHere')}</p>
                   </main>
                 }
               />

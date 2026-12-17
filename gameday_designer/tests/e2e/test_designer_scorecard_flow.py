@@ -29,6 +29,12 @@ def _login(page: Page, live_server_url: str) -> str:
             username=username, password=password, email="test@test.com"
         )
 
+    # This test drives the SCORECARD UI, which follows the browser language.
+    # The designer e2e context stays en-US (its own tests assert English
+    # labels), so pin German for the scorecard page only.
+    page.add_init_script(
+        "try { localStorage.setItem('i18nextLng', 'de'); } catch (e) {}"
+    )
     page.goto(f"{live_server_url}/scorecard/#/login")
     page.fill('input[name="username"]', username)
     page.fill('input[name="password"]', password)
@@ -115,6 +121,9 @@ def _finalize_game_via_api(
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.query_assertion_exempt(
+    "Playwright browser e2e flow: SQL query count is not a meaningful assertion for a user journey"
+)
 def test_designer_progression_resolves_teams_in_scorecard(live_server, page: Page):
     """
     Validate that Scorecard works with Designer-based gamedays and triggers progression.

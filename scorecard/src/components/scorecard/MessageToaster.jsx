@@ -1,10 +1,12 @@
 import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {FaCheck} from 'react-icons/fa';
 import {connect} from 'react-redux';
 import MessageToasterContent from './MessageToasterContent';
 
 const MessageToaster = (props) => {
+  const {t} = useTranslation();
   const [duration, setDuration] = useState(3);
   const [timerIsOn, setTimerIsOn] = useState(false);
   const timer = () => setDuration(duration - 1);
@@ -44,7 +46,7 @@ const MessageToaster = (props) => {
             switch (props.status) {
               case 200:
                 return <MessageToasterContent
-                  content={<>Eintrag gespeichert <FaCheck /></>}
+                  content={<>{t('ui:toast.entrySaved')} <FaCheck /></>}
                   type="success"
                   onClick={closeToast}/>;
               case 404:

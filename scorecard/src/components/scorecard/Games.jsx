@@ -1,24 +1,26 @@
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 
 const Games = ({games, onClick: emitEvent, loadAllGames}) => {
+  const {t} = useTranslation();
   const [loadAll, setLoadAll] = useState(true);
   return (
     <>
-      <h3>Bitte Spiel auswählen</h3>
+      <h3>{t('ui:games.pickGame')}</h3>
       <table className="table table-striped">
         <thead>
           <tr>
-            <th>Start</th>
-            <th>Feld</th>
-            <th>Offizielle</th>
+            <th>{t('ui:games.start')}</th>
+            <th>{t('ui:games.field')}</th>
+            <th>{t('ui:games.officials')}</th>
             <th />
           </tr>
         </thead>
         <tbody>
           {games.length == 0 &&
             <tr className="text-center fw-bold">
-              <td colSpan="4">Keine Spiele zu pfeifen</td>
+              <td colSpan="4">{t('ui:games.noneToReferee')}</td>
             </tr>
           }
           {games.map((game, index) => (
@@ -35,7 +37,7 @@ const Games = ({games, onClick: emitEvent, loadAllGames}) => {
                   onClick={() => emitEvent(index)}
                   className="btn btn-success btn-sm"
                 >
-                  Start
+                  {t('ui:games.start')}
                 </button>
               </td>
             </tr>
@@ -53,7 +55,7 @@ const Games = ({games, onClick: emitEvent, loadAllGames}) => {
             id="formCheck"
             value="" />
           <label className="form-check-label" htmlFor="formCheck">
-            Zeige alle Spiele
+            {t('ui:games.showAll')}
           </label>
         </div>
       </div>

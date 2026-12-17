@@ -1,15 +1,17 @@
 
 import React from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import ScorecardTable from './ScorecardTable';
 
 const GameLog = (props) => {
+  const {t} = useTranslation();
   const {homeHalf, awayHalf, isFirstHalf, displayHome, displayBothTeams} = props;
   return (
     <>
       {isFirstHalf &&
       <div className="row mt-2">
-        <div className="text-center">1. Halbzeit {' '}
+        <div className="text-center">{t('ui:gameLog.firstHalf')} {' '}
           <span className="fw-bold" data-testid='home-fh'>{homeHalf.score}</span>{' : '}
           <span className="fw-bold" data-testid='away-fh'>{awayHalf.score}</span></div>
       </div>}

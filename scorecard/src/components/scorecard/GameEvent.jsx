@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import RadioButton from '../layout/RadioButton';
 import Safety from './Safety';
@@ -11,6 +12,7 @@ import {labelOf, wireOf} from 'ls-client';
 const OVERTIME = wireOf('overtime');
 
 const GameEvent = (props) => {
+  const {t} = useTranslation();
   const { update } = props;
   const [showSafety, setShowSafety] = useState(false);
   const [showGameTime, setShowGameTime] = useState(false);
@@ -47,15 +49,15 @@ const GameEvent = (props) => {
         </div>
         <div className="col-6">
           <RadioButton color='secondary' name='gameEvent' onChange={handleGameEventSelection}
-            id='gameTime' text='Zeit' checked={showGameTime} value='GameTime' />
+            id='gameTime' text={t('ui:gameEvent.time')} checked={showGameTime} value='GameTime' />
         </div>
         <div className="col-6 mt-2">
           <RadioButton color='warning' name='gameEvent' onChange={handleGameEventSelection}
-            id='safety' text='Safety' checked={showSafety} value='Safety' />
+            id='safety' text={t('ui:gameEvent.safety')} checked={showSafety} value='Safety' />
         </div>
         <div className="col-6 mt-2">
           <RadioButton color='warning' name='gameEvent' onChange={handleGameEventSelection}
-            id='overtime' text='OT' checked={showOvertime} value={OVERTIME} />
+            id='overtime' text={t('ui:gameEvent.overtime')} checked={showOvertime} value={OVERTIME} />
         </div>
       </div>
       {

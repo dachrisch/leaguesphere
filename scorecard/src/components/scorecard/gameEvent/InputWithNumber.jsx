@@ -1,9 +1,11 @@
 
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {digitsOnly} from '../../../util/sanitize';
 
 const InputWithNumber = (props) => {
+  const {t} = useTranslation();
   const {update, label, isOpponentAction, isRequired=false} = props;
   const [playerNumber, setPlayerNumber] = useState('');
 
@@ -23,8 +25,8 @@ const InputWithNumber = (props) => {
               inputMode='numeric'
               pattern='[0-9]*'
               className='form-control'
-              placeholder={isRequired ? `${label} - Trikotnummer` : `${label} - Nummer optional`}
-              aria-label='number'
+              placeholder={isRequired ? t('ui:inputWithNumber.jersey', {label}) : t('ui:inputWithNumber.optional', {label})}
+              aria-label={t('ui:inputWithNumber.numberAria')}
               onChange={(ev) => setPlayerNumber(digitsOnly(ev.target.value))}
               value={playerNumber}
               required={isRequired}

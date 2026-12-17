@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {Link} from 'react-router-dom';
 import {connect} from 'react-redux';
 import PropTypes from 'prop-types';
@@ -7,18 +8,19 @@ import {logoutUser} from '../../actions/auth';
 import {LOGIN_URL} from '../common/urls';
 
 const Navbar = (props) => {
+  const {t} = useTranslation();
   const {isAuthenticated, user} = props.auth;
   const [expanded, setExpanded] = useState(false);
   const authLinks = (
     <ul className='navbar-nav ml-auto mt-2 mt-lg-0'>
       <li className='nav-item'>
         <span className='navbar-text mr-3'>
-          <strong>{user ? `Hallo ${user.username}` : ''}</strong>
+          <strong>{user ? t('ui:navbar.hello', {name: user.username}) : ''}</strong>
         </span>
       </li>
       <li className='nav-item'>
         <a className='nav-link' href='/passcheck'>
-          Passcheck
+          {t('ui:navbar.passcheck')}
         </a>
       </li>
       <li className='nav-item'>
@@ -26,7 +28,7 @@ const Navbar = (props) => {
           onClick={props.logoutUser}
           className='nav-link btn btn-info btn-sm text-light'
         >
-          Logout
+          {t('ui:navbar.logout')}
         </button>
       </li>
     </ul>
@@ -36,7 +38,7 @@ const Navbar = (props) => {
     <ul className='navbar-nav ml-auto mt-2 mt-lg-0'>
       <li className='nav-item'>
         <Link to={LOGIN_URL} className='nav-link'>
-          Login
+          {t('ui:navbar.login')}
         </Link>
       </li>
     </ul>
@@ -46,7 +48,7 @@ const Navbar = (props) => {
     <nav className='navbar fixed-bottom navbar-expand-sm navbar-light bg-light'>
       <div className='container'>
         <a className='navbar-brand' href='#'>
-          Menü
+          {t('ui:navbar.menu')}
         </a>
         <button
           className={`navbar-toggler ${expanded ? '' : 'collapsed'}`}
@@ -55,7 +57,7 @@ const Navbar = (props) => {
           data-target='#navbarNav'
           aria-controls='navbarNav'
           aria-expanded={expanded}
-          aria-label='Toggle navigation'
+          aria-label={t('ui:navbar.toggleAria')}
           onClick={() => setExpanded(!expanded)}
         >
           <span className='navbar-toggler-icon'></span>

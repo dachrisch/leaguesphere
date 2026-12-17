@@ -1,10 +1,12 @@
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {wireOf} from 'ls-client';
 
 const CLOCK = wireOf('clock');
 
 const GameTime = (props) => {
+  const {t} = useTranslation();
   const {update} = props;
   const [gameTimeMinutes, setGameTimeMinutes] = useState('');
   const [gameTimeSeconds, setGameTimeSeconds] = useState('');
@@ -16,7 +18,7 @@ const GameTime = (props) => {
   return (
     <div className='mt-2'>
       <div className='row'>
-        <div>restliche Spielzeit:</div>
+        <div>{t('ui:gameTime.remainingTime')}:</div>
       </div>
       <div className='row mt-2'>
         <div className='col'>
@@ -25,7 +27,7 @@ const GameTime = (props) => {
             max='19'
             min='0'
             className='form-control text-end'
-            placeholder='Minuten'
+            placeholder={t('ui:common.minutes')}
             value={gameTimeMinutes}
             onChange={(ev) => setGameTimeMinutes(ev.target.value)}
             required
@@ -37,7 +39,7 @@ const GameTime = (props) => {
             max='59'
             min='0'
             className='form-control'
-            placeholder='Sekunden'
+            placeholder={t('ui:common.seconds')}
             value={gameTimeSeconds}
             onChange={(ev) => setGameTimeSeconds(ev.target.value)}
             required
