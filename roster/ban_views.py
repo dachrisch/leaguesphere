@@ -21,7 +21,8 @@ from roster.forms import BanOverrideForm, PlayerBanForm
 from roster.models import PlayerBan, Playerlist
 from roster.service.history_service import RosterHistoryService
 from roster.service.roster_authz import roster_league_edit_allowed
-from roster.views import RosterEditGate, roster_url
+from roster.gates import RosterEditGate
+from roster.views import roster_url
 
 
 class PlayerBanMixin(UserPassesTestMixin):

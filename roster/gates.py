@@ -52,3 +52,47 @@ class RosterReadGate(CanRequiredMixin):
             return False
         scopes = scopes_for(actor, self.can_action)
         return bool(scopes.platform or scopes.league_ids or scopes.team_ids)
+
+
+class RowTeamObjectMixin:
+    """``get_can_object`` for a page about one roster row: its team.
+
+    ``test_func`` runs first (``UserPassesTestMixin``) and stores the row on
+    ``row_attr``; the team is read only when the rollout switch asks.
+    """
+
+    row_attr = "playerlist"
+
+    def get_can_object(self):
+        return SimpleLazyObject(lambda: getattr(self, self.row_attr).team)
+
+
+class TeamObjectMixin:
+    """``get_can_object`` for a page whose ``test_func`` loaded the team."""
+
+    team_attr = "team"
+
+    def get_can_object(self):
+        return SimpleLazyObject(lambda: getattr(self, self.team_attr))
+
+
+class RosterRowGate(CanRequiredMixin):
+    """Declares an action whose legacy answer is the view's own `test_func`.
+
+    `test_func` is memoised on the view, so the gate and `UserPassesTestMixin`
+    share one decision (and one set of lookups) per request. A row page names
+    its team as the decided object (``get_can_object``), so a team-scoped grant
+    reaches its own team; a page that is genuinely league-scope keeps the
+    object-less decision it documents.
+    """
+
+    def legacy_check(self):
+        return self.test_func()
+
+
+class RosterEditGate(RosterRowGate):
+    can_action = "roster.edit"
+
+
+class RosterTransferGate(RosterRowGate):
+    can_action = "transfer.approve"

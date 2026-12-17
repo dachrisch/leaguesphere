@@ -20,8 +20,8 @@ from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import CreateView, TemplateView, UpdateView
 
-from core.authz import can, decide
-from core.authz.views import CanRequiredMixin, actor_for, refusal
+from core.authz import can, decide, scopes_for
+from core.authz.views import actor_for, refusal
 from gamedays.models import Season, SeasonLeagueTeam, Team
 from gamedays.service.season import current_league_ids
 from gamedays.service.team_permission import PermissionHelper
@@ -33,7 +33,14 @@ from roster.forms import (
     PlayerlistTransferForm,
     PlayerlistUpdateForm,
 )
-from roster.gates import RosterReadGate, lazy_team
+from roster.gates import (
+    RosterEditGate,
+    RosterReadGate,
+    RosterTransferGate,
+    RowTeamObjectMixin,
+    TeamObjectMixin,
+    lazy_team,
+)
 from roster.models import PlayerHistoryEntry, Playerlist, PlayerlistTransfer
 from roster.service.history_service import RosterHistoryService
 from roster.service.repositories.playerlist_repository import TEAM_CHANGE
@@ -64,25 +71,6 @@ from roster.constants import (
     ROSTER_TEAM_NOT_EXISTENT,
     ROSTER_TRANSFER_LIST,
 )
-
-
-class RosterRowGate(CanRequiredMixin):
-    """Declares an action whose legacy answer is the view's own `test_func`.
-
-    `test_func` is memoised on the view, so the gate and `UserPassesTestMixin`
-    share one decision (and one set of lookups) per request.
-    """
-
-    def legacy_check(self):
-        return self.test_func()
-
-
-class RosterEditGate(RosterRowGate):
-    can_action = "roster.edit"
-
-
-class RosterTransferGate(RosterRowGate):
-    can_action = "transfer.approve"
 
 
 class RosterView(RosterReadGate, View):
@@ -205,7 +193,7 @@ def carryover_summary(result):
     return ". ".join(parts) + "."
 
 
-class SeasonCarryoverView(UserPassesTestMixin, RosterEditGate, View):
+class SeasonCarryoverView(UserPassesTestMixin, TeamObjectMixin, RosterEditGate, View):
     """The carry-over wizard: last season's active players into this season."""
 
     template_name = "roster/season_carryover.html"
@@ -317,6 +305,16 @@ class PlayerlistCreateView(
 ):
     form_class = PlayerlistCreateForm
 
+    def get_can_object(self):
+        # no team in the URL: the staff ?team=, else the account's team (a
+        # personal manager has none here, so the decision stays league scope)
+        team_id = self.request.GET.get("team")
+        if team_id and str(team_id).isdigit():
+            return lazy_team(int(team_id))
+        return SimpleLazyObject(
+            lambda: Team.objects.filter(name=self.request.user).first()
+        )
+
     def get_initial(self):
         initial = super().get_initial()
         team_id = self.request.GET.get("team")
@@ -359,7 +357,11 @@ class PlayerlistCreateView(
 
 
 class PlayerlistUpdateView(
-    PlayerlistCommonMixin, UserPassesTestMixin, RosterEditGate, UpdateView
+    PlayerlistCommonMixin,
+    UserPassesTestMixin,
+    RowTeamObjectMixin,
+    RosterEditGate,
+    UpdateView,
 ):
     form_class = PlayerlistUpdateForm
 
@@ -451,16 +453,22 @@ class PlayerlistUpdateView(
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
             try:
-                player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
+                self.playerlist = Playerlist.objects.get(pk=self.kwargs.get("pk"))
             except Playerlist.DoesNotExist:
                 self._test_func_answer = False
             else:
-                self._test_func_answer = roster_edit_allowed(self.request, player)
+                self._test_func_answer = roster_edit_allowed(
+                    self.request, self.playerlist
+                )
         return self._test_func_answer
 
 
 class PlayerlistDeleteView(
-    LoginRequiredMixin, UserPassesTestMixin, RosterEditGate, View
+    LoginRequiredMixin,
+    UserPassesTestMixin,
+    RowTeamObjectMixin,
+    RosterEditGate,
+    View,
 ):
     """Legacy delete URL: no longer deletes; redirects to the leave flow.
 
@@ -471,8 +479,8 @@ class PlayerlistDeleteView(
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
-            playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
-            self._test_func_answer = roster_edit_allowed(self.request, playerlist)
+            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
         return self._test_func_answer
 
     def get(self, request, *args, **kwargs):
@@ -486,7 +494,9 @@ class PlayerlistDeleteView(
         )
 
 
-class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
+class PlayerlistLeaveView(
+    UserPassesTestMixin, RowTeamObjectMixin, RosterEditGate, View
+):
     template_name = "roster/forms/playerlist_leave_form.html"
 
     def test_func(self):
@@ -557,7 +567,9 @@ class PlayerlistLeaveView(UserPassesTestMixin, RosterEditGate, View):
         return self._render(request, form)
 
 
-class PlayerlistReactivateView(UserPassesTestMixin, RosterEditGate, View):
+class PlayerlistReactivateView(
+    UserPassesTestMixin, RowTeamObjectMixin, RosterEditGate, View
+):
     http_method_names = ["post"]
 
     def test_func(self):
@@ -640,7 +652,9 @@ def history_changes(entry):
     ]
 
 
-class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
+class PlayerlistHistoryView(
+    UserPassesTestMixin, RowTeamObjectMixin, RosterReadGate, View
+):
     template_name = "roster/player_history.html"
 
     def test_func(self):
@@ -648,10 +662,6 @@ class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
         # else calls this: no memo needed.
         self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
         return roster_read_allowed(self.request, self.playerlist)
-
-    def get_can_object(self):
-        # test_func already loaded the row (UserPassesTestMixin runs first).
-        return SimpleLazyObject(lambda: self.playerlist.team)
 
     def get(self, request, *args, **kwargs):
         playerlist = self.playerlist
@@ -795,6 +805,25 @@ class PlayerlistTransferView(
 
     def get_success_url(self):
         return reverse(ROSTER_TRANSFER_LIST)
+
+    def get_can_object(self):
+        # one object cannot express both sides (giving releases, receiving
+        # rejects, the league decides): decide on the side the actor holds
+        return SimpleLazyObject(self._transfer_side)
+
+    def _transfer_side(self):
+        giving = self.player.team
+        pending = self.pending_transfer()
+        if pending is None:
+            return giving
+        actor, _ = actor_for(self.request)
+        held = scopes_for(actor, "transfer.approve")
+        for team in (giving, pending.new_team):
+            if team.pk in held.team_ids or held.league_ids & set(
+                current_league_ids(team.pk)
+            ):
+                return team
+        return giving
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
