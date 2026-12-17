@@ -23,10 +23,11 @@ from roster.service.roster_authz import (
     roster_edit_allowed,
     roster_league_edit_allowed,
 )
-from roster.views import RosterEditGate, RosterReadGate, roster_url
+from roster.gates import RosterEditGate, RosterReadGate, RowTeamObjectMixin
+from roster.views import roster_url
 
 
-class PassNumberView(UserPassesTestMixin, RosterEditGate, View):
+class PassNumberView(UserPassesTestMixin, RowTeamObjectMixin, RosterEditGate, View):
     """One roster row's pass number: request it, or edit it directly.
 
     A Liga-Admin (``roster.edit`` at league scope) edits the number directly;
@@ -175,7 +176,11 @@ class PassNumberInboxView(RosterReadGate, ListView):
 
 
 class PassNumberDecideView(UserPassesTestMixin, RosterEditGate, View):
-    """Approve or reject one pending request (league scope)."""
+    """Approve or reject one pending request (league scope).
+
+    The gate stays object-less on purpose: ``test_func`` is the league decision
+    (``roster_league_edit_allowed``), so a team-scoped grant must not open it.
+    """
 
     template_name = "roster/pass_number_decide.html"
 

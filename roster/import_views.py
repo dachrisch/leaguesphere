@@ -15,10 +15,10 @@ from roster.service.import_service import (
     get_import_adapter,
 )
 from roster.service.roster_authz import roster_team_edit_allowed
-from roster.views import RosterEditGate
+from roster.gates import RosterEditGate, TeamObjectMixin
 
 
-class RosterImportView(UserPassesTestMixin, RosterEditGate, View):
+class RosterImportView(UserPassesTestMixin, TeamObjectMixin, RosterEditGate, View):
     """Preview an adapter's rows and import the selected new ones."""
 
     template_name = "roster/import_preview.html"

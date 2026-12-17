@@ -8,12 +8,15 @@ from gamedays.permissions import authz_actor
 from roster.constants import ROSTER_PLAYER_TRANSFER
 from roster.models import PlayerlistTransfer
 from roster.service.transfer_ban_service import TransferBanService
-from roster.views import RosterReadGate
+from roster.gates import RosterReadGate
 
 
 class TransferListView(RosterReadGate, ListView):
     model = PlayerlistTransfer
     template_name = "roster/playerlist_transfer_list.html"
+    # A transfer inbox spans teams: any roster.read scope opens it, and the
+    # row masking above decides whose names a reader sees (D26).
+    any_scope = True
 
     STATUS_TABS = ("pending", "approved", "rejected", "all")
 
