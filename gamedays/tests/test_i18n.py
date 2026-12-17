@@ -189,7 +189,8 @@ class GamedayFormPageI18nTest(TestCase):
         view.object = gameday
         view.kwargs = {"pk": gameday.pk}
 
-        with self.assertNumQueries(1):
+        # 2 = the season lookup + the notice form loading the gameday's notice
+        with self.assertNumQueries(2):
             context = view.get_context_data()
 
         assert context["url_formset"].instance == gameday
@@ -199,9 +200,10 @@ class GamedayFormPageI18nTest(TestCase):
         self._pin_request_path_caches()
         url = reverse(LEAGUE_GAMEDAY_UPDATE, kwargs={"pk": gameday.pk})
 
-        with self.assertNumQueries(9):
+        # 10 = the update page + the notice form's gameday notice lookup
+        with self.assertNumQueries(10):
             german = self.client.post(url, data={})
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             english = self.client.post(url, data={}, HTTP_ACCEPT_LANGUAGE="en")
 
         assert german.status_code == 200

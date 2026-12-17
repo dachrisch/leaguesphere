@@ -34,6 +34,7 @@ gamedays.Team | derived:slt | public
 gamedays.SeasonLeagueTeam | league | public
 gamedays.Gameday | league | mixed:status
 gamedays.GamedayDesignerState | gameday__league | non-public
+gamedays.GamedayNotice | gameday__league | mixed:gameday__status  # public banner with its gameday (F5.2); only authorised staff write it
 gamedays.Gameinfo | gameday__league | mixed:gameday__status
 gamedays.Gameresult | gameday__league | mixed:gameinfo__gameday__status
 gamedays.GameOfficial | gameday__league | mixed:gameinfo__gameday__status
