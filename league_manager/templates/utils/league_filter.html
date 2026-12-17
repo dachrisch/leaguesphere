@@ -1,4 +1,4 @@
-{% if url_pattern and selected_season and leagues %}
+{% load i18n %}{% if url_pattern and selected_season and leagues %}
 <div class="dropdown">
     <button
         class="btn btn-primary dropdown-toggle"
@@ -6,7 +6,7 @@
         data-bs-toggle="dropdown"
         aria-expanded="false"
     >
-        Liga: {% if selected_league %}{{ selected_league }}{% else %}Nicht ausgewählt{% endif %}
+        {% translate "league_manager.filter.league" %}: {% if selected_league %}{{ selected_league }}{% else %}{% translate "league_manager.filter.not_selected" %}{% endif %}
     </button>
 
     <ul class="dropdown-menu">
@@ -26,7 +26,7 @@
         {% if show_select_all_option|default_if_none:True %}
         <li>
             <a class="dropdown-item" href="{% url 'league-gameday-list-and-year' season=selected_season %}">
-                Alle anzeigen
+                {% translate "league_manager.filter.show_all" %}
             </a>
         </li>
         {% endif %}

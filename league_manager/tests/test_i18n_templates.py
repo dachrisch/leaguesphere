@@ -1,0 +1,71 @@
+"""German and English rendering of the shared templates (i18n extraction).
+
+German is the only language reachable through a request (``LANGUAGES`` has just
+``de``), so the HTTP assertions are German and the English ones render the
+template under ``translation.override("en")``.
+"""
+
+import pytest
+from django.template.loader import render_to_string
+from django.test import RequestFactory
+from django.utils import translation
+
+
+@pytest.mark.django_db
+# query-assertion-exempt: template rendering through the request stack; the 404 handler's query use is Django's own
+def test_not_found_page_renders_the_base_layout_in_german(client):
+    response = client.get("/this-path-does-not-exist/")
+
+    page = response.content.decode()
+    assert response.status_code == 404
+    assert '<html lang="de">' in page
+    assert "404 - Spielzug incomplete" in page
+    # base layout: header and footer through their catalogs
+    assert "Hilfe" in page
+    assert "Login" in page
+    assert "Impressum" in page
+    assert "Datenschutz" in page
+
+
+def test_not_found_page_renders_english_from_the_catalog():
+    request = RequestFactory().get("/this-path-does-not-exist/")
+
+    with translation.override("en"):
+        page = render_to_string("404.html", request=request)
+
+    assert '<html lang="en">' in page
+    assert "404 - Incomplete play" in page
+    assert "Help" in page
+    assert "Log in" in page
+    assert "Legal notice" in page
+    assert "Privacy policy" in page
+    assert "404 - Spielzug incomplete" not in page
+
+
+def test_403_and_500_pages_render_in_both_languages():
+    request = RequestFactory().get("/")
+
+    with translation.override("de"):
+        forbidden = render_to_string("403.html", request=request)
+        server_error = render_to_string("500.html", request=request)
+    with translation.override("en"):
+        forbidden_en = render_to_string("403.html", request=request)
+        server_error_en = render_to_string("500.html", request=request)
+
+    assert "403 - Kein Zugriff" in forbidden
+    assert "403 - Access denied" in forbidden_en
+    assert "500 - Disqualifikation" in server_error
+    assert "500 - Disqualification" in server_error_en
+
+
+def test_database_error_template_renders_in_both_languages():
+    with translation.override("de"):
+        german = render_to_string("league_manager/db_error.html")
+    with translation.override("en"):
+        english = render_to_string("league_manager/db_error.html")
+
+    assert 'lang="de"' in german
+    assert "Datenbank nicht erreichbar" in german
+    assert 'lang="en"' in english
+    assert "Database unreachable" in english
+    assert "Datenbank nicht erreichbar" not in english

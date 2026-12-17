@@ -1,5 +1,5 @@
-{% load static %}<!doctype html>
-<html lang="de">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
 </head>
 <body class="share-body">
     <div id="share-widget-root"></div>
-    <noscript>Du benötigst JavaScript, um dieses Widget anzuzeigen.</noscript>
+    <noscript>{% translate "share.widget.noscript" %}</noscript>
     <script type="module" src="{% static 'share/widget.js' %}"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+{% load i18n %}
 <footer class="footer mt-auto py-3 bg-light border-top">
     <div class="container text-center">
         <div class="small text-muted">
@@ -6,15 +7,15 @@
                class="text-muted text-decoration-none">v{{ APP_VERSION_NUMBER }}</a>
             &middot;
             <a href="https://www.bumbleflies.de/impressum" target="_blank" rel="noopener"
-               class="text-muted text-decoration-none">Impressum</a>
+               class="text-muted text-decoration-none">{% translate "league_manager.footer.imprint" %}</a>
             &middot;
             <a href="https://www.bumbleflies.de/datenschutz" target="_blank" rel="noopener"
-               class="text-muted text-decoration-none">Datenschutz</a>
+               class="text-muted text-decoration-none">{% translate "league_manager.footer.privacy" %}</a>
         </div>
         <div class="small text-muted mt-1">
             &copy; {% now "Y" %} <a href="https://www.bumbleflies.de" target="_blank" rel="noopener"
                                     class="text-muted text-decoration-none">bumbleflies UG</a> &middot;
-            Made in 🥨 with ♥️
+            {% translate "league_manager.footer.made_with" %}
         </div>
     </div>
 </footer>

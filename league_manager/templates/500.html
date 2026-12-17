@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body alert alert-danger" role="alert">
-        <h1>500 - Disqualifikation</h1>
-        <p>Leider gab es ein grob unsportliches Foul, was zu einem Fehler auf dem Server führte.</p>
+        <h1>{% translate "league_manager.error.500.title" %}</h1>
+        <p>{% translate "league_manager.error.500.detail" %}</p>
     </div>
 </article>
 {% endblock content %}

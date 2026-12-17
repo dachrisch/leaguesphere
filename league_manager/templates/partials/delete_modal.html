@@ -1,19 +1,22 @@
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+{% load i18n %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true"
+     data-confirm-label="{% translate 'league_manager.delete.confirm' %}"
+     data-deleting-label="{% translate 'league_manager.delete.deleting' %}">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Löschen bestätigen</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+        <h5 class="modal-title">{% translate "league_manager.delete.title" %}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'league_manager.actions.close' %}"></button>
       </div>
       <div class="modal-body">
-        <p id="deleteModalMessage">Bist du sicher, dass du dieses Element löschen möchtest?</p>
+        <p id="deleteModalMessage">{% translate "league_manager.delete.question" %}</p>
       </div>
       <div class="modal-footer">
-        <button id="cancelDelete" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+        <button id="cancelDelete" type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "league_manager.actions.cancel" %}</button>
         <form method="post" id="deleteModalForm" action="">
           {% csrf_token %}
           <button id="confirmDelete" type="submit" class="btn btn-danger">
-            Ja, löschen
+            {% translate "league_manager.delete.confirm" %}
           </button>
         </form>
       </div>
@@ -39,7 +42,7 @@
 
         confirmButton.disabled = false;
         cancelButton.disabled = false;
-        confirmButton.innerHTML = 'Ja, löschen';
+        confirmButton.innerHTML = deleteModal.dataset.confirmLabel;
     });
 
     form.addEventListener('submit', function() {
@@ -48,7 +51,7 @@
 
         confirmButton.innerHTML = `
           <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-          Wird gelöscht ...
+          ${deleteModal.dataset.deletingLabel}
         `;
     });
 });

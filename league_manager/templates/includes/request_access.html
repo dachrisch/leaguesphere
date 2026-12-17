@@ -1,4 +1,4 @@
-{% comment %}
+{% load i18n %}{% comment %}
 R6-7: the R6-6 "Request access" link for a screen that hides an action the
 user lacks (D44). Give it ``refusal`` = {action, scope} from
 ``core.authz.views.refusal``, computed only when the user does not hold the
@@ -8,6 +8,6 @@ visitor is anonymous, or the user already holds the action.
 {% if refusal %}
 <p class="mb-0">
     <a class="btn btn-primary" id="request-access"
-       href="{% url 'access-my' %}?action={{ refusal.action|urlencode }}&amp;scope={{ refusal.scope|urlencode }}">Zugang beantragen</a>
+       href="{% url 'access-my' %}?action={{ refusal.action|urlencode }}&amp;scope={{ refusal.scope|urlencode }}">{% translate "league_manager.access.request_access" %}</a>
 </p>
 {% endif %}

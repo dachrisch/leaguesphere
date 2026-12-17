@@ -1,6 +1,7 @@
+{% load i18n %}
 <legend class="border-bottom mb-3 d-flex justify-content-between align-items-center">
     {{ title }}
-    <a href="{{ cancel_url }}" class="btn btn-sm btn-danger" title="Abbrechen">
+    <a href="{{ cancel_url }}" class="btn btn-sm btn-danger" title="{% translate 'league_manager.actions.cancel' %}">
         <i class="bi bi-x-lg"></i>
     </a>
 </legend>

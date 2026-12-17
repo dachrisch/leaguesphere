@@ -59,3 +59,6 @@ msgstr "Liveticker – live results"
 
 msgid "liveticker.v2.noscript"
 msgstr "The live ticker requires JavaScript."
+
+msgid "liveticker.shell.title"
+msgstr "LeagueSphere - Liveticker"
