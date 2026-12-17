@@ -1,16 +1,16 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block content %}
     <div class="py-3">
-        <a class="small text-decoration-none" href="{% url 'dbaccess-list' %}">&larr; Temporary database access</a>
+        <a class="small text-decoration-none" href="{% url 'dbaccess-list' %}">&larr; {% translate "dbaccess.common.title" %}</a>
 
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-2 mb-4">
             <div>
                 <h1 class="h4 mb-1"><code>{% if access_request.db_user %}{{ access_request.db_user }}{% else %}dbeaver_prod_{{ access_request.person }}_r&hellip;{% endif %}</code></h1>
                 <p class="text-muted small mb-0">
-                    Asked by {{ access_request.requester }}
-                    on {{ access_request.created_at|date:"d.m.Y H:i" }}
-                    {% if access_request.approver %} &middot; decided by {{ access_request.approver }}{% elif self_approved %} &middot; <span class="text-warning-emphasis">self-approved</span>{% endif %}
+                    {% blocktranslate with requester=access_request.requester date=access_request.created_at|date:"d.m.Y H:i" %}dbaccess.detail.asked_by {{ requester }} {{ date }}{% endblocktranslate %}
+                    {% if access_request.approver %} &middot; {% blocktranslate with approver=access_request.approver %}dbaccess.detail.decided_by {{ approver }}{% endblocktranslate %}{% elif self_approved %} &middot; <span class="text-warning-emphasis">{% translate "dbaccess.detail.self_approved" %}</span>{% endif %}
                 </p>
             </div>
             <div class="fs-6">{% include "dbaccess/_state_badge.html" with state=access_request.state %}</div>
@@ -20,49 +20,49 @@
             <div class="col-lg-7 order-2 order-lg-1">
                 <div class="card">
                     <div class="card-header bg-body-tertiary small text-uppercase text-muted fw-semibold">
-                        The request
+                        {% translate "dbaccess.detail.request_header" %}
                     </div>
                     <div class="card-body">
-                        <h2 class="h6">What needs fixing</h2>
+                        <h2 class="h6">{% translate "dbaccess.detail.what_needs_fixing" %}</h2>
                         <p class="mb-4">{{ access_request.purpose|linebreaksbr }}</p>
 
-                        <h2 class="h6">Privileges on the picked tables</h2>
+                        <h2 class="h6">{% translate "dbaccess.detail.privileges_header" %}</h2>
                         <div class="mb-2">
                             {% include "dbaccess/_privileges.html" with access_request=access_request %}
                         </div>
                         {% if access_request.may_delete %}
                             <div class="alert alert-danger small" role="alert">
-                                <strong>DELETE is irreversible:</strong> deleted rows come
-                                back only from the <code>bak_&lt;table&gt;_&lt;date&gt;</code>
-                                backup copy. Newly INSERTed rows are not in that copy.
+                                <strong>{% translate "dbaccess.detail.delete_warning_title" %}</strong>
+                                {% translate "dbaccess.detail.delete_warning_prefix" %}
+                                <code>bak_&lt;table&gt;_&lt;date&gt;</code>
+                                {% translate "dbaccess.detail.delete_warning_suffix" %}
                             </div>
                         {% endif %}
-                        <h2 class="h6">Tables</h2>
+                        <h2 class="h6">{% translate "dbaccess.detail.tables_header" %}</h2>
                         <div class="mb-4">
                             {% include "dbaccess/_tables.html" with tables=access_request.tables limit=10 expandable=True %}
                         </div>
 
                         <dl class="row small mb-0">
-                            <dt class="col-sm-4 fw-normal text-muted">Database user</dt>
+                            <dt class="col-sm-4 fw-normal text-muted">{% translate "dbaccess.detail.database_user" %}</dt>
                             <dd class="col-sm-8">
                                 {% if access_request.db_user %}
                                     <code>{{ access_request.db_user }}</code>
                                     {% if access_request.grant_host %}
-                                        <span class="text-muted">from <code>{{ access_request.grant_host }}</code></span>
+                                        <span class="text-muted">{% blocktranslate with host=access_request.grant_host %}dbaccess.detail.from_host <code>{{ host }}</code>{% endblocktranslate %}</span>
                                     {% endif %}
                                 {% else %}
-                                    <span class="text-muted">not minted yet</span>
+                                    <span class="text-muted">{% translate "dbaccess.detail.not_minted" %}</span>
                                 {% endif %}
                             </dd>
 
-                            <dt class="col-sm-4 fw-normal text-muted">Valid for</dt>
+                            <dt class="col-sm-4 fw-normal text-muted">{% translate "dbaccess.detail.valid_for" %}</dt>
                             <dd class="col-sm-8">
-                                {{ access_request.ttl_hours }} h, hard cap
-                                <strong>{{ access_request.expires_at|date:"d.m.Y H:i" }}</strong>
+                                {% blocktranslate with hours=access_request.ttl_hours expires=access_request.expires_at|date:"d.m.Y H:i" %}dbaccess.detail.hard_cap {{ hours }} {{ expires }}{% endblocktranslate %}
                             </dd>
 
                             {% if access_request.ticket_url %}
-                                <dt class="col-sm-4 fw-normal text-muted">Ticket</dt>
+                                <dt class="col-sm-4 fw-normal text-muted">{% translate "dbaccess.detail.ticket" %}</dt>
                                 <dd class="col-sm-8">
                                     <a href="{{ access_request.ticket_url }}" rel="noreferrer noopener">
                                         {{ access_request.ticket_url }}
@@ -73,14 +73,14 @@
 
                         {% if access_request.failure_reason %}
                             <div class="alert alert-danger small mt-4 mb-0">
-                                <strong>The last attempt failed.</strong>
+                                <strong>{% translate "dbaccess.detail.last_attempt_failed" %}</strong>
                                 {{ access_request.failure_reason }}
                             </div>
                         {% endif %}
                     </div>
                 </div>
 
-                <h2 class="h6 text-uppercase text-muted mt-4 mb-3">Audit trail</h2>
+                <h2 class="h6 text-uppercase text-muted mt-4 mb-3">{% translate "dbaccess.detail.audit_trail" %}</h2>
                 <ul class="list-unstyled small mb-0">
                     {% for event in events %}
                         <li class="d-flex gap-3 py-2 border-bottom">
@@ -94,7 +94,7 @@
                             </span>
                         </li>
                     {% empty %}
-                        <li class="text-muted">Nothing recorded yet.</li>
+                        <li class="text-muted">{% translate "dbaccess.detail.nothing_recorded" %}</li>
                     {% endfor %}
                 </ul>
             </div>
@@ -102,39 +102,40 @@
             <div class="col-lg-5 order-1 order-lg-2">
                 <div class="card">
                     <div class="card-header bg-body-tertiary small text-uppercase text-muted fw-semibold">
-                        What you can do
+                        {% translate "dbaccess.detail.what_you_can_do" %}
                     </div>
                     <div class="card-body">
                         {% if access_request.state == 'requested' %}
                             {% if can_approve %}
                                 <p class="small mb-2">
-                                    You are approving:
+                                    {% translate "dbaccess.detail.you_are_approving" %}
                                     {% include "dbaccess/_privileges.html" with access_request=access_request %}
                                 </p>
                                 {% if access_request.may_delete %}
                                     <div class="alert alert-danger small" role="alert">
-                                        This signature also covers <strong>DELETE</strong> on the
-                                        picked tables. That cannot be undone from the app; the only
-                                        way back is the backup copy.
+                                        {% translate "dbaccess.detail.signature_delete_prefix" %}
+                                        <strong>DELETE</strong>
+                                        {% translate "dbaccess.detail.signature_delete_suffix" %}
                                     </div>
                                 {% endif %}
                             {% endif %}
                             {% if is_self_approval %}
                                 <div class="alert alert-warning small" role="alert">
-                                    This is your own request. Approving it happens
-                                    <strong>without a second signature</strong>, is recorded as
-                                    <code>self-approved</code>, and needs a reason below.
+                                    {% translate "dbaccess.detail.self_approval_prefix" %}
+                                    <strong>{% translate "dbaccess.detail.self_approval_without" %}</strong>
+                                    {% translate "dbaccess.detail.self_approval_middle" %}
+                                    <code>self-approved</code>{% translate "dbaccess.detail.self_approval_suffix" %}
                                 </div>
                                 <form method="post" action="{% url 'dbaccess-decide' access_request.pk %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="decision" value="approve">
                                     <label class="form-label small fw-semibold" for="self-approve-reason">
-                                        Reason for self-approval
+                                        {% translate "dbaccess.detail.reason_self" %}
                                     </label>
                                     <textarea class="form-control form-control-sm mb-2" id="self-approve-reason"
                                               name="reason" rows="3" required></textarea>
                                     <button class="btn btn-warning w-100" type="submit">
-                                        Approve my own request
+                                        {% translate "dbaccess.detail.approve_own" %}
                                     </button>
                                 </form>
                                 <hr>
@@ -142,71 +143,69 @@
                                     {% csrf_token %}
                                     <input type="hidden" name="decision" value="deny">
                                     <label class="form-label small fw-semibold" for="deny-reason-own">
-                                        Reason for rejection
+                                        {% translate "dbaccess.detail.reason_reject" %}
                                     </label>
                                     <textarea class="form-control form-control-sm mb-2" id="deny-reason-own"
                                               name="reason" rows="2" required></textarea>
-                                    <button class="btn btn-outline-danger w-100" type="submit">Reject</button>
+                                    <button class="btn btn-outline-danger w-100" type="submit">{% translate "dbaccess.detail.reject" %}</button>
                                 </form>
                             {% elif is_mine %}
                                 <p class="small text-muted mb-0">
-                                    You asked for this one and cannot approve it without the
-                                    approver permission. Somebody who has it has to decide.
+                                    {% translate "dbaccess.detail.mine_no_approve" %}
                                 </p>
                             {% elif can_approve %}
                                 <form method="post" action="{% url 'dbaccess-decide' access_request.pk %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="decision" value="approve">
-                                    <button class="btn btn-success w-100" type="submit">Approve</button>
+                                    <button class="btn btn-success w-100" type="submit">{% translate "dbaccess.detail.approve" %}</button>
                                 </form>
                                 <hr>
                                 <form method="post" action="{% url 'dbaccess-decide' access_request.pk %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="decision" value="deny">
                                     <label class="form-label small fw-semibold" for="deny-reason">
-                                        Reason for rejection
+                                        {% translate "dbaccess.detail.reason_reject" %}
                                     </label>
                                     <textarea class="form-control form-control-sm mb-2" id="deny-reason"
                                               name="reason" rows="2" required></textarea>
-                                    <button class="btn btn-outline-danger w-100" type="submit">Reject</button>
+                                    <button class="btn btn-outline-danger w-100" type="submit">{% translate "dbaccess.detail.reject" %}</button>
                                 </form>
                             {% else %}
                                 <p class="small text-muted mb-0">
-                                    Waiting for somebody with the approver permission.
+                                    {% translate "dbaccess.detail.waiting_approver" %}
                                 </p>
                             {% endif %}
                         {% elif access_request.state == 'rejected' %}
                             <p class="small text-muted mb-0">
-                                Rejected{% if access_request.approver %} by {{ access_request.approver }}{% endif %}.
-                                No account was created.
+                                {% if access_request.approver %}{% blocktranslate with approver=access_request.approver %}dbaccess.detail.rejected_by {{ approver }}{% endblocktranslate %}{% else %}{% translate "dbaccess.detail.rejected" %}{% endif %}
+                                {% translate "dbaccess.detail.no_account_created" %}
                             </p>
                         {% elif access_request.state == 'active' or access_request.state == 'approved' or access_request.state == 'revoke_requested' %}
                             <p class="small text-muted mb-0">
-                                The account works until
-                                <strong>{{ access_request.expires_at|date:"d.m.Y H:i" }}</strong> — unless it is
-                                revoked or the cap passes first.
+                                {% translate "dbaccess.detail.account_works_prefix" %}
+                                <strong>{{ access_request.expires_at|date:"d.m.Y H:i" }}</strong>{% translate "dbaccess.detail.account_works_suffix" %}
                             </p>
                         {% elif access_request.state == 'dropped' or access_request.state == 'expired' %}
                             <p class="small text-muted mb-0">
-                                The account is gone. Nothing to do here but read the trail.
+                                {% translate "dbaccess.detail.account_gone" %}
                             </p>
                         {% else %}
                             <p class="small text-muted mb-0">
-                                The last attempt failed; see the error on the left.
+                                {% translate "dbaccess.detail.failed_hint" %}
                             </p>
                         {% endif %}
 
                         {% if may_reveal and access_request.state == 'active' %}
                             <form method="post" action="{% url 'dbaccess-reveal' access_request.pk %}" class="mt-3">
                                 {% csrf_token %}
-                                <button class="btn btn-primary w-100" type="submit">Show password</button>
+                                <button class="btn btn-primary w-100" type="submit">{% translate "dbaccess.detail.show_password" %}</button>
                             </form>
                         {% endif %}
 
                         {% if may_revoke %}
                             <form method="post" action="{% url 'dbaccess-revoke' access_request.pk %}" class="mt-3">
                                 {% csrf_token %}
-                                <button class="btn btn-outline-danger w-100" type="submit">Revoke now</button>
+                                <button class="btn btn-outline-danger w-100" type="submit">{% translate "dbaccess.detail.revoke_now" %}</button>
                             </form>
                         {% endif %}
                     </div>

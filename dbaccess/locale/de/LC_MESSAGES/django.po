@@ -1,0 +1,412 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "dbaccess.state.active"
+msgstr "active"
+
+msgid "dbaccess.state.approved"
+msgstr "approved"
+
+msgid "dbaccess.state.requested"
+msgstr "awaiting approval"
+
+msgid "dbaccess.state.revoke_requested"
+msgstr "revoking"
+
+msgid "dbaccess.state.dropped"
+msgstr "dropped"
+
+msgid "dbaccess.state.expired"
+msgstr "expired"
+
+msgid "dbaccess.state.rejected"
+msgstr "rejected"
+
+msgid "dbaccess.state.failed"
+msgstr "failed"
+
+#, python-format
+msgid "dbaccess.tables.more %(count)s"
+msgstr "+%(count)s more"
+
+msgid "dbaccess.tables.none"
+msgstr "none recorded"
+
+msgid "dbaccess.forbidden.back_to_request"
+msgstr "Back to the request"
+
+msgid "dbaccess.common.title"
+msgstr "Temporary database access"
+
+#, python-format
+msgid "dbaccess.detail.asked_by %(requester)s %(date)s"
+msgstr "Asked by %(requester)s on %(date)s"
+
+#, python-format
+msgid "dbaccess.detail.decided_by %(approver)s"
+msgstr "decided by %(approver)s"
+
+msgid "dbaccess.detail.self_approved"
+msgstr "self-approved"
+
+msgid "dbaccess.detail.request_header"
+msgstr "The request"
+
+msgid "dbaccess.detail.what_needs_fixing"
+msgstr "What needs fixing"
+
+msgid "dbaccess.detail.privileges_header"
+msgstr "Privileges on the picked tables"
+
+msgid "dbaccess.detail.delete_warning_title"
+msgstr "DELETE is irreversible:"
+
+msgid "dbaccess.detail.delete_warning_prefix"
+msgstr "deleted rows come back only from the"
+
+msgid "dbaccess.detail.delete_warning_suffix"
+msgstr "backup copy. Newly INSERTed rows are not in that copy."
+
+msgid "dbaccess.detail.tables_header"
+msgstr "Tables"
+
+msgid "dbaccess.detail.database_user"
+msgstr "Database user"
+
+#, python-format
+msgid "dbaccess.detail.from_host <code>%(host)s</code>"
+msgstr "from <code>%(host)s</code>"
+
+msgid "dbaccess.detail.not_minted"
+msgstr "not minted yet"
+
+msgid "dbaccess.detail.valid_for"
+msgstr "Valid for"
+
+#, python-format
+msgid "dbaccess.detail.hard_cap %(hours)s %(expires)s"
+msgstr "%(hours)s h, hard cap %(expires)s"
+
+msgid "dbaccess.detail.ticket"
+msgstr "Ticket"
+
+msgid "dbaccess.detail.last_attempt_failed"
+msgstr "The last attempt failed."
+
+msgid "dbaccess.detail.audit_trail"
+msgstr "Audit trail"
+
+msgid "dbaccess.detail.nothing_recorded"
+msgstr "Nothing recorded yet."
+
+msgid "dbaccess.detail.what_you_can_do"
+msgstr "What you can do"
+
+msgid "dbaccess.detail.you_are_approving"
+msgstr "You are approving:"
+
+msgid "dbaccess.detail.signature_delete_prefix"
+msgstr "This signature also covers"
+
+msgid "dbaccess.detail.signature_delete_suffix"
+msgstr ""
+"on the picked tables. That cannot be undone from the app; the only way back "
+"is the backup copy."
+
+msgid "dbaccess.detail.self_approval_prefix"
+msgstr "This is your own request. Approving it happens"
+
+msgid "dbaccess.detail.self_approval_without"
+msgstr "without a second signature"
+
+msgid "dbaccess.detail.self_approval_middle"
+msgstr ", is recorded as"
+
+msgid "dbaccess.detail.self_approval_suffix"
+msgstr ", and needs a reason below."
+
+msgid "dbaccess.detail.reason_self"
+msgstr "Reason for self-approval"
+
+msgid "dbaccess.detail.approve_own"
+msgstr "Approve my own request"
+
+msgid "dbaccess.detail.reason_reject"
+msgstr "Reason for rejection"
+
+msgid "dbaccess.detail.reject"
+msgstr "Reject"
+
+msgid "dbaccess.detail.mine_no_approve"
+msgstr ""
+"You asked for this one and cannot approve it without the approver "
+"permission. Somebody who has it has to decide."
+
+msgid "dbaccess.detail.approve"
+msgstr "Approve"
+
+msgid "dbaccess.detail.waiting_approver"
+msgstr "Waiting for somebody with the approver permission."
+
+#, python-format
+msgid "dbaccess.detail.rejected_by %(approver)s"
+msgstr "Rejected by %(approver)s."
+
+msgid "dbaccess.detail.rejected"
+msgstr "Rejected."
+
+msgid "dbaccess.detail.no_account_created"
+msgstr "No account was created."
+
+msgid "dbaccess.detail.account_works_prefix"
+msgstr "The account works until"
+
+msgid "dbaccess.detail.account_works_suffix"
+msgstr " — unless it is revoked or the cap passes first."
+
+msgid "dbaccess.detail.account_gone"
+msgstr "The account is gone. Nothing to do here but read the trail."
+
+msgid "dbaccess.detail.failed_hint"
+msgstr "The last attempt failed; see the error on the left."
+
+msgid "dbaccess.detail.show_password"
+msgstr "Show password"
+
+msgid "dbaccess.detail.revoke_now"
+msgstr "Revoke now"
+
+msgid "dbaccess.form.title"
+msgstr "Request temporary production access"
+
+msgid "dbaccess.form.intro_prefix"
+msgstr ""
+"A second person normally approves this; whoever may approve can also approve "
+"their own request, with a reason and a"
+
+msgid "dbaccess.form.intro_suffix"
+msgstr ""
+"mark in the trail. The account is created within about fifteen seconds of "
+"approval and stops working at the hard cap, whether or not anyone remembers "
+"it."
+
+msgid "dbaccess.form.account_header"
+msgstr "The account"
+
+msgid "dbaccess.form.unique_per_request"
+msgstr "unique per request"
+
+#, python-format
+msgid "dbaccess.form.handle_explanation <code>%(handle)s</code>"
+msgstr ""
+"The handle comes from your login (<code>%(handle)s</code>), and the request "
+"id makes this account yours alone: a second request gets a different user "
+"and a different password. It can read the allow-listed tables and update "
+"only the tables you pick below."
+
+msgid "dbaccess.form.reason_header"
+msgstr "The reason"
+
+msgid "dbaccess.form.tables_header"
+msgstr "Tables"
+
+#, python-format
+msgid "dbaccess.form.selected_of %(total)s"
+msgstr "of %(total)s selected"
+
+msgid "dbaccess.form.filter"
+msgstr "Filter"
+
+msgid "dbaccess.form.filter_placeholder"
+msgstr "team, gameday, …"
+
+msgid "dbaccess.form.filter_aria"
+msgstr "Filter the table list"
+
+msgid "dbaccess.form.clear_selection"
+msgstr "Clear selection"
+
+msgid "dbaccess.form.what_it_may_do"
+msgstr "What it may do"
+
+msgid "dbaccess.form.privileges_intro_prefix"
+msgstr "Every request includes"
+
+msgid "dbaccess.form.privileges_intro_read_update"
+msgstr "read + UPDATE"
+
+msgid "dbaccess.form.privileges_intro_suffix"
+msgstr ""
+"on the picked tables. Tick either box to ask for more; both stay off by "
+"default and apply only to the tables above."
+
+msgid "dbaccess.form.delete_warning_title"
+msgstr "DELETE is irreversible."
+
+msgid "dbaccess.form.delete_warning_prefix"
+msgstr "Deleted rows come back only from the"
+
+msgid "dbaccess.form.delete_warning_middle"
+msgstr "backup copy taken before the session. Newly INSERTed rows are"
+
+msgid "dbaccess.form.delete_warning_not"
+msgstr "not"
+
+msgid "dbaccess.form.delete_warning_suffix"
+msgstr "in that copy."
+
+msgid "dbaccess.form.submit"
+msgstr "Submit for approval"
+
+msgid "dbaccess.common.cancel"
+msgstr "Cancel"
+
+msgid "dbaccess.list.intro"
+msgstr ""
+"Every session is asked for, approved by a second person (or marked self-"
+"approved), and dies at its cap."
+
+msgid "dbaccess.list.guide"
+msgstr "Guide"
+
+msgid "dbaccess.list.new_request"
+msgstr "New request"
+
+msgid "dbaccess.list.waiting_for_decision"
+msgstr "Waiting for a decision"
+
+msgid "dbaccess.list.col_person"
+msgstr "Person"
+
+msgid "dbaccess.list.col_tables"
+msgstr "Tables"
+
+msgid "dbaccess.list.col_valid_for"
+msgstr "Valid for"
+
+msgid "dbaccess.list.col_asked_by"
+msgstr "Asked by"
+
+#, python-format
+msgid "dbaccess.list.ttl_hours %(hours)s"
+msgstr "%(hours)s h"
+
+msgid "dbaccess.list.you"
+msgstr "you"
+
+msgid "dbaccess.list.history"
+msgstr "History"
+
+msgid "dbaccess.list.col_state"
+msgstr "State"
+
+msgid "dbaccess.list.col_expires"
+msgstr "Expires"
+
+msgid "dbaccess.list.col_asked"
+msgstr "Asked"
+
+msgid "dbaccess.list.empty"
+msgstr "No requests yet."
+
+msgid "dbaccess.reveal.title"
+msgstr "Connection details"
+
+msgid "dbaccess.reveal.intro_prefix"
+msgstr ""
+"Everything DBeaver needs for this session: the account below only exists for "
+"these hours, and the password stops working after"
+
+msgid "dbaccess.reveal.intro_suffix"
+msgstr "Every reveal is recorded."
+
+msgid "dbaccess.reveal.server_host"
+msgstr "Server Host"
+
+msgid "dbaccess.reveal.port"
+msgstr "Port"
+
+msgid "dbaccess.reveal.database"
+msgstr "Database"
+
+msgid "dbaccess.reveal.username"
+msgstr "Username"
+
+#, python-format
+msgid "dbaccess.reveal.accepted_from <code>%(host)s</code>"
+msgstr "accepted only from <code>%(host)s</code>"
+
+msgid "dbaccess.reveal.user_note"
+msgstr ""
+"This user belongs to this request alone. A new request by you gets a "
+"different user, so saved credentials from an earlier session will not work "
+"here."
+
+msgid "dbaccess.reveal.password"
+msgstr "Password"
+
+msgid "dbaccess.reveal.password_note"
+msgstr "Your session only. Never put it in a ticket or a chat."
+
+msgid "dbaccess.reveal.host_ip"
+msgstr "Host/IP"
+
+msgid "dbaccess.reveal.user_name"
+msgstr "User Name"
+
+msgid "dbaccess.reveal.auth_method"
+msgstr "Authentication Method"
+
+msgid "dbaccess.reveal.public_key"
+msgstr "Public Key"
+
+msgid "dbaccess.reveal.private_key"
+msgstr "Private Key"
+
+msgid "dbaccess.reveal.vault_note"
+msgstr ""
+"From Vaultwarden, saved locally. The tunnel account is transport only — the "
+"username and password above are your identity."
+
+msgid "dbaccess.reveal.test_connection"
+msgstr "Test Connection"
+
+msgid "dbaccess.reveal.test_note_prefix"
+msgstr ""
+"only works once the tunnel is up. Auto-commit off before you touch anything. "
+"Every write needs a scoped"
+
+msgid "dbaccess.reveal.test_note_middle"
+msgstr "first, and the pre-session"
+
+msgid "dbaccess.reveal.test_note_exist"
+msgstr "copies already exist"
+
+msgid "dbaccess.reveal.test_note_long_table"
+msgstr "for a table name too long for MariaDB's 64-character limit the copy is"
+
+msgid "dbaccess.reveal.test_note_no_create"
+msgstr "Do not try to create your own, the account has no"
+
+msgid "dbaccess.reveal.full_guide"
+msgstr "The full guide"
+
+msgid "dbaccess.reveal.back_to_session"
+msgstr "Back to the session"

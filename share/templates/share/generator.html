@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'share/generator.css' %}">
@@ -7,7 +7,7 @@
 
 {% block content %}
     <div id="share-generator-root"></div>
-    <noscript>Du benötigst JavaScript, um den Generator zu verwenden.</noscript>
+    <noscript>{% translate "share.generator.noscript" %}</noscript>
 {% endblock %}
 
 {% block extra_js %}

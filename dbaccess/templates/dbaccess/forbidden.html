@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block content %}
     <div class="py-5 mx-auto" style="max-width: 620px">
@@ -10,10 +11,10 @@
                 <div class="d-flex flex-wrap gap-2">
                     {% if access_request %}
                         <a class="btn btn-outline-secondary btn-sm"
-                           href="{% url 'dbaccess-detail' access_request.pk %}">Back to the request</a>
+                           href="{% url 'dbaccess-detail' access_request.pk %}">{% translate "dbaccess.forbidden.back_to_request" %}</a>
                     {% endif %}
                     <a class="btn btn-link btn-sm text-decoration-none"
-                       href="{% url 'dbaccess-list' %}">Temporary database access</a>
+                       href="{% url 'dbaccess-list' %}">{% translate "dbaccess.common.title" %}</a>
                 </div>
             </div>
         </div>
