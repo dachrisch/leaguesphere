@@ -16,6 +16,20 @@
                 {% if side.passchecks %}
                     <div class="card-footer">{% include "matchreport/_passcheck_entries.html" with passchecks=side.passchecks %}</div>
                 {% endif %}
+                {% if permissions.passchecks %}
+                    <div class="card-footer">
+                        <div class="small text-muted mb-1">{% translate "matchreport.game_detail.coaches_title" %}</div>
+                        {% if side.sideline %}
+                            <ul class="list-unstyled mb-0">
+                                {% for person in side.sideline %}
+                                    <li><span class="badge bg-info text-dark me-1">{{ person.role }}</span>{{ person.name }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <span class="text-muted">{% translate "matchreport.game_detail.coaches_hint" %}</span>
+                        {% endif %}
+                    </div>
+                {% endif %}
             </div>
         </div>
     {% endfor %}

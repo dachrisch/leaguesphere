@@ -41,6 +41,7 @@ class FormBase(TestCase):
             "show_player_names_in_gameday_statistics": "",
             "top_n_players_in_gameday_statistics": 10,
             "exclude_gamedays": [],
+            "max_foreigner_marker_players": 3,
         }
         if is_current is not None:
             data["is_current"] = is_current
@@ -132,6 +133,16 @@ class SaveTest(FormBase):
         self.config = LeagueSeasonConfig.objects.create(
             league=self.league, season=self.s25
         )
+
+    # query-assertion-exempt: asserts the configured marker limit is saved, not a budget
+    def test_a_configured_marker_limit_is_saved(self):
+        data = self.data(self.config)
+        data["max_foreigner_marker_players"] = 5
+        form = self.form(data, self.config)
+        assert form.is_valid(), form.errors
+        form.save()
+        self.config.refresh_from_db()
+        assert self.config.max_foreigner_marker_players == 5
 
     # query-assertion-exempt: form-validation branch coverage; the admin page budgets are in access QueryBudgetTest
     def test_commit_false_sets_the_override_without_writing(self):

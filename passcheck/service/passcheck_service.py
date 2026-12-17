@@ -10,6 +10,7 @@ from core import roster_port
 from gamedays.models import Team, Gameinfo, Gameday, Gameresult
 from gamedays.service.model_helper import GameresultHelper
 from gamedays.service.team_permission import UserRequestPermission
+from league_table.models import LeagueSeasonConfig
 from passcheck.api.serializers import (
     PasscheckGamesListSerializer,
     RosterSerializer,
@@ -212,6 +213,10 @@ class PasscheckService:
             # The validator first: its missing rule is a 404 and asks no ban.
             eligibility_validator = EligibilityValidator(gameday.league, gameday)
             bans = self._active_bans(team_id, gameday.date, roster)
+            team_validator = eligibility_validator.get_player_strength()
+            team_validator["max_foreigner_marker_players"] = (
+                self._max_foreigner_marker_players(gameday)
+            )
             team = {
                 "team": TeamData(
                     name=self._get_team(team_id).description,
@@ -221,7 +226,7 @@ class PasscheckService:
                         context={"bans": bans},
                         many=True,
                     ).data,
-                    validator=eligibility_validator.get_player_strength(),
+                    validator=team_validator,
                 )
             }
             team["team"]["sideline"] = SidelineSerializer(
@@ -308,6 +313,18 @@ class PasscheckService:
             additional_teams_serialized.append(team_data)
         team["additionalTeams"] = additional_teams_serialized
         return team
+
+    @staticmethod
+    def _max_foreigner_marker_players(gameday) -> int:
+        """The league/season A-player limit (default 3 when no config exists)."""
+        configured = (
+            LeagueSeasonConfig.objects.filter(
+                league_id=gameday.league_id, season_id=gameday.season_id
+            )
+            .values_list("max_foreigner_marker_players", flat=True)
+            .first()
+        )
+        return 3 if configured is None else configured
 
     def _get_team_relationship(self, team_id):
         try:

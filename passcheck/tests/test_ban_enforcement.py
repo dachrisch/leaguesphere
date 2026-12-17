@@ -101,14 +101,14 @@ class TestBanEnforcement(BanEnforcementFixture):
             "active_bans",
             return_value={self.young.player_id: BAN_MESSAGE},
         ):
-            with self.assertNumQueries(7):
+            with self.assertNumQueries(8):
                 rows = self.rows(self.payload())
         assert rows[self.young.pk]["validationError"] == BAN_MESSAGE
         assert rows[self.young.pk]["isBanned"] is True
 
     def test_no_ban_keeps_the_row_without_a_validation_error(self):
         with patch.object(roster_port, "active_bans", return_value={}):
-            with self.assertNumQueries(7):
+            with self.assertNumQueries(8):
                 rows = self.rows(self.payload())
         assert "validationError" not in rows[self.young.pk]
         assert "isBanned" not in rows[self.young.pk]
@@ -146,7 +146,7 @@ class TestBanEnforcement(BanEnforcementFixture):
             rule_reference="§147",
             note="Unsportliches Verhalten",
         )
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             rows = self.rows(self.payload())
         end = ban.end_date.strftime("%d.%m.%Y")
         assert rows[self.old.pk]["validationError"].startswith(
@@ -155,7 +155,7 @@ class TestBanEnforcement(BanEnforcementFixture):
         assert rows[self.old.pk]["isBanned"] is True
         ban.end_date = today - timedelta(days=1)
         ban.save(update_fields=["end_date"])
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             rows = self.rows(self.payload())
         assert "validationError" not in rows[self.old.pk]
         assert "isBanned" not in rows[self.old.pk]
@@ -215,6 +215,8 @@ class TestBanBeforeExemption(TestCase):
             "player__person__last_name": "Nana",
             "jersey_number": 3,
             "player__pass_number": 3,
+            "player__foreigner_marker": False,
+            "player__has_youth_pass": False,
             "player__person__sex": sex,
             "player__person__year_of_birth": year_of_birth,
             self.league_id: 5,

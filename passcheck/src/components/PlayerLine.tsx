@@ -12,6 +12,22 @@ function PlayerLine({playersData: player}: Props) {
         <span>
           {player.first_name} {player.last_name}
         </span>
+        {player.foreigner_marker && (
+          <span
+            className="badge bg-info text-dark ms-1"
+            title="A – Ausländerkennzeichnung"
+          >
+            A
+          </span>
+        )}
+        {player.has_youth_pass && (
+          <span
+            className="badge bg-info text-dark ms-1"
+            title="J – Jugendpass"
+          >
+            J
+          </span>
+        )}
       </td>
       <td className='table-border'>{player.pass_number}</td>
     </>

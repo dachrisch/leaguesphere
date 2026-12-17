@@ -27,6 +27,7 @@ from matchreport.tests.report_fixtures import (
     add_home_passchecks,
     add_second_half_penalty,
     add_placeholder_game,
+    add_sideline,
     report_gameday,
     roster_player,
 )
@@ -39,12 +40,12 @@ SHEET = 'class="sheet"'
 BLANK_ROW = "<tr data-blank>"
 
 # the print views load the same report as the screen pages, so cost the same
-PRINT_QUERIES = 16
+PRINT_QUERIES = 17
 # without playing teams there is nobody who could have lent a player
-NO_TEAMS_PRINT_QUERIES = 15
+NO_TEAMS_PRINT_QUERIES = 16
 DENIED_PRINT_QUERIES = 15
 # an officials check that runs also reads the officials and their licences
-CHECKED_PRINT_QUERIES = 19
+CHECKED_PRINT_QUERIES = 20
 
 
 def gameday_print_url(gameday, games_all=False):
@@ -174,6 +175,29 @@ class TestPrintPages(PrintPages):
             "Unterschrift Gast",
         ):
             assert html.count(text) == 1, text
+
+    # query-assertion-exempt: asserts the rendered sideline persons, not a budget
+    def test_print_sheet_lists_checked_sideline_persons(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+        home = game.gameresult_set.get(isHome=True).team
+        away = game.gameresult_set.get(isHome=False).team
+        add_sideline(
+            gameday, home, role="Physio", first_name="Petra", last_name="Physio"
+        )
+        add_sideline(
+            gameday,
+            away,
+            role="Trainer",
+            first_name="Tom",
+            last_name="Trainer",
+            present=False,
+        )
+
+        html = self.page(game_print_url(gameday, game))
+
+        assert "<td>Physio, Petra</td><td>Physio</td>" in html
+        assert "Trainer, Tom" not in html
 
     def test_without_a_referee_the_signature_name_is_blank(self):
         gameday = report_gameday()

@@ -55,4 +55,24 @@ describe('PlayerLine', () => {
     expect(screen.getByText('John Doe')).toBeInTheDocument();
     expect(screen.getByText('12345')).toBeInTheDocument();
   });
+
+  it('shows A and J badges when the player has those markers', () => {
+    const markedPlayer: Player = {
+      ...mockPlayer,
+      foreigner_marker: true,
+      has_youth_pass: true,
+    };
+
+    render(<PlayerLine playersData={markedPlayer} />);
+
+    expect(screen.getByTitle('A – Ausländerkennzeichnung')).toHaveTextContent('A');
+    expect(screen.getByTitle('J – Jugendpass')).toHaveTextContent('J');
+  });
+
+  it('shows no marker badges for an unmarked player', () => {
+    render(<PlayerLine playersData={mockPlayer} />);
+
+    expect(screen.queryByTitle('A – Ausländerkennzeichnung')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('J – Jugendpass')).not.toBeInTheDocument();
+  });
 });

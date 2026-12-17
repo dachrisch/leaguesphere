@@ -105,8 +105,10 @@ Two practical consequences of the split, worth knowing before touching a consume
   saved on every roster PUT, which inherits the passcheck R0-5 gate). Selecting a person waits
   briefly and jumps to the next entry, closing after the last; the heading also carries the
   player-list green check badge with the selected count, hidden while nobody is selected. A ban
-  covers the sideline too: a banned entry cannot be selected. The carry-over copies sideline
-  entries with their role.
+  covers the sideline too: a banned entry cannot be selected. Checked sideline entries are
+  shown on the matchreport game sheet screen and print in the per-team Trainer/Betreuer
+  section (unchecked entries are omitted). The carry-over copies sideline entries with their
+  role.
 - **Wechselschluss (Phase 8, §60b)**: `LeagueSeasonConfig.transfer_deadline` is the last day a
   transfer can be completed in a season (empty = no deadline). `TransferDeadlineService` reads it
   for the receiving team's league in the transfer's season; past it, the Liga approval is refused
@@ -147,8 +149,11 @@ Two practical consequences of the split, worth knowing before touching a consume
   jersey-number and marker changes while a league-scope `roster.edit` edits directly; changes
   enter the player history. The game sheet's "A" column is filled on screen and in print: A when
   `foreigner_marker`, J when `has_youth_pass`, 2 only for a borrowed player whose lender team id
-  is in the displayed team's `lower_teams` (order A, 2, J; blank when none). The §69/§55 count
-  limits are a later check.
+  is in the displayed team's `lower_teams` (order A, 2, J; blank when none). Passcheck shows
+  both markers as badges on the player row and popup; `LeagueSeasonConfig` carries
+  `max_foreigner_marker_players` (default 3, configurable) and passcheck exposes it on the team
+  validator, so once that many A players are selected every other unselected A player is
+  hard-blocked with an "A-Spieler" maximum message. The §55 "2" limit remains a later check.
 
 ## The alpha (historical)
 

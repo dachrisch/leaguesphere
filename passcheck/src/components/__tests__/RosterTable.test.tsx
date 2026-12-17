@@ -56,6 +56,7 @@ describe('RosterTable', () => {
     filteredRoster: mockFilteredRoster,
     showModal: false,
     allSelectedPlayers: mockAllSelectedPlayers,
+    allRoster: mockTeam.roster,
     onUpdate: vi.fn(),
     onModalClose: vi.fn()
   };
@@ -254,5 +255,38 @@ describe('RosterTable', () => {
     const rows = screen.getAllByRole('row');
     expect(rows[1]).toHaveClass('table-success');
     expect(rows[1]).toHaveClass('disabled-row');
+  });
+
+  it('validates the A-player limit against allRoster', () => {
+    const markedPlayer = (id: number, isSelected: boolean): Player => ({
+      id,
+      first_name: `Player${id}`,
+      last_name: 'Marked',
+      pass_number: 10000 + id,
+      jersey_number: id,
+      isSelected,
+      foreigner_marker: true
+    });
+    const unselectedA = markedPlayer(4, false);
+    const team: Team = {
+      ...mockTeam,
+      roster: [unselectedA],
+      validator: {
+        minimum_player_strength: 0,
+        max_foreigner_marker_players: 3
+      }
+    };
+
+    render(
+      <RosterTable
+        {...defaultProps}
+        team={team}
+        filteredRoster={[unselectedA]}
+        allRoster={[markedPlayer(1, true), markedPlayer(2, true), markedPlayer(3, true), unselectedA]}
+      />
+    );
+
+    expect(unselectedA.validationError).toContain('Maximale Anzahl an A-Spielern');
+    expect(screen.getAllByRole('row')[1]).toHaveClass('disabled-row');
   });
 });

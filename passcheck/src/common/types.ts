@@ -44,6 +44,7 @@ export type TeamValidator = {
   max_subs_in_other_leagues?: number;
   minimum_player_strength?: number;
   maximum_player_strength?: number | null;
+  max_foreigner_marker_players?: number;
   jerseyNumberBetween?: {
     min: number;
     max: number;
@@ -57,8 +58,11 @@ export type Player = {
   last_name: string;
   pass_number: number;
   isSelected: boolean;
+  foreigner_marker?: boolean;
+  has_youth_pass?: boolean;
   validationError?: string;
   isBanned?: boolean;
+  isMarkerLimitReached?: boolean;
 };
 
 export type jsonTypeTeam = {

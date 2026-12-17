@@ -5,7 +5,7 @@ One query per table, whatever the number of games; the rows are grouped here.
 
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 
 from gameevents.models import GameEvent
@@ -29,7 +29,7 @@ from officials.service.officials_compliance_service import (
 from officials.service.official_profile import official_profile_gamelist_url
 
 from passcheck.models import PasscheckVerification, TeamRelationship
-from roster.models import PlayerlistGameday
+from roster.models import PlayerlistGameday, SidelinePresence
 
 
 @dataclass
@@ -42,6 +42,12 @@ class PlayerRow:
     markers: str = ""
     lender_team_id: int | None = None
     lent_from: str = ""
+
+
+@dataclass
+class SidelineRow:
+    role: str
+    name: str
 
 
 @dataclass
@@ -164,6 +170,7 @@ class TeamSummary:
     team_id: int
     name: str
     players: list[PlayerRow]
+    sideline: list[SidelineRow] = field(default_factory=list)
 
 
 @dataclass
@@ -227,6 +234,9 @@ class GamedayReport:
     def players_of(self, team_id: int | None) -> list[PlayerRow]:
         return next((t.players for t in self.teams if t.team_id == team_id), [])
 
+    def sideline_of(self, team_id: int | None) -> list[SidelineRow]:
+        return next((t.sideline for t in self.teams if t.team_id == team_id), [])
+
     def passchecks_of(self, team_id: int | None) -> list[PasscheckRow]:
         return [p for p in self.passchecks if p.team_id == team_id]
 
@@ -283,13 +293,14 @@ def load_gameday_report(
     playing = _playing_teams(games)
     # a permission gate: without it no player data is queried at all
     team_names, players = _rosters(gameday, playing) if rosters else ({}, {})
+    sideline = _sideline(gameday) if rosters else {}
 
     return GamedayReport(
         gameday=gameday,
         games=games,
         compliance=compliance,
         rosters_visible=rosters,
-        teams=_team_summaries(playing, team_names, players),
+        teams=_team_summaries(playing, team_names, players, sideline),
         passchecks=_passchecks(gameday) if rosters else [],
         officials=_officials_summary(games),
     )
@@ -465,6 +476,31 @@ def _rosters(gameday: Gameday, playing: dict) -> tuple[dict, dict]:
     return names, players
 
 
+def _sideline(gameday: Gameday) -> dict:
+    """Checked sideline entries per team on this gameday (present=True only)."""
+    rows = defaultdict(list)
+    for presence in (
+        SidelinePresence.objects.filter(
+            gameday=gameday, present=True, playerlist__sideline_role__isnull=False
+        )
+        .select_related(
+            "playerlist__team",
+            "playerlist__sideline_role",
+            "playerlist__player__person",
+        )
+        .order_by("playerlist__sideline_role__sort_order", "pk")
+    ):
+        player = presence.playerlist.player
+        person = player.person
+        rows[presence.playerlist.team_id].append(
+            SidelineRow(
+                role=presence.playerlist.sideline_role.name,
+                name=f"{person.last_name}, {person.first_name}",
+            )
+        )
+    return rows
+
+
 def _player_row(entry: PlayerlistGameday) -> PlayerRow:
     player = entry.playerlist.player
     person = player.person
@@ -537,13 +573,17 @@ def _relationships(playing: dict) -> tuple[dict, set]:
     return borrowers, lower_pairs
 
 
-def _team_summaries(playing: dict, names: dict, players: dict) -> list[TeamSummary]:
+def _team_summaries(
+    playing: dict, names: dict, players: dict, sideline: dict | None = None
+) -> list[TeamSummary]:
+    sideline = sideline or {}
     all_names = {**names, **playing}
     teams = [
         TeamSummary(
             team_id=team_id,
             name=all_names[team_id],
             players=players.get(team_id, []),
+            sideline=sideline.get(team_id, []),
         )
         for team_id in playing.keys() | players.keys()
     ]

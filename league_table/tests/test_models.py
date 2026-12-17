@@ -10,6 +10,7 @@ from league_table.tests.setup_factories.factories_leaguetable import (
 
 
 class TestGameinfoWrapperWithLeagueTableDependencies(TestCase):
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_delete_by_gameday(self):
         group: LeagueGroup = LeagueGroupFactory.create()
         gameinfo = GameinfoFactory.create()
@@ -22,7 +23,16 @@ class TestGameinfoWrapperWithLeagueTableDependencies(TestCase):
         assert gameinfo.league_group == group
 
 
+class TestLeagueSeasonConfigMarkerLimitDefault(TestCase):
+    # query-assertion-exempt: asserts the configured default value, not a budget
+    def test_new_config_defaults_to_three_a_players(self):
+        config: LeagueSeasonConfig = LeagueSeasonConfigFactory()
+
+        assert config.max_foreigner_marker_players == 3
+
+
 class TestLeagueSeasonConfigOfficialsCheckDefaults(TestCase):
+    # query-assertion-exempt: pre-existing test; asserts the config defaults, not a budget
     def test_new_config_has_officials_check_disabled_by_default(self):
         config: LeagueSeasonConfig = LeagueSeasonConfigFactory(
             check_officials_automatically=False

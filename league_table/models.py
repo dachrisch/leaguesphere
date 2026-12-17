@@ -276,6 +276,14 @@ class LeagueSeasonConfig(models.Model):
             "Saison abgeschlossen werden kann. Leer = kein Wechselschluss."
         ),
     )
+    max_foreigner_marker_players = models.PositiveSmallIntegerField(
+        default=3,
+        verbose_name=_("Maximale A-Spieler pro Spielberichtsbogen"),
+        help_text=_(
+            "Höchstzahl an Spielern mit A-Kennzeichnung (§69) auf dem "
+            "Spielberichtsbogen. Standard 3."
+        ),
+    )
 
     def get_gameday_statistic_settings(self):
         return {

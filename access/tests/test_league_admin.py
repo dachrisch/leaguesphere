@@ -453,6 +453,7 @@ class SeasonOverrideTest(LeagueAdminBase):
                 "show_player_names_in_gameday_statistics": "",
                 "top_n_players_in_gameday_statistics": 10,
                 "exclude_gamedays": [],
+                "max_foreigner_marker_players": 3,
                 "is_current": value,
             },
         )

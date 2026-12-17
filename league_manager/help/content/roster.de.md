@@ -17,6 +17,12 @@ dann das Team.
    speichert das Team direkt. Die Ligaorganisation kann diese Felder direkt
    bearbeiten. Solange ein Antrag offen ist, steht neben dem Namen im Roster ein
    Abzeichen **Änderung offen**; der Verlauf zeigt alt und neu.
+   Im **Passcheck** sind Spieler:innen mit A- oder J-Kennzeichnung mit einem
+   Abzeichen markiert. Wie viele A-Spieler:innen pro Spielberichtsbogen
+   höchstens ausgewählt werden dürfen (Standard 3), stellt die Ligaorganisation
+   in den Ligaeinstellungen der Saison ein. Ist das Maximum erreicht, lassen
+   sich weitere A-Spieler:innen nicht mehr auswählen und der Passcheck zeigt
+   einen Hinweis auf die erreichte Höchstzahl.
 4. Das Personen-Symbol mit dem Pfeil nach unten markiert einen Austritt
    (**Grund** angeben). Der Eintrag verschwindet nicht, sondern bleibt mit
    Austrittsdatum im Kader und kann über **Reaktivieren** zurückkommen.
@@ -100,7 +106,9 @@ Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
    schließt nach der letzten. Der Zähler zeigt „x von y anwesend“; sobald
    mindestens eine Person ausgewählt ist, steht dahinter ein grünes Abzeichen
    mit Haken und Anzahl (wie in der Spielendenliste), die Tabelle zeigt Rolle,
-   Name und Passnummer.
+   Name und Passnummer. Die ausgewählten Sideline-Personen erscheinen im
+   **Spielbericht** auf dem Bildschirm und im Ausdruck unter **Trainer /
+   Betreuer** der jeweiligen Mannschaft.
 4. Eine gesperrte Person lässt sich nicht auswählen; die Sperre steht am
    Eintrag und im Detailfenster.
 

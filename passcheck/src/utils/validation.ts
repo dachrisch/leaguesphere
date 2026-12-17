@@ -150,6 +150,48 @@ class MaximumPlayerStrengthValidator extends BaseValidator {
   }
 }
 
+class MaximumForeignerMarkerPlayersValidator extends BaseValidator {
+  maximumForeignerMarkerPlayers: number;
+  constructor(maximumForeignerMarkerPlayers: number) {
+    super();
+    this.maximumForeignerMarkerPlayers = maximumForeignerMarkerPlayers;
+  }
+  isValid(roster: Roster): boolean {
+    const errorMessage = this.getValidationError();
+    const selectedMarkerPlayers = roster.filter(
+      (player) => player.isSelected && player.foreigner_marker
+    ).length;
+    const isValid = selectedMarkerPlayers < this.maximumForeignerMarkerPlayers;
+    roster.forEach((player) => {
+      if (player.isSelected || !player.foreigner_marker) {
+        this.clearMarkerBlock(player, errorMessage);
+        return;
+      }
+      if (isValid) {
+        this.clearMarkerBlock(player, errorMessage);
+        return;
+      }
+      player.isMarkerLimitReached = true;
+      if (!player.validationError) {
+        player.validationError = errorMessage;
+      }
+    });
+    return isValid;
+  }
+  private clearMarkerBlock(player: Player, errorMessage: string) {
+    if (!player.isMarkerLimitReached) {
+      return;
+    }
+    delete player.isMarkerLimitReached;
+    if (player.validationError === errorMessage) {
+      delete player.validationError;
+    }
+  }
+  getValidationError(): string {
+    return `Maximale Anzahl an A-Spielern (${this.maximumForeignerMarkerPlayers}) wurde erreicht. Zum Auswählen muss eine vorherige Auswahl verworfen werden.`;
+  }
+}
+
 class Validator {
   validators: BaseValidator[] = [];
   roster: Roster;
@@ -168,6 +210,13 @@ class Validator {
     if (validator.maximum_player_strength) {
       this.addValidator(
         new MaximumPlayerStrengthValidator(validator.maximum_player_strength)
+      );
+    }
+    if (validator.max_foreigner_marker_players !== undefined) {
+      this.addValidator(
+        new MaximumForeignerMarkerPlayersValidator(
+          validator.max_foreigner_marker_players
+        )
       );
     }
     if (validator.jerseyNumberBetween) {

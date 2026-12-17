@@ -157,7 +157,7 @@ class TestPasscheckExcludesSideline(SidelineFixture):
         SidelinePresence.objects.create(
             playerlist=self.physio_row, gameday=self.gameday, present=False
         )
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             payload = self.payload()
         sideline = {row["id"]: row for row in payload["team"]["sideline"]}
         assert sideline[self.physio_row.pk]["present"] is False
@@ -170,7 +170,7 @@ class TestPasscheckExcludesSideline(SidelineFixture):
             end_date=self.gameday.date + timedelta(days=1),
             rule_reference="§147",
         )
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             payload = self.payload()
         sideline = {row["id"]: row for row in payload["team"]["sideline"]}
         assert "§147" in sideline[self.physio_row.pk]["validationError"]
