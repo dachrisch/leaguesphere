@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.26.3](https://github.com/dachrisch/leaguesphere/compare/v6.26.2...v6.26.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **roster:** address owner-feedback review findings ([33d9431](https://github.com/dachrisch/leaguesphere/commit/33d943131f0ab5da7c51fdd8d337cd19fa9a9914))
+* **roster:** owner feedback for phases 4, 6, 8, 9 and 11 ([32baf55](https://github.com/dachrisch/leaguesphere/commit/32baf557939b33b74d33956d7781732d041282e0))
+* **roster:** owner feedback for phases 4, 6, 8, 9 and 11 ([40b06b4](https://github.com/dachrisch/leaguesphere/commit/40b06b4260609f4088c956cbe7cb21defd39feaf))
+
 ## [6.26.2](https://github.com/dachrisch/leaguesphere/compare/v6.26.1...v6.26.2) (2026-12-17)
 
 
