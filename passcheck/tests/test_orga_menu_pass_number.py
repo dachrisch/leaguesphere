@@ -15,3 +15,19 @@ def test_orga_menu_has_the_pass_number_request_inbox_for_staff(rf):
     assert "Passnummern-Anträge" in names
     entry = next(item for item in items if item.get("name") == "Passnummern-Anträge")
     assert entry["url"] == reverse("roster-pass-number-list")
+
+
+def test_orga_menu_hides_the_pass_number_inbox_without_league_configure(rf):
+    from unittest import mock
+
+    from django.contrib.auth.models import AnonymousUser
+
+    request = rf.get("/")
+    request.user = AnonymousUser()
+
+    def decide(req, action, **kwargs):
+        return action == "transfer.approve"
+
+    with mock.patch("passcheck.menu.menu_can", side_effect=decide):
+        items = PasscheckMenuAddEntryToOrgaGameday().get_menu_items(request)
+    assert [item.get("name") for item in items] == ["offene Transfers"]
