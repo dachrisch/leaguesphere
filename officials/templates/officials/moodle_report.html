@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 {% load static %}
 <link href='{% static "officials/css/main.css" %}' rel="stylesheet" type="text/css">
 <article class="media content-section">
     <div class="media-body">
-        Execution Time: {{ time }}
+        {% blocktranslate with duration=time %}officials.moodle_report.execution_time {{ duration }}{% endblocktranslate %}
         <div id="jsonOutput" class="json-container"></div>
     </div>
 </article>

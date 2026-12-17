@@ -1,29 +1,29 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="content-section">
-    <h1>Einsatz zuordnen</h1>
+    <h1>{% translate "officials.selfservice.claim_title" %}</h1>
     <p>
-        Du bist dabei, diesen Einsatz zu übernehmen. Der eingetragene Name bleibt
-        unverändert erhalten.
+        {% translate "officials.selfservice.claim_intro" %}
     </p>
     <div class="table-responsive">
     <table class="table table-sm">
         <tbody>
         <tr>
-            <th scope="row">Spieltag</th>
+            <th scope="row">{% translate "officials.common.gameday" %}</th>
             <td>{{ game.gameday.name }} ({{ game.gameday.date|date:"d.m.Y" }})</td>
         </tr>
         <tr>
-            <th scope="row">Spiel</th>
-            <td>{% if home and away %}{{ home }} vs {{ away }} (#{{ game.pk }}){% else %}Spiel #{{ game.pk }}{% endif %}</td>
+            <th scope="row">{% translate "officials.common.game" %}</th>
+            <td>{% if home and away %}{{ home }} vs {{ away }} (#{{ game.pk }}){% else %}{% blocktranslate with id=game.pk %}officials.selfservice.game_number {{ id }}{% endblocktranslate %}{% endif %}</td>
         </tr>
         <tr>
-            <th scope="row">Position</th>
+            <th scope="row">{% translate "officials.common.position" %}</th>
             <td>{{ row.position }}</td>
         </tr>
         <tr>
-            <th scope="row">Eingetragener Name</th>
-            <td>{% if row.name %}{% if reveal_name %}{{ row.name }}{% else %}{{ obfuscated_name }}{% endif %}{% else %}<em>kein Name eingetragen</em>{% endif %}</td>
+            <th scope="row">{% translate "officials.selfservice.recorded_name" %}</th>
+            <td>{% if row.name %}{% if reveal_name %}{{ row.name }}{% else %}{{ obfuscated_name }}{% endif %}{% else %}<em>{% translate "officials.selfservice.no_name_recorded" %}</em>{% endif %}</td>
         </tr>
         </tbody>
     </table>
@@ -32,17 +32,17 @@
     {% if not can_reclaim %}
     <div class="alert alert-warning">
         {% if is_mapped %}
-        Dieser Einsatz ist einer anderen Person zugeordnet.
+        {% translate "officials.selfservice.assigned_to_other" %}
         {% else %}
-        Der eingetragene Name passt nicht zu dir.
+        {% translate "officials.selfservice.name_mismatch" %}
         {% endif %}
-        Bitte wende dich an Staff.
+        {% translate "officials.selfservice.contact_staff" %}
     </div>
     {% else %}
     {% if is_mapped %}
     <div class="alert alert-info">
-        Dieser Einsatz ist derzeit einer anderen Person zugeordnet. Mit
-        <strong>Einsatz übernehmen</strong> wird er dir zugeordnet.
+        {% translate "officials.selfservice.mapped_info_prefix" %} 
+        <strong>{% translate "officials.selfservice.take_over" %}</strong> {% translate "officials.selfservice.mapped_info_suffix" %}
     </div>
     {% endif %}
     <form method="post">
@@ -51,15 +51,15 @@
         {% if is_staff %}
         {% include 'officials/selfservice/_staff_official_picker.html' %}
         {% else %}
-        <p>Der Einsatz wird deinem eigenen Konto zugeordnet.</p>
+        <p>{% translate "officials.selfservice.own_account_hint" %}</p>
         {% endif %}
         <div class="row g-2">
             <div class="col">
-                <button class="btn btn-primary w-100" type="submit">Einsatz übernehmen</button>
+                <button class="btn btn-primary w-100" type="submit">{% translate "officials.selfservice.take_over_submit" %}</button>
             </div>
             <div class="col-auto">
                 <a class="btn btn-outline-danger"
-                   href="{{ next_url }}">Abbrechen</a>
+                   href="{{ next_url }}">{% translate "officials.common.cancel" %}</a>
             </div>
         </div>
     </form>

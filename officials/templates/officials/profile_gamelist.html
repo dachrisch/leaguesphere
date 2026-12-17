@@ -1,78 +1,77 @@
 {% extends "officials/profile_license.html" %}
+{% load i18n %}
 
-{% block og_title %}Official #{{ official_info.id }}{% endblock %}
-{% block og_description %}Official #{{ official_info.id }} der {{ official_info.team }}{% endblock %}
+{% block og_title %}{% blocktranslate with id=official_info.id %}officials.profile.og_title {{ id }}{% endblocktranslate %}{% endblock %}
+{% block og_description %}{% blocktranslate with id=official_info.id team=official_info.team %}officials.profile.og_description {{ id }} {{ team }}{% endblocktranslate %}{% endblock %}
 
 {% block license_status %}
 {% if current_year != season %}
 <div class="row bg-info text-white mb-2">
-    <div class="text-center">Status Lizenzverlängerung unklar, da Season ({{ season }}) nicht mit aktuellem Jahr
-        ({{ current_year }}) übereinstimmt. <br/>
+    <div class="text-center">{% blocktranslate with season=season current_year=current_year %}officials.profile.season_mismatch {{ season }} {{ current_year }}{% endblocktranslate %} <br/>
         {% if needed_games_for_license < 1 %}
-        Für die Season {{ season }} kann eine Lizenzverlängerung erfolgen.
+        {% blocktranslate with season=season %}officials.profile.renewal_possible {{ season }}{% endblocktranslate %}
         {% else %}
-        Für die Season {{ season }} werden noch {{ needed_games_for_license }} Spiele für Lizenzverlängerung benötigt.
+        {% blocktranslate with season=season count count=needed_games_for_license %}officials.profile.renewal_needed_one {{ season }} {{ count }}{% plural %}officials.profile.renewal_needed_other {{ season }} {{ count }}{% endblocktranslate %}
         {% endif %}
     </div>
 </div>
 {% else %}
 {% if needed_games_for_license < 1 %}
 <div class="row bg-success text-white mb-2">
-    <div class="text-center">Lizenzverlängerung kann erfolgen</div>
+    <div class="text-center">{% translate "officials.profile.renewal_ok" %}</div>
 </div>
 {% else %}
 <div class="row bg-warning text-white mb-2">
-    <div class="text-center">Noch {{ needed_games_for_license }} Spiele für Lizenzverlängerung benötigt</div>
+    <div class="text-center">{% blocktranslate count count=needed_games_for_license %}officials.profile.renewal_needed_short_one {{ count }}{% plural %}officials.profile.renewal_needed_short_other {{ count }}{% endblocktranslate %}</div>
 </div>
 {% endif %}
 {% endif %}
 {% endblock license_status %}
 {% block profile_gamecount %}
 <div class="row mt-2">
-    DFFL Spiele: {{ official_info.dffl_games.number_games }}
+    {% blocktranslate with count=official_info.dffl_games.number_games %}officials.profile.dffl_games {{ count }}{% endblocktranslate %}
 </div>
 <div class="row">
-    Spiele außerhalb der DFFL: {{ official_info.external_games.number_games|floatformat }}
+    {% blocktranslate with count=official_info.external_games.number_games|floatformat %}officials.profile.external_games {{ count }}{% endblocktranslate %}
 </div>
 {% endblock profile_gamecount %}
 {% block gamelist %}
 {% if gameday_is_running %}
 <p>
-    Aktuell läuft ein Spieltag, deswegen können die Daten aus Gründen der Performance nicht dargestellt werden.
-    Bitte probiere es an einem anderen Tag.
+    {% translate "officials.common.gameday_running" %}
 </p>
 {% else %}
 <br/>
 {% include 'officials/selfservice/_banner.html' %}
 <div class="alert alert-info">
     <i class="bi bi-question-circle me-1" aria-hidden="true"></i>
-    Einsätze müssen selbst gepflegt werden. Wie das funktioniert? In der
-    <a href="{% url 'help-topic' 'manage-duties' %}">Hilfe</a> ist alles erklärt.
+    {% translate "officials.profile.help_prefix" %}
+    <a href="{% url 'help-topic' 'manage-duties' %}">{% translate "officials.profile.help_link" %}</a> {% translate "officials.profile.help_suffix" %}
 </div>
 {% include 'utils/year_filter.html' %}
 <p>
-    Fehlende Einsätze kannst du in der <a href="/officials/einsaetze/">Einsätze-Liste</a> überprüfen.
+    {% translate "officials.profile.missing_prefix" %} <a href="/officials/einsaetze/">{% translate "officials.profile.missing_link" %}</a> {% translate "officials.profile.missing_suffix" %}
 </p>
-<h2>{{ season }} DFFL Spiele (und Ligen mit Scorecard)</h2>
+<h2>{% blocktranslate with season=season %}officials.profile.dffl_heading {{ season }}{% endblocktranslate %}</h2>
 <div class="table-responsive">
 <table class="table table-hover">
     <thead>
     <tr>
         <th scope="col">#</th>
-        <th scope="col">Datum</th>
-        <th scope="col">Spieltag</th>
-        <th scope="col">Position</th>
-        <th scope="col">Spiel</th>
-        <th scope="col">Platzierung</th>
+        <th scope="col">{% translate "officials.common.date" %}</th>
+        <th scope="col">{% translate "officials.common.gameday" %}</th>
+        <th scope="col">{% translate "officials.common.position" %}</th>
+        <th scope="col">{% translate "officials.common.game" %}</th>
+        <th scope="col">{% translate "officials.list.col_standing" %}</th>
         {% if can_edit_profile %}
-        <th scope="col">Aktion</th>
+        <th scope="col">{% translate "officials.common.action" %}</th>
         {% endif %}
     </tr>
     </thead>
     <tbody>
     {% if official_info.dffl_games.number_games == 0 %}
     <tr>
-        <td colspan="6">Keine Einträge vorhanden.</td>
+        <td colspan="6">{% translate "officials.profile.no_entries" %}</td>
     </tr>
     {% endif %}
     {% for official in official_info.dffl_games.all_games %}
@@ -86,7 +85,7 @@
         {% if can_edit_profile %}
         <td>
             <a class="btn btn-sm btn-outline-danger"
-               href="{% url 'view-officials-selfservice-dffl-delete' pk=official.game_official_id %}"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>Entfernen</a>
+               href="{% url 'view-officials-selfservice-dffl-delete' pk=official.game_official_id %}"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>{% translate "officials.common.remove" %}</a>
         </td>
         {% endif %}
     </tr>
@@ -94,53 +93,52 @@
     </tbody>
 </table>
 </div>
-<h2>{{ season }} Spiele außerhalb der DFFL</h2>
+<h2>{% blocktranslate with season=season %}officials.profile.external_heading {{ season }}{% endblocktranslate %}</h2>
 <p>
-    Hier werden alle Spiele aufgelistet, die ohne Verwendung der Scorecard gepfiffen wurden.
+    {% translate "officials.profile.external_intro" %}
 </p>
 <p>
-    Eine Beschreibung der Spalten findest du, wenn du mit der Maus über den Spaltennamen fährst.<br/>
-    Ab wann ein Spiel als Lizenzspiel zählt, wird <a href="https://offd.de/mod/page/view.php?id=315"
-                                                     target="_blank">hier</a> beschrieben.
+    {% translate "officials.profile.columns_hint" %}<br/>
+    {% translate "officials.profile.license_game_hint_prefix" %} <a href="https://offd.de/mod/page/view.php?id=315"
+                                                     target="_blank">{% translate "officials.profile.license_game_hint_link" %}</a> {% translate "officials.profile.license_game_hint_suffix" %}
 </p>
 <div class="table-responsive">
 <table class="table table-hover">
     <thead>
     <tr>
-        <th scope="col">Datum</th>
-        <th scope="col"><span data-bs-title="Anzahl Spiele gibt an, wie viele Spiele gepfiffen wurden."
-                              data-bs-toggle="tooltip">Anzahl Spiele</span><br/><span
-                data-bs-title="#Lizenzspiele ist die Anzahl der Spiele, die für die
-    Lizenzverlängerung gewertet werden" data-bs-toggle="tooltip">(#Lizenzspiele)</span></th>
+        <th scope="col">{% translate "officials.common.date" %}</th>
+        <th scope="col"><span data-bs-title="{% translate 'officials.profile.tooltip_game_count' %}"
+                              data-bs-toggle="tooltip">{% translate "officials.selfservice.number_games" %}</span><br/><span
+                data-bs-title="{% translate 'officials.profile.tooltip_license_games' %}" data-bs-toggle="tooltip">({% translate "officials.profile.col_license_games" %})</span></th>
         <th scope="col">
-            <div data-bs-title="Dauer einer Halbzeit" data-bs-toggle="tooltip">Halbzeitdauer</div>
+            <div data-bs-title="{% translate 'officials.profile.tooltip_halftime' %}" data-bs-toggle="tooltip">{% translate "officials.selfservice.halftime_duration" %}</div>
         </th>
         <th scope="col">
-            <div data-bs-title="Wurde mit Clock Control gespielt?" data-bs-toggle="tooltip">Clock Control</div>
+            <div data-bs-title="{% translate 'officials.profile.tooltip_clock_control' %}" data-bs-toggle="tooltip">{% translate "officials.selfservice.clock_control" %}</div>
         </th>
-        <th scope="col">Position</th>
+        <th scope="col">{% translate "officials.common.position" %}</th>
         <th scope="col">
-            <div data-bs-title="Unter welchem Verband lief das Spiel?" data-bs-toggle="tooltip">Verband</div>
-        </th>
-        <th scope="col">
-            <div data-bs-title="Ist es ein internationales Spiel?" data-bs-toggle="tooltip">International</div>
+            <div data-bs-title="{% translate 'officials.profile.tooltip_association' %}" data-bs-toggle="tooltip">{% translate "officials.common.association" %}</div>
         </th>
         <th scope="col">
-            <div data-bs-title="Wann wurde der Eintrag gemeldet?" data-bs-toggle="tooltip">Meldedatum</div>
+            <div data-bs-title="{% translate 'officials.profile.tooltip_international' %}" data-bs-toggle="tooltip">{% translate "officials.selfservice.international" %}</div>
         </th>
         <th scope="col">
-            <div data-bs-title="Durch wen wurde der Eintrag gemeldet?" data-bs-toggle="tooltip">Meldename</div>
+            <div data-bs-title="{% translate 'officials.profile.tooltip_reported_at' %}" data-bs-toggle="tooltip">{% translate "officials.profile.col_reported_at" %}</div>
         </th>
-        <th scope="col">Kommentar</th>
+        <th scope="col">
+            <div data-bs-title="{% translate 'officials.profile.tooltip_reporter' %}" data-bs-toggle="tooltip">{% translate "officials.profile.col_reporter" %}</div>
+        </th>
+        <th scope="col">{% translate "officials.common.comment" %}</th>
         {% if can_edit_profile %}
-        <th scope="col">Aktion</th>
+        <th scope="col">{% translate "officials.common.action" %}</th>
         {% endif %}
     </tr>
     </thead>
     <tbody>
     {% if official_info.external_games.number_games == 0 %}
     <tr>
-        <td colspan="10">Keine Einträge vorhanden.</td>
+        <td colspan="10">{% translate "officials.profile.no_entries" %}</td>
     </tr>
     {% endif %}
     {% for entry in official_info.external_games.all_games %}
@@ -148,19 +146,19 @@
         <td>{{entry.date}}</td>
         <td>{{entry.number_games}} ({{ entry.calculated_number_games|floatformat }})</td>
         <td>{{entry.halftime_duration}}</td>
-        <td>{{entry.has_clockcontrol|yesno:'Ja,Nein'}}</td>
+        <td>{% if entry.has_clockcontrol %}{% translate "officials.common.yes" %}{% else %}{% translate "officials.common.no" %}{% endif %}</td>
         <td>{{entry.position}}</td>
         <td>{{entry.association}}</td>
-        <td>{{entry.is_international|yesno:"Ja,Nein"}}</td>
+        <td>{% if entry.is_international %}{% translate "officials.common.yes" %}{% else %}{% translate "officials.common.no" %}{% endif %}</td>
         <td>{{entry.notification_date}}</td>
         <td>{{entry.reporter_name}}</td>
         <td>{{entry.comment}}</td>
         {% if can_edit_profile %}
         <td>
             <a class="btn btn-sm btn-outline-primary"
-               href="{% url 'view-officials-selfservice-external-edit' pk=entry.id %}">Bearbeiten</a>
+               href="{% url 'view-officials-selfservice-external-edit' pk=entry.id %}">{% translate "officials.common.edit" %}</a>
             <a class="btn btn-sm btn-outline-danger"
-               href="{% url 'view-officials-selfservice-external-delete' pk=entry.id %}"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Entfernen</a>
+               href="{% url 'view-officials-selfservice-external-delete' pk=entry.id %}"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>{% translate "officials.common.remove" %}</a>
         </td>
         {% endif %}
     </tr>
@@ -171,7 +169,7 @@
 {% if can_edit_profile %}
 <p>
     <a class="btn btn-primary w-100"
-       href="{% url 'view-officials-selfservice-external-multi-add' %}">Spiele melden</a>
+       href="{% url 'view-officials-selfservice-external-multi-add' %}">{% translate "officials.profile.report_games" %}</a>
 </p>
 {% endif %}
 {% include 'utils/tooltip_init.html' %}

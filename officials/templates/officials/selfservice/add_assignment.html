@@ -1,19 +1,19 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="content-section">
-    <h1>Einsatz nachtragen</h1>
+    <h1>{% translate "officials.selfservice.add_title" %}</h1>
     <p>
-        Trage hier ein Spiel nach, für das noch kein Eintrag existiert. Ist die Position schon
-        besetzt, übernimm stattdessen den vorhandenen Eintrag über <em>Mir zuordnen</em>.
+        {% translate "officials.selfservice.add_intro_prefix" %} <em>{% translate "officials.selfservice.assign_to_me" %}</em>{% translate "officials.selfservice.add_intro_suffix" %}
     </p>
     {% include 'officials/selfservice/_banner.html' %}
 
     <form method="get" class="mb-4">
         <input type="hidden" name="next" value="{{ next_url }}">
         <input type="hidden" name="season" value="{{ season }}">
-        <label class="form-label" for="id_gameday_step">Spieltag</label>
+        <label class="form-label" for="id_gameday_step">{% translate "officials.common.gameday" %}</label>
         <select class="form-select" id="id_gameday_step" name="gameday">
-            <option value="">– bitte wählen –</option>
+            <option value="">{% translate "officials.selfservice.please_select" %}</option>
             {% for gameday in form.fields.gameday.queryset %}
             <option value="{{ gameday.pk }}"
                     {% if gameday_id|stringformat:"s" == gameday.pk|stringformat:"s" %}selected{% endif %}>
@@ -21,7 +21,7 @@
             </option>
             {% endfor %}
         </select>
-        <button class="btn btn-outline-secondary mt-2" type="submit">Spiel anzeigen</button>
+        <button class="btn btn-outline-secondary mt-2" type="submit">{% translate "officials.selfservice.show_game" %}</button>
     </form>
 
     {% if gameday_id %}
@@ -31,25 +31,25 @@
         <input type="hidden" name="next" value="{{ next_url }}">
         <input type="hidden" name="season" value="{{ season }}">
         <div class="mb-3">
-            <label class="form-label" for="{{ form.gameinfo.id_for_label }}">Spiel</label>
+            <label class="form-label" for="{{ form.gameinfo.id_for_label }}">{% translate "officials.common.game" %}</label>
             {{ form.gameinfo }}
         </div>
         <div class="mb-3">
-            <label class="form-label" for="{{ form.position.id_for_label }}">Position</label>
+            <label class="form-label" for="{{ form.position.id_for_label }}">{% translate "officials.common.position" %}</label>
             {{ form.position }}
         </div>
         {% if is_staff %}
         {% include 'officials/selfservice/_staff_official_picker.html' %}
         {% else %}
-        <p>Der Einsatz wird deinem eigenen Konto zugeordnet.</p>
+        <p>{% translate "officials.selfservice.own_account_hint" %}</p>
         {% endif %}
         <div class="row g-2">
             <div class="col">
-                <button class="btn btn-primary w-100" type="submit">Einsatz nachtragen</button>
+                <button class="btn btn-primary w-100" type="submit">{% translate "officials.selfservice.add_submit" %}</button>
             </div>
             <div class="col-auto">
                 <a class="btn btn-outline-danger"
-                   href="{{ next_url }}">Abbrechen</a>
+                   href="{{ next_url }}">{% translate "officials.common.cancel" %}</a>
             </div>
         </div>
     </form>

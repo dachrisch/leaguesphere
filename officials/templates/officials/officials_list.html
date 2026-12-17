@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block og_title %}Officials der {{ team }}{% endblock %}
-{% block og_description %}Übersicht der Officials der {{ team }}{% endblock %}
+{% block og_title %}{% blocktranslate with team=team %}officials.list.og_title {{ team }}{% endblocktranslate %}{% endblock %}
+{% block og_description %}{% blocktranslate with team=team %}officials.list.og_description {{ team }}{% endblocktranslate %}{% endblock %}
 
 {% block content %}
 <article class="media content-section">
@@ -9,53 +10,53 @@
     <div class="media-body">
         <h1>{{ season }} - {{ team }}</h1>
         <p>
-            Eine Beschreibung der Zahlen findest du, wenn du mit der Maus über die Zahl fährst.<br>
-            Ein Einsatz als Scorecard Judge wird NICHT gewertet.
+            {% translate "officials.list.legend_hint" %}<br>
+            {% translate "officials.list.scorecard_judge_note" %}
         </p>
         <p>
-            Sollten Spiele fehlen, kannst du <a href="{% url 'view-officials-game-officials-appearance' %}">hier</a>
-            überprüfen, ob dein Einsatz in der 5er DFFL gezählt wurde.
+            {% translate "officials.list.missing_games_prefix" %} <a href="{% url 'view-officials-game-officials-appearance' %}">{% translate "officials.list.missing_games_link" %}</a>
+            {% translate "officials.list.missing_games_suffix" %}
         </p>
         <p>
-            Bei fehlenden Einsätzen, unabhänig ob DFFL, außerhalb der Liga oder Flag & Fun Turnieren, kannst du diese über <a href="{% url 'view-officials-my-assignments-navigation' %}">Meine Einsätze</a> nachmelden.<br/>
+            {% translate "officials.list.report_missing_prefix" %} <a href="{% url 'view-officials-my-assignments-navigation' %}">{% translate "officials.list.my_assignments" %}</a> {% translate "officials.list.report_missing_suffix" %}<br/>
         </p>
         {% include 'utils/year_filter.html' %}
         <h3>
-            {{ officials_list|length }} - Offizielle
+            {{ officials_list|length }} - {% translate "officials.common.officials" %}
         </h3>
         <div class="table-responsive">
         <table class="table table-hover">
             <thead>
             <tr>
                 <th scope="col">#</th>
-                <th scope="col">Nachname</th>
-                <th scope="col">Vorname</th>
+                <th scope="col">{% translate "officials.list.col_last_name" %}</th>
+                <th scope="col">{% translate "officials.list.col_first_name" %}</th>
                 <th scope="col">
-                    <div data-bs-title="Lizenzstufe in der ausgewählten Saison" data-bs-toggle="tooltip">Lizenzstufe
+                    <div data-bs-title="{% translate 'officials.list.tooltip_license' %}" data-bs-toggle="tooltip">{% translate "officials.list.col_license_level" %}
                     </div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="Summe aller Spiele (DFFL Spiele / Spiele außerhalb der DFFL)"
-                         data-bs-toggle="tooltip">Anzahl Spiele
+                    <div data-bs-title="{% translate 'officials.list.tooltip_games' %}"
+                         data-bs-toggle="tooltip">{% translate "officials.list.col_games_count" %}
                     </div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="Summe aller Spiele als Referee (DFFL Spiele / Spiele außerhalb der DFFL)"
+                    <div data-bs-title="{% translate 'officials.list.tooltip_referee' %}"
                          data-bs-toggle="tooltip">#Referee
                     </div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="Summe aller Spiele als Down Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
+                    <div data-bs-title="{% translate 'officials.list.tooltip_down_judge' %}"
                          data-bs-toggle="tooltip">#Down Judge
                     </div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="Summe aller Spiele als Field Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
+                    <div data-bs-title="{% translate 'officials.list.tooltip_field_judge' %}"
                          data-bs-toggle="tooltip">#Field Judge
                     </div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="Summe aller Spiele als Side Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
+                    <div data-bs-title="{% translate 'officials.list.tooltip_side_judge' %}"
                          data-bs-toggle="tooltip">#Side Judge
                     </div>
                 </th>
@@ -70,25 +71,25 @@
                 <td>{{official.last_name}}</td>
                 <td>{{official.first_name}}</td>
                 <td>{{official.license}}</td>
-                <td><span data-bs-title="Summe aller Spiele" data-bs-toggle="tooltip">{{official.position_count.sum.overall|floatformat}}</span>
-                    (<span data-bs-title="Summe aller DFFL Spiele" data-bs-toggle="tooltip">{{official.position_count.scorecard.overall}}</span>
-                    / <span data-bs-title="Summe aller externen Spiele" data-bs-toggle="tooltip">{{official.position_count.external.overall|floatformat}})</span>
+                <td><span data-bs-title="{% translate 'officials.list.tooltip_sum' %}" data-bs-toggle="tooltip">{{official.position_count.sum.overall|floatformat}}</span>
+                    (<span data-bs-title="{% translate 'officials.list.tooltip_scorecard_sum' %}" data-bs-toggle="tooltip">{{official.position_count.scorecard.overall}}</span>
+                    / <span data-bs-title="{% translate 'officials.list.tooltip_external_sum' %}" data-bs-toggle="tooltip">{{official.position_count.external.overall|floatformat}})</span>
                 </td>
-                <td><span data-bs-title="Summe aller Spiele als Referee" data-bs-toggle="tooltip">{{official.position_count.sum.referee|floatformat}}</span>
-                    <span data-bs-title="DFFL Spiele als Referee" data-bs-toggle="tooltip">({{official.position_count.scorecard.referee}}</span>
-                    / <span data-bs-title="Externe Spiele als Referee" data-bs-toggle="tooltip">{{official.position_count.external.referee|floatformat}})</span>
+                <td><span data-bs-title="{% translate 'officials.list.tooltip_referee_sum' %}" data-bs-toggle="tooltip">{{official.position_count.sum.referee|floatformat}}</span>
+                    <span data-bs-title="{% translate 'officials.list.tooltip_referee_scorecard' %}" data-bs-toggle="tooltip">({{official.position_count.scorecard.referee}}</span>
+                    / <span data-bs-title="{% translate 'officials.list.tooltip_referee_external' %}" data-bs-toggle="tooltip">{{official.position_count.external.referee|floatformat}})</span>
                 </td>
-                <td><span data-bs-title="Summe aller Spiele als Down Judge" data-bs-toggle="tooltip">{{official.position_count.sum.down_judge|floatformat}}</span>
-                    <span data-bs-title="DFFL Spiele als Down Judge" data-bs-toggle="tooltip">({{official.position_count.scorecard.down_judge}}</span>
-                    / <span data-bs-title="Externe Spiele als Down Judge" data-bs-toggle="tooltip">{{official.position_count.external.down_judge|floatformat}})</span>
+                <td><span data-bs-title="{% translate 'officials.list.tooltip_down_judge_sum' %}" data-bs-toggle="tooltip">{{official.position_count.sum.down_judge|floatformat}}</span>
+                    <span data-bs-title="{% translate 'officials.list.tooltip_down_judge_scorecard' %}" data-bs-toggle="tooltip">({{official.position_count.scorecard.down_judge}}</span>
+                    / <span data-bs-title="{% translate 'officials.list.tooltip_down_judge_external' %}" data-bs-toggle="tooltip">{{official.position_count.external.down_judge|floatformat}})</span>
                 </td>
-                <td><span data-bs-title="Summe aller Spiele als Field Judge" data-bs-toggle="tooltip">{{official.position_count.sum.field_judge|floatformat}}</span>
-                    <span data-bs-title="DFFL Spiele als Field Judge" data-bs-toggle="tooltip">({{official.position_count.scorecard.field_judge}}</span>
-                    / <span data-bs-title="Externe Spiele als Field Judge" data-bs-toggle="tooltip">{{official.position_count.external.field_judge|floatformat}})</span>
+                <td><span data-bs-title="{% translate 'officials.list.tooltip_field_judge_sum' %}" data-bs-toggle="tooltip">{{official.position_count.sum.field_judge|floatformat}}</span>
+                    <span data-bs-title="{% translate 'officials.list.tooltip_field_judge_scorecard' %}" data-bs-toggle="tooltip">({{official.position_count.scorecard.field_judge}}</span>
+                    / <span data-bs-title="{% translate 'officials.list.tooltip_field_judge_external' %}" data-bs-toggle="tooltip">{{official.position_count.external.field_judge|floatformat}})</span>
                 </td>
-                <td><span data-bs-title="Summe aller Spiele als Side Judge" data-bs-toggle="tooltip">{{official.position_count.sum.side_judge|floatformat}}</span>
-                    <span data-bs-title="DFFL Spiele als Side Judge" data-bs-toggle="tooltip">({{official.position_count.scorecard.side_judge}}</span>
-                    / <span data-bs-title="Externe Spiele als Side Judge" data-bs-toggle="tooltip">{{official.position_count.external.side_judge|floatformat}})</span>
+                <td><span data-bs-title="{% translate 'officials.list.tooltip_side_judge_sum' %}" data-bs-toggle="tooltip">{{official.position_count.sum.side_judge|floatformat}}</span>
+                    <span data-bs-title="{% translate 'officials.list.tooltip_side_judge_scorecard' %}" data-bs-toggle="tooltip">({{official.position_count.scorecard.side_judge}}</span>
+                    / <span data-bs-title="{% translate 'officials.list.tooltip_side_judge_external' %}" data-bs-toggle="tooltip">{{official.position_count.external.side_judge|floatformat}})</span>
                 </td>
             </tr>
             {% endfor %}
@@ -97,16 +98,16 @@
         </div>
 
         {% if show_officiated_games %}
-        <h3 class="mt-4">Geleitete Spiele ({{ officiated_games|length }})</h3>
+        <h3 class="mt-4">{% with count=officiated_games|length %}{% blocktranslate %}officials.list.officiated_games {{ count }}{% endblocktranslate %}{% endwith %}</h3>
         <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
             <tr>
-                <th scope="col">Datum</th>
-                <th scope="col">Spieltag</th>
-                <th scope="col">Heim</th>
-                <th scope="col">Auswärts</th>
-                <th scope="col">Verstöße</th>
+                <th scope="col">{% translate "officials.common.date" %}</th>
+                <th scope="col">{% translate "officials.common.gameday" %}</th>
+                <th scope="col">{% translate "officials.list.col_home" %}</th>
+                <th scope="col">{% translate "officials.list.col_away" %}</th>
+                <th scope="col">{% translate "officials.list.col_violations" %}</th>
                 <th scope="col"></th>
             </tr>
             </thead>
@@ -141,7 +142,7 @@
                     <div class="p-3 bg-light">
                         {% if game.officials_violations %}
                         <div class="alert alert-danger py-2 mb-2">
-                            <strong>Offizielle unvollständig:</strong>
+                            <strong>{% translate "officials.list.violations_title" %}</strong>
                             <ul class="mb-0">
                                 {% for violation in game.officials_violations %}
                                 <li>{{ violation }}</li>
@@ -155,7 +156,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="6" class="text-center text-muted py-4">Keine geleiteten Spiele in dieser Saison gefunden.</td>
+                <td colspan="6" class="text-center text-muted py-4">{% translate "officials.list.no_officiated_games" %}</td>
             </tr>
             {% endfor %}
             </tbody>

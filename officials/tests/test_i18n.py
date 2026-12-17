@@ -12,7 +12,8 @@ from unittest.mock import patch
 import pytest
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase
+from django.template.loader import render_to_string
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.utils import translation
 from django.utils.translation import ngettext
 
@@ -235,3 +236,62 @@ class ExternalEntrySuccessMessageTest(TestCase):
         assert german.endswith("Anzahl Spiele 2: Max Mustermann als Referee")
         assert english.endswith("number of games 2: Max Mustermann as Referee")
         assert OfficialExternalGames.objects.count() == 2
+
+
+class OfficialsTemplateCatalogTest(SimpleTestCase):
+    """Representative templates render German by default and English from the catalog."""
+
+    def render(self, template_name, context):
+        return render_to_string(
+            template_name, context, request=RequestFactory().get("/")
+        )
+
+    def test_moodle_login_template_renders_in_both_languages(self):
+        form = MoodleLoginForm()
+
+        with translation.override("de"):
+            german = self.render("officials/signup/moodle_login.html", {"form": form})
+        with translation.override("en"):
+            english = self.render("officials/signup/moodle_login.html", {"form": form})
+
+        assert "Anmelden" in german
+        assert "Passwort vergessen?" in german
+        assert "Sign in" in english
+        assert "Forgot password?" in english
+        assert "Anmelden" not in english
+
+    def test_statistics_table_template_renders_in_both_languages(self):
+        context = {"officials_list": [], "table_id": "test", "season": 2026}
+
+        with translation.override("de"):
+            german = self.render("officials/_statistics_table.html", context)
+        with translation.override("en"):
+            english = self.render("officials/_statistics_table.html", context)
+
+        assert "Gesamt" in german and "Spieltage" in german
+        assert "Total" in english and "Gamedays" in english
+
+    def test_import_upload_template_renders_its_js_strings_in_both_languages(self):
+        from officials.import_views import _import_upload_i18n
+
+        with translation.override("de"):
+            german = self.render(
+                "officials/gameofficial_import_upload.html",
+                {
+                    "form": GameOfficialImportUploadForm(),
+                    "i18n_strings": _import_upload_i18n(),
+                },
+            )
+        with translation.override("en"):
+            english = self.render(
+                "officials/gameofficial_import_upload.html",
+                {
+                    "form": GameOfficialImportUploadForm(),
+                    "i18n_strings": _import_upload_i18n(),
+                },
+            )
+
+        assert "Hochladen" in german
+        assert '"statusNew": "Neu"' in german
+        assert "Upload" in english
+        assert '"statusNew": "New"' in english

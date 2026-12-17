@@ -1,27 +1,25 @@
 {% extends "base.html" %}
-{% block og_title %}{% if team %}{{ team }} Alle Einsätze{% else %}Alle Offizials Einsätze{% endif %}{% endblock %}
-{% block og_description %}{% if team %}Übersicht aller Einsätze der Offizials der {{ team }}{% else %}Komplette Liste aller Offizials Einsätze{% endif %}{% endblock %}
+{% load i18n %}
+{% block og_title %}{% if team %}{% blocktranslate with team=team %}officials.game_list.og_title_team {{ team }}{% endblocktranslate %}{% else %}{% translate "officials.game_list.og_title_all" %}{% endif %}{% endblock %}
+{% block og_description %}{% if team %}{% blocktranslate with team=team %}officials.game_list.og_description_team {{ team }}{% endblocktranslate %}{% else %}{% translate "officials.game_list.og_description_all" %}{% endif %}{% endblock %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
         {% if gameday_is_running %}
         <p>
-            Aktuell läuft ein Spieltag, deswegen können die Daten aus Gründen der Performance nicht dargestellt werden.
-            Bitte probiere es an einem anderen Tag.
+            {% translate "officials.common.gameday_running" %}
         </p>
         {% else %}
         {% include 'team/team_navigation.html' %}
-        <h1>{{ season }} - {% if team %} {{ team }} alle Einsätze {% else %} Alle Einsätze {% endif %}</h1>
+        <h1>{{ season }} - {% if team %} {{ team }} {% translate "officials.game_list.title_suffix_team" %} {% else %} {% translate "officials.game_list.title_suffix_all" %} {% endif %}</h1>
         <div class="alert alert-info">
             <i class="bi bi-question-circle me-1" aria-hidden="true"></i>
-            Einsätze müssen selbst gepflegt werden. Wie das funktioniert? In der
-            <a href="{% url 'help-topic' 'manage-duties' %}">Hilfe</a> ist alles erklärt.
+            {% translate "officials.game_list.help_prefix" %}
+            <a href="{% url 'help-topic' 'manage-duties' %}">{% translate "officials.game_list.help_link" %}</a> {% translate "officials.game_list.help_suffix" %}
         </div>
         <p>
-            Personen die ein <b>Fragezeichen</b> (<b>?</b>) hinter dem Namen haben, deren Spiele werden nicht gezählt,
-            da für diese kein Eintrag gefunden wurde. Entweder haben diese keine Lizenz oder
-            der Name wurde nicht über die Scorecard ausgewählt / gesucht.<br/>
-            Zum Anpassen bitte über den folgenden Button anmelden:
+            {% translate "officials.game_list.question_mark_prefix" %} <b>{% translate "officials.game_list.question_mark_word" %}</b> (<b>?</b>) {% translate "officials.game_list.question_mark_explanation" %}<br/>
+            {% translate "officials.game_list.adjust_hint" %}
         </p>
         {% include 'officials/selfservice/_banner.html' %}
         {% if moodle_official_id or is_staff %}
@@ -29,13 +27,13 @@
             {% if moodle_official_id %}
             <a class="btn btn-sm {% if mine_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"
                href="{% if mine_filter %}{{ mine_off_url }}{% else %}{{ mine_on_url }}{% endif %}">
-                {% if mine_filter %}Alle Einträge zeigen{% else %}Nur meine Einträge{% endif %}
+                {% if mine_filter %}{% translate "officials.game_list.show_all_entries" %}{% else %}{% translate "officials.game_list.show_my_entries" %}{% endif %}
             </a>
             <a class="btn btn-sm btn-outline-primary"
-               href="{{ add_assignment_url }}?season={{ season }}">Einsatz nachtragen</a>
+               href="{{ add_assignment_url }}?season={{ season }}">{% translate "officials.game_list.add_assignment" %}</a>
             {% endif %}
             <a class="btn btn-sm {% if open_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-               href="{% if open_filter %}{{ open_off_url }}{% else %}{{ open_on_url }}{% endif %}">Nur ? Einträge</a>
+               href="{% if open_filter %}{{ open_off_url }}{% else %}{{ open_on_url }}{% endif %}">{% translate "officials.game_list.only_open_entries" %}</a>
         </p>
         {% endif %}
         {% include 'utils/year_filter.html' %}
@@ -45,15 +43,15 @@
             <thead>
             <tr>
                 <th scope="col">#</th>
-                <th scope="col">Datum</th>
-                <th scope="col">Spieltag</th>
-                <th scope="col">Team</th>
-                <th scope="col">Name</th>
-                <th scope="col">Position</th>
-                <th scope="col">Spiel</th>
-                <th scope="col">Platzierung</th>
+                <th scope="col">{% translate "officials.common.date" %}</th>
+                <th scope="col">{% translate "officials.common.gameday" %}</th>
+                <th scope="col">{% translate "officials.common.team" %}</th>
+                <th scope="col">{% translate "officials.common.name" %}</th>
+                <th scope="col">{% translate "officials.common.position" %}</th>
+                <th scope="col">{% translate "officials.common.game" %}</th>
+                <th scope="col">{% translate "officials.list.col_standing" %}</th>
                 {% if moodle_official_id or is_staff %}
-                <th scope="col">Aktion</th>
+                <th scope="col">{% translate "officials.common.action" %}</th>
                 {% endif %}
             </tr>
             </thead>
@@ -88,22 +86,22 @@
                     {% if official.can_reclaim %}
                     <a class="btn btn-sm btn-outline-primary"
                        href="{% url claim_url_name pk=official.id %}?next={{ request.get_full_path|urlencode }}">
-                        {% if is_staff %}Zuordnen{% else %}Mir zuordnen{% endif %}
+                        {% if is_staff %}{% translate "officials.game_list.assign" %}{% else %}{% translate "officials.game_list.assign_to_me" %}{% endif %}
                     </a>
                     {% endif %}
                     {% elif official.is_own_row %}
                     <a class="btn btn-sm btn-outline-danger"
-                       href="{% url 'view-officials-selfservice-dffl-delete' pk=official.id %}"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>Entfernen</a>
+                       href="{% url 'view-officials-selfservice-dffl-delete' pk=official.id %}"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>{% translate "officials.common.remove" %}</a>
                     {% elif official.can_reclaim %}
                     <a class="btn btn-sm btn-outline-primary"
                        href="{% url claim_url_name pk=official.id %}?next={{ request.get_full_path|urlencode }}">
-                        {% if is_staff %}Zuordnen{% else %}Das war ich{% endif %}
+                        {% if is_staff %}{% translate "officials.game_list.assign" %}{% else %}{% translate "officials.game_list.that_was_me" %}{% endif %}
                     </a>
                     {% endif %}
                     {% if is_staff and official.official_id %}
                     <a class="btn btn-sm btn-outline-danger"
                        href="{% url unassign_url_name pk=official.id %}?next={{ request.get_full_path|urlencode }}">
-                        Zuordnung aufheben
+                        {% translate "officials.selfservice.unassign_submit" %}
                     </a>
                     {% endif %}
                 </td>

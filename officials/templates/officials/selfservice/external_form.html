@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
-    <h1>Spiel außerhalb der DFFL bearbeiten</h1>
+    <h1>{% translate "officials.selfservice.external_edit_title" %}</h1>
     <p>
-        Ändere die Angaben zu diesem Einsatz. Der Verband wird aus der Liste gewählt,
-        freie Eingaben sind nicht möglich.
+        {% translate "officials.selfservice.external_edit_intro" %}
     </p>
     {% include 'officials/selfservice/_banner.html' %}
     <form method="post">
@@ -13,11 +12,11 @@
         {{ form|crispy }}
         <div class="row g-2">
             <div class="col">
-                <button class="btn btn-primary w-100" type="submit">Speichern</button>
+                <button class="btn btn-primary w-100" type="submit">{% translate "officials.common.save" %}</button>
             </div>
             <div class="col-auto">
                 <a class="btn btn-outline-danger"
-                   href="{% url 'view-officials-profile-gamelist' pk=entry.official_id season=entry.date.year %}">Abbrechen</a>
+                   href="{% url 'view-officials-profile-gamelist' pk=entry.official_id season=entry.date.year %}">{% translate "officials.common.cancel" %}</a>
             </div>
         </div>
     </form>

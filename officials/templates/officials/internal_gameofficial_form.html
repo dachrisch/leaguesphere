@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
     <form method="POST">
         {% csrf_token %}
         <fieldset class="form-group">
-            <legend class="border-bottom mb-4">Neue INTERNE Einträge für Offizielle</legend>
+            <legend class="border-bottom mb-4">{% translate "officials.internal_form.title" %}</legend>
             {{ form|crispy }}
         </fieldset>
         <div class="form-group">
-            <button class="btn btn-outline-info" type="submit">Erstellen</button>
+            <button class="btn btn-outline-info" type="submit">{% translate "officials.internal_form.submit" %}</button>
             <a class="btn btn-outline-secondary" href="{% url 'view-officials-gameofficial-import-upload' %}">
-                Einsätze aus Datei importieren
+                {% translate "officials.internal_form.import_link" %}
             </a>
         </div>
     </form>

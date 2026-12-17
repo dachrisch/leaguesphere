@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <style>
     /* Small screens: stack the formset rows instead of scrolling sideways. */
@@ -16,10 +17,9 @@
     }
 </style>
 <div class="content-section">
-    <h1>Spiele außerhalb der DFFL melden</h1>
+    <h1>{% translate "officials.selfservice.external_multi_title" %}</h1>
     <p>
-        Trage hier mehrere Spiele auf einmal ein. Jede Zeile wird einzeln gespeichert;
-        ist eine Zeile fehlerhaft, wird keine der Zeilen gespeichert.
+        {% translate "officials.selfservice.external_multi_intro" %}
     </p>
     {% include 'officials/selfservice/_banner.html' %}
     <form method="post">
@@ -35,14 +35,14 @@
             <table class="table align-middle external-games-table">
                 <thead>
                 <tr>
-                    <th scope="col">Datum</th>
-                    <th scope="col">Anzahl Spiele</th>
-                    <th scope="col">Position</th>
-                    <th scope="col">Verband</th>
-                    <th scope="col">Halbzeitdauer</th>
-                    <th scope="col">Clock Control</th>
-                    <th scope="col">International</th>
-                    <th scope="col">Kommentar</th>
+                    <th scope="col">{% translate "officials.common.date" %}</th>
+                    <th scope="col">{% translate "officials.selfservice.number_games" %}</th>
+                    <th scope="col">{% translate "officials.common.position" %}</th>
+                    <th scope="col">{% translate "officials.common.association" %}</th>
+                    <th scope="col">{% translate "officials.selfservice.halftime_duration" %}</th>
+                    <th scope="col">{% translate "officials.selfservice.clock_control" %}</th>
+                    <th scope="col">{% translate "officials.selfservice.international" %}</th>
+                    <th scope="col">{% translate "officials.common.comment" %}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -50,56 +50,56 @@
                 <tr>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">Datum:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.common.date" %}:</span>
                             {{ form.date }}
                         </div>
                         {% if not adding_row %}{% for error in form.date.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
                     </td>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">Anzahl Spiele:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.selfservice.number_games" %}:</span>
                             {{ form.number_games }}
                         </div>
                         {% if not adding_row %}{% for error in form.number_games.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
                     </td>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">Position:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.common.position" %}:</span>
                             {{ form.position }}
                         </div>
                         {% if not adding_row %}{% for error in form.position.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
                     </td>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">Verband:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.common.association" %}:</span>
                             {{ form.association }}
                         </div>
                         {% if not adding_row %}{% for error in form.association.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
                     </td>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">Halbzeitdauer:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.selfservice.halftime_duration" %}:</span>
                             {{ form.halftime_duration }}
                         </div>
                         {% if not adding_row %}{% for error in form.halftime_duration.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
                     </td>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">Clock Control:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.selfservice.clock_control" %}:</span>
                             {{ form.has_clockcontrol }}
                         </div>
                         {% if not adding_row %}{% for error in form.has_clockcontrol.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
                     </td>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">International:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.selfservice.international" %}:</span>
                             {{ form.is_international }}
                         </div>
                         {% if not adding_row %}{% for error in form.is_international.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
                     </td>
                     <td>
                         <div class="mb-2">
-                            <span class="d-md-none fw-bold d-block">Kommentar:</span>
+                            <span class="d-md-none fw-bold d-block">{% translate "officials.common.comment" %}:</span>
                             {{ form.comment }}
                         </div>
                         {% if not adding_row %}{% for error in form.comment.errors %}<span class="text-danger d-block">{{ error }}</span>{% endfor %}{% endif %}
@@ -111,15 +111,15 @@
         </div>
         <div class="row mb-4">
             <div class="col-12">
-                <button class="btn btn-outline-secondary w-100" type="submit" name="add_row" value="1" formnovalidate>Weitere Zeile hinzufügen</button>
+                <button class="btn btn-outline-secondary w-100" type="submit" name="add_row" value="1" formnovalidate>{% translate "officials.selfservice.add_row" %}</button>
             </div>
         </div>
         <div class="row g-2">
             <div class="col">
-                <button class="btn btn-primary w-100" type="submit" name="save" value="1">Alle speichern</button>
+                <button class="btn btn-primary w-100" type="submit" name="save" value="1">{% translate "officials.selfservice.save_all" %}</button>
             </div>
             <div class="col-auto">
-                <a class="btn btn-outline-danger" href="{{ next_url }}">Abbrechen</a>
+                <a class="btn btn-outline-danger" href="{{ next_url }}">{% translate "officials.common.cancel" %}</a>
             </div>
         </div>
     </form>

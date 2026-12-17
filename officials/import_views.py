@@ -142,6 +142,49 @@ def _import_row_error_message(error: Exception) -> str:
     return _("officials.import.row_failed")
 
 
+def _import_upload_i18n():
+    """The review UI's client-side labels (the template's inline JS)."""
+    return {
+        "statusNew": _("officials.import_upload.status_new"),
+        "statusDuplicate": _("officials.import_upload.status_duplicate"),
+        "statusConflict": _("officials.import_upload.status_conflict"),
+        "branchExternal": _("officials.import_upload.branch_external"),
+        "branchInternalFix": _("officials.import_upload.branch_internal_fix"),
+        "colOfficial": _("officials.import_upload.col_official"),
+        "colDate": _("officials.import_upload.col_date"),
+        "colPosition": _("officials.import_upload.col_position"),
+        "colAssociation": _("officials.import_upload.col_association"),
+        "colGames": _("officials.import_upload.col_games"),
+        "colComment": _("officials.import_upload.col_comment"),
+        "colReason": _("officials.import_upload.col_reason"),
+        "colGameId": _("officials.import_upload.col_game_id"),
+        "colReportingOfficial": _("officials.import_upload.col_reporting_official"),
+        "colAction": _("officials.import_upload.col_action"),
+        "colCurrent": _("officials.import_upload.col_current"),
+        "errorProcessingFile": _("officials.import_upload.error_processing_file"),
+        "networkUploadError": _("officials.import_upload.network_upload_error"),
+        "manualFilename": _("officials.import_upload.manual_filename"),
+        "unclassifiedRows": _("officials.import_upload.unclassified_rows"),
+        "selectAllTitle": _("officials.import_upload.select_all_title"),
+        "statusHeader": _("officials.import_upload.status_header"),
+        "noRowsMatchFilter": _("officials.import_upload.no_rows_match_filter"),
+        "noRowsInCategory": _("officials.import_upload.no_rows_in_category"),
+        "yes": _("officials.import_upload.yes"),
+        "no": _("officials.import_upload.no"),
+        "outcomeApplied": _("officials.import_upload.outcome_applied"),
+        "outcomeFailed": _("officials.import_upload.outcome_failed"),
+        "pageInfo": _("officials.import_upload.page_info"),
+        "pageInfoFiltered": _("officials.import_upload.page_info_filtered"),
+        "saving": _("officials.import_upload.saving"),
+        "saveFailed": _("officials.import_upload.save_failed"),
+        "networkSaveError": _("officials.import_upload.network_save_error"),
+        "commitSummary": _("officials.import_upload.commit_summary"),
+        "branchExtern": _("officials.import_upload.branch_extern"),
+        "branchIntern": _("officials.import_upload.branch_intern"),
+        "errorListItem": _("officials.import_upload.error_list_item"),
+    }
+
+
 class GameOfficialImportUploadView(OfficialsManageMixin, View):
     """Step 1 of the officials self-report import: staff drop a .csv/.xlsx
     export of the Google Sheet. POST is called via fetch() (see the
@@ -155,7 +198,11 @@ class GameOfficialImportUploadView(OfficialsManageMixin, View):
     template_name = "officials/gameofficial_import_upload.html"
 
     def get(self, request):
-        return render(request, self.template_name, {"form": self.form_class()})
+        return render(
+            request,
+            self.template_name,
+            {"form": self.form_class(), "i18n_strings": _import_upload_i18n()},
+        )
 
     def post(self, request):
         form = self.form_class(request.POST, request.FILES)
