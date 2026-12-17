@@ -1,5 +1,6 @@
 
 import React, {useRef, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {FaTrashAlt} from 'react-icons/fa';
 import {connect} from 'react-redux';
@@ -10,6 +11,7 @@ import {wireOf} from 'ls-client';
 const PENALTY = wireOf('penalty');
 
 const Penalty = (props) => {
+  const {t} = useTranslation();
   const LIMIT_DISPLAYED_PENALTIES = 5;
   const {update} = props;
   const [searchInput, setSearchInput] = useState('');
@@ -31,7 +33,7 @@ const Penalty = (props) => {
   const handleSearchInput = (input) => {
     if (!selectedPenalty) {
       searchInputElement.current.setCustomValidity(
-          'Bitte auf eine Strafe tippen!',
+          t('ui:penalty.pickPenalty'),
       );
     }
     setSearchInput(input);
@@ -41,7 +43,7 @@ const Penalty = (props) => {
     setDisplaySuggestionBox(true);
     setSelectedPenalty('');
     searchInputElement.current.setCustomValidity(
-        'Bitte auf eine Strafe tippen!',
+        t('ui:penalty.pickPenalty'),
     );
   };
   const checkName = (item, input) => {
@@ -72,8 +74,8 @@ const Penalty = (props) => {
             inputMode='numeric'
             pattern='[0-9]*'
             className='form-control'
-            placeholder='Trikotnummer'
-            aria-label='number'
+            placeholder={t('ui:common.jerseyNumber')}
+            aria-label={t('ui:penalty.numberAria')}
             aria-describedby='penaltyGroup'
             onChange={(ev) => setPlayerNumber(digitsOnly(ev.target.value))}
             required
@@ -85,7 +87,7 @@ const Penalty = (props) => {
             <div className='col'>
               <input
                 className='form-control'
-                placeholder='Ausgewählte Strafe'
+                placeholder={t('ui:penalty.selected')}
                 value={selectedPenalty || ''}
                 readOnly
               />
@@ -104,7 +106,7 @@ const Penalty = (props) => {
         <input
           type='text'
           className='form-control mt-1'
-          placeholder='Strafe eingeben und auswählen...'
+          placeholder={t('ui:penalty.search')}
           value={searchInput}
           onChange={(ev) => {
             handleSearchInput(ev.target.value);

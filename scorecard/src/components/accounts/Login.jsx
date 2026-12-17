@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {Navigate} from 'react-router-dom';
 import {connect} from 'react-redux';
 import PropTypes from 'prop-types';
@@ -6,6 +7,7 @@ import {loginUser} from '../../actions/auth';
 import {ROOT_URL} from '../common/urls';
 
 const Login = (props) => {
+  const {t} = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const onSubmit = (e) => {
@@ -19,10 +21,10 @@ const Login = (props) => {
   return (
     <div className='col-md-6 m-auto'>
       <div className='card card-body mt-5'>
-        <h2 className='text-center'>Login</h2>
+        <h2 className='text-center'>{t('ui:login.title')}</h2>
         <form onSubmit={onSubmit}>
           <div className='form-group'>
-            <label>Username</label>
+            <label>{t('ui:login.username')}</label>
             <input
               type='text'
               className='form-control'
@@ -33,7 +35,7 @@ const Login = (props) => {
           </div>
 
           <div className='form-group'>
-            <label>Password</label>
+            <label>{t('ui:login.password')}</label>
             <input
               type='password'
               className='form-control'
@@ -45,12 +47,11 @@ const Login = (props) => {
 
           <div className='form-group d-grid mt-3'>
             <button type='submit' className='btn btn-primary'>
-              Login
+              {t('ui:login.submit')}
             </button>
           </div>
           <div className='mt-3'>
-            Du hast keine Login-Daten? Oh, oh ... bitte an dein Teammanagement
-            oder die Ligaorganisation wenden.
+            {t('ui:login.hint')}
           </div>
         </form>
       </div>

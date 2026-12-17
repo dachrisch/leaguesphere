@@ -1,10 +1,12 @@
 import React from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {FaTimes, FaTrash} from 'react-icons/fa';
 import {connect} from 'react-redux';
 import {deleteLogEntry} from '../../actions/games';
 
 const ModalDeleteEntry = (props) => {
+  const {t} = useTranslation();
   const handleSubmit = (ev) => {
     ev.preventDefault();
      
@@ -23,13 +25,13 @@ const ModalDeleteEntry = (props) => {
         <div className="modal-dialog">
           <form className="modal-content" onSubmit={(ev) => handleSubmit(ev)}>
             <div className="modal-header">
-              <h5 className="modal-title">Eintrag löschen?</h5>
+              <h5 className="modal-title">{t('ui:modalDeleteEntry.title')}</h5>
             </div>
             <div className="modal-body">
               <table className='table table-sm table-striped text-center'>
                 <thead>
                   <tr>
-                    <th>Pkt:</th>
+                    <th>{t('ui:modalDeleteEntry.points')}</th>
                     <th>6</th>
                     <th>2</th>
                     <th>1</th>
@@ -47,14 +49,14 @@ const ModalDeleteEntry = (props) => {
                   onClick={()=> {}}
                   className="btn btn-dark"
                   data-bs-dismiss="modal">
-                  Abbrechen
+                  {t('ui:common.cancel')}
                   <FaTimes className="ms-3" />
                 </button>
               </div>
               <div className="col d-grid">
                 <button type="submit"
                   className="btn btn-danger">
-                  Löschen
+                  {t('ui:modalDeleteEntry.delete')}
                   <FaTrash className="ms-3" />
                 </button>
               </div>

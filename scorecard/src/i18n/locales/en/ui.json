@@ -1,0 +1,162 @@
+{
+  "addPoints": {
+    "more": "More...",
+    "save": "Save entry",
+    "series": "Series"
+  },
+  "app": {
+    "nothingHere": "There is nothing here!"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "date": "Date",
+    "done": "Done",
+    "jerseyNumber": "Jersey number",
+    "loading": "Loading ...",
+    "minutes": "Minutes",
+    "name": "Name",
+    "seconds": "Seconds"
+  },
+  "details": {
+    "awayEntries": "Away entries",
+    "deleteHint": "Tap a row twice to delete it",
+    "homeEntries": "Home entries",
+    "showCurrentTeam": "Show current team's entries"
+  },
+  "finalize": {
+    "back": "Back",
+    "captainPlaceholder": "{{name}} captain name*",
+    "confirm": "Confirm",
+    "editScore": "Edit score",
+    "note": "Notes (e.g. DQ, longer break, ...)",
+    "showLog": "Show the game log",
+    "submit": "Submit result"
+  },
+  "gameEvent": {
+    "overtime": "OT",
+    "safety": "Safety",
+    "time": "Time"
+  },
+  "gameLog": {
+    "firstHalf": "1st half"
+  },
+  "gameTime": {
+    "remainingTime": "remaining game time"
+  },
+  "gamedays": {
+    "noneAvailable": "No gamedays available",
+    "pickGameday": "Please pick a gameday",
+    "select": "Select"
+  },
+  "games": {
+    "field": "Field",
+    "noneToReferee": "No games to referee",
+    "officials": "Officials",
+    "pickGame": "Please pick a game",
+    "showAll": "Show all games",
+    "start": "Start"
+  },
+  "halftime": {
+    "direction": "2nd half direction",
+    "directionLeft": "directionLeft",
+    "directionRight": "directionRight",
+    "done": "Done",
+    "end": "End",
+    "halftime": "Halftime",
+    "modalTitle": "Halftime {{home}} {{homeScore}}:{{awayScore}} {{away}}",
+    "possession": "Has the ball"
+  },
+  "inputWithNumber": {
+    "jersey": "{{label}} - jersey number",
+    "numberAria": "number",
+    "optional": "{{label}} - number optional"
+  },
+  "login": {
+    "hint": "No login details? Oh no ... please contact your team management or league organisation.",
+    "password": "Password",
+    "submit": "Log in",
+    "title": "Log in",
+    "username": "Username"
+  },
+  "modalDeleteEntry": {
+    "delete": "Delete",
+    "points": "Pts:",
+    "title": "Delete entry?"
+  },
+  "navbar": {
+    "hello": "Hello {{name}}",
+    "login": "Log in",
+    "logout": "Log out",
+    "menu": "Menu",
+    "passcheck": "Passcheck",
+    "toggleAria": "Toggle navigation"
+  },
+  "officials": {
+    "coinTossHas": "Coin toss won by:",
+    "directionLeft": "directionLeft",
+    "directionRight": "directionRight",
+    "firstHalfDirection": "1st half direction (from the scorecard judge's view)",
+    "firstHalfPossession": "Team with possession in the 1st half",
+    "gameContext": "Field {{field}} - {{time}} - {{standing}}",
+    "identified": "Officials identified: {{count}}/4",
+    "licenseExpired": "{{license}} – expired since {{date}}",
+    "loadError": "The officials could not be loaded.",
+    "loading": "Loading officials...",
+    "lost": "Lost",
+    "noLicense": "No licence",
+    "placeholderDownJudge": "Down judge (first last name)",
+    "placeholderFieldJudge": "Field judge (first last name)",
+    "placeholderReferee": "Referee (first last name)",
+    "placeholderScorecardJudge": "Scorecard judge (first last name)",
+    "placeholderSideJudge": "Side judge (first last name)",
+    "startGame": "Start game",
+    "validLicenses": "Of which with a valid licence: {{valid}}/{{count}}",
+    "won": "Won"
+  },
+  "penalty": {
+    "numberAria": "number",
+    "pickPenalty": "Please tap a penalty!",
+    "search": "Enter a penalty and select it...",
+    "selected": "Selected penalty"
+  },
+  "safety": {
+    "numberAria": "number",
+    "opponentGetsPoints": "(the opposing team gets the points)",
+    "pointsGroupAria": "points group",
+    "pointsbarAria": "pointsbar"
+  },
+  "scorecardTable": {
+    "points": "Pts:"
+  },
+  "series": {
+    "firstDown": "1st",
+    "interception": "INT"
+  },
+  "timeout": {
+    "minutes": "Minutes",
+    "remainingTime": "remaining game time",
+    "seconds": "Seconds",
+    "title": "Timeout {{team}}"
+  },
+  "timer": {
+    "remaining": "remaining game time interruption:",
+    "seconds": "Seconds"
+  },
+  "toast": {
+    "close": "Close",
+    "entrySaved": "Entry saved",
+    "error": "Error",
+    "information": "Information"
+  },
+  "touchdown": {
+    "jerseyPAT": "PAT jersey number",
+    "jerseyTD": "TD jersey number",
+    "numberAria": "touchdown number",
+    "patGroupAria": "PAT group",
+    "patNumberAria": "PAT number",
+    "patbarAria": "PATbar"
+  },
+  "turnover": {
+    "hint": "Change of possession? Please click save."
+  }
+}

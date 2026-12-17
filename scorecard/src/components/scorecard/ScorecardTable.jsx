@@ -1,9 +1,11 @@
 
 import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 
 const ScorecardTable = (props) => {
+  const {t} = useTranslation();
   const {entries, delay = 250} = props;
   const [click, setClick] = useState({count: 0, event: null});
   useEffect(() => {
@@ -71,7 +73,7 @@ const ScorecardTable = (props) => {
       <table className='table table-sm table-striped text-center'>
         <thead>
           <tr>
-            <th>Pkt:</th>
+            <th>{t('ui:scorecardTable.points')}</th>
             <th>6</th>
             <th>2</th>
             <th>1</th>

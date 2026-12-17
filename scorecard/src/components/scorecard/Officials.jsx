@@ -1,5 +1,6 @@
 
 import React, {useEffect, useState} from 'react';
+import {getI18n, useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {connect, useDispatch} from 'react-redux';
 import {FaArrowLeft, FaArrowRight} from 'react-icons/fa';
@@ -18,6 +19,11 @@ import { trackEvent } from '../../trackEvent';
 
 const formatDate = (isoDate) => isoDate.split('-').reverse().join('.');
 
+const tr = (key, values) => {
+  const i18n = getI18n();
+  return i18n ? i18n.t(key, values) : key; // pragma: no branch -- i18n is initialized before any render
+};
+
 export const toItem = (entry) => {
   const item = {
     text: `${entry.first_name} ${entry.last_name}`,
@@ -29,7 +35,7 @@ export const toItem = (entry) => {
   }
   if (!entry.license) {
     return {
-      ...item, licenseLabel: 'Keine Lizenz', licenseExpired: false,
+      ...item, licenseLabel: tr('ui:officials.noLicense'), licenseExpired: false,
       licenseValid: false,
     };
   }
@@ -41,13 +47,17 @@ export const toItem = (entry) => {
   }
   return {
     ...item,
-    licenseLabel: `${entry.license} – abgelaufen seit ${formatDate(entry.valid_until)}`,
+    licenseLabel: tr('ui:officials.licenseExpired', {
+      license: entry.license,
+      date: formatDate(entry.valid_until),
+    }),
     licenseExpired: true,
     licenseValid: false,
   };
 };
 
 export const Officials = (props) => {
+  const {t} = useTranslation();
   const selectedGame = props.selectedGame;
   const [isSuccessfulSubmitted, setIsSuccessfulSubmitted] = useState(false);
   const [scJudgeInit, setScJudgeInit] = useState({text: '', id: null});
@@ -190,10 +200,10 @@ export const Officials = (props) => {
     return <Navigate to={`${DETAILS_URL}?start=${startId}`} />;
   }
   if (props.teamOfficialsLoading) {
-    return <div className="container text-center mt-5"><div className="spinner-border" role="status"><span className="visually-hidden">Lade Offizielle...</span></div></div>;
+    return <div className="container text-center mt-5"><div className="spinner-border" role="status"><span className="visually-hidden">{t('ui:officials.loading')}</span></div></div>;
   }
   if (props.teamOfficialsError) {
-    return <div className="container mt-3"><div className="alert alert-danger">Offizielle konnten nicht geladen werden.</div></div>;
+    return <div className="container mt-3"><div className="alert alert-danger">{t('ui:officials.loadError')}</div></div>;
   }
   const identified = [referee, downJudge, fieldJudge, sideJudge]
       .filter((official) => official.id !== null);
@@ -213,7 +223,11 @@ export const Officials = (props) => {
   return (
     <div className="container">
       <div className='text-muted fs6'>
-      Feld {selectedGame.field} - {selectedGame.scheduled.slice(0, -3)} Uhr - {selectedGame.standing}
+      {t('ui:officials.gameContext', {
+        field: selectedGame.field,
+        time: selectedGame.scheduled.slice(0, -3),
+        standing: selectedGame.standing,
+      })}
       </div>
       <h4 className="mt-2">
         {selectedGame.home} vs {selectedGame.away}
@@ -222,7 +236,7 @@ export const Officials = (props) => {
         <InputDropdown
           id='scJudgeName'
           setSelectedIndex={setScJudge}
-          placeholderText="Scorecard Judge (Vorname Nachname)"
+          placeholderText={t('ui:officials.placeholderScorecardJudge')}
           focus={true}
           onSelected={resetOfficialsSearch}
           initValues={scJudgeInit}
@@ -231,7 +245,7 @@ export const Officials = (props) => {
         <InputDropdown
           id='referee'
           setSelectedIndex={setReferee}
-          placeholderText="Referee (Vorname Nachname)"
+          placeholderText={t('ui:officials.placeholderReferee')}
           onSelected={resetOfficialsSearch}
           searchForText={searchForOfficials}
           initValues={refereeInit}
@@ -239,7 +253,7 @@ export const Officials = (props) => {
         <InputDropdown
           id='downJudge'
           setSelectedIndex={setDownJudge}
-          placeholderText="Down Judge (Vorname Nachname)"
+          placeholderText={t('ui:officials.placeholderDownJudge')}
           onSelected={resetOfficialsSearch}
           searchForText={searchForOfficials}
           initValues={downJudgeInit}
@@ -247,7 +261,7 @@ export const Officials = (props) => {
         <InputDropdown
           id='fieldJudge'
           setSelectedIndex={setFieldJudge}
-          placeholderText="Field Judge (Vorname Nachname)"
+          placeholderText={t('ui:officials.placeholderFieldJudge')}
           onSelected={resetOfficialsSearch}
           searchForText={searchForOfficials}
           initValues={fieldJudgeInit}
@@ -255,14 +269,14 @@ export const Officials = (props) => {
         <InputDropdown
           id='sideJudge'
           setSelectedIndex={setSideJudge}
-          placeholderText="Side Judge (Vorname Nachname)"
+          placeholderText={t('ui:officials.placeholderSideJudge')}
           onSelected={resetOfficialsSearch}
           searchForText={searchForOfficials}
           initValues={sideJudgeInit}
           items={teamOfficials}/>
         <div className="row mt-3">
           <div>
-            Münzwahl hat:{' '}
+            {t('ui:officials.coinTossHas')}{' '}
             <span className="fw-bold" data-testid="ctTeam">
               {selectedGame.away}
             </span>
@@ -274,7 +288,8 @@ export const Officials = (props) => {
             name="coinToss"
             color="secondary"
             onChange={setCt}
-            text="Gewonnen"
+            text={t('ui:officials.won')}
+            value="Gewonnen"
             checked={ct == 'Gewonnen'}
           />
           <RadioButton
@@ -282,12 +297,13 @@ export const Officials = (props) => {
             name="coinToss"
             color="secondary"
             onChange={setCt}
-            text="Verloren"
+            text={t('ui:officials.lost')}
+            value="Verloren"
             checked={ct == 'Verloren'}
           />
         </div>
         <div className="row mt-3">
-          <div>Team mit Ballbesitz in der 1. Halbzeit</div>
+          <div>{t('ui:officials.firstHalfPossession')}</div>
         </div>
         <div className="row mt-3">
           <RadioButton
@@ -309,7 +325,7 @@ export const Officials = (props) => {
         </div>
 
         <div className="row mt-3">
-          <div>Spielrichtung 1. Halbzeit (aus Blick Scorecard Judge)</div>
+          <div>{t('ui:officials.firstHalfDirection')}</div>
         </div>
         <div className="row mt-3">
           <RadioButton
@@ -317,7 +333,7 @@ export const Officials = (props) => {
             name="direction"
             color="secondary"
             onChange={setDirection}
-            text={<FaArrowLeft title="directionLeft" />}
+            text={<FaArrowLeft title={t('ui:officials.directionLeft')} />}
             value="directionLeft"
             checked={direction == 'directionLeft'}
           />
@@ -326,7 +342,7 @@ export const Officials = (props) => {
             name="direction"
             color="secondary"
             onChange={setDirection}
-            text={<FaArrowRight title="directionRight" />}
+            text={<FaArrowRight title={t('ui:officials.directionRight')} />}
             value="directionRight"
             checked={direction == 'directionRight'}
           />
@@ -335,13 +351,13 @@ export const Officials = (props) => {
         <div
           className={`alert alert-${summaryVariant} mt-3 mb-0`}
           data-testid="officialsSummary">
-          Offizielle erkannt: {identifiedCount}/4
+          {t('ui:officials.identified', {count: identifiedCount})}
           <br />
-          Davon mit gültiger Lizenz: {validLicenseCount}/{identifiedCount}
+          {t('ui:officials.validLicenses', {valid: validLicenseCount, count: identifiedCount})}
         </div>
         <div className="d-grid mt-3">
           <button className="btn btn-primary" type="submit">
-            Spiel starten
+            {t('ui:officials.startGame')}
           </button>
         </div>
       </form>

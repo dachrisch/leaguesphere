@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import RadioButton from '../../layout/RadioButton';
 import Turnover from './Turnover';
@@ -11,6 +12,7 @@ const INTERCEPTION = wireOf('interception');
 const FIRST_DOWN = wireOf('first_down');
 
 const Series = (props) => {
+  const {t} = useTranslation();
   const { update } = props;
   const SERIES_GROUP_NAME = 'series';
   const [showSafety, setShowSafety] = useState(false);
@@ -40,9 +42,9 @@ const Series = (props) => {
         <RadioButton color='secondary' name={SERIES_GROUP_NAME} onChange={handleGameEventSelection}
           id='turnover' text={labelOf('turnover')} checked={showSafety} value={TURNOVER} />
         <RadioButton color='secondary' name={SERIES_GROUP_NAME} onChange={handleGameEventSelection}
-          id='interception' text='INT' checked={showGameTime} value={INTERCEPTION} />
+          id='interception' text={t('ui:series.interception')} checked={showGameTime} value={INTERCEPTION} />
         <RadioButton color='secondary' name={SERIES_GROUP_NAME} onChange={handleGameEventSelection}
-          id='firstdown' text='1st' checked={showPenalty} value='FirstDown' />
+          id='firstdown' text={t('ui:series.firstDown')} checked={showPenalty} value='FirstDown' />
       </div>
       {
         showSafety &&

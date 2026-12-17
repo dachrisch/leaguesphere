@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {labelOf, wireOf} from 'ls-client';
 import RadioButton from '../layout/RadioButton';
@@ -9,6 +10,7 @@ import Series from './gameEvent/Series';
 const TOUCHDOWN = wireOf('touchdown');
 
 const AddPoints = (props) => {
+  const {t} = useTranslation();
   let event = null;
   let isAgainstOpponent = false;
   const { onSubmit: updateParent } = props;
@@ -50,9 +52,9 @@ const AddPoints = (props) => {
         <RadioButton color='warning' name='points' onChange={handlePointsSelection}
           id='td' text={labelOf('touchdown')} checked={showTD} value={TOUCHDOWN} />
         <RadioButton color='secondary' name='points' onChange={handlePointsSelection}
-          id='serie' text='Serie' checked={showSerie} value='Serie' />
+          id='serie' text={t('ui:addPoints.series')} checked={showSerie} value='Serie' />
         <RadioButton color='secondary' name='points' onChange={handlePointsSelection}
-          id='gameEvent' text='Mehr...' checked={showGameEvent} value='GameEvent' />
+          id='gameEvent' text={t('ui:addPoints.more')} checked={showGameEvent} value='GameEvent' />
       </div>
       {showTD &&
         <Touchdown resetRequested={reset} setResetRequested={setReset} update={setEvent} />
@@ -67,7 +69,7 @@ const AddPoints = (props) => {
       <div className="row">
         <div className='mt-2 d-grid'>
           <button type='submit' className='btn btn-secondary'>
-            Eintrag speichern
+            {t('ui:addPoints.save')}
           </button>
         </div>
       </div>

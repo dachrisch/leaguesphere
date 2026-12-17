@@ -1,5 +1,6 @@
 
 import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {FaCheck, FaStopwatch, FaTimes} from 'react-icons/fa';
 import Timer from '../layout/Timer';
@@ -17,6 +18,7 @@ export const formatGameTime = (minutes, seconds) =>
   `${(minutes || '0').padStart(2, '0')}:${(seconds || '0').padStart(2, '0')}`;
 
 const Timeout = (props) => {
+  const {t} = useTranslation();
   const {teamName = 'TeamName', modId, isSecondHalf, onSubmit: updateParent} = props;
   const [timerIsOn, setTimerIsOn] = useState(false);
   const [gameTimeMinutes, setGameTimeMinutes] = useState('');
@@ -72,17 +74,17 @@ const Timeout = (props) => {
         <div className="modal-dialog">
           <form className="modal-content" onSubmit={handleSubmit}>
             <div className="modal-header">
-              <h5 className="modal-title">Auszeit {teamName}</h5>
+              <h5 className="modal-title">{t('ui:timeout.title', {team: teamName})}</h5>
             </div>
             <div className="modal-body">
-              <div className="row"><div>restliche Spielzeit:</div></div>
+              <div className="row"><div>{t('ui:timeout.remainingTime')}:</div></div>
               <div className="row mt-2">
                 <div className="col">
                   <input type="number"
                     max="19"
                     min="0"
                     className="form-control text-end"
-                    placeholder="Minuten"
+                    placeholder={t('ui:timeout.minutes')}
                     value={gameTimeMinutes}
                     onChange={(ev) => setGameTimeMinutes(ev.target.value)}
                     required />
@@ -92,7 +94,7 @@ const Timeout = (props) => {
                     max="59"
                     min="0"
                     className="form-control"
-                    placeholder="Sekunden"
+                    placeholder={t('ui:timeout.seconds')}
                     value={gameTimeSeconds}
                     onChange={(ev) => setGameTimeSeconds(ev.target.value)}
                     required />
@@ -107,14 +109,14 @@ const Timeout = (props) => {
                   onClick={stopTimer}
                   className="btn btn-dark"
                   data-bs-dismiss="modal">
-                  Abbrechen
+                  {t('ui:common.cancel')}
                   <FaTimes className="ms-3" />
                 </button>
               </div>
               <div className="col d-grid">
                 <button type="submit"
                   className="btn btn-success">
-                  Fertig
+                  {t('ui:common.done')}
                   <FaCheck className="ms-3" />
                 </button>
               </div>

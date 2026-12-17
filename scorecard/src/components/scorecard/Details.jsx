@@ -1,5 +1,6 @@
 
 import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import RadioButton from '../layout/RadioButton';
@@ -20,6 +21,7 @@ const CLOCK = wireOf('clock');
 const FIRST_DOWN = wireOf('first_down');
 
 const Details = (props) => {
+  const {t} = useTranslation();
   const gameLog = props.gameLog;
   const [displayBothTeamLogs, setDisplaybothTeamLogs] = useState(false);
   const [showHomeLog, setShowHomeLog] = useState(true);
@@ -154,9 +156,9 @@ const Details = (props) => {
       <Halftime {...props} gameLog={gameLog} isFirstHalf={gameLog.isFirstHalf && half == 1} onSubmit={handleHalftime} />
       <div className="row mt-3 text-secondary">
         { (displayBothTeamLogs || showHomeLog) &&
-        <div className="col text-center">Einträge Heim</div>}
+        <div className="col text-center">{t('ui:details.homeEntries')}</div>}
         { (displayBothTeamLogs || !showHomeLog) &&
-        <div className="col text-center">Einträge Gast</div>}
+        <div className="col text-center">{t('ui:details.awayEntries')}</div>}
       </div>
       { !gameLog.isFirstHalf &&
       <GameLog {...props} homeHalf={gameLog.home.secondhalf} awayHalf={gameLog.away.secondhalf}
@@ -170,10 +172,10 @@ const Details = (props) => {
           id="formCheck"
           value=""
           checked />
-        <label className="form-check-label" htmlFor="formCheck">Zeige Einträge aktuelles Team</label>
+        <label className="form-check-label" htmlFor="formCheck">{t('ui:details.showCurrentTeam')}</label>
       </div>
       <div className="row mt-2">
-        <div className="col fw-light"><FaTrash className="me-1"/> Zum Löschen doppelt auf Zeileneintrag tippen</div>
+        <div className="col fw-light"><FaTrash className="me-1"/> {t('ui:details.deleteHint')}</div>
       </div>
       <ModalDeleteEntry {...props} test='someText' />
     </div>

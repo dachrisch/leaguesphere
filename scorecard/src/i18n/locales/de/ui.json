@@ -1,0 +1,162 @@
+{
+  "addPoints": {
+    "more": "Mehr...",
+    "save": "Eintrag speichern",
+    "series": "Serie"
+  },
+  "app": {
+    "nothingHere": "There is nothing here!"
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "date": "Datum",
+    "done": "Fertig",
+    "jerseyNumber": "Trikotnummer",
+    "loading": "Loading ...",
+    "minutes": "Minuten",
+    "name": "Name",
+    "seconds": "Sekunden"
+  },
+  "details": {
+    "awayEntries": "Einträge Gast",
+    "deleteHint": "Zum Löschen doppelt auf Zeileneintrag tippen",
+    "homeEntries": "Einträge Heim",
+    "showCurrentTeam": "Zeige Einträge aktuelles Team"
+  },
+  "finalize": {
+    "back": "Zurück",
+    "captainPlaceholder": "{{name}}-Captain Name*",
+    "confirm": "Bestätigen",
+    "editScore": "Spielstand bearbeiten",
+    "note": "Anmerkungen (z.B. DQ, längere Pause, ...)",
+    "showLog": "Zeige Spielverlauf an",
+    "submit": "Ergebnis abschicken"
+  },
+  "gameEvent": {
+    "overtime": "OT",
+    "safety": "Safety",
+    "time": "Zeit"
+  },
+  "gameLog": {
+    "firstHalf": "1. Halbzeit"
+  },
+  "gameTime": {
+    "remainingTime": "restliche Spielzeit"
+  },
+  "gamedays": {
+    "noneAvailable": "Keine Spieltage verfügbar",
+    "pickGameday": "Bitte einen Spieltag auswählen",
+    "select": "Auswählen"
+  },
+  "games": {
+    "field": "Feld",
+    "noneToReferee": "Keine Spiele zu pfeifen",
+    "officials": "Offizielle",
+    "pickGame": "Bitte Spiel auswählen",
+    "showAll": "Zeige alle Spiele",
+    "start": "Start"
+  },
+  "halftime": {
+    "direction": "Spielrichtung 2. HZ",
+    "directionLeft": "directionLeft",
+    "directionRight": "directionRight",
+    "done": "Fertig",
+    "end": "Ende",
+    "halftime": "Halbzeit",
+    "modalTitle": "Halbzeit {{home}} {{homeScore}}:{{awayScore}} {{away}}",
+    "possession": "Ball hat"
+  },
+  "inputWithNumber": {
+    "jersey": "{{label}} - Trikotnummer",
+    "numberAria": "number",
+    "optional": "{{label}} - Nummer optional"
+  },
+  "login": {
+    "hint": "Du hast keine Login-Daten? Oh, oh ... bitte an dein Teammanagement oder die Ligaorganisation wenden.",
+    "password": "Password",
+    "submit": "Login",
+    "title": "Login",
+    "username": "Username"
+  },
+  "modalDeleteEntry": {
+    "delete": "Löschen",
+    "points": "Pkt:",
+    "title": "Eintrag löschen?"
+  },
+  "navbar": {
+    "hello": "Hallo {{name}}",
+    "login": "Login",
+    "logout": "Logout",
+    "menu": "Menü",
+    "passcheck": "Passcheck",
+    "toggleAria": "Toggle navigation"
+  },
+  "officials": {
+    "coinTossHas": "Münzwahl hat:",
+    "directionLeft": "directionLeft",
+    "directionRight": "directionRight",
+    "firstHalfDirection": "Spielrichtung 1. Halbzeit (aus Blick Scorecard Judge)",
+    "firstHalfPossession": "Team mit Ballbesitz in der 1. Halbzeit",
+    "gameContext": "Feld {{field}} - {{time}} Uhr - {{standing}}",
+    "identified": "Offizielle erkannt: {{count}}/4",
+    "licenseExpired": "{{license}} – abgelaufen seit {{date}}",
+    "loadError": "Offizielle konnten nicht geladen werden.",
+    "loading": "Lade Offizielle...",
+    "lost": "Verloren",
+    "noLicense": "Keine Lizenz",
+    "placeholderDownJudge": "Down Judge (Vorname Nachname)",
+    "placeholderFieldJudge": "Field Judge (Vorname Nachname)",
+    "placeholderReferee": "Referee (Vorname Nachname)",
+    "placeholderScorecardJudge": "Scorecard Judge (Vorname Nachname)",
+    "placeholderSideJudge": "Side Judge (Vorname Nachname)",
+    "startGame": "Spiel starten",
+    "validLicenses": "Davon mit gültiger Lizenz: {{valid}}/{{count}}",
+    "won": "Gewonnen"
+  },
+  "penalty": {
+    "numberAria": "number",
+    "pickPenalty": "Bitte auf eine Strafe tippen!",
+    "search": "Strafe eingeben und auswählen...",
+    "selected": "Ausgewählte Strafe"
+  },
+  "safety": {
+    "numberAria": "number",
+    "opponentGetsPoints": "(Punkte bekommt gegnerisches Team)",
+    "pointsGroupAria": "points group",
+    "pointsbarAria": "pointsbar"
+  },
+  "scorecardTable": {
+    "points": "Pkt:"
+  },
+  "series": {
+    "firstDown": "1st",
+    "interception": "INT"
+  },
+  "timeout": {
+    "minutes": "Minuten",
+    "remainingTime": "restliche Spielzeit",
+    "seconds": "Sekunden",
+    "title": "Auszeit {{team}}"
+  },
+  "timer": {
+    "remaining": "verbleibende Spielzeitunterbrechung:",
+    "seconds": "Sekunden"
+  },
+  "toast": {
+    "close": "Close",
+    "entrySaved": "Eintrag gespeichert",
+    "error": "Fehler",
+    "information": "nformation"
+  },
+  "touchdown": {
+    "jerseyPAT": "Trikotnummer PAT",
+    "jerseyTD": "Trikotnummer TD",
+    "numberAria": "touchdown number",
+    "patGroupAria": "PAT group",
+    "patNumberAria": "PAT number",
+    "patbarAria": "PATbar"
+  },
+  "turnover": {
+    "hint": "Angriffswechsel? Bitte speichern klicken."
+  }
+}

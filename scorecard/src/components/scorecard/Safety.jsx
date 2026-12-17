@@ -1,5 +1,6 @@
 
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {digitsOnly} from '../../util/sanitize';
 import {wireOf} from 'ls-client';
@@ -8,6 +9,7 @@ const SAFETY_1 = wireOf('safety1');
 const SAFETY_2 = wireOf('safety2');
 
 const Safety = (props) => {
+  const {t} = useTranslation();
   const {update} = props;
   const [pointsInput, setPointsInput] = useState('');
   const [pointsRadio, setPointsRadio] = useState(SAFETY_2);
@@ -21,10 +23,10 @@ const Safety = (props) => {
     <>
       <div className='row mt-2'>
         <div className='col text-muted text-center'>
-          (Punkte bekommt gegnerisches Team)
+          {t('ui:safety.opponentGetsPoints')}
         </div>
       </div>
-      <div className='row' role='toolbar' aria-label='pointsbar'>
+      <div className='row' role='toolbar' aria-label={t('ui:safety.pointsbarAria')}>
         <div className='col-9'>
           <div className='input-group'>
             <div className='input-group-text' id='btnGroupAddon'>
@@ -35,8 +37,8 @@ const Safety = (props) => {
               inputMode='numeric'
               pattern='[0-9]*'
               className='form-control'
-              placeholder='Trikotnummer'
-              aria-label='number'
+              placeholder={t('ui:common.jerseyNumber')}
+              aria-label={t('ui:safety.numberAria')}
               aria-describedby='btnGroupAddon'
               onChange={(ev) => setPointsInput(digitsOnly(ev.target.value))}
               required
@@ -45,7 +47,7 @@ const Safety = (props) => {
           </div>
         </div>
         <div className='col-3 d-grid'>
-          <div className='btn-group' role='group' aria-label='points group'>
+          <div className='btn-group' role='group' aria-label={t('ui:safety.pointsGroupAria')}>
             <input
               type='radio'
               id='point1'

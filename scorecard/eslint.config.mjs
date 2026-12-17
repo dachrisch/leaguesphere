@@ -12,7 +12,7 @@ export default [
                 process: 'readonly',
                 global: 'readonly',
             },
-            ecmaVersion: 12,
+            ecmaVersion: 2022, // top-level await in the i18n test config
             sourceType: "module",
             parserOptions: {
                 ecmaFeatures: {

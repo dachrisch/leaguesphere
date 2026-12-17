@@ -1,7 +1,9 @@
 import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 
 const Timer = ({isOn: timerIsOn, durationInSeconds}) => {
+  const {t} = useTranslation();
   const [duration, setDuration] = useState(durationInSeconds);
   const timer = () => setDuration(duration - 1);
   useEffect(() => {
@@ -15,14 +17,14 @@ const Timer = ({isOn: timerIsOn, durationInSeconds}) => {
   return (<>
     <div className="row">
       <div className="text-center">
-                verbleibende Spielzeitunterbrechung:</div>
+                {t('ui:timer.remaining')}</div>
     </div>
     <div className="row text-center">
       <div className="text-center timer">
         {duration}
       </div>
       <div className="text-center sub-timer">
-        Sekunden
+        {t('ui:timer.seconds')}
       </div>
     </div></>
   );

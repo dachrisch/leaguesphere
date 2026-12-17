@@ -1,5 +1,6 @@
 
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {FaCheck, FaPaperPlane} from 'react-icons/fa';
@@ -11,6 +12,7 @@ import FloatingInput from '../layout/FloatingInput';
 import { trackEvent } from '../../trackEvent';
 
 const Finalize = (props) => {
+  const {t} = useTranslation();
   const [isHomeConfirmed, setIsHomeConfirmed] = useState(false);
   const [isAwayConfirmed, setIsAwayConfirmed] = useState(false);
   const [isSuccessfulSubmitted, setIsSuccessfulSubmitted] = useState(false);
@@ -66,7 +68,7 @@ const Finalize = (props) => {
               className='btn btn-secondary'
               disabled={isHomeConfirmed || isAwayConfirmed}
             >
-              Spielstand bearbeiten
+              {t('ui:finalize.editScore')}
             </button>
           </Link>
         </div>
@@ -76,7 +78,7 @@ const Finalize = (props) => {
           <input
             type='text'
             className='form-control'
-            placeholder={`${gameLog.home.name}-Captain Name*`}
+            placeholder={t('ui:finalize.captainPlaceholder', {name: gameLog.home.name})}
             aria-describedby='confirmHomeCaptain'
             required
             disabled={isHomeConfirmed}
@@ -103,17 +105,17 @@ const Finalize = (props) => {
           >
             {!isHomeConfirmed && (
               <>
-                Bestätigen <FaCheck className='ms-1' />
+                {t('ui:finalize.confirm')} <FaCheck className='ms-1' />
               </>
             )}
-            {isHomeConfirmed && <>Zurück</>}
+            {isHomeConfirmed && <>{t('ui:finalize.back')}</>}
           </button>
         </div>
         <div className='input-group mt-3'>
           <input
             type='text'
             className='form-control'
-            placeholder={`${gameLog.away.name}-Captain Name*`}
+            placeholder={t('ui:finalize.captainPlaceholder', {name: gameLog.away.name})}
             aria-describedby='confirmAwayCaptain'
             required
             disabled={isAwayConfirmed}
@@ -140,17 +142,17 @@ const Finalize = (props) => {
           >
             {!isAwayConfirmed && (
               <>
-                Bestätigen <FaCheck className='ms-1' />
+                {t('ui:finalize.confirm')} <FaCheck className='ms-1' />
               </>
             )}
-            {isAwayConfirmed && <>Zurück</>}
+            {isAwayConfirmed && <>{t('ui:finalize.back')}</>}
           </button>
         </div>
         <div className='mt-3'>
           <FloatingInput
             id='gameNote'
             type='textarea'
-            text='Anmerkungen (z.B. DQ, längere Pause, ...)'
+            text={t('ui:finalize.note')}
             value={`${note ?? ''}`}
             required={false}
             onChange={setNote}
@@ -159,7 +161,7 @@ const Finalize = (props) => {
         <div className='row mt-2'>
           <div className='d-grid mt-3'>
             <button type='submit' className='btn btn-primary'>
-              Ergebnis abschicken <FaPaperPlane className='ms-5' />
+              {t('ui:finalize.submit')} <FaPaperPlane className='ms-5' />
             </button>
           </div>
         </div>
@@ -172,7 +174,7 @@ const Finalize = (props) => {
           id='formCheck'
         />
         <label className='form-check-label' htmlFor='formCheck'>
-          Zeige Spielverlauf an
+          {t('ui:finalize.showLog')}
         </label>
       </div>
       {showGameLog && (
