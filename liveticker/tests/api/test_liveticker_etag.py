@@ -93,14 +93,14 @@ class TestLivetickerEtag(TestCase):
             reverse(API_LIVETICKER_ALL), {"gameday": str(gameday.pk)}
         )
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             scoped = generate_liveticker_etag(request)
 
         other_gameday = GamedayFactory(name="Other season gameday")
         for index in range(50):
             make_live_game(f"etag-other-{index}", gameday=other_gameday)
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             self.assertEqual(generate_liveticker_etag(request), scoped)
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)

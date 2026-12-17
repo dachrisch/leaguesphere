@@ -39,7 +39,7 @@ class TestLivetickerAPIView(WebTest):
             message="Abgesagt wegen Sturm",
         )
 
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.app.get(reverse(API_LIVETICKER_ALL))
 
         notices = [
@@ -60,7 +60,7 @@ class TestLivetickerAPIView(WebTest):
             gameday=gameday, kind=GamedayNotice.KIND_INFO, message=""
         )
 
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.app.get(reverse(API_LIVETICKER_ALL))
 
         notices = [
@@ -79,6 +79,7 @@ class TestLivetickerAPIView(WebTest):
         )
         GameinfoFactory(gameday=draft)
 
+        # No gameday resolves for a draft, so the gameday aggregate is skipped.
         with self.assertNumQueries(4):
             response = self.app.get(reverse(API_LIVETICKER_ALL))
 
