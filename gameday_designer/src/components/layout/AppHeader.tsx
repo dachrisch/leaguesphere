@@ -82,7 +82,7 @@ const AppHeader: React.FC = () => {
                 className="btn-adaptive fw-bold shadow-sm"
                 data-testid="open-template-library-button"
               >
-                📚 Templates
+                {t('ui:button.templates')}
               </Button>
             )}
 

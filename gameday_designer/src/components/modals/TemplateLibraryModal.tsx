@@ -13,16 +13,10 @@ import { TournamentTemplate } from '../../utils/tournamentTemplates';
 import { NotificationType } from '../../types/designer';
 import { getTeamColor } from '../../utils/tournamentConstants';
 import { trackEvent } from '../../trackEvent';
+import { useTypedTranslation } from '../../i18n/useTypedTranslation';
 
 type FilterScope = 'all' | 'personal' | 'association' | 'global';
 type Step = 'library' | 'team-picker' | 'swiss-setup';
-
-const PILLS: { scope: FilterScope; label: React.ReactNode }[] = [
-  { scope: 'all', label: 'All' },
-  { scope: 'personal', label: <><i className="bi bi-lock me-2"></i>My templates</> },
-  { scope: 'association', label: <><i className="bi bi-bank me-2"></i>Association</> },
-  { scope: 'global', label: <><i className="bi bi-globe me-2"></i>Community</> },
-];
 
 interface TemplateLibraryModalProps {
   show: boolean;
@@ -58,6 +52,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
   onGenerateFromBuiltin, onGenerateFromSavedTemplate, onGenerateSwiss, dayStartTime,
   onSaveTemplate, onNotify,
 }) => {
+  const { t } = useTypedTranslation(['ui']);
   const permissions = useDesignerPermissions();
   const designerApi = useTemplateLibraryActions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -72,6 +67,13 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
   const [applyConfig, setApplyConfig] = useState<TournamentConfig | undefined>();
   const [leagueTeams, setLeagueTeams] = useState<GlobalTeam[]>([]);
   const [swissTeams, setSwissTeams] = useState<GlobalTeam[]>([]);
+
+  const pills: { scope: FilterScope; label: React.ReactNode }[] = [
+    { scope: 'all', label: t('ui:templateLibrary.filterAll') },
+    { scope: 'personal', label: <><i className="bi bi-lock me-2"></i>{t('ui:templateLibrary.filterPersonal')}</> },
+    { scope: 'association', label: <><i className="bi bi-bank me-2"></i>{t('ui:templateLibrary.filterAssociation')}</> },
+    { scope: 'global', label: <><i className="bi bi-globe me-2"></i>{t('ui:templateLibrary.filterCommunity')}</> },
+  ];
 
   const handleHide = useCallback(() => {
     setStep('library');
@@ -104,8 +106,8 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
           associationAbbr: t.association_abbr ?? null
         }))
       ))
-      .catch(() => onNotify?.('Failed to load league teams', 'danger'));
-  }, [step, gamedayId, onNotify, designerApi]);
+      .catch(() => onNotify?.(t('ui:templateLibrary.loadTeamsFailed'), 'danger'));
+  }, [step, gamedayId, onNotify, designerApi, t]);
 
   const handleSelect = useCallback((item: SelectedTemplate) => {
     const id = item.type === 'builtin'
@@ -159,9 +161,9 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
       handleHide();
     } catch (e) {
       console.error('Failed to apply template', e);
-      onNotify?.('Failed to apply template', 'danger');
+      onNotify?.(t('ui:templateLibrary.applyFailed'), 'danger');
     }
-  }, [selected, applyConfig, gamedayId, handleHide, onGenerateFromBuiltin, onGenerateFromSavedTemplate, onNotify]);
+  }, [selected, applyConfig, gamedayId, handleHide, onGenerateFromBuiltin, onGenerateFromSavedTemplate, onNotify, t]);
 
   const handleSwissConfirm = useCallback((config: {
     seedTeamIds: number[];
@@ -188,19 +190,19 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         color: getTeamColor(leagueTeams.length + i)
       }));
     } catch (e) {
-      onNotify?.(`Failed to generate teams`, 'danger');
+      onNotify?.(t('ui:templateLibrary.generateTeamsFailed'), 'danger');
       throw e;
     }
-  }, [leagueTeams.length, onNotify, designerApi]);
+  }, [leagueTeams.length, onNotify, designerApi, t]);
 
   const handleClone = useCallback((item: SelectedTemplate) => {
     const srcName = item.type === 'builtin'
       ? (item.template as TournamentTemplate).name
       : (item.template as ScheduleTemplate).name;
-    setCloneName(`Copy of ${srcName}`);
+    setCloneName(t('ui:templateLibrary.copyOf', { name: srcName }));
     setCloneItem(item);
     setShowCloneModal(true);
-  }, []);
+  }, [t]);
 
   const executeClone = useCallback(async () => {
     if (!cloneItem || !cloneName) return;
@@ -210,47 +212,47 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         await designerApi.cloneTemplate((cloneItem.template as ScheduleTemplate).id, { new_name: cloneName });
       } else {
         const builtin = cloneItem.template as TournamentTemplate;
-        await onSaveTemplate?.(cloneName, `Clone of built-in: ${builtin.name}`, 'PRIVATE');
+        await onSaveTemplate?.(cloneName, t('ui:templateLibrary.cloneOfBuiltin', { name: builtin.name }), 'PRIVATE');
       }
       setShowCloneModal(false);
       setCloneItem(null);
       // Trigger re-fetch by toggling search query
       setSearchQuery(q => q + '\u200b');
       setTimeout(() => setSearchQuery(q => q.replace('\u200b', '')), 100);
-      onNotify?.('Template cloned successfully', 'success', 'Success');
+      onNotify?.(t('ui:templateLibrary.cloneSuccess'), 'success', t('ui:templateLibrary.titleSuccess'));
     } catch (e) {
       console.error('Failed to clone template', e);
-      onNotify?.('Failed to clone template', 'danger', 'Error');
+      onNotify?.(t('ui:templateLibrary.cloneFailed'), 'danger', t('ui:templateLibrary.titleError'));
     }
-  }, [cloneItem, cloneName, onSaveTemplate, onNotify, designerApi]);
+  }, [cloneItem, cloneName, onSaveTemplate, onNotify, designerApi, t]);
 
   const handleDelete = useCallback((template: ScheduleTemplate) => {
-    onNotify?.(`Delete "${template.name}"? This cannot be undone.`, 'warning', 'Delete Template', async () => {
+    onNotify?.(t('ui:templateLibrary.deleteConfirm', { name: template.name }), 'warning', t('ui:templateLibrary.deleteTitle'), async () => {
       try {
         await designerApi.deleteTemplate(template.id);
         setSelected(null);
         setSelectedId(null);
         setSearchQuery(q => q + ' ');
         setTimeout(() => setSearchQuery(q => q.trim()), 100);
-        onNotify?.('Template deleted successfully', 'success', 'Success');
+        onNotify?.(t('ui:templateLibrary.deleteSuccess'), 'success', t('ui:templateLibrary.titleSuccess'));
       } catch (e) {
         console.error('Failed to delete template', e);
-        onNotify?.('Failed to delete template', 'danger', 'Error');
+        onNotify?.(t('ui:templateLibrary.deleteFailed'), 'danger', t('ui:templateLibrary.titleError'));
       }
     }, 10000);
-  }, [onNotify, designerApi]);
+  }, [onNotify, designerApi, t]);
 
   const handleSave = useCallback(async (data: { name: string; description: string; sharing: 'PRIVATE' | 'ASSOCIATION' | 'GLOBAL' }) => {
     try {
       await onSaveTemplate?.(data.name, data.description, data.sharing);
     } catch {
-      onNotify?.('Failed to save template', 'danger');
+      onNotify?.(t('ui:templateLibrary.saveFailed'), 'danger');
       return;
     }
     setShowSave(false);
     setSearchQuery(q => q + '\u200b');
     setTimeout(() => setSearchQuery(q => q.replace('\u200b', '')), 100);
-  }, [onSaveTemplate, onNotify]);
+  }, [onSaveTemplate, onNotify, t]);
 
   const requiredTeams = selected?.type === 'builtin'
     ? (selected.template as TournamentTemplate).teamCount.min
@@ -272,12 +274,12 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         {step === 'library' ? (
           <>
             <Modal.Header className="bg-dark text-white">
-              <Modal.Title><i className="bi bi-book-half me-2"></i>Template Library</Modal.Title>
+              <Modal.Title><i className="bi bi-book-half me-2"></i>{t('ui:templateLibrary.title')}</Modal.Title>
               <div className="ms-auto d-flex gap-2 align-items-center">
                 <Button size="sm" variant="success" onClick={() => setShowSave(true)} data-testid="save-current-as-template-button">
-                  <i className="bi bi-download me-2"></i>Save current as template
+                  <i className="bi bi-download me-2"></i>{t('ui:templateLibrary.saveCurrent')}
                 </Button>
-                <Button size="sm" variant="outline-light" onClick={handleHide} aria-label="Close" data-testid="close-template-library-button">
+                <Button size="sm" variant="outline-light" onClick={handleHide} aria-label={t('ui:templateLibrary.close')} data-testid="close-template-library-button">
                   <i className="bi bi-x-lg"></i>
                 </Button>
               </div>
@@ -287,12 +289,12 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
               <InputGroup size="sm" style={{ maxWidth: 260 }}>
                 <InputGroup.Text><i className="bi bi-search"></i></InputGroup.Text>
                 <Form.Control
-                  placeholder="Search templates..."
+                  placeholder={t('ui:templateLibrary.searchPlaceholder')}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                 />
               </InputGroup>
-              {PILLS.map(pill => (
+              {pills.map(pill => (
                 <Button
                   key={pill.scope}
                   size="sm"
@@ -360,11 +362,11 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
 
       <Modal show={showCloneModal} onHide={() => setShowCloneModal(false)} centered>
         <Modal.Header closeButton>
-          <Modal.Title>Clone Template</Modal.Title>
+          <Modal.Title>{t('ui:templateLibrary.cloneTitle')}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Form.Group>
-            <Form.Label>New Template Name</Form.Label>
+            <Form.Label>{t('ui:templateLibrary.cloneNameLabel')}</Form.Label>
             <Form.Control
               type="text"
               value={cloneName}
@@ -375,8 +377,8 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowCloneModal(false)}>Cancel</Button>
-          <Button variant="primary" onClick={executeClone} disabled={!cloneName.trim()}>Clone</Button>
+          <Button variant="secondary" onClick={() => setShowCloneModal(false)}>{t('ui:templateLibrary.cancel')}</Button>
+          <Button variant="primary" onClick={executeClone} disabled={!cloneName.trim()}>{t('ui:templateLibrary.clone')}</Button>
         </Modal.Footer>
       </Modal>
     </>

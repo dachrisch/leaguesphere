@@ -3,6 +3,7 @@ import { Alert, Button, ListGroup } from 'react-bootstrap';
 import { ScheduleTemplate } from '../../../types/api';
 import { useTemplateLibraryActions } from '../../../hooks/api/useTemplateLibraryActions';
 import { getAllTemplates, TournamentTemplate } from '../../../utils/tournamentTemplates';
+import { useTypedTranslation } from '../../../i18n/useTypedTranslation';
 
 export type SelectedTemplate =
   | { type: 'builtin'; template: TournamentTemplate }
@@ -21,12 +22,6 @@ interface GroupedTemplates {
   global: ScheduleTemplate[];
 }
 
-const SCOPE_LABELS: Record<string, string> = {
-  personal: 'My Templates',
-  association: 'Association',
-  global: 'Community',
-};
-
 const SCOPE_ICONS: Record<string, React.ReactNode> = {
   personal: <i className="bi bi-lock me-1"></i>,
   association: <i className="bi bi-bank me-1"></i>,
@@ -34,6 +29,12 @@ const SCOPE_ICONS: Record<string, React.ReactNode> = {
 };
 
 const TemplateList: React.FC<TemplateListProps> = ({ selectedId, onSelect, searchQuery, filterScope }) => {
+  const { t } = useTypedTranslation(['ui']);
+  const scopeLabels: Record<string, string> = {
+    personal: t('ui:templateList.myTemplates'),
+    association: t('ui:templateList.association'),
+    global: t('ui:templateList.community'),
+  };
   const designerApi = useTemplateLibraryActions();
   const [groups, setGroups] = useState<GroupedTemplates>({ personal: [], association: [], global: [] });
   const [loading, setLoading] = useState(true);
@@ -54,11 +55,11 @@ const TemplateList: React.FC<TemplateListProps> = ({ selectedId, onSelect, searc
         global: global.results,
       });
     } catch {
-      setError('Failed to load templates. Please try again.');
+      setError(t('ui:templateList.loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, designerApi]);
+  }, [searchQuery, designerApi, t]);
 
   useEffect(() => { 
     Promise.resolve().then(() => fetchTemplates()); 
@@ -78,22 +79,22 @@ const TemplateList: React.FC<TemplateListProps> = ({ selectedId, onSelect, searc
       {showBuiltins && builtins.length > 0 && (
         <>
           <div className="px-3 pt-2 pb-1 text-uppercase text-secondary" style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.5px' }}>
-            <i className="bi bi-trophy me-2"></i> <span>Tournament Formats</span> <span className="badge bg-secondary ms-1">{builtins.length}</span>
+            <i className="bi bi-trophy me-2"></i> <span>{t('ui:templateList.tournamentFormats')}</span> <span className="badge bg-secondary ms-1">{builtins.length}</span>
           </div>
           <ListGroup variant="flush">
-            {builtins.map(t => {
-              const id = `builtin-${t.id}`;
+            {builtins.map(template => {
+              const id = `builtin-${template.id}`;
               return (
                 <ListGroup.Item
                   key={id}
                   action
                   active={selectedId === id}
-                  onClick={() => onSelect({ type: 'builtin', template: t })}
+                  onClick={() => onSelect({ type: 'builtin', template })}
                   className="border-0 py-2 px-3"
-                  data-testid={`builtin-template-${t.id}`}
+                  data-testid={`builtin-template-${template.id}`}
                 >
-                  <i className="bi bi-trophy me-2"></i> <span>{t.name}</span>
-                  <div className="text-muted" style={{ fontSize: 11 }}>Built-in</div>
+                  <i className="bi bi-trophy me-2"></i> <span>{template.name}</span>
+                  <div className="text-muted" style={{ fontSize: 11 }}>{t('ui:templateList.builtIn')}</div>
                 </ListGroup.Item>
               );
             })}
@@ -114,7 +115,7 @@ const TemplateList: React.FC<TemplateListProps> = ({ selectedId, onSelect, searc
       {error && !loading && (
         <div className="p-3">
           <Alert variant="danger" className="mb-2">{error}</Alert>
-          <Button size="sm" variant="outline-secondary" onClick={fetchTemplates}>Retry</Button>
+          <Button size="sm" variant="outline-secondary" onClick={fetchTemplates}>{t('ui:templateList.retry')}</Button>
         </div>
       )}
 
@@ -125,24 +126,24 @@ const TemplateList: React.FC<TemplateListProps> = ({ selectedId, onSelect, searc
         return (
           <React.Fragment key={scope}>
             <div className="px-3 pt-2 pb-1 text-uppercase text-secondary" style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.5px' }}>
-              {SCOPE_ICONS[scope]} {SCOPE_LABELS[scope]} <span className="badge bg-secondary ms-1">{items.length}</span>
+              {SCOPE_ICONS[scope]} {scopeLabels[scope]} <span className="badge bg-secondary ms-1">{items.length}</span>
             </div>
             <ListGroup variant="flush">
-              {items.map(t => {
-                const id = `saved-${t.id}`;
+              {items.map(template => {
+                const id = `saved-${template.id}`;
                 return (
                   <ListGroup.Item
                     key={id}
                     action
                     active={selectedId === id}
-                    onClick={() => onSelect({ type: 'saved', template: t })}
+                    onClick={() => onSelect({ type: 'saved', template })}
                     className="border-0 py-2 px-3"
                   >
-                    {SCOPE_ICONS[scope]} <span>{t.name}</span>
+                    {SCOPE_ICONS[scope]} <span>{template.name}</span>
                     <div className="text-muted" style={{ fontSize: 11 }}>
                       {scope === 'global'
-                        ? `by ${t.created_by_username ?? 'unknown'}`
-                        : t.created_at?.split('T')[0]}
+                        ? t('ui:templateList.byAuthor', { author: template.created_by_username ?? t('ui:templateList.unknownAuthor') })
+                        : template.created_at?.split('T')[0]}
                     </div>
                   </ListGroup.Item>
                 );

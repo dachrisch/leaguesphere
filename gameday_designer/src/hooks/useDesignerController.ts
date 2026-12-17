@@ -35,6 +35,8 @@ import { gamedayApi } from '../api/gamedayApi';
 import { designerApi } from '../api/designerApi';
 import { genericizeFlowState, applyGenericTemplate, GenericTemplate } from '../utils/templateMapper';
 import { trackEvent } from '../trackEvent';
+import i18n from '../i18n/config';
+import { useTypedTranslation } from '../i18n/useTypedTranslation';
 
 type GenerationConfig = TournamentGenerationConfig & {
   generateTeams: boolean;
@@ -170,7 +172,7 @@ async function applyCustomTemplate(
   });
 
   setShowTournamentModal(false);
-  addNotification('Tournament structure applied from custom template', 'success', 'Success');
+  addNotification(i18n.t('ui:notification.designer.tournamentApplied'), 'success', i18n.t('ui:notification.designer.titleSuccess'));
 }
 
 /** Determine the target group count for a builtin template's first stage. */
@@ -343,7 +345,7 @@ function applyBuiltinTemplate(
   }
 
   setShowTournamentModal(false);
-  addNotification('Tournament generated successfully', 'success', 'Generation Success');
+  addNotification(i18n.t('ui:notification.designer.tournamentGenerated'), 'success', i18n.t('ui:notification.designer.titleGenerationSuccess'));
 
   trackGenerationEvents(config, gamedayId, teamsToUse);
 }
@@ -354,6 +356,7 @@ export function useDesignerController(
   onMetadataHighlight?: () => void,
   expertMode: boolean = false
 ) {
+  const { t } = useTypedTranslation(['ui']);
   const [isLoading, setIsLoading] = useState(false);
   const [showTournamentModal, setShowTournamentModal] = useState(false);
   const [highlightedElement, setHighlightedElement] = useState<HighlightedElement | null>(null);
@@ -467,18 +470,18 @@ export function useDesignerController(
     (json: unknown, importSource: 'file' | 'clipboard' = 'file') => {
       const errors = validateScheduleJson(json);
       if (errors.length > 0) {
-        addNotification(`Invalid JSON format: ${errors.join(', ')}`, 'danger', 'Import Error');
+        addNotification(t('ui:notification.designer.invalidJson', { errors: errors.join(', ') }), 'danger', t('ui:notification.designer.titleImportError'));
         return;
       }
 
       const result = importFromScheduleJson(json);
       if (!result.success || !result.state) {
-        addNotification(`Import failed: ${result.errors.join(', ')}`, 'danger', 'Import Error');
+        addNotification(t('ui:notification.designer.importFailed', { errors: result.errors.join(', ') }), 'danger', t('ui:notification.designer.titleImportError'));
         return;
       }
 
       flowStateRef.current?.importState(result.state);
-      addNotification('Schedule imported successfully', 'success', 'Import Success');
+      addNotification(t('ui:notification.designer.importSuccess'), 'success', t('ui:notification.designer.titleImportSuccess'));
 
       // Track import event
       trackEvent('import_executed', {
@@ -486,7 +489,7 @@ export function useDesignerController(
         import_source: importSource,
       });
     },
-    [addNotification, gamedayId]
+    [addNotification, gamedayId, t]
   );
 
   const handleExport = useCallback(() => {
@@ -494,20 +497,20 @@ export function useDesignerController(
     const errors = validateForExport(state);
     if (errors.length > 0) {
       addNotification(
-        `Export may be incomplete: ${errors.length} validation issues found. Check the validation panel for details.`,
+        t('ui:notification.designer.exportIncomplete', { count: errors.length }),
         'warning',
-        'Export'
+        t('ui:notification.designer.titleExport')
       );
     }
     downloadFlowchartAsJson(state);
-    addNotification('Schedule exported successfully', 'success', 'Export Success');
+    addNotification(t('ui:notification.designer.exportSuccess'), 'success', t('ui:notification.designer.titleExportSuccess'));
 
     // Track export event
     trackEvent('export_executed', {
       gameday_id: gamedayId,
       export_format: 'json',
     });
-  }, [addNotification, gamedayId]);
+  }, [addNotification, gamedayId, t]);
 
   const handleSaveTemplate = useCallback(async (name: string, description: string, sharing: 'PRIVATE' | 'ASSOCIATION' | 'GLOBAL') => {
     const currentState = flowStateRef.current?.exportState();
@@ -522,7 +525,7 @@ export function useDesignerController(
         // admin's template.share applies to it.
         gameday_id: gamedayId ? Number(gamedayId) : undefined,
       });
-      addNotification('Template saved successfully', 'success', 'Template Saved');
+      addNotification(t('ui:notification.designer.templateSaved'), 'success', t('ui:notification.designer.titleTemplateSaved'));
 
       // Track template save event
       trackEvent('template_saved', {
@@ -534,7 +537,7 @@ export function useDesignerController(
       console.error('Failed to save template', error);
       throw error;
     }
-  }, [addNotification, gamedayId]);
+  }, [addNotification, gamedayId, t]);
 
   const assignTeamsToTournament = useCallback(
     (structure: TournamentStructure, teams: GlobalTeam[], clearExisting: boolean = false) => {
@@ -574,10 +577,10 @@ export function useDesignerController(
         );
       } catch (error) {
         console.error('Failed to generate tournament:', error);
-        addNotification('Failed to generate tournament. See console for details.', 'danger', 'Generation Error');
+        addNotification(t('ui:notification.designer.generateFailed'), 'danger', t('ui:notification.designer.titleGenerationError'));
       }
     },
-    [addNotification, assignTeamsToTournament, gamedayId]
+    [addNotification, assignTeamsToTournament, gamedayId, t]
   );
 
   const handleSwapTeams = useCallback(
@@ -608,7 +611,7 @@ export function useDesignerController(
           (n) => n.id === targetStageId && n.type === 'stage'
         );
         const stageName = targetStage && targetStage.type === 'stage' ? targetStage.data.name : '';
-        addNotification(`Game moved to "${stageName}"`, 'success', 'Move Game');
+        addNotification(t('ui:notification.designer.gameMoved', { stage: stageName }), 'success', t('ui:notification.designer.titleMoveGame'));
 
         trackEvent('game_moved', {
           gameday_id: gamedayId,
@@ -616,10 +619,10 @@ export function useDesignerController(
           target_stage_id: targetStageId,
         });
       } else {
-        addNotification('Cannot move game to the selected stage', 'warning', 'Move Game');
+        addNotification(t('ui:notification.designer.gameMoveFailed'), 'warning', t('ui:notification.designer.titleMoveGame'));
       }
     },
-    [addNotification, gamedayId]
+    [addNotification, gamedayId, t]
   );
 
   const canExport = useMemo(() => {
@@ -676,7 +679,7 @@ export function useDesignerController(
       try {
         await designerApi.resetSwissTournament(parseInt(gamedayId));
       } catch {
-        addNotification('Failed to reset the Swiss tournament', 'danger', 'Error');
+        addNotification(t('ui:notification.designer.swissResetFailed'), 'danger', t('ui:notification.designer.titleError'));
         return;
       }
     }
@@ -695,10 +698,10 @@ export function useDesignerController(
           swiss: undefined,
         });
       } catch {
-        addNotification('Failed to clear the schedule', 'danger', 'Error');
+        addNotification(t('ui:notification.designer.clearFailed'), 'danger', t('ui:notification.designer.titleError'));
       }
     }
-  }, [gamedayId, saveData, addNotification]);
+  }, [gamedayId, saveData, addNotification, t]);
 
   const handlersInternal = useMemo(() => ({
     loadData,

@@ -4,6 +4,7 @@ import { useTeamSelectionActions } from '../../hooks/api/useTeamSelectionActions
 import TeamPickerStep from './TemplateLibraryModal/TeamPickerStep';
 import type { GlobalTeam } from '../../types/flowchart';
 import { getTeamColor } from '../../utils/tournamentConstants';
+import { useTypedTranslation } from '../../i18n/useTypedTranslation';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface TeamSelectionModalProps {
@@ -28,6 +29,7 @@ const TeamSelectionModal: React.FC<TeamSelectionModalProps> = ({
   preselectedTeams = [],
   allTeams = false,
 }) => {
+  const { t } = useTypedTranslation(['ui']);
   const designerApi = useTeamSelectionActions();
   const [availableTeams, setAvailableTeams] = useState<GlobalTeam[]>([]);
   const [loading, setLoading] = useState(false);
@@ -92,7 +94,7 @@ const TeamSelectionModal: React.FC<TeamSelectionModalProps> = ({
           onConfirm={handleConfirm}
           onBack={onHide}
           onAutoGenerateTeams={handleAutoGenerateTeams}
-          backButtonLabel="Cancel"
+          backButtonLabel={t('ui:button.cancel')}
           preselectedTeams={preselectedTeams}
         />
       )}

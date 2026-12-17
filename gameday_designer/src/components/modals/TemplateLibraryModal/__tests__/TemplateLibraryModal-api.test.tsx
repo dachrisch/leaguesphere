@@ -164,4 +164,39 @@ describe('TemplateLibraryModal backend calls', () => {
     expect(await screen.findByRole('button', { name: 'Gen 1' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Gen 2' })).toBeInTheDocument();
   });
+
+  it('clones a builtin template into a private saved template', async () => {
+    const onSaveTemplate = vi.fn().mockResolvedValue(undefined);
+    const onNotify = vi.fn();
+    render(
+      <TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} onNotify={onNotify} onSaveTemplate={onSaveTemplate} />
+    );
+
+    fireEvent.click(await screen.findByText('6 Teams - 2 Groups of 3'));
+    fireEvent.click(await screen.findByRole('button', { name: /clone & edit/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^clone$/i }));
+
+    await waitFor(() =>
+      expect(onSaveTemplate).toHaveBeenCalledWith(
+        'Copy of 6 Teams - 2 Groups of 3',
+        'Clone of built-in: 6 Teams - 2 Groups of 3',
+        'PRIVATE'
+      )
+    );
+    await waitFor(() =>
+      expect(onNotify).toHaveBeenCalledWith('Template cloned successfully', 'success', 'Success')
+    );
+  });
+
+  it('clones a builtin template without a save handler', async () => {
+    const onNotify = renderModal();
+
+    fireEvent.click(await screen.findByText('6 Teams - 2 Groups of 3'));
+    fireEvent.click(await screen.findByRole('button', { name: /clone & edit/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^clone$/i }));
+
+    await waitFor(() =>
+      expect(onNotify).toHaveBeenCalledWith('Template cloned successfully', 'success', 'Success')
+    );
+  });
 });

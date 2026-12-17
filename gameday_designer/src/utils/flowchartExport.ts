@@ -19,6 +19,7 @@ import {
 } from '../types/flowchart';
 import type { ScheduleJson, GameJson, TeamReference } from '../types/designer';
 import { formatTeamReference } from './teamReference';
+import i18n from '../i18n/config';
 
 /**
  * Result of the export operation.
@@ -94,7 +95,7 @@ export function exportToStructuredTemplate(state: FlowState): StructuredTemplate
   return {
     version: '2.0',
     metadata: {
-      name: state.metadata?.name || 'Tournament Template',
+      name: state.metadata?.name || i18n.t('validation:scheduleExport.templateDefaultName'),
       gameDuration: 70, // Default for now
       breakDuration: 0,
     },
@@ -293,7 +294,9 @@ export function exportToScheduleJson(state: FlowState): ExportResult {
     const standings = unassignedGames
       .map((n) => (n.data as GameNodeData).standing || n.id)
       .join(', ');
-    errors.push(`Games without field assignment: ${standings}`);
+    errors.push(
+      i18n.t('validation:scheduleExport.gamesWithoutField', { standings })
+    );
   }
 
   // Check for incomplete games (no team assignment)
@@ -308,7 +311,9 @@ export function exportToScheduleJson(state: FlowState): ExportResult {
 
     if (!hasHome || !hasAway) {
       errors.push(
-        `Game "${data.standing || node.id}" has incomplete team assignments`
+        i18n.t('validation:scheduleExport.gameIncompleteTeams', {
+          game: data.standing || node.id,
+        })
       );
     }
   }
@@ -395,12 +400,12 @@ export function validateForExport(state: FlowState): string[] {
   const gameNodes = nodes.filter(isGameNode);
   const hasLegacyFieldId = gameNodes.some((n) => (n.data as GameNodeData).fieldId);
   if (containerFieldNodes.length === 0 && !hasLegacyFieldId) {
-    errors.push('At least one field is required');
+    errors.push(i18n.t('validation:scheduleExport.atLeastOneField'));
   }
 
   // Check for at least one game
   if (gameNodes.length === 0) {
-    errors.push('At least one game is required');
+    errors.push(i18n.t('validation:scheduleExport.atLeastOneGame'));
   }
 
   // Check each game
@@ -427,14 +432,16 @@ function validateGameForExport(node: FlowNode, nodes: FlowNode[]): string[] {
 
   // Check for standing
   if (!data.standing || !data.standing.trim()) {
-    errors.push(`Game "${node.id}" has no standing/match ID`);
+    errors.push(
+      i18n.t('validation:scheduleExport.gameNoStanding', { game: node.id })
+    );
   }
 
   // Check for field assignment (container hierarchy or legacy fieldId)
   const hasContainerField = getGameField(node, nodes) !== null;
   const hasLegacyField = data.fieldId !== null;
   if (!hasContainerField && !hasLegacyField) {
-    errors.push(`Game "${label}" has no field assigned`);
+    errors.push(i18n.t('validation:scheduleExport.gameNoField', { game: label }));
   }
 
   // Check for team assignments (dynamic OR static)
@@ -442,10 +449,10 @@ function validateGameForExport(node: FlowNode, nodes: FlowNode[]): string[] {
   const hasAway = data.awayTeamDynamic || data.awayTeamId;
 
   if (!hasHome) {
-    errors.push(`Game "${label}" is missing home team`);
+    errors.push(i18n.t('validation:scheduleExport.gameMissingHome', { game: label }));
   }
   if (!hasAway) {
-    errors.push(`Game "${label}" is missing away team`);
+    errors.push(i18n.t('validation:scheduleExport.gameMissingAway', { game: label }));
   }
 
   return errors;

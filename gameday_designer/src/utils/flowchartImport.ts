@@ -23,6 +23,7 @@ import {
 import type { ScheduleJson, TeamReference } from '../types/designer';
 import { parseTeamReference } from './teamReference';
 import { getTeamColor } from './tournamentConstants';
+import i18n from '../i18n/config';
 
 /**
  * Result of the import operation.
@@ -69,7 +70,7 @@ export function importFromScheduleJson(json: unknown): ImportResult {
   if (!Array.isArray(json)) {
     return {
       success: false,
-      errors: ['Invalid input: expected an array of field schedules'],
+      errors: [i18n.t('validation:scheduleImport.inputExpectedArray')],
       warnings: [],
     };
   }
@@ -118,7 +119,11 @@ function buildFieldContainers(
 ): void {
   // Validate field entry
   if (!fieldSchedule || typeof fieldSchedule !== 'object') {
-    ctx.warnings.push(`Field ${fieldIdx + 1}: Invalid entry, skipped`);
+    ctx.warnings.push(
+      i18n.t('validation:scheduleImport.fieldInvalidSkipped', {
+        index: fieldIdx + 1,
+      })
+    );
     return;
   }
 
@@ -128,7 +133,9 @@ function buildFieldContainers(
   ctx.nodes.push(createFieldNode(fieldId, { name: fieldName, order: fieldIdx }));
 
   if (!Array.isArray(fieldSchedule.games)) {
-    ctx.warnings.push(`Field "${fieldName}": No games found`);
+    ctx.warnings.push(
+      i18n.t('validation:scheduleImport.fieldNoGames', { field: fieldName })
+    );
     return;
   }
 
@@ -153,7 +160,12 @@ function buildGameContainer(
   ctx: ImportContext
 ): void {
   if (!game || typeof game !== 'object') {
-    ctx.warnings.push(`Field "${fieldName}", Game ${gameIdx + 1}: Invalid entry, skipped`);
+    ctx.warnings.push(
+      i18n.t('validation:scheduleImport.fieldGameInvalidSkipped', {
+        field: fieldName,
+        index: gameIdx + 1,
+      })
+    );
     return;
   }
 
@@ -294,7 +306,10 @@ function assignDynamicSlot(
   const sourceGameId = ctx.gameNodeMap.get(parsed.matchName);
   if (!sourceGameId) {
     ctx.warnings.push(
-      `Game "${game.standing}": Referenced match "${parsed.matchName}" not found`
+      i18n.t('validation:scheduleImport.matchNotFound', {
+        game: game.standing,
+        match: parsed.matchName,
+      })
     );
     return;
   }
@@ -351,40 +366,51 @@ export function validateScheduleJson(json: unknown): string[] {
   const errors: string[] = [];
 
   if (!Array.isArray(json)) {
-    return ['Input must be an array'];
+    return [i18n.t('validation:scheduleImport.inputMustBeArray')];
   }
 
   for (let i = 0; i < json.length; i++) {
     const entry = json[i];
-    const prefix = `Field ${i + 1}`;
+    const prefix = i18n.t('validation:scheduleImport.fieldPrefix', {
+      index: i + 1,
+    });
 
     if (entry === null || typeof entry !== 'object') {
-      errors.push(`${prefix}: Entry must be an object`);
+      errors.push(
+        i18n.t('validation:scheduleImport.entryMustBeObject', { prefix })
+      );
       continue;
     }
 
     const fieldEntry = entry as Record<string, unknown>;
 
     if (!('field' in fieldEntry)) {
-      errors.push(`${prefix}: Missing 'field' property`);
+      errors.push(i18n.t('validation:scheduleImport.missingField', { prefix }));
     }
 
     if (!('games' in fieldEntry)) {
-      errors.push(`${prefix}: Missing 'games' property`);
+      errors.push(i18n.t('validation:scheduleImport.missingGames', { prefix }));
       continue;
     }
 
     if (!Array.isArray(fieldEntry.games)) {
-      errors.push(`${prefix}: 'games' must be an array`);
+      errors.push(
+        i18n.t('validation:scheduleImport.gamesMustBeArray', { prefix })
+      );
       continue;
     }
 
     for (let j = 0; j < fieldEntry.games.length; j++) {
       const game = fieldEntry.games[j];
-      const gamePrefix = `${prefix}, Game ${j + 1}`;
+      const gamePrefix = i18n.t('validation:scheduleImport.gamePrefix', {
+        field: prefix,
+        index: j + 1,
+      });
 
       if (game === null || typeof game !== 'object') {
-        errors.push(`${gamePrefix}: Game must be an object`);
+        errors.push(
+          i18n.t('validation:scheduleImport.gameMustBeObject', { game: gamePrefix })
+        );
         continue;
       }
 
@@ -393,9 +419,19 @@ export function validateScheduleJson(json: unknown): string[] {
 
       for (const prop of required) {
         if (!(prop in gameObj)) {
-          errors.push(`${gamePrefix}: Missing '${prop}' property`);
+          errors.push(
+            i18n.t('validation:scheduleImport.missingProperty', {
+              game: gamePrefix,
+              prop,
+            })
+          );
         } else if (typeof gameObj[prop] !== 'string') {
-          errors.push(`${gamePrefix}: '${prop}' must be a string`);
+          errors.push(
+            i18n.t('validation:scheduleImport.mustBeString', {
+              game: gamePrefix,
+              prop,
+            })
+          );
         }
       }
     }

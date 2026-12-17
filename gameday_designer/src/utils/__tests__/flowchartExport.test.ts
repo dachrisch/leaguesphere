@@ -489,3 +489,24 @@ describe('Flowchart Export Utility', () => {
     });
   });
 });
+
+describe('exportToScheduleJson - incomplete game without a standing', () => {
+  it('names the node id when an incomplete game has no standing', () => {
+    const field = createFieldNode('field-1', { name: 'Feld 1' });
+    const stage = createStageNode('stage-1', 'field-1');
+    const game = createGameNodeInStage('game-1', 'stage-1', {
+      standing: '', homeTeamId: null, awayTeamId: null,
+    });
+    const state: FlowState = {
+      nodes: [field, stage, game],
+      edges: [],
+      globalTeams: [],
+      globalTeamGroups: [],
+    };
+
+    const result = exportToScheduleJson(state);
+
+    expect(result.success).toBe(false);
+    expect(result.errors.some((error) => error.includes('game-1'))).toBe(true);
+  });
+});

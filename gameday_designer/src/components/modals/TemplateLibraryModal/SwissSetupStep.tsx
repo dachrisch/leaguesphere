@@ -95,7 +95,7 @@ const SwissSetupStep: React.FC<SwissSetupStepProps> = ({
           variant="outline-secondary"
           onClick={onDecrease}
           data-testid={`${testId}-decrease`}
-          aria-label={`${label} decrease`}
+          aria-label={t('modal:swissSetup.decrease', { label })}
         >
           –
         </Button>
@@ -107,7 +107,7 @@ const SwissSetupStep: React.FC<SwissSetupStepProps> = ({
           variant="outline-secondary"
           onClick={onIncrease}
           data-testid={`${testId}-increase`}
-          aria-label={`${label} increase`}
+          aria-label={t('modal:swissSetup.increase', { label })}
         >
           +
         </Button>

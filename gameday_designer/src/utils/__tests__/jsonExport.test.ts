@@ -1104,3 +1104,21 @@ function createGameSlot(standing: string): GameSlot {
     breakAfter: 0,
   };
 }
+
+describe('validateScheduleJson - null entries', () => {
+  it('rejects a null field entry', () => {
+    const result = validateScheduleJson([null] as unknown as ScheduleJson[]);
+
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toContain('Entry must be an object');
+  });
+
+  it('rejects a null game entry', () => {
+    const result = validateScheduleJson([
+      { field: 'Feld 1', games: [null] },
+    ] as unknown as ScheduleJson[]);
+
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toContain('Game must be an object');
+  });
+});

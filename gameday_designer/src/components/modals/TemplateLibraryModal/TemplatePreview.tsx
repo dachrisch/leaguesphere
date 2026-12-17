@@ -4,6 +4,7 @@ import { ScheduleTemplate } from '../../../types/api';
 import type { DesignerPermissions } from '../../../api/designerApiTypes';
 import { SelectedTemplate } from './TemplateList';
 import { TournamentTemplate } from '../../../utils/tournamentTemplates';
+import { useTypedTranslation } from '../../../i18n/useTypedTranslation';
 
 export interface TournamentConfig {
   startTime: string;
@@ -26,6 +27,7 @@ interface TemplatePreviewProps {
 const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   selected, currentUserId, permissions, isLocked = false, onApply, onClone, onDelete,
 }) => {
+  const { t } = useTypedTranslation(['ui']);
   const [startTime, setStartTime] = useState('09:00');
   const [gameDuration, setGameDuration] = useState(() => {
     if (!selected) return 15;
@@ -45,7 +47,7 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   if (!selected) {
     return (
       <div className="d-flex align-items-center justify-content-center h-100 text-muted">
-        Select a template to preview
+        {t('ui:templatePreview.selectPrompt')}
       </div>
     );
   }
@@ -58,12 +60,12 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   const canDelete = savedTemplate && savedTemplate.created_by === currentUserId;
 
   const sharingBadge = isBuiltin
-    ? <Badge bg="secondary">Built-in</Badge>
+    ? <Badge bg="secondary">{t('ui:templatePreview.builtIn')}</Badge>
     : savedTemplate?.sharing === 'PRIVATE'
-      ? <Badge bg="primary">Personal</Badge>
+      ? <Badge bg="primary">{t('ui:templatePreview.personal')}</Badge>
       : savedTemplate?.sharing === 'ASSOCIATION'
-        ? <Badge bg="success">Association</Badge>
-        : <Badge style={{ background: '#6f42c1' }}>Community</Badge>;
+        ? <Badge bg="success">{t('ui:templatePreview.association')}</Badge>
+        : <Badge style={{ background: '#6f42c1' }}>{t('ui:templatePreview.community')}</Badge>;
 
   return (
     <div className="d-flex flex-column h-100">
@@ -73,13 +75,13 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
           {sharingBadge}
           {savedTemplate && (
             <>
-              <Badge bg="light" text="dark">{savedTemplate.num_teams} teams</Badge>
-              <Badge bg="light" text="dark">{savedTemplate.num_fields} fields</Badge>
-              <Badge bg="light" text="dark">{savedTemplate.game_duration} min/game</Badge>
+              <Badge bg="light" text="dark">{t('ui:templatePreview.teams', { count: savedTemplate.num_teams })}</Badge>
+              <Badge bg="light" text="dark">{t('ui:templatePreview.fields', { count: savedTemplate.num_fields })}</Badge>
+              <Badge bg="light" text="dark">{t('ui:templatePreview.minutesPerGame', { count: savedTemplate.game_duration })}</Badge>
             </>
           )}
           {isBuiltin && (
-            <Badge bg="light" text="dark">{(selected.template as TournamentTemplate).teamCount.min} teams</Badge>
+            <Badge bg="light" text="dark">{t('ui:templatePreview.teams', { count: (selected.template as TournamentTemplate).teamCount.min })}</Badge>
           )}
         </div>
       </div>
@@ -97,23 +99,23 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
           }}
         >
           <h6 className="mb-3 d-flex align-items-center gap-2 text-dark">
-            <i className="bi bi-gear"></i>Configure
+            <i className="bi bi-gear"></i>{t('ui:templatePreview.configure')}
           </h6>
           <Row className="g-2">
             <Col xs={12} sm={3}>
-              <Form.Label className="small fw-semibold">Start time</Form.Label>
+              <Form.Label className="small fw-semibold">{t('ui:templatePreview.startTime')}</Form.Label>
               <Form.Control type="time" size="sm" value={startTime} onChange={e => setStartTime(e.target.value)} data-testid="configure-start-time" />
             </Col>
             <Col xs={12} sm={3}>
-              <Form.Label className="small fw-semibold">Game duration (min)</Form.Label>
+              <Form.Label className="small fw-semibold">{t('ui:templatePreview.gameDuration')}</Form.Label>
               <Form.Control type="number" size="sm" min={5} max={90} value={gameDuration} onChange={e => setGameDuration(+e.target.value)} data-testid="configure-game-duration" />
             </Col>
             <Col xs={12} sm={3}>
-              <Form.Label className="small fw-semibold">Break after (min)</Form.Label>
+              <Form.Label className="small fw-semibold">{t('ui:templatePreview.breakAfter')}</Form.Label>
               <Form.Control type="number" size="sm" min={0} max={30} value={breakDuration} onChange={e => setBreakDuration(+e.target.value)} data-testid="configure-break-duration" />
             </Col>
             <Col xs={12} sm={3}>
-              <Form.Label htmlFor="num-fields-input" className="small fw-semibold">Number of fields</Form.Label>
+              <Form.Label htmlFor="num-fields-input" className="small fw-semibold">{t('ui:templatePreview.numberOfFields')}</Form.Label>
               <Form.Control id="num-fields-input" type="number" size="sm" min={1} max={10} value={numFields} onChange={e => setNumFields(+e.target.value)} data-testid="configure-num-fields" />
             </Col>
           </Row>
@@ -134,16 +136,16 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
             onClick={() => onApply(selected, { startTime, gameDuration, breakDuration, numFields })}
             disabled={isLocked}
           >
-            Apply to Gameday <i className="bi bi-arrow-right ms-2"></i>
+            {t('ui:templatePreview.applyToGameday')} <i className="bi bi-arrow-right ms-2"></i>
           </Button>
         )}
         <Button variant="outline-secondary" onClick={() => onClone(selected)} disabled={isLocked}>
-          Clone &amp; Edit
+          {t('ui:templatePreview.cloneAndEdit')}
         </Button>
         <div className="ms-auto">
           {canDelete && (
             <Button variant="outline-danger" onClick={() => onDelete(savedTemplate)}>
-              Delete
+              {t('ui:templatePreview.delete')}
             </Button>
           )}
         </div>

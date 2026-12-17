@@ -50,7 +50,8 @@
     "addUrl": "Add URL",
     "deleteUrl": "Delete",
     "autoAssignOfficials": "Assign Referees",
-    "autoAssignOfficials_short": "Referees"
+    "autoAssignOfficials_short": "Referees",
+    "templates": "📚 Templates"
   },
   "label": {
     "dashboard": "Dashboard",
@@ -327,7 +328,32 @@
     "resultsSaved": "Results saved successfully",
     "resultsSaveFailed": "Failed to save results",
     "officialsAssigned": "Referees assigned to {{count}} games",
-    "officialsAssignFailed": "Failed to assign referees"
+    "officialsAssignFailed": "Failed to assign referees",
+    "designer": {
+      "tournamentApplied": "Tournament structure applied from custom template",
+      "tournamentGenerated": "Tournament generated successfully",
+      "invalidJson": "Invalid JSON format: {{errors}}",
+      "importFailed": "Import failed: {{errors}}",
+      "importSuccess": "Schedule imported successfully",
+      "exportIncomplete": "Export may be incomplete: {{count}} validation issues found. Check the validation panel for details.",
+      "exportSuccess": "Schedule exported successfully",
+      "templateSaved": "Template saved successfully",
+      "generateFailed": "Failed to generate tournament. See console for details.",
+      "gameMoved": "Game moved to \"{{stage}}\"",
+      "gameMoveFailed": "Cannot move game to the selected stage",
+      "swissResetFailed": "Failed to reset the Swiss tournament",
+      "clearFailed": "Failed to clear the schedule",
+      "titleSuccess": "Success",
+      "titleGenerationSuccess": "Generation Success",
+      "titleImportError": "Import Error",
+      "titleImportSuccess": "Import Success",
+      "titleExport": "Export",
+      "titleExportSuccess": "Export Success",
+      "titleTemplateSaved": "Template Saved",
+      "titleGenerationError": "Generation Error",
+      "titleMoveGame": "Move Game",
+      "titleError": "Error"
+    }
   },
   "tour": {
     "controls": {
@@ -347,5 +373,100 @@
     "save_template": {
       "nudge": "Did you know you can save this schedule as a reusable template?"
     }
+  },
+  "templateLibrary": {
+    "title": "Template Library",
+    "saveCurrent": "Save current as template",
+    "searchPlaceholder": "Search templates...",
+    "close": "Close",
+    "filterAll": "All",
+    "filterPersonal": "My templates",
+    "filterAssociation": "Association",
+    "filterCommunity": "Community",
+    "loadTeamsFailed": "Failed to load league teams",
+    "applyFailed": "Failed to apply template",
+    "generateTeamsFailed": "Failed to generate teams",
+    "copyOf": "Copy of {{name}}",
+    "cloneOfBuiltin": "Clone of built-in: {{name}}",
+    "cloneSuccess": "Template cloned successfully",
+    "cloneFailed": "Failed to clone template",
+    "deleteConfirm": "Delete \"{{name}}\"? This cannot be undone.",
+    "deleteTitle": "Delete Template",
+    "deleteSuccess": "Template deleted successfully",
+    "deleteFailed": "Failed to delete template",
+    "saveFailed": "Failed to save template",
+    "titleSuccess": "Success",
+    "titleError": "Error",
+    "cloneTitle": "Clone Template",
+    "cloneNameLabel": "New Template Name",
+    "cancel": "Cancel",
+    "clone": "Clone"
+  },
+  "templateList": {
+    "myTemplates": "My Templates",
+    "association": "Association",
+    "community": "Community",
+    "loadFailed": "Failed to load templates. Please try again.",
+    "tournamentFormats": "Tournament Formats",
+    "builtIn": "Built-in",
+    "retry": "Retry",
+    "byAuthor": "by {{author}}",
+    "unknownAuthor": "unknown"
+  },
+  "templatePreview": {
+    "selectPrompt": "Select a template to preview",
+    "builtIn": "Built-in",
+    "personal": "Personal",
+    "association": "Association",
+    "community": "Community",
+    "teams": "{{count}} teams",
+    "fields": "{{count}} fields",
+    "minutesPerGame": "{{count}} min/game",
+    "configure": "Configure",
+    "startTime": "Start time",
+    "gameDuration": "Game duration (min)",
+    "breakAfter": "Break after (min)",
+    "numberOfFields": "Number of fields",
+    "applyToGameday": "Apply to Gameday",
+    "cloneAndEdit": "Clone & Edit",
+    "delete": "Delete"
+  },
+  "teamPicker": {
+    "title": "Select Teams",
+    "selectAtLeast": "Select at least",
+    "teamsToApply": "teams to apply this template.",
+    "currentlySelected": "Currently selected:",
+    "searchPlaceholder": "Search teams...",
+    "allTeams": "All Teams",
+    "localTeams": "Local Teams",
+    "otherTeams": "Other Teams",
+    "noTeams": "No league teams found. Use \"Auto-generate\" to create placeholders.",
+    "noMatches": "No teams match your search or filter.",
+    "generating": "Generating...",
+    "autoGenerate": "Auto-generate {{count}} missing teams",
+    "applyToGameday": "Apply to Gameday",
+    "backToLibrary": "Back to Library"
+  },
+  "saveTemplate": {
+    "title": "Save as Template",
+    "scopePersonal": "Personal",
+    "scopePersonalDesc": "Only visible to you",
+    "scopeAssociation": "Association",
+    "scopeAssociationDesc": "Shared with your association",
+    "scopeGlobal": "Global",
+    "scopeGlobalDesc": "Visible to all users",
+    "nameLabel": "Template name *",
+    "namePlaceholder": "Template name...",
+    "nameRequired": "Name is required.",
+    "descriptionLabel": "Description (optional)",
+    "descriptionPlaceholder": "Describe when to use this template...",
+    "visibilityLabel": "Visibility *",
+    "cancel": "Cancel",
+    "save": "Save Template"
+  },
+  "templateName": {
+    "f6_2_2": "6 Teams - 2 Groups of 3",
+    "f8_2_3": "8 Teams - 2 Groups of 4",
+    "swiss": "Swiss System"
   }
 }
