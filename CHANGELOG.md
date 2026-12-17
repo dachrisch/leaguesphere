@@ -1,5 +1,27 @@
 # Changelog
 
+## [6.29.0](https://github.com/dachrisch/leaguesphere/compare/v6.28.1...v6.29.0) (2026-12-17)
+
+
+### Features
+
+* **gamedays:** add gameday notice model and staff control ([812f4a6](https://github.com/dachrisch/leaguesphere/commit/812f4a6f12a7b678ce187d3cd95a9b75813655d8))
+* **i18n:** extract shared layout and scorecard shell strings ([d9ba100](https://github.com/dachrisch/leaguesphere/commit/d9ba10018c98cb7ddd37bb46792f86df27226f55))
+* **i18n:** extract shared layout and scorecard shell strings ([485a002](https://github.com/dachrisch/leaguesphere/commit/485a00271aaef6c35f27d68f622c256b4f92eff4))
+* **liveticker:** calendar subscription feeds (F3) ([9bc2384](https://github.com/dachrisch/leaguesphere/commit/9bc23847df035ed66cfc5172d6f23209f8c9f222))
+* **liveticker:** enqueue gameday notice push from notice signal ([b0ce359](https://github.com/dachrisch/leaguesphere/commit/b0ce359aecf752774069dde1ff1cbbd302771c7c))
+* **liveticker:** follow team, notification preferences and SW push handlers (F2c) ([7d7bfe0](https://github.com/dachrisch/leaguesphere/commit/7d7bfe04e8963376565fcc21c6bfdbc5e1d01760))
+* **liveticker:** installable v2 PWA shell (F1) ([9c216b2](https://github.com/dachrisch/leaguesphere/commit/9c216b27a759271d93eaa338f2eac833ee860104))
+* **liveticker:** jersey-only result cards and OG share (F4) ([fd1848e](https://github.com/dachrisch/leaguesphere/commit/fd1848e50b7aa71f3e83fbd4d6091371a7aebde6))
+* **liveticker:** push outbox worker and fan-push infra (F2b) ([9fba4dc](https://github.com/dachrisch/leaguesphere/commit/9fba4dc8ced6e0b883db87188bd88e1edab501c7))
+* **liveticker:** push subscription backend, milestone triggers and outbox (F2a) ([800f453](https://github.com/dachrisch/leaguesphere/commit/800f453cae2710af48fbfb3efaa8afcde510ca55))
+* **liveticker:** show gameday notice banner and cancelled ICS status ([7e09274](https://github.com/dachrisch/leaguesphere/commit/7e09274308915028874cf7c2ca6300f60ed7ce31))
+
+
+### Documentation
+
+* **fan-app:** document fan flow, help topic and acceptance gates ([6f513e0](https://github.com/dachrisch/leaguesphere/commit/6f513e061292021b229f0798bfa4ac8907ebdb71))
+
 ## [6.28.1](https://github.com/dachrisch/leaguesphere/compare/v6.28.0...v6.28.1) (2026-12-17)
 
 
