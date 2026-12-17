@@ -7,6 +7,8 @@
         {{ object.player.person.first_name }} {{ object.player.person.last_name }}
         – {{ object.team.description }}{% if object.season %} ({{ object.season.name }}){% endif %}
         <br>Aktuelle Passnummer: <b>{{ object.player.pass_number }}</b>
+        {% if object.player.foreigner_marker %}<span class="badge bg-info text-dark">A</span>{% endif %}
+        {% if object.player.has_youth_pass %}<span class="badge bg-info text-dark">J</span>{% endif %}
     </p>
     {% if pending %}
     <div class="alert alert-info" role="alert">

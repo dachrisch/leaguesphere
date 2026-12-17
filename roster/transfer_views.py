@@ -51,6 +51,13 @@ class TransferListView(RosterReadGate, ListView):
             obj.may_decide = may_approve(obj.new_team) or may_approve(
                 obj.current_team.team
             )
+            if obj.approved_by_id:
+                username = obj.approved_by.username
+                obj.approver_display = (
+                    username
+                    if user.is_authenticated
+                    else Obfuscator.obfuscate(username)
+                )
             if not obj.may_decide:
                 obj.current_team.player.person.first_name = Obfuscator.obfuscate(
                     obj.current_team.player.person.first_name

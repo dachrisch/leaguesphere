@@ -24,7 +24,9 @@
                 <span>{{ transfer.current_team.player.person.first_name }} {{ transfer.current_team.player.person.last_name }}</span>
                 {% endif %}
                 : {{ transfer.current_team.team.description }} nach {{ transfer.new_team.description }}
+                {% if transfer.status == "pending" %}
                 <span class="badge bg-secondary">{{ transfer.get_status_display }}</span>
+                {% endif %}
                 {% if transfer.team_confirmed_at %}
                 <span class="text-muted small">Initialisiert am {{ transfer.team_confirmed_at|date:"d.m.Y H:i" }}</span>
                 {% endif %}
@@ -37,7 +39,7 @@
                 {% if transfer.approved_by %}
                 <span class="small text-muted">
                     {% if transfer.status == "approved" %}Genehmigt{% else %}Abgelehnt{% endif %} von
-                    {% if user.is_authenticated %}{{ transfer.approved_by.username }}{% else %}***{% endif %}
+                    {{ transfer.approver_display }}
                 </span>
                 {% endif %}
                 {% if transfer.ban_quote.ban_gamedays %}

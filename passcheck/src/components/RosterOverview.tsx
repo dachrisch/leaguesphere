@@ -295,7 +295,6 @@ function RosterOverview() {
           checkValidation();
         }}
       />
-      <SidelinePanel entries={team.sideline} onToggle={toggleSideline} />
       <Accordion
         defaultActiveKey={[]}
         activeKey={activeAccordionKey}
@@ -329,6 +328,7 @@ function RosterOverview() {
           </Accordion.Item>
         ))}
       </Accordion>
+      <SidelinePanel entries={team.sideline} onToggle={toggleSideline} />
       <div className="mb-2">
         <Button
           variant="warning"

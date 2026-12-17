@@ -111,7 +111,7 @@ keeps it that way (the former models must not resolve, and no production module 
   Liga-Admin edits directly instead (no request). A request records a notification for the
   league and the history (`pass_number_requested/approved/rejected`); a direct edit is an
   `updated` entry with the old and new number. The same request model also carries marker
-  changes from the player edit form (`markers_requested/approved/rejected`, optional
+  changes from the player edit form or the player pass-number page (`markers_requested/approved/rejected`, optional
   `requested_foreigner_marker`/`requested_has_youth_pass`); the inbox status tabs are path
   URLs (`/roster/pass-number/list/status/<status>/`), show the deciding user (masked
   anonymously), and decisions record a `pass_number_decided`/`markers_decided` notification
