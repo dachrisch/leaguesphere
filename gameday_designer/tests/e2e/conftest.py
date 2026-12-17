@@ -7,6 +7,7 @@
 #
 # Run E2E tests with:
 #   pytest gameday_designer/tests/e2e/ --ds=test_settings --headed
+import pytest
 from django.core.servers.basehttp import WSGIServer
 from django.test.testcases import LiveServerThread
 from django.conf import settings
@@ -37,3 +38,14 @@ class SingleThreadedWSGIServer(WSGIServer):
 
 
 LiveServerThread.server_class = SingleThreadedWSGIServer
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    """Keep the e2e UI German.
+
+    The frontends detect the browser language through ls-i18n; headless
+    Chromium reports en-US, which renders the English catalog and breaks the
+    German selectors and assertions this suite was written against.
+    """
+    return {**browser_context_args, "locale": "de-DE"}
