@@ -1,11 +1,23 @@
+import { getI18n } from "react-i18next";
+
+import { activeLocale } from "../i18n/locale";
+
+export { activeLocale };
+
 const TIME_ONLY = /^\d{2}:\d{2}$/;
+
+function t(key: string, values?: Record<string, unknown>): string {
+  const i18n = getI18n();
+  if (!i18n) return key; // pragma: no branch -- i18n is initialized before any render
+  return values ? i18n.t(key, values) : i18n.t(key);
+}
 
 export function formatClock(value: string | null): string {
   if (!value) return "—";
   if (TIME_ONLY.test(value)) return value;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleTimeString("de-DE", {
+  return date.toLocaleTimeString(activeLocale(), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -18,7 +30,7 @@ export function formatBerlinClock(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(activeLocale(), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -30,7 +42,7 @@ export function formatBerlinDate(value: string | null): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(activeLocale(), {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
@@ -43,7 +55,7 @@ const wordsOf = (value: string): string[] =>
   value.trim().split(/\s+/).filter(Boolean);
 
 const firstTwo = (value: string): string =>
-  value.slice(0, 2).toLocaleUpperCase("de-DE");
+  value.slice(0, 2).toLocaleUpperCase(activeLocale());
 
 function initialsFor(words: string[]): string {
   if (words.length === 0) return "?";
@@ -66,8 +78,8 @@ export function teamBadges(
   while (
     prefix < homeWords.length &&
     prefix < awayWords.length &&
-    homeWords[prefix].toLocaleLowerCase("de-DE") ===
-      awayWords[prefix].toLocaleLowerCase("de-DE")
+    homeWords[prefix].toLocaleLowerCase(activeLocale()) ===
+      awayWords[prefix].toLocaleLowerCase(activeLocale())
   ) {
     prefix += 1;
   }
@@ -93,10 +105,11 @@ export function shortTeamName(name: string): string {
 }
 
 export function statusLabel(status: string): string {
-  if (status === "1. Halbzeit") return "1. HZ";
-  if (status === "2. Halbzeit") return "2. HZ";
-  if (status === "beendet") return "Endstand";
-  return status || "Geplant";
+  // The status values are API data and stay untranslated; only the labels.
+  if (status === "1. Halbzeit") return t("ui:status.firstHalf");
+  if (status === "2. Halbzeit") return t("ui:status.secondHalf");
+  if (status === "beendet") return t("ui:status.final");
+  return status || t("ui:status.scheduled");
 }
 
 export function halftimeLabel(
@@ -105,10 +118,14 @@ export function halftimeLabel(
 ): string {
   const parts: string[] = [];
   if (home.fh !== null || away.fh !== null) {
-    parts.push(`1. HZ ${home.fh ?? "–"}:${away.fh ?? "–"}`);
+    parts.push(
+      t("ui:halves.first", { home: home.fh ?? "–", away: away.fh ?? "–" }),
+    );
   }
   if (home.sh !== null || away.sh !== null) {
-    parts.push(`2. HZ ${home.sh ?? "–"}:${away.sh ?? "–"}`);
+    parts.push(
+      t("ui:halves.second", { home: home.sh ?? "–", away: away.sh ?? "–" }),
+    );
   }
   return parts.join(" · ");
 }

@@ -3,7 +3,7 @@
  *
  * Adopting the generated vocabulary must not change a single visible string.
  */
-import { EVENT_META } from '../eventTypes';
+import { EVENT_META, eventMeta } from '../eventTypes';
 
 const LABELS = {
   touchdown: 'Touchdown',
@@ -34,5 +34,13 @@ describe('ticker labels', () => {
     for (const [type, label] of Object.entries(LABELS)) {
       expect(EVENT_META[type as keyof typeof EVENT_META].label).toBe(label);
     }
+  });
+});
+
+describe('eventMeta', () => {
+  it('translates the local labels and keeps the vocabulary labels', () => {
+    expect(eventMeta('extra_point').label).toBe('Extrapunkt');
+    expect(eventMeta('touchdown').label).toBe('Touchdown');
+    expect(eventMeta('not-a-type').label).toBeNull();
   });
 });

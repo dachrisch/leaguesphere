@@ -1,3 +1,5 @@
+import { activeLocale } from '../i18n/locale';
+
 const TIME_ONLY = /^\d{2}:\d{2}$/;
 
 const toLocalTime = (utcTime) => {
@@ -16,7 +18,7 @@ const toLocalTime = (utcTime) => {
   if (Number.isNaN(date.getTime())) {
     return utcTime;
   }
-  return date.toLocaleTimeString('de-DE', {
+  return date.toLocaleTimeString(activeLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

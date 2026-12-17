@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { ConnectionStatus } from "./components/ConnectionStatus";
 import { GamedaySection } from "./components/GamedaySection";
@@ -8,6 +9,7 @@ import { groupGamesByGameday, selectAutoGame } from "./selectors";
 import { replaceGame, useUrlState } from "./urlState";
 
 export default function App() {
+  const { t } = useTranslation();
   const {
     games,
     loading,
@@ -118,8 +120,8 @@ export default function App() {
   if (loading) {
     return (
       <main className="lt-app">
-        <h1>Liveticker</h1>
-        <p className="lt-status">Lade Liveticker …</p>
+        <h1>{t("ui:app.title")}</h1>
+        <p className="lt-status">{t("ui:app.loading")}</p>
       </main>
     );
   }
@@ -127,7 +129,7 @@ export default function App() {
   if (error) {
     return (
       <main className="lt-app">
-        <h1>Liveticker</h1>
+        <h1>{t("ui:app.title")}</h1>
         <p className="lt-status lt-error" role="alert">
           {error}
         </p>
@@ -137,11 +139,11 @@ export default function App() {
 
   return (
     <main className="lt-app">
-      <h1 className="lt-sr">Liveticker</h1>
+      <h1 className="lt-sr">{t("ui:app.title")}</h1>
       <ConnectionStatus status={connection} />
       {linkedGameMissing && (
         <p className="lt-status lt-notice" role="status">
-          Spiel nicht mehr im Ticker
+          {t("ui:app.gameGone")}
         </p>
       )}
       {groups.length === 0 ? (

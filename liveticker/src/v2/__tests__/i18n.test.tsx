@@ -1,0 +1,60 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+import i18n from "../../i18n/testConfig";
+import { NoLive } from "../components/NoLive";
+import { ShareButton } from "../components/ShareButton";
+import { TopBar } from "../components/TopBar";
+import { game } from "./fixture";
+
+describe("liveticker renders in both languages", () => {
+  afterAll(async () => {
+    await i18n.changeLanguage("de");
+  });
+
+  it("renders the no-live lead in German by default", () => {
+    render(<NoLive next={null} now={new Date()} />);
+
+    expect(screen.getByText("Kein Spiel läuft")).toBeInTheDocument();
+    expect(screen.getByText("Nächstes Spiel")).toBeInTheDocument();
+  });
+
+  it("renders the no-live lead in English", async () => {
+    await i18n.changeLanguage("en");
+
+    render(<NoLive next={null} now={new Date()} />);
+
+    expect(screen.getByText("No game running")).toBeInTheDocument();
+    expect(screen.getByText("Next game")).toBeInTheDocument();
+  });
+
+  it("renders the live count from the catalog", async () => {
+    await i18n.changeLanguage("en");
+
+    render(<TopBar league="" gamedayName="" liveCount={2} shareGame={null} />);
+
+    expect(screen.getByText("2 LIVE")).toBeInTheDocument();
+    expect(screen.getAllByText("Liveticker")).not.toHaveLength(0);
+  });
+
+  it("shares the translated title", async () => {
+    await i18n.changeLanguage("en");
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { share });
+    try {
+      render(<ShareButton game={game} variant="icon" />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Share ticker" }));
+
+      await waitFor(() =>
+        expect(share).toHaveBeenCalledWith({
+          title: "Walldorf Wanderers – Düsseldorf Firecats · Liveticker",
+          url: expect.any(String),
+        }),
+      );
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+      await i18n.changeLanguage("de");
+    }
+  });
+});

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { formatBerlinClock, formatClock } from "../format";
+import { activeLocale, formatBerlinClock, formatClock } from "../format";
 import {
   formatBerlinDate,
   halftimeLabel,
@@ -8,6 +8,7 @@ import {
   statusLabel,
   teamBadges,
 } from "../format";
+import i18n from "../../i18n/testConfig";
 import { selectLiveGame } from "../selectors";
 import type { Game, Team } from "../types";
 
@@ -118,5 +119,39 @@ describe("selectLiveGame", () => {
       { ...base, gameId: 1, status: "beendet", home: team, away: team },
     ];
     expect(selectLiveGame(games)).toBeNull();
+  });
+});
+
+describe("format in English", () => {
+  afterAll(async () => {
+    await i18n.changeLanguage("de");
+  });
+
+  it("keeps the German output for the German catalog", () => {
+    expect(formatClock("2026-08-15T12:05:00+00:00")).toBe("14:05");
+    expect(formatBerlinDate("2026-08-15T10:00:00+02:00")).toContain("15.08.2026");
+    expect(statusLabel("1. Halbzeit")).toBe("1. HZ");
+  });
+
+  it("falls back to the German locale for an unsupported language", async () => {
+    await i18n.changeLanguage("fr");
+
+    expect(activeLocale()).toBe("de-DE");
+
+    await i18n.changeLanguage("de");
+  });
+
+  it("uses the English locale and catalog for en", async () => {
+    await i18n.changeLanguage("en");
+
+    expect(formatClock("2026-08-15T12:05:00+00:00")).toBe("14:05");
+    expect(formatBerlinDate("2026-08-15T10:00:00+02:00")).toContain("15/08/2026");
+    expect(statusLabel("1. Halbzeit")).toBe("1st half");
+    expect(statusLabel("2. Halbzeit")).toBe("2nd half");
+    expect(statusLabel("beendet")).toBe("Final score");
+    expect(statusLabel("")).toBe("Scheduled");
+    expect(halftimeLabel({ fh: 7, sh: 0 }, { fh: 6, sh: 3 })).toBe(
+      "1st half 7:6 · 2nd half 0:3",
+    );
   });
 });

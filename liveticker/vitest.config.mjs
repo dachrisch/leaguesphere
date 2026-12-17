@@ -58,6 +58,14 @@ export default defineConfig({
 
   // Resolve configuration
   resolve: {
+    // ls-i18n is a file: symlink; its peer imports must resolve from this app.
+    dedupe: [
+      'react',
+      'react-dom',
+      'i18next',
+      'react-i18next',
+      'i18next-browser-languagedetector',
+    ],
     alias: {
       '@': path.resolve(__dirname, './src'),
     },

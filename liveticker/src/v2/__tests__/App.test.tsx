@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import i18n from "../../i18n/testConfig";
 import App from "../App";
 import { LivetickerProvider } from "../context/LivetickerContext";
 import type { Game } from "../types";
@@ -494,6 +495,30 @@ describe("Liveticker v2 App", () => {
         screen.getByText("Der Liveticker konnte nicht geladen werden."),
       ).toBeInTheDocument(),
     );
+  });
+
+  it("shows the request error in English", async () => {
+    await i18n.changeLanguage("en");
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => {
+          throw new Error("offline");
+        }),
+      );
+      render(
+        <LivetickerProvider>
+          <App />
+        </LivetickerProvider>,
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByText("The live ticker could not be loaded."),
+        ).toBeInTheDocument(),
+      );
+    } finally {
+      await i18n.changeLanguage("de");
+    }
   });
 
   it("writes the auto-selected game with replaceState, not pushState", async () => {

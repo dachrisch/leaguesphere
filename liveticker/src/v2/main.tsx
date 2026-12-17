@@ -10,6 +10,7 @@ import "@fontsource/barlow-condensed/700.css";
 
 import App from "./App";
 import { LivetickerProvider } from "./context/LivetickerContext";
+import i18nReady from "../i18n/config";
 import "./styles.css";
 
 const element = document.getElementById("liveticker-v2-app");
@@ -17,10 +18,13 @@ if (!element) {
   throw new Error("Missing #liveticker-v2-app");
 }
 
-createRoot(element).render(
-  <StrictMode>
-    <LivetickerProvider>
-      <App />
-    </LivetickerProvider>
-  </StrictMode>,
-);
+// IIFE bundle: no top-level await, so render once the shared i18n is ready.
+void i18nReady.then(() => {
+  createRoot(element).render(
+    <StrictMode>
+      <LivetickerProvider>
+        <App />
+      </LivetickerProvider>
+    </StrictMode>,
+  );
+});

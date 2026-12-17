@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { Game, GamedayGroup, Team } from "../types";
 import {
   formatBerlinClock,
@@ -38,29 +40,30 @@ function GamedayCard({
   group: GamedayGroup;
   liveCount: number;
 }) {
+  const { t } = useTranslation();
   const date = group.games[0]?.scheduled_at
     ? formatBerlinDate(group.games[0].scheduled_at)
     : "";
   return (
-    <section className="lt-gameday-card" aria-label="Spieltag">
-      <p className="lt-kicker">{group.league || "Liveticker"}</p>
-      <p className="lt-gameday-card-title">{group.gameday.name || "Liveticker"}</p>
+    <section className="lt-gameday-card" aria-label={t("ui:gameday.aria")}>
+      <p className="lt-kicker">{group.league || t("ui:topbar.default")}</p>
+      <p className="lt-gameday-card-title">{group.gameday.name || t("ui:topbar.default")}</p>
       <dl>
         {date && (
           <>
-            <dt>Datum</dt>
+            <dt>{t("ui:gameday.date")}</dt>
             <dd>{date}</dd>
           </>
         )}
         {group.gameday.address && (
           <>
-            <dt>Ort</dt>
+            <dt>{t("ui:gameday.venue")}</dt>
             <dd>{group.gameday.address}</dd>
           </>
         )}
-        <dt>Spiele</dt>
+        <dt>{t("ui:gameday.games")}</dt>
         <dd>{group.games.length}</dd>
-        <dt>Live</dt>
+        <dt>{t("ui:gameday.live")}</dt>
         <dd>{liveCount}</dd>
       </dl>
     </section>
@@ -74,11 +77,12 @@ function NextSection({
   games: Game[];
   now: Date;
 }) {
+  const { t } = useTranslation();
   if (games.length === 0) return null;
   return (
-    <section className="lt-section" aria-label="Als Nächstes">
-      <h3 className="lt-section-title">Als Nächstes</h3>
-      <ul className="lt-upcoming" aria-label="Kommende Spiele">
+    <section className="lt-section" aria-label={t("ui:gameday.next")}>
+      <h3 className="lt-section-title">{t("ui:gameday.next")}</h3>
+      <ul className="lt-upcoming" aria-label={t("ui:gameday.upcomingAria")}>
         {games.map((game) => {
           const delayed = isDelayed(game, now);
           return (
@@ -94,8 +98,8 @@ function NextSection({
               <span className="lt-upcoming-teams">
                 {teamName(game.home)} – {teamName(game.away)}
               </span>
-              <span className="lt-upcoming-field">Feld {game.field}</span>
-              {delayed && <span className="lt-delayed-badge">verspätet</span>}
+              <span className="lt-upcoming-field">{t("ui:common.field", { field: game.field })}</span>
+              {delayed && <span className="lt-delayed-badge">{t("ui:noLive.delayed")}</span>}
             </li>
           );
         })}
@@ -113,11 +117,12 @@ function ResultsSection({
   selectedId: number | null;
   onSelect: (gameId: number | null) => void;
 }) {
+  const { t } = useTranslation();
   if (games.length === 0) return null;
   return (
-    <section className="lt-section" aria-label="Ergebnisse">
-      <h3 className="lt-section-title">Ergebnisse</h3>
-      <ul className="lt-results" aria-label="Beendete Spiele">
+    <section className="lt-section" aria-label={t("ui:gameday.results")}>
+      <h3 className="lt-section-title">{t("ui:gameday.results")}</h3>
+      <ul className="lt-results" aria-label={t("ui:gameday.finishedAria")}>
         {games.map((game) => {
           const expanded = game.gameId === selectedId;
           const homeScore = game.home.score ?? 0;

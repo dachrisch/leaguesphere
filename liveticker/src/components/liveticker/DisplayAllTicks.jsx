@@ -2,17 +2,19 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {FaInfinity} from 'react-icons/fa';
 import {GiCancel} from 'react-icons/gi';
+import { useTranslation } from 'react-i18next';
 
 const DisplayAllTicks = (props) => {
+  const { t } = useTranslation();
   const {loadAllTicks, setLoadAllTicks} = props;
   return (
     <div onClick={() => setLoadAllTicks(!loadAllTicks)}>
       { loadAllTicks &&
-        <GiCancel title="Klicken, um die letzten 5 Einträge anzuzeigen" />
+        <GiCancel title={t('ui:v1.showLastTicks')} />
       }
       {!loadAllTicks &&
       <>
-        <FaInfinity title="Klicken, um alle Einträge anzuzeigen" /><br/>
+        <FaInfinity title={t('ui:v1.showAllTicks')} /><br/>
       </>
       }
 

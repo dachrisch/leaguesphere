@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { Game } from "../types";
 import { shortTeamName, statusLabel } from "../format";
 
@@ -8,8 +10,9 @@ interface LiveStripProps {
 }
 
 export function LiveStrip({ games, selectedId, onSelect }: LiveStripProps) {
+  const { t } = useTranslation();
   return (
-    <div className="lt-live-strip" role="group" aria-label="Live-Spiele">
+    <div className="lt-live-strip" role="group" aria-label={t("ui:liveStrip.aria")}>
       {games.map((game) => {
         const active = game.gameId === selectedId;
         return (
@@ -22,7 +25,7 @@ export function LiveStrip({ games, selectedId, onSelect }: LiveStripProps) {
             aria-pressed={active}
             onClick={() => onSelect(game.gameId)}
           >
-            <span className="lt-live-field">F{game.field}</span>
+            <span className="lt-live-field">{t("ui:liveStrip.field", { field: game.field })}</span>
             <span className="lt-live-team">
               {shortTeamName(game.home.name || game.home.full_name)}
             </span>

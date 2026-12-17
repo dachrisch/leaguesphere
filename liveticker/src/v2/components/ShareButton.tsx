@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
 import { tickerPath } from "../urlState";
@@ -9,6 +10,7 @@ interface ShareButtonProps {
 }
 
 export function ShareButton({ game = null, variant = "text" }: ShareButtonProps) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState("");
   const [toast, setToast] = useState("");
   const isIcon = variant === "icon";
@@ -39,10 +41,11 @@ export function ShareButton({ game = null, variant = "text" }: ShareButtonProps)
   };
 
   const title = game
-    ? `${game.home.name || game.home.full_name} – ${
-        game.away.name || game.away.full_name
-      } · Liveticker`
-    : "Liveticker";
+    ? t("ui:share.title", {
+        home: game.home.name || game.home.full_name,
+        away: game.away.name || game.away.full_name,
+      })
+    : t("ui:topbar.default");
 
   const copy = async (url: string): Promise<boolean> => {
     try {
@@ -67,7 +70,7 @@ export function ShareButton({ game = null, variant = "text" }: ShareButtonProps)
         if (isIcon) {
           setToast("");
         } else {
-          setStatus("Geteilt");
+          setStatus(t("ui:share.shared"));
         }
         return;
       } catch (reason) {
@@ -76,7 +79,9 @@ export function ShareButton({ game = null, variant = "text" }: ShareButtonProps)
         }
       }
     }
-    feedback((await copy(url)) ? "Link kopiert" : "Teilen fehlgeschlagen");
+    feedback(
+      (await copy(url)) ? t("ui:share.copied") : t("ui:share.failed"),
+    );
   };
 
   return (
@@ -89,8 +94,8 @@ export function ShareButton({ game = null, variant = "text" }: ShareButtonProps)
       <button
         type="button"
         className="lt-share-button"
-        aria-label="Ticker teilen"
-        title="Ticker teilen"
+        aria-label={t("ui:share.button")}
+        title={t("ui:share.button")}
         onClick={() => void share()}
       >
         {isIcon ? (
@@ -110,7 +115,7 @@ export function ShareButton({ game = null, variant = "text" }: ShareButtonProps)
             />
           </svg>
         ) : (
-          "Ticker teilen"
+          t("ui:share.button")
         )}
       </button>
       {!isIcon && (
