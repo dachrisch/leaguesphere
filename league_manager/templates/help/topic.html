@@ -1,8 +1,9 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block title %}{{ title }} - LeagueSphere{% endblock %}
 
-{% block og_title %}Leaguesphere - {{ topic.title }}{% endblock %}
+{% block og_title %}{% blocktranslate with topic_title=topic.title %}Leaguesphere - {{ topic_title }}{% endblocktranslate %}{% endblock %}
 {% block og_description %}{{ topic.summary }}{% endblock %}
 
 {% block extra_css %}
@@ -28,7 +29,7 @@
 <div class="container mt-4">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'help-index' %}">Hilfe</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'help-index' %}">{% translate "league_manager.nav.help" %}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ topic.title }}</li>
         </ol>
     </nav>
@@ -59,7 +60,7 @@
             {% if topic.tutorial %}
             <p>
                 <a href="{{ topic.tutorial }}" target="_blank" rel="noopener">
-                    <i class="bi bi-box-arrow-up-right me-1"></i> Ausführliches Tutorial
+                    <i class="bi bi-box-arrow-up-right me-1"></i> {% translate "league_manager.help.detailed_tutorial" %}
                 </a>
             </p>
             {% endif %}
@@ -82,7 +83,7 @@
 
         <div class="col-lg-4">
             <div class="card">
-                <div class="card-header">Alle Themen</div>
+                <div class="card-header">{% translate "league_manager.help.all_topics" %}</div>
                 <div class="list-group list-group-flush">
                     {% for group in help_groups %}
                     <div class="list-group-item bg-light fw-semibold">{{ group.title }}</div>

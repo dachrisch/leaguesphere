@@ -1,22 +1,21 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Demo Information - LeagueSphere{% endblock %}
+{% block title %}{% translate "league_manager.demo.page_title" %}{% endblock %}
 
 {% block content %}
 <div class="container mt-5">
     <div class="row">
         <div class="col-md-8 offset-md-2">
             <div class="alert alert-info mb-4">
-                <h2 class="alert-heading">Game Demo Environment</h2>
+                <h2 class="alert-heading">{% translate "league_manager.demo.heading" %}</h2>
                 <p>
-                    Welcome to the LeagueSphere demo! This is a fully functional demo environment
-                    with realistic synthetic data that resets daily at midnight (UTC). Feel free to explore
-                    all features using the demo accounts below.
+                    {% blocktranslate trimmed %}Welcome to the LeagueSphere demo! This is a fully functional demo environment with realistic synthetic data that resets daily at midnight (UTC). Feel free to explore all features using the demo accounts below.{% endblocktranslate %}
                 </p>
             </div>
 
-            <h3 class="mb-4">Demo Accounts</h3>
-            <p>Use any of these accounts to log in and explore the system:</p>
+            <h3 class="mb-4">{% translate "league_manager.demo.accounts_heading" %}</h3>
+            <p>{% translate "league_manager.demo.accounts_intro" %}</p>
 
             <div class="row">
                 {% for cred in demo_credentials %}
@@ -28,9 +27,9 @@
                         <div class="card-body">
                             <p class="mb-2">{{ cred.description }}</p>
                             <div class="credentials-box" style="background-color: #f5f5f5; padding: 12px; border-radius: 4px;">
-                                <p class="mb-1"><strong>Username:</strong><br>
+                                <p class="mb-1"><strong>{% translate "league_manager.demo.username" %}</strong><br>
                                 <code>{{ cred.username }}</code></p>
-                                <p class="mb-0"><strong>Password:</strong><br>
+                                <p class="mb-0"><strong>{% translate "league_manager.demo.password" %}</strong><br>
                                 <code>{{ cred.password }}</code></p>
                             </div>
                         </div>
@@ -40,23 +39,21 @@
             </div>
 
             <div class="mt-4 p-3" style="background-color: #fff3cd; border-left: 4px solid #ffc107;">
-                <h5>Daily Reset</h5>
+                <h5>{% translate "league_manager.demo.reset_heading" %}</h5>
                 <p class="mb-0">
-                    The demo database automatically resets to a clean state every day at <strong>midnight UTC</strong>.
-                    Any data you create will be lost after the reset. All accounts and demo data are restored fresh.
+                    {% blocktranslate trimmed %}The demo database automatically resets to a clean state every day at <strong>midnight UTC</strong>. Any data you create will be lost after the reset. All accounts and demo data are restored fresh.{% endblocktranslate %}
                 </p>
             </div>
 
             <div class="mt-4 p-3" style="background-color: #e7f3ff; border-left: 4px solid #2196F3;">
-                <h5>Privacy & Security</h5>
+                <h5>{% translate "league_manager.demo.privacy_heading" %}</h5>
                 <p class="mb-0">
-                    All data in this demo environment is completely synthetic and contains no real personal information.
-                    The demo is isolated from production systems and suitable for testing and evaluation.
+                    {% blocktranslate trimmed %}All data in this demo environment is completely synthetic and contains no real personal information. The demo is isolated from production systems and suitable for testing and evaluation.{% endblocktranslate %}
                 </p>
             </div>
 
             <div class="text-center mt-5">
-                <a href="{% url 'login' %}" class="btn btn-primary btn-lg">Get Started</a>
+                <a href="{% url 'login' %}" class="btn btn-primary btn-lg">{% translate "league_manager.demo.get_started" %}</a>
             </div>
         </div>
     </div>

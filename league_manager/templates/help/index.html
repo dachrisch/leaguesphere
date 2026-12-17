@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block title %}{{ title }} - LeagueSphere{% endblock %}
 
-{% block og_title %}Hilfe - LeagueSphere{% endblock %}
-{% block og_description %}Kurze, themenbezogene Anleitungen zu Spieltagen, Tabellen, Teams und Funktionen von LeagueSphere.{% endblock %}
+{% block og_title %}{% translate "league_manager.help.og_title" %}{% endblock %}
+{% block og_description %}{% translate "league_manager.help.og_description" %}{% endblock %}
 
 {% block content %}
 <div class="container mt-4">
@@ -14,8 +15,7 @@
                 <div>
                     <h1 class="mb-0">{{ title }}</h1>
                     <p class="text-muted mb-0">
-                        Kurze, themenbezogene Anleitungen. Videos und Tutorials ergänzen
-                        wir dort, wo sie den Einstieg erleichtern.
+                        {% translate "league_manager.help.intro" %}
                     </p>
                 </div>
             </div>
@@ -32,7 +32,7 @@
                         </div>
                     </div>
                     <span class="btn btn-outline-primary mt-2">
-                        <i class="bi bi-arrow-right me-1"></i> Ansehen
+                        <i class="bi bi-arrow-right me-1"></i> {% translate "league_manager.help.view" %}
                     </span>
                 </div>
             </a>

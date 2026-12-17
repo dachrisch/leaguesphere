@@ -1,9 +1,9 @@
-{% load custom_filters %}
+{% load custom_filters i18n %}
 {% if team_id %}
 <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container-fluid">
-        <a class="navbar-brand" href="#">Team Navigation</a>
-        <button aria-controls="teamNavbar" aria-expanded="false" aria-label="Toggle Team navigation"
+        <a class="navbar-brand" href="#">{% translate "league_manager.team_navigation.brand" %}</a>
+        <button aria-controls="teamNavbar" aria-expanded="false" aria-label="{% translate 'league_manager.team_navigation.toggle' %}"
                 class="navbar-toggler"
                 data-bs-target="#teamNavbar" data-bs-toggle="collapse" type="button">
             <span class="navbar-toggler-icon"></span>
@@ -18,17 +18,16 @@
                         Officials
                     </a>
                     <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{{ officials_list_for_team }}">Übersicht</a></li>
+                        <li><a class="dropdown-item" href="{{ officials_list_for_team }}">{% translate "league_manager.team_navigation.overview" %}</a></li>
                         <li><a class="dropdown-item"
-                               href="{% url 'view-officials-game-officials-appearance-for-team' pk=team_id %}">Alle
-                            Einsätze</a></li>
+                               href="{% url 'view-officials-game-officials-appearance-for-team' pk=team_id %}">{% translate "league_manager.team_navigation.all_appearances" %}</a></li>
                     </ul>
                 </li>
                 {% endif %}
                 {% url 'roster-list' pk=team_id as roster_list %}
                 {% if roster_list %}
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ roster_list }}">Spieltage</a>
+                    <a class="nav-link" href="{{ roster_list }}">{% translate "league_manager.team_navigation.gamedays" %}</a>
                 </li>
                 {% endif %}
                 {% if False %}

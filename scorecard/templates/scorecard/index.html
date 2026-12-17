@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="UTF-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -9,10 +9,9 @@
           integrity="sha384-gH2yIJqKdNHPEq0n4Mqa/HGKIhSkIHeL5AyhkYV8i59U5AR6csBvApHHNl/vI1Bx"
           rel="stylesheet"
   />
-  {% load static %}
   <link rel="icon" href='{% static "scorecard/favicon.ico" %}'/>
   <link href='{% static "scorecard/css/scorecard.css" %}' rel="stylesheet"/>
-  <title>LeagueSphere - Scorecard</title>
+  <title>{% translate "scorecard.shell.title" %}</title>
 </head>
 <body>
 <div id="app"></div>
@@ -25,6 +24,7 @@
 <script src='{% static "scorecard/js/scorecard.js" %}'></script>
 
 <script>
+    {% translate "scorecard.shell.beforeunload" as beforeunload_message %}
     const handleBeforeUnload = (e) => {
         // Cancel the event
         e.preventDefault();
@@ -32,7 +32,7 @@
         e.returnValue = '';
 
         // Prompt the user with a confirmation dialog
-        const confirmationMessage = 'Are you sure you want to leave this page? Your changes may not be saved.';
+        const confirmationMessage = '{{ beforeunload_message|escapejs }}';
         (e || window.event).returnValue = confirmationMessage; // For IE and Firefox
         return confirmationMessage; // For Safari
       };
