@@ -1,5 +1,72 @@
 # Changelog
 
+## [6.26.0](https://github.com/dachrisch/leaguesphere/compare/v6.25.0...v6.26.0) (2026-12-17)
+
+
+### Features
+
+* **i18n:** extract backend strings from gamedays and gameevents ([d27c52e](https://github.com/dachrisch/leaguesphere/commit/d27c52e4f0944c36745ad8bedfae3b6cbef61115))
+* **i18n:** extract backend strings from gamedays and gameevents ([e2ee625](https://github.com/dachrisch/leaguesphere/commit/e2ee62533f4048b8cfd442abd9c5b6667f266cf3))
+* **i18n:** extract backend strings from officials ([b56f05f](https://github.com/dachrisch/leaguesphere/commit/b56f05f79cd3a92f5966529c944d7d6d36974a28))
+* **i18n:** extract backend strings from officials ([7e68361](https://github.com/dachrisch/leaguesphere/commit/7e683614b74d34601655b5f5f6926a60b2d31dfd))
+* **i18n:** extract help_chat strings as the frontend pilot ([040cc7e](https://github.com/dachrisch/leaguesphere/commit/040cc7efbe042f6a2fb02db13bebff1b65c9238c))
+* **i18n:** extract help_chat strings as the frontend pilot ([3d2ad25](https://github.com/dachrisch/leaguesphere/commit/3d2ad255b188eee7a53fcabef89874191932f474))
+* **passcheck:** ban enforcement in passcheck via the roster port (Phase 5) ([38883a6](https://github.com/dachrisch/leaguesphere/commit/38883a6e349ee8aa6398dfc1f105001e918c5bd7))
+* **roster:** add the import pipeline interface with adapter stub ([5dea6ad](https://github.com/dachrisch/leaguesphere/commit/5dea6adbfd423ca7637dd729516319ec32042136))
+* **roster:** add the import pipeline interface with adapter stub (Phase 10) ([70b3d13](https://github.com/dachrisch/leaguesphere/commit/70b3d1328a27855e3402ec1db228b61467bacb04))
+* **roster:** capture Spielberichtsbogen markers A/2/J ([#3035](https://github.com/dachrisch/leaguesphere/issues/3035)) ([57cfcb1](https://github.com/dachrisch/leaguesphere/commit/57cfcb1e21db17a557fc3dd368a76325c45ae17f))
+* **roster:** pass-number requests with league approval ([c997244](https://github.com/dachrisch/leaguesphere/commit/c9972446c5c5e14016e45a780335d2f5e704e778))
+* **roster:** pass-number requests with league approval (Phase 9) ([55c33f8](https://github.com/dachrisch/leaguesphere/commit/55c33f830b76ed0870b0edf8950c3ca0f4d1bcdb))
+* **roster:** Phase 6 - Sidelinepässe + gameday presence ([e34082e](https://github.com/dachrisch/leaguesphere/commit/e34082e55b9d46ccdc69d47cedbd1669368c963d))
+* **roster:** rename remaining transfer Freigabe wording to Initialisierung/Genehmigung ([7289fa6](https://github.com/dachrisch/leaguesphere/commit/7289fa64d9cfab2d32258c17ea56b0323905ef55))
+* **roster:** sideline passes with gameday presence ([fd3d3d2](https://github.com/dachrisch/leaguesphere/commit/fd3d3d212defb46ed673b1f4c001bddad737e3a9))
+* **roster:** Spielberichtsbogen markers A/2/J (Phase 11, [#3035](https://github.com/dachrisch/leaguesphere/issues/3035)) ([6f95458](https://github.com/dachrisch/leaguesphere/commit/6f954585ca0a2cd789d9a26d99afb130581b893c))
+* **roster:** staff-set manual disciplinary bans ([5a445fa](https://github.com/dachrisch/leaguesphere/commit/5a445fa75dc0d8c2036b34bc848e7f2a09e20fda))
+* **roster:** staff-set manual disciplinary bans (Phase 7) ([7de6bde](https://github.com/dachrisch/leaguesphere/commit/7de6bdec8d0a4221d5ce4f8fd43cb1d3f3dd8797))
+* **roster:** Wechselschluss transfer deadline with hardship override ([d43a396](https://github.com/dachrisch/leaguesphere/commit/d43a3965e096e868a0a4ecbf7ac29b1976313c58))
+* **roster:** Wechselschluss transfer deadline with hardship override (Phase 8) ([e3a2c94](https://github.com/dachrisch/leaguesphere/commit/e3a2c9430e29644c227c21410008c9e9658d17f9))
+
+
+### Bug Fixes
+
+* **access:** confirm revokes, readable role tables and consistent forms ([#3146](https://github.com/dachrisch/leaguesphere/issues/3146) UI-2) ([4d539e2](https://github.com/dachrisch/leaguesphere/commit/4d539e2d4b1b6c1444bda0e5eff80d43561c0028))
+* **access:** declare partner model in export coverage ([041cf46](https://github.com/dachrisch/leaguesphere/commit/041cf46d5954f26025041f85b779a33f93241e85))
+* **access:** readable access pages, valid request defaults and a clear 403 ([#3146](https://github.com/dachrisch/leaguesphere/issues/3146) UI-4) ([a146c4f](https://github.com/dachrisch/leaguesphere/commit/a146c4fcbf9ffc01e7ba5e08f747a420bb95e997))
+* **access:** readable audit tables and German league-admin labels ([#3146](https://github.com/dachrisch/leaguesphere/issues/3146) UI-3) ([596dbf9](https://github.com/dachrisch/leaguesphere/commit/596dbf9f2ad5adb2e9f8dd31c67360340e41d8d1))
+* **ci:** compile catalogs before the OpenAPI schema check ([a64ae98](https://github.com/dachrisch/leaguesphere/commit/a64ae98c669b5e32ae8e43b2e2f2ce3cbcabdce4))
+* **deps:** update dependency react-router-dom to v7.18.8 ([#3140](https://github.com/dachrisch/leaguesphere/issues/3140)) ([3fb3ef6](https://github.com/dachrisch/leaguesphere/commit/3fb3ef660e86758c382e82efa151d6fca29e6013))
+* **designer:** a template saved from a gameday carries its league ([eb79e3d](https://github.com/dachrisch/leaguesphere/commit/eb79e3db1d2f8b0b05498d9b1645e54c6b0ba044))
+* **designer:** stamp template league from save-from-designer gameday and validate slot input ([8a293c9](https://github.com/dachrisch/leaguesphere/commit/8a293c9348880e30d1171f0288e4cb01f9de9e18))
+* **home:** use Genehmigung wording for pending incoming transfers ([a7e130d](https://github.com/dachrisch/leaguesphere/commit/a7e130df564510196e31f0c02597ccd7ae0b53b4))
+* **i18n:** finish officials extraction for lazy help text and external entries ([577bcf2](https://github.com/dachrisch/leaguesphere/commit/577bcf246fc875dcdce243d1c27d9f660d64be09))
+* **i18n:** keep help_chat German-only until 5.1 and refresh launcher test ([4717a98](https://github.com/dachrisch/leaguesphere/commit/4717a98455fb298fb927547b13ccb31c3f7d4f12))
+* **i18n:** migrate the lazy CrewPosition metadata ([57002b1](https://github.com/dachrisch/leaguesphere/commit/57002b1d739c93b4a4c339df94e788870fbfde24))
+* **league_table:** wrap the app verbose name in gettext ([#3146](https://github.com/dachrisch/leaguesphere/issues/3146) UI-3) ([1761e5d](https://github.com/dachrisch/leaguesphere/commit/1761e5d020d2665889738e7a7245f52d10b7059e))
+* **roster:** apply the owner's transfer decisions ([58ab5cd](https://github.com/dachrisch/leaguesphere/commit/58ab5cd788f799f7d2ad95fa6afa42067f26d822))
+* **roster:** clarify transfer initialization wording and expose the ban quote ([0f9fc1d](https://github.com/dachrisch/leaguesphere/commit/0f9fc1d01683f17deb7dd1fa56783129686e63c0))
+* **roster:** correct the sideline presence read-back and review findings ([5dcb7e4](https://github.com/dachrisch/leaguesphere/commit/5dcb7e451806a8f9a673866af05889d661bebe95))
+* **roster:** drop stale accept-era wording after the Liga-only change ([848b1be](https://github.com/dachrisch/leaguesphere/commit/848b1be45db2fff321d9c5159278c0c3c2cdd701))
+* **roster:** Phase 4 UI follow-ups and Liga-only transfer approval ([7e0eb30](https://github.com/dachrisch/leaguesphere/commit/7e0eb30ff7156e32318694118b98eb3d9702ec4c))
+* **roster:** rename transfer release wording to initialization ([bdfd4f0](https://github.com/dachrisch/leaguesphere/commit/bdfd4f0022c3865f37aa81c39ea5dd912a2f24c1))
+* **roster:** renumber history choices migration after Phase 6 ([f7ae5c0](https://github.com/dachrisch/leaguesphere/commit/f7ae5c0058403b22d34cb57fed43ceeb4686ac95))
+* **roster:** renumber marker migration after Phase 9 ([cd9f3fe](https://github.com/dachrisch/leaguesphere/commit/cd9f3fee79e08124dc363a2c1e0df01e6164ab6d))
+* **roster:** seed sideline roles in tests under --nomigrations ([323e15f](https://github.com/dachrisch/leaguesphere/commit/323e15ffa4adcba007c24ebc4890333d18ebd013))
+* **roster:** update marker expectations and guard branch coverage ([90c24ad](https://github.com/dachrisch/leaguesphere/commit/90c24ad96f331d25f86f443f675acc00ca7fb18f))
+* **ui:** header shell, contrast and German labels ([#3146](https://github.com/dachrisch/leaguesphere/issues/3146) UI-1) ([1a72a4b](https://github.com/dachrisch/leaguesphere/commit/1a72a4b4c7f7bfe136fb1f331b5685834d372e7b))
+* **ui:** keep the header class stable, sticky in CSS ([#3146](https://github.com/dachrisch/leaguesphere/issues/3146) UI-1) ([80d8274](https://github.com/dachrisch/leaguesphere/commit/80d8274470bd0eb7b79d197ceb0bb2844868352e))
+* **ui:** RBAC access pages names, request form, inbox, 403 and join widgets (UI-4) ([d6a5d0c](https://github.com/dachrisch/leaguesphere/commit/d6a5d0caf8a26a91407e54149c2f3f1de65ede63))
+* **ui:** RBAC audit readability/mobile and league-admin labels (UI-3) ([8ce3ef9](https://github.com/dachrisch/leaguesphere/commit/8ce3ef99447a53c7768ca26b43405bcb63e0631f))
+* **ui:** RBAC header overflow, account menu and contrast (UI-1) ([4e73c5c](https://github.com/dachrisch/leaguesphere/commit/4e73c5ce35e7e846cf24252a3895c02c03fb8cd5))
+* **ui:** RBAC roles confirmations, mobile tables and clarity (UI-2) ([5a415cf](https://github.com/dachrisch/leaguesphere/commit/5a415cfe377e4ad94edd23711555ba4d76664706))
+* **ui:** scope the banner assertion, en catalog and sticky header ([#3146](https://github.com/dachrisch/leaguesphere/issues/3146) UI-1) ([cda9cf2](https://github.com/dachrisch/leaguesphere/commit/cda9cf2ae0950e0b2f3287e0f4dee1cf442ed081))
+
+
+### Documentation
+
+* **roster:** address Phase 11 plan review findings ([71b71e2](https://github.com/dachrisch/leaguesphere/commit/71b71e2398eb538326eaa0c840f16d7e117c9072))
+* **roster:** plan Phase 11 for Spielberichtsbogen markers A/2/J ([#3035](https://github.com/dachrisch/leaguesphere/issues/3035)) ([ecffc2e](https://github.com/dachrisch/leaguesphere/commit/ecffc2e850b9f76c9bf985524d3543c92de36928))
+* **roster:** plan Phase 11 Spielberichtsbogen markers A/2/J ([#3035](https://github.com/dachrisch/leaguesphere/issues/3035)) ([5720dfe](https://github.com/dachrisch/leaguesphere/commit/5720dfe337a34f96a086142c8bdff061423114a8))
+
 ## [6.25.0](https://github.com/dachrisch/leaguesphere/compare/v6.24.0...v6.25.0) (2026-12-16)
 
 
