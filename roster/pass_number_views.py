@@ -37,7 +37,10 @@ class PassNumberView(UserPassesTestMixin, RosterEditGate, View):
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
-            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self.playerlist = get_object_or_404(
+                Playerlist.objects.select_related("player__person"),
+                pk=self.kwargs.get("pk"),
+            )
             self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
         return self._test_func_answer
 
@@ -45,7 +48,9 @@ class PassNumberView(UserPassesTestMixin, RosterEditGate, View):
         return min(current_league_ids(self.playerlist.team_id), default=None)
 
     def direct(self):
-        return roster_league_edit_allowed(self.request, self.league())
+        if not hasattr(self, "_direct"):
+            self._direct = roster_league_edit_allowed(self.request, self.league())
+        return self._direct
 
     def pending(self):
         return PassNumberService.pending_for(self.playerlist.player)
@@ -66,11 +71,26 @@ class PassNumberView(UserPassesTestMixin, RosterEditGate, View):
             },
         )
 
+    def form_initial(self):
+        player = self.playerlist.player
+        initial = {
+            "current_pass_number": str(player.pass_number),
+            "foreigner_marker": player.foreigner_marker,
+            "has_youth_pass": player.has_youth_pass,
+        }
+        if self.direct():
+            initial["new_number"] = player.pass_number
+        return initial
+
     def get(self, request, *args, **kwargs):
-        return self.render_page(request, PassNumberForm(direct=self.direct()))
+        return self.render_page(
+            request, PassNumberForm(direct=self.direct(), initial=self.form_initial())
+        )
 
     def post(self, request, *args, **kwargs):
-        form = PassNumberForm(request.POST, direct=self.direct())
+        form = PassNumberForm(
+            request.POST, direct=self.direct(), initial=self.form_initial()
+        )
         if form.is_valid():
             service = PassNumberService()
             try:
@@ -80,16 +100,24 @@ class PassNumberView(UserPassesTestMixin, RosterEditGate, View):
                         form.cleaned_data["new_number"],
                         request.user,
                         form.cleaned_data["note"],
+                        foreigner_marker=bool(
+                            form.cleaned_data.get("foreigner_marker")
+                        ),
+                        has_youth_pass=bool(form.cleaned_data.get("has_youth_pass")),
                     )
-                    messages.success(request, gettext("Passnummer geändert."))
+                    messages.success(request, gettext("Änderung gespeichert."))
                 else:
-                    service.request(
+                    service.request_change(
                         self.playerlist,
-                        form.cleaned_data["new_number"],
-                        form.cleaned_data["note"],
-                        request.user,
+                        number=form.cleaned_data["new_number"],
+                        foreigner_marker=bool(
+                            form.cleaned_data.get("foreigner_marker")
+                        ),
+                        has_youth_pass=bool(form.cleaned_data.get("has_youth_pass")),
+                        note=form.cleaned_data["note"],
+                        actor=request.user,
                     )
-                    messages.success(request, gettext("Passnummer beantragt."))
+                    messages.success(request, gettext("Änderungsantrag gestellt."))
             except PassNumberError as error:
                 form.add_error(None, str(error))
                 return self.render_page(request, form)

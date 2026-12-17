@@ -240,6 +240,7 @@ class TestTransferListStatusPaths(TestCase):
     def test_decided_transfer_shows_the_decider_and_masks_it_when_anonymous(self):
         from django.utils import timezone
 
+        from core.serializer_utils import Obfuscator
         from roster.tests.setup_factories.factories_roster import (
             PlayerlistTransferFactory,
         )
@@ -259,6 +260,29 @@ class TestTransferListStatusPaths(TestCase):
         self.client.logout()
         body = self.client.get(url).content.decode()
         assert "Genehmigt von" in body
-        assert "***" in body
+        assert Obfuscator.obfuscate("decider-user") in body
         assert "decider-user" not in body
         assert transfer.status == "approved"
+
+    # query-assertion-exempt: asserts the rejected wording and status badge, not a budget
+    def test_a_rejected_transfer_reports_the_rejecter_without_the_gray_badge(self):
+        from django.utils import timezone
+
+        from roster.tests.setup_factories.factories_roster import (
+            PlayerlistTransferFactory,
+        )
+
+        rejecter = User.objects.create_user("rejecter-user", is_staff=True)
+        PlayerlistTransferFactory(
+            status="rejected",
+            approval_date=timezone.now(),
+            approved_by=rejecter,
+        )
+        self.client.force_login(rejecter)
+        pin_request_path_caches()
+        body = self.client.get(
+            reverse(ROSTER_TRANSFER_STATUS, kwargs={"status": "rejected"})
+        ).content.decode()
+        assert "Abgelehnt von" in body
+        assert "rejecter-user" in body
+        assert "badge bg-secondary" not in body

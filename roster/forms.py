@@ -428,14 +428,21 @@ class PlayerBanForm(forms.ModelForm):
 
 
 class PassNumberForm(forms.Form):
-    """A team asks for a new pass number - or the Liga edits it directly.
+    """A team asks for a pass-number or marker change - or the Liga edits it.
 
     The same form serves both paths (plan Phase 9): ``direct=True`` is the
     privileged edit, which needs no reason; a request must justify itself,
-    because the league decides on that text.
+    because the league decides on that text. A request may change the pass
+    number, either sheet marker, or both; at least one must change.
     """
 
-    new_number = forms.IntegerField(label=_("Neue Passnummer"), min_value=1)
+    new_number = forms.IntegerField(
+        label=_("Neue Passnummer"), min_value=1, required=False
+    )
+    foreigner_marker = forms.BooleanField(
+        required=False, label=_("A – Ausländerkennzeichnung")
+    )
+    has_youth_pass = forms.BooleanField(required=False, label=_("J – Jugendpass"))
     note = forms.CharField(
         label=_("Begründung (erforderlich)"),
         widget=forms.Textarea(attrs={"rows": 3}),
@@ -448,6 +455,21 @@ class PassNumberForm(forms.Form):
             self.fields["new_number"].label = _("Passnummer")
             self.fields["note"].required = False
             self.fields["note"].label = _("Notiz")
+
+    def clean(self):
+        cleaned = super().clean()
+        if not self.direct and not cleaned.get("new_number"):
+            markers_changed = bool(cleaned.get("foreigner_marker")) != bool(
+                self.initial.get("foreigner_marker")
+            ) or bool(cleaned.get("has_youth_pass")) != bool(
+                self.initial.get("has_youth_pass")
+            )
+            if not markers_changed:
+                self.add_error(
+                    None,
+                    _("Bitte eine neue Passnummer oder eine Kennzeichnung ändern."),
+                )
+        return cleaned
 
 
 class PassNumberDecisionForm(forms.Form):

@@ -284,23 +284,89 @@ class TestPassNumberService(PassNumberFixture):
 class TestPassNumberViews(PassNumberFixture):
     def test_the_team_requests_from_the_player_page(self):
         self.login(self.team_user)
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(17):
             response = self.client.post(
                 self.url, {"new_number": NUMBER, "note": "Tippfehler"}
             )
         assert response.status_code == 302
         assert PassNumberChangeRequest.objects.get().status == "pending"
 
+    # query-assertion-exempt: asserts the marker request path, not a budget
+    def test_the_team_can_request_marker_changes_from_the_pass_number_page(self):
+        self.login(self.team_user)
+        response = self.client.post(
+            self.url,
+            {
+                "foreigner_marker": "on",
+                "has_youth_pass": "on",
+                "note": "Pass geprüft",
+            },
+        )
+        assert response.status_code == 302
+        request = PassNumberChangeRequest.objects.get()
+        assert request.requested_number == ""
+        assert request.requested_foreigner_marker is True
+        assert request.requested_has_youth_pass is True
+        self.player.refresh_from_db()
+        assert self.player.foreigner_marker is False
+        assert self.player.has_youth_pass is False
+
+    # query-assertion-exempt: asserts the form fields and initial markers, not a budget
+    def test_the_page_shows_the_marker_checkboxes_and_current_values(self):
+        self.player.foreigner_marker = True
+        self.player.save(update_fields=["foreigner_marker"])
+        self.login(self.team_user)
+        response = self.client.get(self.url)
+        assert response.status_code == 200
+        form = response.context["form"]
+        assert form.initial["foreigner_marker"] is True
+        assert form.initial["has_youth_pass"] is False
+        body = response.content.decode()
+        assert 'name="foreigner_marker"' in body
+        assert 'name="has_youth_pass"' in body
+
+    # query-assertion-exempt: asserts the empty-request validation error, not a budget
+    def test_an_empty_marker_and_number_request_is_shown_again(self):
+        self.login(self.team_user)
+        response = self.client.post(self.url, {"note": "nur Notiz"})
+        assert response.status_code == 200
+        assert (
+            "Bitte eine neue Passnummer oder eine Kennzeichnung"
+            in response.content.decode()
+        )
+        assert not PassNumberChangeRequest.objects.exists()
+
+    # query-assertion-exempt: asserts the admin marker-only direct edit, not a budget
+    def test_the_league_admin_edits_markers_directly_without_a_new_number(self):
+        old_number = str(self.player.pass_number)
+        self.login(self.staff)
+        page = self.client.get(self.url)
+        assert page.status_code == 200
+        assert str(page.context["form"].initial["new_number"]) == old_number
+        response = self.client.post(
+            self.url,
+            {"foreigner_marker": "on", "has_youth_pass": "on", "note": ""},
+        )
+        assert response.status_code == 302
+        self.player.refresh_from_db()
+        assert self.player.foreigner_marker is True
+        assert self.player.has_youth_pass is True
+        assert self.player.pass_number == old_number
+        assert PassNumberChangeRequest.objects.count() == 0
+        entry = self.player.history.get(action="updated")
+        assert entry.changes["foreigner_marker"] == {"old": False, "new": True}
+        assert entry.changes["has_youth_pass"] == {"old": False, "new": True}
+
     def test_an_incomplete_request_is_shown_again(self):
         self.login(self.team_user)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(11):
             response = self.client.post(self.url, {"new_number": NUMBER})
         assert response.status_code == 200
         assert not PassNumberChangeRequest.objects.exists()
 
     def test_the_league_admin_edits_directly(self):
         self.login(self.staff)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(11):
             response = self.client.post(self.url, {"new_number": NUMBER, "note": ""})
         assert response.status_code == 302
         self.player.refresh_from_db()

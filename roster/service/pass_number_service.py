@@ -258,23 +258,51 @@ class PassNumberService:
         return request
 
     def direct_edit(
-        self, playerlist: Playerlist, number, actor, note: str = ""
+        self,
+        playerlist: Playerlist,
+        number,
+        actor,
+        note: str = "",
+        foreigner_marker=None,
+        has_youth_pass=None,
     ) -> Player:
-        """A privileged edit: the number changes without a request."""
-        number = str(number)
+        """A privileged edit: pass number and/or markers change without a request."""
         with transaction.atomic():
             player = Player.objects.select_for_update().get(pk=playerlist.player_id)
-            old = str(player.pass_number)
-            if old == number:
+            old_number = str(player.pass_number)
+            changes = {}
+            update_fields = []
+            if number is not None and str(number) != old_number:
+                changes["pass_number"] = {"old": old_number, "new": str(number)}
+                player.pass_number = str(number)
+                update_fields.append("pass_number")
+            if foreigner_marker is not None and bool(foreigner_marker) != bool(
+                player.foreigner_marker
+            ):
+                changes["foreigner_marker"] = {
+                    "old": bool(player.foreigner_marker),
+                    "new": bool(foreigner_marker),
+                }
+                player.foreigner_marker = bool(foreigner_marker)
+                update_fields.append("foreigner_marker")
+            if has_youth_pass is not None and bool(has_youth_pass) != bool(
+                player.has_youth_pass
+            ):
+                changes["has_youth_pass"] = {
+                    "old": bool(player.has_youth_pass),
+                    "new": bool(has_youth_pass),
+                }
+                player.has_youth_pass = bool(has_youth_pass)
+                update_fields.append("has_youth_pass")
+            if not changes:
                 raise PassNumberUnchanged()
-            player.pass_number = number
-            player.save(update_fields=["pass_number"])
+            player.save(update_fields=update_fields)
             RosterHistoryService.record(
                 actor=actor,
                 action="updated",
                 player=player,
                 playerlist=playerlist,
-                changes={"pass_number": {"old": old, "new": number}},
+                changes=changes,
                 note=note,
             )
         return player

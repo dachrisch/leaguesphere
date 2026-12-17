@@ -31,7 +31,13 @@ describe('SidelinePanel', () => {
     ];
     render(<SidelinePanel entries={entries} onToggle={vi.fn()} />);
     expect(screen.getByText('3 von 5 anwesend')).toBeInTheDocument();
+    expect(screen.getByText('Anwesend')).toBeInTheDocument();
+    expect(screen.getByText('Rolle')).toBeInTheDocument();
+    expect(screen.getByText('Name')).toBeInTheDocument();
+    expect(screen.getByText('Passnr')).toBeInTheDocument();
     expect(screen.getByLabelText(/Petra Physio \(Physio\)/)).toBeInTheDocument();
+    expect(screen.getAllByText('424242').length).toBe(5);
+    expect(screen.getAllByText('Trainer').length).toBeGreaterThan(0);
   });
 
   it('reports a toggle with the entry id', () => {

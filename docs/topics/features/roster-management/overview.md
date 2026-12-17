@@ -99,8 +99,8 @@ Two practical consequences of the split, worth knowing before touching a consume
   (Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media, Sonstiges) is a
   sideline entry: no jersey, never counted as a player or in the strength, never run through the
   eligibility validator, and split from the players in the roster page tabs and the passcheck.
-  Presence is `SidelinePresence` per gameday, ticked in passcheck's `SidelinePanel` ("x von y
-  anwesend") and replaced on every PUT; the PUT inherits the passcheck R0-5 gate. A ban covers
+  Presence is `SidelinePresence` per gameday, ticked in passcheck's sideline table below the
+  relation teams (role instead of jersey, pass number shown, "x von y anwesend") and replaced on every PUT; the PUT inherits the passcheck R0-5 gate. A ban covers
   the sideline too: a banned entry cannot be ticked. The carry-over copies sideline entries with
   their role.
 - **Wechselschluss (Phase 8, §60b)**: `LeagueSeasonConfig.transfer_deadline` is the last day a
@@ -118,7 +118,7 @@ Two practical consequences of the split, worth knowing before touching a consume
   player); the league decides in the inbox (`/roster/pass-number/list/`), and only an approval
   writes the number. A Liga-Admin edits it directly instead - no request. Every step is a
   history entry (`pass_number_requested/approved/rejected`, a direct edit as `updated`) and a
-  request records a notification for the league. The player edit form lets a team request
+  request records a notification for the league. The player edit form and pass-number page let a team request
   pass-number and marker changes in one pending request (`markers_requested/approved/rejected`
   for A/J); the league inbox also uses path status URLs and shows the deciding user (masked
   for anonymous visitors), and a decision records a notification for the team account.
