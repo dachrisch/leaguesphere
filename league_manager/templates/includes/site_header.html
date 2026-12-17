@@ -1,5 +1,6 @@
 {% load static league_switch access_header i18n %}
 {% translate "league_manager.nav.league" as league_label %}
+{% translate "league_manager.nav.choose_league" as choose_league %}
 <header class="site-header">
     <nav class="navbar navbar-expand-xl navbar-dark bg-steel">
         <div class="container">
@@ -64,7 +65,7 @@
                 <div class="navbar-nav dropdown" data-testid="league-switcher">
                     <a class="nav-link dropdown-toggle" href="#" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ switcher.active_name|default:"Liga wählen" }}
+                        <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ switcher.active_name|default:choose_league }}
                         <span class="visually-hidden">{% translate "league_manager.nav.switch_league" %}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -93,7 +94,7 @@
                 <div class="navbar-nav dropdown" id="account-nav">
                     <a class="nav-link dropdown-toggle" href="#" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-person-circle me-1" aria-hidden="true"></i>Mein Konto
+                        <i class="bi bi-person-circle me-1" aria-hidden="true"></i>{% translate "league_manager.nav.account" %}
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
                         {% if access %}

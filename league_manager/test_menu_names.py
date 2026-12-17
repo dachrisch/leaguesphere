@@ -24,7 +24,7 @@ class DisplayMenuNameTest(SimpleTestCase):
     def test_a_lazy_proxy_is_left_alone(self):
         from league_manager.utils.utils import display_menu_name
 
-        proxy = gettext_lazy("gamedays.menu.title")
+        proxy = gettext_lazy("Analytics")
         with mock.patch("league_manager.utils.utils.gettext") as translate:
             assert display_menu_name(proxy) is proxy
         translate.assert_not_called()

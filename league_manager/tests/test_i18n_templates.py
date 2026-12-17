@@ -69,3 +69,63 @@ def test_database_error_template_renders_in_both_languages():
     assert 'lang="en"' in english
     assert "Database unreachable" in english
     assert "Datenbank nicht erreichbar" not in english
+
+
+def test_help_index_renders_in_both_languages():
+    request = RequestFactory().get("/help/")
+    context = {
+        "title": "Hilfe",
+        "featured_topics": [
+            {
+                "title": "Erste Schritte",
+                "summary": "Kurz erklärt",
+                "icon": "bi-play",
+                "slug": "getting-started",
+            }
+        ],
+        "help_groups": [],
+    }
+
+    with translation.override("de"):
+        german = render_to_string("help/index.html", context, request=request)
+    with translation.override("en"):
+        english = render_to_string("help/index.html", context, request=request)
+
+    assert "Kurze, themenbezogene Anleitungen. Videos und Tutorials ergänzen" in german
+    assert "Ansehen" in german
+    assert "Short, topic-based guides. We add videos and tutorials" in english
+    assert "View" in english
+    assert "league_manager.help.intro" not in german
+    assert "league_manager.help.intro" not in english
+
+
+def test_demo_info_renders_in_both_languages():
+    request = RequestFactory().get("/demo/")
+    context = {"demo_credentials": []}
+
+    with translation.override("de"):
+        german = render_to_string("demo/demo_info.html", context, request=request)
+    with translation.override("en"):
+        english = render_to_string("demo/demo_info.html", context, request=request)
+
+    for page in (german, english):
+        # base.html renders its own <title>; the child's title block is inert.
+        assert "<title>LeagueSphere</title>" in page
+        assert "Game Demo Environment" in page
+        assert "Demo Accounts" in page
+        assert "league_manager.demo." not in page
+
+
+def test_maintenance_page_renders_in_both_languages():
+    request = RequestFactory().get("/")
+
+    with translation.override("de"):
+        german = render_to_string("league_manager/maintenance.html", request=request)
+    with translation.override("en"):
+        english = render_to_string("league_manager/maintenance.html", request=request)
+
+    assert "Auszeit - Wartung der Seite" in german
+    assert "Vielen Dank für dein Verständnis." in german
+    assert "Time-out - Site maintenance" in english
+    assert "Thank you for your understanding." in english
+    assert "Auszeit - Wartung der Seite" not in english

@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
         <table class="table table-hover">
             <thead>
             <tr>
-                <th scope="col">Bitte Team auswählen</th>
+                <th scope="col">{% translate "league_manager.team.select" %}</th>
             </tr>
             </thead>
             <tbody>

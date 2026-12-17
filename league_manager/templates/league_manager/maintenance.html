@@ -1,12 +1,12 @@
 {%extends 'base.html'%}
+{%load i18n%}
 {%block content%}
 
-<h1>Auszeit - Wartung der Seite</h1>
+<h1>{% translate "league_manager.maintenance.title" %}</h1>
 
 <div class="alert alert-warning" role="alert">
-    Die Seite wird gewartet, deswegen steht die Funktion gerade nicht zur Verfügung. Solltest du bereits Daten
-    eingegeben haben, dann überprüfe bitte, ob die Daten gespeichert wurden und füge sie ggf. erneut hinzu. <br/>
-    Vielen Dank für dein Verständnis.
+    {% blocktranslate trimmed %}Die Seite wird gewartet, deswegen steht die Funktion gerade nicht zur Verfügung. Solltest du bereits Daten eingegeben haben, dann überprüfe bitte, ob die Daten gespeichert wurden und füge sie ggf. erneut hinzu.{% endblocktranslate %} <br/>
+    {% translate "league_manager.maintenance.thanks" %}
 </div>
 
 

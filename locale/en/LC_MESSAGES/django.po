@@ -109,6 +109,12 @@ msgstr "500 - Disqualification"
 msgid "league_manager.error.500.detail"
 msgstr "Unfortunately there was a flagrant foul, which caused a server error."
 
+msgid "league_manager.base.og_title"
+msgstr "LeagueSphere"
+
+msgid "league_manager.base.og_description"
+msgstr "Welcome to LeagueSphere"
+
 msgid "league_manager.base.demo_prefix"
 msgstr "⚠️ You are viewing the"
 
@@ -120,6 +126,89 @@ msgstr "• Data resets daily at midnight UTC"
 
 msgid "league_manager.base.demo_learn_more"
 msgstr "Learn more"
+
+msgid "league_manager.demo.page_title"
+msgstr "Demo Information - LeagueSphere"
+
+msgid "league_manager.demo.heading"
+msgstr "Game Demo Environment"
+
+msgid ""
+"Welcome to the LeagueSphere demo! This is a fully functional demo "
+"environment with realistic synthetic data that resets daily at midnight "
+"(UTC). Feel free to explore all features using the demo accounts below."
+msgstr ""
+"Welcome to the LeagueSphere demo! This is a fully functional demo "
+"environment with realistic synthetic data that resets daily at midnight "
+"(UTC). Feel free to explore all features using the demo accounts below."
+
+msgid "league_manager.demo.accounts_heading"
+msgstr "Demo Accounts"
+
+msgid "league_manager.demo.accounts_intro"
+msgstr "Use any of these accounts to log in and explore the system:"
+
+msgid "league_manager.demo.username"
+msgstr "Username:"
+
+msgid "league_manager.demo.password"
+msgstr "Password:"
+
+msgid "league_manager.demo.reset_heading"
+msgstr "Daily Reset"
+
+msgid ""
+"The demo database automatically resets to a clean state every day at "
+"<strong>midnight UTC</strong>. Any data you create will be lost after the "
+"reset. All accounts and demo data are restored fresh."
+msgstr ""
+"The demo database automatically resets to a clean state every day at "
+"<strong>midnight UTC</strong>. Any data you create will be lost after the "
+"reset. All accounts and demo data are restored fresh."
+
+msgid "league_manager.demo.privacy_heading"
+msgstr "Privacy & Security"
+
+msgid ""
+"All data in this demo environment is completely synthetic and contains no "
+"real personal information. The demo is isolated from production systems and "
+"suitable for testing and evaluation."
+msgstr ""
+"All data in this demo environment is completely synthetic and contains no "
+"real personal information. The demo is isolated from production systems and "
+"suitable for testing and evaluation."
+
+msgid "league_manager.demo.get_started"
+msgstr "Get Started"
+
+msgid "league_manager.help.og_title"
+msgstr "Help - LeagueSphere"
+
+msgid "league_manager.help.og_description"
+msgstr ""
+"Short, topic-based guides on gamedays, standings, teams and LeagueSphere "
+"features."
+
+msgid "league_manager.help.intro"
+msgstr ""
+"Short, topic-based guides. We add videos and tutorials where they make "
+"getting started easier."
+
+msgid "league_manager.help.view"
+msgstr "View"
+
+#, python-format
+msgid "Leaguesphere - %(topic_title)s"
+msgstr "Leaguesphere - %(topic_title)s"
+
+msgid "league_manager.nav.help"
+msgstr "Help"
+
+msgid "league_manager.help.detailed_tutorial"
+msgstr "Detailed tutorial"
+
+msgid "league_manager.help.all_topics"
+msgstr "All topics"
 
 msgid "league_manager.chat.launcher.noscript"
 msgstr "Please enable JavaScript for the help chat."
@@ -145,14 +234,17 @@ msgstr "Made in 🥨 with ♥️"
 msgid "league_manager.nav.league"
 msgstr "League"
 
+msgid "league_manager.nav.choose_league"
+msgstr "Choose league"
+
 msgid "league_manager.nav.home"
 msgstr "Home"
 
 msgid "league_manager.nav.switch_league"
 msgstr "Switch league"
 
-msgid "league_manager.nav.help"
-msgstr "Help"
+msgid "league_manager.nav.account"
+msgstr "My account"
 
 msgid "league_manager.nav.my_access"
 msgstr "My access"
@@ -168,6 +260,21 @@ msgstr "Log out"
 
 msgid "league_manager.nav.login"
 msgstr "Log in"
+
+msgid "league_manager.maintenance.title"
+msgstr "Time-out - Site maintenance"
+
+msgid ""
+"Die Seite wird gewartet, deswegen steht die Funktion gerade nicht zur "
+"Verfügung. Solltest du bereits Daten eingegeben haben, dann überprüfe bitte, "
+"ob die Daten gespeichert wurden und füge sie ggf. erneut hinzu."
+msgstr ""
+"The site is under maintenance, so this function is currently unavailable. If "
+"you have already entered data, please check whether it was saved and add it "
+"again if necessary."
+
+msgid "league_manager.maintenance.thanks"
+msgstr "Thank you for your understanding."
 
 msgid "league_manager.delete.confirm"
 msgstr "Yes, delete"
@@ -187,6 +294,24 @@ msgstr "Are you sure you want to delete this item?"
 msgid "league_manager.actions.cancel"
 msgstr "Cancel"
 
+msgid "league_manager.team.select"
+msgstr "Please select a team"
+
+msgid "league_manager.team_navigation.brand"
+msgstr "Team Navigation"
+
+msgid "league_manager.team_navigation.toggle"
+msgstr "Toggle Team navigation"
+
+msgid "league_manager.team_navigation.overview"
+msgstr "Overview"
+
+msgid "league_manager.team_navigation.all_appearances"
+msgstr "All appearances"
+
+msgid "league_manager.team_navigation.gamedays"
+msgstr "Gamedays"
+
 msgid "league_manager.filter.league"
 msgstr "League"
 
@@ -199,8 +324,8 @@ msgstr "Show all"
 msgid "league_manager.filter.season"
 msgstr "Season"
 
-msgid "league_manager.foundation.test_greeting"
-msgstr "Hello"
-
 msgid "Analytics"
 msgstr "Analytics"
+
+msgid "league_manager.foundation.test_greeting"
+msgstr "Hello"
