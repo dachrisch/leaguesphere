@@ -8,7 +8,7 @@
             <td>{{ player.pass_number|default_if_none:"" }}</td>
             <td>{{ player.year_of_birth|default_if_none:"" }}</td>
             <td>{{ player.sex }}</td>
-            {% if a_column %}<td></td>{% endif %}
+            {% if a_column %}<td>{{ player.markers }}</td>{% endif %}
         </tr>
     {% endfor %}
     </tbody>

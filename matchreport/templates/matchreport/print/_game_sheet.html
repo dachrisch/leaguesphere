@@ -60,7 +60,7 @@
                                 <td>{{ player.jersey|default_if_none:"" }}</td>
                                 <td>{{ player.name }}{% if player.lent_from %} (aus {{ player.lent_from }}){% endif %}</td>
                                 <td>{{ player.pass_number|default_if_none:"" }}</td>
-                                <td class="mark"></td>
+                                <td class="mark">{{ player.markers }}</td>
                             </tr>
                         {% endfor %}
                         {% for _ in side.blank_rows %}

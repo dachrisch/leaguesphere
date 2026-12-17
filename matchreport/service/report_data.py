@@ -39,6 +39,8 @@ class PlayerRow:
     pass_number: str
     year_of_birth: int | None
     sex: str
+    markers: str = ""
+    lender_team_id: int | None = None
     lent_from: str = ""
 
 
@@ -472,37 +474,67 @@ def _player_row(entry: PlayerlistGameday) -> PlayerRow:
         pass_number=player.pass_number,
         year_of_birth=person.year_of_birth,
         sex=dict(Person.SEX_CHOICES).get(person.sex, ""),
+        markers=_base_markers(player),
     )
+
+
+def _base_markers(player) -> str:
+    markers = ""
+    if getattr(player, "foreigner_marker", False):
+        markers += "A"
+    if getattr(player, "has_youth_pass", False):
+        markers += "J"
+    return markers
+
+
+def _with_lower_marker(markers: str, is_lower: bool) -> str:
+    if not is_lower:
+        return markers
+    return ("A" if "A" in markers else "") + "2" + ("J" if "J" in markers else "")
 
 
 def _move_borrowed_players(players: dict, names: dict, playing: dict) -> None:
     """The passcheck saves a lent player under the lending team, without a
     record of the borrower, so the partner relationships decide."""
-    borrowers = _borrowers(playing)
+    borrowers, lower_pairs = _relationships(playing)
     for lender_id in list(players):
         if lender_id in playing or lender_id not in borrowers:
             continue
-        lent = [replace(p, lent_from=names[lender_id]) for p in players.pop(lender_id)]
+        base_lent = players.pop(lender_id)
         for borrower_id in borrowers[lender_id]:
+            lent = [
+                replace(
+                    p,
+                    lent_from=names[lender_id],
+                    lender_team_id=lender_id,
+                    markers=_with_lower_marker(
+                        p.markers, (borrower_id, lender_id) in lower_pairs
+                    ),
+                )
+                for p in base_lent
+            ]
             players[borrower_id] = sorted(
                 players[borrower_id] + lent, key=lambda p: p.jersey
             )
 
 
-def _borrowers(playing: dict) -> dict:
-    """Playing team ids by the id of each team they may borrow from, as the
-    relationships are today."""
-    borrowers = defaultdict(list)
-    for (
-        borrower_id,
-        lender_id,
-    ) in TeamRelationship.additional_teams.through.objects.filter(
-        teamrelationship__team_id__in=playing
-    ).values_list(
-        "teamrelationship__team_id", "team_id"
-    ):
-        borrowers[lender_id].append(borrower_id)
-    return borrowers
+def _relationships(playing: dict) -> tuple[dict, set]:
+    """Playing teams' borrow edges and their explicit lower-team pairs.
+
+    One query joins both M2Ms; the sets collapse the cartesian rows. The
+    lower-team marker is only data: a relationship without the explicit
+    designation produces no "2".
+    """
+    borrowers = defaultdict(set)
+    lower_pairs = set()
+    for borrower_id, lender_id, lower_id in TeamRelationship.objects.filter(
+        team_id__in=playing
+    ).values_list("team_id", "additional_teams__id", "lower_teams__id"):
+        if lender_id is not None:
+            borrowers[lender_id].add(borrower_id)
+        if lower_id is not None:
+            lower_pairs.add((borrower_id, lower_id))
+    return borrowers, lower_pairs
 
 
 def _team_summaries(playing: dict, names: dict, players: dict) -> list[TeamSummary]:

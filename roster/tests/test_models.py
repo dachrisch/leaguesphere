@@ -35,7 +35,13 @@ class TestRosterModelShape(SimpleTestCase):
         assert PlayerHistoryEntry._meta.db_table == "roster_playerhistoryentry"
 
     def test_player_mirrors_the_domain(self):
-        assert field_names(Player) == {"id", "person", "pass_number"}
+        assert field_names(Player) == {
+            "id",
+            "person",
+            "pass_number",
+            "foreigner_marker",
+            "has_youth_pass",
+        }
         person = Player._meta.get_field("person")
         assert person.remote_field.model.__name__ == "Person"
         assert person.remote_field.on_delete is models.CASCADE

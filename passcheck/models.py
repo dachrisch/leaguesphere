@@ -54,6 +54,11 @@ class TeamRelationship(models.Model):
     additional_teams = models.ManyToManyField(
         Team, related_name="relationship_additional_teams"
     )
+    # Explicit lower-team direction within the Verein: a subset of the row's
+    # direct additional_teams (the only partners whose rows move on the sheet).
+    lower_teams = models.ManyToManyField(
+        Team, related_name="relationship_lower_teams", blank=True
+    )
 
     objects: QuerySet = models.Manager()
 

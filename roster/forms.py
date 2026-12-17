@@ -112,8 +112,14 @@ class PlayerlistCreateForm(forms.ModelForm):
 
 
 class PlayerlistUpdateForm(PlayerlistCreateForm):
-    def __init__(self, *args, **kwargs):
+    foreigner_marker = forms.BooleanField(
+        required=False, label=_("A – Ausländerkennzeichnung")
+    )
+    has_youth_pass = forms.BooleanField(required=False, label=_("J – Jugendpass"))
+
+    def __init__(self, *args, can_edit_markers=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.can_edit_markers = can_edit_markers
 
         self.fields["pass_number"].widget.attrs["readonly"] = "true"
         self.fields["pass_number"].widget.attrs["class"] = "bg-light"
@@ -122,6 +128,14 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
             "Wenn diese nicht stimmen sollte, "
             "stelle über die Passnummer-Schaltfläche im Kader einen Antrag an deine Ligaorganisation."
         )
+        if self.instance and self.instance.pk:
+            self.fields["foreigner_marker"].initial = (
+                self.instance.player.foreigner_marker
+            )
+            self.fields["has_youth_pass"].initial = self.instance.player.has_youth_pass
+        if not can_edit_markers:
+            self.fields["foreigner_marker"].disabled = True
+            self.fields["has_youth_pass"].disabled = True
 
     def save(self, commit=True):
         # Deliberately not super(): that is PlayerlistCreateForm.save, which
@@ -132,11 +146,17 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
         person.last_name = self.cleaned_data.get("last_name")
         person.year_of_birth = self.cleaned_data.get("year_of_birth")
         person.sex = self.cleaned_data.get("sex")
+        player = playerlist.player
+        if self.can_edit_markers:
+            player.foreigner_marker = bool(self.cleaned_data.get("foreigner_marker"))
+            player.has_youth_pass = bool(self.cleaned_data.get("has_youth_pass"))
 
         if commit:
             person.save(
                 update_fields=["first_name", "last_name", "year_of_birth", "sex"]
             )
+            if self.can_edit_markers:
+                player.save(update_fields=["foreigner_marker", "has_youth_pass"])
             playerlist.save()
             self.save_m2m()
 

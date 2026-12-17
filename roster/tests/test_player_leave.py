@@ -279,7 +279,8 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         person = self.playerlist.player.person
         url = reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.playerlist.pk})
 
-        with self.assertNumQueries(22):
+        # +2: the league lookup and marker permission decision on the update form
+        with self.assertNumQueries(24):
             response = self.client.post(
                 url,
                 {
@@ -403,7 +404,8 @@ class TestEditPageLeaveEntryPoint(TestCase):
         from roster.constants import ROSTER_PLAYER_UPDATE
 
         url = reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(12):
+        # +2: the marker permission decision on the update form
+        with self.assertNumQueries(14):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()

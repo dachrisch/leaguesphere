@@ -25,6 +25,7 @@ from django.contrib.auth.models import User
 from django.core.validators import integer_validator
 from django.db import models
 from django.db.models import Q, QuerySet
+from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Gameday, Person, Season, Team
 from gamedays.service.roster_visibility import visible_team_ids
@@ -69,6 +70,20 @@ class Player(models.Model):
         Person, on_delete=models.CASCADE, related_name="roster_players"
     )
     pass_number = models.CharField(max_length=20, validators=[integer_validator])
+    foreigner_marker = models.BooleanField(
+        default=False,
+        help_text=_(
+            "A-Kennzeichnung auf dem Spielberichtsbogen (§68, §98; Ausnahmen nach "
+            "§68 Nr. 3 und 4 werden durch Nichtsetzen abgebildet)."
+        ),
+    )
+    has_youth_pass = models.BooleanField(
+        default=False,
+        help_text=_(
+            "Jugendpass-Kennzeichnung für ein Erwachsenenteam (§16, §98); wird nicht "
+            "aus dem Geburtsjahr abgeleitet."
+        ),
+    )
 
     objects: QuerySet = PlayerQuerySet.as_manager()
 

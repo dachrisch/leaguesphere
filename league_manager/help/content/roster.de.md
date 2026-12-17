@@ -98,6 +98,21 @@ und importierst sie. Neue Personen landen im Kader der Saison, jede angelegte
 Zeile steht als **Importiert** im Verlauf; ein Sideline-Eintrag braucht keine
 Trikotnummer. Solange keine Importquelle eingerichtet ist, zeigt die Seite
 **Import noch nicht verfügbar**.
+## Spielberichtsbogen-Kennzeichnungen
+
+Die Spalte **A** auf dem Spielberichtsbogen wird aus Daten gefüllt:
+
+- **A** – Ausländerkennzeichnung (§68, §98): bei der Person unter
+  **A – Ausländerkennzeichnung** gesetzt; Ausnahmen nach §68 Nr. 3 und 4
+  bleiben unmarkiert.
+- **J** – Jugendpass (§16, §98): unter **J – Jugendpass** gesetzt und nicht aus
+  dem Geburtsjahr abgeleitet.
+- **2** – Spieler eines unteren Teams (§55, §98): erscheint bei ausgeliehenen
+  Spielern, wenn das abgebende Team in der Teambeziehung des aufnehmenden Teams
+  ausdrücklich als unteres Team markiert ist.
+
+Diese Felder pflegt die Ligaorganisation; das Team sieht sie nur lesend. Mehrere
+Kennzeichnungen stehen zusammen in fester Reihenfolge (z. B. A2J).
 
 ## Häufige Fragen
 

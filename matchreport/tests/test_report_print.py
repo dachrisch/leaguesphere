@@ -32,6 +32,7 @@ from matchreport.tests.report_fixtures import (
 )
 from officials.tests.setup_factories.factories_officials import OfficialFactory
 from passcheck.models import PasscheckVerification, TeamRelationship
+from roster.models import Player
 
 DENIED = "Du hast keine Berechtigung, diese Daten zu sehen."
 SHEET = 'class="sheet"'
@@ -576,3 +577,17 @@ def lend_player(gameday, borrower):
     ).additional_teams.add(lender)
     roster_player(gameday, lender, 80, "Lee", "Leih", "80808")
     return lender
+
+
+class TestGameMarkerPrint(PrintPages):
+    # query-assertion-exempt: asserts the rendered marker column, not a budget
+    def test_print_sheet_prints_markers(self):
+        gameday = report_gameday(with_rosters=True)
+        Player.objects.filter(pass_number="10401").update(
+            foreigner_marker=True, has_youth_pass=True
+        )
+        game = gameday.gameinfo_set.get()
+
+        html = self.page(game_print_url(gameday, game), PRINT_QUERIES)
+
+        assert '<td class="mark">AJ</td>' in html

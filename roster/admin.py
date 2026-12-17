@@ -13,7 +13,13 @@ from roster.models import (
 
 @admin.register(Player)
 class PlayerAdmin(admin.ModelAdmin):
-    list_display = ("id", "person", "pass_number")
+    list_display = (
+        "id",
+        "person",
+        "pass_number",
+        "foreigner_marker",
+        "has_youth_pass",
+    )
     search_fields = ("pass_number", "person__first_name", "person__last_name")
 
 

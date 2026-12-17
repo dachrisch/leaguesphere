@@ -286,6 +286,12 @@ NOT_EXPORTED: Dict[str, str] = {
     # recorded notification text, no tenant FK (the recipient is an address
     # snapshot), so it belongs to no league
     "roster.NotificationRecord": _PLATFORM,
+    # the pass-number change log has no league FK (like PlayerHistoryEntry);
+    # the exported Player carries the approved number
+    "roster.PassNumberChangeRequest": (
+        "a workflow log of pass-number requests; the exported Player carries the"
+        " number, and the request has no league FK"
+    ),
     "roster.SidelineRole": _SHARED,
     "league_table.TieBreakStep": _SHARED,
     "officials.MoodleCourseSignup": "global: Moodle course sign-ups by Moodle user id, no league",

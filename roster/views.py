@@ -40,6 +40,7 @@ from roster.service.repositories.playerlist_repository import TEAM_CHANGE
 from roster.service.roster_authz import (
     roster_edit_allowed,
     roster_league_edit_allowed,
+    roster_player_markers_editable,
     roster_read_allowed,
     roster_team_edit_allowed,
     transfer_accept_allowed,
@@ -366,6 +367,8 @@ class PlayerlistUpdateView(
         "year_of_birth",
         "sex",
         "jersey_number",
+        "foreigner_marker",
+        "has_youth_pass",
     )
 
     def get_object(self, queryset=None):
@@ -377,8 +380,17 @@ class PlayerlistUpdateView(
             "year_of_birth": person.year_of_birth,
             "sex": person.sex,
             "jersey_number": obj.jersey_number,
+            "foreigner_marker": obj.player.foreigner_marker,
+            "has_youth_pass": obj.player.has_youth_pass,
         }
         return obj
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["can_edit_markers"] = roster_player_markers_editable(
+            self.request, self.object.team_id
+        )
+        return kwargs
 
     def form_valid(self, form):
         with transaction.atomic():
@@ -391,6 +403,8 @@ class PlayerlistUpdateView(
                 "year_of_birth": person.year_of_birth,
                 "sex": person.sex,
                 "jersey_number": obj.jersey_number,
+                "foreigner_marker": obj.player.foreigner_marker,
+                "has_youth_pass": obj.player.has_youth_pass,
             }
             changes = {
                 field: {"old": self._pre_save[field], "new": post_save[field]}
@@ -582,6 +596,8 @@ HISTORY_FIELD_LABELS = {
     "jersey_number": "Trikotnummer",
     "pass_number": "Passnummer",
     "status": "Status",
+    "foreigner_marker": "A-Kennzeichnung",
+    "has_youth_pass": "Jugendpass",
 }
 
 
