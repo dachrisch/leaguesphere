@@ -139,6 +139,17 @@ HELP_TOPICS = [
         order=15,
     ),
     HelpTopic(
+        slug="fan-notifications",
+        group="funktionen",
+        title={"de": "Benachrichtigungen & Kalender", "en": "Notifications & calendar"},
+        summary={
+            "de": "Teams folgen, Push-Nachrichten und Spieltage als Kalender abonnieren.",
+            "en": "Follow teams, receive push alerts and subscribe to gamedays in your calendar.",
+        },
+        icon="bi-bell",
+        order=16,
+    ),
+    HelpTopic(
         slug="share-widget",
         group="funktionen",
         title={"de": "Website einbinden", "en": "Embed on your website"},

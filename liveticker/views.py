@@ -91,6 +91,12 @@ class LivetickerV2View(TemplateView):
     * ``/liveticker/v2/gameday/<id>/`` -- one gameday
     * ``/liveticker/v2/gameday/<id>/game/<id>/`` -- that game selected
 
+    It is also the installable PWA (manifest and service worker under
+    ``/liveticker/v2/``) and hosts the fan features: push follow and
+    preferences, the gameday notice banner, the shareable result card and
+    the calendar subscription links. The legacy app still answers the bare
+    ticker URL.
+
     The old query URLs (``?gameday=...&game=...``) are still in the wild, so
     they answer with a permanent redirect to the path form instead of
     rendering a second variant of the page.
