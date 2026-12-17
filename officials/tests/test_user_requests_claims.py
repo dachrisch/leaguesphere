@@ -314,7 +314,7 @@ class TestNeutralGermanCopy(UserRequestTestBase):
         content = render_to_string("403.html")
 
         assert "c.kaempfe@afvd.de" not in content
-        assert "403 - Unsportliches Verhalten" in content
+        assert "403 - Kein Zugriff" in content
 
     def test_moodle_login_heading_and_explanation(self):
         response = self.client.get(reverse(MOODLE_LOGIN_URL_NAME))
