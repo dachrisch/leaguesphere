@@ -96,7 +96,7 @@ Two practical consequences of the split, worth knowing before touching a consume
   youth/female exemption does not skip it). The player cannot be selected in the React passcheck
   until the ban ends.
 - **Sidelinepässe with gameday presence (Phase 6)**: a `Playerlist` row with a `sideline_role`
-  (Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media, Sonstiges) is a
+  (Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media, Sonstiges) is a
   sideline entry: no jersey, never counted as a player or in the strength, never run through the
   eligibility validator, and split from the players in the roster page tabs and the passcheck.
   Presence is `SidelinePresence` per gameday, ticked in passcheck's `SidelinePanel` ("x von y
@@ -108,13 +108,20 @@ Two practical consequences of the split, worth knowing before touching a consume
   for the receiving team's league in the transfer's season; past it, the Liga approval is refused
   (`TransferDeadlinePassed`) unless the Liga records a hardship reason, stored in
   `PlayerlistTransfer.hardship_note`. The decision form shows the date and asks for the reason
-  only once the deadline has passed.
+  only once the deadline has passed. Transfers land in the source team's current season (or
+  the receiving team's newer season if it already has one), so a legacy row does not
+  disappear into an old season; the transfer list's status tabs are path URLs
+  (`/roster/transfer/list/status/<status>/`) and show the approving/rejecting user (masked
+  for anonymous visitors).
 - **Pass-number changes (Phase 9)**: the pass number belongs to the player. A team asks for a
   new one from the roster's pass-number button (mandatory reason, one pending request per
   player); the league decides in the inbox (`/roster/pass-number/list/`), and only an approval
   writes the number. A Liga-Admin edits it directly instead - no request. Every step is a
   history entry (`pass_number_requested/approved/rejected`, a direct edit as `updated`) and a
-  request records a notification for the league.
+  request records a notification for the league. The player edit form lets a team request
+  pass-number and marker changes in one pending request (`markers_requested/approved/rejected`
+  for A/J); the league inbox also uses path status URLs and shows the deciding user (masked
+  for anonymous visitors), and a decision records a notification for the team account.
 - **Import interface (Phase 10)**: `roster.service.import_service` defines the swappable adapter
   protocol (`RosterImportAdapter`, `ImportRow`), preview (marks pass numbers that already exist)
   and transactional apply (creates `Person`, `Player` and `Playerlist`, writes `imported`
@@ -127,9 +134,10 @@ Two practical consequences of the split, worth knowing before touching a consume
   is the "J" marker (§16/§98, never derived from the birth year). `TeamRelationship.lower_teams`
   marks direct partner teams as lower teams of the Verein (subset of `additional_teams`, never
   an input to `club_groups`/§59). `league_admin.PlayerAdmin` and `TeamRelationshipAdmin` are the
-  LEAGUE_ADMIN surface (guard enforces the subset); the player form lets a league-scope
-  `roster.edit` edit the flags (team managers read them disabled) and records changes in the
-  `updated` history. The game sheet's "A" column is filled on screen and in print: A when
+  LEAGUE_ADMIN surface (guard enforces the subset); the create form lets a team manager set
+  A/J while adding a player, and on the edit form a team manager requests later pass-number
+  and marker changes while a league-scope `roster.edit` edits directly; changes enter the
+  player history. The game sheet's "A" column is filled on screen and in print: A when
   `foreigner_marker`, J when `has_youth_pass`, 2 only for a borrowed player whose lender team id
   is in the displayed team's `lower_teams` (order A, 2, J; blank when none). The §69/§55 count
   limits are a later check.

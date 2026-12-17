@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
-from roster.constants import ROSTER_TRANSFER_LIST
+from roster.constants import ROSTER_TRANSFER_LIST, ROSTER_TRANSFER_STATUS
 
 
 class TestTransferListMasking(TestCase):
@@ -115,7 +115,7 @@ class TestTransferListDecisionCache(TestCase):
             PlayerlistFactory,
             PlayerlistTransferFactory,
         )
-        from roster.views import TransferListView
+        from roster.transfer_views import TransferListView
 
         giving = TeamFactory(name="Cache Giving")
         receiving = TeamFactory(name="Cache Receiving")
@@ -127,7 +127,7 @@ class TestTransferListDecisionCache(TestCase):
         request.user = User.objects.create_user("cache-staff", is_staff=True)
         view = TransferListView()
         view.setup(request)
-        with mock.patch("roster.views.decide", wraps=decide) as decision:
+        with mock.patch("roster.transfer_views.decide", wraps=decide) as decision:
             list(view.get_queryset())
         # two transfers over the same two teams: the second transfer reuses
         # the first team's decision instead of deciding again
@@ -146,7 +146,9 @@ class TestTransferListStatusTabs(TestCase):
         decided = PlayerlistTransferFactory(status="approved")
         self.client.force_login(User.objects.create_user("tabs-staff", is_staff=True))
         pin_request_path_caches()
-        response = self.client.get(reverse(ROSTER_TRANSFER_LIST) + "?status=all")
+        response = self.client.get(
+            reverse(ROSTER_TRANSFER_STATUS, kwargs={"status": "all"})
+        )
         pks = [transfer.pk for transfer in response.context["object_list"]]
         assert decided.pk in pks
 
@@ -162,7 +164,9 @@ class TestTransferListStatusTabs(TestCase):
             User.objects.create_user("tabs-fallback-staff", is_staff=True)
         )
         pin_request_path_caches()
-        response = self.client.get(reverse(ROSTER_TRANSFER_LIST) + "?status=bogus")
+        response = self.client.get(
+            reverse(ROSTER_TRANSFER_STATUS, kwargs={"status": "bogus"})
+        )
         pks = [transfer.pk for transfer in response.context["object_list"]]
         assert pks == [pending.pk]
 
@@ -220,3 +224,41 @@ class TestTransferListQueryCount(TestCase):
         DbSetupRoster.create_player_transfer(3)
         with self.assertNumQueries(9):
             self.client.get(reverse(ROSTER_TRANSFER_LIST))
+
+
+class TestTransferListStatusPaths(TestCase):
+    # query-assertion-exempt: asserts the tab URLs and decider display, not a budget
+    def test_status_tabs_are_path_urls(self):
+        self.client.force_login(User.objects.create_user("path-staff", is_staff=True))
+        pin_request_path_caches()
+        body = self.client.get(reverse(ROSTER_TRANSFER_LIST)).content.decode()
+        for status in ("pending", "approved", "rejected", "all"):
+            assert reverse(ROSTER_TRANSFER_STATUS, kwargs={"status": status}) in body
+        assert "?status=" not in body
+
+    # query-assertion-exempt: asserts the decider display and masking, not a budget
+    def test_decided_transfer_shows_the_decider_and_masks_it_when_anonymous(self):
+        from django.utils import timezone
+
+        from roster.tests.setup_factories.factories_roster import (
+            PlayerlistTransferFactory,
+        )
+
+        approver = User.objects.create_user("decider-user", is_staff=True)
+        transfer = PlayerlistTransferFactory(
+            status="approved",
+            approval_date=timezone.now(),
+            approved_by=approver,
+        )
+        url = reverse(ROSTER_TRANSFER_STATUS, kwargs={"status": "approved"})
+        self.client.force_login(approver)
+        pin_request_path_caches()
+        body = self.client.get(url).content.decode()
+        assert "Genehmigt von" in body
+        assert "decider-user" in body
+        self.client.logout()
+        body = self.client.get(url).content.decode()
+        assert "Genehmigt von" in body
+        assert "***" in body
+        assert "decider-user" not in body
+        assert transfer.status == "approved"

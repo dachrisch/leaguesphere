@@ -110,7 +110,12 @@ keeps it that way (the former models must not resolve, and no production module 
   inbox `/roster/pass-number/list/` decides, and only an approval writes the number. A
   Liga-Admin edits directly instead (no request). A request records a notification for the
   league and the history (`pass_number_requested/approved/rejected`); a direct edit is an
-  `updated` entry with the old and new number.
+  `updated` entry with the old and new number. The same request model also carries marker
+  changes from the player edit form (`markers_requested/approved/rejected`, optional
+  `requested_foreigner_marker`/`requested_has_youth_pass`); the inbox status tabs are path
+  URLs (`/roster/pass-number/list/status/<status>/`), show the deciding user (masked
+  anonymously), and decisions record a `pass_number_decided`/`markers_decided` notification
+  for the team account.
 - **Import interface (Phase 10).** `service/import_service.py` defines `RosterImportAdapter`
   (`fetch_rows(team, season) -> list[ImportRow]`), `ImportPreview` and `RosterImportService`:
   preview dedupes by pass number and marks existing `Player.pass_number` rows; apply runs one
@@ -124,14 +129,15 @@ keeps it that way (the former models must not resolve, and no production module 
   never derived from birth year) are pass-level flags. `passcheck.TeamRelationship.lower_teams`
   is a subset of the row's direct `additional_teams` and never feeds `club_groups`/§59; the
   LEAGUE_ADMIN surfaces are `access.league_admin.PlayerAdmin` and `TeamRelationshipAdmin` (guard
-  enforces the subset). `PlayerlistUpdateForm` exposes both flags only with a league-scope
-  `roster.edit` (staff/`LEAGUE_ADMIN`); team managers see disabled fields; edits land in the
-  `updated` history. `matchreport` fills the game sheet's A column on screen and print from the
+  enforces the subset). `PlayerlistCreateForm` lets a team manager set both flags while
+  creating a player; `PlayerlistUpdateForm` lets a team manager request pass-number and
+  marker changes (one pending `PassNumberChangeRequest`), while a league-scope
+  `roster.edit` edits directly; changes land in the history. `matchreport` fills the game sheet's A column on screen and print from the
   borrowed-player lender team id and `lower_teams`: A if `foreigner_marker`, J if
   `has_youth_pass`, 2 only when the lender is marked lower (order A, 2, J; blank when none).
   The §69/§55 count limits are a later check.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
-  `SidelineRole`: Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media,
+  `SidelineRole`: Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in
   `RosterService.get_roster` and `PasscheckService.get_roster_with_validation`, and never
   reaches the eligibility validator or the strength count. Its gameday presence is

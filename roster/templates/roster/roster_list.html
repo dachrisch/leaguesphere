@@ -49,7 +49,7 @@
             {{ team.roster | length }} Spieler:innen
             {% if team.sideline %}<span class="text-muted">· {{ team.sideline | length }} Sideline</span>{% endif %}
             {% if allow_edit %}
-            <a class="btn btn-primary" href="{% url 'roster-player-create' %}" role="button"><i
+            <a class="btn btn-primary" href="{% url 'roster-player-create' %}?team={{ pk }}" role="button"><i
                     class="bi bi-person-plus-fill"></i> Person hinzufügen</a>
             {% if season %}
             <a class="btn btn-secondary" href="{% url 'roster-import' pk=pk season_id=season.pk %}" role="button"><i
@@ -82,7 +82,7 @@
                     <thead>
                     <tr>
                         {% if allow_edit %}
-                        <th><a href="{% url 'roster-player-create' %}" class="btn btn-primary" role="button" title="Neue Person zum Roster hinzufügen"><i
+                        <th><a href="{% url 'roster-player-create' %}?team={{ pk }}" class="btn btn-primary" role="button" title="Neue Person zum Roster hinzufügen"><i
                                 class="bi bi-person-plus-fill"></i></a></th>
                         {% endif %}
                         <th scope="col">Trikot</th>

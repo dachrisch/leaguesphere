@@ -29,7 +29,7 @@ from roster.tests.setup_factories.factories_roster import (
 SIDELINE_ROLES = (
     ("Trainer", 10),
     ("Physio", 20),
-    ("Mannschaftsarzt", 30),
+    ("Teamarzt", 30),
     ("Betreuer", 40),
     ("Cheerleader", 50),
     ("Social-Media", 60),

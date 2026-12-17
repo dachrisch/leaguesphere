@@ -17,12 +17,10 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views import View
-from django.views.generic import CreateView, ListView, TemplateView, UpdateView
+from django.views.generic import CreateView, TemplateView, UpdateView
 
 from core.authz import can, decide
 from core.authz.views import CanRequiredMixin, actor_for, refusal
-from gamedays.permissions import authz_actor
-from core.serializer_utils import Obfuscator
 from gamedays.models import Season, SeasonLeagueTeam, Team
 from gamedays.service.season import current_league_ids
 from gamedays.service.team_permission import PermissionHelper
@@ -37,6 +35,7 @@ from roster.forms import (
 from roster.models import PlayerHistoryEntry, Playerlist, PlayerlistTransfer
 from roster.service.history_service import RosterHistoryService
 from roster.service.repositories.playerlist_repository import TEAM_CHANGE
+from roster.service.pass_number_service import PassNumberService
 from roster.service.roster_authz import (
     roster_edit_allowed,
     roster_league_edit_allowed,
@@ -324,6 +323,15 @@ class PlayerlistCreateView(
 ):
     form_class = PlayerlistCreateForm
 
+    def get_initial(self):
+        initial = super().get_initial()
+        team_id = self.request.GET.get("team")
+        if self.request.user.is_staff and team_id:
+            team = Team.objects.filter(pk=team_id).first()
+            if team is not None:
+                initial["team"] = team
+        return initial
+
     def form_valid(self, form):
         with transaction.atomic():
             response = super().form_valid(form)
@@ -367,6 +375,7 @@ class PlayerlistUpdateView(
         "year_of_birth",
         "sex",
         "jersey_number",
+        "pass_number",
         "foreigner_marker",
         "has_youth_pass",
     )
@@ -380,6 +389,7 @@ class PlayerlistUpdateView(
             "year_of_birth": person.year_of_birth,
             "sex": person.sex,
             "jersey_number": obj.jersey_number,
+            "pass_number": str(obj.player.pass_number),
             "foreigner_marker": obj.player.foreigner_marker,
             "has_youth_pass": obj.player.has_youth_pass,
         }
@@ -393,9 +403,21 @@ class PlayerlistUpdateView(
         return kwargs
 
     def form_valid(self, form):
+        restricted = (
+            form.restricted_changes() if hasattr(form, "restricted_changes") else {}
+        )
         with transaction.atomic():
             response = super().form_valid(form)
             obj = self.object
+            if restricted:
+                PassNumberService().request_change(
+                    obj,
+                    number=restricted.get("pass_number"),
+                    foreigner_marker=restricted.get("foreigner_marker"),
+                    has_youth_pass=restricted.get("has_youth_pass"),
+                    note=form.cleaned_data.get("change_note", "") or "",
+                    actor=self.request.user,
+                )
             person = obj.player.person
             post_save = {
                 "first_name": person.first_name,
@@ -403,6 +425,7 @@ class PlayerlistUpdateView(
                 "year_of_birth": person.year_of_birth,
                 "sex": person.sex,
                 "jersey_number": obj.jersey_number,
+                "pass_number": str(obj.player.pass_number),
                 "foreigner_marker": obj.player.foreigner_marker,
                 "has_youth_pass": obj.player.has_youth_pass,
             }
@@ -418,7 +441,10 @@ class PlayerlistUpdateView(
                 playerlist=obj,
                 changes=changes,
             )
-        messages.success(self.request, build_message("aktualisiert", form))
+        if restricted:
+            messages.success(self.request, gettext("Änderungsantrag gestellt."))
+        else:
+            messages.success(self.request, build_message("aktualisiert", form))
         return response
 
     def get_success_url(self):
@@ -807,69 +833,6 @@ class RosterPlayerGamesList(RosterReadGate, View):
             self.template_name,
             roster_service.player_gamedays(player_id),
         )
-
-
-class TransferListView(RosterReadGate, ListView):
-    model = PlayerlistTransfer
-    template_name = "roster/playerlist_transfer_list.html"
-
-    STATUS_TABS = ("pending", "approved", "rejected", "all")
-
-    def status(self):
-        status = self.request.GET.get("status", "pending")
-        return status if status in self.STATUS_TABS else "pending"
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        if self.status() != "all":
-            queryset = queryset.filter(status=self.status())
-        # The inbox renders the player, both teams and the person per row: join
-        # them so the query count does not grow with the number of transfers.
-        queryset = queryset.select_related(
-            "current_team__player__person",
-            "current_team__team",
-            "new_team",
-        ).order_by("-pk")
-        user = self.request.user
-        # R3-7: a transfer's player names show to whoever may approve either
-        # side (D26): transfer.approve on the receiving or the giving team,
-        # decided once per team of the page; staff while off.
-        actor = authz_actor(self.request)
-        approves = {}
-
-        def may_approve(team):
-            if team.pk not in approves:
-                approves[team.pk] = decide(
-                    actor, "transfer.approve", team, legacy=lambda: user.is_staff
-                )
-            return approves[team.pk]
-
-        for obj in queryset:
-            obj.may_decide = may_approve(obj.new_team) or may_approve(
-                obj.current_team.team
-            )
-            if not obj.may_decide:
-                obj.current_team.player.person.first_name = Obfuscator.obfuscate(
-                    obj.current_team.player.person.first_name
-                )
-                obj.current_team.player.person.last_name = Obfuscator.obfuscate(
-                    obj.current_team.player.person.last_name
-                )
-        # The ban preview of the open transfers: one preloaded quote pass, so
-        # the inbox query count does not grow with the number of rows.
-        pending = [obj for obj in queryset if obj.status == "pending"]
-        if pending:
-            quotes = TransferBanService.quotes([obj for obj in pending])
-            for obj in pending:
-                obj.ban_quote = quotes[obj.pk]
-        return queryset
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["transfer_url"] = ROSTER_PLAYER_TRANSFER
-        context["status"] = self.status()
-        context["status_tabs"] = self.STATUS_TABS
-        return context
 
 
 class RosterTeamNotExistentView(TemplateView):

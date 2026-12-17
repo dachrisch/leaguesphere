@@ -17,10 +17,15 @@
             {% endblock title_playerlist_form %}
             {% block pass_number_warning %}
             {% if object %}
-            <div class="alert alert-warning" role="alert">
-                Die <b>Passnummer</b> ist nicht bearbeitbar. Wenn diese nicht stimmen sollte, dann schicke bitte eine
-                entsprechende Mail an deine Ligaorganisation.
+            {% if form.can_edit_markers %}
+            <div class="alert alert-info" role="alert">
+                Änderungen an <b>Passnummer</b>, <b>A</b> und <b>J</b> werden direkt gespeichert.
             </div>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                Änderungen an <b>Passnummer</b>, <b>A</b> und <b>J</b> werden als Antrag an die Liga gestellt und erst nach Genehmigung übernommen.
+            </div>
+            {% endif %}
             {% endif %}
             {% endblock pass_number_warning %}
             {{ form|crispy }}

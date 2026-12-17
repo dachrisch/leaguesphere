@@ -10,8 +10,8 @@ from core.authz import ON
 from gamedays.models import Person
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
-from roster.constants import ROSTER_PLAYER_UPDATE
-from roster.models import PlayerHistoryEntry
+from roster.constants import ROSTER_PLAYER_CREATE, ROSTER_PLAYER_UPDATE
+from roster.models import PassNumberChangeRequest, Player, PlayerHistoryEntry
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 
@@ -63,25 +63,110 @@ class TestPlayerMarkerForm(PlayerMarkerFormFixture):
         assert entry.changes["foreigner_marker"] == {"old": False, "new": True}
         assert entry.changes["has_youth_pass"] == {"old": False, "new": True}
 
-    # query-assertion-exempt: renders the disabled marker fields, not a budget
-    def test_team_manager_sees_the_markers_read_only_and_cannot_change_them(self):
+    # query-assertion-exempt: asserts the request and unchanged player, not a budget
+    def test_team_manager_requests_marker_changes_from_the_player_form(self):
         team_user = DBSetup().create_new_user(self.team.name, is_staff=False)
         self.client.force_login(team_user)
 
         page = self.client.get(self.url)
         assert page.status_code == 200
         form = page.context["form"]
-        assert form.fields["foreigner_marker"].disabled is True
-        assert form.fields["has_youth_pass"].disabled is True
+        assert form.fields["foreigner_marker"].disabled is False
+        assert form.fields["has_youth_pass"].disabled is False
 
         response = self.client.post(
-            self.url, self.data(foreigner_marker="on", has_youth_pass="on")
+            self.url,
+            self.data(
+                foreigner_marker="on",
+                has_youth_pass="on",
+                change_note="Laut Pass",
+            ),
         )
 
         assert response.status_code == 302
         self.row.player.refresh_from_db()
         assert self.row.player.foreigner_marker is False
         assert self.row.player.has_youth_pass is False
+        request = PassNumberChangeRequest.objects.get()
+        assert request.requested_foreigner_marker is True
+        assert request.requested_has_youth_pass is True
+        assert request.requested_number == ""
+        assert request.note == "Laut Pass"
+        assert request.status == "pending"
+        entry = PlayerHistoryEntry.objects.get(action="markers_requested")
+        assert entry.changes["foreigner_marker"] == {"old": False, "new": True}
+        assert entry.changes["has_youth_pass"] == {"old": False, "new": True}
+
+    # query-assertion-exempt: asserts the form error for a duplicate request, not a budget
+    def test_a_second_change_request_is_refused_on_the_form(self):
+        team_user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(team_user)
+        response = self.client.post(
+            self.url, self.data(foreigner_marker="on", change_note="Erster")
+        )
+        assert response.status_code == 302
+        response = self.client.post(
+            self.url,
+            self.data(
+                foreigner_marker="on",
+                has_youth_pass="on",
+                change_note="Zweiter",
+            ),
+        )
+        assert response.status_code == 200
+        assert PassNumberChangeRequest.objects.count() == 1
+        assert "bereits ein Änderungsantrag offen" in response.content.decode()
+
+    # query-assertion-exempt: asserts the pass-number request, not a budget
+    def test_team_manager_requests_a_pass_number_from_the_player_form(self):
+        team_user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(team_user)
+
+        response = self.client.post(
+            self.url, self.data(pass_number="99999", change_note="Tippfehler")
+        )
+
+        assert response.status_code == 302
+        self.row.player.refresh_from_db()
+        assert self.row.player.pass_number == "12345"
+        request = PassNumberChangeRequest.objects.get()
+        assert request.requested_number == "99999"
+        assert request.requested_foreigner_marker is None
+        assert request.requested_has_youth_pass is None
+        assert PlayerHistoryEntry.objects.filter(
+            action="pass_number_requested"
+        ).exists()
+
+    # query-assertion-exempt: asserts the created player markers, not a budget
+    def test_team_manager_sets_markers_while_creating_a_player(self):
+        team_user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(team_user)
+        create_url = reverse(ROSTER_PLAYER_CREATE)
+        page = self.client.get(create_url)
+        assert page.status_code == 200
+        assert "foreigner_marker" in page.context["form"].fields
+        assert "has_youth_pass" in page.context["form"].fields
+
+        response = self.client.post(
+            create_url,
+            {
+                "team": self.team.pk,
+                "jersey_number": 11,
+                "first_name": "New",
+                "last_name": "Player",
+                "year_of_birth": 2000,
+                "sex": Person.MALE,
+                "pass_number": "88888",
+                "sideline_role": "",
+                "foreigner_marker": "on",
+                "has_youth_pass": "on",
+            },
+        )
+
+        assert response.status_code == 302
+        player = Player.objects.get(pass_number="88888")
+        assert player.foreigner_marker is True
+        assert player.has_youth_pass is True
 
     # query-assertion-exempt: renders the editable marker fields, not a budget
     def test_staff_sees_the_marker_fields_editable(self):
@@ -149,3 +234,27 @@ class TestPlayerMarkerForm(PlayerMarkerFormFixture):
         row.player.refresh_from_db()
         assert row.player.foreigner_marker is True
         assert row.player.has_youth_pass is False
+
+    # query-assertion-exempt: asserts the create form's uncommitted save, not a budget
+    def test_create_form_save_without_commit_keeps_the_markers(self):
+        from roster.forms import PlayerlistCreateForm
+
+        form = PlayerlistCreateForm(
+            initial={"user": self.staff},
+            data={
+                "team": self.team.pk,
+                "jersey_number": 12,
+                "first_name": "Uncommitted",
+                "last_name": "Creator",
+                "year_of_birth": 2001,
+                "sex": Person.FEMALE,
+                "pass_number": "77777",
+                "sideline_role": "",
+                "foreigner_marker": "on",
+                "has_youth_pass": "on",
+            },
+        )
+        assert form.is_valid(), form.errors
+        playerlist = form.save(commit=False)
+        assert playerlist.player.foreigner_marker is True
+        assert playerlist.player.has_youth_pass is True

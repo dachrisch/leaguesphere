@@ -10,6 +10,7 @@ from passcheck.urls import PASSCHECK_APP
 ROSTER_LIST_FOR_ALL_TEAMS = "roster-list-for-all-teams"
 ROSTER_TRANSFER_LIST = "roster-transfer-list"
 ROSTER_PLAYER_CREATE = "roster-player-create"
+ROSTER_PASS_NUMBER_LIST = "roster-pass-number-list"
 
 
 class PasscheckMenu(BaseMenu):
@@ -69,5 +70,9 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
             MenuItem.create(
                 name="offene Transfers",
                 url=ROSTER_TRANSFER_LIST,
+            ),
+            MenuItem.create(
+                name="Passnummern-Anträge",
+                url=ROSTER_PASS_NUMBER_LIST,
             ),
         ]

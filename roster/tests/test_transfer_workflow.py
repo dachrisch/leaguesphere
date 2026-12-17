@@ -96,7 +96,7 @@ class TestInitiate(TransferWorkflowFixture):
             assert PlayerlistTransfer.objects.count() == 0
 
     def test_release_stamps_the_sending_side(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(14):
             transfer = self.released(note="LV informiert")
         assert transfer.status == "pending"
         assert transfer.team_confirmed_at is not None
@@ -330,8 +330,11 @@ class TestStatsAndHistoryAcrossRows(TransferWorkflowFixture):
 class TestNotificationRecipient(TransferWorkflowFixture):
     # query-assertion-exempt: asserts the recorded recipient, not a budget
     def test_an_older_season_transfer_reaches_that_seasons_league(self):
-        # The receiving team plays in the fixture league in 2026; the transfer
+        # Both teams only have rows in 2025 (the 2026 league row is removed so
+        # the receiving team's current season stays 2025); the transfer
         # belongs to 2025, where another league configured an address.
+        from gamedays.models import SeasonLeagueTeam
+
         self.season.slug = "2026"
         self.season.save(update_fields=["slug"])
         old_season = SeasonFactory(name="2025")
@@ -340,6 +343,12 @@ class TestNotificationRecipient(TransferWorkflowFixture):
         old_league = LeagueFactory(name="Old League")
         SeasonLeagueTeamFactory(
             season=old_season, league=old_league, teams=[self.receiving_team]
+        )
+        SeasonLeagueTeam.objects.get(
+            season=self.season, league=self.league
+        ).teams.remove(self.receiving_team)
+        SeasonLeagueTeam.objects.get(season=old_season, league=old_league).teams.add(
+            self.giving_team
         )
         LeagueSeasonConfigFactory(
             league=old_league,
@@ -387,3 +396,57 @@ class TestLegacyPendingRelease(TestCase):
         assert abs((legacy.team_confirmed_at - legacy.created_at).total_seconds()) < 1
         assert released.team_confirmed_at == released_at
         assert decided.team_confirmed_at is None
+
+
+class TestTransferSeasonTarget(TestCase):
+    """A transfer lands in the current season, not a legacy row's old one."""
+
+    def setUp(self):
+        self.league = LeagueFactory(name="Season Target League")
+        self.old = SeasonFactory(name="2024")
+        self.old.slug = "2024"
+        self.old.save(update_fields=["slug"])
+        self.current = SeasonFactory(name="2026")
+        self.current.slug = "2026"
+        self.current.save(update_fields=["slug"])
+        self.giving = TeamFactory(name="Season Giving")
+        self.receiving = TeamFactory(name="Season Receiving")
+        for season in (self.old, self.current):
+            SeasonLeagueTeamFactory(
+                season=season,
+                league=self.league,
+                teams=[self.giving, self.receiving],
+            )
+        self.row = PlayerlistFactory(
+            team=self.giving,
+            season=self.old,
+            jersey_number=4,
+        )
+        self.staff = DBSetup().create_new_user("season-staff", is_staff=True)
+
+    # query-assertion-exempt: asserts the destination season, not a budget
+    def test_a_legacy_row_moves_into_the_source_teams_current_season(self):
+        TransferService(self.row, self.receiving, user=self.staff).initiate(
+            confirmed=True
+        )
+        TransferService(self.row, self.receiving, user=self.staff).league_approve()
+        moved = Playerlist.objects.get(team=self.receiving, player=self.row.player)
+        assert moved.season == self.current
+        assert moved.left_on is None
+        self.row.refresh_from_db()
+        assert self.row.left_on is not None
+
+    # query-assertion-exempt: asserts the receiving team's newer season wins
+    def test_a_receiving_team_with_a_newer_season_gets_the_player_there(self):
+        # The giving team only appears in 2024; the receiving team is in 2026.
+        from gamedays.models import SeasonLeagueTeam
+
+        SeasonLeagueTeam.objects.get(
+            season=self.current, league=self.league
+        ).teams.remove(self.giving)
+        TransferService(self.row, self.receiving, user=self.staff).initiate(
+            confirmed=True
+        )
+        TransferService(self.row, self.receiving, user=self.staff).league_approve()
+        moved = Playerlist.objects.get(team=self.receiving, player=self.row.player)
+        assert moved.season == self.current

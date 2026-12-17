@@ -106,7 +106,7 @@ class PassNumberInboxView(RosterReadGate, ListView):
     STATUS_TABS = ("pending", "approved", "rejected", "all")
 
     def status(self):
-        status = self.request.GET.get("status", "pending")
+        status = self.kwargs.get("status", "pending")
         return status if status in self.STATUS_TABS else "pending"
 
     def get_queryset(self):
@@ -121,6 +121,7 @@ class PassNumberInboxView(RosterReadGate, ListView):
         context = super().get_context_data(**kwargs)
         context["status"] = self.status()
         context["status_tabs"] = self.STATUS_TABS
+        context["status_url_name"] = "roster-pass-number-status"
         rows = list(context["object_list"])
         # The decide link follows the league scope, not the page: one lookup
         # per distinct team (not per row), so the inbox stays flat.

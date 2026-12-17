@@ -6,7 +6,9 @@
         <ul class="nav nav-pills mb-3">
             {% for tab in status_tabs %}
             <li class="nav-item">
-                <a class="nav-link{% if tab == status %} active{% endif %}" href="?status={{ tab }}">{{ tab }}</a>
+                <a class="nav-link{% if tab == status %} active{% endif %}" href="{% url status_url_name status=tab %}">
+                    {% if tab == "pending" %}Offen{% elif tab == "approved" %}Genehmigt{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
+                </a>
             </li>
             {% endfor %}
         </ul>
@@ -19,6 +21,7 @@
                 <th scope="col">Beantragt</th>
                 <th scope="col">Status</th>
                 <th scope="col">Beantragt von</th>
+                <th scope="col">Entschieden von</th>
                 <th scope="col" class="text-end">Aktion</th>
             </tr>
             </thead>
@@ -27,10 +30,23 @@
             <tr>
                 <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
                 <td>{{ row.player.person.first_name }} {{ row.player.person.last_name }}</td>
-                <td>{{ row.player.pass_number }}</td>
-                <td>{{ row.requested_number }}</td>
+                <td>
+                    {{ row.player.pass_number }}
+                    {% if row.player.foreigner_marker %}<span class="badge bg-info text-dark">A</span>{% endif %}
+                    {% if row.player.has_youth_pass %}<span class="badge bg-info text-dark">J</span>{% endif %}
+                </td>
+                <td>
+                    {% if row.requested_number %}{{ row.requested_number }}{% endif %}
+                    {% if row.requested_foreigner_marker is not None %}
+                    <span class="badge bg-secondary">A {% if row.requested_foreigner_marker %}ja{% else %}nein{% endif %}</span>
+                    {% endif %}
+                    {% if row.requested_has_youth_pass is not None %}
+                    <span class="badge bg-secondary">J {% if row.requested_has_youth_pass %}ja{% else %}nein{% endif %}</span>
+                    {% endif %}
+                </td>
                 <td>{{ row.get_status_display }}</td>
-                <td>{% if row.requested_by %}{{ row.requested_by.username }}{% endif %}</td>
+                <td>{% if row.requested_by %}{% if user.is_authenticated %}{{ row.requested_by.username }}{% else %}***{% endif %}{% endif %}</td>
+                <td>{% if row.decided_by %}{% if user.is_authenticated %}{{ row.decided_by.username }}{% else %}***{% endif %}{% endif %}</td>
                 <td class="text-end text-nowrap">
                     <a class="btn btn-secondary btn-sm" href="{% url 'roster-pass-number-decide' pk=row.pk %}">
                         {% if row.can_decide %}Entscheiden{% else %}Ansehen{% endif %}
@@ -39,7 +55,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="7">Keine Anträge in dieser Ansicht.</td>
+                <td colspan="8">Keine Anträge in dieser Ansicht.</td>
             </tr>
             {% endfor %}
             </tbody>
