@@ -326,8 +326,8 @@ class PlayerlistCreateView(
     def get_initial(self):
         initial = super().get_initial()
         team_id = self.request.GET.get("team")
-        if self.request.user.is_staff and team_id:
-            team = Team.objects.filter(pk=team_id).first()
+        if self.request.user.is_staff and team_id and str(team_id).isdigit():
+            team = Team.objects.filter(pk=int(team_id)).first()
             if team is not None:
                 initial["team"] = team
         return initial

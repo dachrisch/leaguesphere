@@ -206,8 +206,12 @@ class NotificationService:
     ) -> NotificationRecord:
         """Tell the team account that the league decided its request."""
         person = (player or request_row.player).person
-        team = playerlist.team
-        recipient = cls.team_recipient(playerlist.team_id, team_name=team.name)
+        recipient = ""
+        team_description = ""
+        if playerlist is not None:
+            team = playerlist.team
+            recipient = cls.team_recipient(playerlist.team_id, team_name=team.name)
+            team_description = team.description
         approved = request_row.status == "approved"
         kind = (
             "pass_number_decided" if request_row.requested_number else "markers_decided"
@@ -226,7 +230,7 @@ class NotificationService:
                 "{changes}. Entscheidung durch {actor}."
             ).format(
                 player=f"{person.first_name} {person.last_name}",
-                team=playerlist.team.description,
+                team=team_description,
                 outcome=outcome,
                 changes=summary,
                 actor=getattr(actor, "username", "") or "-",

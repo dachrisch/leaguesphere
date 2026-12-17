@@ -259,6 +259,16 @@ class TestPassNumberService(PassNumberFixture):
         self.player.refresh_from_db()
         assert self.player.history.filter(action="pass_number_approved").count() == 0
 
+    # query-assertion-exempt: asserts a player without roster rows still decides, not a budget
+    def test_a_decision_without_a_roster_row_still_notifies_safely(self):
+        request = self.request()
+        self.row.delete()
+        PassNumberService().decide(request, self.staff, True, note="ok")
+        request.refresh_from_db()
+        assert request.status == "approved"
+        notification = NotificationRecord.objects.get(kind="pass_number_decided")
+        assert notification.recipient == ""
+
     def test_without_an_address_the_notification_is_kept_as_no_recipient(self):
         NotificationRecord.objects.all().delete()
         from league_table.models import LeagueSeasonConfig

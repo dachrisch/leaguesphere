@@ -124,6 +124,14 @@ class TestCreatePageTeamPrefill(WebTest):
         assert response.status_code == HTTPStatus.OK
         assert response.context["form"].fields["team"].initial is None
 
+    # query-assertion-exempt: asserts a non-numeric team query is ignored, not a budget
+    def test_a_non_numeric_team_query_is_ignored(self):
+        user = DBSetup().create_new_user("prefill-abc-staff", is_staff=True)
+        self.app.set_user(user)
+        response = self.app.get(reverse(ROSTER_PLAYER_CREATE) + "?team=abc")
+        assert response.status_code == HTTPStatus.OK
+        assert response.context["form"].fields["team"].initial is None
+
     # query-assertion-exempt: asserts the prefilled team field, not a budget
     def test_staff_gets_the_team_prefilled_from_the_roster_page_query(self):
         user = DBSetup().create_new_user("prefill-staff", is_staff=True)

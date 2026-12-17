@@ -66,13 +66,17 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
             request, "transfer.approve", legacy=lambda: request.user.is_staff
         ):
             return []
-        return [
+        items = [
             MenuItem.create(
                 name="offene Transfers",
                 url=ROSTER_TRANSFER_LIST,
             ),
-            MenuItem.create(
-                name="Passnummern-Anträge",
-                url=ROSTER_PASS_NUMBER_LIST,
-            ),
         ]
+        if menu_can(request, "league.configure", legacy=lambda: request.user.is_staff):
+            items.append(
+                MenuItem.create(
+                    name="Passnummern-Anträge",
+                    url=ROSTER_PASS_NUMBER_LIST,
+                )
+            )
+        return items

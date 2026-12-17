@@ -10,7 +10,10 @@
     </p>
     {% if pending %}
     <div class="alert alert-info" role="alert">
-        Offener Antrag: <b>{{ pending.requested_number }}</b>
+        Offener Antrag:
+        {% if pending.requested_number %}<b>{{ pending.requested_number }}</b>{% endif %}
+        {% if pending.requested_foreigner_marker is not None %}<span class="badge bg-secondary">A {% if pending.requested_foreigner_marker %}ja{% else %}nein{% endif %}</span>{% endif %}
+        {% if pending.requested_has_youth_pass is not None %}<span class="badge bg-secondary">J {% if pending.requested_has_youth_pass %}ja{% else %}nein{% endif %}</span>{% endif %}
         vom {{ pending.created_at|date:"d.m.Y H:i" }}
         {% if pending.requested_by %}von {{ pending.requested_by.username }}{% endif %}
         {% if pending.note %}<br>Begründung: {{ pending.note }}{% endif %}

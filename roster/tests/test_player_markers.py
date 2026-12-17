@@ -258,3 +258,28 @@ class TestPlayerMarkerForm(PlayerMarkerFormFixture):
         playerlist = form.save(commit=False)
         assert playerlist.player.foreigner_marker is True
         assert playerlist.player.has_youth_pass is True
+
+    # query-assertion-exempt: asserts the decision page shows requested markers, not a budget
+    def test_the_decision_page_shows_requested_markers(self):
+        from roster.constants import ROSTER_PASS_NUMBER, ROSTER_PASS_NUMBER_DECIDE
+
+        team_user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(team_user)
+        self.client.post(
+            self.url,
+            self.data(foreigner_marker="on", change_note="Laut Pass"),
+        )
+        request = PassNumberChangeRequest.objects.get()
+        self.client.force_login(self.staff)
+        page = self.client.get(
+            reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk})
+        )
+        body = page.content.decode()
+        assert "Beantragt:" in body
+        assert "A ja" in body
+        self.client.force_login(team_user)
+        form_page = self.client.get(
+            reverse(ROSTER_PASS_NUMBER, kwargs={"pk": self.row.pk})
+        )
+        assert "Offener Antrag:" in form_page.content.decode()
+        assert "A ja" in form_page.content.decode()
