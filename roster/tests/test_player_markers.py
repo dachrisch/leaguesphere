@@ -1,0 +1,151 @@
+"""Spielberichtsbogen markers A / J on the player form (Phase 11, #3035)."""
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+
+from access.service.rollout import set_rollout
+from access.tests.world import World
+from core.authz import ON
+from gamedays.models import Person
+from gamedays.tests.setup_factories.db_setup import DBSetup
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from roster.constants import ROSTER_PLAYER_UPDATE
+from roster.models import PlayerHistoryEntry
+from roster.tests.setup_factories.factories_roster import PlayerlistFactory
+
+
+class PlayerMarkerFormFixture(TestCase):
+    def setUp(self):
+        pin_request_path_caches()
+        self.team = DBSetup().create_teams("MarkerTeam", 1)[0]
+        self.row = PlayerlistFactory(
+            team=self.team,
+            jersey_number=7,
+            player__pass_number="12345",
+            player__person__first_name="Ada",
+            player__person__last_name="Lovelace",
+            player__person__year_of_birth=1990,
+            player__person__sex=Person.FEMALE,
+        )
+        self.url = reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.row.pk})
+        self.staff = DBSetup().create_new_user("marker-staff", is_staff=True)
+
+    def data(self, **overrides):
+        payload = {
+            "team": self.team.pk,
+            "jersey_number": 7,
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "year_of_birth": 1990,
+            "sex": Person.FEMALE,
+            "pass_number": "12345",
+            "sideline_role": "",
+        }
+        payload.update(overrides)
+        return payload
+
+
+class TestPlayerMarkerForm(PlayerMarkerFormFixture):
+    # query-assertion-exempt: asserts the saved flags and history, not a budget
+    def test_staff_sets_both_markers_and_history_records_them(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            self.url, self.data(foreigner_marker="on", has_youth_pass="on")
+        )
+
+        assert response.status_code == 302
+        self.row.player.refresh_from_db()
+        assert self.row.player.foreigner_marker is True
+        assert self.row.player.has_youth_pass is True
+        entry = PlayerHistoryEntry.objects.get(action="updated")
+        assert entry.changes["foreigner_marker"] == {"old": False, "new": True}
+        assert entry.changes["has_youth_pass"] == {"old": False, "new": True}
+
+    # query-assertion-exempt: renders the disabled marker fields, not a budget
+    def test_team_manager_sees_the_markers_read_only_and_cannot_change_them(self):
+        team_user = DBSetup().create_new_user(self.team.name, is_staff=False)
+        self.client.force_login(team_user)
+
+        page = self.client.get(self.url)
+        assert page.status_code == 200
+        form = page.context["form"]
+        assert form.fields["foreigner_marker"].disabled is True
+        assert form.fields["has_youth_pass"].disabled is True
+
+        response = self.client.post(
+            self.url, self.data(foreigner_marker="on", has_youth_pass="on")
+        )
+
+        assert response.status_code == 302
+        self.row.player.refresh_from_db()
+        assert self.row.player.foreigner_marker is False
+        assert self.row.player.has_youth_pass is False
+
+    # query-assertion-exempt: renders the editable marker fields, not a budget
+    def test_staff_sees_the_marker_fields_editable(self):
+        self.client.force_login(self.staff)
+        page = self.client.get(self.url)
+        assert page.status_code == 200
+        form = page.context["form"]
+        assert form.fields["foreigner_marker"].disabled is False
+        assert form.fields["has_youth_pass"].disabled is False
+
+    # query-assertion-exempt: asserts form construction and non-committed save, not a budget
+    def test_form_without_instance_and_uncommitted_save_are_clean(self):
+        from roster.forms import PlayerlistUpdateForm
+
+        assert (
+            PlayerlistUpdateForm(initial={"user": self.staff})
+            .fields["foreigner_marker"]
+            .initial
+            is None
+        )
+        form = PlayerlistUpdateForm(
+            instance=self.row,
+            can_edit_markers=True,
+            initial={"user": self.staff},
+            data=self.data(foreigner_marker="on"),
+        )
+        assert form.is_valid()
+        playerlist = form.save(commit=False)
+        assert playerlist.player.foreigner_marker is True
+
+    # query-assertion-exempt: asserts the RBAC-ON league grant outcome, not a budget
+    def test_a_league_admin_may_set_markers_with_rbac_on(self):
+        world = World()
+        row = PlayerlistFactory(
+            team=world.x,
+            jersey_number=8,
+            player__pass_number="54321",
+            player__person__first_name="Max",
+            player__person__last_name="Muster",
+            player__person__year_of_birth=1995,
+            player__person__sex=Person.MALE,
+        )
+        league_admin = world.user_with(
+            "marker-league-admin", preset="LEAGUE_ADMIN", league=world.a
+        ).user
+        set_rollout(league="all", area="rosters", mode=ON)
+        self.client.force_login(league_admin)
+        pin_request_path_caches()
+        url = reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": row.pk})
+        response = self.client.post(
+            url,
+            {
+                "team": world.x.pk,
+                "jersey_number": 8,
+                "first_name": "Max",
+                "last_name": "Muster",
+                "year_of_birth": 1995,
+                "sex": Person.MALE,
+                "pass_number": "54321",
+                "sideline_role": "",
+                "foreigner_marker": "on",
+            },
+        )
+        assert response.status_code == 302
+        row.player.refresh_from_db()
+        assert row.player.foreigner_marker is True
+        assert row.player.has_youth_pass is False

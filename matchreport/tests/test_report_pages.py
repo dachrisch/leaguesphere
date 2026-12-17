@@ -40,6 +40,7 @@ from officials.tests.setup_factories.factories_officials import (
     OfficialLicenseHistoryFactory,
 )
 from passcheck.models import PasscheckVerification
+from roster.models import Player
 
 DENIED = "Du hast keine Berechtigung, diese Daten zu sehen."
 SITE_HEADER = 'class="site-header"'
@@ -617,3 +618,17 @@ class TestAccess(TestCase):
         with self.assertNumQueries(6):
             resp = self.client.get(game_url(foreign, foreign_game))
         assert resp.status_code == HTTPStatus.FORBIDDEN
+
+
+class TestGameMarkerColumn(StaffPages):
+    # query-assertion-exempt: asserts the rendered marker column, not a budget
+    def test_screen_sheet_prints_markers(self):
+        gameday = report_gameday(with_rosters=True)
+        Player.objects.filter(pass_number="10401").update(
+            foreigner_marker=True, has_youth_pass=True
+        )
+        game = gameday.gameinfo_set.get()
+
+        resp = self.get(game_url(gameday, game), GAME_QUERIES)
+
+        self.assertContains(resp, "<td>AJ</td>", html=False)

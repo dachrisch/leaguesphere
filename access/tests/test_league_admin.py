@@ -890,6 +890,21 @@ class PassNumberTest(LeagueAdminBase):
         self.player.refresh_from_db()
         assert self.player.pass_number == "456"
 
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_the_league_office_sets_the_sheet_markers(self):
+        response = self.client.post(
+            reverse("access:roster_player_change", args=[self.player.pk]),
+            {
+                "pass_number": "123",
+                "foreigner_marker": "on",
+                "has_youth_pass": "on",
+            },
+        )
+        assert response.status_code == 302
+        self.player.refresh_from_db()
+        assert self.player.foreigner_marker is True
+        assert self.player.has_youth_pass is True
+
 
 @override_settings(AUTHZ_CONTEXT=True)
 class SingleActionGrantTest(LeagueAdminBase):
@@ -989,6 +1004,40 @@ class TeamRelationshipTeamGuardTest(LeagueAdminBase):
         assert response.status_code == 302
         self.relationship.refresh_from_db()
         assert self.relationship.team_id == self.w.y.pk
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_direct_partner_may_be_marked_as_a_lower_team(self):
+        response = self.client.post(
+            reverse(
+                "access:passcheck_teamrelationship_change", args=[self.relationship.pk]
+            ),
+            {
+                "team": self.w.x.pk,
+                "league": self.w.a.pk,
+                "additional_teams": [self.w.y.pk],
+                "lower_teams": [self.w.y.pk],
+            },
+        )
+        assert response.status_code == 302
+        assert list(self.relationship.lower_teams.values_list("pk", flat=True)) == [
+            self.w.y.pk
+        ]
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_lower_team_that_is_not_a_direct_partner_is_refused(self):
+        response = self.client.post(
+            reverse(
+                "access:passcheck_teamrelationship_change", args=[self.relationship.pk]
+            ),
+            {
+                "team": self.w.x.pk,
+                "league": self.w.a.pk,
+                "additional_teams": [self.w.x.pk],
+                "lower_teams": [self.w.y.pk],
+            },
+        )
+        assert response.status_code == 403, response.context["adminform"].form.errors
+        assert self.relationship.lower_teams.count() == 0
 
 
 @override_settings(AUTHZ_CONTEXT=True)

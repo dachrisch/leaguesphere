@@ -16,6 +16,7 @@ verification's permission, not the roster's.
 """
 
 from core.authz import Actor, decide
+from gamedays.service.season import current_league_ids
 from gamedays.service.team_permission import PermissionHelper
 
 
@@ -86,3 +87,13 @@ def roster_league_edit_allowed(request, league) -> bool:
         league=league,
         legacy=lambda: request.user.is_staff,
     )
+
+
+def roster_player_markers_editable(request, team_id) -> bool:
+    """Whether the actor may edit the sheet markers on this team's player."""
+    league_ids = current_league_ids(team_id)
+    if league_ids:
+        return any(
+            roster_league_edit_allowed(request, league_id) for league_id in league_ids
+        )
+    return roster_league_edit_allowed(request, None)

@@ -119,6 +119,17 @@ keeps it that way (the former models must not resolve, and no production module 
   `imported` history. `get_import_adapter()` returns `None` in production until a source is
   chosen; `import_views.RosterImportView` catches `ImportNotConfigured` and shows the friendly
   "Import noch nicht verfügbar" stub. The roster page links it behind `roster.edit`.
+- **Spielberichtsbogen markers A / 2 / J (Phase 11, #3035).** `Player.foreigner_marker`
+  (A, §68/§98; §68 No. 3/4 exceptions = unflagged) and `Player.has_youth_pass` (J, §16/§98,
+  never derived from birth year) are pass-level flags. `passcheck.TeamRelationship.lower_teams`
+  is a subset of the row's direct `additional_teams` and never feeds `club_groups`/§59; the
+  LEAGUE_ADMIN surfaces are `access.league_admin.PlayerAdmin` and `TeamRelationshipAdmin` (guard
+  enforces the subset). `PlayerlistUpdateForm` exposes both flags only with a league-scope
+  `roster.edit` (staff/`LEAGUE_ADMIN`); team managers see disabled fields; edits land in the
+  `updated` history. `matchreport` fills the game sheet's A column on screen and print from the
+  borrowed-player lender team id and `lower_teams`: A if `foreigner_marker`, J if
+  `has_youth_pass`, 2 only when the lender is marked lower (order A, 2, J; blank when none).
+  The §69/§55 count limits are a later check.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in

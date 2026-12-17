@@ -42,6 +42,7 @@ from officials.tests.setup_factories.factories_officials import (
     OfficialLicenseHistoryFactory,
 )
 from passcheck.models import PasscheckVerification, TeamRelationship
+from roster.models import Player
 
 # game infos, results, setups, officials, penalties + 2 for the compliance
 # check of a gameday without a LeagueSeasonConfig
@@ -712,6 +713,52 @@ class TestRosters(TestCase):
             (7, ""),
         ]
         assert [p.jersey for p in report.players_of(self._team_id("Bären Demo"))] == [9]
+
+    # query-assertion-exempt: asserts the sheet markers, not a query budget
+    def test_sheet_markers_a_j_and_explicit_lower_team_2(self):
+        gameday = report_gameday(with_rosters=True)
+        Player.objects.filter(pass_number="10401").update(foreigner_marker=True)
+        Player.objects.filter(pass_number="10402").update(has_youth_pass=True)
+        lender = self._lent_player(gameday)
+        Player.objects.filter(pass_number="30405").update(
+            foreigner_marker=True, has_youth_pass=True
+        )
+        relationship = TeamRelationship.objects.create(
+            team=Team.objects.get(name="Adler Demo"), league=gameday.league
+        )
+        relationship.additional_teams.add(lender)
+        relationship.lower_teams.add(lender)
+
+        report = load_gameday_report(gameday, rosters=True)
+
+        adler = report.players_of(self._team_id("Adler Demo"))
+        assert [(p.jersey, p.markers) for p in adler] == [
+            (3, "A"),
+            (5, "A2J"),
+            (7, "J"),
+        ]
+
+    # query-assertion-exempt: asserts a borrowed player without the lower flag has no 2
+    def test_a_borrowed_player_without_the_lower_team_flag_has_no_2(self):
+        gameday = report_gameday()
+        lender = self._lent_player(gameday)
+        _relationship(gameday, "Adler Demo", lender)
+
+        report = load_gameday_report(gameday, rosters=True)
+
+        borrowed = report.players_of(self._team_id("Adler Demo"))[0]
+        assert borrowed.lent_from == "Luchse Demo"
+        assert borrowed.markers == ""
+
+    # query-assertion-exempt: asserts markers are hidden without roster permission
+    def test_markers_are_not_loaded_without_roster_permission(self):
+        gameday = report_gameday(with_rosters=True)
+        Player.objects.filter(pass_number="10401").update(foreigner_marker=True)
+
+        report = load_gameday_report(gameday, rosters=False)
+
+        assert all(team.players == [] for team in report.teams)
+        assert report.players_of(self._team_id("Adler Demo")) == []
 
     def test_borrowed_player_is_listed_under_every_borrowing_team(self):
         gameday = report_gameday()

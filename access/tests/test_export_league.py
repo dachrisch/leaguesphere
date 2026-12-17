@@ -111,8 +111,8 @@ MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # rows stream in chunks of CHUNK (2000), so a
 # prefetch runs once per chunk: bounded by rows / 2000, constant below that
 QUERIES = (
-    len(EXPORTED) + 5 + 2 + len(REFERENCED) + 2
-)  # + RoleAudit's and DenialAudit's team ids
+    len(EXPORTED) + 5 + 3 + len(REFERENCED) + 2
+)  # + RoleAudit's and DenialAudit's team ids; TeamRelationship has two auto M2Ms
 
 
 def _seed(season, tag):

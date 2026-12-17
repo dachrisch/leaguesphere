@@ -25,7 +25,9 @@ see [cutover](../docs/topics/features/roster-management/cutover.md)).
 ### Key models (`models.py`)
 `PasscheckVerification` (+ `EmptyPasscheckVerification` null-object), `TeamRelationship`,
 `EligibilityRule` — passcheck's own data. Roster models (`Player`, `Playerlist`, …) do not exist
-here any more; see `roster.models`.
+here any more; see `roster.models`. `TeamRelationship.lower_teams` (Phase 11) records the direct
+`additional_teams` that are lower teams of the Verein; the subset invariant is enforced by
+`access/league_admin.TeamRelationshipAdmin` and `club_groups` never reads it.
 
 ### Service layer (`service/`)
 - `eligibility_validation.py` — **the core rules engine**; change eligibility logic here.

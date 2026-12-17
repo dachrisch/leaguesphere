@@ -122,6 +122,17 @@ Two practical consequences of the split, worth knowing before touching a consume
   by pass number). The roster page links **Spieler importieren**
   (`/roster/team/<id>/season/<season>/import/`, `roster.edit`); no production adapter is wired
   yet, so the page shows the friendly **Import noch nicht verfügbar** stub.
+- **Spielberichtsbogen markers A / 2 / J (Phase 11, #3035)**: `Player.foreigner_marker` is the
+  "A" marker (§68/§98; the §68 No. 3/4 exceptions are left unflagged) and `Player.has_youth_pass`
+  is the "J" marker (§16/§98, never derived from the birth year). `TeamRelationship.lower_teams`
+  marks direct partner teams as lower teams of the Verein (subset of `additional_teams`, never
+  an input to `club_groups`/§59). `league_admin.PlayerAdmin` and `TeamRelationshipAdmin` are the
+  LEAGUE_ADMIN surface (guard enforces the subset); the player form lets a league-scope
+  `roster.edit` edit the flags (team managers read them disabled) and records changes in the
+  `updated` history. The game sheet's "A" column is filled on screen and in print: A when
+  `foreigner_marker`, J when `has_youth_pass`, 2 only for a borrowed player whose lender team id
+  is in the displayed team's `lower_teams` (order A, 2, J; blank when none). The §69/§55 count
+  limits are a later check.
 
 ## The alpha (historical)
 
@@ -132,7 +143,8 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Sideline passes (6), manual bans (7), the Wechselschluss §60b (8), pass-number approval (9) and
-the import connector interface (10) are delivered. A concrete production import connector is out
-of scope; only the interface/stub is built. §57, §55 and automatic §16 detection are out of scope
-entirely.
+Sideline passes (6), manual bans (7), the Wechselschluss §60b (8), pass-number approval (9),
+the import connector interface (10) and the sheet markers (11) are delivered. A concrete
+production import connector is out of scope; only the interface/stub is built. §57 and
+automatic §16/§55 derivation are out of scope (Phase 11 records explicit flags and the
+lower-team designation instead).

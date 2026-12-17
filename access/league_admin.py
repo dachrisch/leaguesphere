@@ -710,7 +710,7 @@ class TeamRelationshipAdmin(TenantModelAdmin):
     list_display = ("team", "league")
     list_filter = ("league",)
     list_select_related = ("league", "team")
-    filter_horizontal = ("additional_teams",)
+    filter_horizontal = ("additional_teams", "lower_teams")
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "team":
@@ -723,7 +723,7 @@ class TeamRelationshipAdmin(TenantModelAdmin):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
-        if db_field.name == "additional_teams":  # pragma: no branch -- only m2m
+        if db_field.name in ("additional_teams", "lower_teams"):
             league_ids = self.configurable_leagues(request)
             kwargs["queryset"] = Team.objects.filter(
                 Q(seasonleagueteam__league_id__in=league_ids)
@@ -736,9 +736,12 @@ class TeamRelationshipAdmin(TenantModelAdmin):
         configurable = self.configurable_leagues(request)
         if not (current_league_ids(obj.team) & configurable):
             raise PermissionDenied(REFUSED_DETAIL)
-        teams = form.cleaned_data.get("additional_teams")
-        for team in teams or ():
+        direct_partners = set(form.cleaned_data.get("additional_teams") or ())
+        for team in form.cleaned_data.get("additional_teams") or ():
             if current_league_ids(team) - configurable:
+                raise PermissionDenied(REFUSED_DETAIL)
+        for team in form.cleaned_data.get("lower_teams") or ():
+            if team not in direct_partners:
                 raise PermissionDenied(REFUSED_DETAIL)
 
 
@@ -754,7 +757,7 @@ class PlayerAdmin(TenantModelAdmin):
     list_display = ("player_name", "pass_number")
     search_fields = ("person__first_name", "person__last_name", "pass_number")
     list_select_related = ("person",)
-    fields = ("pass_number",)
+    fields = ("pass_number", "foreigner_marker", "has_youth_pass")
     readonly_fields = ("player_name",)
 
     @admin.display(description="Spieler")

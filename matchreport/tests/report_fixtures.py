@@ -42,6 +42,8 @@ def roster_player(
     pass_number: str,
     sex: int | None = Person.MALE,
     year_of_birth: int | None = 1999,
+    foreigner_marker: bool = False,
+    has_youth_pass: bool = False,
 ):
     person = PersonFactory(
         first_name=first_name,
@@ -53,7 +55,12 @@ def roster_player(
     return PlayerlistGamedayFactory(
         playerlist=PlayerlistFactory(
             team=team,
-            player=PlayerFactory(person=person, pass_number=pass_number),
+            player=PlayerFactory(
+                person=person,
+                pass_number=pass_number,
+                foreigner_marker=foreigner_marker,
+                has_youth_pass=has_youth_pass,
+            ),
             # roster numbers must be unique per team; only the gameday's counts
             jersey_number=None,
         ),
