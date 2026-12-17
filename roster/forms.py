@@ -210,7 +210,10 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
             # request; the view creates it from ``restricted_changes`` after
             # the save.
             player.pass_number = self._original["pass_number"]
-            playerlist.jersey_number = self._original["jersey_number"]
+            if self.cleaned_data.get("sideline_role") is not None:
+                playerlist.jersey_number = None
+            else:
+                playerlist.jersey_number = self._original["jersey_number"]
             player.foreigner_marker = self._original["foreigner_marker"]
             player.has_youth_pass = self._original["has_youth_pass"]
         else:

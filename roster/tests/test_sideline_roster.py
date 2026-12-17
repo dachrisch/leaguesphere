@@ -202,6 +202,38 @@ class TestSidelineForm(SidelineFixture):
             assert not form.is_valid()
         assert "jersey_number" in form.errors
 
+    # query-assertion-exempt: asserts the sideline conversion clears the jersey, not a budget
+    def test_a_team_manager_converting_a_player_clears_the_jersey(self):
+        from roster.forms import PlayerlistUpdateForm
+
+        row = PlayerlistFactory(
+            team=self.team,
+            season=self.season,
+            jersey_number=97,
+            player__person__first_name="Mara",
+            player__person__last_name="Player",
+            player__pass_number=123459,
+        )
+        form = PlayerlistUpdateForm(
+            data={
+                "team": self.team.pk,
+                "jersey_number": 97,
+                "sideline_role": self.physio.pk,
+                "first_name": "Mara",
+                "last_name": "Player",
+                "year_of_birth": 1990,
+                "sex": 1,
+                "pass_number": 123459,
+            },
+            instance=row,
+            initial={"user": DBSetup().create_new_user(self.team.name)},
+        )
+        assert form.is_valid(), form.errors
+        form.save()
+        row.refresh_from_db()
+        assert row.sideline_role == self.physio
+        assert row.jersey_number is None
+
     def test_the_form_clears_the_jersey_of_a_sideline_entry(self):
         from roster.forms import PlayerlistCreateForm
 
@@ -209,7 +241,7 @@ class TestSidelineForm(SidelineFixture):
         form = PlayerlistCreateForm(
             data={
                 "team": self.team.pk,
-                "jersey_number": 7,
+                "jersey_number": 97,
                 "sideline_role": self.physio.pk,
                 "first_name": "Petra",
                 "last_name": "Physio",
