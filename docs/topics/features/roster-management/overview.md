@@ -109,6 +109,12 @@ Two practical consequences of the split, worth knowing before touching a consume
   (`TransferDeadlinePassed`) unless the Liga records a hardship reason, stored in
   `PlayerlistTransfer.hardship_note`. The decision form shows the date and asks for the reason
   only once the deadline has passed.
+- **Pass-number changes (Phase 9)**: the pass number belongs to the player. A team asks for a
+  new one from the roster's pass-number button (mandatory reason, one pending request per
+  player); the league decides in the inbox (`/roster/pass-number/list/`), and only an approval
+  writes the number. A Liga-Admin edits it directly instead - no request. Every step is a
+  history entry (`pass_number_requested/approved/rejected`, a direct edit as `updated`) and a
+  request records a notification for the league.
 
 ## The alpha (historical)
 
@@ -119,6 +125,6 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Sideline passes (6), manual bans (7) and the Wechselschluss §60b (8) are delivered; pass-number
-approval (9), the import connector interface (10) are later phases. §57, §55 and automatic §16
+Sideline passes (6), manual bans (7), the Wechselschluss §60b (8) and pass-number approval (9)
+are delivered; the import connector interface (10) is a later phase. §57, §55 and automatic §16
 detection are out of scope entirely.

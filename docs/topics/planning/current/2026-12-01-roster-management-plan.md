@@ -457,6 +457,27 @@ As rev2 Phase 9 in `roster`; `PassNumberChangeRequest`; team request vs privileg
 inbox + notification + history.
 **Acceptance:** request pending → approval changes number; direct edit bypasses.
 
+**As built (2026-12-17, branch `feat/roster-phase-9-pass-number`):**
+`PassNumberChangeRequest` (roster migration) keeps the requested number, the reason, the status
+and both actors of a decision. `PassNumberService` (`roster/service/pass_number_service.py`) runs
+the two paths in `select_for_update` transactions: a team *requests* (mandatory reason, one
+pending request per player - a conditional unique index would be ignored on MariaDB - and no
+request for the number the player already has), the league *approves* (writes
+`Player.pass_number`, the pass belongs to the player, not to one roster row) or rejects; a
+Liga-Admin edits the number *directly*, which creates no request at all. The player page's
+pass-number button opens `/roster/player/<row>/pass-number/`: `roster.edit` on the team gives the
+request form, league-scope `roster.edit` the direct edit. The league inbox
+`/roster/pass-number/list/` lists the requests with status tabs, the decision page
+`/roster/pass-number/<pk>/decide/` approves or rejects. A request records a
+`NotificationRecord` to the league's `staff_notification_email` (no SMTP) and the history:
+`pass_number_requested`, `pass_number_approved`, `pass_number_rejected`; the direct edit is an
+`updated` entry with the old and new number. Tests: `roster/tests/test_pass_number.py`
+(request waits, approval changes, rejection keeps, second pending refused, unchanged number
+refused on both paths, decided twice, direct edit bypasses, no-recipient notification, team
+request page, incomplete form, staff direct edit, outsider 403, team account cannot decide,
+inbox tabs and flat team lookup, decision page approves, second decision reports the error,
+decision without a choice).
+
 ### Phase 10 — Import pipeline (roster, interface only)
 
 As rev2 Phase 10 in `roster`; adapter protocol + preview/confirm + stub.

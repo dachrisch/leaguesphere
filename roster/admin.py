@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from roster.models import (
+    PassNumberChangeRequest,
     Player,
     PlayerBan,
     PlayerHistoryEntry,
@@ -38,6 +39,21 @@ class PlayerlistTransferAdmin(admin.ModelAdmin):
 class PlayerBanAdmin(admin.ModelAdmin):
     list_display = ("id", "player", "ban_type", "start_date", "end_date", "lifted_at")
     list_filter = ("ban_type", "lifted_at")
+    search_fields = ("player__pass_number", "player__person__last_name", "note")
+
+
+@admin.register(PassNumberChangeRequest)
+class PassNumberChangeRequestAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "player",
+        "requested_number",
+        "status",
+        "requested_by",
+        "created_at",
+        "decided_by",
+    )
+    list_filter = ("status",)
     search_fields = ("player__pass_number", "player__person__last_name", "note")
 
 

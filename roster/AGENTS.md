@@ -104,6 +104,13 @@ keeps it that way (the former models must not resolve, and no production module 
   as fallback) and `TransferService.league_approve` raises `TransferDeadlinePassed` after it
   unless the Liga records a hardship reason, stored in `PlayerlistTransfer.hardship_note`. The
   decision form shows the date and only asks for the reason once it has passed.
+- **Pass numbers change only through the pass-number workflow.** `Player.pass_number` belongs
+  to the player. A team requests a change from the roster's pass-number button
+  (`PassNumberChangeRequest`, one pending request per player, mandatory reason); the league
+  inbox `/roster/pass-number/list/` decides, and only an approval writes the number. A
+  Liga-Admin edits directly instead (no request). A request records a notification for the
+  league and the history (`pass_number_requested/approved/rejected`); a direct edit is an
+  `updated` entry with the old and new number.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in

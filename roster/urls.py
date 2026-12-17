@@ -19,6 +19,9 @@ from roster.constants import (
     ROSTER_LIST_FOR_ALL_TEAMS,
     ROSTER_LIST_FOR_SEASON,
     ROSTER_LIST_FOR_YEAR,
+    ROSTER_PASS_NUMBER,
+    ROSTER_PASS_NUMBER_DECIDE,
+    ROSTER_PASS_NUMBER_LIST,
     ROSTER_PLAYER_CREATE,
     ROSTER_PLAYER_DELETE,
     ROSTER_PLAYER_GAMES_LIST,
@@ -34,6 +37,11 @@ from roster.ban_views import (
     PlayerBanCreateView,
     PlayerBanLiftView,
     PlayerBanOverrideView,
+)
+from roster.pass_number_views import (
+    PassNumberDecideView,
+    PassNumberInboxView,
+    PassNumberView,
 )
 from roster.views import (
     AllTeamListView,
@@ -150,6 +158,26 @@ urlpatterns = [
         "player/<int:pk>/ban/",
         PlayerBanCreateView.as_view(),
         name=ROSTER_BAN_CREATE,
+    ),
+    path(
+        "player/<int:pk>/pass-number/season/<int:season_id>/",
+        PassNumberView.as_view(),
+        name=ROSTER_PASS_NUMBER,
+    ),
+    path(
+        "player/<int:pk>/pass-number/",
+        PassNumberView.as_view(),
+        name=ROSTER_PASS_NUMBER,
+    ),
+    path(
+        "pass-number/list/",
+        PassNumberInboxView.as_view(),
+        name=ROSTER_PASS_NUMBER_LIST,
+    ),
+    path(
+        "pass-number/<int:pk>/decide/",
+        PassNumberDecideView.as_view(),
+        name=ROSTER_PASS_NUMBER_DECIDE,
     ),
     path(
         "ban/<int:pk>/override/",

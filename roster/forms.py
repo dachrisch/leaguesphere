@@ -120,7 +120,7 @@ class PlayerlistUpdateForm(PlayerlistCreateForm):
         self.fields["pass_number"].help_text = (
             "Die Passnummer ist nicht bearbeitbar. "
             "Wenn diese nicht stimmen sollte, "
-            "dann schicke bitte eine entsprechende Mail an deine Ligaorganisation."
+            "stelle über die Passnummer-Schaltfläche im Kader einen Antrag an deine Ligaorganisation."
         )
 
     def save(self, commit=True):
@@ -336,3 +336,40 @@ class PlayerBanForm(forms.ModelForm):
                 "end_date", _("Die Sperre kann nicht vor ihrem Beginn enden.")
             )
         return cleaned
+
+
+class PassNumberForm(forms.Form):
+    """A team asks for a new pass number - or the Liga edits it directly.
+
+    The same form serves both paths (plan Phase 9): ``direct=True`` is the
+    privileged edit, which needs no reason; a request must justify itself,
+    because the league decides on that text.
+    """
+
+    new_number = forms.IntegerField(label=_("Neue Passnummer"), min_value=1)
+    note = forms.CharField(
+        label=_("Begründung (erforderlich)"),
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def __init__(self, *args, direct=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.direct = direct
+        if direct:
+            self.fields["new_number"].label = _("Passnummer")
+            self.fields["note"].required = False
+            self.fields["note"].label = _("Notiz")
+
+
+class PassNumberDecisionForm(forms.Form):
+    """Approve or reject one pending pass-number request."""
+
+    decision = forms.ChoiceField(
+        choices=(("approve", _("Genehmigen")), ("reject", _("Ablehnen"))),
+        widget=forms.HiddenInput,
+    )
+    note = forms.CharField(
+        label=_("Notiz"),
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )

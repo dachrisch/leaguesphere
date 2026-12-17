@@ -580,6 +580,7 @@ HISTORY_FIELD_LABELS = {
     "year_of_birth": "Geburtsjahr",
     "sex": "Geschlecht",
     "jersey_number": "Trikotnummer",
+    "pass_number": "Passnummer",
     "status": "Status",
 }
 

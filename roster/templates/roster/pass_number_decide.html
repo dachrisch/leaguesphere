@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="content-section">
+    <h2>Passnummer entscheiden</h2>
+    <p>
+        {{ object.player.person.first_name }} {{ object.player.person.last_name }}
+        <br>Aktuelle Passnummer: <b>{{ object.player.pass_number }}</b>
+        <br>Beantragt: <b>{{ object.requested_number }}</b>
+        am {{ object.created_at|date:"d.m.Y H:i" }}
+        {% if object.requested_by %}von {{ object.requested_by.username }}{% endif %}
+        {% if object.note %}<br>Begründung: {{ object.note }}{% endif %}
+    </p>
+    {% if object.status == "pending" %}
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.note|crispy }}
+        <div class="row g-2">
+            <div class="col-6">
+                <button class="btn btn-success w-100" name="decision" value="approve" type="submit">Genehmigen</button>
+            </div>
+            <div class="col-6">
+                <button class="btn btn-danger w-100" name="decision" value="reject" type="submit">Ablehnen</button>
+            </div>
+        </div>
+    </form>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        Bereits entschieden: {{ object.get_status_display }}
+        {% if object.decided_at %}am {{ object.decided_at|date:"d.m.Y H:i" }}{% endif %}
+        {% if object.decided_by %}von {{ object.decided_by.username }}{% endif %}
+        {% if object.decision_note %}<br>Notiz: {{ object.decision_note }}{% endif %}
+    </div>
+    {% endif %}
+    <a class="btn btn-outline-danger w-100 mt-2" href="{{ cancel_url }}">Zurück</a>
+</div>
+{% endblock content %}

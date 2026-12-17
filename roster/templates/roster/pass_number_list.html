@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="media content-section">
+    <div class="media-body">
+        <h1>Passnummern-Anträge</h1>
+        <ul class="nav nav-pills mb-3">
+            {% for tab in status_tabs %}
+            <li class="nav-item">
+                <a class="nav-link{% if tab == status %} active{% endif %}" href="?status={{ tab }}">{{ tab }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        <table class="table table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Datum</th>
+                <th scope="col">Spieler:in</th>
+                <th scope="col">Aktuell</th>
+                <th scope="col">Beantragt</th>
+                <th scope="col">Status</th>
+                <th scope="col">Beantragt von</th>
+                <th scope="col" class="text-end">Aktion</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in object_list %}
+            <tr>
+                <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ row.player.person.first_name }} {{ row.player.person.last_name }}</td>
+                <td>{{ row.player.pass_number }}</td>
+                <td>{{ row.requested_number }}</td>
+                <td>{{ row.get_status_display }}</td>
+                <td>{% if row.requested_by %}{{ row.requested_by.username }}{% endif %}</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-secondary btn-sm" href="{% url 'roster-pass-number-decide' pk=row.pk %}">
+                        {% if row.can_decide %}Entscheiden{% else %}Ansehen{% endif %}
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7">Keine Anträge in dieser Ansicht.</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</article>
+{% endblock content %}
