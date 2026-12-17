@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.26.2](https://github.com/dachrisch/leaguesphere/compare/v6.26.1...v6.26.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ui:** German app and model labels on /league-admin/ (UI-5) ([a33bdc5](https://github.com/dachrisch/leaguesphere/commit/a33bdc595f3bc41cc3755e2d754523d9d1a8be16))
+
 ## [6.26.1](https://github.com/dachrisch/leaguesphere/compare/v6.26.0...v6.26.1) (2026-12-17)
 
 
