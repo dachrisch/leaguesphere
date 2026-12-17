@@ -186,6 +186,44 @@ describe("Liveticker v2 App", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Abgesagt wegen Sturm");
   });
 
+  it("shows a cancelled gameday as cancelled, not as the next kickoff", () => {
+    const cancelled: Game = {
+      ...upcomingGame,
+      scheduled_at: minutesFromNow(-10),
+      gameday: {
+        ...upcomingGame.gameday,
+        notice: { kind: "cancel", message: "Abgesagt wegen Sturm" },
+      },
+    };
+    renderApp([cancelled]);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Abgesagt wegen Sturm");
+    expect(screen.getByText("Der Ticker startet nicht.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Nächstes Spiel" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("verspätet")).not.toBeInTheDocument();
+  });
+
+  it("keeps the next kickoff for an info notice", () => {
+    const info: Game = {
+      ...upcomingGame,
+      gameday: {
+        ...upcomingGame.gameday,
+        notice: { kind: "info", message: "Feld 2 gesperrt" },
+      },
+    };
+    renderApp([info]);
+
+    expect(screen.getByText("Feld 2 gesperrt")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Nächstes Spiel" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Der Ticker startet nicht."),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows every finished game newest first", () => {
     renderApp([secondFinished, finishedGame]);
 

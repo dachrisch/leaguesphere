@@ -189,6 +189,7 @@ export function GamedaySection({
   const liveGames = selectLiveGames(group.games);
   const upcoming = selectUpcomingGames(group.games);
   const finished = selectFinishedGames(group.games);
+  const cancelled = group.gameday.notice?.kind === "cancel";
   const liveSelected =
     liveGames.find((game) => game.gameId === selectedId) ?? liveGames[0];
   const selectedFinished =
@@ -239,7 +240,7 @@ export function GamedaySection({
               highlighted={highlighted}
             />
           ) : (
-            <NoLive next={lead} now={now} />
+            <NoLive next={lead} now={now} cancelled={cancelled} />
           )}
         </div>
         <aside className="lt-rail">

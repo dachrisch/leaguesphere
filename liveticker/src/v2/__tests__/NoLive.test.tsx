@@ -42,4 +42,26 @@ describe("NoLive", () => {
       "verspätet",
     );
   });
+
+  it("shows a cancelled state instead of a delayed next kickoff", () => {
+    const container = render(
+      <NoLive next={next} now={at("2026-05-10T13:35:00+02:00")} cancelled />,
+    ).container;
+
+    expect(container.querySelector(".lt-no-live-cancelled")).not.toBeNull();
+    expect(container).toHaveTextContent("Der Ticker startet nicht.");
+    expect(container).not.toHaveTextContent("Nächstes Spiel");
+    expect(container).not.toHaveTextContent("Der Ticker startet mit dem Anpfiff.");
+    expect(container.querySelector(".lt-delayed-badge")).toBeNull();
+    expect(container.querySelector(".lt-countdown")).toBeNull();
+  });
+
+  it("shows a cancelled state instead of a countdown", () => {
+    const container = render(
+      <NoLive next={next} now={at("2026-05-10T08:55:00+02:00")} cancelled />,
+    ).container;
+
+    expect(container.querySelector(".lt-countdown")).toBeNull();
+    expect(container).not.toHaveTextContent("13:30");
+  });
 });
