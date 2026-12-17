@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.26.5](https://github.com/dachrisch/leaguesphere/compare/v6.26.4...v6.26.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* **roster:** address round 3 feedback for sideline popup, change requests and roster markers ([94f9d54](https://github.com/dachrisch/leaguesphere/commit/94f9d54f9e541bca151408d8ded8a90259e841d6))
+* **roster:** address round 3 feedback for sideline popup, change requests and roster markers ([985fe14](https://github.com/dachrisch/leaguesphere/commit/985fe147c9b519ff8fcf207db2569d48c0a71be6))
+* **roster:** keep sideline conversion possible for team managers ([43cb140](https://github.com/dachrisch/leaguesphere/commit/43cb1403e78f42b3108b6e87713dc21b6c5f92e4))
+
 ## [6.26.4](https://github.com/dachrisch/leaguesphere/compare/v6.26.3...v6.26.4) (2026-12-17)
 
 
