@@ -51,6 +51,10 @@
             {% if allow_edit %}
             <a class="btn btn-primary" href="{% url 'roster-player-create' %}" role="button"><i
                     class="bi bi-person-plus-fill"></i> Person hinzufügen</a>
+            {% if season %}
+            <a class="btn btn-secondary" href="{% url 'roster-import' pk=pk season_id=season.pk %}" role="button"><i
+                    class="bi bi-upload"></i> Spieler importieren</a>
+            {% endif %}
             {% endif %}
         </h3>
         {% include "includes/request_access.html" with refusal=request_access %}

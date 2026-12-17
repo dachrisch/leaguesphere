@@ -115,6 +115,13 @@ Two practical consequences of the split, worth knowing before touching a consume
   writes the number. A Liga-Admin edits it directly instead - no request. Every step is a
   history entry (`pass_number_requested/approved/rejected`, a direct edit as `updated`) and a
   request records a notification for the league.
+- **Import interface (Phase 10)**: `roster.service.import_service` defines the swappable adapter
+  protocol (`RosterImportAdapter`, `ImportRow`), preview (marks pass numbers that already exist)
+  and transactional apply (creates `Person`, `Player` and `Playerlist`, writes `imported`
+  history, binds a `SidelineRole` when supplied, reports jersey collisions/invalid rows, dedupes
+  by pass number). The roster page links **Spieler importieren**
+  (`/roster/team/<id>/season/<season>/import/`, `roster.edit`); no production adapter is wired
+  yet, so the page shows the friendly **Import noch nicht verfügbar** stub.
 
 ## The alpha (historical)
 
@@ -125,6 +132,7 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Sideline passes (6), manual bans (7), the Wechselschluss §60b (8) and pass-number approval (9)
-are delivered; the import connector interface (10) is a later phase. §57, §55 and automatic §16
-detection are out of scope entirely.
+Sideline passes (6), manual bans (7), the Wechselschluss §60b (8), pass-number approval (9) and
+the import connector interface (10) are delivered. A concrete production import connector is out
+of scope; only the interface/stub is built. §57, §55 and automatic §16 detection are out of scope
+entirely.

@@ -15,6 +15,7 @@ from roster.constants import (
     ROSTER_BAN_LIFT,
     ROSTER_BAN_OVERRIDE,
     ROSTER_CARRYOVER,
+    ROSTER_IMPORT,
     ROSTER_LIST,
     ROSTER_LIST_FOR_ALL_TEAMS,
     ROSTER_LIST_FOR_SEASON,
@@ -38,6 +39,7 @@ from roster.ban_views import (
     PlayerBanLiftView,
     PlayerBanOverrideView,
 )
+from roster.import_views import RosterImportView
 from roster.pass_number_views import (
     PassNumberDecideView,
     PassNumberInboxView,
@@ -195,6 +197,11 @@ urlpatterns = [
         "team/<int:pk>/season/<int:season_id>/carryover/",
         SeasonCarryoverView.as_view(),
         name=ROSTER_CARRYOVER,
+    ),
+    path(
+        "team/<int:pk>/season/<int:season_id>/import/",
+        RosterImportView.as_view(),
+        name=ROSTER_IMPORT,
     ),
     path(
         "team/<int:pk>/list/<int:season>/",

@@ -111,6 +111,14 @@ keeps it that way (the former models must not resolve, and no production module 
   Liga-Admin edits directly instead (no request). A request records a notification for the
   league and the history (`pass_number_requested/approved/rejected`); a direct edit is an
   `updated` entry with the old and new number.
+- **Import interface (Phase 10).** `service/import_service.py` defines `RosterImportAdapter`
+  (`fetch_rows(team, season) -> list[ImportRow]`), `ImportPreview` and `RosterImportService`:
+  preview dedupes by pass number and marks existing `Player.pass_number` rows; apply runs one
+  transaction, skips existing pass numbers, rejects sideline rows with a jersey or an unknown
+  role, reports active jersey collisions, creates `Person`/`Player`/`Playerlist` and writes
+  `imported` history. `get_import_adapter()` returns `None` in production until a source is
+  chosen; `import_views.RosterImportView` catches `ImportNotConfigured` and shows the friendly
+  "Import noch nicht verfügbar" stub. The roster page links it behind `roster.edit`.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Mannschaftsarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in
