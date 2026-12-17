@@ -18,6 +18,7 @@ from gamedays.tests.setup_factories.factories import (
 )
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from officials.constants import MOODLE_LOGGED_IN_USER
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.tests.setup_factories.factories_officials import OfficialFactory
 
 LIST_URL_NAME = "view-officials-game-officials-appearance"
@@ -35,6 +36,9 @@ def staff_user():
 
 class UserRequestTestBase(TestCase):
     def setUp(self):
+        # the middleware caches are process-global: pin them so the query
+        # counts below do not depend on which test ran before on the worker
+        pin_request_path_caches()
         self.team = TeamFactory(name="Anfrage Team")
         self.official = OfficialFactory(
             first_name="Max", last_name="Mustermann", team=self.team
@@ -87,9 +91,11 @@ class TestClaimConfirmCancelButton(UserRequestTestBase):
         _, _, row = self._row(CURRENT_YEAR)
         self.login_moodle()
 
-        content = self.client.get(
-            reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk})
-        ).content.decode()
+        pin_request_path_caches()
+        with self.assertNumQueries(10):
+            content = self.client.get(
+                reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk})
+            ).content.decode()
 
         assert f'href="{reverse(LIST_URL_NAME)}"' in content
         assert re.search(
@@ -100,9 +106,11 @@ class TestClaimConfirmCancelButton(UserRequestTestBase):
         _, _, row = self._row(CURRENT_YEAR)
         self.login_moodle()
 
-        content = self.client.get(
-            reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk})
-        ).content.decode()
+        pin_request_path_caches()
+        with self.assertNumQueries(10):
+            content = self.client.get(
+                reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk})
+            ).content.decode()
 
         submit_at = content.index("Einsatz übernehmen")
         cancel_at = content.index(">Abbrechen<")
@@ -144,7 +152,8 @@ class TestStaffCanOverwriteMappedAssignments(UserRequestTestBase):
         _, _, row = self._row(CURRENT_YEAR, name="Jemand Anders", official=self.other)
         self.login_moodle()
 
-        response = self.client.get(reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}))
+        with self.assertNumQueries(11):
+            response = self.client.get(reverse(CLAIM_URL_NAME, kwargs={"pk": row.pk}))
         assert "Dieser Einsatz ist einer anderen Person zugeordnet" in (
             response.content.decode()
         )
@@ -162,7 +171,8 @@ class TestDfflDeleteKeepsTheRow(UserRequestTestBase):
         gameday, gameinfo, row = self._row(CURRENT_YEAR, official=self.official)
         self.login_moodle()
 
-        self.client.post(reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk}))
+        with self.assertNumQueries(3):
+            self.client.post(reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk}))
 
         row.refresh_from_db()
         assert GameOfficial.objects.filter(pk=row.pk).exists()
@@ -176,9 +186,10 @@ class TestDfflDeleteKeepsTheRow(UserRequestTestBase):
         _, _, row = self._row(CURRENT_YEAR, official=self.other)
         self.login_moodle()
 
-        response = self.client.post(
-            reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
-        )
+        with self.assertNumQueries(3):
+            response = self.client.post(
+                reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk})
+            )
 
         assert response.status_code == 403
         row.refresh_from_db()
@@ -190,9 +201,10 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
         self._row(2022)
         self.login_moodle()
 
-        content = self.client.get(
-            reverse(LIST_FOR_YEAR_URL_NAME, kwargs={"season": 2022})
-        ).content.decode()
+        with self.assertNumQueries(11):
+            content = self.client.get(
+                reverse(LIST_FOR_YEAR_URL_NAME, kwargs={"season": 2022})
+            ).content.decode()
 
         assert f'href="{reverse(ADD_URL_NAME)}?season=2022"' in content
 
@@ -201,7 +213,8 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
         new_gameday, _, _ = self._row(2024)
         self.login_moodle()
 
-        response = self.client.get(reverse(ADD_URL_NAME), {"season": "2022"})
+        with self.assertNumQueries(4):
+            response = self.client.get(reverse(ADD_URL_NAME), {"season": "2022"})
         content = response.content.decode()
 
         assert response.status_code == 200
@@ -218,7 +231,8 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
         old_gameday, _, _ = self._row(2022)
         self.login_moodle()
 
-        response = self.client.get(reverse(ADD_URL_NAME))
+        with self.assertNumQueries(4):
+            response = self.client.get(reverse(ADD_URL_NAME))
 
         assert response.status_code == 200
         assert list(
@@ -236,10 +250,11 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
     def test_season_and_next_survive_the_gameday_step(self):
         self.login_moodle()
 
-        content = self.client.get(
-            reverse(ADD_URL_NAME),
-            {"season": "2022", "next": "/officials/einsaetze/2022/"},
-        ).content.decode()
+        with self.assertNumQueries(4):
+            content = self.client.get(
+                reverse(ADD_URL_NAME),
+                {"season": "2022", "next": "/officials/einsaetze/2022/"},
+            ).content.decode()
 
         assert 'name="season" value="2022"' in content
         assert 'name="next" value="/officials/einsaetze/2022/"' in content
@@ -250,16 +265,17 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
         self.login_moodle()
         before = GameOfficial.objects.count()
 
-        response = self.client.post(
-            reverse(ADD_URL_NAME) + "?season=2022",
-            {
-                "season": "2022",
-                "gameday": str(gameinfo.gameday_id),
-                "gameinfo": str(gameinfo.pk),
-                "position": "Down Judge",
-            },
-            follow=True,
-        )
+        with self.assertNumQueries(22):
+            response = self.client.post(
+                reverse(ADD_URL_NAME) + "?season=2022",
+                {
+                    "season": "2022",
+                    "gameday": str(gameinfo.gameday_id),
+                    "gameinfo": str(gameinfo.pk),
+                    "position": "Down Judge",
+                },
+                follow=True,
+            )
 
         assert response.status_code == 200
         assert GameOfficial.objects.filter(
@@ -273,15 +289,16 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
         self.login_moodle()
         before = GameOfficial.objects.count()
 
-        response = self.client.post(
-            reverse(ADD_URL_NAME) + "?season=2022",
-            {
-                "season": "2022",
-                "gameday": str(other_gameinfo.gameday_id),
-                "gameinfo": str(other_gameinfo.pk),
-                "position": "Down Judge",
-            },
-        )
+        with self.assertNumQueries(11):
+            response = self.client.post(
+                reverse(ADD_URL_NAME) + "?season=2022",
+                {
+                    "season": "2022",
+                    "gameday": str(other_gameinfo.gameday_id),
+                    "gameinfo": str(other_gameinfo.pk),
+                    "position": "Down Judge",
+                },
+            )
 
         assert response.status_code == 200
         assert "gameday" in response.context["form"].errors
@@ -293,7 +310,8 @@ class TestEinsaetzeListLinkCells(UserRequestTestBase):
         gameday, gameinfo, row = self._row(CURRENT_YEAR)
         self.login_moodle()
 
-        content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
+        with self.assertNumQueries(11):
+            content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
         cells = self._cells(content, row.pk)
 
         assert f'href="/gamedays/gameday/{gameday.pk}/"' in cells[1]
@@ -305,19 +323,22 @@ class TestNeutralGermanCopy(UserRequestTestBase):
     def test_einsaetze_list_has_no_personal_contact_address(self):
         self.login_moodle()
 
-        content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
+        with self.assertNumQueries(9):
+            content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
 
         assert "c.kaempfe@afvd.de" not in content
         assert "Zum Anpassen" in content
 
     def test_403_page_has_no_personal_contact_address(self):
-        content = render_to_string("403.html")
+        with self.assertNumQueries(0):
+            content = render_to_string("403.html")
 
         assert "c.kaempfe@afvd.de" not in content
         assert "403 - Kein Zugriff" in content
 
     def test_moodle_login_heading_and_explanation(self):
-        response = self.client.get(reverse(MOODLE_LOGIN_URL_NAME))
+        with self.assertNumQueries(1):
+            response = self.client.get(reverse(MOODLE_LOGIN_URL_NAME))
         content = response.content.decode()
 
         assert response.status_code == 200
