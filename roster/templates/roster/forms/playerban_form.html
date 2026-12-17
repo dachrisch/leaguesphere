@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="content-section">
+    <form method="POST">
+        {% csrf_token %}
+        <fieldset class="form-group">
+            <legend class="border-bottom mb-4">Sperre verhängen</legend>
+            <p>
+                {{ object.player.person.first_name }} {{ object.player.person.last_name }}
+                – {{ object.team.description }}{% if object.season %} ({{ object.season.name }}){% endif %}
+            </p>
+            {{ form|crispy }}
+        </fieldset>
+        <div class="form-group">
+            <button class="btn btn-success w-100" type="submit">Sperre speichern</button>
+        </div>
+    </form>
+</div>
+{% endblock content %}

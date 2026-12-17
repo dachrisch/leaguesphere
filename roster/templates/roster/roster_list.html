@@ -161,6 +161,10 @@
                         <td class="text-end text-nowrap">
                             <a href="{% if season %}{% url 'roster-player-history' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
                                title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                            {% if can_manage_bans and player.left_on is None %}
+                            <a href="{% if season %}{% url 'roster-ban-create' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-ban-create' pk=player.id %}{% endif %}" role="button" class="btn btn-secondary"
+                               title="Sperre verhängen"><i class="bi bi-slash-circle"></i></a>
+                            {% endif %}
                             {% if player.left_on is None and is_current_season and allow_edit %}
                             <a href="{% if season %}{% url 'roster-player-leave' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=player.id %}{% endif %}" role="button" class="btn btn-danger"
                                title="{{player.first_name}} {{player.last_name}} als ausgetreten markieren"><i
@@ -249,6 +253,10 @@
                         <td class="text-end text-nowrap">
                             <a href="{% if season %}{% url 'roster-player-history' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-player-history' pk=entry.id %}{% endif %}" role="button" class="btn btn-secondary"
                                title="Verlauf"><i class="bi bi-clock-history"></i></a>
+                            {% if can_manage_bans and entry.left_on is None %}
+                            <a href="{% if season %}{% url 'roster-ban-create' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-ban-create' pk=entry.id %}{% endif %}" role="button" class="btn btn-secondary"
+                               title="Sperre verhängen"><i class="bi bi-slash-circle"></i></a>
+                            {% endif %}
                             {% if entry.left_on is None and is_current_season and allow_edit %}
                             <a href="{% if season %}{% url 'roster-player-leave' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-player-leave' pk=entry.id %}{% endif %}" role="button" class="btn btn-danger"
                                title="{{entry.first_name}} {{entry.last_name}} als ausgetreten markieren"><i

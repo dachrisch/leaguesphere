@@ -85,6 +85,11 @@ Two practical consequences of the split, worth knowing before touching a consume
   change moves the end without touching data. Completion creates a `PlayerBan` link row;
   staff can override the end with a mandatory note or lift the ban, both visible in the
   quote, the roster badge, the inbox and the history.
+- **Manual bans (Phase 7) are staff-set, not computed**: a Liga-Admin with `roster.edit` at
+  league scope sets a disciplinary `PlayerBan` on a roster or sideline row (period, optional
+  rule reference, mandatory reason). The row is the entry point, the ban is on the player; it
+  gets a `ban_set` history entry, and the lift adds `ban_lifted`. Override, lift and the
+  passcheck enforcement are the same ones the §60a bans use.
 - **The ban is enforced in the passcheck (Phase 5)**: verification asks
   `core.roster_port.active_bans` for the gameday date and the roster's players, and a banned
   player carries the ban message as `validationError` *before* the eligibility validator (so a
@@ -108,6 +113,6 @@ frozen tables they compared against; there is no rollback any more.
 
 ## Out of scope (later phases)
 
-Sideline passes (6) are delivered; manual bans (7), Wechselschluss §60b (8), pass-number
+Sideline passes (6) and manual bans (7) are delivered; Wechselschluss §60b (8), pass-number
 approval (9), the import connector interface (10) are later phases. §57, §55 and automatic §16
 detection are out of scope entirely.

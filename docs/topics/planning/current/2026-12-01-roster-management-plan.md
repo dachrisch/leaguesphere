@@ -384,6 +384,21 @@ entry instead of hitting the unique constraint.
 As rev2 Phase 7 in `roster`; enforcement reaches passcheck via the port (Phase 5 path).
 **Acceptance:** staff ban + note blocks passcheck; lift restores; history.
 
+**As built (2026-12-16, branch `feat/roster-phase-7-manual-bans`):** the staff set a
+disciplinary `PlayerBan` from a roster or sideline row at
+`/roster/player/<row>/ban/[/season/<id>/]` (`PlayerBanCreateView` in `roster/ban_views.py`,
+`PlayerBanForm`): start date (default today), required end date, optional rule reference and a
+mandatory reason. The row is the entry point and the history target; the ban is on its player.
+`ban_type="disciplinary"` and `created_by` are set by the view, and the creation writes the
+`ban_set` history entry (the `ban_lifted` one comes from the existing lift). No model change and
+no migration: `PlayerBan`, `BanQuery`'s disciplinary branch and the passcheck enforcement
+(`core.roster_port.active_bans`) already existed since Phases 4/5. The roster page shows the
+"Sperre verhängen" action only to `can_manage_bans` (league-scope `roster.edit`), next to the
+existing override/lift actions of an active ban. Tests: `roster/tests/test_manual_ban.py`
+(create + history, mandatory note, end before start, today's default, team account 403,
+anonymous redirect, 404, RBAC-on league admin, port enforcement, lift restores, roster page
+badge + actions).
+
 ### Phase 8 — Wechselschluss §60b (roster)
 
 As rev2 Phase 8 in `roster`; `TransferDeadlineService`; `LeagueSeasonConfig.transfer_deadline`;

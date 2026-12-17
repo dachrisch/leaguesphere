@@ -260,3 +260,46 @@ class BanOverrideForm(forms.ModelForm):
         if ban is not None and ban.pk:
             self.fields["end_date"].initial = ban.end_date
             self.fields["note"].initial = ban.note
+
+
+class PlayerBanForm(forms.ModelForm):
+    """Staff-set disciplinary ban: a period, an optional rule and a reason.
+
+    ``ban_type`` and the player are set by the view (a manual ban is always a
+    disciplinary one on the row the staff opened). The end date is required
+    even though the model allows an empty one: a ban without an end never
+    expires by itself, and the staff can still lift it early.
+    """
+
+    start_date = forms.DateField(
+        label=_("Sperre ab"),
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    end_date = forms.DateField(
+        label=_("Sperre bis"),
+        required=True,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    rule_reference = forms.CharField(
+        label=_("Regelbezug"),
+        required=False,
+        help_text=_("Optional, z. B. §147."),
+    )
+    note = forms.CharField(
+        label=_("Begründung (erforderlich)"),
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    class Meta:
+        model = PlayerBan
+        fields = ["start_date", "end_date", "rule_reference", "note"]
+
+    def clean(self):
+        cleaned = super().clean()
+        start = cleaned.get("start_date")
+        end = cleaned.get("end_date")
+        if start is not None and end is not None and end < start:
+            self.add_error(
+                "end_date", _("Die Sperre kann nicht vor ihrem Beginn enden.")
+            )
+        return cleaned

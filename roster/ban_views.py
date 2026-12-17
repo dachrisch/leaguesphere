@@ -1,4 +1,4 @@
-"""Staff override and lift of a Wechselsperre (plan Phase 4).
+"""Staff override, lift and manual set of bans (plan Phases 4 and 7).
 
 Split from ``roster/views.py`` to keep that module inside the source-size
 budget; the URLs point here directly.
@@ -6,17 +6,18 @@ budget; the URLs point here directly.
 
 from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views import View
-from django.views.generic import UpdateView
+from django.views.generic import CreateView, UpdateView
 
 from gamedays.models import SeasonLeagueTeam
 from gamedays.service.season import current_league_ids
 from roster.constants import ROSTER_TRANSFER_LIST
-from roster.forms import BanOverrideForm
+from roster.forms import BanOverrideForm, PlayerBanForm
 from roster.models import PlayerBan, Playerlist
 from roster.service.history_service import RosterHistoryService
 from roster.service.roster_authz import roster_league_edit_allowed
@@ -133,3 +134,66 @@ class PlayerBanLiftView(PlayerBanMixin, RosterEditGate, View):
             )
             messages.success(request, gettext("Sperre aufgehoben."))
         return redirect(self.get_success_url())
+
+
+class PlayerBanCreateView(UserPassesTestMixin, RosterEditGate, CreateView):
+    """Staff sets a disciplinary ban on one roster row (plan Phase 7).
+
+    The row is the entry the staff opened (player or sideline): the ban itself
+    is on the player, the row is what the history entry and the redirect use.
+    Like the override and the lift, it is decided at league scope
+    (``roster.edit``): a Liga-Admin manages bans, the team account does not.
+    """
+
+    model = PlayerBan
+    form_class = PlayerBanForm
+    template_name = "roster/forms/playerban_form.html"
+
+    def get_playerlist(self) -> Playerlist:
+        if not hasattr(self, "_playerlist"):
+            self._playerlist = get_object_or_404(
+                Playerlist.objects.select_related("player__person", "team", "season"),
+                pk=self.kwargs.get("pk"),
+            )
+        return self._playerlist
+
+    def get_league(self):
+        return min(current_league_ids(self.get_playerlist().team_id), default=None)
+
+    def test_func(self):
+        return roster_league_edit_allowed(self.request, self.get_league())
+
+    def get_initial(self):
+        return {**super().get_initial(), "start_date": timezone.localdate()}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["object"] = self.get_playerlist()
+        return context
+
+    def form_valid(self, form):
+        row = self.get_playerlist()
+        form.instance.player = row.player
+        form.instance.ban_type = "disciplinary"
+        form.instance.created_by = self.request.user
+        with transaction.atomic():
+            response = super().form_valid(form)
+            ban = self.object
+            RosterHistoryService.record(
+                actor=self.request.user,
+                action="ban_set",
+                player=ban.player,
+                playerlist=row,
+                changes={
+                    "ban_type": ban.ban_type,
+                    "rule": ban.rule_reference,
+                    "end": ban.end_date.isoformat(),
+                },
+                note=ban.note,
+            )
+        messages.success(self.request, gettext("Sperre verhängt."))
+        return response
+
+    def get_success_url(self):
+        row = self.get_playerlist()
+        return roster_url(row.team_id, self.kwargs.get("season_id") or row.season_id)
