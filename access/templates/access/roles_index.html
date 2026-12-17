@@ -5,6 +5,22 @@
         <p class="text-muted small mb-4">
             Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf.
         </p>
+        <form method="get" action="{% url 'access-people' %}" role="search" class="mb-4">
+            <label class="form-label fw-semibold" for="scope-search">Liga oder Team suchen</label>
+            <div class="input-group">
+                <input class="form-control" id="scope-search" type="search" name="q" value="{{ query }}" autocomplete="off">
+                <button class="btn btn-outline-secondary" type="submit">Suchen</button>
+            </div>
+        </form>
+        {% if query and not leagues and not teams %}
+            <p class="text-muted">
+                Nichts gefunden für „{{ query }}“. <a href="{% url 'access-people' %}">Alle anzeigen</a>
+            </p>
+        {% elif query %}
+            <p class="small text-muted mb-4">
+                Gefiltert nach „{{ query }}“ – <a href="{% url 'access-people' %}">Alle anzeigen</a>
+            </p>
+        {% endif %}
         {% if leagues %}
             <h2 class="h6 text-uppercase text-muted">Ligen</h2>
             <ul class="list-group mb-4">

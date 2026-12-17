@@ -197,9 +197,11 @@ class LeagueRolesView(_ScopeRolesView):
         return reverse("access-roles-league", kwargs={"pk": self.scope.pk})
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(
-            kind="league", teams=roles.teams_of(self.scope), **kwargs
-        )
+        teams = roles.teams_of(self.scope)
+        holders = roles.holder_counts(team.pk for team in teams)
+        for team in teams:
+            team.holders = holders.get(team.pk, 0)
+        return super().get_context_data(kind="league", teams=teams, **kwargs)
 
 
 class TeamRolesView(_ScopeRolesView):
@@ -261,6 +263,15 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
         return TemplateView.dispatch(self, request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
+        query = (self.request.GET.get("q") or "").strip()
+        leagues, teams = self.leagues, self.teams
+        if query:
+            needle = query.casefold()
+            leagues = [lg for lg in leagues if needle in lg.name.casefold()]
+            teams = [tm for tm in teams if needle in tm.name.casefold()]
         return super().get_context_data(
-            leagues=self.leagues, teams=self.teams, **kwargs
+            leagues=leagues,
+            teams=teams,
+            query=query,
+            **kwargs,
         )

@@ -98,8 +98,9 @@ class LeaguePageTest(RolesTestBase):
     def test_league_admin_sees_roles_and_current_teams(self):
         # league, rollout, session, user, grants, list grants, sources,
         # holders, the season's teams, their current leagues, the teams,
-        # pending invitations (R4-2), the league menu
-        response = self.get(self.la, self.league_url(), queries=13)
+        # the teams' role holders (UI review #3146, LOW 17), pending
+        # invitations (R4-2), the league menu
+        response = self.get(self.la, self.league_url(), queries=14)
         assert response.status_code == 200
         body = response.content.decode()
         assert "la" in body and "Liga-Admin" in body
@@ -113,6 +114,20 @@ class LeaguePageTest(RolesTestBase):
         assert not any(r.revocable for r in response.context["grants"])
         assert all(r.revoke_reason for r in response.context["grants"])
         assert "Eigene Rolle" in body
+
+    # query-assertion-exempt: counts and labels only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_league_page_counts_role_holders_per_team(self):
+        # a second role for tm on X is still one person; an inactive account
+        # and a league grant are not a team's holders
+        Grant.objects.grant(self.tm, preset="SCOREKEEPER", team=self.w.x, by=SYSTEM)
+        gone = User.objects.create_user("gone", is_active=False)
+        Grant.objects.grant(gone, preset="SCOREKEEPER", team=self.w.x, by=SYSTEM)
+        Grant.objects.grant(self.target, preset="SCOREKEEPER", team=self.w.y, by=SYSTEM)
+        response = self.get(self.la, self.league_url())
+        holders = {t.name: t.holders for t in response.context["teams"]}
+        assert holders == {"X": 2, "Y": 1}  # tm + the team account; target
+        body = response.content.decode()
+        assert "2 Personen" in body and "1 Person" in body
 
     # query-assertion-exempt: template markup only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
     def test_one_role_picker_and_a_confirmation_before_revoking(self):
@@ -321,6 +336,47 @@ class IndexTest(RolesTestBase):
         assert self.get(self.target, reverse("access-people")).status_code == 403
 
 
+class IndexSearchTest(RolesTestBase):
+    """UI review #3146, LOW 18: the overview is searchable without JS."""
+
+    def setUp(self):
+        self.on()
+
+    def test_search_filters_league_and_team_names_case_insensitively(self):
+        self.on(self.w.b)
+        sa = User.objects.create_user("sa")
+        Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
+        self.client.force_login(sa)
+        pin_request_path_caches()
+        # the same six queries: the scopes are loaded as before, filtered in Python
+        with self.assertNumQueries(6):
+            response = self.client.get(reverse("access-people"), {"q": "A"})
+        assert [lg.name for lg in response.context["leagues"]] == ["A"]
+        assert response.context["query"] == "A"
+        response = self.get(self.tm, reverse("access-people") + "?q=x")
+        assert [t.name for t in response.context["teams"]] == ["X"]
+
+    def test_search_without_a_match_keeps_the_page(self):
+        response = self.get(self.tm, reverse("access-people") + "?q=zzz")
+        assert response.status_code == 200
+        assert response.context["teams"] == []
+        body = response.content.decode()
+        assert "Nichts gefunden" in body and "zzz" in body
+        assert "Alle anzeigen" in body
+
+    def test_search_form_is_a_plain_get_form(self):
+        response = self.get(self.tm, reverse("access-people") + "?q=X")
+        body = response.content.decode()
+        assert 'role="search"' in body and 'method="get"' in body
+        assert 'name="q"' in body and 'value="X"' in body
+        assert 'for="scope-search"' in body
+
+    def test_search_does_not_bypass_the_scope_decision(self):
+        assert (
+            self.get(self.target, reverse("access-people") + "?q=a").status_code == 403
+        )
+
+
 class MenuTest(RolesTestBase):
     def items(self, user):
         class Req:
@@ -418,7 +474,7 @@ class ReviewFindingsTest(RolesTestBase):
         )
         assert Grant.objects.filter(user=self.account, preset="SCOREKEEPER").exists()
 
-    # query-assertion-exempt: the page is measured through self.get(queries=13)
+    # query-assertion-exempt: the page is measured through self.get(queries=14)
     def test_team_outside_the_league_s_current_season(self):
         from gamedays.models import Season, SeasonLeagueTeam
 
@@ -440,16 +496,16 @@ class ReviewFindingsTest(RolesTestBase):
         assert not Grant.objects.filter(user=self.target).exists()
         # league, rollout, session, user, grants, list grants, sources,
         # holders, the season's teams, their current leagues, the teams,
-        # pending invitations (R4-2), the league menu
-        response = self.get(self.la, self.league_url(), queries=13)
+        # the teams' role holders, pending invitations (R4-2), the league menu
+        response = self.get(self.la, self.league_url(), queries=14)
         assert [t.name for t in response.context["teams"]] == ["Y"]
 
-    # query-assertion-exempt: the page is measured through self.get(queries=13)
+    # query-assertion-exempt: the page is measured through self.get(queries=14)
     def test_many_co_admins_cost_the_same(self):
         for name in ("c1", "c2", "c3"):
             user = User.objects.create_user(name)
             Grant.objects.grant(user, preset="LEAGUE_ADMIN", league=self.w.a, by=SYSTEM)
-        response = self.get(self.la, self.league_url(), queries=13)
+        response = self.get(self.la, self.league_url(), queries=14)
         flags = {r.username: r.revocable for r in response.context["grants"]}
         assert flags == {"la": False, "c1": True, "c2": True, "c3": True}
 
