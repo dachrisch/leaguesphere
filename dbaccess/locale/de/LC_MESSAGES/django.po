@@ -44,7 +44,7 @@ msgstr "failed"
 
 #, python-format
 msgid "dbaccess.tables.more %(count)s"
-msgstr "+%(count)s more"
+msgstr "%(count)s more"
 
 msgid "dbaccess.tables.none"
 msgstr "none recorded"

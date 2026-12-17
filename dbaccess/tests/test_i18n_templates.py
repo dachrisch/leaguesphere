@@ -40,3 +40,13 @@ class DbaccessTemplateCatalogTest(SimpleTestCase):
             assert "Back to the request" in html
             assert "Temporary database access" in html
             assert "dbaccess.forbidden.back_to_request" not in html
+
+    def test_the_overflow_chip_renders_one_plus_in_both_languages(self):
+        context = {"tables": ["a", "b", "c", "d"], "limit": 1}
+
+        for language in ("de", "en"):
+            with translation.override(language):
+                html = render_to_string("dbaccess/_tables.html", context)
+
+            assert "+3 more" in html
+            assert "++3 more" not in html
