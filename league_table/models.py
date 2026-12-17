@@ -17,6 +17,10 @@ class LeagueGroup(models.Model):
     def __str__(self):
         return f"{self.league.name} - {self.name}"
 
+    class Meta:
+        verbose_name = _("Liga-Gruppe")
+        verbose_name_plural = _("Liga-Gruppen")
+
 
 class LeagueRuleset(models.Model):
     LEAGUE_POINT_FIELDS = [
@@ -97,6 +101,10 @@ class LeagueRuleset(models.Model):
 
     def __str__(self):
         return self.name
+
+    class Meta:
+        verbose_name = _("Liga-Regelwerk")
+        verbose_name_plural = _("Liga-Regelwerke")
 
 
 TIE_BREAK_CHOICES = [
@@ -303,6 +311,8 @@ class LeagueSeasonConfig(models.Model):
         return f"{self.league.name} - {self.season.name} -> {self.ruleset.name if self.ruleset else 'Keine Konfiguration'}"
 
     class Meta:
+        verbose_name = _("Liga-Saison-Konfiguration")
+        verbose_name_plural = _("Liga-Saison-Konfigurationen")
         # Compliance checking (officials/service/officials_compliance_service.py)
         # and other config resolution look this up by (league, season) alone
         # and assume at most one row - without this constraint, a duplicate
@@ -356,6 +366,10 @@ class OverrideOfficialGamedaySetting(models.Model):
             return f"{self.gameday}: Offiziellen-Anmeldung deaktiviert."
         return f"{self.gameday}: {self.officials_per_gameday_per_field if self.officials_per_gameday_per_field else self.officials_per_gameday_number} Offizielle"
 
+    class Meta:
+        verbose_name = _("Abweichende Offiziellen-Einstellung")
+        verbose_name_plural = _("Abweichende Offiziellen-Einstellungen")
+
 
 class TeamPointAdjustments(models.Model):
     league_season_config = models.ForeignKey(
@@ -367,3 +381,7 @@ class TeamPointAdjustments(models.Model):
 
     def __str__(self):
         return f"{self.team.description}: {self.sum_points} -> {self.tie_step_for_sum_points} ### {self.league_season_config}"
+
+    class Meta:
+        verbose_name = _("Team-Punktkorrektur")
+        verbose_name_plural = _("Team-Punktkorrekturen")

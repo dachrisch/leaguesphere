@@ -5,7 +5,7 @@ from io import StringIO
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -61,7 +61,17 @@ class AuditViewTest(RolesTestBase):
         assert [r.scope_key for r, _ in response.context["denials"]] == [
             f"team:{self.w.x.pk}"
         ]
-        assert "Teamkonto" in response.content.decode()  # the seeded row's label
+        body = response.content.decode()
+        assert "Teamkonto" in body  # the seeded row's label
+        # UI review #3146 (MEDIUM 9 / HIGH 4): names instead of keys, German
+        # action labels, a header row for every table, and a route that wraps
+        # at its slashes instead of after every character.
+        assert self.w.a.name in body and self.w.x.name in body
+        assert "Spieltag bearbeiten und veröffentlichen" in body
+        assert "(gameday.edit)" in body
+        assert "<th>Route</th>" in body
+        assert "/<wbr>r/<wbr>" in body
+        assert "gelöschter Benutzer #9" in body
 
     # query-assertion-exempt: refusal outcomes; the page cost is measured above
     def test_refused_off_and_for_others(self):
@@ -69,6 +79,34 @@ class AuditViewTest(RolesTestBase):
         assert self.get(self.la, self.url(self.w.b)).status_code == 403
         set_rollout(league=self.w.a, area="people", mode="shadow")
         assert self.get(self.la, self.url()).status_code == 403
+
+
+class RouteDisplayTest(SimpleTestCase):
+    # query-assertion-exempt: a template filter, no database
+    def test_route_wraps_at_slashes_and_stays_escaped(self):
+        from access.templatetags.audit_display import wrap_route
+
+        assert wrap_route("access/people/league/<int:pk>/") == (
+            "access/<wbr>people/<wbr>league/<wbr>&lt;int:pk&gt;/<wbr>"
+        )
+        assert wrap_route("<script>alert(1)</script>") == (
+            "&lt;script&gt;alert(1)&lt;/<wbr>script&gt;"
+        )
+        assert wrap_route("") == ""
+
+    # query-assertion-exempt: display helper, no database
+    def test_a_deleted_actor_gets_a_readable_name(self):
+        from access.views.audit import _actor
+
+        class Row:
+            actor = None
+
+            def __init__(self, label):
+                self.actor_label = label
+
+        assert _actor(Row("user:9")) == "gelöschter Benutzer #9"
+        assert _actor(Row("official:5")) == "Offizielle:r #5"
+        assert _actor(Row("")) == "System"
 
 
 @override_settings(AUTHZ_CONTEXT=True)

@@ -24,12 +24,31 @@ from gamedays.models import League
 LIMIT = 200
 
 
-def _scope_keys(league: League):
+def _scope_keys(league: League, teams) -> list:
     """``league:<id>`` and ``team:<id>`` of the teams the league staffs now
     (``roles.teams_of``): a team that moved on is another league's, so its
     later rows are not this league's to read."""
-    teams = roles.teams_of(league)
     return [f"league:{league.pk}"] + sorted(f"team:{t.pk}" for t in teams)
+
+
+def _scope_names(league: League, teams) -> dict:
+    """The readable name behind each scope key the page can show (UI #3146)."""
+    names = {f"league:{league.pk}": league.name}
+    names.update({f"team:{t.pk}": t.name for t in teams})
+    return names
+
+
+def _actor(row) -> str:
+    """The actor's name, also for a row whose user is gone (UI #3146)."""
+    if row.actor is not None:
+        return row.actor.username
+    label = getattr(row, "actor_label", "") or ""
+    kind, _, value = label.partition(":")
+    if kind == "user" and value:
+        return f"gelöschter Benutzer #{value}"
+    if kind == "official" and value:
+        return f"Offizielle:r #{value}"
+    return label or "System"
 
 
 def _label(key: str) -> str:
@@ -54,7 +73,9 @@ class LeagueAuditView(CanRequiredMixin, TemplateView):
         return self.league
 
     def get_context_data(self, **kwargs):
-        keys = _scope_keys(self.league)
+        teams = roles.teams_of(self.league)
+        keys = _scope_keys(self.league, teams)
+        names = _scope_names(self.league, teams)
         changes = list(
             RoleAudit.objects.filter(scope_key__in=keys).select_related(
                 "actor", "subject"
@@ -68,6 +89,14 @@ class LeagueAuditView(CanRequiredMixin, TemplateView):
                 :LIMIT
             ]
         )
+        for row in changes:
+            row.scope_label = names.get(row.scope_key, row.scope_key)
+            row.actor_display = _actor(row)
+        for row in writes:
+            row.actor_display = _actor(row)
+            row.action_label = _label(row.action)
+        for row in denials:
+            row.actor_display = _actor(row)
         return super().get_context_data(
             league=self.league,
             changes=[(row, _label(row.preset_or_action)) for row in changes],

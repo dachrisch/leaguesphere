@@ -1,4 +1,51 @@
 {% extends "base.html" %}
+{% load audit_display %}
+{% block extra_css %}
+    <style>
+        /* Page-scoped (UI review #3146): section headings read stronger than
+           the bold field labels, and on phones each audit table becomes a
+           stack of cards, so no column hides behind a horizontal scroll. */
+        .audit-heading {
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: .35rem;
+        }
+
+        .audit-route {
+            overflow-wrap: break-word;
+        }
+
+        @media (max-width: 767.98px) {
+            .audit-table thead {
+                display: none;
+            }
+
+            .audit-table tr {
+                display: block;
+                background: #ffffff;
+                border: 1px solid #dee2e6;
+                border-radius: .5rem;
+                margin-bottom: .75rem;
+                padding: .5rem .75rem;
+            }
+
+            .audit-table td {
+                display: flex;
+                gap: .75rem;
+                align-items: flex-start;
+                justify-content: space-between;
+                border: 0;
+                padding: .3rem 0;
+            }
+
+            .audit-table td::before {
+                content: attr(data-label);
+                flex: 0 0 30%;
+                font-weight: 600;
+                color: #6c757d;
+            }
+        }
+    </style>
+{% endblock %}
 {% block content %}
     <div class="py-3">
         <nav aria-label="breadcrumb">
@@ -10,23 +57,23 @@
         <h1 class="h4 mb-1">Protokoll {{ league.name }}</h1>
         <p class="text-muted small mb-4">Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 Tage.</p>
 
-        <h2 class="h6 text-uppercase text-muted">Rollen und Beitrittslinks</h2>
+        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">Rollen und Beitrittslinks</h2>
         {% if changes %}
             <div class="table-responsive mb-4">
-                <table class="table table-sm align-middle" id="audit-changes">
-                    <thead><tr><th>Wann</th><th>Wer</th><th>Was</th><th>Für</th><th class="d-none d-md-table-cell">Bereich</th></tr></thead>
+                <table class="table table-sm align-middle audit-table" id="audit-changes">
+                    <thead><tr><th>Wann</th><th>Wer</th><th>Was</th><th>Für</th><th>Bereich</th></tr></thead>
                     <tbody>
                     {% for row, label in changes %}
                         <tr>
-                            <td class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td>{% if row.actor %}{{ row.actor.username }}{% else %}System{% endif %}</td>
-                            <td>
-                                {% if row.change == "grant" %}vergeben{% elif row.change == "revoke" %}entzogen{% elif row.source == "join_create" %}Beitrittslink erstellt{% elif row.source == "join_use" %}Beitrittslink benutzt{% elif row.source == "join_revoke" %}Beitrittslink zurückgezogen{% else %}{{ row.change }}{% endif %}:
+                            <td data-label="Wann" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="Wer">{{ row.actor_display }}</td>
+                            <td data-label="Was">
+                                {% if row.change == "grant" %}vergeben{% elif row.change == "revoke" %}entzogen{% elif row.source == "join_create" %}Beitrittslink erstellt{% elif row.source == "join_use" %}Beitrittslink benutzt{% elif row.source == "join_revoke" %}Beitrittslink zurückgezogen{% else %}Ereignis{% endif %}:
                                 {{ label }}
-                                {% if row.source and row.change == "grant" %}<span class="badge bg-light text-dark border">{{ row.source }}</span>{% endif %}
+                                {% if row.source and row.change == "grant" %}<span class="badge bg-light text-dark border" title="Herkunft der übernommenen Rolle">{{ row.source }}</span>{% endif %}
                             </td>
-                            <td>{% if row.subject %}{{ row.subject.username }}{% else %}{{ row.subject_label }}{% endif %}</td>
-                            <td class="d-none d-md-table-cell small text-muted">{{ row.scope_key }}</td>
+                            <td data-label="Für">{% if row.subject %}{{ row.subject.username }}{% else %}{{ row.subject_label }}{% endif %}</td>
+                            <td data-label="Bereich" class="small text-muted" title="{{ row.scope_key }}">{{ row.scope_label }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
@@ -36,17 +83,18 @@
             <p class="text-muted">Keine Einträge.</p>
         {% endif %}
 
-        <h2 class="h6 text-uppercase text-muted">Eingriffe von Systemadmins</h2>
+        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">Eingriffe von Systemadmins</h2>
         {% if writes %}
             <div class="table-responsive mb-4">
-                <table class="table table-sm align-middle" id="audit-writes">
+                <table class="table table-sm align-middle audit-table" id="audit-writes">
+                    <thead><tr><th>Wann</th><th>Wer</th><th>Aktion</th><th>Objekt</th></tr></thead>
                     <tbody>
                     {% for row in writes %}
                         <tr>
-                            <td class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td>{% if row.actor %}{{ row.actor.username }}{% else %}{{ row.actor_label }}{% endif %}</td>
-                            <td>{{ row.action }}</td>
-                            <td class="small text-muted">{{ row.object_ref }}</td>
+                            <td data-label="Wann" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="Wer">{{ row.actor_display }}</td>
+                            <td data-label="Aktion">{{ row.action_label }} <span class="small text-muted">({{ row.action }})</span></td>
+                            <td data-label="Objekt" class="small text-muted">{{ row.object_ref }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
@@ -56,17 +104,19 @@
             <p class="text-muted">Keine Einträge.</p>
         {% endif %}
 
-        <h2 class="h6 text-uppercase text-muted">Abgelehnte Zugriffe</h2>
+        <h2 class="h5 fw-semibold audit-heading mb-2 mt-4">Abgelehnte Zugriffe</h2>
+        <p class="small text-muted mb-3">Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie <code>&lt;int:pk&gt;</code> stehen für die ID.</p>
         {% if denials %}
             <div class="table-responsive mb-4">
-                <table class="table table-sm align-middle" id="audit-denials">
+                <table class="table table-sm align-middle audit-table" id="audit-denials">
+                    <thead><tr><th>Wann</th><th>Wer</th><th>Aktion</th><th>Route</th></tr></thead>
                     <tbody>
                     {% for row, label in denials %}
                         <tr>
-                            <td class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td>{% if row.actor %}{{ row.actor.username }}{% else %}{{ row.actor_label }}{% endif %}</td>
-                            <td>{{ label }}</td>
-                            <td class="small text-muted text-break">{{ row.route }}</td>
+                            <td data-label="Wann" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="Wer">{{ row.actor_display }}</td>
+                            <td data-label="Aktion">{{ label }}</td>
+                            <td data-label="Route" class="small text-muted audit-route"><code>{{ row.route|wrap_route }}</code></td>
                         </tr>
                     {% endfor %}
                     </tbody>
