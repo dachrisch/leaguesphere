@@ -1,31 +1,29 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags i18n %}
 {% block content %}
 <div class="content-section">
     <div id="import-upload-section">
         <fieldset class="form-group">
-            <legend class="border-bottom mb-4">Einsätze aus Google-Sheet importieren</legend>
+            <legend class="border-bottom mb-4">{% translate "officials.import_upload.title" %}</legend>
             <p class="text-muted">
-                Lade den .csv- oder .xlsx-Export der Selbstmelde-Tabelle hoch. Die Einträge werden
-                automatisch in Neu / Duplikate / Konflikte einsortiert - du wählst pro Kategorie aus,
-                was übernommen werden soll.
+                {% translate "officials.import_upload.intro" %}
             </p>
         </fieldset>
         <form method="POST" enctype="multipart/form-data" id="import-upload-form">
             {% csrf_token %}
             <label id="import-drop-zone" class="d-block border border-2 border-dashed rounded p-5 text-center mb-3" style="cursor: pointer;">
                 <i class="bi bi-cloud-arrow-up-fill" style="font-size: 2rem;"></i>
-                <p class="mb-0">Datei hierher ziehen oder klicken, um eine Datei auszuwählen.</p>
-                <p class="text-muted small mb-0">Die Datei wird nach der Auswahl automatisch verarbeitet.</p>
+                <p class="mb-0">{% translate "officials.import_upload.drop_zone" %}</p>
+                <p class="text-muted small mb-0">{% translate "officials.import_upload.auto_process" %}</p>
                 {{ form|crispy }}
             </label>
             <div class="form-group">
-                <button class="btn btn-outline-info" type="submit" id="import-upload-btn">Hochladen</button>
+                <button class="btn btn-outline-info" type="submit" id="import-upload-btn">{% translate "officials.import_upload.upload" %}</button>
                 <a class="btn btn-outline-secondary" href="{% url 'view-officials-gameofficial-external-create' %}">
-                    Extern ohne Datei manuell eintragen
+                    {% translate "officials.import_upload.manual_external" %}
                 </a>
                 <a class="btn btn-outline-secondary" href="{% url 'view-officials-gameofficial-internal-create' %}">
-                    Intern ohne Datei manuell eintragen
+                    {% translate "officials.import_upload.manual_internal" %}
                 </a>
             </div>
         </form>
@@ -33,14 +31,14 @@
 
     <div id="import-summary-bar" class="alert alert-light border d-flex justify-content-between align-items-center d-none">
         <span>📄 <strong id="import-filename"></strong></span>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="import-reset-btn">Andere Datei hochladen</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="import-reset-btn">{% translate "officials.import_upload.other_file" %}</button>
     </div>
 
     <div id="import-spinner" class="text-center my-5 d-none">
         <div class="spinner-border text-info" role="status">
-            <span class="visually-hidden">Wird geladen ...</span>
+            <span class="visually-hidden">{% translate "officials.import_upload.loading" %}</span>
         </div>
-        <p class="mt-2 text-muted">Datei wird verarbeitet ...</p>
+        <p class="mt-2 text-muted">{% translate "officials.import_upload.processing" %}</p>
     </div>
 
     <div id="import-error" class="alert alert-danger d-none" role="alert"></div>
@@ -52,7 +50,7 @@
 
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <div class="d-flex align-items-center gap-2">
-                <span class="text-muted small text-uppercase">Filter</span>
+                <span class="text-muted small text-uppercase">{% translate "officials.import_upload.filter" %}</span>
                 <div class="btn-group" role="group" id="import-stepper"></div>
             </div>
             <div class="d-flex align-items-center gap-2" id="import-pagination"></div>
@@ -60,9 +58,9 @@
 
         <div class="input-group mb-2">
             <input type="text" class="form-control" id="import-search-input"
-                   placeholder='Suche... (z.B. "mix" oder position:mix datum:heute)'>
+                   placeholder="{% translate 'officials.import_upload.search_placeholder' %}">
             <button class="btn btn-outline-secondary d-none" type="button" id="import-search-clear"
-                    title="Suche löschen">✕</button>
+                    title="{% translate 'officials.import_upload.clear_search' %}">✕</button>
         </div>
 
         <div class="table-responsive">
@@ -78,11 +76,12 @@
             {% csrf_token %}
             <div id="import-confirm-hidden-inputs"></div>
             <button type="submit" class="btn btn-success">
-                Bestätigen (<span id="import-selected-count">0</span> ausgewählt)
+                {% translate "officials.import_upload.confirm" %} (<span id="import-selected-count">0</span> {% translate "officials.import_upload.selected" %})
             </button>
         </form>
     </div>
 </div>
+{{ i18n_strings|json_script:"import-upload-i18n" }}
 <style>
 #import-stepper .btn.step-new.active { background-color: #198754; border-color: #198754; color: #fff; }
 #import-stepper .btn.step-new:not(.active) { color: #198754; border-color: #198754; }
@@ -126,29 +125,35 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     var PAGE_SIZE = 25;
-    var STATUS_LABELS = {new: "Neu", duplicate: "Duplikate", conflict: "Konflikte"};
+    var I18N = JSON.parse(document.getElementById("import-upload-i18n").textContent);
+    function fmt(text, values) {
+        return text.replace(/\{\{(\w+)\}\}/g, function (_, key) {
+            return values[key] === undefined ? "" : values[key];
+        });
+    }
+    var STATUS_LABELS = {new: I18N.statusNew, duplicate: I18N.statusDuplicate, conflict: I18N.statusConflict};
     var STATUS_CSS_CLASS = {new: "step-new", duplicate: "step-duplicate", conflict: "step-conflict"};
-    var BRANCH_LABELS = {external: "Externe Einsätze", internal_fix: "Interne Korrekturen"};
+    var BRANCH_LABELS = {external: I18N.branchExternal, internal_fix: I18N.branchInternalFix};
     var BRANCH_STEPS = {
         external: ["new", "duplicate", "conflict"],
         internal_fix: ["new", "conflict"],
     };
     var EXTERNAL_COLUMNS = [
-        {key: "official_display", label: "Official"},
-        {key: "date", label: "Datum"},
-        {key: "position", label: "Position"},
-        {key: "association", label: "Verband"},
-        {key: "number_games", label: "Spiele"},
-        {key: "comment", label: "Anmerkung"},
-        {key: "reason", label: "Grund"},
+        {key: "official_display", label: I18N.colOfficial},
+        {key: "date", label: I18N.colDate},
+        {key: "position", label: I18N.colPosition},
+        {key: "association", label: I18N.colAssociation},
+        {key: "number_games", label: I18N.colGames},
+        {key: "comment", label: I18N.colComment},
+        {key: "reason", label: I18N.colReason},
     ];
     var INTERNAL_COLUMNS = [
-        {key: "gameinfo_id", label: "Spiel-ID"},
-        {key: "official_display", label: "Meldender Official"},
-        {key: "position", label: "Position"},
-        {key: "action", label: "Aktion"},
-        {key: "current_official_display", label: "Aktuell"},
-        {key: "reason", label: "Grund"},
+        {key: "gameinfo_id", label: I18N.colGameId},
+        {key: "official_display", label: I18N.colReportingOfficial},
+        {key: "position", label: I18N.colPosition},
+        {key: "action", label: I18N.colAction},
+        {key: "current_official_display", label: I18N.colCurrent},
+        {key: "reason", label: I18N.colReason},
     ];
     // Search-bar tag keys (both German and English spellings accepted)
     // mapped onto the actual row field they filter.
@@ -218,7 +223,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     Object.keys(errors).forEach(function (field) {
                         errors[field].forEach(function (msg) { messagesList.push(msg); });
                     });
-                    errorBox.textContent = messagesList.join(" ") || "Fehler beim Verarbeiten der Datei.";
+                    errorBox.textContent = messagesList.join(" ") || I18N.errorProcessingFile;
                     errorBox.classList.remove("d-none");
                     autoUploadBtn.classList.remove("d-none");
                     return;
@@ -228,7 +233,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .catch(function () {
                 spinner.classList.add("d-none");
                 uploadBtn.disabled = false;
-                errorBox.textContent = "Netzwerkfehler beim Hochladen.";
+                errorBox.textContent = I18N.networkUploadError;
                 errorBox.classList.remove("d-none");
                 autoUploadBtn.classList.remove("d-none");
             });
@@ -298,7 +303,7 @@ document.addEventListener("DOMContentLoaded", function () {
         resetSearch();
 
         if (state.unclassified && state.unclassified.length) {
-            unclassifiedBox.textContent = state.unclassified.length + " Zeile(n) konnten keinem Bereich zugeordnet werden und werden ignoriert.";
+            unclassifiedBox.textContent = fmt(I18N.unclassifiedRows, {count: state.unclassified.length});
             unclassifiedBox.classList.remove("d-none");
         } else {
             unclassifiedBox.classList.add("d-none");
@@ -308,7 +313,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // something to review - once results exist it's just noise
         // taking up space above the thing the staff actually needs.
         uploadSection.classList.add("d-none");
-        document.getElementById("import-filename").textContent = fileName || "(manuell)";
+        document.getElementById("import-filename").textContent = fileName || I18N.manualFilename;
         summaryBar.classList.remove("d-none");
 
         resultsBox.classList.remove("d-none");
@@ -534,7 +539,7 @@ document.addEventListener("DOMContentLoaded", function () {
         selectAllCheckbox.type = "checkbox";
         selectAllCheckbox.className = "form-check-input";
         selectAllCheckbox.id = "import-select-all-checkbox";
-        selectAllCheckbox.title = "Alle sichtbaren (gefilterten) Zeilen auswählen/abwählen";
+        selectAllCheckbox.title = I18N.selectAllTitle;
         selectAllCheckbox.disabled = committed;
         selectAllCheckbox.addEventListener("change", function () {
             var rows = filteredRows();
@@ -560,7 +565,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         if (committed) {
             var statusTh = document.createElement("th");
-            statusTh.textContent = "Status";
+            statusTh.textContent = I18N.statusHeader;
             headRow.appendChild(statusTh);
         }
     }
@@ -601,7 +606,7 @@ document.addEventListener("DOMContentLoaded", function () {
             var emptyCell = document.createElement("td");
             emptyCell.colSpan = columns.length + (committed ? 2 : 1);
             emptyCell.className = "text-muted text-center";
-            emptyCell.textContent = allRows.length ? "Keine Einträge passen zum Filter." : "Keine Einträge in dieser Kategorie.";
+            emptyCell.textContent = allRows.length ? I18N.noRowsMatchFilter : I18N.noRowsInCategory;
             emptyRow.appendChild(emptyCell);
             body.appendChild(emptyRow);
         }
@@ -629,7 +634,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 var td = document.createElement("td");
                 var value = row[col.key];
                 if (typeof value === "boolean") {
-                    value = value ? "Ja" : "Nein";
+                    value = value ? I18N.yes : I18N.no;
                 }
                 td.textContent = (value === null || value === undefined) ? "" : value;
                 tr.appendChild(td);
@@ -651,7 +656,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         var badge = document.createElement("span");
         badge.className = "badge " + (outcome.ok ? "bg-success" : "bg-danger");
-        badge.textContent = outcome.ok ? "Übernommen" : "Fehler";
+        badge.textContent = outcome.ok ? I18N.outcomeApplied : I18N.outcomeFailed;
         if (outcome.message) {
             badge.title = outcome.message;
         }
@@ -671,8 +676,8 @@ document.addEventListener("DOMContentLoaded", function () {
         var info = document.createElement("span");
         info.className = "text-muted small";
         info.textContent = filteredCount === totalCount
-            ? "Seite " + currentPage + " von " + totalPages + " (" + totalCount + " Einträge)"
-            : "Seite " + currentPage + " von " + totalPages + " (" + filteredCount + " von " + totalCount + " Einträgen gefiltert)";
+            ? fmt(I18N.pageInfo, {page: currentPage, total: totalPages, count: totalCount})
+            : fmt(I18N.pageInfoFiltered, {page: currentPage, total: totalPages, filtered: filteredCount, count: totalCount});
         var prev = document.createElement("button");
         prev.type = "button";
         prev.className = "btn btn-sm btn-outline-secondary";
@@ -727,7 +732,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var confirmBtn = confirmForm.querySelector('button[type="submit"]');
         var originalLabel = confirmBtn.innerHTML;
         confirmBtn.disabled = true;
-        confirmBtn.textContent = "Wird gespeichert ...";
+        confirmBtn.textContent = I18N.saving;
 
         fetch(confirmForm.action, {
             method: "POST",
@@ -741,7 +746,7 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .then(function (result) {
                 if (!result.ok) {
-                    throw new Error("Speichern fehlgeschlagen.");
+                    throw new Error(I18N.saveFailed);
                 }
                 applyCommitResult(result.data);
             })
@@ -750,7 +755,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 confirmBtn.innerHTML = originalLabel;
                 var alertBox = document.getElementById("import-commit-result");
                 alertBox.className = "alert alert-danger";
-                alertBox.textContent = "Netzwerkfehler beim Speichern. Bitte erneut versuchen.";
+                alertBox.textContent = I18N.networkSaveError;
                 alertBox.classList.remove("d-none");
             });
     });
@@ -775,10 +780,11 @@ document.addEventListener("DOMContentLoaded", function () {
         alertBox.className = "alert " + (hasErrors ? "alert-warning" : "alert-success");
         var text = document.createElement("p");
         text.className = "mb-0";
-        text.textContent =
-            (summary.external_created || 0) + " externe Einsätze erstellt, "
-            + (summary.internal_created || 0) + " Korrekturen angewendet, "
-            + (summary.error_count || 0) + " Fehler.";
+        text.textContent = fmt(I18N.commitSummary, {
+            external: summary.external_created || 0,
+            internal: summary.internal_created || 0,
+            errors: summary.error_count || 0,
+        });
         alertBox.appendChild(text);
 
         // Errors can belong to rows on a tab/page staff aren't looking
@@ -795,8 +801,11 @@ document.addEventListener("DOMContentLoaded", function () {
             list.className = "mb-0 mt-2";
             errorEntries.forEach(function (item) {
                 var li = document.createElement("li");
-                li.textContent = (item.branch === "external" ? "Extern" : "Intern")
-                    + " - Zeile " + item.entry.row_number + ": " + item.entry.message;
+                li.textContent = fmt(I18N.errorListItem, {
+                    branch: item.branch === "external" ? I18N.branchExtern : I18N.branchIntern,
+                    row: item.entry.row_number,
+                    message: item.entry.message,
+                });
                 list.appendChild(li);
             });
             alertBox.appendChild(list);

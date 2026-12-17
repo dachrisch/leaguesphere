@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 {% load static %}
 <link href='{% static "officials/css/main.css" %}' rel="stylesheet" type="text/css">
@@ -9,37 +10,37 @@
         {% block license_status %}
         {% if official_info.is_valid %}
         <div class="row bg-success text-white mb-2">
-            <div class="text-center">Lizenz gültig</div>
+            <div class="text-center">{% translate "officials.profile.license_valid" %}</div>
         </div>
         {% else %}
         <div class="row bg-danger text-white mb-2">
-            <div class="text-center">Lizenz ist nicht gültig</div>
+            <div class="text-center">{% translate "officials.profile.license_invalid" %}</div>
         </div>
         {% endif %}
         {% endblock license_status %}
         <div class="row">
             <div class="col-4 d-flex align-items-center justify-content-center">
-                <img alt="Profilbild" class="official-profile"
+                <img alt="{% translate 'officials.profile.avatar_alt' %}" class="official-profile"
                      src="{% static 'officials/icons/official-profile-placeholder.svg' %}">
             </div>
             <div class="col-8 official-license">
                 {% if not official_info.is_valid %}
-                <div class="official-license--expired">Lizenz<br>nicht gültig</div>
+                <div class="official-license--expired">{% translate "officials.profile.license_expired_title" %}<br>{% translate "officials.profile.license_expired" %}</div>
                 {% endif %}
                 <div class="row">
-                    Lizenz: #{{official_info.id}} / {{official_info.license}}
+                    {% blocktranslate with id=official_info.id license=official_info.license %}officials.profile.license_number {{ id }} {{ license }}{% endblocktranslate %}
                 </div>
                 <div class="row">
-                    Name: {{official_info.name}}
+                    {% blocktranslate with name=official_info.name %}officials.profile.name {{ name }}{% endblocktranslate %}
                 </div>
                 <div class="row">
-                    Team: {{official_info.team}}
+                    {% blocktranslate with team=official_info.team %}officials.profile.team {{ team }}{% endblocktranslate %}
                 </div>
                 <div class="row">
-                    Verband: {{official_info.association}}
+                    {% blocktranslate with association=official_info.association %}officials.profile.association {{ association }}{% endblocktranslate %}
                 </div>
                 <div class="row">
-                    Gütlig bis: {% if official_info.license == '-' %}-{% else %}{{official_info.valid_until}}{% endif %}
+                    {% blocktranslate with until=official_info.valid_until %}officials.profile.valid_until {{ until }}{% endblocktranslate %}
                 </div>
                 {% block profile_gamecount %}{% endblock profile_gamecount %}
             </div>

@@ -1,20 +1,19 @@
 {% extends "base.html" %}
-{% load static custom_filters %}
+{% load static custom_filters i18n %}
 
-{% block og_title %}Teams der Offiziellen{% endblock %}
-{% block og_description %}Übersicht aller Teams mit ihren Offiziellen und Lizenzen{% endblock %}
+{% block og_title %}{% translate "officials.teams.og_title" %}{% endblock %}
+{% block og_description %}{% translate "officials.teams.og_description" %}{% endblock %}
 
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
-        <h1>Team Officials</h1>
+        <h1>{% translate "officials.teams.title" %}</h1>
         <p class="text-muted">
-            Bitte Team auswählen. Die Karten zeigen die Anzahl der Offiziellen je Team sowie
-            deren aktuelle Lizenzstufe.
+            {% translate "officials.teams.intro" %}
         </p>
         <div class="mb-4">
             <input type="search" id="team-search" class="form-control" autocomplete="off"
-                   placeholder="Team suchen …">
+                   placeholder="{% translate 'officials.teams.search_placeholder' %}">
         </div>
 
         {% regroup teams_with_breakdown by team.description|first|upper as team_groups %}
@@ -29,7 +28,7 @@
                         <div class="card-body">
                             <h5 class="card-title">{{ entry.team.description }}</h5>
                             <p class="card-text mb-1">
-                                {{ entry.license_breakdown|get_item:"total"|default:0 }} - Offizielle
+                                {{ entry.license_breakdown|get_item:"total"|default:0 }} - {% translate "officials.common.officials" %}
                             </p>
                             <p class="card-text small text-muted mb-0">
                                 {% for level in license_levels %}

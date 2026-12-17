@@ -1,33 +1,34 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
         <h1>{{ association | upper }}</h1>
-        <p>Bedeutung der Lizenzstufen:</p>
+        <p>{% translate "officials.association.levels_title" %}</p>
         <ul>
-            <li>F3: Person besitzt Mechanics-Kenntnisse (keine Strafabtragung, grobe Foulübersicht)</li>
-            <li>F2: Person kann Strafabtragung und kennt alle Fouls</li>
-            <li>F1: Person kann Crew-Verantwortung übernehmen</li>
+            <li>{% translate "officials.association.level_f3" %}</li>
+            <li>{% translate "officials.association.level_f2" %}</li>
+            <li>{% translate "officials.association.level_f1" %}</li>
         </ul>
         <br/>
-        <h4>{{ result|length }} - Offizielle</h4>
+        <h4>{{ result|length }} - {% translate "officials.common.officials" %}</h4>
         {% if reveals %}
         <p class="text-muted">
-            {% if last_course_sync %}Moodle-Anmeldungen, Stand: {{ last_course_sync|date:"d.m.Y H:i" }}{% else %}Moodle-Anmeldungen: Noch nie synchronisiert{% endif %}
+            {% if last_course_sync %}{% with date=last_course_sync|date:"d.m.Y H:i" %}{% blocktranslate %}officials.association.sync_stand {{ date }}{% endblocktranslate %}{% endwith %}{% else %}{% translate "officials.association.sync_never" %}{% endif %}
         </p>
-        <a class="btn btn-outline-primary mb-3" href="{% url 'view-officials-association-csv' abbr=association %}">CSV herunterladen</a>
+        <a class="btn btn-outline-primary mb-3" href="{% url 'view-officials-association-csv' abbr=association %}">{% translate "officials.association.download_csv" %}</a>
         {% endif %}
         <table class="table table-hover">
             <thead>
             <tr>
                 <th scope="col">#</th>
-                <th scope="col">Team</th>
-                <th scope="col">Name</th>
-                <th scope="col">Lizenzstufe</th>
-                <th scope="col">Möchte pfeifen?</th>
-                <th scope="col">Gültig bis</th>
-                <th scope="col">E-Mail</th>
-                {% if reveals %}<th scope="col">Lizenzlehrgang</th>{% endif %}
+                <th scope="col">{% translate "officials.association.col_team" %}</th>
+                <th scope="col">{% translate "officials.association.col_name" %}</th>
+                <th scope="col">{% translate "officials.association.col_license" %}</th>
+                <th scope="col">{% translate "officials.association.col_wants_to_whistle" %}</th>
+                <th scope="col">{% translate "officials.association.col_valid_until" %}</th>
+                <th scope="col">{% translate "officials.association.col_email" %}</th>
+                {% if reveals %}<th scope="col">{% translate "officials.association.col_course" %}</th>{% endif %}
             </tr>
             </thead>
             <tbody>
@@ -37,7 +38,7 @@
                 <td>{{official.team}}</td>
                 <td>{{official.name}}</td>
                 <td>{{official.license}}</td>
-                <td>{% if official.wants_to_whistle %}Ja{% else %} Nein {% endif %}</td>
+                <td>{% if official.wants_to_whistle %}{% translate "officials.common.yes" %}{% else %}{% translate "officials.common.no" %}{% endif %}</td>
                 <td>{{official.valid_until}}</td>
                 <td>{{official.email}}</td>
                 {% if reveals %}<td>{% for signup in official.courses %}<div>{{ signup.label }}</div>{% endfor %}</td>{% endif %}

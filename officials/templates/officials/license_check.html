@@ -1,26 +1,27 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <article class="media content-section">
-    Vorraussetzungen: <pre id="req"></pre>
+    {% translate "officials.license_check.requirements" %}: <pre id="req"></pre>
     <pre>{{ license_requirements|json_script:"requirements-json" }}</pre>
     <div class="row">
-        <div class="col-12">Kursdatum: {{ course_date | date:"d.m.Y" }}</div>
-        <div class="col-12">Saison-Zeitraum: {{ year_before_course_date | date:"d.m.Y" }} - {{ course_date | date:"d.m.Y" }}</div>
+        <div class="col-12">{% with date=course_date|date:"d.m.Y" %}{% blocktranslate %}officials.license_check.course_date {{ date }}{% endblocktranslate %}{% endwith %}</div>
+        <div class="col-12">{% with start=year_before_course_date|date:"d.m.Y" end=course_date|date:"d.m.Y" %}{% blocktranslate %}officials.license_check.season_range {{ start }} {{ end }}{% endblocktranslate %}{% endwith %}</div>
     </div>
     <div class="media-body">
         <table class="table table-hover">
             <thead>
             <tr>
                 <th scope="col">External-ID</th>
-                <th scope="col">Lizenznr</th>
-                <th scope="col">Team</th>
-                <th scope="col">Nachname</th>
-                <th scope="col">Vorname</th>
-                <th scope="col">aktuelle Lizenz</th>
-                <th scope="col">#Saison</th>
-                <th scope="col">#Insgesamt</th>
+                <th scope="col">{% translate "officials.license_check.col_license_number" %}</th>
+                <th scope="col">{% translate "officials.license_check.col_team" %}</th>
+                <th scope="col">{% translate "officials.license_check.col_last_name" %}</th>
+                <th scope="col">{% translate "officials.license_check.col_first_name" %}</th>
+                <th scope="col">{% translate "officials.license_check.col_current_license" %}</th>
+                <th scope="col">{% translate "officials.license_check.col_season_games" %}</th>
+                <th scope="col">{% translate "officials.license_check.col_total_games" %}</th>
                 {% if license_id == 1 %}
-                <th scope="col">Jahre mit F2/F1</th>
+                <th scope="col">{% translate "officials.license_check.col_years_f2_f1" %}</th>
                 {% endif %}
             </tr>
             </thead>

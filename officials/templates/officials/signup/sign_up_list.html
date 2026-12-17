@@ -1,19 +1,20 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="content-section">
     <div class="media-body">
         <div class="d-flex justify-content-end mb-2">
             <a class="btn btn-outline-secondary btn-sm" href="{% url 'view-officials-sign-out' %}">
-                Abmelden
+                {% translate "officials.signup.sign_out" %}
             </a>
         </div>
-        <p>Ligenauswahl:</p>
+        <p>{% translate "officials.signup.league_selection" %}</p>
         <ul class="nav nav-pills">
             {% with active_league=request.GET.league|urlize %}
             {% if not active_league %}
-                <a class="nav-link active" aria-current="page" href="#">Alle</a>
+                <a class="nav-link active" aria-current="page" href="#">{% translate "officials.signup.all_leagues" %}</a>
             {% else %}
-                <a class="nav-link" aria-current="page" href="{% url url_pattern_signup_list %}">Alle</a>
+                <a class="nav-link" aria-current="page" href="{% url url_pattern_signup_list %}">{% translate "officials.signup.all_leagues" %}</a>
             {% endif %}
             {% for current_league in leagues %}
             <li class="nav-item">
@@ -31,10 +32,10 @@
             <table class="table table-hover">
                 <thead>
                 <tr>
-                    <th scope="col">Datum</th>
-                    <th scope="col">Spieltag</th>
-                    <th scope="col">Liga</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">{% translate "officials.signup.col_date" %}</th>
+                    <th scope="col">{% translate "officials.signup.col_gameday" %}</th>
+                    <th scope="col">{% translate "officials.signup.col_league" %}</th>
+                    <th scope="col">{% translate "officials.signup.col_status" %}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -48,16 +49,16 @@
                             {% if gameday.has_signed_up %}
                             <form method="post" action="{% url url_pattern_signup_cancel gameday=gameday.pk %}" class="d-grid">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-danger">Abmelden</button>
+                                <button type="submit" class="btn btn-danger">{% translate "officials.signup.sign_out" %}</button>
                             </form>
                             {% else %}
                             {% if gameday.count_signup >= gameday.limit_signup or gameday.limit_signup is None %}
                             <a href="#" role="button" class="btn btn-warning disabled" tabindex="-1"
-                               aria-disabled="true">Ausgebucht</a>
+                               aria-disabled="true">{% translate "officials.signup.full" %}</a>
                             {% else %}
                             <form method="post" action="{% url url_pattern_signup gameday=gameday.pk %}" class="d-grid">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-success">Anmelden</button>
+                                <button type="submit" class="btn btn-success">{% translate "officials.signup.sign_up" %}</button>
                             </form>
                             {% endif %}
                             {% endif %}

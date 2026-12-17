@@ -66,6 +66,13 @@ msgstr "'limit' muss mindestens 1 sein"
 msgid "officials.api.team_not_a_number"
 msgstr "'team' muss eine Zahl sein"
 
+msgid "Ungültiges Jahr."
+msgstr "Ungültiges Jahr."
+
+#, python-format
+msgid "Moodle-Fehler: %(code)s. Nichts wurde geändert."
+msgstr "Moodle-Fehler: %(code)s. Nichts wurde geändert."
+
 msgid "officials.forms.internal_entries_label"
 msgstr "Spieleinträge"
 
@@ -193,6 +200,122 @@ msgstr "Ungültiger Wert in dieser Zeile"
 
 msgid "officials.import.row_failed"
 msgstr "Zeile konnte nicht importiert werden"
+
+msgid "officials.import_upload.status_new"
+msgstr "Neu"
+
+msgid "officials.import_upload.status_duplicate"
+msgstr "Duplikate"
+
+msgid "officials.import_upload.status_conflict"
+msgstr "Konflikte"
+
+msgid "officials.import_upload.branch_external"
+msgstr "Externe Einsätze"
+
+msgid "officials.import_upload.branch_internal_fix"
+msgstr "Interne Korrekturen"
+
+msgid "officials.import_upload.col_official"
+msgstr "Official"
+
+msgid "officials.import_upload.col_date"
+msgstr "Datum"
+
+msgid "officials.import_upload.col_position"
+msgstr "Position"
+
+msgid "officials.import_upload.col_association"
+msgstr "Verband"
+
+msgid "officials.import_upload.col_games"
+msgstr "Spiele"
+
+msgid "officials.import_upload.col_comment"
+msgstr "Anmerkung"
+
+msgid "officials.import_upload.col_reason"
+msgstr "Grund"
+
+msgid "officials.import_upload.col_game_id"
+msgstr "Spiel-ID"
+
+msgid "officials.import_upload.col_reporting_official"
+msgstr "Meldender Official"
+
+msgid "officials.import_upload.col_action"
+msgstr "Aktion"
+
+msgid "officials.import_upload.col_current"
+msgstr "Aktuell"
+
+msgid "officials.import_upload.error_processing_file"
+msgstr "Fehler beim Verarbeiten der Datei."
+
+msgid "officials.import_upload.network_upload_error"
+msgstr "Netzwerkfehler beim Hochladen."
+
+msgid "officials.import_upload.manual_filename"
+msgstr "(manuell)"
+
+msgid "officials.import_upload.unclassified_rows"
+msgstr ""
+"{{count}} Zeile(n) konnten keinem Bereich zugeordnet werden und werden "
+"ignoriert."
+
+msgid "officials.import_upload.select_all_title"
+msgstr "Alle sichtbaren (gefilterten) Zeilen auswählen/abwählen"
+
+msgid "officials.import_upload.status_header"
+msgstr "Status"
+
+msgid "officials.import_upload.no_rows_match_filter"
+msgstr "Keine Einträge passen zum Filter."
+
+msgid "officials.import_upload.no_rows_in_category"
+msgstr "Keine Einträge in dieser Kategorie."
+
+msgid "officials.import_upload.yes"
+msgstr "Ja"
+
+msgid "officials.import_upload.no"
+msgstr "Nein"
+
+msgid "officials.import_upload.outcome_applied"
+msgstr "Übernommen"
+
+msgid "officials.import_upload.outcome_failed"
+msgstr "Fehler"
+
+msgid "officials.import_upload.page_info"
+msgstr "Seite {{page}} von {{total}} ({{count}} Einträge)"
+
+msgid "officials.import_upload.page_info_filtered"
+msgstr ""
+"Seite {{page}} von {{total}} ({{filtered}} von {{count}} Einträgen gefiltert)"
+
+msgid "officials.import_upload.saving"
+msgstr "Wird gespeichert ..."
+
+msgid "officials.import_upload.save_failed"
+msgstr "Speichern fehlgeschlagen."
+
+msgid "officials.import_upload.network_save_error"
+msgstr "Netzwerkfehler beim Speichern. Bitte erneut versuchen."
+
+msgid "officials.import_upload.commit_summary"
+msgstr ""
+"{{external}} externe Einsätze erstellt, {{internal}} Korrekturen angewendet, "
+"{{errors}} Fehler."
+
+msgid "officials.import_upload.branch_extern"
+msgstr "Extern"
+
+msgid "officials.import_upload.branch_intern"
+msgstr "Intern"
+
+msgid "officials.import_upload.error_list_item"
+msgstr "{{branch}} - Zeile {{row}}: {{message}}"
 
 msgid "officials.import.file_failed"
 msgstr "Die Datei konnte nicht verarbeitet werden."
@@ -451,8 +574,34 @@ msgstr ""
 "Wert '%(value)s' in Spalte '%(column)s' passt zu keinem bekannten Bereich "
 "(weder 'außerhalb DFFL' noch 'DFFL')."
 
+#, python-format
+msgid "keine Lizenzlehrgänge für %(year)s gefunden"
+msgstr "keine Lizenzlehrgänge für %(year)s gefunden"
+
+msgid "Zeitlimit"
+msgstr "Zeitlimit"
+
+msgid "Datenbankfehler"
+msgstr "Datenbankfehler"
+
 msgid "officials.moodle.api_error"
 msgstr "Moodle-Fehler: %(error)s"
+
+msgid "Nur-Lese-Modus: Anmeldung ist nicht erlaubt"
+msgstr "Nur-Lese-Modus: Anmeldung ist nicht erlaubt"
+
+msgid "unerwartete Antwort"
+msgstr "unerwartete Antwort"
+
+msgid "keine Rollen geliefert"
+msgstr "keine Rollen geliefert"
+
+#, python-format
+msgid "Nur-Lese-Modus: Moodle-Funktion nicht erlaubt: %(function)s"
+msgstr "Nur-Lese-Modus: Moodle-Funktion nicht erlaubt: %(function)s"
+
+msgid "fehlt"
+msgstr "fehlt"
 
 msgid "officials.moodle.course_not_relevant"
 msgstr ""
@@ -523,6 +672,933 @@ msgstr ""
 
 msgid "officials.signup.limit_reached"
 msgstr "%(gameday)s - Das Limit von %(limit)s wurde erreicht."
+
+msgid "officials.pagination.aria_label"
+msgstr "Game official entries"
+
+msgid "officials.pagination.first"
+msgstr "Anfang"
+
+msgid "officials.pagination.previous"
+msgstr "Vorherige"
+
+msgid "officials.pagination.next"
+msgstr "Nächste"
+
+#, python-format
+msgid "officials.pagination.last %(page)s"
+msgstr "%(page)s (Ende)"
+
+msgid "officials.statistics_table.col_name"
+msgstr "Name"
+
+msgid "officials.statistics_table.col_team"
+msgstr "Team"
+
+msgid "officials.statistics_table.license_tooltip"
+msgstr "Aktuell gültige Lizenzstufe"
+
+msgid "officials.statistics_table.col_license"
+msgstr "Lizenz"
+
+msgid "officials.statistics_table.total_tooltip_combined"
+msgstr "Summe aller Spiele über LeagueSphere inklusive externer Spiele"
+
+msgid "officials.statistics_table.total_tooltip"
+msgstr "Summe aller Spiele über LeagueSphere"
+
+msgid "officials.statistics_table.col_total"
+msgstr "Gesamt"
+
+msgid "officials.statistics_table.gamedays_tooltip"
+msgstr ""
+"Anzahl unterschiedlicher Spieltage (zählt einen Spieltag nur einmal, auch "
+"bei mehreren Spielen oder Positionen daran)"
+
+msgid "officials.statistics_table.col_gamedays"
+msgstr "Spieltage"
+
+msgid "officials.statistics_table.external_tooltip_combined"
+msgstr "Bereits in der Gesamtsumme enthalten"
+
+msgid "officials.statistics_table.external_tooltip"
+msgstr "Zählt nicht für die Sortierung"
+
+msgid "officials.statistics_table.col_external"
+msgstr "Extern"
+
+msgid "officials.teams.og_title"
+msgstr "Teams der Offiziellen"
+
+msgid "officials.teams.og_description"
+msgstr "Übersicht aller Teams mit ihren Offiziellen und Lizenzen"
+
+msgid "officials.teams.title"
+msgstr "Team Officials"
+
+msgid "officials.teams.intro"
+msgstr ""
+"Bitte Team auswählen. Die Karten zeigen die Anzahl der Offiziellen je Team "
+"sowie deren aktuelle Lizenzstufe."
+
+msgid "officials.teams.search_placeholder"
+msgstr "Team suchen …"
+
+msgid "officials.common.officials"
+msgstr "Offizielle"
+
+msgid "officials.association.levels_title"
+msgstr "Bedeutung der Lizenzstufen:"
+
+msgid "officials.association.level_f3"
+msgstr ""
+"F3: Person besitzt Mechanics-Kenntnisse (keine Strafabtragung, grobe "
+"Foulübersicht)"
+
+msgid "officials.association.level_f2"
+msgstr "F2: Person kann Strafabtragung und kennt alle Fouls"
+
+msgid "officials.association.level_f1"
+msgstr "F1: Person kann Crew-Verantwortung übernehmen"
+
+#, python-format
+msgid "officials.association.sync_stand %(date)s"
+msgstr "Moodle-Anmeldungen, Stand: %(date)s"
+
+msgid "officials.association.sync_never"
+msgstr "Moodle-Anmeldungen: Noch nie synchronisiert"
+
+msgid "officials.association.download_csv"
+msgstr "CSV herunterladen"
+
+msgid "officials.association.col_team"
+msgstr "Team"
+
+msgid "officials.association.col_name"
+msgstr "Name"
+
+msgid "officials.association.col_license"
+msgstr "Lizenzstufe"
+
+msgid "officials.association.col_wants_to_whistle"
+msgstr "Möchte pfeifen?"
+
+msgid "officials.association.col_valid_until"
+msgstr "Gültig bis"
+
+msgid "officials.association.col_email"
+msgstr "E-Mail"
+
+msgid "officials.association.col_course"
+msgstr "Lizenzlehrgang"
+
+msgid "officials.common.yes"
+msgstr "Ja"
+
+msgid "officials.common.no"
+msgstr "Nein"
+
+msgid "officials.course_sync.title"
+msgstr "Moodle Kurse synchronisieren"
+
+msgid "officials.course_sync.intro"
+msgstr ""
+"Liest die Anmeldungen der Lizenzlehrgänge eines Jahres aus Moodle. In Moodle "
+"wird nichts geändert."
+
+msgid "officials.course_sync.courses_synced_label"
+msgstr "Kurse synchronisiert:"
+
+msgid "officials.course_sync.signups_stored_label"
+msgstr "Anmeldungen gespeichert:"
+
+msgid "officials.course_sync.unmatched_label"
+msgstr "davon ohne Offiziellen:"
+
+msgid "officials.course_sync.failed_lead"
+msgstr "Nicht synchronisiert (bisheriger Stand bleibt erhalten):"
+
+msgid "officials.course_sync.year_label"
+msgstr "Kursjahr"
+
+msgid "officials.course_sync.submit"
+msgstr "Synchronisieren"
+
+msgid "officials.external_form.title"
+msgstr "Neue EXTERNE Einsätze für Offizielle"
+
+msgid "officials.external_form.submit"
+msgstr "Erstellen"
+
+msgid "officials.external_form.import_link"
+msgstr "Einsätze aus Datei importieren"
+
+#, python-format
+msgid "officials.game_list.og_title_team %(team)s"
+msgstr "%(team)s Alle Einsätze"
+
+msgid "officials.game_list.og_title_all"
+msgstr "Alle Offizials Einsätze"
+
+#, python-format
+msgid "officials.game_list.og_description_team %(team)s"
+msgstr "Übersicht aller Einsätze der Offizials der %(team)s"
+
+msgid "officials.game_list.og_description_all"
+msgstr "Komplette Liste aller Offizials Einsätze"
+
+msgid "officials.common.gameday_running"
+msgstr ""
+"Aktuell läuft ein Spieltag, deswegen können die Daten aus Gründen der "
+"Performance nicht dargestellt werden. Bitte probiere es an einem anderen Tag."
+
+msgid "officials.game_list.title_suffix_team"
+msgstr "alle Einsätze"
+
+msgid "officials.game_list.title_suffix_all"
+msgstr "Alle Einsätze"
+
+msgid "officials.game_list.help_prefix"
+msgstr "Einsätze müssen selbst gepflegt werden. Wie das funktioniert? In der"
+
+msgid "officials.game_list.help_link"
+msgstr "Hilfe"
+
+msgid "officials.game_list.help_suffix"
+msgstr "ist alles erklärt."
+
+msgid "officials.game_list.question_mark_prefix"
+msgstr "Personen die ein"
+
+msgid "officials.game_list.question_mark_word"
+msgstr "Fragezeichen"
+
+msgid "officials.game_list.question_mark_explanation"
+msgstr ""
+"hinter dem Namen haben, deren Spiele werden nicht gezählt, da für diese kein "
+"Eintrag gefunden wurde. Entweder haben diese keine Lizenz oder der Name "
+"wurde nicht über die Scorecard ausgewählt / gesucht."
+
+msgid "officials.game_list.adjust_hint"
+msgstr "Zum Anpassen bitte über den folgenden Button anmelden:"
+
+msgid "officials.game_list.show_all_entries"
+msgstr "Alle Einträge zeigen"
+
+msgid "officials.game_list.show_my_entries"
+msgstr "Nur meine Einträge"
+
+msgid "officials.game_list.add_assignment"
+msgstr "Einsatz nachtragen"
+
+msgid "officials.game_list.only_open_entries"
+msgstr "Nur ? Einträge"
+
+msgid "officials.common.date"
+msgstr "Datum"
+
+msgid "officials.common.gameday"
+msgstr "Spieltag"
+
+msgid "officials.common.team"
+msgstr "Team"
+
+msgid "officials.common.name"
+msgstr "Name"
+
+msgid "officials.common.position"
+msgstr "Position"
+
+msgid "officials.common.game"
+msgstr "Spiel"
+
+msgid "officials.list.col_standing"
+msgstr "Platzierung"
+
+msgid "officials.common.action"
+msgstr "Aktion"
+
+msgid "officials.game_list.assign"
+msgstr "Zuordnen"
+
+msgid "officials.game_list.assign_to_me"
+msgstr "Mir zuordnen"
+
+msgid "officials.common.remove"
+msgstr "Entfernen"
+
+msgid "officials.game_list.that_was_me"
+msgstr "Das war ich"
+
+msgid "officials.selfservice.unassign_submit"
+msgstr "Zuordnung aufheben"
+
+msgid "officials.import_upload.title"
+msgstr "Einsätze aus Google-Sheet importieren"
+
+msgid "officials.import_upload.intro"
+msgstr ""
+"Lade den .csv- oder .xlsx-Export der Selbstmelde-Tabelle hoch. Die Einträge "
+"werden automatisch in Neu / Duplikate / Konflikte einsortiert - du wählst "
+"pro Kategorie aus, was übernommen werden soll."
+
+msgid "officials.import_upload.drop_zone"
+msgstr "Datei hierher ziehen oder klicken, um eine Datei auszuwählen."
+
+msgid "officials.import_upload.auto_process"
+msgstr "Die Datei wird nach der Auswahl automatisch verarbeitet."
+
+msgid "officials.import_upload.upload"
+msgstr "Hochladen"
+
+msgid "officials.import_upload.manual_external"
+msgstr "Extern ohne Datei manuell eintragen"
+
+msgid "officials.import_upload.manual_internal"
+msgstr "Intern ohne Datei manuell eintragen"
+
+msgid "officials.import_upload.other_file"
+msgstr "Andere Datei hochladen"
+
+msgid "officials.import_upload.loading"
+msgstr "Wird geladen ..."
+
+msgid "officials.import_upload.processing"
+msgstr "Datei wird verarbeitet ..."
+
+msgid "officials.import_upload.filter"
+msgstr "Filter"
+
+msgid "officials.import_upload.search_placeholder"
+msgstr "Suche... (z.B. \"mix\" oder position:mix datum:heute)"
+
+msgid "officials.import_upload.clear_search"
+msgstr "Suche löschen"
+
+msgid "officials.import_upload.confirm"
+msgstr "Bestätigen"
+
+msgid "officials.import_upload.selected"
+msgstr "ausgewählt"
+
+msgid "officials.internal_form.title"
+msgstr "Neue INTERNE Einträge für Offizielle"
+
+msgid "officials.internal_form.submit"
+msgstr "Erstellen"
+
+msgid "officials.internal_form.import_link"
+msgstr "Einsätze aus Datei importieren"
+
+msgid "officials.license_check.requirements"
+msgstr "Vorraussetzungen"
+
+#, python-format
+msgid "officials.license_check.course_date %(date)s"
+msgstr "Kursdatum: %(date)s"
+
+#, python-format
+msgid "officials.license_check.season_range %(start)s %(end)s"
+msgstr "Saison-Zeitraum: %(start)s - %(end)s"
+
+msgid "officials.license_check.col_license_number"
+msgstr "Lizenznr"
+
+msgid "officials.license_check.col_team"
+msgstr "Team"
+
+msgid "officials.license_check.col_last_name"
+msgstr "Nachname"
+
+msgid "officials.license_check.col_first_name"
+msgstr "Vorname"
+
+msgid "officials.license_check.col_current_license"
+msgstr "aktuelle Lizenz"
+
+msgid "officials.license_check.col_season_games"
+msgstr "#Saison"
+
+msgid "officials.license_check.col_total_games"
+msgstr "#Insgesamt"
+
+msgid "officials.license_check.col_years_f2_f1"
+msgstr "Jahre mit F2/F1"
+
+#, python-format
+msgid "officials.moodle_report.execution_time %(duration)s"
+msgstr "Execution Time: %(duration)s"
+
+#, python-format
+msgid "officials.list.og_title %(team)s"
+msgstr "Officials der %(team)s"
+
+#, python-format
+msgid "officials.list.og_description %(team)s"
+msgstr "Übersicht der Officials der %(team)s"
+
+msgid "officials.list.legend_hint"
+msgstr ""
+"Eine Beschreibung der Zahlen findest du, wenn du mit der Maus über die Zahl "
+"fährst."
+
+msgid "officials.list.scorecard_judge_note"
+msgstr "Ein Einsatz als Scorecard Judge wird NICHT gewertet."
+
+msgid "officials.list.missing_games_prefix"
+msgstr "Sollten Spiele fehlen, kannst du"
+
+msgid "officials.list.missing_games_link"
+msgstr "hier"
+
+msgid "officials.list.missing_games_suffix"
+msgstr "überprüfen, ob dein Einsatz in der 5er DFFL gezählt wurde."
+
+msgid "officials.list.report_missing_prefix"
+msgstr ""
+"Bei fehlenden Einsätzen, unabhänig ob DFFL, außerhalb der Liga oder Flag & "
+"Fun Turnieren, kannst du diese über"
+
+msgid "officials.list.my_assignments"
+msgstr "Meine Einsätze"
+
+msgid "officials.list.report_missing_suffix"
+msgstr "nachmelden."
+
+msgid "officials.list.col_last_name"
+msgstr "Nachname"
+
+msgid "officials.list.col_first_name"
+msgstr "Vorname"
+
+msgid "officials.list.tooltip_license"
+msgstr "Lizenzstufe in der ausgewählten Saison"
+
+msgid "officials.list.col_license_level"
+msgstr "Lizenzstufe"
+
+msgid "officials.list.tooltip_games"
+msgstr "Summe aller Spiele (DFFL Spiele / Spiele außerhalb der DFFL)"
+
+msgid "officials.list.col_games_count"
+msgstr "Anzahl Spiele"
+
+msgid "officials.list.tooltip_referee"
+msgstr ""
+"Summe aller Spiele als Referee (DFFL Spiele / Spiele außerhalb der DFFL)"
+
+msgid "officials.list.tooltip_down_judge"
+msgstr ""
+"Summe aller Spiele als Down Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
+
+msgid "officials.list.tooltip_field_judge"
+msgstr ""
+"Summe aller Spiele als Field Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
+
+msgid "officials.list.tooltip_side_judge"
+msgstr ""
+"Summe aller Spiele als Side Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
+
+msgid "officials.list.tooltip_sum"
+msgstr "Summe aller Spiele"
+
+msgid "officials.list.tooltip_scorecard_sum"
+msgstr "Summe aller DFFL Spiele"
+
+msgid "officials.list.tooltip_external_sum"
+msgstr "Summe aller externen Spiele"
+
+msgid "officials.list.tooltip_referee_sum"
+msgstr "Summe aller Spiele als Referee"
+
+msgid "officials.list.tooltip_referee_scorecard"
+msgstr "DFFL Spiele als Referee"
+
+msgid "officials.list.tooltip_referee_external"
+msgstr "Externe Spiele als Referee"
+
+msgid "officials.list.tooltip_down_judge_sum"
+msgstr "Summe aller Spiele als Down Judge"
+
+msgid "officials.list.tooltip_down_judge_scorecard"
+msgstr "DFFL Spiele als Down Judge"
+
+msgid "officials.list.tooltip_down_judge_external"
+msgstr "Externe Spiele als Down Judge"
+
+msgid "officials.list.tooltip_field_judge_sum"
+msgstr "Summe aller Spiele als Field Judge"
+
+msgid "officials.list.tooltip_field_judge_scorecard"
+msgstr "DFFL Spiele als Field Judge"
+
+msgid "officials.list.tooltip_field_judge_external"
+msgstr "Externe Spiele als Field Judge"
+
+msgid "officials.list.tooltip_side_judge_sum"
+msgstr "Summe aller Spiele als Side Judge"
+
+msgid "officials.list.tooltip_side_judge_scorecard"
+msgstr "DFFL Spiele als Side Judge"
+
+msgid "officials.list.tooltip_side_judge_external"
+msgstr "Externe Spiele als Side Judge"
+
+#, python-format
+msgid "officials.list.officiated_games %(count)s"
+msgstr "Geleitete Spiele (%(count)s)"
+
+msgid "officials.list.col_home"
+msgstr "Heim"
+
+msgid "officials.list.col_away"
+msgstr "Auswärts"
+
+msgid "officials.list.col_violations"
+msgstr "Verstöße"
+
+msgid "officials.list.violations_title"
+msgstr "Offizielle unvollständig:"
+
+msgid "officials.list.no_officiated_games"
+msgstr "Keine geleiteten Spiele in dieser Saison gefunden."
+
+#, python-format
+msgid "officials.profile.og_title %(id)s"
+msgstr "Official #%(id)s"
+
+#, python-format
+msgid "officials.profile.og_description %(id)s %(team)s"
+msgstr "Official #%(id)s der %(team)s"
+
+#, python-format
+msgid "officials.profile.season_mismatch %(season)s %(current_year)s"
+msgstr ""
+"Status Lizenzverlängerung unklar, da Season (%(season)s) nicht mit aktuellem "
+"Jahr (%(current_year)s) übereinstimmt."
+
+#, python-format
+msgid "officials.profile.renewal_possible %(season)s"
+msgstr "Für die Season %(season)s kann eine Lizenzverlängerung erfolgen."
+
+#, python-format
+msgid "officials.profile.renewal_needed_one %(season)s %(count)s"
+msgid_plural "officials.profile.renewal_needed_other %(season)s %(count)s"
+msgstr[0] ""
+"Für die Season %(season)s werden noch %(count)s Spiele für "
+"Lizenzverlängerung benötigt."
+msgstr[1] ""
+"Für die Season %(season)s werden noch %(count)s Spiele für "
+"Lizenzverlängerung benötigt."
+
+msgid "officials.profile.renewal_ok"
+msgstr "Lizenzverlängerung kann erfolgen"
+
+#, python-format
+msgid "officials.profile.renewal_needed_short_one %(count)s"
+msgid_plural "officials.profile.renewal_needed_short_other %(count)s"
+msgstr[0] "Noch %(count)s Spiele für Lizenzverlängerung benötigt"
+msgstr[1] "Noch %(count)s Spiele für Lizenzverlängerung benötigt"
+
+#, python-format
+msgid "officials.profile.dffl_games %(count)s"
+msgstr "DFFL Spiele: %(count)s"
+
+#, python-format
+msgid "officials.profile.external_games %(count)s"
+msgstr "Spiele außerhalb der DFFL: %(count)s"
+
+msgid "officials.profile.help_prefix"
+msgstr "Einsätze müssen selbst gepflegt werden. Wie das funktioniert? In der"
+
+msgid "officials.profile.help_link"
+msgstr "Hilfe"
+
+msgid "officials.profile.help_suffix"
+msgstr "ist alles erklärt."
+
+msgid "officials.profile.missing_prefix"
+msgstr "Fehlende Einsätze kannst du in der"
+
+msgid "officials.profile.missing_link"
+msgstr "Einsätze-Liste"
+
+msgid "officials.profile.missing_suffix"
+msgstr "überprüfen."
+
+#, python-format
+msgid "officials.profile.dffl_heading %(season)s"
+msgstr "%(season)s DFFL Spiele (und Ligen mit Scorecard)"
+
+msgid "officials.profile.no_entries"
+msgstr "Keine Einträge vorhanden."
+
+#, python-format
+msgid "officials.profile.external_heading %(season)s"
+msgstr "%(season)s Spiele außerhalb der DFFL"
+
+msgid "officials.profile.external_intro"
+msgstr ""
+"Hier werden alle Spiele aufgelistet, die ohne Verwendung der Scorecard "
+"gepfiffen wurden."
+
+msgid "officials.profile.columns_hint"
+msgstr ""
+"Eine Beschreibung der Spalten findest du, wenn du mit der Maus über den "
+"Spaltennamen fährst."
+
+msgid "officials.profile.license_game_hint_prefix"
+msgstr "Ab wann ein Spiel als Lizenzspiel zählt, wird"
+
+msgid "officials.profile.license_game_hint_link"
+msgstr "hier"
+
+msgid "officials.profile.license_game_hint_suffix"
+msgstr "beschrieben."
+
+msgid "officials.profile.tooltip_game_count"
+msgstr "Anzahl Spiele gibt an, wie viele Spiele gepfiffen wurden."
+
+msgid "officials.selfservice.number_games"
+msgstr "Anzahl Spiele"
+
+msgid "officials.profile.tooltip_license_games"
+msgstr ""
+"#Lizenzspiele ist die Anzahl der Spiele, die für die Lizenzverlängerung "
+"gewertet werden"
+
+msgid "officials.profile.col_license_games"
+msgstr "#Lizenzspiele"
+
+msgid "officials.profile.tooltip_halftime"
+msgstr "Dauer einer Halbzeit"
+
+msgid "officials.selfservice.halftime_duration"
+msgstr "Halbzeitdauer"
+
+msgid "officials.profile.tooltip_clock_control"
+msgstr "Wurde mit Clock Control gespielt?"
+
+msgid "officials.selfservice.clock_control"
+msgstr "Clock Control"
+
+msgid "officials.profile.tooltip_association"
+msgstr "Unter welchem Verband lief das Spiel?"
+
+msgid "officials.common.association"
+msgstr "Verband"
+
+msgid "officials.profile.tooltip_international"
+msgstr "Ist es ein internationales Spiel?"
+
+msgid "officials.selfservice.international"
+msgstr "International"
+
+msgid "officials.profile.tooltip_reported_at"
+msgstr "Wann wurde der Eintrag gemeldet?"
+
+msgid "officials.profile.col_reported_at"
+msgstr "Meldedatum"
+
+msgid "officials.profile.tooltip_reporter"
+msgstr "Durch wen wurde der Eintrag gemeldet?"
+
+msgid "officials.profile.col_reporter"
+msgstr "Meldename"
+
+msgid "officials.common.comment"
+msgstr "Kommentar"
+
+msgid "officials.common.edit"
+msgstr "Bearbeiten"
+
+msgid "officials.profile.report_games"
+msgstr "Spiele melden"
+
+msgid "officials.profile.license_valid"
+msgstr "Lizenz gültig"
+
+msgid "officials.profile.license_invalid"
+msgstr "Lizenz ist nicht gültig"
+
+msgid "officials.profile.avatar_alt"
+msgstr "Profilbild"
+
+msgid "officials.profile.license_expired_title"
+msgstr "Lizenz"
+
+msgid "officials.profile.license_expired"
+msgstr "nicht gültig"
+
+#, python-format
+msgid "officials.profile.license_number %(id)s %(license)s"
+msgstr "Lizenz: #%(id)s / %(license)s"
+
+#, python-format
+msgid "officials.profile.name %(name)s"
+msgstr "Name: %(name)s"
+
+#, python-format
+msgid "officials.profile.team %(team)s"
+msgstr "Team: %(team)s"
+
+#, python-format
+msgid "officials.profile.association %(association)s"
+msgstr "Verband: %(association)s"
+
+#, python-format
+msgid "officials.profile.valid_until %(until)s"
+msgstr "Gütlig bis: %(until)s"
+
+msgid "officials.selfservice.signed_in_as"
+msgstr "Angemeldet als"
+
+msgid "officials.selfservice.sign_out"
+msgstr "Abmelden"
+
+msgid "officials.selfservice.login"
+msgstr "Über offd.de anmelden"
+
+msgid "officials.selfservice.login_hint"
+msgstr "Melde dich an, um deine eigenen Einsätze zu verwalten."
+
+msgid "officials.selfservice.search_label"
+msgstr "Offizielle suchen"
+
+msgid "officials.selfservice.search_placeholder"
+msgstr "Vor- oder Nachname"
+
+msgid "officials.selfservice.official_id_label"
+msgstr "Offizielle-ID"
+
+msgid "officials.selfservice.official_id_help"
+msgstr "Für Staff: der Einsatz wird der hier eingetragenen Person zugeordnet."
+
+msgid "officials.selfservice.add_title"
+msgstr "Einsatz nachtragen"
+
+msgid "officials.selfservice.add_intro_prefix"
+msgstr ""
+"Trage hier ein Spiel nach, für das noch kein Eintrag existiert. Ist die "
+"Position schon besetzt, übernimm stattdessen den vorhandenen Eintrag über"
+
+msgid "officials.selfservice.assign_to_me"
+msgstr "Mir zuordnen"
+
+msgid "officials.selfservice.add_intro_suffix"
+msgstr "."
+
+msgid "officials.selfservice.please_select"
+msgstr "– bitte wählen –"
+
+msgid "officials.selfservice.show_game"
+msgstr "Spiel anzeigen"
+
+msgid "officials.selfservice.own_account_hint"
+msgstr "Der Einsatz wird deinem eigenen Konto zugeordnet."
+
+msgid "officials.selfservice.add_submit"
+msgstr "Einsatz nachtragen"
+
+msgid "officials.common.cancel"
+msgstr "Abbrechen"
+
+msgid "officials.selfservice.claim_title"
+msgstr "Einsatz zuordnen"
+
+msgid "officials.selfservice.claim_intro"
+msgstr ""
+"Du bist dabei, diesen Einsatz zu übernehmen. Der eingetragene Name bleibt "
+"unverändert erhalten."
+
+#, python-format
+msgid "officials.selfservice.game_number %(id)s"
+msgstr "Spiel #%(id)s"
+
+msgid "officials.selfservice.recorded_name"
+msgstr "Eingetragener Name"
+
+msgid "officials.selfservice.no_name_recorded"
+msgstr "kein Name eingetragen"
+
+msgid "officials.selfservice.assigned_to_other"
+msgstr "Dieser Einsatz ist einer anderen Person zugeordnet."
+
+msgid "officials.selfservice.name_mismatch"
+msgstr "Der eingetragene Name passt nicht zu dir."
+
+msgid "officials.selfservice.contact_staff"
+msgstr "Bitte wende dich an Staff."
+
+msgid "officials.selfservice.mapped_info_prefix"
+msgstr "Dieser Einsatz ist derzeit einer anderen Person zugeordnet. Mit"
+
+msgid "officials.selfservice.take_over"
+msgstr "Einsatz übernehmen"
+
+msgid "officials.selfservice.mapped_info_suffix"
+msgstr "wird er dir zugeordnet."
+
+msgid "officials.selfservice.take_over_submit"
+msgstr "Einsatz übernehmen"
+
+msgid "officials.selfservice.delete_entry_title"
+msgstr "Eintrag löschen"
+
+msgid "officials.selfservice.unassign_title"
+msgstr "Zuordnung aufheben"
+
+msgid "officials.selfservice.delete_entry_intro"
+msgstr ""
+"Dieser Einsatz außerhalb der DFFL wird gelöscht. Das kann nicht rückgängig "
+"gemacht werden."
+
+msgid "officials.selfservice.delete_entry_submit"
+msgstr "Endgültig löschen"
+
+msgid "officials.selfservice.unassign_intro"
+msgstr ""
+"Dieser DFFL-Einsatz wird entfernt. Der Eintrag bleibt mit dem eingegebenen "
+"Namen bestehen und ist danach keiner Offiziellen mehr zugeordnet. Das Spiel "
+"selbst bleibt ebenfalls bestehen."
+
+msgid "officials.selfservice.unassign_info"
+msgstr ""
+"Der Eintrag bleibt mit Name und Position bestehen und ist danach keiner "
+"Offiziellen mehr zugeordnet."
+
+msgid "officials.selfservice.external_edit_title"
+msgstr "Spiel außerhalb der DFFL bearbeiten"
+
+msgid "officials.selfservice.external_edit_intro"
+msgstr ""
+"Ändere die Angaben zu diesem Einsatz. Der Verband wird aus der Liste "
+"gewählt, freie Eingaben sind nicht möglich."
+
+msgid "officials.common.save"
+msgstr "Speichern"
+
+msgid "officials.selfservice.external_multi_title"
+msgstr "Spiele außerhalb der DFFL melden"
+
+msgid "officials.selfservice.external_multi_intro"
+msgstr ""
+"Trage hier mehrere Spiele auf einmal ein. Jede Zeile wird einzeln "
+"gespeichert; ist eine Zeile fehlerhaft, wird keine der Zeilen gespeichert."
+
+msgid "officials.selfservice.add_row"
+msgstr "Weitere Zeile hinzufügen"
+
+msgid "officials.selfservice.save_all"
+msgstr "Alle speichern"
+
+msgid "officials.selfservice.unassign_confirm_intro"
+msgstr ""
+"Die Zuordnung dieses Eintrags wird entfernt. Der eingetragene Name bleibt "
+"erhalten, der Eintrag kann danach neu zugeordnet werden."
+
+msgid "officials.selfservice.assigned_to"
+msgstr "Zugeordnet"
+
+msgid "officials.signup.link_title"
+msgstr "Konto verknüpfen"
+
+msgid "officials.signup.continue"
+msgstr "Weiter"
+
+msgid "officials.signup.link_intro_prefix"
+msgstr "Du bist als"
+
+msgid "officials.signup.link_intro_middle"
+msgstr "bei LeagueSphere angemeldet und hast dich gerade als"
+
+msgid "officials.signup.link_intro_suffix"
+msgstr "über die AFVD Flag Academy angemeldet."
+
+msgid "officials.signup.link_question"
+msgstr ""
+"Soll dein LeagueSphere-Konto mit diesem Official verknüpft werden? Danach "
+"erkennt LeagueSphere dich auch ohne erneute Flag-Academy-Anmeldung als "
+"diesen Official. Verknüpfe nur dein persönliches Konto, kein Gerät, das "
+"andere mitbenutzen."
+
+msgid "officials.signup.link_submit"
+msgstr "Konto verknüpfen"
+
+msgid "officials.signup.link_skip"
+msgstr "Nicht verknüpfen"
+
+msgid "officials.signup.moodle_title"
+msgstr "AFVD Flag Academy Login"
+
+msgid "officials.signup.moodle_intro_prefix"
+msgstr "Bitte melde dich über den AFVD Flag Academy Logindaten von der"
+
+msgid "officials.signup.moodle_intro_suffix"
+msgstr "-Seite an:"
+
+msgid "officials.signup.moodle_submit"
+msgstr "Anmelden"
+
+msgid "officials.signup.forgot_password"
+msgstr "Passwort vergessen?"
+
+msgid "officials.signup.leaving_hint"
+msgstr ""
+"Du verlässt Leaguesphere und landest bei der AFVD Flag Academy (offd.de)."
+
+msgid "officials.signup.scorecard_hint_prefix"
+msgstr "Zur Anmeldung für Scorecard / Passcheck klicke"
+
+msgid "officials.signup.scorecard_hint_link"
+msgstr "hier"
+
+msgid "officials.signup.scorecard_hint_suffix"
+msgstr "."
+
+msgid "officials.signup.sign_out"
+msgstr "Abmelden"
+
+msgid "officials.signup.league_selection"
+msgstr "Ligenauswahl:"
+
+msgid "officials.signup.all_leagues"
+msgstr "Alle"
+
+msgid "officials.signup.col_date"
+msgstr "Datum"
+
+msgid "officials.signup.col_gameday"
+msgstr "Spieltag"
+
+msgid "officials.signup.col_league"
+msgstr "Liga"
+
+msgid "officials.signup.col_status"
+msgstr "Status"
+
+msgid "officials.signup.full"
+msgstr "Ausgebucht"
+
+msgid "officials.signup.sign_up"
+msgstr "Anmelden"
+
+msgid "officials.statistics.og_title"
+msgstr "Offizielle Statistik"
+
+#, python-format
+msgid "officials.statistics.title %(season)s"
+msgstr "Officials Statistik %(season)s"
+
+msgid "officials.statistics.intro"
+msgstr ""
+"Gezählt werden nur Einsätze, die über LeagueSphere erfasst wurden (Referee, "
+"Down Judge, Field Judge, Side Judge). Ein Einsatz als Scorecard Judge wird "
+"NICHT gewertet. Gezeigt werden die 50 Offiziellen mit den meisten Spielen, "
+"welche mindestens 10 Spiele haben."
+
+msgid "officials.statistics.include_external"
+msgstr "Externe Spiele in Wertung und Sortierung einbeziehen"
 
 msgid "officials.views.team_not_found"
 msgstr "Team does not exist."

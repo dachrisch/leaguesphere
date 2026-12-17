@@ -1,14 +1,15 @@
-<nav aria-label="Game official entries">
+{% load i18n %}
+<nav aria-label="{% translate 'officials.pagination.aria_label' %}">
     <ul class="pagination justify-content-center">
         {% if page_obj.number > 6 %}
-        <li class="page-item"><a class="page-link" href="?page=1">Anfang</a></li>
+        <li class="page-item"><a class="page-link" href="?page=1">{% translate "officials.pagination.first" %}</a></li>
         {% endif %}
         {% if page_obj.has_previous %}
         {% if page_obj.number > 10 %}
         <li class="page-item"><a class="page-link" href="?page={{ page_obj.number|add:'-10' }}">-10</a></li>
         {% endif %}
         <li class="page-item"><a class="page-link"
-                                 href="?page={{ page_obj.previous_page_number }}">Vorherige</a></li>
+                                 href="?page={{ page_obj.previous_page_number }}">{% translate "officials.pagination.previous" %}</a></li>
         {% endif %}
 
         {% for i in page_obj.paginator.page_range %}
@@ -21,13 +22,13 @@
         {% endif %}
         {% endfor %}
         {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Nächste</a></li>
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">{% translate "officials.pagination.next" %}</a></li>
         {% if page_obj.number|add:10 <= page_obj.paginator.num_pages %}
         <li class="page-item"><a class="page-link" href="?page={{ page_obj.number|add:'10' }}">+10</a></li>
         {% endif %}
         {% if page_obj.number|add:5 < page_obj.paginator.num_pages %}
         <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
-            {{ page_obj.paginator.num_pages }} (Ende)
+            {% blocktranslate with page=page_obj.paginator.num_pages %}officials.pagination.last {{ page }}{% endblocktranslate %}
         </a></li>
         {% endif %}
         {% endif %}

@@ -1,32 +1,32 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="content-section">
-    <h1>Zuordnung aufheben</h1>
+    <h1>{% translate "officials.selfservice.unassign_title" %}</h1>
     <p>
-        Die Zuordnung dieses Eintrags wird entfernt. Der eingetragene Name bleibt erhalten,
-        der Eintrag kann danach neu zugeordnet werden.
+        {% translate "officials.selfservice.unassign_confirm_intro" %}
     </p>
     <div class="table-responsive">
     <table class="table table-sm">
         <tbody>
         <tr>
-            <th scope="row">Spieltag</th>
+            <th scope="row">{% translate "officials.common.gameday" %}</th>
             <td>{{ row.gameinfo.gameday.name }} ({{ row.gameinfo.gameday.date|date:"d.m.Y" }})</td>
         </tr>
         <tr>
-            <th scope="row">Spiel</th>
-            <td>{% if home and away %}{{ home }} vs {{ away }} (#{{ row.gameinfo.pk }}){% else %}Spiel #{{ row.gameinfo.pk }}{% endif %}</td>
+            <th scope="row">{% translate "officials.common.game" %}</th>
+            <td>{% if home and away %}{{ home }} vs {{ away }} (#{{ row.gameinfo.pk }}){% else %}{% blocktranslate with id=row.gameinfo.pk %}officials.selfservice.game_number {{ id }}{% endblocktranslate %}{% endif %}</td>
         </tr>
         <tr>
-            <th scope="row">Position</th>
+            <th scope="row">{% translate "officials.common.position" %}</th>
             <td>{{ row.position }}</td>
         </tr>
         <tr>
-            <th scope="row">Zugeordnet</th>
+            <th scope="row">{% translate "officials.selfservice.assigned_to" %}</th>
             <td>{% if row.official %}{{ row.official.first_name }} {{ row.official.last_name }}{% else %}–{% endif %}</td>
         </tr>
         <tr>
-            <th scope="row">Eingetragener Name</th>
+            <th scope="row">{% translate "officials.selfservice.recorded_name" %}</th>
             <td>{{ row.name|default:"–" }}</td>
         </tr>
         </tbody>
@@ -35,8 +35,8 @@
     <form method="post">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
-        <button class="btn btn-danger" type="submit">Zuordnung aufheben</button>
-        <a class="btn btn-outline-danger" href="{{ next_url }}">Abbrechen</a>
+        <button class="btn btn-danger" type="submit">{% translate "officials.selfservice.unassign_submit" %}</button>
+        <a class="btn btn-outline-danger" href="{{ next_url }}">{% translate "officials.common.cancel" %}</a>
     </form>
 </div>
 {% endblock content %}

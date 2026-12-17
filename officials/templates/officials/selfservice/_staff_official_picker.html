@@ -1,17 +1,17 @@
-{% comment %}
+{% load i18n %}{% comment %}
 Staff-only target picker. The numeric field is the actual input; the search box
 is progressive enhancement against the staff search API.
 {% endcomment %}
 <div class="mb-3">
-    <label class="form-label" for="official-search">Offizielle suchen</label>
+    <label class="form-label" for="official-search">{% translate "officials.selfservice.search_label" %}</label>
     <input class="form-control" id="official-search" type="search" autocomplete="off"
-           placeholder="Vor- oder Nachname">
+           placeholder="{% translate 'officials.selfservice.search_placeholder' %}">
     <ul class="list-group mt-2" id="official-results"></ul>
-    <label class="form-label mt-3" for="official-id">Offizielle-ID</label>
+    <label class="form-label mt-3" for="official-id">{% translate "officials.selfservice.official_id_label" %}</label>
     <input class="form-control" id="official-id" name="official_id" type="number" required
            value="{{ request.POST.official_id|default:'' }}">
     <div class="form-text">
-        Für Staff: der Einsatz wird der hier eingetragenen Person zugeordnet.
+        {% translate "officials.selfservice.official_id_help" %}
     </div>
 </div>
 <script>
