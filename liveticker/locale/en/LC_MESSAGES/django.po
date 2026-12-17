@@ -45,6 +45,12 @@ msgstr "endpoint must not use an explicit port."
 msgid "endpoint is not a known push service."
 msgstr "endpoint is not a known push service."
 
+msgid "Absage"
+msgstr "Cancellation"
+
+msgid "Hinweis"
+msgstr "Notice"
+
 msgid "liveticker.shell.title"
 msgstr "LeagueSphere - Liveticker"
 

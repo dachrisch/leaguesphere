@@ -4,7 +4,7 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -83,13 +83,16 @@ class TestGamedayNoticeModel(TestCase):
         assert str(notice) == f"{gameday.pk}: cancel " + "x" * 40
 
 
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestSaveNotice(TestCase):
+    """The counts include the connected push receiver, so push is on."""
+
     def test_it_sets_the_notice_and_bumps_the_gameday(self):
         gameday = GamedayFactory()
         before = Gameday.objects.get(pk=gameday.pk).updated_at
         user = UserFactory()
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(11):
             save_notice(
                 gameday,
                 kind=GamedayNotice.KIND_CANCEL,
@@ -107,7 +110,7 @@ class TestSaveNotice(TestCase):
         gameday = GamedayFactory()
         save_notice(gameday, kind="info", message="Alt", user=None)
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(9):
             save_notice(gameday, kind="cancel", message="Neu", user=None)
 
         assert GamedayNotice.objects.get(gameday=gameday).message == "Neu"
@@ -117,7 +120,7 @@ class TestSaveNotice(TestCase):
         save_notice(gameday, kind="info", message="Hinweis", user=None)
         before = Gameday.objects.get(pk=gameday.pk).updated_at
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             save_notice(gameday, kind="info", message="", user=None)
 
         assert not GamedayNotice.objects.filter(gameday=gameday).exists()
@@ -127,7 +130,7 @@ class TestSaveNotice(TestCase):
         gameday = GamedayFactory()
         save_notice(gameday, kind="cancel", message="Abgesagt", user=None)
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             save_notice(
                 gameday, kind="cancel", message="Abgesagt", user=None, clear=True
             )
@@ -148,13 +151,28 @@ class TestSaveNotice(TestCase):
         gameday = GamedayFactory()
         before = Gameday.objects.get(pk=gameday.pk).updated_at
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             save_notice(gameday, kind="info", message="", user=None)
 
         assert Gameday.objects.get(pk=gameday.pk).updated_at > before
 
+    @override_settings(LIVETICKER_PUSH_ENABLED=False)
+    def test_a_disabled_push_skips_the_outbox_write(self):
+        # The receiver returns before its gameday lookup and insert, so a
+        # set costs two queries less than the enabled pin above; a clear
+        # only loses the pending-row update.
+        gameday = GamedayFactory()
 
+        with self.assertNumQueries(9):
+            save_notice(gameday, kind="info", message="Hinweis", user=None)
+        with self.assertNumQueries(4):
+            save_notice(gameday, kind="info", message="", user=None)
+
+
+@override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestStaffControl(TestCase):
+    """The counts include the connected push receiver, so push is on."""
+
     @classmethod
     def setUpTestData(cls):
         cls.staff = UserFactory(username="notice-staff", is_staff=True)
@@ -190,7 +208,7 @@ class TestStaffControl(TestCase):
     def test_staff_sets_the_notice(self):
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(23):
             response = self.post_update(
                 **{"notice-kind": "cancel", "notice-message": "Abgesagt wegen Sturm"}
             )
@@ -204,7 +222,7 @@ class TestStaffControl(TestCase):
         save_notice(self.gameday, kind="info", message="Alt", user=None)
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(17):
             response = self.post_update(**{"notice-kind": "info", "notice-message": ""})
 
         assert response.status_code == 302
@@ -238,7 +256,7 @@ class TestStaffControl(TestCase):
             reverse("league-gameday-update", kwargs={"pk": self.gameday.pk})
         )
 
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(17):
             response = self.post_update(
                 **{
                     "notice-kind": "cancel",

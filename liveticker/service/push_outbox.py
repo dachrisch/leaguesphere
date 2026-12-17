@@ -12,7 +12,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from gamedays.models import Gameday, Gameinfo
-from gamedays.signals import game_milestone
+from gamedays.signals import game_milestone, gameday_notice_changed
 from liveticker.models import PushOutbox
 
 #: A touchdown alert waits this long: an undo or a score correction inside
@@ -73,6 +73,62 @@ def enqueue_game_milestone(sender, kind, game_id, ref="", **kwargs):
     )
 
 
+NOTICE_DEDUPE_PREFIX = "notice"
+
+
+def notice_dedupe_key(gameday_id, ref):
+    return f"{NOTICE_DEDUPE_PREFIX}:{gameday_id}:{ref}"
+
+
+def enqueue_gameday_notice(sender, gameday_id, ref="", **kwargs):
+    """One outbox row per active notice content; a clear cancels pending ones.
+
+    The ref is the notice's content hash, so saving the same notice twice
+    dedupes and an edited message is a new row. A clear sends no push in v1
+    but must not leave an older notice in the queue to deliver later.
+    """
+    if not push_enabled():
+        # Same as the milestone receiver: the worker sends nothing while the
+        # feature is off, so a queued notice would only age in the backlog.
+        return
+    if not ref:
+        PushOutbox.objects.filter(
+            gameday_id=gameday_id,
+            kind=PushOutbox.KIND_NOTICE,
+            status=PushOutbox.STATUS_PENDING,
+        ).update(status=PushOutbox.STATUS_DEAD, last_error="notice cleared")
+        return
+    gameday = (
+        Gameday.objects.filter(pk=gameday_id)
+        .select_related("notice")
+        .only("pk", "status", "notice__kind", "notice__message")
+        .first()
+    )
+    if gameday is None or gameday.status == Gameday.STATUS_DRAFT:
+        # Not public: a draft gameday never pushes.
+        return
+    notice = getattr(gameday, "notice", None)
+    if notice is None or not notice.message:
+        # Cleared between the signal and this read, or a direct-DB row with
+        # no text: nothing to announce (the public payload hides it too).
+        return
+    PushOutbox.objects.bulk_create(
+        [
+            PushOutbox(
+                dedupe_key=notice_dedupe_key(gameday_id, ref),
+                kind=PushOutbox.KIND_NOTICE,
+                gameday=gameday,
+                ref=ref,
+                notice_payload={"kind": notice.kind, "message": notice.message},
+            )
+        ],
+        ignore_conflicts=True,
+    )
+
+
 def connect():
-    """Connect the receiver; ``dispatch_uid`` makes repeated calls a no-op."""
+    """Connect the receivers; ``dispatch_uid`` makes repeated calls a no-op."""
     game_milestone.connect(enqueue_game_milestone, dispatch_uid=RECEIVER_ID)
+    gameday_notice_changed.connect(
+        enqueue_gameday_notice, dispatch_uid=f"{RECEIVER_ID}.notice"
+    )

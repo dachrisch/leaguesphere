@@ -1,3 +1,5 @@
+import hashlib
+
 from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import QuerySet, CASCADE
@@ -664,6 +666,11 @@ class GamedayNotice(models.Model):
         User, on_delete=models.SET_NULL, null=True, blank=True
     )
     updated_at = models.DateTimeField(auto_now=True)
+
+    def content_ref(self) -> str:
+        """Stable short version of the content (push dedupe and staleness)."""
+        content = f"{self.kind}:{self.message}".encode()
+        return hashlib.sha256(content).hexdigest()[:16]
 
     def __str__(self):
         return f"{self.gameday_id}: {self.kind} {self.message[:40]}"
