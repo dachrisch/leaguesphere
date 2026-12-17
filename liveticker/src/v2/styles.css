@@ -1196,3 +1196,147 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- follow / notification sheet (F2.3) -------------------------------- */
+
+.lt-follow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.lt-follow-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid var(--lt-line);
+  border-radius: var(--lt-radius-sm);
+  padding: 8px 12px;
+  background: var(--lt-surface);
+  color: var(--lt-head);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lt-follow-button:hover {
+  border-color: var(--lt-line-strong);
+  background: #f9fbfc;
+}
+
+.lt-follow-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.lt-sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 20px;
+  border-top: 1px solid var(--lt-line);
+  border-radius: var(--lt-radius) var(--lt-radius) 0 0;
+  background: var(--lt-surface);
+  box-shadow: 0 -12px 30px rgba(16, 24, 32, 0.18);
+}
+
+.lt-sheet-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.lt-sheet-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.lt-sheet-team {
+  min-height: 44px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--lt-bg);
+  color: var(--lt-head);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lt-sheet-team[aria-pressed="true"] {
+  border-color: var(--lt-focus);
+  background: var(--lt-home-wash);
+}
+
+.lt-sheet-note {
+  margin: 8px 0;
+  color: var(--lt-muted);
+  font-size: 12px;
+}
+
+.lt-sheet-primary,
+.lt-sheet-danger {
+  min-height: 44px;
+  border-radius: var(--lt-radius-sm);
+  padding: 10px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lt-sheet-primary {
+  border: 1px solid var(--lt-focus);
+  background: var(--lt-focus);
+  color: #fff;
+}
+
+.lt-sheet-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lt-sheet-danger {
+  margin-top: 8px;
+  border: 1px solid var(--lt-live);
+  background: transparent;
+  color: var(--lt-live);
+}
+
+.lt-sheet-switches {
+  margin: 12px 0;
+  border: 1px solid var(--lt-line);
+  border-radius: var(--lt-radius-sm);
+  padding: 10px;
+}
+
+.lt-sheet-switches label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.lt-sheet-status {
+  min-height: 16px;
+  margin: 12px 0 0;
+  color: var(--lt-muted);
+  font-size: 12px;
+}
+
+.lt-sheet-close {
+  min-height: 44px;
+  margin-top: 8px;
+  border: 1px solid var(--lt-line);
+  border-radius: var(--lt-radius-sm);
+  padding: 8px 14px;
+  background: var(--lt-surface);
+  font-weight: 600;
+  cursor: pointer;
+}

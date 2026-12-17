@@ -21,6 +21,10 @@
  *     whose image changes while the game runs.
  *   - non-GET: not intercepted.
  *
+ * It also owns the fan push (F2.4): a push shows a notification, a click
+ * focuses the app or opens the deep link, and an invalidated subscription is
+ * renewed. The payload is rendered by the server and treated as untrusted.
+ *
  * Two caches: the install snapshot survives everything, the runtime cache
  * holds what this deploy served and is dropped when the version changes.
  */
@@ -189,3 +193,92 @@ async function matchRuntime(request) {
   const cache = await caches.open(RUNTIME_NAME);
   return cache.match(request);
 }
+
+/* ---- fan push (F2.4) ---------------------------------------------------- */
+
+const DEFAULT_TITLE = "Liveticker";
+const DEFAULT_TAG = "liveticker";
+const DEFAULT_ICON = "/static/liveticker/v2/icons/icon-192.png";
+
+function notificationFrom(data) {
+  let payload = {};
+  try {
+    payload = data ? data.json() : {};
+  } catch (error) {
+    payload = {};
+  }
+  if (typeof payload !== "object" || payload === null) {
+    payload = {};
+  }
+  return {
+    title: payload.title || DEFAULT_TITLE,
+    options: {
+      body: payload.body || "",
+      tag: payload.tag || DEFAULT_TAG,
+      icon: payload.icon || DEFAULT_ICON,
+      data: { url: payload.url || APP_SCOPE },
+    },
+  };
+}
+
+self.addEventListener("push", (event) => {
+  const { title, options } = notificationFrom(event.data);
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// The push payload is untrusted input: a notification may only open our own
+// app, never an arbitrary URL in the notification's name.
+function notificationUrl(raw) {
+  const fallback = new URL(APP_SCOPE, self.location.origin).href;
+  try {
+    const url = new URL(raw || APP_SCOPE, self.location.origin);
+    if (url.origin !== self.location.origin || !isAppPath(url.pathname)) {
+      return fallback;
+    }
+    return url.href;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = notificationUrl(
+    event.notification.data && event.notification.data.url,
+  );
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      for (const client of windows) {
+        if (client.url === target) {
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    })(),
+  );
+});
+
+self.addEventListener("pushsubscriptionchange", (event) => {
+  // The push service invalidated the subscription. Only the worker can renew
+  // it; the page re-syncs teams/preferences on its next visit (it re-upserts
+  // the current subscription), so nothing is posted from here -- the worker
+  // does not know them and must not overwrite them with an empty list.
+  event.waitUntil(
+    (async () => {
+      try {
+        await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: event.oldSubscription
+            ? event.oldSubscription.options.applicationServerKey
+            : undefined,
+        });
+      } catch (error) {
+        // Offline or unsupported key: the page recovers it later.
+      }
+    })(),
+  );
+});

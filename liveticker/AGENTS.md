@@ -52,7 +52,12 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
   its icons, `app-shell.html` / `offline.html`, and the Django-rendered worker
   at `/liveticker/v2/sw.js` (`LivetickerV2ServiceWorkerView`). Registration is
   `src/v2/pwa.ts`; the worker never caches `/api/**` (including the SSE
-  stream), non-GET requests or the result-card PNGs.
+  stream), non-GET requests or the result-card PNGs. It also owns the fan push
+  (F2.4): a push shows a notification, a click focuses the tab or opens the
+  game link, and an invalidated subscription is renewed. The follow sheet is
+  `src/v2/components/FollowTeamButton.tsx` + `NotificationPreferences.tsx`,
+  with the Web Push plumbing in `src/v2/push.ts` (no permission prompt without
+  an explicit button press).
 
 ---
 
