@@ -528,3 +528,17 @@ describe('Flowchart Import Utility', () => {
     });
   });
 });
+
+describe('validateScheduleJson - null entries', () => {
+  it('rejects a null field entry', () => {
+    const errors = validateScheduleJson([null]);
+
+    expect(errors[0]).toContain('Entry must be an object');
+  });
+
+  it('rejects a null game entry', () => {
+    const errors = validateScheduleJson([{ field: 'Feld 1', games: [null] }]);
+
+    expect(errors[0]).toContain('Game must be an object');
+  });
+});

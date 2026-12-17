@@ -109,4 +109,16 @@ describe('TemplatePreview', () => {
     rerender(<TemplatePreview selected={builtinSelected} currentUserId={1} permissions={NON_STAFF_OFF} onApply={vi.fn()} onClone={vi.fn()} onDelete={vi.fn()} onSave={noop} />);
     expect(screen.getByLabelText(/number of fields/i)).toBeInTheDocument();
   });
+
+  it('shows the association badge for an association template', () => {
+    const selected: SelectedTemplate = { type: 'saved', template: { ...mockSavedTemplate, sharing: 'ASSOCIATION' as const } };
+    render(<TemplatePreview selected={selected} currentUserId={1} permissions={NON_STAFF_OFF} onApply={vi.fn()} onClone={vi.fn()} onDelete={vi.fn()} onSave={noop} />);
+    expect(screen.getByText('Association')).toBeInTheDocument();
+  });
+
+  it('shows the community badge for a global template', () => {
+    const selected: SelectedTemplate = { type: 'saved', template: { ...mockSavedTemplate, sharing: 'GLOBAL' as const } };
+    render(<TemplatePreview selected={selected} currentUserId={1} permissions={NON_STAFF_OFF} onApply={vi.fn()} onClone={vi.fn()} onDelete={vi.fn()} onSave={noop} />);
+    expect(screen.getByText('Community')).toBeInTheDocument();
+  });
 });

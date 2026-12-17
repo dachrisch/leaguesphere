@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal, Button, Badge, Alert } from 'react-bootstrap';
 import { GlobalTeam } from '../../../types/flowchart';
 import { useTemplateLibraryActions } from '../../../hooks/api/useTemplateLibraryActions';
+import { useTypedTranslation } from '../../../i18n/useTypedTranslation';
 
 interface TeamPickerStepProps {
   requiredTeams: number;
@@ -16,9 +17,10 @@ interface TeamPickerStepProps {
 
 const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
   requiredTeams, availableTeams, onConfirm, onBack,
-  onAutoGenerateTeams, backButtonLabel = 'Back to Library', preselectedTeams = [],
+  onAutoGenerateTeams, backButtonLabel, preselectedTeams = [],
   maxTeams,
 }) => {
+  const { t } = useTypedTranslation(['ui']);
   const designerApi = useTemplateLibraryActions();
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
     const preselectedNames = new Set(preselectedTeams.map(t => t.label.toLowerCase()));
@@ -76,6 +78,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
   };
 
   const canConfirm = selectedIds.length >= requiredTeams;
+  const backLabel = backButtonLabel ?? t('ui:teamPicker.backToLibrary');
 
   const handleAutoGenerate = async () => {
     if (!onAutoGenerateTeams) return;
@@ -94,19 +97,19 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
   return (
     <>
       <Modal.Header closeButton>
-        <Modal.Title><i className="bi bi-people me-2"></i>Select Teams</Modal.Title>
+        <Modal.Title><i className="bi bi-people me-2"></i>{t('ui:teamPicker.title')}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <p className="text-muted small mb-3">
-          Select at least <strong>{requiredTeams}</strong> teams to apply this template.
-          Currently selected: <Badge bg={canConfirm ? 'success' : 'warning'}>{selectedIds.length}</Badge>
+          {t('ui:teamPicker.selectAtLeast')} <strong>{requiredTeams}</strong> {t('ui:teamPicker.teamsToApply')}
+          {' '}{t('ui:teamPicker.currentlySelected')} <Badge bg={canConfirm ? 'success' : 'warning'}>{selectedIds.length}</Badge>
         </p>
 
         <div className="mb-3">
           <input
             type="text"
             className="form-control form-control-sm mb-3"
-            placeholder="Search teams..."
+            placeholder={t('ui:teamPicker.searchPlaceholder')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
@@ -116,21 +119,21 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
               variant={associationFilter === 'all' ? 'primary' : 'outline-primary'}
               onClick={() => setAssociationFilter('all')}
             >
-              All Teams
+              {t('ui:teamPicker.allTeams')}
             </Button>
             <Button
               size="sm"
               variant={associationFilter === 'local' ? 'primary' : 'outline-primary'}
               onClick={() => setAssociationFilter('local')}
             >
-              Local Teams
+              {t('ui:teamPicker.localTeams')}
             </Button>
             <Button
               size="sm"
               variant={associationFilter === 'other' ? 'primary' : 'outline-primary'}
               onClick={() => setAssociationFilter('other')}
             >
-              Other Teams
+              {t('ui:teamPicker.otherTeams')}
             </Button>
             {associations.map(abbr => (
               <Button
@@ -147,11 +150,11 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
 
         {allTeams.length === 0 && !creating ? (
           <Alert variant="info" className="py-2 small">
-            No league teams found. Use "Auto-generate" to create placeholders.
+            {t('ui:teamPicker.noTeams')}
           </Alert>
         ) : filteredTeams.length === 0 ? (
           <Alert variant="warning" className="py-2 small">
-            No teams match your search or filter.
+            {t('ui:teamPicker.noMatches')}
           </Alert>
         ) : (
           <div className="d-flex flex-wrap gap-2 mb-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
@@ -190,19 +193,19 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
             onClick={handleAutoGenerate}
           >
             {creating ? (
-              <><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Generating...</>
+              <><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>{t('ui:teamPicker.generating')}</>
             ) : (
-              `Auto-generate ${requiredTeams - selectedIds.length} missing teams`
+              t('ui:teamPicker.autoGenerate', { count: requiredTeams - selectedIds.length })
             )}
           </Button>
         )}
       </Modal.Body>
       <Modal.Footer className="bg-light">
         <Button variant="outline-secondary" onClick={onBack}>
-          {backButtonLabel === 'Cancel' ? (
-            <>{backButtonLabel}</>
+          {backLabel === t('ui:button.cancel') ? (
+            <>{backLabel}</>
           ) : (
-            <><i className="bi bi-arrow-left me-2"></i>{backButtonLabel}</>
+            <><i className="bi bi-arrow-left me-2"></i>{backLabel}</>
           )}
         </Button>
         <Button
@@ -218,7 +221,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
           }}
           style={{ minWidth: '150px' }}
         >
-          Apply to Gameday <i className="bi bi-arrow-right ms-2"></i>
+          {t('ui:teamPicker.applyToGameday')} <i className="bi bi-arrow-right ms-2"></i>
         </Button>
       </Modal.Footer>
     </>

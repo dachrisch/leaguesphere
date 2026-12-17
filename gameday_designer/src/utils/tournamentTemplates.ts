@@ -8,6 +8,7 @@
 import type { TournamentTemplate } from '../types/tournament';
 export type { TournamentTemplate };
 import { DEFAULT_START_TIME, DEFAULT_GAME_DURATION } from './tournamentConstants';
+import i18n from '../i18n/config';
 
 /**
  * F6-2-2 Format: 6 Teams - 2 Groups of 3
@@ -19,7 +20,7 @@ import { DEFAULT_START_TIME, DEFAULT_GAME_DURATION } from './tournamentConstants
  */
 export const TEMPLATE_F6_2_2: TournamentTemplate = {
   id: 'F6-2-2',
-  name: '6 Teams - 2 Groups of 3',
+  name: i18n.t('ui:templateName.f6_2_2'),
   teamCount: { min: 6, max: 6, exact: 6 },
   fieldOptions: [1, 2],
   stages: [
@@ -72,7 +73,7 @@ export const TEMPLATE_F6_2_2: TournamentTemplate = {
  */
 export const TEMPLATE_F8_2_3: TournamentTemplate = {
   id: 'F8-2-3',
-  name: '8 Teams - 2 Groups of 4',
+  name: i18n.t('ui:templateName.f8_2_3'),
   teamCount: { min: 8, max: 8, exact: 8 },
   fieldOptions: [1, 2, 3],
   stages: [
@@ -158,7 +159,7 @@ export const TEMPLATE_F8_2_3: TournamentTemplate = {
  */
 export const TEMPLATE_SWISS: TournamentTemplate = {
   id: 'SWISS',
-  name: 'Swiss System',
+  name: i18n.t('ui:templateName.swiss'),
   teamCount: { min: 4, max: 16 },
   fieldOptions: [1, 2, 3, 4],
   stages: [
