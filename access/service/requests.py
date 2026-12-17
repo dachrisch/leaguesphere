@@ -477,8 +477,8 @@ def requestable_scopes(actor: Actor) -> List[Tuple[str, List[ScopeChoice]]]:
                 if lg == league_id and season == newest[league_id]
             }
         )
-        choices = [ScopeChoice(f"league:{league_id}", f"Liga {names[league_id]}")]
-        choices += [ScopeChoice(f"team:{pk}", name) for name, pk in teams]
+        choices = [ScopeChoice(f"league:{league_id}", f"Liga: {names[league_id]}")]
+        choices += [ScopeChoice(f"team:{pk}", f"Team: {name}") for name, pk in teams]
         result.append((names[league_id], choices))
     return result
 

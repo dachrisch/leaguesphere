@@ -7,7 +7,9 @@
             {% for row, label in rows %}
                 <div class="card mb-3" data-request="{{ row.pk }}">
                     <div class="card-body">
-                        <p class="mb-1"><strong>{{ row.requester.get_full_name|default:row.requester.username }}</strong> möchte <strong>{{ label }}</strong>
+                        <p class="mb-1"><strong>{{ row.requester.get_full_name|default:row.requester.username }}</strong>
+                            <span class="small text-muted">({{ row.requester.username }}{% if row.requester.email and row.requester.email != row.requester.username %} · {{ row.requester.email }}{% endif %})</span>
+                            möchte <strong>{{ label }}</strong>
                             für <strong>{% if row.team %}{{ row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}die Plattform{% endif %}</strong>.</p>
                         {% if row.reason %}<p class="small text-muted mb-2">„{{ row.reason }}“</p>{% endif %}
                         <p class="small text-muted mb-2">Offen bis {{ row.expires_at|date:"d.m.Y" }}</p>

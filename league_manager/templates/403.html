@@ -1,13 +1,18 @@
 {% extends "base.html" %}
+{% load access_display %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body alert alert-danger" role="alert">
-        <h1>403 - Unsportliches Verhalten</h1>
-        <p>Du möchtest auf etwas zugreifen, das du nicht darfst. Melde dich vorher an oder wenn du schon angemeldet
-            bist, dann fehlen dir die Rechte.<br/>
-            Wende dich bitte mit einem entsprechenden Screenshot und einer detaillierten Beschreibung
-            an die Turnierleitung.</p>
-        {% include "includes/request_access.html" with refusal=request.authz_refusal %}
+        <h1>403 - Kein Zugriff</h1>
+        <p>Diese Seite oder Aktion ist für dein Konto nicht freigegeben.</p>
+        {% refusal_sentence request.authz_refusal as refusal_text %}
+        {% if refusal_text %}
+            <p>{{ refusal_text }}</p>
+            <p class="mb-2">Du kannst den fehlenden Zugang hier beantragen - jemand aus dem Team oder der Liga entscheidet darüber.</p>
+            {% include "includes/request_access.html" with refusal=request.authz_refusal %}
+        {% else %}
+            <p>Melde dich an, oder wende dich an die Turnierleitung.</p>
+        {% endif %}
     </div>
 </article>
 {% endblock content %}

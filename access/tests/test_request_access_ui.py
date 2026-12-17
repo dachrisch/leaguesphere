@@ -83,13 +83,37 @@ class ForbiddenPageTest(RequestTestBase):
         self.client.force_login(self.tm)
         pin_request_path_caches()
         # session, user, gameday, grants, rollout, the 403 page: league menu,
-        # the header (cached rollout), its people check, inbox, ...
-        with self.assertNumQueries(9):
+        # the header (cached rollout), its people check, inbox, the refused
+        # scope's name
+        with self.assertNumQueries(10):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         body = response.content.decode()
         assert 'id="request-access"' in body
         assert f"action=gameday.edit&amp;scope=league%3A{self.w.a.pk}" in body
+        # UI review #3146: the page names the missing right and scope instead of
+        # accusing the visitor, and points at the request button
+        assert "Kein Zugriff" in body
+        assert "Unsportliches Verhalten" not in body
+        assert "Spieltag bearbeiten und veröffentlichen" in body
+        assert self.w.a.name in body
+
+    def test_sentence_names_a_team_and_falls_back_without_one(self):
+        from access.templatetags.access_display import refusal_sentence
+
+        team = self.w.x
+        with self.assertNumQueries(1):
+            text = refusal_sentence(
+                {"action": "gameday.edit", "scope": f"team:{team.pk}"}
+            )
+        assert team.name in text and "Spieltag bearbeiten" in text
+        with self.assertNumQueries(0):
+            text = refusal_sentence({"action": "nope", "scope": "sys"})
+        assert text == "Dir fehlt das Recht „diese Aktion“."
+        # a numeric id in a scope that is neither league nor team: no lookup
+        with self.assertNumQueries(0):
+            text = refusal_sentence({"action": "gameday.edit", "scope": "game:1"})
+        assert text == "Dir fehlt das Recht „Spieltag bearbeiten und veröffentlichen“."
 
     # query-assertion-exempt: page content only; the cost is measured above
     def test_no_offer_while_people_is_off_or_on_a_404(self):
