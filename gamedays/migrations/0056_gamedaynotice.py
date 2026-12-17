@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("gamedays", "0054_alter_gameday_status_and_more"),
+        ("gamedays", "0055_alter_seasonleagueteam_options_alter_team_options"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
