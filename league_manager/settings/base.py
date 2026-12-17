@@ -359,6 +359,19 @@ LIVETICKER_VAPID_SUBJECT = os.environ.get(
 )
 LIVETICKER_PUSH_POLL_SECONDS = int(os.environ.get("LIVETICKER_PUSH_POLL_SECONDS", "30"))
 LIVETICKER_PUSH_BATCH_SIZE = int(os.environ.get("LIVETICKER_PUSH_BATCH_SIZE", "100"))
+# Hosts a Web Push endpoint may live on: the browser vendors' push services
+# only. An entry matches itself and any subdomain (WNS uses one host per
+# region). Subscribe rejects anything else, and the sender checks again so a
+# stored row can never redirect a device's key. Comma-separated env override.
+LIVETICKER_PUSH_ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "LIVETICKER_PUSH_ALLOWED_HOSTS",
+        "fcm.googleapis.com,android.googleapis.com,"
+        "push.services.mozilla.com,web.push.apple.com,notify.windows.com",
+    ).split(",")
+    if host.strip()
+]
 
 # --- temporary database access (dbaccess) ----------------------------------
 # Feature switch for the request/approval surface. Off unless the deployment

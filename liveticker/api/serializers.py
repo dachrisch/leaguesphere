@@ -2,7 +2,6 @@ from datetime import datetime
 
 import base64
 import binascii
-from urllib.parse import urlparse
 
 from django.conf import settings
 from django.utils import timezone
@@ -37,6 +36,7 @@ from gameevents.service.vocabulary import (
     TOUCHDOWN,
     TURNOVER,
 )
+from liveticker.service.push_endpoint import validate_push_endpoint
 
 # The rows whose ``input`` is part of the story rather than bookkeeping (the
 # play-by-play, the clocks and the penalty name).
@@ -421,10 +421,7 @@ class PushSubscriptionSerializer(Serializer):
     preferences = PushPreferencesSerializer(required=False, default=dict)
 
     def validate_endpoint(self, value):
-        parsed = urlparse(value)
-        if parsed.scheme != "https" or not parsed.netloc:
-            raise ValidationError(gettext("endpoint must be an https URL."))
-        return value
+        return validate_push_endpoint(value)
 
     def validate_team_ids(self, value):
         wanted = sorted(set(value))

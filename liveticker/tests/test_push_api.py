@@ -5,7 +5,8 @@ import hashlib
 
 from django.conf import settings
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.core.exceptions import ValidationError
+from django.test import SimpleTestCase, TestCase, override_settings
 from unittest.mock import patch
 from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
@@ -22,6 +23,7 @@ from liveticker.api.urls import (
     API_LIVETICKER_PUSH_UNSUBSCRIBE,
 )
 from liveticker.models import PushOutbox, PushSubscription, PushSubscriptionTeam
+from liveticker.service.push_endpoint import validate_push_endpoint
 
 
 def b64(fill: int, length: int) -> str:
@@ -30,7 +32,7 @@ def b64(fill: int, length: int) -> str:
 
 P256DH = b64(1, 65)
 AUTH = b64(2, 16)
-ENDPOINT = "https://push.example.com/subscription/abc123"
+ENDPOINT = "https://fcm.googleapis.com/subscription/abc123"
 
 
 def throttle_rate(rate):
@@ -120,7 +122,7 @@ class TestPushModels(PushFixture):
                 )
 
     def test_the_endpoint_hash_is_the_sha256_of_a_long_endpoint(self):
-        long_endpoint = "https://push.example.com/" + "x" * 970
+        long_endpoint = "https://fcm.googleapis.com/" + "x" * 970
 
         with self.assertNumQueries(1):
             subscription = PushSubscription.objects.create(
@@ -138,7 +140,7 @@ class TestPushModels(PushFixture):
         subscription = PushSubscription.objects.create(
             endpoint=ENDPOINT, p256dh=P256DH, auth=AUTH
         )
-        other = "https://push.example.com/other"
+        other = "https://fcm.googleapis.com/other"
 
         with self.assertNumQueries(1):
             subscription.endpoint = other
@@ -232,7 +234,7 @@ class TestSubscribe(PushFixture):
         ]
 
     def test_a_long_endpoint_upserts_and_unsubscribes(self):
-        long_endpoint = "https://push.example.com/" + "y" * 970
+        long_endpoint = "https://fcm.googleapis.com/" + "y" * 970
 
         with self.assertNumQueries(10):
             first = self.subscribe(endpoint=long_endpoint)
@@ -268,6 +270,20 @@ class TestSubscribe(PushFixture):
 
     def test_the_endpoint_must_be_https(self):
         for bad in ("http://push.example.com/x", "not-a-url"):
+            with self.assertNumQueries(2):
+                response = self.subscribe(endpoint=bad)
+            assert response.status_code == 400
+            assert "endpoint" in response.json()
+
+    def test_the_endpoint_host_must_be_a_known_push_service(self):
+        with self.assertNumQueries(2):
+            response = self.subscribe(endpoint="https://evil.example.net/x")
+
+        assert response.status_code == 400
+        assert "endpoint" in response.json()
+
+    def test_an_ip_endpoint_or_an_explicit_port_is_rejected(self):
+        for bad in ("https://127.0.0.1/x", "https://fcm.googleapis.com:8443/x"):
             with self.assertNumQueries(2):
                 response = self.subscribe(endpoint=bad)
             assert response.status_code == 400
@@ -338,7 +354,7 @@ class TestUnsubscribe(PushFixture):
 
     def test_an_unknown_endpoint_is_silent(self):
         with self.assertNumQueries(1):
-            response = self.unsubscribe(endpoint="https://push.example.com/nope")
+            response = self.unsubscribe(endpoint="https://fcm.googleapis.com/nope")
 
         assert response.status_code == 204
 
@@ -377,6 +393,47 @@ class TestPushDisabledWrites(PushFixture):
 
         assert response.status_code == 503
         assert PushSubscription.objects.filter(pk=subscription.pk).exists()
+
+
+class TestPushEndpointAllowlist(SimpleTestCase):
+    """The endpoint decides where a device's key is sent: allowlist it."""
+
+    def test_the_vendor_push_services_are_allowed(self):
+        for endpoint in (
+            "https://fcm.googleapis.com/fcm/send/abc",
+            "https://updates.push.services.mozilla.com/wpush/v2/abc",
+            "https://web.push.apple.com/abc",
+            "https://wns2-par02p.notify.windows.com/abc",
+        ):
+            assert validate_push_endpoint(endpoint) == endpoint
+
+    def test_a_foreign_or_lookalike_host_is_rejected(self):
+        for bad in (
+            "https://push.example.com/x",
+            "https://fcm.googleapis.com.evil.example/x",
+            "https://evil-fcm.googleapis.com/x",
+        ):
+            with self.assertRaises(ValidationError):
+                validate_push_endpoint(bad)
+
+    def test_an_ip_literal_is_rejected(self):
+        for bad in ("https://127.0.0.1/x", "https://[::1]/x"):
+            with self.assertRaises(ValidationError):
+                validate_push_endpoint(bad)
+
+    def test_an_explicit_port_is_rejected(self):
+        for bad in (
+            "https://fcm.googleapis.com:443/x",
+            "https://fcm.googleapis.com:8443/x",
+        ):
+            with self.assertRaises(ValidationError):
+                validate_push_endpoint(bad)
+
+    def test_the_allowlist_is_configurable(self):
+        with override_settings(LIVETICKER_PUSH_ALLOWED_HOSTS=["example.com"]):
+            assert validate_push_endpoint("https://push.example.com/x")
+            with self.assertRaises(ValidationError):
+                validate_push_endpoint("https://fcm.googleapis.com/x")
 
 
 class TestPushThrottle(PushFixture):
