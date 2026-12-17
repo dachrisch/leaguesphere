@@ -23,7 +23,8 @@ from roster.service.roster_authz import (
     roster_edit_allowed,
     roster_league_edit_allowed,
 )
-from roster.views import RosterEditGate, RosterReadGate, roster_url
+from roster.gates import RosterReadGate
+from roster.views import RosterEditGate, roster_url
 
 
 class PassNumberView(UserPassesTestMixin, RosterEditGate, View):

@@ -15,6 +15,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import SimpleLazyObject
 from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import CreateView, TemplateView, UpdateView
@@ -32,6 +33,7 @@ from roster.forms import (
     PlayerlistTransferForm,
     PlayerlistUpdateForm,
 )
+from roster.gates import RosterReadGate, lazy_team
 from roster.models import PlayerHistoryEntry, Playerlist, PlayerlistTransfer
 from roster.service.history_service import RosterHistoryService
 from roster.service.repositories.playerlist_repository import TEAM_CHANGE
@@ -64,20 +66,6 @@ from roster.constants import (
 )
 
 
-class RosterReadGate(CanRequiredMixin):
-    """Declares `roster.read` for the roster pages.
-
-    The pages are readable by everyone: names and pass numbers stay obfuscated
-    for guests, so today's rule is `True` and the rollout switch keeps
-    answering with it while the area is *off*.
-    """
-
-    can_action = "roster.read"
-
-    def legacy_check(self):
-        return True
-
-
 class RosterRowGate(CanRequiredMixin):
     """Declares an action whose legacy answer is the view's own `test_func`.
 
@@ -105,6 +93,9 @@ class RosterView(RosterReadGate, View):
     """
 
     template_name = "roster/roster_list.html"
+
+    def get_can_object(self):
+        return lazy_team(self.kwargs.get("pk"))
 
     @get_user_request_permission
     def get(self, request, **kwargs):
@@ -170,6 +161,9 @@ class RosterYearRedirectView(RosterReadGate, View):
     the team's current season, and a team without any season goes to the plain
     roster URL. A valid team never 404s here.
     """
+
+    def get_can_object(self):
+        return lazy_team(self.kwargs.get("pk"))
 
     def get(self, request, **kwargs):
         team = get_object_or_404(Team, pk=kwargs["pk"])
@@ -655,6 +649,10 @@ class PlayerlistHistoryView(UserPassesTestMixin, RosterReadGate, View):
         self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
         return roster_read_allowed(self.request, self.playerlist)
 
+    def get_can_object(self):
+        # test_func already loaded the row (UserPassesTestMixin runs first).
+        return SimpleLazyObject(lambda: self.playerlist.team)
+
     def get(self, request, *args, **kwargs):
         playerlist = self.playerlist
         # History belongs to the player, not to one roster row: a transfer
@@ -822,9 +820,24 @@ class PlayerlistTransferView(
 class RosterPlayerGamesList(RosterReadGate, View):
     template_name = "roster/player_gamedays_list.html"
 
+    def playerlist(self):
+        """The row once per request: the gate and the page share the lookup."""
+        if not hasattr(self, "_playerlist"):
+            self._playerlist = (
+                Playerlist.objects.select_related("team")
+                .filter(pk=self.kwargs.get("pk"))
+                .first()
+            )
+        return self._playerlist
+
+    def get_can_object(self):
+        return SimpleLazyObject(lambda: getattr(self.playerlist(), "team", None))
+
     def get(self, request, **kwargs):
         player_id = kwargs.get("pk")
-        player = get_object_or_404(Playerlist, pk=player_id)
+        player = self.playerlist()
+        if player is None:
+            raise Http404(f"Playerlist {player_id} not found")
         user_permission = PermissionHelper.get_user_request_permission(
             self.request, player.team_id
         )
@@ -844,9 +857,10 @@ class RosterTeamNotExistentView(TemplateView):
 
 
 class AllTeamListView(RosterReadGate, View):
-    """Team picker (``roster/team/all/list/``)."""
+    """Team picker (``roster/team/all/list/``): any roster.read scope."""
 
     template_name = "team/all_teams_list.html"
+    any_scope = True
 
     def get(self, request, **kwargs):
         all_teams = TeamRepositoryService.get_all_teams()
