@@ -89,6 +89,16 @@ Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
 
 Beim Saisonwechsel werden Sideline-Einträge mit ihrer Rolle übernommen.
 
+## Import
+
+Auf der Roster-Seite öffnet **Spieler importieren** eine Vorschau der Zeilen aus
+der Import-Schnittstelle. Bereits vorhandene Passnummern sind als **Bereits
+vorhanden** markiert und werden nie doppelt angelegt; neue Zeilen wählst du aus
+und importierst sie. Neue Personen landen im Kader der Saison, jede angelegte
+Zeile steht als **Importiert** im Verlauf; ein Sideline-Eintrag braucht keine
+Trikotnummer. Solange keine Importquelle eingerichtet ist, zeigt die Seite
+**Import noch nicht verfügbar**.
+
 ## Häufige Fragen
 
 **Warum sehe ich keine Namen?**
