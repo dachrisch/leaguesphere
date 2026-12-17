@@ -44,6 +44,10 @@ ls_agent_stage_ref_mem: 512m
 ls_agent_stage_cand_mem: 512m
 ls_agent_stage_stream_enabled: true
 ls_agent_stage_stream_mem: 192m
+# Fan push sender pair (F2.5). Off until the stage VAPID key pair is in the
+# vault: manage.py check fails when the feature is enabled without keys.
+ls_agent_stage_push_enabled: false
+ls_agent_stage_push_mem: 192m
 
 # Container the harness users are created in: the standalone shape has the app
 # in `ref`; otherwise the stage app container owns the database.
