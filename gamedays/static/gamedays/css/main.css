@@ -36,6 +36,14 @@ ul {
 /* Steel, darkened from #5f788a: white links are 6.49:1 here (they were
    #cbd5db at 3.10:1 on the old background, below the 4.5:1 normal-text bar).
    The colour stays in the same hue family, so the header keeps its look. */
+/* Persistent header: in flow (so no body offset is needed) and stuck to the
+   top while scrolling. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 1035;
+}
+
 .site-header .navbar {
   z-index: 1035 !important;
   background-color: #4a6170;
