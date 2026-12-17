@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { LiveCard } from '../components/LiveCard';
 import { WidgetShell } from '../components/WidgetShell';
@@ -14,6 +15,7 @@ export function Live({
   snapshot: Snapshot;
   config: WidgetConfig;
 }) {
+  const { t } = useTranslation();
   const games = useMemo(
     () => liveGames(snapshot, config.teams),
     [snapshot, config.teams]
@@ -21,10 +23,10 @@ export function Live({
 
   return (
     <WidgetShell config={config}>
-      <h2 className="share-team__name">Live</h2>
+      <h2 className="share-team__name">{t('ui:live')}</h2>
       {games.length === 0 ? (
         <div className="content-section">
-          <p className="share-empty">Kein Live-Spiel gerade.</p>
+          <p className="share-empty">{t('ui:noLiveGame')}</p>
         </div>
       ) : (
         games.map((game) => (

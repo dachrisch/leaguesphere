@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import type { LiveGame } from '../lib/types';
 
 export function LiveCard({
@@ -7,7 +9,8 @@ export function LiveCard({
   game: LiveGame;
   liveUrl?: string | null;
 }) {
-  const badge = <span className="badge text-bg-danger">LIVE</span>;
+  const { t } = useTranslation();
+  const badge = <span className="badge text-bg-danger">{t('ui:live')}</span>;
   return (
     <div className="content-section">
       <div className="d-flex justify-content-between align-items-center mb-2">

@@ -59,6 +59,29 @@ describe('generator App options', () => {
     ).toBeInTheDocument();
   });
 
+  it('hints the minimum search length', () => {
+    stubApi({});
+    render(<App />);
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'R' } });
+
+    expect(screen.getByText(/mindestens 2 Zeichen/)).toBeInTheDocument();
+  });
+
+  it('shows the copy feedback after copying', async () => {
+    stubApi({ teams: [{ id: 159, name: 'Renegades', description: 'Ren', logo: null }] });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    render(<App />);
+
+    await pickTeam(/Renegades \(Ren\)/);
+    fireEvent.click((await screen.findAllByRole('button', { name: /Kopieren/ }))[0]);
+
+    expect(await screen.findByText('Kopiert!')).toBeInTheDocument();
+  });
+
   it('offers color and logo customization and no attribution toggle', () => {
     stubApi({});
     const { container } = render(<App />);

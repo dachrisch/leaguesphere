@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getI18n } from 'react-i18next';
 
 import { fetchSnapshot, retryDelayMs, type SnapshotFilters } from '../lib/api';
 import type { Snapshot } from '../lib/types';
@@ -85,7 +86,9 @@ export function useSnapshot(
             setState({
               snapshot: null,
               loading: false,
-              error: 'Daten konnten nicht geladen werden.',
+              // Translated when the failure happens: the app renders only
+              // after i18n init, the literal covers a non-browser import.
+              error: getI18n()?.t('ui:loadError') ?? 'Daten konnten nicht geladen werden.', // pragma: no branch -- i18n is initialized before any render
             });
           } else {
             // A failed poll keeps the last known data and tries again later.

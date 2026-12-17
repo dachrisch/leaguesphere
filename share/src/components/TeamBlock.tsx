@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { ScheduleEntry } from '../lib/schedule';
 import { GameRow } from './GameRow';
@@ -8,15 +9,16 @@ function GameTable({
   resultColumn,
 }: {
   entries: ScheduleEntry[];
-  resultColumn: 'Ergebnis' | 'Anpfiff';
+  resultColumn: string;
 }) {
+  const { t } = useTranslation();
   return (
     <table className="table table-sm table-hover mb-0">
       <thead>
         <tr>
-          <th>Datum</th>
+          <th>{t('ui:teamBlock.date')}</th>
           <th />
-          <th>Gegner</th>
+          <th>{t('ui:teamBlock.opponent')}</th>
           <th className="text-end">{resultColumn}</th>
         </tr>
       </thead>
@@ -54,6 +56,7 @@ export function TeamBlock({
   showAllPast: boolean;
   onShowAllPast: () => void;
 }) {
+  const { t } = useTranslation();
   const visiblePast = showAllPast
     ? past
     : pastLimit > 0
@@ -82,11 +85,11 @@ export function TeamBlock({
 
       {showPast && (
         <div className="share-section">
-          <h3 className="share-section__title">Vergangene Spiele</h3>
+          <h3 className="share-section__title">{t('ui:teamBlock.pastGames')}</h3>
           {visiblePast.length === 0 ? (
-            <p className="share-empty">Noch keine Ergebnisse.</p>
+            <p className="share-empty">{t('ui:teamBlock.noResults')}</p>
           ) : (
-            <GameTable entries={visiblePast} resultColumn="Ergebnis" />
+            <GameTable entries={visiblePast} resultColumn={t('ui:teamBlock.resultColumn')} />
           )}
           {hiddenPast > 0 && !showAllPast && (
             <button
@@ -94,7 +97,7 @@ export function TeamBlock({
               className="btn btn-sm btn-outline-secondary mt-2"
               onClick={onShowAllPast}
             >
-              Weitere {hiddenPast} anzeigen
+              {t('ui:teamBlock.showMore', { count: hiddenPast })}
             </button>
           )}
         </div>
@@ -102,11 +105,11 @@ export function TeamBlock({
 
       {showFuture && (
         <div className="share-section">
-          <h3 className="share-section__title">Kommende Spiele</h3>
+          <h3 className="share-section__title">{t('ui:teamBlock.upcomingGames')}</h3>
           {visibleUpcoming.length === 0 ? (
-            <p className="share-empty">Keine kommenden Spiele.</p>
+            <p className="share-empty">{t('ui:teamBlock.noUpcoming')}</p>
           ) : (
-            <GameTable entries={visibleUpcoming} resultColumn="Anpfiff" />
+            <GameTable entries={visibleUpcoming} resultColumn={t('ui:teamBlock.kickoffColumn')} />
           )}
         </div>
       )}

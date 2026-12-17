@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { getI18n, useTranslation } from 'react-i18next';
 
 import { ranksByQuotient } from '../lib/table';
 import type { LeagueTable, StandingRow } from '../lib/types';
@@ -22,10 +23,13 @@ function groupStandings(rows: StandingRow[]): StandingGroup[] {
 }
 
 function formatQuotient(value: number): string {
-  // German decimal comma, without relying on runtime ICU data: Node's
-  // small-icu build (CI, some test envs) lacks de-DE, so toLocaleString
-  // silently falls back to en-US ('0.625'). toFixed is deterministic.
-  return value.toFixed(3).replace('.', ',');
+  // The decimal separator follows the active language, without relying on
+  // runtime ICU data: Node's small-icu build (CI, some test envs) lacks
+  // de-DE, so toLocaleString silently falls back to en-US ('0.625') and
+  // would break the German comma. toFixed is deterministic.
+  const fixed = value.toFixed(3);
+  const language = getI18n()?.language?.split('-')[0] ?? 'de'; // pragma: no branch -- i18n is initialized before any render
+  return language === 'en' ? fixed : fixed.replace('.', ',');
 }
 
 export function StandingsTable({
@@ -35,6 +39,7 @@ export function StandingsTable({
   table: LeagueTable;
   highlightTeamIds: number[];
 }) {
+  const { t } = useTranslation();
   const groups = groupStandings(table.rows);
   const showGroups = groups.length > 1;
   // Tables ranked by league quotient would read as mis-sorted by points
@@ -47,17 +52,17 @@ export function StandingsTable({
       <table className="table table-sm table-hover share-table mb-0">
         <thead>
           <tr>
-            <th>Rang</th>
-            <th>Team</th>
-            <th>Sp</th>
-            <th>S</th>
-            <th>U</th>
-            <th>N</th>
-            <th>EP</th>
-            <th>GP</th>
-            <th>Diff</th>
-            <th>Pkt</th>
-            {showQuotient && <th title="Ligaquotient">Quote</th>}
+            <th>{t('ui:table.rank')}</th>
+            <th>{t('ui:table.team')}</th>
+            <th>{t('ui:table.played')}</th>
+            <th>{t('ui:table.wins')}</th>
+            <th>{t('ui:table.draws')}</th>
+            <th>{t('ui:table.losses')}</th>
+            <th>{t('ui:table.pointsFor')}</th>
+            <th>{t('ui:table.pointsAgainst')}</th>
+            <th>{t('ui:table.diff')}</th>
+            <th>{t('ui:table.points')}</th>
+            {showQuotient && <th title={t('ui:table.quotientTitle')}>{t('ui:table.quotient')}</th>}
           </tr>
         </thead>
         <tbody>

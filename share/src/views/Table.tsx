@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import { ErrorBanner } from '../components/ErrorBanner';
 import { StandingsTable } from '../components/StandingsTable';
 import { WidgetShell } from '../components/WidgetShell';
@@ -16,13 +18,14 @@ export function Table({
   snapshot: Snapshot;
   config: WidgetConfig;
 }) {
+  const { t } = useTranslation();
   const tables = visibleStandings(snapshot, config.league);
 
   return (
     <WidgetShell config={config}>
       {tables.length === 0 ? (
         <div className="content-section">
-          <ErrorBanner message="Tabelle nicht verfügbar." />
+          <ErrorBanner message={t('ui:tableUnavailable')} />
         </div>
       ) : (
         tables.map((table) => (

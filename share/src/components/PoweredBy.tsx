@@ -2,7 +2,10 @@
  * Attribution footer. LeagueSphere is always credited on embedded widgets —
  * this is deliberately not configurable.
  */
+import { useTranslation } from 'react-i18next';
+
 export function PoweredBy() {
+  const { t } = useTranslation();
   return (
     <footer className="share-powered">
       <a
@@ -10,7 +13,7 @@ export function PoweredBy() {
         target="_blank"
         rel="noopener noreferrer"
       >
-        powered by LeagueSphere
+        {t('ui:poweredBy')}
       </a>
     </footer>
   );

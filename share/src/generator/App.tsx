@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { usePreviewHeight } from '../hooks/usePreviewHeight';
 import { fetchSeasons, fetchSnapshot, fetchTeams } from '../lib/api';
@@ -34,6 +35,7 @@ const MIN_SEARCH_LENGTH = 2;
 const PREVIEW_DEBOUNCE_MS = 600;
 
 function CopyField({ label, value }: { label: string; value: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -50,13 +52,14 @@ function CopyField({ label, value }: { label: string; value: string }) {
       <textarea className="form-control" readOnly rows={4} value={value} />
       <button type="button" className="btn btn-sm btn-outline-secondary mt-1" onClick={copy}>
         <i className="bi bi-clipboard me-1" />
-        {copied ? 'Kopiert!' : 'Kopieren'}
+        {copied ? t('ui:generator.copied') : t('ui:generator.copy')}
       </button>
     </div>
   );
 }
 
 export function App() {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<TeamDirectoryEntry[]>([]);
   const [selected, setSelected] = useState<TeamDirectoryEntry[]>([]);
@@ -170,26 +173,25 @@ export function App() {
     <main className="share-gen">
       <h1>LeagueSphere Widget</h1>
       <p className="text-muted">
-        Team auswählen, Optionen festlegen und den Einbettungscode kopieren. Das
-        Widget zeigt nur die ausgewählten Teams.
+        {t('ui:generator.intro')}
       </p>
 
       <div className="content-section">
-        <h2 className="h5">1. Teams</h2>
+        <h2 className="h5">{t('ui:generator.teamsHeading')}</h2>
         <input
           type="search"
           className="form-control"
-          placeholder="Team suchen…"
+          placeholder={t('ui:generator.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         {query.trim().length > 0 && !queryReady && (
           <p className="text-muted small mt-2 mb-0">
-            Bitte mindestens {MIN_SEARCH_LENGTH} Zeichen eingeben.
+            {t('ui:generator.minSearch', { count: MIN_SEARCH_LENGTH })}
           </p>
         )}
         {queryReady && results.length === 0 && (
-          <p className="text-muted small mt-2 mb-0">Kein Team gefunden.</p>
+          <p className="text-muted small mt-2 mb-0">{t('ui:generator.noTeamFound')}</p>
         )}
         {queryReady && results.length > 0 && (
           <ul className="share-gen__results">
@@ -221,7 +223,7 @@ export function App() {
                 <button
                   type="button"
                   className="btn-close"
-                  aria-label={`${team.name} entfernen`}
+                  aria-label={t('ui:generator.removeTeam', { team: team.name })}
                   onClick={() =>
                     setSelected((previous) =>
                       previous.filter((entry) => entry.id !== team.id)
@@ -235,10 +237,10 @@ export function App() {
       </div>
 
       <div className="content-section">
-        <h2 className="h5">2. Optionen</h2>
+        <h2 className="h5">{t('ui:generator.optionsHeading')}</h2>
         <div className="row g-2 align-items-end">
           <div className="col-sm-4">
-            <label className="form-label small">Ansicht</label>
+            <label className="form-label small">{t('ui:generator.viewLabel')}</label>
             <select
               className="form-select form-select-sm"
               data-testid="gen-view"
@@ -247,13 +249,13 @@ export function App() {
                 update({ view: event.target.value as ViewName })
               }
             >
-              <option value="spielplan">Spielplan</option>
-              <option value="table">Tabelle</option>
-              <option value="live">Live-Ticker</option>
+              <option value="spielplan">{t('ui:generator.viewSchedule')}</option>
+              <option value="table">{t('ui:generator.viewTable')}</option>
+              <option value="live">{t('ui:generator.viewLive')}</option>
             </select>
           </div>
           <div className="col-sm-4">
-            <label className="form-label small">Vergangene Spiele</label>
+            <label className="form-label small">{t('ui:generator.pastLabel')}</label>
             <input
               type="number"
               min={0}
@@ -265,7 +267,7 @@ export function App() {
             />
           </div>
           <div className="col-sm-4">
-            <label className="form-label small">Kommende Spiele (0 = alle)</label>
+            <label className="form-label small">{t('ui:generator.futureLabel')}</label>
             <input
               type="number"
               min={0}
@@ -280,7 +282,7 @@ export function App() {
         <div className="row g-2 align-items-end mt-1">
           <div className="col-sm-6">
             <label className="form-label small" htmlFor="opt-season">
-              Saison
+              {t('ui:generator.seasonLabel')}
             </label>
             <select
               id="opt-season"
@@ -298,7 +300,7 @@ export function App() {
                 })
               }
             >
-              <option value="">Aktuelle Saison</option>
+              <option value="">{t('ui:generator.currentSeason')}</option>
               {seasons.map((season) => (
                 <option key={season.id} value={season.id}>
                   {season.name}
@@ -308,7 +310,7 @@ export function App() {
           </div>
           <div className="col-sm-6">
             <label className="form-label small" htmlFor="opt-league">
-              Liga
+              {t('ui:generator.leagueLabel')}
             </label>
             <select
               id="opt-league"
@@ -322,7 +324,7 @@ export function App() {
                 })
               }
             >
-              <option value="">Alle</option>
+              <option value="">{t('ui:generator.allLeagues')}</option>
               {leagues.map((league) => (
                 <option key={league.id} value={league.id}>
                   {league.name}
@@ -331,15 +333,14 @@ export function App() {
             </select>
             {teamIdsKey !== '' && leagues.length === 0 && (
               <span className="form-text">
-                Keine Liga für dieses Team gefunden.
+                {t('ui:generator.noLeagueForTeam')}
               </span>
             )}
             {options.view === 'table' &&
               options.league === null &&
               leagues.length > 1 && (
                 <span className="form-text">
-                  Mehrere Ligen gefunden – bitte eine Liga für die Tabelle
-                  wählen.
+                  {t('ui:generator.multipleLeagues')}
                 </span>
               )}
           </div>
@@ -347,7 +348,7 @@ export function App() {
         <div className="row g-2 align-items-end mt-1">
           <div className="col-sm-4">
             <label className="form-label small" htmlFor="opt-color">
-              Akzentfarbe
+              {t('ui:generator.accentColor')}
             </label>
             <input
               id="opt-color"
@@ -362,7 +363,7 @@ export function App() {
           </div>
           <div className="col-sm-8">
             <label className="form-label small" htmlFor="opt-logo">
-              Logo-URL (optional)
+              {t('ui:generator.logoUrl')}
             </label>
             <input
               id="opt-logo"
@@ -381,7 +382,7 @@ export function App() {
           <div className="row g-2 align-items-end mt-1">
             <div className="col-12">
               <label className="form-label small" htmlFor="opt-live-url">
-                Live-Link (optional)
+                {t('ui:generator.liveLink')}
               </label>
               <input
                 id="opt-live-url"
@@ -408,7 +409,7 @@ export function App() {
             onChange={(event) => update({ showPast: event.target.checked })}
           />
           <label className="form-check-label" htmlFor="opt-show-past">
-            Vergangene Spiele anzeigen
+            {t('ui:generator.showPast')}
           </label>
         </div>
         <div className="form-check">
@@ -420,7 +421,7 @@ export function App() {
             onChange={(event) => update({ showFuture: event.target.checked })}
           />
           <label className="form-check-label" htmlFor="opt-show-future">
-            Kommende Spiele anzeigen
+            {t('ui:generator.showFuture')}
           </label>
         </div>
         <div className="form-check">
@@ -432,7 +433,7 @@ export function App() {
             onChange={(event) => update({ title: event.target.checked })}
           />
           <label className="form-check-label" htmlFor="opt-title">
-            Teamname anzeigen
+            {t('ui:generator.showTitle')}
           </label>
         </div>
         <div className="form-check">
@@ -444,32 +445,32 @@ export function App() {
             onChange={(event) => update({ compact: event.target.checked })}
           />
           <label className="form-check-label" htmlFor="opt-compact">
-            Kompakte Darstellung
+            {t('ui:generator.compact')}
           </label>
         </div>
       </div>
 
       <div className="content-section">
-        <h2 className="h5">3. Vorschau &amp; Einbettung</h2>
+        <h2 className="h5">{t('ui:generator.previewHeading')}</h2>
         {selected.length === 0 ? (
-          <p className="share-empty">Bitte zuerst ein Team auswählen.</p>
+          <p className="share-empty">{t('ui:generator.pickTeamFirst')}</p>
         ) : (
           <>
             <iframe
               ref={previewRef}
               className="share-gen__preview mb-3"
-              title="Vorschau"
+              title={t('ui:generator.preview')}
               src={previewUrl}
               style={{ height: `${previewHeight}px` }}
             />
             <CopyField
-              label="Schritt 1 – Größen-Listener (einmalig auf der Seite)"
+              label={t('ui:generator.step1')}
               value={buildListenerSnippet(window.location.origin)}
             />
-            <CopyField label="Schritt 2 – iframe" value={buildIframeSnippet(url)} />
-            <CopyField label="Direktlink" value={url} />
+            <CopyField label={t('ui:generator.step2')} value={buildIframeSnippet(url)} />
+            <CopyField label={t('ui:generator.directLink')} value={url} />
             <CopyField
-              label="Daten als JSON (öffentliche API, für eigene Darstellungen)"
+              label={t('ui:generator.dataJson')}
               value={buildSnapshotDataUrl(window.location.origin, {
                 ...options,
                 teams: selected.map((team) => team.id),
