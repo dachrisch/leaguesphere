@@ -121,6 +121,9 @@ def _finalize_game_via_api(
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.query_assertion_exempt(
+    "Playwright browser e2e flow: SQL query count is not a meaningful assertion for a user journey"
+)
 def test_designer_progression_resolves_teams_in_scorecard(live_server, page: Page):
     """
     Validate that Scorecard works with Designer-based gamedays and triggers progression.
