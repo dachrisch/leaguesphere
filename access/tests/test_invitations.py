@@ -78,7 +78,11 @@ class CreateTest(InvitationTestBase):
         assert not Grant.objects.filter(preset="SCOREKEEPER").exists()
         page = self.get(self.la, self.team_url())
         assert [inv.pk for inv, _ in page.context["invitations"]] == [row.pk]
-        assert token not in page.content.decode()
+        body = page.content.decode()
+        assert token not in body
+        # UI review #3146: the row says what the buttons do before they do it
+        assert "wirklich zurückziehen" in body
+        assert "Neuer Link" in body and "wird ungültig" in body
 
     # query-assertion-exempt: rule outcomes; the invite POST is measured in test_invite_shows_the_link_once_and_stores_only_a_hash
     def test_refused_inputs(self):
