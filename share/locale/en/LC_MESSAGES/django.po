@@ -20,3 +20,6 @@ msgstr ""
 
 msgid "share.menu.embed_widget"
 msgstr "📺 Embed widget"
+
+msgid "share.generator.noscript"
+msgstr "You need JavaScript to use the generator."

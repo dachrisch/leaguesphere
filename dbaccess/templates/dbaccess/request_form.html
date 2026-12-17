@@ -1,14 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block content %}
     <div class="py-3" style="max-width: 780px">
-        <a class="small text-decoration-none" href="{% url 'dbaccess-list' %}">&larr; Temporary database access</a>
-        <h1 class="h4 mt-2 mb-1">Request temporary production access</h1>
+        <a class="small text-decoration-none" href="{% url 'dbaccess-list' %}">&larr; {% translate "dbaccess.common.title" %}</a>
+        <h1 class="h4 mt-2 mb-1">{% translate "dbaccess.form.title" %}</h1>
         <p class="text-muted small mb-4">
-            A second person normally approves this; whoever may approve can also approve
-            their own request, with a reason and a <code>self-approved</code> mark in the
-            trail. The account is created within about fifteen seconds of approval and
-            stops working at the hard cap, whether or not anyone remembers it.
+            {% translate "dbaccess.form.intro_prefix" %}
+            <code>self-approved</code>
+            {% translate "dbaccess.form.intro_suffix" %}
         </p>
 
         <form method="post" novalidate>
@@ -19,25 +19,22 @@
 
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary small text-uppercase text-muted fw-semibold">
-                    The account
+                    {% translate "dbaccess.form.account_header" %}
                 </div>
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <code class="fs-6">dbeaver_prod_{{ handle }}_r&lt;request id&gt;</code>
-                        <span class="badge bg-light text-dark border">unique per request</span>
+                        <span class="badge bg-light text-dark border">{% translate "dbaccess.form.unique_per_request" %}</span>
                     </div>
                     <p class="form-text mb-0 mt-2">
-                        The handle comes from your login (<code>{{ request.user.username }}</code>),
-                        and the request id makes this account yours alone: a second request gets
-                        a different user and a different password. It can read the allow-listed
-                        tables and update only the tables you pick below.
+                        {% blocktranslate with handle=request.user.username %}dbaccess.form.handle_explanation <code>{{ handle }}</code>{% endblocktranslate %}
                     </p>
                 </div>
             </div>
 
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary small text-uppercase text-muted fw-semibold">
-                    The reason
+                    {% translate "dbaccess.form.reason_header" %}
                 </div>
                 <div class="card-body">
                     {% include "dbaccess/_field.html" with field=form.purpose %}
@@ -54,19 +51,19 @@
 
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span class="small text-uppercase text-muted fw-semibold">Tables</span>
+                    <span class="small text-uppercase text-muted fw-semibold">{% translate "dbaccess.form.tables_header" %}</span>
                     <span class="small text-muted">
-                        <strong id="table-count">0</strong> of {{ form.tables.field.queryset|length }} selected
+                        <strong id="table-count">0</strong> {% blocktranslate with total=form.tables.field.queryset|length %}dbaccess.form.selected_of {{ total }}{% endblocktranslate %}
                     </span>
                 </div>
                 <div class="card-body">
                     <div class="input-group input-group-sm mb-2">
-                        <span class="input-group-text">Filter</span>
+                        <span class="input-group-text">{% translate "dbaccess.form.filter" %}</span>
                         <input class="form-control" id="table-filter" type="search"
-                               placeholder="team, gameday, …" autocomplete="off"
-                               aria-label="Filter the table list">
+                               placeholder="{% translate 'dbaccess.form.filter_placeholder' %}" autocomplete="off"
+                               aria-label="{% translate 'dbaccess.form.filter_aria' %}">
                         <button class="btn btn-outline-secondary" type="button" id="table-clear">
-                            Clear selection
+                            {% translate "dbaccess.form.clear_selection" %}
                         </button>
                     </div>
                     <label class="visually-hidden" for="{{ form.tables.id_for_label }}">
@@ -84,27 +81,30 @@
 
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary small text-uppercase text-muted fw-semibold">
-                    What it may do
+                    {% translate "dbaccess.form.what_it_may_do" %}
                 </div>
                 <div class="card-body">
                     <p class="small text-muted">
-                        Every request includes <strong>read + UPDATE</strong> on the picked
-                        tables. Tick either box to ask for more; both stay off by default and
-                        apply only to the tables above.
+                        {% translate "dbaccess.form.privileges_intro_prefix" %}
+                        <strong>{% translate "dbaccess.form.privileges_intro_read_update" %}</strong>
+                        {% translate "dbaccess.form.privileges_intro_suffix" %}
                     </p>
                     {% include "dbaccess/_field.html" with field=form.may_insert %}
                     {% include "dbaccess/_field.html" with field=form.may_delete %}
                     <div class="alert alert-danger small mb-0" role="alert">
-                        <strong>DELETE is irreversible.</strong> Deleted rows come back only
-                        from the <code>bak_&lt;table&gt;_&lt;date&gt;</code> backup copy taken
-                        before the session. Newly INSERTed rows are <em>not</em> in that copy.
+                        <strong>{% translate "dbaccess.form.delete_warning_title" %}</strong>
+                        {% translate "dbaccess.form.delete_warning_prefix" %}
+                        <code>bak_&lt;table&gt;_&lt;date&gt;</code>
+                        {% translate "dbaccess.form.delete_warning_middle" %}
+                        <em>{% translate "dbaccess.form.delete_warning_not" %}</em>
+                        {% translate "dbaccess.form.delete_warning_suffix" %}
                     </div>
                 </div>
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <button class="btn btn-primary" type="submit">Submit for approval</button>
-                <a class="btn btn-link text-decoration-none" href="{% url 'dbaccess-list' %}">Cancel</a>
+                <button class="btn btn-primary" type="submit">{% translate "dbaccess.form.submit" %}</button>
+                <a class="btn btn-link text-decoration-none" href="{% url 'dbaccess-list' %}">{% translate "dbaccess.common.cancel" %}</a>
             </div>
         </form>
     </div>
