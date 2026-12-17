@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("passcheck", "0011_drop_frozen_roster"),
+        ("passcheck", "0012_teamrelationship_lower_teams"),
     ]
 
     operations = [
