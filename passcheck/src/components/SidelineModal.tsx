@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-bootstrap";
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
@@ -23,14 +24,38 @@ function SidelineModal({
   entry,
   onToggle,
 }: Props) {
+  const [showSuccessMessage, setShowSuccessMessage] = useState<boolean>(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timeoutTillNextEntry = 500;
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
   const toggle = () => {
     onToggle(entry.id);
+    if (!entry.present) {
+      setShowSuccessMessage(true);
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        setShowSuccessMessage(false);
+        nextEntry(1);
+      }, timeoutTillNextEntry);
+    }
   };
 
   return (
     <Modal
       show={modalVisible}
       onHide={() => {
+        if (timerRef.current !== null) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        setShowSuccessMessage(false);
         handleClose();
         nextEntry(null);
       }}
@@ -94,6 +119,7 @@ function SidelineModal({
         <Button
           variant="secondary"
           className="modal-button-left me-auto"
+          disabled={showSuccessMessage}
           onClick={() => nextEntry(-1)}
         >
           <i className="bi bi-arrow-left"></i>
@@ -101,7 +127,7 @@ function SidelineModal({
         <Button
           variant={entry.present ? "danger" : "success"}
           className="modal-button-middle"
-          disabled={entry.isBanned}
+          disabled={showSuccessMessage || entry.isBanned}
           onClick={toggle}
         >
           {!entry.present && <i className="bi bi-check2"></i>}
@@ -110,6 +136,7 @@ function SidelineModal({
         <Button
           variant="secondary"
           className="modal-button-right ms-auto"
+          disabled={showSuccessMessage}
           onClick={() => nextEntry(1)}
         >
           <i className="bi bi-arrow-right"></i>
