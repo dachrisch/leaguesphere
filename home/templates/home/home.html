@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <style>
   .home-card { border: 1px solid #e3e6e8; border-radius: .6rem; background: #fff; }
@@ -74,7 +75,7 @@
 </div>
 {% endif %}
 
-<nav class="home-sections" aria-label="Weitere Bereiche">
+<nav class="home-sections" aria-label="{% translate 'home.nav.more_sections' %}">
   {% for section in sections %}
   <a class="home-pill" href="{{ section.url }}">
     <i class="bi {{ section.icon }}" aria-hidden="true"></i>{{ section.label }}

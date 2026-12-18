@@ -329,11 +329,11 @@ msgstr "Roster & transfers"
 msgid "home.providers.official_role"
 msgstr "Official · not assigned to a team"
 
-msgid "home.providers.staff_role"
-msgstr "League administration"
-
 msgid "home.providers.staff_role_system_admin"
 msgstr "System administration"
+
+msgid "home.providers.staff_role"
+msgstr "League administration"
 
 msgid "home.providers.staff_empty_title"
 msgstr "No season and no gameday yet"
@@ -416,3 +416,13 @@ msgstr "%(greeting)s, %(name)s"
 
 msgid "home.shell.date"
 msgstr "%(weekday)s, %(date)s"
+
+msgid "home.nav.more_sections"
+msgstr "More sections"
+
+msgid "home.cards.open_link"
+msgstr "Open"
+
+#, python-format
+msgid "home.cards.fallback %(label)s"
+msgstr "or %(label)s"
