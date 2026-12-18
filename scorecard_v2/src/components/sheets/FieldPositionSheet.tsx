@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput } from "../../api/types";
@@ -109,6 +110,7 @@ export default function FieldPositionSheet({
   onClose,
   onBack,
 }: FieldPositionSheetProps) {
+  const { t } = useTranslation();
   const current = ballOn ?? SERIES_START;
   const [side, setSide] = useState<FieldSide>(current > MIDFIELD ? "B" : "A");
   const [yards, setYards] = useState(
@@ -146,7 +148,7 @@ export default function FieldPositionSheet({
       setError(
         errorMessage(
           failure,
-          "Die Feldposition konnte nicht gespeichert werden. Bitte erneut versuchen.",
+          t("ui:play.fieldPosition.saveError"),
         ),
       );
     }
@@ -163,14 +165,16 @@ export default function FieldPositionSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Feldposition speichern"}
+          {posting
+            ? t("ui:play.common.saving")
+            : t("ui:play.fieldPosition.save")}
         </button>
       }
       onBack={onBack}
       onClose={onClose}
-      title={`Feldposition · ${teamName}`}
+      title={t("ui:play.fieldPosition.title", { team: teamName })}
     >
-      <div aria-label="Feldhälfte" className="seg" role="group">
+      <div aria-label={t("ui:play.common.halfGroup")} className="seg" role="group">
         <button
           aria-pressed={side === "A"}
           className={side === "A" ? "sel" : undefined}
@@ -178,7 +182,7 @@ export default function FieldPositionSheet({
           onClick={() => setSide("A")}
           type="button"
         >
-          A · eigene
+          {t("ui:play.common.halfOwn")}
         </button>
         <button
           aria-pressed={side === "B"}
@@ -187,12 +191,12 @@ export default function FieldPositionSheet({
           onClick={() => setSide("B")}
           type="button"
         >
-          B · gegnerische
+          {t("ui:play.common.halfOpponent")}
         </button>
       </div>
       <div className="sheetfield">
         <label className="sheetlabel" htmlFor="field-yards">
-          Yardlinie (0–25)
+          {t("ui:play.fieldPosition.yardLine")}
         </label>
         <input
           autoComplete="off"
@@ -208,12 +212,12 @@ export default function FieldPositionSheet({
       </div>
       {distance !== null && (distance < 0 || distance > MIDFIELD) ? (
         <p className="sheetwarn" role="alert">
-          Die Yardlinie liegt zwischen 0 und 25.
+          {t("ui:play.fieldPosition.yardLineRange")}
         </p>
       ) : null}
 
-      <h3 className="sheetsection">Down</h3>
-      <div aria-label="Down" className="seg" role="group">
+      <h3 className="sheetsection">{t("ui:play.fieldPosition.down")}</h3>
+      <div aria-label={t("ui:play.fieldPosition.down")} className="seg" role="group">
         {[1, 2, 3, 4].map((value) => (
           <button
             aria-pressed={nextDown === value}
@@ -228,8 +232,8 @@ export default function FieldPositionSheet({
         ))}
       </div>
 
-      <h3 className="sheetsection">Line to gain</h3>
-      <div aria-label="Line to gain" className="seg" role="group">
+      <h3 className="sheetsection">{t("ui:play.fieldPosition.lineToGain")}</h3>
+      <div aria-label={t("ui:play.fieldPosition.lineToGain")} className="seg" role="group">
         <button
           aria-pressed={!toGoal}
           className={!toGoal ? "sel" : undefined}
@@ -237,7 +241,7 @@ export default function FieldPositionSheet({
           onClick={() => setToGoal(false)}
           type="button"
         >
-          M · Mittellinie
+          {t("ui:play.fieldPosition.midfield")}
         </button>
         <button
           aria-pressed={toGoal}
@@ -246,7 +250,7 @@ export default function FieldPositionSheet({
           onClick={() => setToGoal(true)}
           type="button"
         >
-          G · Endzone
+          {t("ui:play.fieldPosition.endZone")}
         </button>
       </div>
     </Sheet>

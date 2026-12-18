@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { LABEL } from "../../../app/vocabulary";
+import { t } from "../../../i18n/translate";
 
 import type { GameLogEventInput, RosterPlayer } from "../../../api/types";
 import {
@@ -184,9 +185,9 @@ export function usePlaySheet({
     result === "touchdown"
       ? LABEL.touchdown
       : result === "safety"
-        ? "Safety"
+        ? t("ui:play.preview.safety")
         : turnoverOnDowns
-          ? "Turnover on downs"
+          ? t("ui:play.preview.turnoverOnDowns")
           : next === null
             ? null
             : `${driveText(next)}${driveSpotText(next, geometry)}`;
@@ -265,7 +266,7 @@ export function usePlaySheet({
       setError(
         errorMessage(
           failure,
-          "Der Spielzug konnte nicht gespeichert werden. Bitte erneut versuchen.",
+          t("ui:play.saveError"),
         ),
       );
     }

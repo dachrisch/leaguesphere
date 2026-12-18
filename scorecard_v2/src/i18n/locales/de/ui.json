@@ -15,6 +15,109 @@
     "imprint": "Impressum",
     "privacy": "Datenschutz"
   },
+  "play": {
+    "common": {
+      "fieldPositionRange": "Die Feldposition liegt zwischen 0 und 25.",
+      "halfGroup": "Feldhälfte",
+      "halfOpponent": "B · gegnerische",
+      "halfOwn": "A · eigene",
+      "noNumber": "Ohne Nummer",
+      "saving": "Speichern …"
+    },
+    "defender": {
+      "group": "Trikotnummer Defense",
+      "headingDeflection": "Deflection {{opponent}} (optional)",
+      "headingTackle": "Tackle {{opponent}} (optional)",
+      "label": "Defense"
+    },
+    "distance": {
+      "directionGroup": "Raumrichtung",
+      "endLabel": "Feldposition (0–25)",
+      "gain": "Gewinn",
+      "group": "Distanz",
+      "headingGainLoss": "Raumgewinn / Verlust",
+      "headingLoss": "Raumverlust",
+      "headingSafety": "Raumverlust bis zur eigenen Endzone",
+      "headingTouchdown": "Raumgewinn bis zur Endzone",
+      "loss": "Verlust",
+      "yards": "Yards",
+      "yardsLabelGainLoss": "Raumgewinn / Verlust (Yards)",
+      "yardsLabelLoss": "Raumverlust (Yards)"
+    },
+    "fieldPosition": {
+      "down": "Down",
+      "endZone": "G · Endzone",
+      "lineToGain": "Line to gain",
+      "midfield": "M · Mittellinie",
+      "save": "Feldposition speichern",
+      "saveError": "Die Feldposition konnte nicht gespeichert werden. Bitte erneut versuchen.",
+      "title": "Feldposition · {{team}}",
+      "yardLine": "Yardlinie (0–25)",
+      "yardLineRange": "Die Yardlinie liegt zwischen 0 und 25."
+    },
+    "interception": {
+      "byOpponent": "Interception durch {{opponent}}. Der Ballbesitz wechselt im Spielverlauf zu {{opponent}}.",
+      "catchHeading": "Fangstelle und Return (Sicht {{team}})",
+      "catchNote": "A ist die eigene Hälfte des werfenden Teams, B die angegriffene. Die App rechnet daraus aus, wo der neue Angriff startet.",
+      "caughtAt": "Gefangen an (0–25)",
+      "deadBallAt": "Ball tot bei (0–25)",
+      "deadBallHeading": "Ball tot bei (optional, Sicht {{team}})",
+      "deadBallOpponentAria": "Ball tot: B gegnerische Hälfte",
+      "deadBallOwnAria": "Ball tot: A eigene Hälfte",
+      "nextPossession": "Nächster Ballbesitz: {{opponent}} ab {{spot}}.",
+      "pickSix": "Pick six (Touchdown)",
+      "pickSixGroup": "Pick six",
+      "pickSixNote": "Pick six: Der Ball ist in der Endzone tot, der nächste Angriff startet an der eigenen 5 (Touchback).",
+      "playerGroup": "Trikotnummer Verteidiger",
+      "playerHeading": "Trikotnummer Verteidiger (optional)",
+      "returnYards": "Return-Yards (optional)",
+      "touchbackNote": "Ohne Angabe: Touchback, der neue Angriff startet an der eigenen 5."
+    },
+    "player": {
+      "group": "Trikotnummer",
+      "headingOptional": "Trikotnummer (optional)",
+      "headingReceiver": "Trikotnummer (Passempfänger, optional)",
+      "headingSack": "Trikotnummer (Sack)",
+      "label": "Trikot"
+    },
+    "preview": {
+      "safety": "Safety",
+      "turnoverOnDowns": "Turnover on downs"
+    },
+    "quarterbackSheet": {
+      "group": "Trikotnummer QB",
+      "heading": "Quarterback",
+      "label": "QB",
+      "noRoster": "Kein Kader geladen – der Quarterback kann nicht gewählt werden.",
+      "none": "Ohne QB",
+      "note": "Der Standard-Quarterback von {{team}}. Jeder Pass dieser Mannschaft startet mit ihm; ein einzelner Spielzug kann ihn im Assistenten weiterhin für sich ändern.",
+      "save": "QB speichern",
+      "saveError": "Der Quarterback konnte nicht gespeichert werden. Bitte erneut versuchen.",
+      "title": "QB · {{team}}"
+    },
+    "quarterbackStep": {
+      "heading": "Quarterback",
+      "missing": "Bitte den Quarterback wählen."
+    },
+    "result": {
+      "complete": "Complete",
+      "gain": "Raumgewinn",
+      "group": "Ergebnis",
+      "heading": "Ergebnis",
+      "incomplete": "Incomplete",
+      "safety": "Safety"
+    },
+    "saveError": "Der Spielzug konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "spielzug": {
+      "firstDown": "1st Down",
+      "more": "Weitere Einträge",
+      "note": "Pass und Run öffnen den Spielzug-Assistenten; Sack und Interception sind dort Ergebnisse. Am Rechner wählen die Ziffern einen Eintrag.",
+      "phase": "Spielphase",
+      "qb": "QB",
+      "safety": "Safety",
+      "title": "Spielzug"
+    }
+  },
   "session": {
     "logoutWarning_one": "{{count}} Eintrag ist noch nicht übertragen. Trotzdem abmelden?",
     "logoutWarning_other": "{{count}} Einträge sind noch nicht übertragen. Trotzdem abmelden?",

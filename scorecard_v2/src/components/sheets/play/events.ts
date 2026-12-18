@@ -2,6 +2,7 @@ import type { GameLogEventInput } from "../../../api/types";
 import { interceptionEvent } from "../SeriesSheet";
 import { yardsText } from "../yards";
 import { LABEL, WIRE } from "../../../app/vocabulary";
+import { t } from "../../../i18n/translate";
 
 /**
  * The play wizard's pure parts: the play types and results, the events a
@@ -208,25 +209,25 @@ export function resultOptions(type: PlayType): {
 }[] {
   if (type === "pass") {
     return [
-      { value: "gain", label: "Complete" },
-      { value: "incomplete", label: "Incomplete" },
+      { value: "gain", label: t("ui:play.result.complete") },
+      { value: "incomplete", label: t("ui:play.result.incomplete") },
       { value: "sack", label: LABEL.sack },
       { value: "touchdown", label: LABEL.touchdown },
-      { value: "safety", label: "Safety" },
+      { value: "safety", label: t("ui:play.result.safety") },
       { value: "interception", label: LABEL.interception },
     ];
   }
   if (type === "run") {
     return [
-      { value: "gain", label: "Raumgewinn" },
+      { value: "gain", label: t("ui:play.result.gain") },
       { value: "sack", label: LABEL.sack },
       { value: "touchdown", label: LABEL.touchdown },
-      { value: "safety", label: "Safety" },
+      { value: "safety", label: t("ui:play.result.safety") },
     ];
   }
   return [
     { value: "gain", label: LABEL.sack },
-    { value: "safety", label: "Safety" },
+    { value: "safety", label: t("ui:play.result.safety") },
   ];
 }
 
@@ -244,13 +245,13 @@ export function resultRows(type: PlayType): {
   if (type === "pass") {
     return [
       [
-        { value: "gain", label: "Complete" },
-        { value: "incomplete", label: "Incomplete" },
+        { value: "gain", label: t("ui:play.result.complete") },
+        { value: "incomplete", label: t("ui:play.result.incomplete") },
         { value: "interception", label: LABEL.interception },
       ],
       [
         { value: "touchdown", label: LABEL.touchdown },
-        { value: "safety", label: "Safety" },
+        { value: "safety", label: t("ui:play.result.safety") },
         { value: "sack", label: LABEL.sack },
       ],
     ];
@@ -258,19 +259,19 @@ export function resultRows(type: PlayType): {
   if (type === "run") {
     return [
       [
-        { value: "gain", label: "Raumgewinn" },
+        { value: "gain", label: t("ui:play.result.gain") },
         { value: "sack", label: LABEL.sack },
       ],
       [
         { value: "touchdown", label: LABEL.touchdown },
-        { value: "safety", label: "Safety" },
+        { value: "safety", label: t("ui:play.result.safety") },
       ],
     ];
   }
   return [
     [
       { value: "gain", label: LABEL.sack },
-      { value: "safety", label: "Safety" },
+      { value: "safety", label: t("ui:play.result.safety") },
     ],
   ];
 }

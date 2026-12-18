@@ -15,6 +15,109 @@
     "imprint": "Legal notice",
     "privacy": "Privacy"
   },
+  "play": {
+    "common": {
+      "fieldPositionRange": "The field position is between 0 and 25.",
+      "halfGroup": "Field half",
+      "halfOpponent": "B · opponent's half",
+      "halfOwn": "A · own half",
+      "noNumber": "No number",
+      "saving": "Saving …"
+    },
+    "defender": {
+      "group": "Defense jersey number",
+      "headingDeflection": "Deflection {{opponent}} (optional)",
+      "headingTackle": "Tackle {{opponent}} (optional)",
+      "label": "Defense"
+    },
+    "distance": {
+      "directionGroup": "Direction",
+      "endLabel": "Field position (0–25)",
+      "gain": "Gain",
+      "group": "Distance",
+      "headingGainLoss": "Gain / loss",
+      "headingLoss": "Loss",
+      "headingSafety": "Loss to the own end zone",
+      "headingTouchdown": "Gain to the end zone",
+      "loss": "Loss",
+      "yards": "Yards",
+      "yardsLabelGainLoss": "Gain / loss (yards)",
+      "yardsLabelLoss": "Loss (yards)"
+    },
+    "fieldPosition": {
+      "down": "Down",
+      "endZone": "G · end zone",
+      "lineToGain": "Line to gain",
+      "midfield": "M · midfield",
+      "save": "Save field position",
+      "saveError": "The field position could not be saved. Please try again.",
+      "title": "Field position · {{team}}",
+      "yardLine": "Yard line (0–25)",
+      "yardLineRange": "The yard line is between 0 and 25."
+    },
+    "interception": {
+      "byOpponent": "Interception by {{opponent}}. Possession changes to {{opponent}} in the play-by-play.",
+      "catchHeading": "Catch spot and return (from {{team}}'s view)",
+      "catchNote": "A is the throwing team's own half, B the half it is attacking. The app works out from that where the new drive starts.",
+      "caughtAt": "Caught at (0–25)",
+      "deadBallAt": "Dead ball at (0–25)",
+      "deadBallHeading": "Dead ball at (optional, from {{team}}'s view)",
+      "deadBallOpponentAria": "Dead ball: B opponent's half",
+      "deadBallOwnAria": "Dead ball: A own half",
+      "nextPossession": "Next possession: {{opponent}} from {{spot}}.",
+      "pickSix": "Pick six (touchdown)",
+      "pickSixGroup": "Pick six",
+      "pickSixNote": "Pick six: the ball is dead in the end zone, the next drive starts on the own 5 (touchback).",
+      "playerGroup": "Defender jersey number",
+      "playerHeading": "Defender jersey number (optional)",
+      "returnYards": "Return yards (optional)",
+      "touchbackNote": "If not given: touchback, the new drive starts on the own 5."
+    },
+    "player": {
+      "group": "Jersey number",
+      "headingOptional": "Jersey number (optional)",
+      "headingReceiver": "Jersey number (receiver, optional)",
+      "headingSack": "Jersey number (sack)",
+      "label": "Jersey"
+    },
+    "preview": {
+      "safety": "Safety",
+      "turnoverOnDowns": "Turnover on downs"
+    },
+    "quarterbackSheet": {
+      "group": "QB jersey number",
+      "heading": "Quarterback",
+      "label": "QB",
+      "noRoster": "No roster loaded – the quarterback cannot be picked.",
+      "none": "No QB",
+      "note": "The default quarterback of {{team}}. Every pass by this team starts with him; a single play can still change him for itself in the wizard.",
+      "save": "Save QB",
+      "saveError": "The quarterback could not be saved. Please try again.",
+      "title": "QB · {{team}}"
+    },
+    "quarterbackStep": {
+      "heading": "Quarterback",
+      "missing": "Pick the quarterback."
+    },
+    "result": {
+      "complete": "Complete",
+      "gain": "Gain",
+      "group": "Result",
+      "heading": "Result",
+      "incomplete": "Incomplete",
+      "safety": "Safety"
+    },
+    "saveError": "The play could not be saved. Please try again.",
+    "spielzug": {
+      "firstDown": "1st Down",
+      "more": "More entries",
+      "note": "Pass and Run open the play wizard; sack and interception are results there. On a computer the digits pick an entry.",
+      "phase": "Game phase",
+      "qb": "QB",
+      "safety": "Safety",
+      "title": "Play"
+    }
+  },
   "session": {
     "logoutWarning_one": "{{count}} entry has not been transferred yet. Log out anyway?",
     "logoutWarning_other": "{{count}} entries have not been transferred yet. Log out anyway?",

@@ -1,9 +1,12 @@
+import { useTranslation } from "react-i18next";
+
 import { Check } from "../../icons";
 import type { PlaySheetState } from "./usePlaySheet";
 import { LABEL } from "../../../app/vocabulary";
 
 /** The distance: yards or the end spot, with the down & distance preview. */
 export function DistanceStep({ play }: { play: PlaySheetState }) {
+  const { t } = useTranslation();
   const {
     type,
     result,
@@ -25,14 +28,14 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
     <>
       <h3 className="sheetsection">
         {result === "safety"
-          ? "Raumverlust bis zur eigenen Endzone"
+          ? t("ui:play.distance.headingSafety")
           : result === "touchdown"
-            ? "Raumgewinn bis zur Endzone"
+            ? t("ui:play.distance.headingTouchdown")
             : type === "sack" || result === "sack"
-              ? "Raumverlust"
-              : "Raumgewinn / Verlust"}
+              ? t("ui:play.distance.headingLoss")
+              : t("ui:play.distance.headingGainLoss")}
       </h3>
-      <div aria-label="Distanz" className="seg" role="group">
+      <div aria-label={t("ui:play.distance.group")} className="seg" role="group">
         <button
           aria-pressed={distanceMode === "yards"}
           className={distanceMode === "yards" ? "sel" : undefined}
@@ -40,7 +43,7 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
           onClick={() => setDistanceMode("yards")}
           type="button"
         >
-          Yards
+          {t("ui:play.distance.yards")}
         </button>
         <button
           aria-pressed={distanceMode === "end"}
@@ -60,8 +63,8 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
               {type === "sack" ||
               result === "sack" ||
               result === "safety"
-                ? "Raumverlust (Yards)"
-                : "Raumgewinn / Verlust (Yards)"}
+                ? t("ui:play.distance.yardsLabelLoss")
+                : t("ui:play.distance.yardsLabelGainLoss")}
             </label>
             <input
               autoComplete="off"
@@ -84,7 +87,7 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
         </>
       ) : (
         <>
-          <div aria-label="Feldhälfte" className="seg" role="group">
+          <div aria-label={t("ui:play.common.halfGroup")} className="seg" role="group">
             <button
               aria-pressed={endSide === "A"}
               className={endSide === "A" ? "sel" : undefined}
@@ -92,7 +95,7 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
               onClick={() => setEndSide("A")}
               type="button"
             >
-              A · eigene
+              {t("ui:play.common.halfOwn")}
             </button>
             <button
               aria-pressed={endSide === "B"}
@@ -101,12 +104,12 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
               onClick={() => setEndSide("B")}
               type="button"
             >
-              B · gegnerische
+              {t("ui:play.common.halfOpponent")}
             </button>
           </div>
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor="play-end">
-              Feldposition (0–25)
+              {t("ui:play.distance.endLabel")}
             </label>
             <input
               autoComplete="off"
@@ -125,7 +128,7 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
       )}
 
       {result === "gain" && type !== "sack" ? (
-        <div aria-label="Raumrichtung" className="seg" role="group">
+        <div aria-label={t("ui:play.distance.directionGroup")} className="seg" role="group">
           <button
             aria-pressed={!loss}
             className={!loss ? "sel" : undefined}
@@ -133,7 +136,7 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
             onClick={() => setLoss(false)}
             type="button"
           >
-            Gewinn
+            {t("ui:play.distance.gain")}
           </button>
           <button
             aria-pressed={loss}
@@ -142,7 +145,7 @@ export function DistanceStep({ play }: { play: PlaySheetState }) {
             onClick={() => setLoss(true)}
             type="button"
           >
-            Verlust
+            {t("ui:play.distance.loss")}
           </button>
         </div>
       ) : null}

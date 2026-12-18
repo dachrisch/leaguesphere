@@ -1,9 +1,12 @@
+import { useTranslation } from "react-i18next";
+
 import { spotText } from "../../../app/drive";
 import JerseyPicker from "../../JerseyPicker";
 import type { PlaySheetState } from "./usePlaySheet";
 
 /** The interception: defender, catch spot, return and the dead-ball spot. */
 export function InterceptionStep({ play, teamName, opponentName }: { play: PlaySheetState; teamName: string; opponentName: string }) {
+  const { t } = useTranslation();
   const {
     defender,
     setDefender,
@@ -29,25 +32,24 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
   return (
     <>
       <h3 className="sheetsection">
-        Trikotnummer Verteidiger (optional)
+        {t("ui:play.interception.playerHeading")}
       </h3>
       <JerseyPicker
         disabled={posting}
-        groupLabel="Trikotnummer Verteidiger"
-        label="Defense"
+        groupLabel={t("ui:play.interception.playerGroup")}
+        label={t("ui:play.defender.label")}
         onChange={setDefender}
-        optionalLabel="Ohne Nummer"
+        optionalLabel={t("ui:play.common.noNumber")}
         players={defenders}
         value={defender}
       />
       <h3 className="sheetsection">
-        Fangstelle und Return (Sicht {teamName})
+        {t("ui:play.interception.catchHeading", { team: teamName })}
       </h3>
       <p className="sheetnote">
-        A ist die eigene Hälfte des werfenden Teams, B die angegriffene.
-        Die App rechnet daraus aus, wo der neue Angriff startet.
+        {t("ui:play.interception.catchNote")}
       </p>
-      <div aria-label="Feldhälfte" className="seg" role="group">
+      <div aria-label={t("ui:play.common.halfGroup")} className="seg" role="group">
         <button
           aria-pressed={catchSide === "A"}
           className={catchSide === "A" ? "sel" : undefined}
@@ -55,7 +57,7 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
           onClick={() => setCatchSide("A")}
           type="button"
         >
-          A · eigene
+          {t("ui:play.common.halfOwn")}
         </button>
         <button
           aria-pressed={catchSide === "B"}
@@ -64,12 +66,12 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
           onClick={() => setCatchSide("B")}
           type="button"
         >
-          B · gegnerische
+          {t("ui:play.common.halfOpponent")}
         </button>
       </div>
       <div className="sheetfield">
         <label className="sheetlabel" htmlFor="interception-catch">
-          Gefangen an (0–25)
+          {t("ui:play.interception.caughtAt")}
         </label>
         <input
           autoComplete="off"
@@ -85,12 +87,12 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
       </div>
       {catchInvalid ? (
         <p className="sheetwarn" role="alert">
-          Die Feldposition liegt zwischen 0 und 25.
+          {t("ui:play.common.fieldPositionRange")}
         </p>
       ) : null}
       <div className="sheetfield">
         <label className="sheetlabel" htmlFor="interception-return">
-          Return-Yards (optional)
+          {t("ui:play.interception.returnYards")}
         </label>
         <input
           autoComplete="off"
@@ -113,33 +115,33 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
         />
       </div>
       <h3 className="sheetsection">
-        Ball tot bei (optional, Sicht {teamName})
+        {t("ui:play.interception.deadBallHeading", { team: teamName })}
       </h3>
-      <div aria-label="Feldhälfte" className="seg" role="group">
+      <div aria-label={t("ui:play.common.halfGroup")} className="seg" role="group">
         <button
-          aria-label="Ball tot: A eigene Hälfte"
+          aria-label={t("ui:play.interception.deadBallOwnAria")}
           aria-pressed={deadBallSide === "A"}
           className={deadBallSide === "A" ? "sel" : undefined}
           disabled={posting || pickSix}
           onClick={() => setDeadBallSide("A")}
           type="button"
         >
-          A · eigene
+          {t("ui:play.common.halfOwn")}
         </button>
         <button
-          aria-label="Ball tot: B gegnerische Hälfte"
+          aria-label={t("ui:play.interception.deadBallOpponentAria")}
           aria-pressed={deadBallSide === "B"}
           className={deadBallSide === "B" ? "sel" : undefined}
           disabled={posting || pickSix}
           onClick={() => setDeadBallSide("B")}
           type="button"
         >
-          B · gegnerische
+          {t("ui:play.common.halfOpponent")}
         </button>
       </div>
       <div className="sheetfield">
         <label className="sheetlabel" htmlFor="interception-deadball">
-          Ball tot bei (0–25)
+          {t("ui:play.interception.deadBallAt")}
         </label>
         <input
           autoComplete="off"
@@ -156,21 +158,23 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
       </div>
       {pickSix ? (
         <p className="sheetnote">
-          Pick six: Der Ball ist in der Endzone tot, der nächste Angriff
-          startet an der eigenen 5 (Touchback).
+          {t("ui:play.interception.pickSixNote")}
         </p>
       ) : deadBallInvalid ? (
         <p className="sheetwarn" role="alert">
-          Die Feldposition liegt zwischen 0 und 25.
+          {t("ui:play.common.fieldPositionRange")}
         </p>
       ) : (
         <p className="sheetnote">
           {deadBall === null
-            ? "Ohne Angabe: Touchback, der neue Angriff startet an der eigenen 5."
-            : `Nächster Ballbesitz: ${opponentName} ab ${spotText(deadBall, geometry)}.`}
+            ? t("ui:play.interception.touchbackNote")
+            : t("ui:play.interception.nextPossession", {
+                opponent: opponentName,
+                spot: spotText(deadBall, geometry),
+              })}
         </p>
       )}
-      <div aria-label="Pick six" className="seg" role="group">
+      <div aria-label={t("ui:play.interception.pickSixGroup")} className="seg" role="group">
         <button
           aria-pressed={pickSix}
           className={pickSix ? "sel" : undefined}
@@ -185,12 +189,11 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
           }}
           type="button"
         >
-          Pick six (Touchdown)
+          {t("ui:play.interception.pickSix")}
         </button>
       </div>
       <p className="sheetnote">
-        Interception durch {opponentName}. Der Ballbesitz wechselt im
-        Spielverlauf zu {opponentName}.
+        {t("ui:play.interception.byOpponent", { opponent: opponentName })}
       </p>
     </>
   );

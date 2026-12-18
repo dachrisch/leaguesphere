@@ -5,6 +5,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { LABEL } from "../../app/vocabulary";
 
 import type { PlayResult, PlayType } from "./PlaySheet";
@@ -34,7 +35,8 @@ export type SpielzugPick =
 interface Tile {
   /** Number key that picks the tile, as shown in the label's hint. */
   key: string;
-  label: string;
+  /** The tile's visible label, resolved with the active translator. */
+  label: (t: (key: string) => string) => string;
   Icon: ComponentType<IconProps>;
   /** A play tile opens the play wizard on this type. */
   play?: { type: PlayType; result?: PlayResult };
@@ -52,23 +54,23 @@ interface Tile {
  * picker, so neither replaces the other.
  */
 const PLAYS: Tile[] = [
-  { key: "1", label: LABEL.pass, Icon: Play, play: { type: "pass" } },
-  { key: "2", label: LABEL.run, Icon: ArrowRight, play: { type: "run" } },
+  { key: "1", label: () => LABEL.pass, Icon: Play, play: { type: "pass" } },
+  { key: "2", label: () => LABEL.run, Icon: ArrowRight, play: { type: "run" } },
 ];
 
 const OTHERS: Tile[] = [
-  { key: "3", label: LABEL.turnover, Icon: SwapArrows, pick: "turnover" },
-  { key: "4", label: "1st Down", Icon: ArrowRight, pick: "first" },
-  { key: "5", label: "Safety", Icon: Shield, pick: "safety" },
-  { key: "6", label: LABEL.challenge, Icon: Whistle, pick: "challenge" },
+  { key: "3", label: () => LABEL.turnover, Icon: SwapArrows, pick: "turnover" },
+  { key: "4", label: (t) => t("ui:play.spielzug.firstDown"), Icon: ArrowRight, pick: "first" },
+  { key: "5", label: (t) => t("ui:play.spielzug.safety"), Icon: Shield, pick: "safety" },
+  { key: "6", label: () => LABEL.challenge, Icon: Whistle, pick: "challenge" },
   // No number key: 7 was freed when the Mehr menu went, and the tile is a
   // setup correction, not a per-snap entry.
-  { key: "", label: "QB", Icon: User, pick: "quarterback" },
+  { key: "", label: (t) => t("ui:play.spielzug.qb"), Icon: User, pick: "quarterback" },
 ];
 
 const PHASE: Tile[] = [
-  { key: "0", label: LABEL.overtime, Icon: PlusCircle, pick: "overtime" },
-  { key: "", label: LABEL.field_position, Icon: Football, pick: "fieldpos" },
+  { key: "0", label: () => LABEL.overtime, Icon: PlusCircle, pick: "overtime" },
+  { key: "", label: () => LABEL.field_position, Icon: Football, pick: "fieldpos" },
 ];
 
 const TILES = [...PLAYS, ...OTHERS, ...PHASE];
@@ -93,6 +95,7 @@ export default function SpielzugSheet({
   onPick: (pick: SpielzugPick) => void;
   onPlay: (type: PlayType, result?: PlayResult) => void;
 }) {
+  const { t } = useTranslation();
   // The keydown listener stays subscribed and reads the latest handlers, as
   // `useTrackingShortcuts` does: re-subscribing while the sheet is open kept
   // the previous listener live for a render.
@@ -149,37 +152,39 @@ export default function SpielzugSheet({
       className={large ? "spielzuggrid spielzuggrid-plays" : "spielzuggrid"}
       role="group"
     >
-      {tiles.map((tile) => (
-        <button
-          className="action"
-          disabled={disabled}
-          key={tile.label}
-          onClick={() => activate(tile)}
-          type="button"
-        >
-          <tile.Icon className="action-icon" size={22} />
-          <span>{tile.label}</span>
-          {tile.key === "" ? null : (
-            <span aria-hidden="true" className="spielzugkey">
-              {tile.key}
-            </span>
-          )}
-        </button>
-      ))}
+      {tiles.map((tile) => {
+        const label = tile.label(t);
+        return (
+          <button
+            className="action"
+            disabled={disabled}
+            key={label}
+            onClick={() => activate(tile)}
+            type="button"
+          >
+            <tile.Icon className="action-icon" size={22} />
+            <span>{label}</span>
+            {tile.key === "" ? null : (
+              <span aria-hidden="true" className="spielzugkey">
+                {tile.key}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 
   return (
-    <Sheet onClose={onClose} title="Spielzug">
+    <Sheet onClose={onClose} title={t("ui:play.spielzug.title")}>
       <p className="sheetnote">
-        Pass und Run öffnen den Spielzug-Assistenten; Sack und Interception
-        sind dort Ergebnisse. Am Rechner wählen die Ziffern einen Eintrag.
+        {t("ui:play.spielzug.note")}
       </p>
-      {group("Spielzug", PLAYS, true)}
-      <h3 className="sheetsection">Weitere Einträge</h3>
-      {group("Weitere Einträge", OTHERS)}
-      <h3 className="sheetsection">Spielphase</h3>
-      {group("Spielphase", PHASE)}
+      {group(t("ui:play.spielzug.title"), PLAYS, true)}
+      <h3 className="sheetsection">{t("ui:play.spielzug.more")}</h3>
+      {group(t("ui:play.spielzug.more"), OTHERS)}
+      <h3 className="sheetsection">{t("ui:play.spielzug.phase")}</h3>
+      {group(t("ui:play.spielzug.phase"), PHASE)}
     </Sheet>
   );
 }
