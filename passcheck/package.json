@@ -1,6 +1,6 @@
 {
   "name": "passcheck",
-  "version": "6.31.0",
+  "version": "6.32.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
