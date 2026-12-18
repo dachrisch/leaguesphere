@@ -137,7 +137,7 @@ msgid "matchreport.common.status"
 msgstr "Status"
 
 msgid "matchreport.common.referee_team"
-msgstr "Schiri-Team"
+msgstr "Schiedsrichter-Team"
 
 #, python-format
 msgid "matchreport.gameday_games.open_game %(number)s"
@@ -381,7 +381,7 @@ msgstr "Kapitän Gast: %(captain)s"
 
 #, python-format
 msgid "matchreport.print.head_referee %(referee)s"
-msgstr "Hauptschiedsrichter: %(referee)s"
+msgstr "Referee: %(referee)s"
 
 msgid "matchreport.print.gameday_sheet"
 msgstr "Spieltagsbericht"

@@ -9,7 +9,7 @@ from django.urls import reverse
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON
-from gamedays.models import Gameday, Gameinfo, GameOfficial, GameSetup
+from gamedays.models import Gameday, Gameinfo, GameOfficial, GameSetup, Team
 from gamedays.tests.setup_factories.factories import (
     GameOfficialFactory,
     TeamFactory,
@@ -571,6 +571,19 @@ class TestGameIds(StaffPages):
         self.assertContains(resp, f"<td data-game-id>{self.second.pk}</td>")
         self.assertContains(resp, f"Spiel {self.second.pk}:")
         self.assertContains(resp, f'aria-label="Spiel {self.second.pk} öffnen"')
+
+    def test_the_referee_team_is_shown_with_its_full_name(self):
+        with self.assertNumQueries(1):
+            Team.objects.filter(pk=self.first.officials_id).update(
+                description="Falken Berlin"
+            )
+
+        overview = self.get(gameday_url(self.gameday), GAMEDAY_QUERIES)
+        sheet = self.get(game_url(self.gameday, self.first), GAME_QUERIES)
+
+        self.assertContains(overview, "<th>Schiedsrichter-Team</th>")
+        self.assertContains(overview, "<td>Falken Berlin</td>", count=2)
+        self.assertContains(sheet, "Falken Berlin")
 
     def test_officials_link_the_games_they_officiated(self):
         for query in ("", "?isExtern=1"):

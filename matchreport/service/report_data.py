@@ -272,7 +272,7 @@ def load_gameday_report(
                 status=gameinfo.status,
                 started=gameinfo.gameStarted,
                 finished=gameinfo.gameFinished,
-                officiating_team=gameinfo.officials.name,
+                officiating_team=gameinfo.officials.description,
                 home=_team_side(
                     results.get((gameinfo.pk, True)),
                     setup.homeCaptain if setup else "",

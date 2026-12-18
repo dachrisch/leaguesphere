@@ -106,7 +106,7 @@ class TestLoadGamedayReport(TestCase):
         assert (official.license, official.license_expired_on) == ("", None)
         assert game.violations == []
 
-    def test_officiating_team_uses_name_and_other_teams_description(self):
+    def test_every_team_is_shown_by_its_description(self):
         gameday = report_gameday()
         for team in Team.objects.all():
             Team.objects.filter(pk=team.pk).update(description=f"{team.name} e.V.")
@@ -115,7 +115,7 @@ class TestLoadGamedayReport(TestCase):
             report = load_gameday_report(gameday, rosters=False)
         game = report.games[0]
 
-        assert game.officiating_team == "Falken Demo"
+        assert game.officiating_team == "Falken Demo e.V."
         assert (game.home.name, game.away.name) == (
             "Adler Demo e.V.",
             "Bären Demo e.V.",

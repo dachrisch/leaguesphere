@@ -69,8 +69,8 @@
                         </tbody>
                     </table>
                     {% include "matchreport/_passcheck_entries.html" with passchecks=side.passchecks %}
+                    <p class="late">{% translate "matchreport.print.late_entries" %}</p>
                     <div class="sigs initials">
-                        <div class="late">{% translate "matchreport.print.late_entries" %}</div>
                         <div>{% translate "matchreport.print.initials_referee" %}</div>
                         <div>{% translate "matchreport.print.initials_opponent" %}</div>
                     </div>
