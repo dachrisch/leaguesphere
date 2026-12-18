@@ -17,7 +17,7 @@
     "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   },
   "dependencies": {
-    "i18next": "27.2.14",
+    "i18next": "27.2.15",
     "i18next-browser-languagedetector": "8.3.2",
     "ls-client": "file:../packages/ls-client",
     "ls-i18n": "file:../packages/ls-i18n",
