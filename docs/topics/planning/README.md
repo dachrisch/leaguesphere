@@ -7,6 +7,7 @@ Project plans, tracks, and roadmap documentation.
 ### Active Plans
 See [current/](./current/) for active planning work.
 
+- [2026-12-18 Association List Links, Summary and Search](./current/2026-12-18-association-list-links.md): feedback on #3085 — link officials and teams on the Landesverband list, explain licence level F4, add summary numbers and a table search.
 - [2026-12-14 Moodle License Course Sign-ups — Design](./current/2026-12-14-moodle-course-sync-design.md): staff sync one year's sign-ups from Moodle (read-only) and see them, with course dates, on the Landesverband officials list and its download.
 - [2026-12-14 Moodle License Course Sign-ups — Implementation Plan](./current/2026-12-14-moodle-course-sync-plan.md): two PRs in seven tasks (sync, then list column and CSV), with a check against offd.de before release.
 - [2026-09-25 App Review: Remediation Plan](./current/2026-09-25-app-review-remediation-plan.md): security, reliability, caching and hygiene fixes from the full-app code review
