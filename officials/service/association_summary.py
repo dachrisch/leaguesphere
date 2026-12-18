@@ -14,7 +14,8 @@ def summarize_association(rows, *, with_signups: bool) -> dict:
     return {
         "valid": len(valid_ranks),
         "levels": [
-            (level, valid_ranks.count(rank)) for rank, level in enumerate(LICENSE_LEVELS)
+            (level, valid_ranks.count(rank))
+            for rank, level in enumerate(LICENSE_LEVELS)
         ],
         "teams": len({row["team_id"] for row in rows} - {None}),
         "wants_to_whistle": sum(1 for row in rows if row["wants_to_whistle"]),
