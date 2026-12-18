@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from gameevents.models import GameEvent, GameState
 from gamedays.models import League, Gameday, Gameinfo, Gameresult, TeamLog
+from gamedays.service import league_table_hooks, roster_hooks
 from gamedays.service.gameday_settings import SCHEDULED
 from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
 
@@ -80,6 +81,7 @@ class LivetickerService:
             next_games_list += self._get_all_live_games(filter_conditions)
         self._apply_event_projection(next_games_list)
         self._update_next_games_with_teamlog(next_games_list)
+        self._apply_player_names(next_games_list)
         # One reference instant per response: every tick and gameStarted
         # serializes against the same "now" for the UTC date resolution.
         return LivetickerSerializer(
@@ -158,7 +160,9 @@ class LivetickerService:
             TeamLog.objects.filter(gameinfo_id__in=game_ids)
             .exclude(isDeleted=True)
             .order_by("gameinfo_id", "-created_time")
-            .values("gameinfo_id", *TeamlogSerializer.ALL_VALUE_FIELDS)
+            # team_id is not serialized: the F7 name lookup maps a tick's
+            # (team, jersey) to the gameday roster, and it rides this query.
+            .values("gameinfo_id", "team_id", *TeamlogSerializer.ALL_VALUE_FIELDS)
         )
         by_game = defaultdict(list)
         for row in rows:
@@ -168,6 +172,94 @@ class LivetickerService:
             if game["id"] not in self.games_with_all_ticks:
                 teamlog = teamlog[: self.number_of_ticks]
             game.update({LivetickerSerializer.TEAMLOG: teamlog})
+
+    def _apply_player_names(self, next_games_list):
+        """Put the last name next to a jersey only where the league opted in.
+
+        F7 (#3203): the public ticker may show a player's name only after the
+        league season set ``show_player_names_in_liveticker``. One config
+        lookup covers the whole response; the roster snapshot is read once per
+        opted-in gameday, never once per game. A jersey the snapshot does not
+        list -- or lists twice with different names -- stays the number alone.
+        """
+        by_gameday = defaultdict(list)
+        pairs = set()
+        for game in next_games_list:
+            ticks = game.get(LivetickerSerializer.TEAMLOG) or []
+            if not any(
+                tick.get(TeamlogSerializer.PLAYER) is not None for tick in ticks
+            ):
+                continue
+            pair = (
+                game.get(LivetickerSerializer.LEAGUE_ID),
+                game.get(LivetickerSerializer.SEASON_ID),
+            )
+            if None in pair:
+                continue
+            pairs.add(pair)
+            by_gameday[game[LivetickerSerializer.GAMEDAY]].append(game)
+        if not by_gameday:
+            return
+        enabled = self._player_name_pairs(pairs)
+        for gameday_id, games in by_gameday.items():
+            first = games[0]
+            pair = (
+                first.get(LivetickerSerializer.LEAGUE_ID),
+                first.get(LivetickerSerializer.SEASON_ID),
+            )
+            if pair not in enabled:
+                continue
+            ticks = [
+                tick for game in games for tick in game[LivetickerSerializer.TEAMLOG]
+            ]
+            team_ids = {
+                tick.get("team_id")
+                for tick in ticks
+                if tick.get(TeamlogSerializer.PLAYER) is not None
+                and tick.get("team_id") is not None
+            }
+            if not team_ids:
+                continue
+            names = self._jersey_names(
+                gameday_id, team_ids, first[LivetickerSerializer.SCHEDULED_DATE]
+            )
+            for tick in ticks:
+                name = names.get(
+                    (tick.get("team_id"), tick.get(TeamlogSerializer.PLAYER))
+                )
+                if name:
+                    tick[TeamlogSerializer.PLAYER_NAME] = name
+
+    @staticmethod
+    def _player_name_pairs(pairs):
+        """The league-season pairs whose ticker name switch is on."""
+        configs = league_table_hooks.league_season_configs_for_pairs(sorted(pairs))
+        return {
+            (config.league_id, config.season_id)
+            for config in configs
+            if config.show_player_names_in_liveticker
+        }
+
+    @staticmethod
+    def _jersey_names(gameday_id, team_ids, joined_before):
+        """The gameday snapshot as ``(team id, jersey) -> last name``.
+
+        One roster query for the gameday. A key listed with two different
+        names is dropped: a wrong surname on a public tick is worse than none.
+        """
+        rows = roster_hooks.roster_rows(gameday_id, sorted(team_ids), joined_before)
+        names = {}
+        ambiguous = set()
+        for row in rows:
+            key = (row.playerlist.team_id, row.gameday_jersey)
+            name = (row.playerlist.player.person.last_name or "").strip()
+            if key in names and names[key] != name:
+                ambiguous.add(key)
+            else:
+                names.setdefault(key, name)
+        for key in ambiguous:
+            names.pop(key, None)
+        return {key: name for key, name in names.items() if name}
 
     def _get_all_live_games(self, filter_conditions):
         next_games = (
@@ -223,7 +315,10 @@ class LivetickerService:
                 ),
             )
             .order_by(f"-{SCHEDULED}")
-            .values(*LivetickerSerializer.ALL_VALUE_FIELDS)
+            .values(
+                *LivetickerSerializer.ALL_VALUE_FIELDS,
+                *LivetickerSerializer.INTERNAL_VALUE_FIELDS,
+            )
         )
         return list(next_games)
 

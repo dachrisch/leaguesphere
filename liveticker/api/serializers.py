@@ -108,6 +108,10 @@ EVENT_TYPE_BY_NAME.update(LIVETICKER_EVENT_TYPES)
 class TeamlogSerializer(Serializer):
     EVENT = "event"
     PLAYER = "player"
+    # F7 (#3203): the player's last name, attached by the service only for a
+    # league season that opted in. It is not a database column, so it is not in
+    # ALL_VALUE_FIELDS and never reaches a payload from a row alone.
+    PLAYER_NAME = "player_name"
     INPUT = "input"
     VALUE = "value"
     CREATED_TIME = "created_time"
@@ -150,7 +154,11 @@ class TeamlogSerializer(Serializer):
     def get_text(self, obj: dict):
         text = obj[self.EVENT]
         if obj[self.PLAYER] is not None:
-            text = f"{text}: #{obj[self.PLAYER]}"
+            jersey = f"#{obj[self.PLAYER]}"
+            # Only the service sets a name, and only when the league season
+            # opted in; a missing name keeps the payload at the number.
+            name = (obj.get(self.PLAYER_NAME) or "").strip()
+            text = f"{text}: {jersey} {name}" if name else f"{text}: {jersey}"
         missed = self._missed_try_text(obj)
         if missed is not None:
             # No ": -" placeholder for a missing jersey: the miss itself is the
@@ -208,6 +216,11 @@ class LivetickerSerializer(Serializer):
     SH_HOME = "sh_home"
     FH_AWAY = "fh_away"
     SH_AWAY = "sh_away"
+    # Not part of the payload: F7's league-season config lookup needs the pair,
+    # and it rides the same single game query instead of a second one.
+    LEAGUE_ID = "gameday__league_id"
+    SEASON_ID = "gameday__season_id"
+    INTERNAL_VALUE_FIELDS = [LEAGUE_ID, SEASON_ID]
     ALL_VALUE_FIELDS = [
         "status",
         "standing",

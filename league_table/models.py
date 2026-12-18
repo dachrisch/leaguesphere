@@ -238,6 +238,14 @@ class LeagueSeasonConfig(models.Model):
         default=False,
     )
 
+    # F7 (#3203): the public ticker is a GDPR surface of its own. The name of a
+    # player is only shown after the league actively opted in; while this is
+    # false every public liveticker payload carries the jersey number alone.
+    show_player_names_in_liveticker = models.BooleanField(
+        help_text=_("league_table.config.show_names_liveticker_help"),
+        default=False,
+    )
+
     top_n_players_in_gameday_statistics = models.PositiveSmallIntegerField(
         help_text=_("league_table.config.top_n_gameday_help"),
         default=10,

@@ -148,6 +148,11 @@ msgid "league_table.config.show_names_gameday_help"
 msgstr ""
 "If TRUE, player names are shown in plain text in the gameday statistics"
 
+msgid "league_table.config.show_names_liveticker_help"
+msgstr ""
+"If TRUE, the liveticker shows the players' last names next to their jersey "
+"numbers. Default: OFF (GDPR)."
+
 msgid "league_table.config.top_n_gameday_help"
 msgstr "Number of top N players in the gameday statistics"
 

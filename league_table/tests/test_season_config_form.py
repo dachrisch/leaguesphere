@@ -144,6 +144,16 @@ class SaveTest(FormBase):
         self.config.refresh_from_db()
         assert self.config.max_foreigner_marker_players == 5
 
+    def test_the_liveticker_name_flag_defaults_off_and_saves_on(self):
+        assert self.config.show_player_names_in_liveticker is False
+        data = self.data(self.config)
+        data["show_player_names_in_liveticker"] = "on"
+        form = self.form(data, self.config)
+        assert form.is_valid(), form.errors
+        form.save()
+        self.config.refresh_from_db()
+        assert self.config.show_player_names_in_liveticker is True
+
     # query-assertion-exempt: form-validation branch coverage; the admin page budgets are in access QueryBudgetTest
     def test_commit_false_sets_the_override_without_writing(self):
         form = self.form(self.data(self.config, is_current="on"), self.config)

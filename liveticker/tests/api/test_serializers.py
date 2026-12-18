@@ -17,6 +17,7 @@ class TestTeamlogSerializer:
         allowed_keys = [
             "event",
             "player",
+            "player_name",
             "input",
             "value",
             "created_time",
@@ -25,6 +26,7 @@ class TestTeamlogSerializer:
         defaults = {
             "event": "Touchdown",
             "player": None,
+            "player_name": None,
             "input": None,
             "value": 1,
             "created_time": datetime.now(),
@@ -76,6 +78,18 @@ class TestTeamlogSerializer:
             "type": "clock",
             "time": "2026-08-15T08:05:00+00:00",
         }
+
+    def test_get_text_appends_the_player_name_only_when_given(self):
+        teamlog_entries = [
+            TestTeamlogSerializer.create_some_teamlog(player=7, player_name="Müller"),
+            TestTeamlogSerializer.create_some_teamlog(player=7),
+        ]
+        serializer = TeamlogSerializer(
+            instance=teamlog_entries, home_team=None, many=True
+        )
+
+        assert serializer.data[0]["text"] == "Touchdown: #7 Müller"
+        assert serializer.data[1]["text"] == "Touchdown: #7"
 
     def test_get_text_for_pat(self):
         teamlog_entries = [
