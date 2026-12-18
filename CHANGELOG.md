@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.33.0](https://github.com/dachrisch/leaguesphere/compare/v6.32.2...v6.33.0) (2026-12-18)
+
+
+### Features
+
+* **i18n:** extract backend strings from access, dbaccess, league_table and matchreport ([63dfaac](https://github.com/dachrisch/leaguesphere/commit/63dfaace72c5d78af1f847fb3853c0d22ca2dd7d))
+
+
+### Bug Fixes
+
+* **dbaccess:** prune allow-list rows for dropped tables and filter sidecar grants ([d01edfc](https://github.com/dachrisch/leaguesphere/commit/d01edfc01ad9d590546bc2085afeb188edffd54d))
+* **dbaccess:** prune stale allow-list tables and filter grants to existing tables ([2a73154](https://github.com/dachrisch/leaguesphere/commit/2a7315483922e98e45e46820c52c1e820d279afe))
+
 ## [6.32.2](https://github.com/dachrisch/leaguesphere/compare/v6.32.1...v6.32.2) (2026-12-18)
 
 
