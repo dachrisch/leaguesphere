@@ -769,6 +769,12 @@ msgstr "Moodle signups: never synchronised"
 msgid "officials.association.download_csv"
 msgstr "Download CSV"
 
+msgid "officials.association.search_placeholder"
+msgstr "Search name, team or licence number …"
+
+msgid "officials.association.search_shown"
+msgstr "Shown"
+
 msgid "officials.association.col_team"
 msgstr "Team"
 

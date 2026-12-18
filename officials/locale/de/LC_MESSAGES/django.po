@@ -786,6 +786,12 @@ msgstr "Moodle-Anmeldungen: Noch nie synchronisiert"
 msgid "officials.association.download_csv"
 msgstr "CSV herunterladen"
 
+msgid "officials.association.search_placeholder"
+msgstr "Name, Team oder Lizenznummer suchen …"
+
+msgid "officials.association.search_shown"
+msgstr "Angezeigt"
+
 msgid "officials.association.col_team"
 msgstr "Team"
 

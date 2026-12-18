@@ -71,3 +71,12 @@ class AssociationLinksTest(AssociationListFixture):
             content = self.get()
         f4 = content.index("F4: Person hat grundlegende Regelkenntnisse")
         assert f4 < content.index("F3: Person besitzt Mechanics-Kenntnisse")
+
+    def test_search_box_covers_team_name_and_number(self):
+        self.login()
+        with self.assertNumQueries(8):
+            content = self.get()
+        searched = f"{self.team.description} Linked Person {self.official.pk}"
+        assert 'id="official-search"' in content
+        assert f'data-search="{searched}"' in content
+        assert "officials/js/association_search.js" in content

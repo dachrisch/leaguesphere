@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
@@ -32,6 +32,10 @@
         </p>
         <a class="btn btn-outline-primary mb-3" href="{% url 'view-officials-association-csv' abbr=association %}">{% translate "officials.association.download_csv" %}</a>
         {% endif %}
+        <input type="search" id="official-search" class="form-control" autocomplete="off"
+               aria-label="{% translate 'officials.association.search_placeholder' %}"
+               placeholder="{% translate 'officials.association.search_placeholder' %}">
+        <p class="text-muted small">{% translate "officials.association.search_shown" %}: <span id="official-search-shown">{{ result|length }}</span> / {{ result|length }}</p>
         <table class="table table-hover">
             <thead>
             <tr>
@@ -47,7 +51,7 @@
             </thead>
             <tbody>
             {% for official in result %}
-            <tr>
+            <tr data-search="{{ official.team }} {{ official.name }} {{ official.id }}">
                 <th scope="row">{{official.id}}</th>
                 <td>{% if official.team_id %}<a href="{% url 'view-officials-list-for-team' pk=official.team_id %}">{{official.team}}</a>{% else %}{{official.team}}{% endif %}</td>
                 <td><a href="{% url 'view-officials-profile-gamelist' pk=official.id season=season %}">{{official.name}}</a></td>
@@ -62,4 +66,5 @@
         </table>
     </div>
 </article>
+<script src="{% static 'officials/js/association_search.js' %}"></script>
 {% endblock content %}
