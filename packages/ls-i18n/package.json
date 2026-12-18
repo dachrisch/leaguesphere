@@ -20,7 +20,7 @@
     "check:parity": "node scripts/check-parity.mjs"
   },
   "peerDependencies": {
-    "i18next": "27.2.14",
+    "i18next": "27.2.15",
     "react": ">=18.0.0",
     "react-i18next": "18.0.3"
   },
