@@ -879,9 +879,10 @@ class TestSummaries(TestCase):
         ]
 
     def test_officials_are_grouped_by_id_and_sorted_by_name(self):
+        report_gameday(games=3)  # keeps the game ids apart from 1 and 2
         gameday = report_gameday(games=2)
         official = _official_with_licence(date(2027, 3, 1))
-        first, second = Gameinfo.objects.order_by("scheduled")
+        first, second = gameday.gameinfo_set.order_by("scheduled")
         # the first row has no name, a later one fills it in
         for gameinfo, name in ((first, None), (second, "Zander, Z.")):
             GameOfficialFactory(
@@ -900,7 +901,10 @@ class TestSummaries(TestCase):
 
         assert [o.name for o in report.officials] == ["Schmidt", "Zander"]
         summary = report.officials[1]
-        assert (summary.official_id, summary.games) == (official.pk, [1, 2])
+        assert (summary.official_id, summary.games) == (
+            official.pk,
+            [first.pk, second.pk],
+        )
         assert (summary.license, summary.license_expired_on) == ("F2", None)
 
     def test_unnamed_unassigned_position_is_no_official(self):
