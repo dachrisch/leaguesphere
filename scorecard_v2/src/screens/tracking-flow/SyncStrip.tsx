@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { GameLog } from "../../api/types";
 import StrandedEntries from "../../components/StrandedEntries";
@@ -32,22 +33,24 @@ export function SyncStrip({
   canRelease?: boolean;
   onTakeOver?: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   // Taking a game over locks the other device out: the button asks once more.
   const { armed, arm, disarm } = useArmed<"takeover">();
   const confirming = armed === "takeover";
   const [takingOver, setTakingOver] = useState(false);
   const [takeOverError, setTakeOverError] = useState<string | null>(null);
-  const waiting =
-    status.pending === 1
-      ? "1 Eintrag noch nicht übertragen"
-      : `${status.pending} Einträge noch nicht übertragen`;
+  const waiting = t("ui:offline.strip.waiting", { count: status.pending });
   if (status.paused === "device" || status.paused === "auth") {
     return (
-      <div aria-label="Übertragung" className="syncstrip syncstrip-stop" role="status">
+      <div
+        aria-label={t("ui:offline.transferGroup")}
+        className="syncstrip syncstrip-stop"
+        role="status"
+      >
         <p className="syncstrip-text">
           {status.paused === "device"
-            ? "Nur lesen – das Spiel läuft auf einem anderen Gerät."
-            : "Schreiben gesperrt – bitte neu anmelden."}
+            ? t("ui:offline.strip.readOnly")
+            : t("ui:offline.strip.writeLocked")}
           {status.paused === "device" && status.pending > 0 ? (
             <span className="syncstrip-sub syncstranded-head">
               {strandedNotice(status.pending)}
@@ -55,12 +58,11 @@ export function SyncStrip({
           ) : null}
           {status.paused === "device" && confirming ? (
             <span className="syncstrip-sub">
-              Das andere Gerät kann danach nicht mehr schreiben. Nur
-              übernehmen, wenn es ausgefallen ist.
+              {t("ui:offline.strip.confirmTakeOver")}
             </span>
           ) : status.paused === "device" && !canRelease ? (
             <span className="syncstrip-sub">
-              Die Turnierleitung kann die Gerätesperre aufheben.
+              {t("ui:offline.strip.releaseByStaff")}
             </span>
           ) : null}
           {takeOverError === null ? null : (
@@ -79,7 +81,7 @@ export function SyncStrip({
         {status.paused === "device" && canRelease && onTakeOver !== undefined ? (
           <span className="syncstrip-actions">
             <button className="syncstrip-btn" onClick={onResume} type="button">
-              Erneut prüfen
+              {t("ui:offline.strip.checkAgain")}
             </button>
             <button
               className={
@@ -101,7 +103,7 @@ export function SyncStrip({
                     setTakeOverError(
                       errorMessage(
                         failure,
-                        "Übernehmen hat nicht geklappt. Bitte erneut versuchen.",
+                        t("ui:offline.strip.takeOverError"),
                       ),
                     ),
                   )
@@ -110,15 +112,15 @@ export function SyncStrip({
               type="button"
             >
               {takingOver
-                ? "Übernehmen …"
+                ? t("ui:offline.strip.takingOver")
                 : confirming
-                  ? "Übernehmen"
-                  : "Spiel übernehmen"}
+                  ? t("ui:offline.strip.takeOver")
+                  : t("ui:offline.strip.takeOverGame")}
             </button>
           </span>
         ) : (
           <button className="syncstrip-btn" onClick={onResume} type="button">
-            Erneut prüfen
+            {t("ui:offline.strip.checkAgain")}
           </button>
         )}
       </div>
@@ -126,25 +128,40 @@ export function SyncStrip({
   }
   if (status.paused === "offline" || !status.online) {
     return (
-      <div aria-label="Übertragung" className="syncstrip syncstrip-off" role="status">
+      <div
+        aria-label={t("ui:offline.transferGroup")}
+        className="syncstrip syncstrip-off"
+        role="status"
+      >
         <p className="syncstrip-text">
-          Offline ·{" "}
-          {status.pending > 0 ? waiting : "Einträge werden hier gespeichert"}
+          {status.pending > 0
+            ? t("ui:offline.strip.offlineWaiting", { waiting })
+            : t("ui:offline.strip.offlineSaved")}
         </p>
       </div>
     );
   }
   if (status.pending > 0) {
     return (
-      <div aria-label="Übertragung" className="syncstrip syncstrip-wait" role="status">
-        <p className="syncstrip-text">Spielstand vorläufig · {waiting}</p>
+      <div
+        aria-label={t("ui:offline.transferGroup")}
+        className="syncstrip syncstrip-wait"
+        role="status"
+      >
+        <p className="syncstrip-text">
+          {t("ui:offline.strip.provisional", { waiting })}
+        </p>
       </div>
     );
   }
   if (drained) {
     return (
-      <div aria-label="Übertragung" className="syncstrip syncstrip-ok" role="status">
-        <p className="syncstrip-text">✓ Alles gesendet</p>
+      <div
+        aria-label={t("ui:offline.transferGroup")}
+        className="syncstrip syncstrip-ok"
+        role="status"
+      >
+        <p className="syncstrip-text">{t("ui:offline.strip.allSent")}</p>
       </div>
     );
   }

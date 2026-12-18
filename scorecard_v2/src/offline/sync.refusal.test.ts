@@ -10,8 +10,8 @@ import { createOutbox, type Outbox } from "./outbox";
 import {
   refusalExport,
   refusalNotice,
+  refusalWhy,
   refusedGameLabel,
-  REFUSAL_WHY,
 } from "./refusal";
 import { createSync, type Sync, type Transport } from "./sync";
 import type { PendingOp as Op, StoredOp } from "./types";
@@ -229,7 +229,7 @@ describe("the refusal notice (R64)", () => {
   it("names the count in singular and plural", () => {
     expect(refusalNotice(1)).toBe("1 Eintrag verweigert");
     expect(refusalNotice(3)).toBe("3 Einträge verweigert");
-    expect(REFUSAL_WHY).toContain("nicht erneut gesendet");
+    expect(refusalWhy()).toContain("nicht erneut gesendet");
   });
 
   it("names the game a refused op belongs to", () => {

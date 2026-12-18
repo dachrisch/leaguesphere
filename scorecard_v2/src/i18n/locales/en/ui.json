@@ -75,6 +75,74 @@
     "defense": "Defense",
     "withoutNumber": "No number"
   },
+  "offline": {
+    "awaitingLogin_one": "1 entry is waiting for sign-in",
+    "awaitingLogin_other": "{{count}} entries are waiting for sign-in",
+    "discard": "Discard",
+    "failed_one": "1 entry rejected",
+    "failed_other": "{{count}} entries rejected",
+    "op": {
+      "event": "Entry",
+      "halftime": "Half-time",
+      "possession": "Possession",
+      "undo": "Undo"
+    },
+    "pause": {
+      "auth": "The session has expired. Please sign in again, then sending continues.",
+      "device": "The game is running on another device. This device is read-only."
+    },
+    "refusal": {
+      "export": "Export",
+      "gameFallback": "Game #{{id}}",
+      "league": "League: {{league}}",
+      "notice_one": "{{count}} entry refused",
+      "notice_other": "{{count}} entries refused",
+      "requestAccess": "Request access",
+      "section": "Refused entries",
+      "unknownReason": "Unknown reason",
+      "why": "The server refused these entries after a permission change. They will not be sent again."
+    },
+    "retry": "Try again",
+    "sentAfterLogin": "Will only be sent after signing in",
+    "snapshot": "Cached · {{time}}",
+    "strandedShow_one": "Show {{count}} entry",
+    "strandedShow_other": "Show {{count}} entries",
+    "strip": {
+      "allSent": "✓ All sent",
+      "checkAgain": "Check again",
+      "confirmTakeOver": "The other device will not be able to write afterwards. Only take over if it has failed.",
+      "offlineSaved": "Offline · entries are saved here",
+      "offlineWaiting": "Offline · {{waiting}}",
+      "provisional": "Score provisional · {{waiting}}",
+      "readOnly": "Read only – the game is running on another device.",
+      "releaseByStaff": "Tournament management can lift the device lock.",
+      "takeOver": "Take over",
+      "takeOverError": "The take-over did not work. Please try again.",
+      "takeOverGame": "Take over game",
+      "takingOver": "Taking over …",
+      "waiting_one": "1 entry not transferred yet",
+      "waiting_other": "{{count}} entries not transferred yet",
+      "writeLocked": "Writing locked – please sign in again."
+    },
+    "sync": {
+      "inSync": "In sync",
+      "offline": "Offline",
+      "offlineCount": "Offline · {{count}}",
+      "pausedAuth": "Paused · sign-in",
+      "readOnly": "Read only",
+      "refused_one": "{{count}} refused",
+      "refused_other": "{{count}} refused",
+      "rejected_one": "{{count}} rejected",
+      "rejected_other": "{{count}} rejected",
+      "waiting_one": "{{count}} waiting",
+      "waiting_other": "{{count}} waiting"
+    },
+    "transfer": "Transfer: {{label}}",
+    "transferDetails": "Transfer details",
+    "transferGroup": "Transfer",
+    "tryNow": "{{name}} – try now",
+    "unknownError": "Unknown error"
+  },
   "penalty": {
     "loadError": "The penalties could not be loaded. Please try again.",
     "nextDown": {

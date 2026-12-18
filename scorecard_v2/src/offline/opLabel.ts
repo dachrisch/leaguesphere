@@ -1,14 +1,16 @@
-/** The short German noun for one queued op, shared by the badge and the list. */
+/** The short noun for one queued op, shared by the badge and the list. */
+import { t } from "../i18n/translate";
 import type { OpKind } from "./types";
 
 const LABELS: Record<OpKind, string> = {
-  event: "Eintrag",
-  delete: "Rückgängig",
-  correction: "Rückgängig",
-  possession: "Ballbesitz",
-  halftime: "Halbzeit",
+  event: "ui:offline.op.event",
+  delete: "ui:offline.op.undo",
+  correction: "ui:offline.op.undo",
+  possession: "ui:offline.op.possession",
+  halftime: "ui:offline.op.halftime",
 };
 
 export function opLabel(kind: OpKind): string {
-  return LABELS[kind] ?? kind;
+  const key = LABELS[kind];
+  return key === undefined ? kind : t(key);
 }
