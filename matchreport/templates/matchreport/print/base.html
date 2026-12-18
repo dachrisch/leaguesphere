@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% if gameday_sheet %}{% translate "matchreport.print.gameday_sheet" %}{% else %}{% blocktranslate with number=sheets.0.game.number %}matchreport.print.game_sheet {{ number }}{% endblocktranslate %}{% endif %} {{ report.gameday.name }} {{ report.gameday.date|date:"d.m.Y" }}</title>
+    <title>{% if gameday_sheet %}{% translate "matchreport.print.gameday_sheet" %}{% else %}{% blocktranslate with number=sheets.0.game.gameinfo_id %}matchreport.print.game_sheet {{ number }}{% endblocktranslate %}{% endif %} {{ report.gameday.name }} {{ report.gameday.date|date:"d.m.Y" }}</title>
     <style>
         @page { size: A4 portrait; margin: 10mm; }
         .sheet { break-after: page; }
@@ -41,7 +41,7 @@
         .sigs.initials div { font-size: 9px; }
         .staff { margin-top: 3px; }
         .staff td { padding-block: 1px; }
-        .sigs.initials div.late { flex: 1.6; border-top: 0; }
+        .late { margin: 6px 0 12px; font-size: 9px; }
         /* nobody should sign a page that holds nothing but signature lines */
         .closing { break-inside: avoid; }
         .warn { color: #a40000; font-weight: bold; }

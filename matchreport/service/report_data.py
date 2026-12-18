@@ -191,7 +191,7 @@ class OfficialSummary:
     license: str
     license_expired_on: date | None
     profile_url: str
-    games: list[int]
+    games: list[int]  # gameinfo ids, in schedule order
 
 
 @dataclass
@@ -273,7 +273,7 @@ def load_gameday_report(
                 status=gameinfo.status,
                 started=gameinfo.gameStarted,
                 finished=gameinfo.gameFinished,
-                officiating_team=gameinfo.officials.name,
+                officiating_team=gameinfo.officials.description,
                 home=_team_side(
                     results.get((gameinfo.pk, True)),
                     setup.homeCaptain if setup else "",
@@ -628,6 +628,6 @@ def _officials_summary(games: list[GameReport]) -> list[OfficialSummary]:
                 ),
             )
             summary.name = summary.name or row.name
-            if game.number not in summary.games:
-                summary.games.append(game.number)
+            if game.gameinfo_id not in summary.games:
+                summary.games.append(game.gameinfo_id)
     return sorted(summaries.values(), key=lambda summary: summary.name)

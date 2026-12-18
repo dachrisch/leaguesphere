@@ -8,7 +8,7 @@ from django.urls import reverse
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON
-from gamedays.models import Gameday, Gameinfo, GameOfficial, GameSetup
+from gamedays.models import Gameday, Gameinfo, GameOfficial, GameSetup, Team
 from gamedays.tests.setup_factories.factories import TeamFactory, UserFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from matchreport.constants import (
@@ -82,7 +82,46 @@ class TestPrintPages(PrintPages):
             everything = self.page(gameday_print_url(gameday, games_all=True))
 
             assert everything.count(SHEET) == 1 + games
-            assert f"Spiel {games} von {games}" in everything
+            for game in gameday.gameinfo_set.all():
+                assert f"LeagueSphere · Spiel {game.pk}</small>" in everything
+
+    def test_the_referee_team_is_printed_with_its_full_name(self):
+        gameday = report_gameday()
+        game = gameday.gameinfo_set.get()
+        with self.assertNumQueries(1):
+            Team.objects.filter(pk=game.officials_id).update(
+                description="Falken Berlin"
+            )
+
+        overview = self.page(gameday_print_url(gameday))
+        sheet = self.page(game_print_url(gameday, game))
+
+        assert "<th>Schiedsrichter-Team</th>" in overview
+        assert "<td>Falken Berlin</td>" in overview
+        assert "<i>Schiedsrichter-Team</i>Falken Berlin</div>" in sheet
+
+    def test_late_entries_have_their_own_line_above_the_initials(self):
+        gameday = report_gameday(with_rosters=True)
+
+        sheet = self.page(game_print_url(gameday, gameday.gameinfo_set.get()))
+
+        line = '<p class="late">Nach dem Cointoss nachgetragen (Nr.):</p>'
+        assert sheet.count(line) == 2
+        assert sheet.index(line) < sheet.index('<div class="sigs initials">')
+
+    def test_games_and_gameday_are_printed_with_their_ids(self):
+        report_gameday(games=3)
+        gameday = report_gameday(games=2)
+        first, second = gameday.gameinfo_set.order_by("scheduled")
+
+        html = self.page(gameday_print_url(gameday))
+
+        assert f"<i>Spieltag-ID</i>{gameday.pk}</div>" in html
+        assert "<th>Spiel-ID</th>" in html
+        assert f"<td data-game-id>{first.pk}</td>" in html
+        assert "<th>Spiel-IDs</th>" in html
+        assert f"<td>{first.pk}, {second.pk}</td>" in html
+        assert f"Spiel {second.pk}:" in html
 
     def test_a_game_print_is_one_sheet(self):
         gameday = report_gameday(games=3, with_rosters=True)
@@ -91,7 +130,7 @@ class TestPrintPages(PrintPages):
         html = self.page(game_print_url(gameday, second))
 
         assert html.count(SHEET) == 1
-        assert "Spiel 2 von 3" in html
+        assert f"LeagueSphere · Spiel {second.pk}</small>" in html
 
     def test_print_page_is_standalone_and_prints_itself(self):
         gameday = report_gameday()
@@ -145,7 +184,7 @@ class TestPrintPages(PrintPages):
             "Unterbrechung",
             "Kapitän Heim: Muster",
             "Kapitän Gast: Fiktiv",
-            "Hauptschiedsrichter: Schmidt",
+            "Referee: Schmidt",
         ):
             assert text in html, text
         assert '<td data-score="total-home">20</td>' in html
@@ -227,7 +266,7 @@ class TestPrintPages(PrintPages):
         with self.assertNumQueries(PRINT_QUERIES):
             resp = self.client.get(game_print_url(gameday, game))
 
-        assert "Hauptschiedsrichter: </div>" in resp.content.decode()
+        assert "Referee: </div>" in resp.content.decode()
 
     def test_gameday_sheet_content_without_player_lists(self):
         gameday = report_gameday(with_rosters=True)
@@ -358,7 +397,7 @@ class TestPrintPages(PrintPages):
         with self.assertNumQueries(PRINT_QUERIES):
             resp = self.client.get(game_print_url(gameday, game))
 
-        assert "Hauptschiedsrichter: Robin Pfiff</div>" in resp.content.decode()
+        assert "Referee: Robin Pfiff</div>" in resp.content.decode()
 
     def test_a_long_roster_keeps_every_row(self):
         gameday = report_gameday()

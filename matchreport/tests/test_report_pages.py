@@ -1,5 +1,6 @@
 """The Spieltagsbericht and Spielberichtsbogen screen pages."""
 
+import re
 from datetime import date
 from http import HTTPStatus
 
@@ -9,7 +10,7 @@ from django.urls import reverse
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import ON
-from gamedays.models import Gameday, Gameinfo, GameOfficial, GameSetup
+from gamedays.models import Gameday, Gameinfo, GameOfficial, GameSetup, Team
 from gamedays.tests.setup_factories.factories import (
     GameOfficialFactory,
     TeamFactory,
@@ -65,6 +66,14 @@ def gameday_url(gameday):
 
 def game_url(gameday, game):
     return reverse(MATCHREPORT_GAME_DETAIL, args=[gameday.pk, game.pk])
+
+
+def cells(html, attribute=""):
+    """The inner HTML of the table cells, without the link around a game cell."""
+    return [
+        re.sub(r"</?a\b[^>]*>|&nbsp;", "", inner).strip()
+        for inner in re.findall(rf"<td[^>]*{attribute}[^>]*>(.*?)</td>", html, re.S)
+    ]
 
 
 class StaffPages(TestCase):
@@ -447,8 +456,7 @@ class TestGamedayPage(StaffPages):
         resp = self.get(gameday_url(gameday), GAMEDAY_QUERIES)
 
         self.assertContains(resp, "<th>Halbzeit</th>")
-        self.assertContains(resp, "<td data-halftime>13 : 6</td>", count=1)
-        self.assertContains(resp, "<td data-halftime></td>", count=1)
+        assert cells(resp.content.decode(), "data-halftime") == ["13 : 6", ""]
 
     def test_the_query_count_does_not_grow_with_the_games(self):
         for games in (1, 3):
@@ -572,6 +580,84 @@ class TestGamedayPage(StaffPages):
         # following a link keeps the extern mode
         resp = self.get(gameday_url(gameday), GAMEDAY_QUERIES, {"isExtern": "1"})
         self.assertContains(resp, f'href="{game_url(gameday, game)}?isExtern=1"')
+
+
+class TestGameIds(StaffPages):
+    """Games go by their database id, so a number always names one game."""
+
+    def setUp(self):
+        super().setUp()
+        # keeps the ids of the gameday under test apart from 1, 2, 3
+        report_gameday(games=3)
+        self.gameday = report_gameday(games=2)
+        self.first, self.second = self.gameday.gameinfo_set.order_by("scheduled")
+
+    def test_the_gameday_page_shows_gameday_and_game_ids(self):
+        resp = self.get(gameday_url(self.gameday), GAMEDAY_QUERIES)
+
+        self.assertContains(resp, "Spieltag-ID")
+        self.assertContains(resp, f"<div data-gameday-id>{self.gameday.pk}</div>")
+        self.assertContains(resp, "<th>Spiel-ID</th>")
+        assert cells(resp.content.decode(), "data-game-id") == [
+            str(self.first.pk),
+            str(self.second.pk),
+        ]
+        self.assertContains(resp, f"Spiel {self.second.pk}:")
+        self.assertContains(resp, f'aria-label="Spiel {self.second.pk} öffnen"')
+
+    def test_the_referee_team_is_shown_with_its_full_name(self):
+        with self.assertNumQueries(1):
+            Team.objects.filter(pk=self.first.officials_id).update(
+                description="Falken Berlin"
+            )
+
+        overview = self.get(gameday_url(self.gameday), GAMEDAY_QUERIES)
+        sheet = self.get(game_url(self.gameday, self.first), GAME_QUERIES)
+
+        self.assertContains(overview, "<th>Schiedsrichter-Team</th>")
+        assert cells(overview.content.decode()).count("Falken Berlin") == 2
+        self.assertContains(sheet, "Falken Berlin")
+
+    def test_officials_link_the_games_they_officiated(self):
+        for query in ("", "?isExtern=1"):
+            resp = self.get(gameday_url(self.gameday) + query, GAMEDAY_QUERIES)
+
+            links = ", ".join(
+                f'<a href="{game_url(self.gameday, game)}{query}">{game.pk}</a>'
+                for game in (self.first, self.second)
+            )
+            self.assertContains(resp, "<th>Spiel-IDs</th>")
+            self.assertContains(resp, f"<td data-games>{links}</td>")
+
+    def test_every_cell_of_a_game_row_is_a_real_link(self):
+        # Safari before 27 ignores a positioned row, so a link stretched over
+        # the row would cover the whole table and open the last game
+        for query in ("", "?isExtern=1"):
+            resp = self.get(gameday_url(self.gameday) + query, GAMEDAY_QUERIES)
+
+            html = resp.content.decode()
+            self.assertNotContains(resp, "onclick=")
+            self.assertNotContains(resp, "stretched-link")
+            rows = re.findall(r"<tr data-game-row>(.*?)</tr>", html, re.S)
+            assert len(rows) == 2
+            for row, game in zip(rows, (self.first, self.second)):
+                tds = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+                href = f'href="{game_url(self.gameday, game)}{query}"'
+                assert len(tds) == 11
+                for td in tds:
+                    link = re.fullmatch(r"\s*(<a [^>]*>)(.+?)</a>\s*", td, re.S)
+                    assert link and href in link[1], td
+                # one tab stop per row
+                assert sum('tabindex="-1"' not in td for td in tds) == 1
+
+    def test_the_game_page_names_games_by_id(self):
+        resp = self.get(game_url(self.gameday, self.first), GAME_QUERIES)
+
+        self.assertContains(
+            resp,
+            f'<li class="breadcrumb-item active">Spiel {self.first.pk}</li>',
+        )
+        self.assertContains(resp, f"Spiel {self.second.pk} <i")
 
 
 class TestAccess(TestCase):

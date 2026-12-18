@@ -336,10 +336,6 @@ msgstr ""
 msgid "matchreport.print.game_sheet_title"
 msgstr "Game sheet"
 
-#, python-format
-msgid "matchreport.print.game_of %(number)s %(total)s"
-msgstr "Game %(number)s of %(total)s"
-
 msgid "matchreport.common.scheduled"
 msgstr "Scheduled"
 
@@ -387,7 +383,7 @@ msgstr "Away captain: %(captain)s"
 
 #, python-format
 msgid "matchreport.print.head_referee %(referee)s"
-msgstr "Head referee: %(referee)s"
+msgstr "Referee: %(referee)s"
 
 msgid "matchreport.print.gameday_sheet"
 msgstr "Gameday report"
@@ -431,3 +427,12 @@ msgstr "Print / Save as PDF"
 
 msgid "matchreport.print.back"
 msgstr "Back"
+
+msgid "matchreport.common.game_id"
+msgstr "Game ID"
+
+msgid "matchreport.common.game_ids"
+msgstr "Game IDs"
+
+msgid "matchreport.common.gameday_id"
+msgstr "Gameday ID"

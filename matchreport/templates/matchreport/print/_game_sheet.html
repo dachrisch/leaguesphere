@@ -1,7 +1,7 @@
 {% load i18n %}<section class="sheet">
     <header>
         <h1>{% translate "matchreport.print.game_sheet_title" %}</h1>
-        <small>LeagueSphere · {% blocktranslate with number=game.number total=report.games|length %}matchreport.print.game_of {{ number }} {{ total }}{% endblocktranslate %}</small>
+        <small>LeagueSphere · {% blocktranslate with number=game.gameinfo_id %}matchreport.common.game_number {{ number }}{% endblocktranslate %}</small>
     </header>
 
     <div class="meta game">
@@ -70,8 +70,8 @@
                         </tbody>
                     </table>
                     {% include "matchreport/_passcheck_entries.html" with passchecks=side.passchecks %}
+                    <p class="late">{% translate "matchreport.print.late_entries" %}</p>
                     <div class="sigs initials">
-                        <div class="late">{% translate "matchreport.print.late_entries" %}</div>
                         <div>{% translate "matchreport.print.initials_referee" %}</div>
                         <div>{% translate "matchreport.print.initials_opponent" %}</div>
                     </div>

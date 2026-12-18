@@ -3,7 +3,7 @@
     <div class="card-body">
         {% for game in report.games %}
             {% if game.note %}
-                <p class="mb-2"><span class="fw-semibold">{% blocktranslate with number=game.number %}matchreport.incidents.game {{ number }}{% endblocktranslate %}</span> {{ game.note|linebreaksbr }}</p>
+                <p class="mb-2"><span class="fw-semibold">{% blocktranslate with number=game.gameinfo_id %}matchreport.incidents.game {{ number }}{% endblocktranslate %}</span> {{ game.note|linebreaksbr }}</p>
             {% endif %}
         {% endfor %}
         <div class="small text-muted">{% translate "matchreport.incidents.penalties_per_team" %}</div>

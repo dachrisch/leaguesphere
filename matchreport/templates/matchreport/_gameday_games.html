@@ -7,27 +7,28 @@
         <table class="table table-sm table-hover align-middle mb-0 text-nowrap">
             <thead class="table-light">
             <tr>
-                <th>{% translate "matchreport.common.time" %}</th><th>{% translate "matchreport.common.field" %}</th><th class="text-end">{% translate "matchreport.common.home" %}</th><th></th><th>{% translate "matchreport.common.away" %}</th><th>{% translate "matchreport.common.halftime" %}</th>
+                <th>{% translate "matchreport.common.game_id" %}</th><th>{% translate "matchreport.common.time" %}</th><th>{% translate "matchreport.common.field" %}</th><th class="text-end">{% translate "matchreport.common.home" %}</th><th></th><th>{% translate "matchreport.common.away" %}</th><th>{% translate "matchreport.common.halftime" %}</th>
                 <th>{% translate "matchreport.common.status" %}</th><th>{% translate "matchreport.common.referee_team" %}</th><th></th><th></th>
             </tr>
             </thead>
             <tbody>
             {% for game in report.games %}
                 {% url 'matchreport-game-detail' pk=report.gameday.pk game_pk=game.gameinfo_id as game_url %}
-                <tr role="button" onclick="location.href='{{ game_url }}{% if request.GET.isExtern %}?isExtern=1{% endif %}'">
-                    <td>{{ game.scheduled|time:"H:i" }}</td>
-                    <td>{{ game.field }}</td>
-                    <td class="text-end fw-semibold">{{ game.home.name }}</td>
-                    <td class="text-center">{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% endif %}</td>
-                    <td class="fw-semibold">{{ game.away.name }}</td>
-                    <td data-halftime>{% if game.is_completed %}{{ game.home.fh|default_if_none:"" }} : {{ game.away.fh|default_if_none:"" }}{% endif %}</td>
-                    <td>{% include "matchreport/_status.html" %}</td>
-                    <td>{{ game.officiating_team }}</td>
-                    <td>{% if game.violations %}<span class="badge text-bg-danger" title="{{ game.violations|join:' / ' }}"><i class="bi bi-exclamation-triangle-fill"></i> {% translate "matchreport.game_officials.incomplete" %}</span>{% endif %}</td>
-                    <td><a href="{{ game_url }}{% if request.GET.isExtern %}?isExtern=1{% endif %}" aria-label="{% blocktranslate with number=game.number %}matchreport.gameday_games.open_game {{ number }}{% endblocktranslate %}"><i class="bi bi-chevron-right"></i></a></td>
+                <tr data-game-row>
+                    <td data-game-id>{% include "matchreport/_game_cell_link.html" %}{{ game.gameinfo_id }}</a></td>
+                    <td>{% include "matchreport/_game_cell_link.html" %}{{ game.scheduled|time:"H:i" }}</a></td>
+                    <td>{% include "matchreport/_game_cell_link.html" %}{{ game.field }}</a></td>
+                    <td class="text-end fw-semibold">{% include "matchreport/_game_cell_link.html" %}{{ game.home.name }}</a></td>
+                    <td class="text-center">{% include "matchreport/_game_cell_link.html" %}{% if game.is_completed %}{{ game.home.total|default_if_none:"" }} : {{ game.away.total|default_if_none:"" }}{% else %}&nbsp;{% endif %}</a></td>
+                    <td class="fw-semibold">{% include "matchreport/_game_cell_link.html" %}{{ game.away.name }}</a></td>
+                    <td data-halftime>{% include "matchreport/_game_cell_link.html" %}{% if game.is_completed %}{{ game.home.fh|default_if_none:"" }} : {{ game.away.fh|default_if_none:"" }}{% else %}&nbsp;{% endif %}</a></td>
+                    <td>{% include "matchreport/_game_cell_link.html" %}{% include "matchreport/_status.html" %}</a></td>
+                    <td>{% include "matchreport/_game_cell_link.html" %}{{ game.officiating_team }}</a></td>
+                    <td>{% include "matchreport/_game_cell_link.html" %}{% if game.violations %}<span class="badge text-bg-danger" title="{{ game.violations|join:' / ' }}"><i class="bi bi-exclamation-triangle-fill"></i> {% translate "matchreport.game_officials.incomplete" %}</span>{% else %}&nbsp;{% endif %}</a></td>
+                    <td><a href="{{ game_url }}{% if request.GET.isExtern %}?isExtern=1{% endif %}" aria-label="{% blocktranslate with number=game.gameinfo_id %}matchreport.gameday_games.open_game {{ number }}{% endblocktranslate %}"><i class="bi bi-chevron-right"></i></a></td>
                 </tr>
             {% empty %}
-                <tr><td colspan="10" class="text-muted">{% translate "matchreport.gameday_games.empty" %}</td></tr>
+                <tr><td colspan="11" class="text-muted">{% translate "matchreport.gameday_games.empty" %}</td></tr>
             {% endfor %}
             </tbody>
         </table>
