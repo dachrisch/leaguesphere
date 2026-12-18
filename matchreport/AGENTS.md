@@ -60,13 +60,15 @@ that does not belong to the gameday answers 404.
   for (initials, objections). The "A" column is filled from the Phase 11 markers on screen
   and in print (A, J, 2 order, e.g. "AJ2"; 2 only for a lender in the displayed team's
   `lower_teams`). Checked sideline presences from passcheck fill the per-team
-  **Sideline-Personal** table on screen and Trainer/Betreuer table in print
-  (`side.sideline`, name + pass number + role, unchecked entries omitted). On screen the
-  sideline table sits in a roster-styled `card-body p-0 border-top` (white background, full
-  width) with a badge counting the selected sideline persons behind the heading; player and
-  sideline tables use `#` as the first column and team headings show a player-count badge. In
-  print the first column is `Lfd. Nr.` and there are no count badges. It is laid out to fit
-  one A4 page with 15 players per team; check with a printed PDF after changing `print/`.
+  **Sideline-Personal** table on screen and in print (`side.sideline`, name + pass number +
+  role, unchecked entries omitted). On screen the sideline table sits directly below the
+  Kader table (roster-styled `card-body p-0 mt-2`, white background, full width) with a
+  selected-count badge behind the heading; the Passcheck/Notiz card footer follows below both
+  tables. All screen tables use `#` as the first column and team headings show a player-count
+  badge. In print the **Sideline-Personal** table also sits below the Kader table with a
+  small margin, uses `#` as first column and always ends with two empty rows for manual
+  additions; the print sheet has no count badges. It is laid out to fit one A4 page with 15
+  players per team; check with a printed PDF after changing `print/`.
 - No `models.py` — all data comes from gamedays; do not add domain models here, extend
   `service/report_data.py` instead.
 - Reporting logic belongs in `service/`, presentation in `templates/`.

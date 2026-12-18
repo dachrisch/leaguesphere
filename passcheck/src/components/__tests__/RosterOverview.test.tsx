@@ -202,6 +202,10 @@ describe('RosterOverview', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Passliste bestätigen' })).toBeInTheDocument();
     });
+    const modalBody = document.querySelector('.modal.show .modal-body') as HTMLElement;
+    expect(modalBody.textContent).toMatch(
+      /Anzahl Spielende: 0\s*Anzahl Sideline-Personal: 1\s*Team:/
+    );
 
     const confirmButton = screen.getByRole('button', { name: 'Passliste bestätigen' });
     fireEvent.click(confirmButton);
