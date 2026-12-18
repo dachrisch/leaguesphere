@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.30.0](https://github.com/dachrisch/leaguesphere/compare/v6.29.1...v6.30.0) (2026-12-18)
+
+
+### Features
+
+* **roster:** enforce configurable A-player limit and show sideline in matchreport ([77d9a29](https://github.com/dachrisch/leaguesphere/commit/77d9a29bafb1bdcf89da54137386b67f8dce27a1))
+* **roster:** enforce configurable A-player limit and show sideline in matchreport ([9293fbd](https://github.com/dachrisch/leaguesphere/commit/9293fbd100d68334297ab18f2ba6ea5e3f5f4149))
+
+
+### Bug Fixes
+
+* **deps:** update dependency playwright-core to v1.66.1 ([#3189](https://github.com/dachrisch/leaguesphere/issues/3189)) ([57e57a2](https://github.com/dachrisch/leaguesphere/commit/57e57a2bc44d6bb87b666430898ed915d0057a87))
+* **matchreport:** ignore sideline entries of teams not in the gameday ([ef68f09](https://github.com/dachrisch/leaguesphere/commit/ef68f093ef71e96ffeb050fdd69f72934695848f))
+* **roster:** address round 6 feedback for A limit and matchreport sheets ([e334e7a](https://github.com/dachrisch/leaguesphere/commit/e334e7aada2cf11f1499ddda3c6adf8e9b8a9c57))
+* **roster:** address round 6 feedback for A limit and matchreport sheets ([a7b7def](https://github.com/dachrisch/leaguesphere/commit/a7b7def58f8c762cea8e6a707933943e95c4bf37))
+
 ## [6.29.1](https://github.com/dachrisch/leaguesphere/compare/v6.29.0...v6.29.1) (2026-12-17)
 
 
