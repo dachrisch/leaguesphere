@@ -11,9 +11,109 @@
     "north": "North",
     "south": "South"
   },
+  "field": {
+    "half": "Field half",
+    "opponent": "B · opponent",
+    "own": "A · own"
+  },
+  "fieldPosition": {
+    "down": "Down",
+    "endzone": "G · End zone",
+    "lineToGain": "Line to gain",
+    "midfield": "M · Midfield",
+    "save": "Save field position",
+    "saveError": "The field position could not be saved. Please try again.",
+    "saving": "Saving …",
+    "title": "Field position · {{team}}",
+    "yardsLabel": "Yard line (0–25)",
+    "yardsWarning": "The yard line is between 0 and 25."
+  },
   "footer": {
     "imprint": "Legal notice",
     "privacy": "Privacy"
+  },
+  "jersey": {
+    "defense": "Defense",
+    "withoutNumber": "No number"
+  },
+  "play": {
+    "defender": {
+      "deflection": "Deflection {{opponent}} (optional)",
+      "group": "Defense jersey number",
+      "tackle": "Tackle {{opponent}} (optional)"
+    },
+    "distance": {
+      "direction": "Direction",
+      "endLabel": "Field position (0–25)",
+      "gain": "Gain",
+      "group": "Distance",
+      "labelGainLoss": "Gain / loss (yards)",
+      "labelLoss": "Loss (yards)",
+      "loss": "Loss",
+      "titleGainLoss": "Gain / loss",
+      "titleLoss": "Loss",
+      "titleSafety": "Loss back to own end zone",
+      "titleTouchdown": "Gain to the end zone",
+      "yards": "Yards"
+    },
+    "input": {
+      "deflection": "Deflection #{{number}}",
+      "qb": "QB #{{number}}",
+      "tackle": "Tackle #{{number}}"
+    },
+    "interception": {
+      "catchLabel": "Caught at (0–25)",
+      "catchNote": "A is the throwing team's own half, B the half being attacked. The app derives from that where the new drive starts.",
+      "catchTitle": "Catch spot and return ({{team}}'s view)",
+      "deadBallLabel": "Dead ball at (0–25)",
+      "deadBallOpponent": "Dead ball: B opponent's half",
+      "deadBallOwn": "Dead ball: A own half",
+      "deadBallTitle": "Dead ball at (optional, {{team}}'s view)",
+      "nextPossession": "Next possession: {{team}} from {{spot}}.",
+      "pickSix": "Pick six (touchdown)",
+      "pickSixGroup": "Pick six",
+      "pickSixNote": "Pick six: the ball is dead in the end zone, the next drive starts at the own 5 (touchback).",
+      "playerGroup": "Defender jersey number",
+      "playerTitle": "Defender jersey number (optional)",
+      "resultNote": "Interception by {{team}}. Possession changes to {{team}} in the game log.",
+      "returnLabel": "Return yards (optional)",
+      "spotInvalid": "The field position is between 0 and 25.",
+      "touchback": "Without an entry: touchback, the new drive starts at the own 5."
+    },
+    "player": {
+      "group": "Jersey number",
+      "label": "Jersey",
+      "title": "Jersey number (optional)",
+      "titleReceiver": "Jersey number (receiver, optional)",
+      "titleSack": "Jersey number (sack)"
+    },
+    "preview": {
+      "safety": "Safety",
+      "turnoverOnDowns": "Turnover on downs"
+    },
+    "quarterback": {
+      "missing": "Please choose the quarterback.",
+      "title": "Quarterback"
+    },
+    "result": {
+      "complete": "Complete",
+      "gain": "Gain",
+      "group": "Result",
+      "incomplete": "Incomplete",
+      "safety": "Safety",
+      "title": "Result"
+    },
+    "saveError": "The play could not be saved. Please try again."
+  },
+  "quarterbackSheet": {
+    "group": "QB jersey number",
+    "noRoster": "No roster loaded – the quarterback cannot be chosen.",
+    "note": "The default quarterback of {{team}}. Every pass of this team starts with them; a single play can still change it for itself in the wizard.",
+    "save": "Save QB",
+    "saveError": "The quarterback could not be saved. Please try again.",
+    "saving": "Saving …",
+    "section": "Quarterback",
+    "title": "QB · {{team}}"
   },
   "session": {
     "logoutWarning_one": "{{count}} entry has not been transferred yet. Log out anyway?",
@@ -33,9 +133,9 @@
     "crewPositionsEmpty": "The game's crew positions are empty.",
     "deviceLock": {
       "canRelease": "Tournament management can lift the device lock.",
-      "takenOver": "Another device has already taken over this game. Entries from here are rejected until tournament management lifts the lock – or this device takes over the game.",
       "takeOver": "Take over",
       "takeOverAction": "Take over game",
+      "takenOver": "Another device has already taken over this game. Entries from here are rejected until tournament management lifts the lock – or this device takes over the game.",
       "takingOver": "Taking over …",
       "warning": "The other device can no longer write afterwards. Only take over if it has failed."
     },
@@ -106,12 +206,12 @@
     "back": "Back",
     "clock": "{{time}}",
     "errorTitle": "That did not work",
-    "gamedayGone": "The gameday is no longer loaded.",
-    "gamedayOpenError": "The gameday could not be opened. Please try again.",
-    "gamedaysLoadError": "The gamedays could not be loaded. Please try again.",
     "gameGone": "The game is no longer loaded.",
     "gameOpenError": "The game could not be opened. Please try again.",
     "gameRunning": "Game running",
+    "gamedayGone": "The gameday is no longer loaded.",
+    "gamedayOpenError": "The gameday could not be opened. Please try again.",
+    "gamedaysLoadError": "The gamedays could not be loaded. Please try again.",
     "games": "Games",
     "gamesLoadError": "The games could not be loaded. Please try again.",
     "leaveGame": "Leave the game? You will have to sign in again afterwards.",
@@ -123,6 +223,16 @@
     "openingGame": "Opening game",
     "openingGameday": "Opening gameday",
     "retry": "Reload"
+  },
+  "spielzug": {
+    "firstDown": "1st Down",
+    "group": "Play",
+    "more": "More entries",
+    "note": "Pass and run open the play wizard; sack and interception are results there. On a desktop, the digits pick an entry.",
+    "phase": "Game phase",
+    "qb": "QB",
+    "safety": "Safety",
+    "title": "Play"
   },
   "start": {
     "action": {
@@ -162,8 +272,8 @@
     "needsConnection": "The game can only be started with a connection.",
     "noRequiredPosition": "no required position",
     "notChosen": "not selected",
-    "note": "Starting writes the preparation and locks the game to this device. No game clock runs in the app.",
     "notRequired": "not required",
+    "note": "Starting writes the preparation and locks the game to this device. No game clock runs in the app.",
     "onlineOnly": "Start online only",
     "openPrefix": "Still open:",
     "passcheck": {

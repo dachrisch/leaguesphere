@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { RosterPlayer } from "../../api/types";
 import JerseyPicker from "../JerseyPicker";
@@ -39,6 +40,7 @@ export default function QuarterbackSheet({
   onSubmit,
   onClose,
 }: QuarterbackSheetProps) {
+  const { t } = useTranslation();
   const [jersey, setJersey] = useState<number | null>(value);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,9 +59,7 @@ export default function QuarterbackSheet({
       onClose();
     } catch {
       setPosting(false);
-      setError(
-        "Der Quarterback konnte nicht gespeichert werden. Bitte erneut versuchen.",
-      );
+      setError(t("ui:quarterbackSheet.saveError"));
     }
   };
 
@@ -74,29 +74,29 @@ export default function QuarterbackSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "QB speichern"}
+          {posting
+            ? t("ui:quarterbackSheet.saving")
+            : t("ui:quarterbackSheet.save")}
         </button>
       }
       onClose={onClose}
-      title={`QB · ${teamName}`}
+      title={t("ui:quarterbackSheet.title", { team: teamName })}
     >
       <p className="sheetnote">
-        Der Standard-Quarterback von {teamName}. Jeder Pass dieser Mannschaft
-        startet mit ihm; ein einzelner Spielzug kann ihn im Assistenten
-        weiterhin für sich ändern.
+        {t("ui:quarterbackSheet.note", { team: teamName })}
       </p>
-      <h3 className="sheetsection">Quarterback</h3>
+      <h3 className="sheetsection">{t("ui:quarterbackSheet.section")}</h3>
       {roster === null || players.length === 0 ? (
         <p className="sheetnote">
-          Kein Kader geladen – der Quarterback kann nicht gewählt werden.
+          {t("ui:quarterbackSheet.noRoster")}
         </p>
       ) : (
         <JerseyPicker
           disabled={posting}
-          groupLabel="Trikotnummer QB"
-          label="QB"
+          groupLabel={t("ui:quarterbackSheet.group")}
+          label={t("ui:setup.qb.short")}
           onChange={setJersey}
-          optionalLabel="Ohne QB"
+          optionalLabel={t("ui:setup.qb.none")}
           players={players}
           value={jersey}
         />
