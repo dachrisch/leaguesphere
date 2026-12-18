@@ -329,11 +329,11 @@ msgstr "Kader & Transfers"
 msgid "home.providers.official_role"
 msgstr "Schiedsrichter:in · keinem Team zugeordnet"
 
-msgid "home.providers.staff_role"
-msgstr "Liga-Verwaltung"
-
 msgid "home.providers.staff_role_system_admin"
 msgstr "System-Administration"
+
+msgid "home.providers.staff_role"
+msgstr "Liga-Verwaltung"
 
 msgid "home.providers.staff_empty_title"
 msgstr "Noch keine Saison und kein Spieltag"
@@ -417,3 +417,13 @@ msgstr "%(greeting)s, %(name)s"
 
 msgid "home.shell.date"
 msgstr "%(weekday)s, %(date)s"
+
+msgid "home.nav.more_sections"
+msgstr "Weitere Bereiche"
+
+msgid "home.cards.open_link"
+msgstr "Öffnen"
+
+#, python-format
+msgid "home.cards.fallback %(label)s"
+msgstr "oder %(label)s"
