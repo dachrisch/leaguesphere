@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
-{% block title %}achievements{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "teammanager.achievements.title" %}{% endblock %}
 {% block content %}
     <script src="https://cdn.jsdelivr.net/npm/vue"></script>
-bug    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+{% translate "teammanager.achievements.debug_marker" %}    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
     <div id="app">
         <div>
             <table class="table">
                 <tr>
-                    <th> Name </th>
+                    <th> {% translate "teammanager.achievements.name" %} </th>
                     <th></th>
                 </tr>
                 <tr v-for="(achievement,index) in achievements" :key="index">
@@ -15,7 +16,7 @@ bug    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
                         [&achievement[1]&]
                     </td>
                     <td>
-                        <button type="button" class="btn btn-danger" style="float: right"@click="remove(index)">remove</button>
+                        <button type="button" class="btn btn-danger" style="float: right"@click="remove(index)">{% translate "teammanager.achievements.remove" %}</button>
                     </td>
                 </tr>
                 <tr>
@@ -23,7 +24,7 @@ bug    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
                         <input v-model="newAchievement" class="form-control" >
                     </td>
                     <td>
-                        <button type="button" class="btn btn-success"  style="float: right" @click="add">add</button>
+                        <button type="button" class="btn btn-success"  style="float: right" @click="add">{% translate "teammanager.achievements.add" %}</button>
                     </td>
                 </tr>
             </table>
