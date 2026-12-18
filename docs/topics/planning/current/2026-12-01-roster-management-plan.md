@@ -553,6 +553,10 @@ Kader table with a small margin; on screen the Passcheck/Notiz row follows below
 and the submit confirmation shows **Anzahl Sideline-Personal** below **Anzahl Spielende**; on
 print the Sideline-Personal table always ends with two empty rows.
 
+**Round 9 (2026-12-18):** the printed A-column legend uses the smaller `.legend`
+(9px) style and reads `A: A = Ausländer, J = Jugendpass, 2 = unteres Team` (A, J, 2
+order).
+
 ### Phase C — Contract: drop passcheck's old roster tables (AFTER alpha sign-off)
 
 **Precondition:** user alpha sign-off; parity clean; every consumer from the R3 audit migrated
