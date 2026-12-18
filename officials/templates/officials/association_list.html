@@ -35,8 +35,8 @@
             {% for official in result %}
             <tr>
                 <th scope="row">{{official.id}}</th>
-                <td>{{official.team}}</td>
-                <td>{{official.name}}</td>
+                <td>{% if official.team_id %}<a href="{% url 'view-officials-list-for-team' pk=official.team_id %}">{{official.team}}</a>{% else %}{{official.team}}{% endif %}</td>
+                <td><a href="{% url 'view-officials-profile-gamelist' pk=official.id season=season %}">{{official.name}}</a></td>
                 <td>{{official.license}}</td>
                 <td>{% if official.wants_to_whistle %}{% translate "officials.common.yes" %}{% else %}{% translate "officials.common.no" %}{% endif %}</td>
                 <td>{{official.valid_until}}</td>

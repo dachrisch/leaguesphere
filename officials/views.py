@@ -40,6 +40,7 @@ from officials.models import Official
 from officials.service.association_resolution import UnknownAssociationError
 from officials.service.course_signups import (
     add_course_signups,
+    add_team_ids,
     association_officials,
     last_course_sync,
 )
@@ -821,7 +822,9 @@ class OfficialAssociationListView(View):
                 fetch_email=True,
                 many=True,
             ).data,
+            "season": datetime.today().year,
         }
+        add_team_ids(context["result"], officials)
         if reveals:
             add_course_signups(context["result"], officials, date.today())
             context["last_course_sync"] = last_course_sync(date.today())
