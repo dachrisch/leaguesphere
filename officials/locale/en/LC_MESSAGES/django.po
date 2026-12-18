@@ -747,6 +747,18 @@ msgstr "F2: person can administer penalties and knows all fouls"
 msgid "officials.association.level_f1"
 msgstr "F1: person can take crew responsibility"
 
+msgid "officials.association.summary_valid"
+msgstr "Valid licence"
+
+msgid "officials.association.summary_teams"
+msgstr "Teams with officials"
+
+msgid "officials.association.summary_wants_to_whistle"
+msgstr "Wants to whistle"
+
+msgid "officials.association.summary_signed_up"
+msgstr "Signed up for an upcoming course"
+
 #, python-format
 msgid "officials.association.sync_stand %(date)s"
 msgstr "Moodle signups, as of: %(date)s"

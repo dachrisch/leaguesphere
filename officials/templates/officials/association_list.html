@@ -13,6 +13,19 @@
         </ul>
         <br/>
         <h4>{{ result|length }} - {% translate "officials.common.officials" %}</h4>
+        <div class="mb-3">
+            <div>
+                <span class="me-4">{% translate "officials.association.summary_valid" %}: <strong>{{ summary.valid }}</strong></span>
+                <span>{% translate "officials.association.summary_teams" %}: <strong>{{ summary.teams }}</strong></span>
+            </div>
+            <div>
+                {% for level, count in summary.levels %}<span class="me-3">{{ level }}: <strong>{{ count }}</strong></span>{% endfor %}
+                <span>{% translate "officials.association.summary_wants_to_whistle" %}: <strong>{{ summary.wants_to_whistle }}</strong></span>
+            </div>
+            {% if summary.signed_up is not None %}
+            <div>{% translate "officials.association.summary_signed_up" %}: <strong>{{ summary.signed_up }}</strong></div>
+            {% endif %}
+        </div>
         {% if reveals %}
         <p class="text-muted">
             {% if last_course_sync %}{% with date=last_course_sync|date:"d.m.Y H:i" %}{% blocktranslate %}officials.association.sync_stand {{ date }}{% endblocktranslate %}{% endwith %}{% else %}{% translate "officials.association.sync_never" %}{% endif %}

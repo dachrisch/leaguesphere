@@ -764,6 +764,18 @@ msgstr "F2: Person kann Strafabtragung und kennt alle Fouls"
 msgid "officials.association.level_f1"
 msgstr "F1: Person kann Crew-Verantwortung übernehmen"
 
+msgid "officials.association.summary_valid"
+msgstr "Gültige Lizenz"
+
+msgid "officials.association.summary_teams"
+msgstr "Teams mit Offiziellen"
+
+msgid "officials.association.summary_wants_to_whistle"
+msgstr "Möchte pfeifen"
+
+msgid "officials.association.summary_signed_up"
+msgstr "Für einen kommenden Lehrgang angemeldet"
+
 #, python-format
 msgid "officials.association.sync_stand %(date)s"
 msgstr "Moodle-Anmeldungen, Stand: %(date)s"
