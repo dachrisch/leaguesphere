@@ -1,5 +1,19 @@
 # Changelog
 
+## [6.31.0](https://github.com/dachrisch/leaguesphere/compare/v6.30.0...v6.31.0) (2026-12-18)
+
+
+### Features
+
+* **matchreport:** game IDs, referee links and new-tab game rows ([#3191](https://github.com/dachrisch/leaguesphere/issues/3191)) ([1b9118e](https://github.com/dachrisch/leaguesphere/commit/1b9118e8247a8f3b78086a084263feaeef6cb450))
+
+
+### Bug Fixes
+
+* **deps:** update dependency i18next to v27.2.14 ([#3192](https://github.com/dachrisch/leaguesphere/issues/3192)) ([d7e18fc](https://github.com/dachrisch/leaguesphere/commit/d7e18fc3aa535ebd127284a7616b9cf5ec958c28))
+* **roster:** address round 7 feedback for sideline labels and reactivate button ([ba4aaa5](https://github.com/dachrisch/leaguesphere/commit/ba4aaa5d4e97d69c38f5230b0849b0be65587c87))
+* **roster:** address round 7 feedback for sideline labels and reactivate button ([41881f3](https://github.com/dachrisch/leaguesphere/commit/41881f35b9c028a419860f0862fda3c69f06837f))
+
 ## [6.30.0](https://github.com/dachrisch/leaguesphere/compare/v6.29.1...v6.30.0) (2026-12-18)
 
 
