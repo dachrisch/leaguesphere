@@ -57,9 +57,12 @@ that does not belong to the gameday answers 404.
 
 ## Conventions & gotchas
 - The printed game sheet carries empty fields the BSO asks for and LeagueSphere has no data
-  for ("A" column, coaches, initials, objections). Checked sideline presences from passcheck
-  now fill the per-team Trainer/Betreuer table on screen and in print (`side.sideline`,
-  role + name, unchecked entries omitted); the rest stays blank. It is laid out to fit one
+  for (initials, objections). The "A" column is filled from the Phase 11 markers on screen
+  and in print (A, J, 2 order, e.g. "AJ2"; 2 only for a lender in the displayed team's
+  `lower_teams`). Checked sideline presences from passcheck fill the per-team
+  Trainer/Betreuer table on screen and in print (`side.sideline`, name + pass number + role,
+  unchecked entries omitted). Player and sideline tables carry a consecutive `Lfd. Nr.`
+  column, and team headings show a badge with their player count. It is laid out to fit one
   A4 page with 15 players per team; check with a printed PDF after changing `print/`.
 - No `models.py` — all data comes from gamedays; do not add domain models here, extend
   `service/report_data.py` instead.

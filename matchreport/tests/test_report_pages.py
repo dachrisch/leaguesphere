@@ -144,8 +144,25 @@ class TestGamePage(StaffPages):
         resp = self.get(game_url(gameday, game), GAME_QUERIES)
 
         self.assertContains(resp, "Physio, Petra")
+        self.assertContains(resp, "424242")
         self.assertContains(resp, "Physio")
         self.assertNotContains(resp, "Trainer, Tom")
+        # two player tables plus the home team's sideline table
+        assert resp.content.decode().count('<th class="seq">Lfd. Nr.</th>') == 3
+
+    # query-assertion-exempt: asserts the sequence columns and team count badges, not a budget
+    def test_game_sheet_has_sequence_columns_and_team_player_badges(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+
+        html = self.get(game_url(gameday, game), GAME_QUERIES).content.decode()
+
+        # two player tables (home and away) each carry the running-number column
+        assert html.count('<th class="seq">Lfd. Nr.</th>') == 2
+        assert '<td class="seq">1</td>' in html
+        assert '<td class="seq">2</td>' in html
+        assert '<span class="badge bg-secondary" data-player-count>2</span>' in html
+        assert '<span class="badge bg-secondary" data-player-count>1</span>' in html
 
     def test_game_of_another_gameday_is_404(self):
         first, other = report_gameday(), report_gameday()

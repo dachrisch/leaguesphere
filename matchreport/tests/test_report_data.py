@@ -618,10 +618,11 @@ class TestRosters(TestCase):
             report = load_gameday_report(gameday, rosters=True)
 
         adler = next(team for team in report.teams if team.name == "Adler Demo")
-        assert [(row.role, row.name) for row in adler.sideline] == [
-            ("Physio", "Physio, Petra")
+        assert [(row.role, row.name, row.pass_number) for row in adler.sideline] == [
+            ("Physio", "Physio, Petra", "424242")
         ]
         assert report.sideline_of(adler.team_id)[0].name == "Physio, Petra"
+        assert report.sideline_of(adler.team_id)[0].pass_number == "424242"
         assert report.sideline_of(away.pk) == []
 
     # query-assertion-exempt: asserts a non-playing sideline team is ignored, not a budget
@@ -792,7 +793,7 @@ class TestRosters(TestCase):
         adler = report.players_of(self._team_id("Adler Demo"))
         assert [(p.jersey, p.markers) for p in adler] == [
             (3, "A"),
-            (5, "A2J"),
+            (5, "AJ2"),
             (7, "J"),
         ]
 
