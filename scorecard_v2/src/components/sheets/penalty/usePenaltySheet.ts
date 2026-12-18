@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { GameRules } from "../../../api/rules";
 import { enforceSpot, geometryOf, spotText } from "../../../app/drive";
+import { t } from "../../../i18n/translate";
 import type { GameLogEventInput, Penalty, RosterPlayer } from "../../../api/types";
 import type { PenaltyNextDown } from "../../../app/drive";
 import { cachedGet, snapshotKey } from "../../../offline/snapshot";
@@ -88,12 +89,7 @@ export function usePenaltySheet({
           return;
         }
         setPenalties([]);
-        setLoadError(
-          errorMessage(
-            failure,
-            "Die Strafen konnten nicht geladen werden. Bitte erneut versuchen.",
-          ),
-        );
+        setLoadError(errorMessage(failure, t("ui:penalty.loadError")));
       });
     return () => {
       active = false;
@@ -248,12 +244,7 @@ export function usePenaltySheet({
     } catch (failure) {
       saving.current = false;
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Die Strafe konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:penalty.saveError")));
     }
   };
 

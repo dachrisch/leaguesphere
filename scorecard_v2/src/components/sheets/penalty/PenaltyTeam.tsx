@@ -1,7 +1,10 @@
+import { useTranslation } from "react-i18next";
+
 import type { PenaltySheetState } from "./usePenaltySheet";
 
 /** The charged team; the penalty's flag only sets the default. */
 export function PenaltyTeam({ penalty }: { penalty: PenaltySheetState }) {
+  const { t } = useTranslation();
   const {
     posting,
     team,
@@ -11,8 +14,12 @@ export function PenaltyTeam({ penalty }: { penalty: PenaltySheetState }) {
   } = penalty;
   return (
     <>
-      <h3 className="sheetsection">Gegen wen?</h3>
-      <div aria-label="Gegen wen?" className="teampick" role="group">
+      <h3 className="sheetsection">{t("ui:penalty.team.title")}</h3>
+      <div
+        aria-label={t("ui:penalty.team.title")}
+        className="teampick"
+        role="group"
+      >
         <button
           aria-pressed={team === teamName}
           className={team === teamName ? "teampickbtn sel" : "teampickbtn"}

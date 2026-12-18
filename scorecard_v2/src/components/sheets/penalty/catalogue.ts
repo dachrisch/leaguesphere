@@ -1,7 +1,7 @@
 import type { GameLogEventInput, Penalty } from "../../../api/types";
 import type { PenaltyNextDown } from "../../../app/drive";
 import type { LogRow } from "../../EventLog";
-import { LABEL, WIRE } from "../../../app/vocabulary";
+import { WIRE } from "../../../app/vocabulary";
 
 /**
  * The penalty catalogue's pure parts: ordering and search, the defaults a
@@ -248,8 +248,9 @@ export function penaltyEvent(
   return event;
 }
 
-export const NEXT_DOWN_LABELS: Record<PenaltyNextDown, string> = {
-  repeat: "Wiederholung",
-  first_down: LABEL.first_down,
-  loss_of_down: "Loss of Down",
+/** Catalog keys for the down that follows; the sheet translates them. */
+export const NEXT_DOWN_KEYS: Record<PenaltyNextDown, string> = {
+  repeat: "ui:penalty.nextDown.repeat",
+  first_down: "ui:penalty.nextDown.firstDown",
+  loss_of_down: "ui:penalty.nextDown.lossOfDown",
 };
