@@ -318,6 +318,25 @@ describe("JerseyPicker", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("warns about a duplicated number in keypad mode too", () => {
+    const big: RosterPlayer[] = Array.from({ length: 30 }, (_, index) => ({
+      side: "home" as const,
+      jersey: index + 1,
+      name: `Spieler${index + 1}`,
+    }));
+    render(
+      <JerseyPicker
+        onChange={vi.fn()}
+        players={[...big, { side: "home", jersey: 1, name: "Nochmal" }]}
+        value={null}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Trikotnummern mehrfach im Kader: 1",
+    );
+  });
+
   it("offers the optional choice in keypad mode too", async () => {
     const big: RosterPlayer[] = Array.from({ length: 30 }, (_, index) => ({
       side: "home" as const,

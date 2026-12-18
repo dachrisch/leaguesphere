@@ -98,6 +98,8 @@ export function TrackingSheets(props: TrackingSheetsProps) {
     strict &&
     patJersey !== null &&
     !jerseyAllowed(patPlayers, patJersey, true);
+  const patQbInvalid =
+    strict && patQb !== null && !jerseyAllowed(patPlayers, patQb, true);
   const patDefenseJerseyInvalid =
     strict &&
     patDefenseJersey !== null &&
@@ -136,7 +138,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
           footer={
             <button
               className="startbtn"
-              disabled={patBusy || readOnly || patJerseyInvalid}
+              disabled={patBusy || readOnly || patJerseyInvalid || patQbInvalid}
               onClick={() => {
                 void writePat(patJersey);
               }}

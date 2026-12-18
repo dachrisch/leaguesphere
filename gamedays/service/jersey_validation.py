@@ -54,8 +54,8 @@ def event_claims(game, values):
     defender, so the *other* team. Only integer jerseys are claims: an entry
     without a number ("Ohne Nummer", a whole-team score) stays allowed.
 
-    The game's teams are read lazily: a submission without a jersey (a
-    period marker, a plain possession change) costs no query.
+    The game's teams are read lazily, on the first event that names a side,
+    so a period marker or another team-less event costs no query.
     """
 
     teams: dict[str, int] | None = None

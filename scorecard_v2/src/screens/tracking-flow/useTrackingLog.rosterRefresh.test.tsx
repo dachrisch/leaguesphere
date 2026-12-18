@@ -15,7 +15,9 @@ import type {
   Game,
   GameLog,
   GameSetup,
+  Official,
   RosterPlayer,
+  TeamOfficial,
 } from "../../api/types";
 import { useTrackingLog } from "./useTrackingLog";
 
@@ -133,9 +135,9 @@ function useHarness() {
   const [rules, setRules] = useState<Over["rules"]>(null);
   const [roster, setRoster] = useState<RosterPlayer[] | null>(null);
   const [, setSetup] = useState<GameSetup | null>(null);
-  const [, setOfficials] = useState<Over["officials"]>([]);
+  const [, setOfficials] = useState<Official[] | null>([]);
   const [, setOfficialsUnavailable] = useState(false);
-  const [, setPeople] = useState<Over["people"]>([]);
+  const [, setPeople] = useState<TeamOfficial[]>([]);
   const [possession, setPossession] = useState<string | null>("Ravens");
   const [, setPossessionPending] = useState(false);
   const [, setPossessionError] = useState<string | null>(null);
