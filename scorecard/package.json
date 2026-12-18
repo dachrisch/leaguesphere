@@ -1,6 +1,6 @@
 {
   "name": "scorecard",
-  "version": "6.32.2",
+  "version": "6.33.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "main": "index.js",
