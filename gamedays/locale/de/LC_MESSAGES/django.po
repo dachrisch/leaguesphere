@@ -1037,3 +1037,9 @@ msgstr "Der Spieltag wurde erfolgreich gelöscht."
 
 msgid "gamedays.views.schedule_deleted"
 msgstr "Der Spielplan für diesen Spieltag wurde erfolgreich gelöscht."
+
+msgid "gamedays.api.jersey_not_in_passcheck_selection"
+msgstr "Jersey %(jersey)s is not in the confirmed passcheck roster of %(team)s."
+
+msgid "gamedays.api.jersey_ambiguous_in_passcheck_selection"
+msgstr "Jersey %(jersey)s appears more than once in the confirmed passcheck roster of %(team)s - the player is ambiguous. Please fix the passcheck."
