@@ -277,7 +277,7 @@ msgid "matchreport.common.game_end"
 msgstr "Spielende"
 
 msgid "matchreport.game_detail.coaches_title"
-msgstr "Trainer / Betreuer"
+msgstr "Sideline-Personal"
 
 msgid "matchreport.game_detail.coaches_hint"
 msgstr "Noch nicht erfasst. Im Ausdruck gibt es dafür leere Zeilen."

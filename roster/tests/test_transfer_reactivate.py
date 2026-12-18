@@ -17,6 +17,7 @@ from django.urls import reverse
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import TeamFactory
 from roster.constants import (
+    ROSTER_LIST,
     ROSTER_PLAYER_LEAVE,
     ROSTER_PLAYER_REACTIVATE,
     ROSTER_PLAYER_TRANSFER,
@@ -135,6 +136,50 @@ class TestReactivateRefusesATransferredPlayer(TestCase):
         assert not PlayerHistoryEntry.objects.filter(
             playerlist=entry, action="reactivated"
         ).exists()
+
+    # query-assertion-exempt: asserts the rendered reactivate button, not a budget
+    def test_the_roster_hides_reactivate_for_an_approved_transfer(self):
+        entry = self._closed_row()
+        PlayerlistTransfer.objects.create(
+            current_team=entry,
+            new_team=TeamFactory(name="Moved To"),
+            status="approved",
+        )
+
+        body = self.client.get(
+            reverse(ROSTER_LIST, kwargs={"pk": entry.team_id})
+        ).content.decode()
+
+        assert reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": entry.pk}) not in body
+
+    # query-assertion-exempt: asserts the rendered reactivate button, not a budget
+    def test_the_roster_hides_reactivate_for_a_transferred_row_without_team_change_reason(
+        self,
+    ):
+        entry = self._closed_row()
+        entry.left_reason = ""
+        entry.save(update_fields=["left_reason"])
+        PlayerlistTransfer.objects.create(
+            current_team=entry,
+            new_team=TeamFactory(name="Moved To"),
+            status="approved",
+        )
+
+        body = self.client.get(
+            reverse(ROSTER_LIST, kwargs={"pk": entry.team_id})
+        ).content.decode()
+
+        assert reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": entry.pk}) not in body
+
+    # query-assertion-exempt: asserts the rendered reactivate button, not a budget
+    def test_the_roster_keeps_reactivate_for_a_team_change_without_transfer(self):
+        entry = self._closed_row()
+
+        body = self.client.get(
+            reverse(ROSTER_LIST, kwargs={"pk": entry.team_id})
+        ).content.decode()
+
+        assert reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": entry.pk}) in body
 
     # query-assertion-exempt: asserts that the player comes back
     def test_a_team_change_leave_without_a_transfer_can_be_reactivated(self):

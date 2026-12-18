@@ -25,7 +25,7 @@ describe('SidelinePanel', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders the sideline table with role, name, pass number and counter', () => {
+  it('renders the Sideline-Personal table with role, name, pass number and success badge', () => {
     const entries = [
       entry({ id: 1, first_name: 'Petra', last_name: 'Physio', role: 'Trainer', present: true }),
       entry({ id: 2, first_name: 'Tom', last_name: 'Trainer', role: 'Physio', present: true }),
@@ -34,7 +34,9 @@ describe('SidelinePanel', () => {
       entry({ id: 5, first_name: 'Sven', last_name: 'Sonst', role: 'Sonstiges', present: false })
     ];
     render(<SidelinePanel entries={entries} onToggle={vi.fn()} />);
-    expect(screen.getByText('3 von 5 anwesend')).toBeInTheDocument();
+    expect(screen.getByText(/Sideline-Personal/)).toBeInTheDocument();
+    expect(screen.queryByText(/anwesend/)).not.toBeInTheDocument();
+    expect(document.querySelector('h5 .badge.bg-info')).not.toBeInTheDocument();
     const successBadge = document.querySelector('h5 .badge.bg-success') as HTMLElement;
     expect(successBadge).toBeInTheDocument();
     expect(successBadge.querySelector('i.bi-check-lg')).toBeInTheDocument();
@@ -96,14 +98,16 @@ describe('SidelinePanel', () => {
     );
   });
 
-  it('hides the green check badge while no person is selected', () => {
+  it('hides all badges while no person is selected', () => {
     render(
       <SidelinePanel
         entries={[entry({ id: 1, present: false }), entry({ id: 2, present: false })]}
         onToggle={vi.fn()}
       />
     );
-    expect(screen.getByText('0 von 2 anwesend')).toBeInTheDocument();
+    expect(screen.getByText(/Sideline-Personal/)).toBeInTheDocument();
+    expect(screen.queryByText(/anwesend/)).not.toBeInTheDocument();
+    expect(document.querySelector('h5 .badge.bg-info')).not.toBeInTheDocument();
     expect(document.querySelector('h5 .badge.bg-success')).not.toBeInTheDocument();
   });
 

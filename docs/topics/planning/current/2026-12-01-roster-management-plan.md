@@ -396,9 +396,9 @@ strength count only ever see players, while `SidelineSerializer` serves role, pr
 ban message. Presence is written by passcheck's PUT via
 `roster_port.set_sideline_presence` (inside the same gate and, when the payload carries
 `sideline`, the same transaction as the selection), replaced on every PUT and refused for a
-ticked banned entry. The roster page shows Spieler:innen/Sideline tabs; the React
-`SidelinePanel` shows the checkboxes and "x von y anwesend" and saves with the roster PUT; the
-carry-over copies the role. Decisions: a PUT without the `sideline` key leaves presence
+ticked banned entry. The roster page shows Spieler:innen/Sideline-Personal tabs; the React
+`SidelinePanel` shows the sideline table with the green check-count badge (hidden at zero) and
+saves with the roster PUT; the carry-over copies the role. Decisions: a PUT without the `sideline` key leaves presence
 untouched (old clients cannot wipe it); rows of another team or without a sideline role are
 ignored; the role picker is part of the existing player form (same `roster.edit` permission).
 
@@ -408,6 +408,10 @@ level); the no-jersey player-form error path has its test (B2); the PUT replaces
 for the submitting team, not its related teams; a banned entry is never rendered or resubmitted
 as ticked; a transfer keeps the sideline role; and duplicated ids in the payload keep the last
 entry instead of hitting the unique constraint.
+
+**Round 7 (2026-12-18):** the tab and passcheck heading are labelled **Sideline-Personal**;
+the passcheck heading shows only the green selected-count badge (the "x von y anwesend" info
+badge was removed).
 
 ### Phase 7 — Manual disciplinary bans (roster)
 
@@ -538,6 +542,11 @@ roster size and games.
 (independent of birth year), a player borrowed from a marked lower team of the same club prints
 2, an unmarked or peer-club player prints blank; screen and print show the same markers (masked
 when the reader lacks `passcheck.read`); no manual entry is needed in the "A" column.
+
+**Round 7 (2026-12-18):** on screen the first column is `#`, the sideline block is labelled
+**Sideline-Personal** in a roster-styled table with a selected-count badge, and team headings
+carry the player-count badge; print keeps `Lfd. Nr.` and **Trainer / Betreuer** but has no
+count badges.
 
 ### Phase C — Contract: drop passcheck's old roster tables (AFTER alpha sign-off)
 

@@ -90,29 +90,31 @@ dem Spielplan berechnet, nicht fest gespeichert:
   nicht auswählen und die Zeile zeigt die Sperre mit Regel und Enddatum. Nach dem
   Sperrende ist sie wieder wählbar.
 
-## Sideline
+## Sideline-Personal
 
 Nicht nur Spieler:innen gehören zum Kader: Trainer, Physio, Teamarzt,
 Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
-**Sideline-Eintrag**. Im Roster gibt es dafür den Reiter **Sideline**.
+**Sideline-Eintrag**. Im Roster gibt es dafür den Reiter **Sideline-Personal**.
 
 1. **Person hinzufügen** und unter **Sideline-Rolle** z. B. *Physio* wählen.
    Eine Trikotnummer braucht ein Sideline-Eintrag nicht.
 2. Sideline-Einträge zählen nicht als Spieler:innen: sie erscheinen nicht in
    der Spielendenliste und nicht in der Spielstärke.
-3. Im **Passcheck** am Spieltag stehen sie unter **Sideline**: ein Klick auf
-   eine Zeile öffnet das Detailfenster, in dem du die Person auswählst oder
+3. Im **Passcheck** am Spieltag stehen sie unter **Sideline-Personal**: ein Klick
+   auf eine Zeile öffnet das Detailfenster, in dem du die Person auswählst oder
    überspringst (wie bei den Spieler:innen), gespeichert wird mit der Passliste.
    Nach dem Auswählen springt das Fenster kurz verzögert zur nächsten Person und
-   schließt nach der letzten. Der Zähler zeigt „x von y anwesend“; sobald
-   mindestens eine Person ausgewählt ist, steht dahinter ein grünes Abzeichen
-   mit Haken und Anzahl (wie in der Spielendenliste), die Tabelle zeigt Rolle,
+   schließt nach der letzten. Sobald mindestens eine Person ausgewählt ist, steht
+   hinter der Überschrift ein grünes Abzeichen mit Haken und Anzahl (wie in der
+   Spielendenliste); ohne Auswahl erscheint kein Zähler. Die Tabelle zeigt Rolle,
    Name und Passnummer. Die ausgewählten Sideline-Personen erscheinen im
-   **Spielbericht** auf dem Bildschirm und im Ausdruck wie der Kader in einer
-   Tabelle mit Name, Passnummer und Funktion unter **Trainer / Betreuer** der
-   jeweiligen Mannschaft. Auf dem Spielberichtsbogen tragen alle Spieler- und
-   Trainer/Betreuer-Tabellen eine fortlaufende Nummer (**Lfd. Nr.**); hinter
-   dem Mannschaftsnamen zeigt ein Abzeichen die Gesamtzahl der Spieler:innen.
+   **Spielbericht** auf dem Bildschirm im Abschnitt **Sideline-Personal** (im
+   Ausdruck unter **Trainer / Betreuer**) wie der Kader in einer Tabelle mit Name,
+   Passnummer und Funktion. Auf dem Bildschirm tragen die Tabellen als erste Spalte
+   **#** und hinter dem Mannschaftsnamen steht ein Abzeichen mit der Gesamtzahl der
+   Spieler:innen (hinter **Sideline-Personal** die Anzahl der ausgewählten Personen);
+   im Ausdruck heißen die Nummernspalten **Lfd. Nr.** und es gibt dort keine
+   Zahlen-Abzeichen.
 4. Eine gesperrte Person lässt sich nicht auswählen; die Sperre steht am
    Eintrag und im Detailfenster.
 

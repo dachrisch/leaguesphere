@@ -51,19 +51,13 @@ function SidelinePanel({ entries, onToggle }: Props) {
   return (
     <div className="mb-3" data-testid="sideline-panel">
       <h5>
-        Sideline{" "}
-        <Badge bg="info" text="dark">
-          {present} von {entries.length} anwesend
-        </Badge>
+        Sideline-Personal{" "}
         {present > 0 && (
-          <>
-            {" "}
-            <Badge bg="success">
-              <i className="bi bi-check-lg" style={{ fontSize: "1rem" }}></i>
-              {"  "}
-              {present}
-            </Badge>
-          </>
+          <Badge bg="success">
+            <i className="bi bi-check-lg" style={{ fontSize: "1rem" }}></i>
+            {"  "}
+            {present}
+          </Badge>
         )}
       </h5>
       <Table bordered hover size="sm" className="rounded-table">
