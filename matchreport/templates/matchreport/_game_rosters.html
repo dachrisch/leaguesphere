@@ -3,7 +3,9 @@
         <div class="col-lg-6">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <h2 class="h5 mb-0">{% blocktranslate with team=side.team.name %}matchreport.rosters.title {{ team }}{% endblocktranslate %}</h2>
+                    <h2 class="h5 mb-0">{% blocktranslate with team=side.team.name %}matchreport.rosters.title {{ team }}{% endblocktranslate %}
+                        <span class="badge bg-secondary" data-player-count>{{ side.players|length }}</span>
+                    </h2>
                     <span class="small text-muted">{% blocktranslate with label=side.label captain=side.team.captain %}matchreport.rosters.captain {{ label }} {{ captain }}{% endblocktranslate %}</span>
                 </div>
                 {% if not permissions.passchecks %}
@@ -20,11 +22,28 @@
                     <div class="card-footer">
                         <div class="small text-muted mb-1">{% translate "matchreport.game_detail.coaches_title" %}</div>
                         {% if side.sideline %}
-                            <ul class="list-unstyled mb-0">
-                                {% for person in side.sideline %}
-                                    <li><span class="badge bg-info text-dark me-1">{{ person.role }}</span>{{ person.name }}</li>
-                                {% endfor %}
-                            </ul>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead>
+                                    <tr>
+                                        <th class="seq">{% translate "matchreport.common.sequence_number" %}</th>
+                                        <th>{% translate "matchreport.common.name" %}</th>
+                                        <th>{% translate "matchreport.common.pass_number" %}</th>
+                                        <th>{% translate "matchreport.common.function" %}</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for person in side.sideline %}
+                                        <tr>
+                                            <td class="seq">{{ forloop.counter }}</td>
+                                            <td>{{ person.name }}</td>
+                                            <td>{{ person.pass_number }}</td>
+                                            <td>{{ person.role }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
                         {% else %}
                             <span class="text-muted">{% translate "matchreport.game_detail.coaches_hint" %}</span>
                         {% endif %}

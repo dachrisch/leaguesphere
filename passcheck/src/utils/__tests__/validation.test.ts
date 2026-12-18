@@ -146,12 +146,42 @@ describe('Validator', () => {
       expect(unselectedOther.validationError).toBeUndefined();
       expect(unselectedOther.isMarkerLimitReached).toBeUndefined();
       expect(roster[0].validationError).toBeUndefined();
-      expect(setMessage).toHaveBeenCalledWith(
+      expect(setMessage).toHaveBeenCalledWith({ text: '' });
+      expect(setMessage).not.toHaveBeenCalledWith(
         expect.objectContaining({
           text: expect.stringContaining('Maximale Anzahl an A-Spielern'),
-          color: MessageColor.Danger,
         })
       );
+    });
+
+    it('keeps another validator message when the A limit is also exceeded', () => {
+      const roster: Roster = [
+        marked(1, true),
+        marked(2, true),
+        marked(3, true),
+        marked(4, false),
+      ];
+      const validator = new Validator(
+        { minimum_player_strength: 5, max_foreigner_marker_players: 3 },
+        roster
+      );
+      const setMessage = vi.fn();
+
+      const isValid = validator.validateAndUpdate(setMessage);
+
+      expect(isValid).toBe(false);
+      expect(roster[3].isMarkerLimitReached).toBe(true);
+      expect(setMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: expect.stringContaining('Mindestspielstärke'),
+        })
+      );
+      expect(setMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: expect.stringContaining('Maximale Anzahl an A-Spielern'),
+        })
+      );
+      expect(setMessage).not.toHaveBeenCalledWith({ text: '' });
     });
 
     it('uses the configured limit and does not overwrite an existing error', () => {

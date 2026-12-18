@@ -232,6 +232,9 @@ msgstr "Passcheck: %(date)s, %(name)s"
 msgid "matchreport.common.number"
 msgstr "No."
 
+msgid "matchreport.common.sequence_number"
+msgstr "Seq. no."
+
 msgid "matchreport.common.pass_number"
 msgstr "Pass no."
 

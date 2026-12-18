@@ -21,8 +21,9 @@ dann das Team.
    Abzeichen markiert. Wie viele A-Spieler:innen pro Spielberichtsbogen
    höchstens ausgewählt werden dürfen (Standard 3), stellt die Ligaorganisation
    in den Ligaeinstellungen der Saison ein. Ist das Maximum erreicht, lassen
-   sich weitere A-Spieler:innen nicht mehr auswählen und der Passcheck zeigt
-   einen Hinweis auf die erreichte Höchstzahl.
+   sich weitere A-Spieler:innen nicht mehr auswählen; die betroffenen Zeilen
+   zeigen einen Hinweis auf die erreichte Höchstzahl, eine Sammelmeldung am
+   Seitenende erscheint nicht.
 4. Das Personen-Symbol mit dem Pfeil nach unten markiert einen Austritt
    (**Grund** angeben). Der Eintrag verschwindet nicht, sondern bleibt mit
    Austrittsdatum im Kader und kann über **Reaktivieren** zurückkommen.
@@ -107,8 +108,11 @@ Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
    mindestens eine Person ausgewählt ist, steht dahinter ein grünes Abzeichen
    mit Haken und Anzahl (wie in der Spielendenliste), die Tabelle zeigt Rolle,
    Name und Passnummer. Die ausgewählten Sideline-Personen erscheinen im
-   **Spielbericht** auf dem Bildschirm und im Ausdruck unter **Trainer /
-   Betreuer** der jeweiligen Mannschaft.
+   **Spielbericht** auf dem Bildschirm und im Ausdruck wie der Kader in einer
+   Tabelle mit Name, Passnummer und Funktion unter **Trainer / Betreuer** der
+   jeweiligen Mannschaft. Auf dem Spielberichtsbogen tragen alle Spieler- und
+   Trainer/Betreuer-Tabellen eine fortlaufende Nummer (**Lfd. Nr.**); hinter
+   dem Mannschaftsnamen zeigt ein Abzeichen die Gesamtzahl der Spieler:innen.
 4. Eine gesperrte Person lässt sich nicht auswählen; die Sperre steht am
    Eintrag und im Detailfenster.
 
@@ -142,7 +146,7 @@ Passnummer-Schaltfläche beantragen;
 die Ligaorganisation genehmigt oder lehnt sie im Menü **Passnummern-Anträge**
 ab (dort sieht das Team auch, wer entschieden hat). Die Ligaorganisation kann
 die Felder direkt bearbeiten. Mehrere Kennzeichnungen stehen zusammen in
-fester Reihenfolge (z. B. A2J).
+fester Reihenfolge (z. B. AJ2).
 
 ## Häufige Fragen
 
