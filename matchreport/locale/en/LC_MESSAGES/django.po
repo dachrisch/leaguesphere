@@ -277,7 +277,7 @@ msgid "matchreport.common.game_end"
 msgstr "End of game"
 
 msgid "matchreport.game_detail.coaches_title"
-msgstr "Coach / supervisor"
+msgstr "Sideline staff"
 
 msgid "matchreport.game_detail.coaches_hint"
 msgstr "Not recorded yet. The printout has empty rows for this."

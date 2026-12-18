@@ -1,5 +1,5 @@
 {% load i18n %}<table class="table table-sm mb-0">
-    <thead><tr><th class="seq">{% translate "matchreport.common.sequence_number" %}</th><th>{% translate "matchreport.common.number" %}</th><th>{% translate "matchreport.common.name" %}</th><th>{% translate "matchreport.common.pass_number" %}</th><th>{% translate "matchreport.common.year_of_birth" %}</th><th>{% translate "matchreport.common.sex" %}</th>{% if a_column %}<th data-column="a">A</th>{% endif %}</tr></thead>
+    <thead><tr><th class="seq">#</th><th>{% translate "matchreport.common.number" %}</th><th>{% translate "matchreport.common.name" %}</th><th>{% translate "matchreport.common.pass_number" %}</th><th>{% translate "matchreport.common.year_of_birth" %}</th><th>{% translate "matchreport.common.sex" %}</th>{% if a_column %}<th data-column="a">A</th>{% endif %}</tr></thead>
     <tbody>
     {% for player in players %}
         <tr>

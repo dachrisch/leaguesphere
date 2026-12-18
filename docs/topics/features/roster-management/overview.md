@@ -56,7 +56,10 @@ Two practical consequences of the split, worth knowing before touching a consume
   current season is the newest season the team itself appears in — never a league-level guess.
   Legacy rows with a NULL season still resolve by `joined_on` year.
 - **Soft delete**: leaving sets `left_on`/`left_reason`; the row stays in the roster, history and
-  exports, and can be reactivated.
+  exports, and can be reactivated. A row with an approved transfer (the player changed teams) is
+  refused by the reactivate action and its **Reaktivieren** button is hidden on the roster page
+  (trade the player back instead); a legacy team-change leave without a transfer can still be
+  reactivated.
 - **Audit trail**: create/update/leave/reactivate/carry-over append a `PlayerHistoryEntry`
   (field-level old→new, actor, timestamp); the roster page links to `/roster/player/<id>/history/`.
 - **Season carry-over wizard**: copies the **active squad** of the last season the team had players
@@ -99,18 +102,20 @@ Two practical consequences of the split, worth knowing before touching a consume
   (Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media, Sonstiges) is a
   sideline entry: no jersey, never counted as a player or in the strength, never run through the
   eligibility validator, and split from the players in the roster page tabs and the passcheck.
-  Presence is `SidelinePresence` per gameday, selected in passcheck's sideline table below the
-  relation teams (role instead of jersey, pass number shown, "x von y anwesend"): clicking a
-  row opens the same detail popup flow as a player (select/deselect or skip with the arrows,
-  saved on every roster PUT, which inherits the passcheck R0-5 gate). Selecting a person waits
-  briefly and jumps to the next entry, closing after the last; the heading also carries the
-  player-list green check badge with the selected count, hidden while nobody is selected. A ban
-  covers the sideline too: a banned entry cannot be selected. Checked sideline entries are
-  shown on the matchreport game sheet screen and print in a roster-like per-team
-  Trainer/Betreuer table with name, pass number, role and running number (`Lfd. Nr.`;
-  unchecked entries are omitted). Player and sideline tables on the game sheet are numbered
-  consecutively, and each team heading carries a badge with its total player count. The
-  carry-over copies sideline entries with their role.
+  Presence is `SidelinePresence` per gameday, selected in passcheck's **Sideline-Personal**
+  table below the relation teams (role instead of jersey, pass number shown): clicking a row
+  opens the same detail popup flow as a player (select/deselect or skip with the arrows, saved
+  on every roster PUT, which inherits the passcheck R0-5 gate). Selecting a person waits
+  briefly and jumps to the next entry, closing after the last; the heading carries only the
+  player-list green check badge with the selected count, hidden while nobody is selected (the
+  old "x von y anwesend" info badge is gone). A ban covers the sideline too: a banned entry
+  cannot be selected. Checked sideline entries are shown on the matchreport game sheet screen
+  under the **Sideline-Personal** heading (in a roster-styled table with a selected-count badge,
+  name, pass number, role and first column `#`) and in print under **Trainer / Betreuer**
+  (name, pass number, role, first column `Lfd. Nr.`; unchecked entries omitted). Player and
+  sideline tables are numbered consecutively; on screen the team heading carries a player-count
+  badge, while the print sheet has no count badges. The carry-over copies sideline entries with
+  their role.
 - **Wechselschluss (Phase 8, §60b)**: `LeagueSeasonConfig.transfer_deadline` is the last day a
   transfer can be completed in a season (empty = no deadline). `TransferDeadlineService` reads it
   for the receiving team's league in the transfer's season; past it, the Liga approval is refused

@@ -47,7 +47,7 @@
         {% endif %}
         <h3>
             {{ team.roster | length }} Spieler:innen
-            {% if team.sideline %}<span class="text-muted">· {{ team.sideline | length }} Sideline</span>{% endif %}
+            {% if team.sideline %}<span class="text-muted">· {{ team.sideline | length }} Sideline-Personal</span>{% endif %}
             {% if allow_edit %}
             <a class="btn btn-primary" href="{% url 'roster-player-create' %}?team={{ pk }}" role="button"><i
                     class="bi bi-person-plus-fill"></i> Person hinzufügen</a>
@@ -71,7 +71,7 @@
                 <button class="nav-link" id="roster-sideline-tab" data-bs-toggle="tab"
                         data-bs-target="#roster-sideline" type="button" role="tab"
                         aria-controls="roster-sideline" aria-selected="false">
-                    Sideline <span class="badge bg-secondary">{{ team.sideline | length }}</span>
+                    Sideline-Personal <span class="badge bg-secondary">{{ team.sideline | length }}</span>
                 </button>
             </li>
         </ul>
@@ -117,12 +117,14 @@
                             </td>
                             {% else %}
                             <td>
+                                {% if not player.has_approved_transfer %}
                                 <form method="POST" action="{% if season %}{% url 'roster-player-reactivate' pk=player.id season_id=season.pk %}{% else %}{% url 'roster-player-reactivate' pk=player.id %}{% endif %}" class="d-inline">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-success" title="Reaktivieren">
                                         <i class="bi bi-person-up"></i>
                                     </button>
                                 </form>
+                                {% endif %}
                             </td>
                             {% endif %}
                         {% endif %}
@@ -233,12 +235,14 @@
                             </td>
                             {% else %}
                             <td>
+                                {% if not entry.has_approved_transfer %}
                                 <form method="POST" action="{% if season %}{% url 'roster-player-reactivate' pk=entry.id season_id=season.pk %}{% else %}{% url 'roster-player-reactivate' pk=entry.id %}{% endif %}" class="d-inline">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-success" title="Reaktivieren">
                                         <i class="bi bi-person-up"></i>
                                     </button>
                                 </form>
+                                {% endif %}
                             </td>
                             {% endif %}
                         {% endif %}
@@ -300,7 +304,7 @@
                         {% endif %}
                     </tr>
                     {% empty %}
-                    <tr><td colspan="7" class="text-muted">Keine Sideline-Einträge in dieser Saison.</td></tr>
+                    <tr><td colspan="7" class="text-muted">Keine Sideline-Personal-Einträge in dieser Saison.</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

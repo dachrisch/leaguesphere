@@ -57,6 +57,7 @@ class RosterRowSerializer(ObfuscatorSerializer):
     foreigner_marker = BooleanField(source=FOREIGNER_MARKER_C)
     has_youth_pass = BooleanField(source=HAS_YOUTH_PASS_C)
     has_pending_change = SerializerMethodField()
+    has_approved_transfer = SerializerMethodField()
     sex = IntegerField(source=SEX_C)
     gamedays_counter = SerializerMethodField()
     isSelected = BooleanField(source="is_selected")
@@ -92,3 +93,6 @@ class RosterRowSerializer(ObfuscatorSerializer):
 
     def get_has_pending_change(self, obj: dict) -> bool:
         return bool(obj.get("has_pending_change", False))
+
+    def get_has_approved_transfer(self, obj: dict) -> bool:
+        return bool(obj.get("has_approved_transfer", False))

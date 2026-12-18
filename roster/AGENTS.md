@@ -69,7 +69,9 @@ keeps it that way (the former models must not resolve, and no production module 
 - **A team change is a transfer**: choosing "Hat das Team gewechselt" on the leave form opens the
   transfer form instead of closing the row. A transfer closes the giving row with
   `left_reason="team_change"`, and reactivating such a row refuses while an **approved transfer**
-  exists (trade the player back). A team-change leave *without* a transfer can be reactivated.
+  exists (trade the player back). The roster page annotates rows with `has_approved_transfer`
+  and hides the **Reaktivieren** button for them (players and sideline). A team-change leave
+  *without* a transfer can still be reactivated and keeps the button.
 - **Transfers are two-sided (D26; completion Liga-only since the owner decision
   2026-12-16)**: the sending team releases (`TransferService.initiate`, Landesverband
   confirmation required), the receiving team may reject (`reject`), and only a Liga-Admin
@@ -145,10 +147,13 @@ keeps it that way (the former models must not resolve, and no production module 
   `MaximumForeignerMarkerPlayersValidator` hard-blocks every unselected A player once the
   selected A count reaches the limit. It overrides `showMessage()` to false so the passcheck
   shows only the per-player error hints from this rule (other validator messages still show).
-  The §55 "2" limit is still a later check. The matchreport game sheet (screen and print)
-  renders the checked sideline presences per team in its Trainer/Betreuer table (name, pass
-  number, role, `Lfd. Nr.`), numbers the player and sideline tables and puts a player-count
-  badge behind each team heading.
+  The §55 "2" limit is still a later check. The matchreport game sheet renders the checked
+  sideline presences per team on screen under **Sideline-Personal** (roster-styled table,
+  name, pass number, role, `#`, selected-count badge behind the heading) and in print under
+  **Trainer / Betreuer** (name, pass number, role, `Lfd. Nr.`). On screen the player and
+  sideline tables use `#` as first column and team headings carry a player-count badge; in
+  print the first column is `Lfd. Nr.` and count badges are omitted. The roster page labels
+  the sideline tab and summary **Sideline-Personal**.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in

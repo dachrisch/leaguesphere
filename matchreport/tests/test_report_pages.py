@@ -109,7 +109,8 @@ class TestGamePage(StaffPages):
         overview = self.get(gameday_url(gameday), GAMEDAY_QUERIES).content.decode()
 
         assert html.count('<th data-column="a">A</th>') == 2
-        assert "Trainer / Betreuer" in html
+        assert "Sideline-Personal" in html
+        assert "Trainer / Betreuer" not in html
         assert "Noch nicht erfasst" in html
         # the gameday's player lists are not a sheet
         assert 'data-column="a"' not in overview
@@ -138,8 +139,12 @@ class TestGamePage(StaffPages):
         self.assertContains(resp, "424242")
         self.assertContains(resp, "Physio")
         self.assertNotContains(resp, "Trainer, Tom")
+        html = resp.content.decode()
         # two player tables plus the home team's sideline table
-        assert resp.content.decode().count('<th class="seq">Lfd. Nr.</th>') == 3
+        assert html.count('<th class="seq">#</th>') == 3
+        assert html.count('<div class="card-body p-0 border-top">') == 2
+        assert "data-sideline-count>1</span>" in html
+        assert "data-sideline-count>0</span>" in html
 
     # query-assertion-exempt: asserts the sequence columns and team count badges, not a budget
     def test_game_sheet_has_sequence_columns_and_team_player_badges(self):
@@ -149,7 +154,8 @@ class TestGamePage(StaffPages):
         html = self.get(game_url(gameday, game), GAME_QUERIES).content.decode()
 
         # two player tables (home and away) each carry the running-number column
-        assert html.count('<th class="seq">Lfd. Nr.</th>') == 2
+        assert html.count('<th class="seq">#</th>') == 2
+        assert "Lfd. Nr." not in html
         assert '<td class="seq">1</td>' in html
         assert '<td class="seq">2</td>' in html
         assert '<span class="badge bg-secondary" data-player-count>2</span>' in html

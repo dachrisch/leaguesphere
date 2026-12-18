@@ -26,6 +26,7 @@ from roster.models import (
     PassNumberChangeRequest,
     Playerlist,
     PlayerlistGameday,
+    PlayerlistTransfer,
     SidelinePresence,
 )
 from roster.serializers import ROW_FIELDS, RosterRowSerializer
@@ -134,10 +135,16 @@ class RosterService:
                     player_id=OuterRef("player_id"), status="pending"
                 )
             ),
+            has_approved_transfer=Exists(
+                PlayerlistTransfer.objects.filter(
+                    current_team_id=OuterRef("pk"), status="approved"
+                )
+            ),
         ).values(
             *ROW_FIELDS,
             "player_id",
             "has_pending_change",
+            "has_approved_transfer",
             *list(league_annotations.keys()),
         )
         roster_rows = list(roster)
