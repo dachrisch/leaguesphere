@@ -18,6 +18,69 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "dbaccess.app.verbose_name"
+msgstr "Temporary DB access"
+
+msgid "dbaccess.form.tables_help"
+msgstr ""
+"Only tables on the curated list can be requested. The account can read every "
+"table on the allow-list, but write only the tables picked here."
+
+msgid "dbaccess.form.may_insert_label"
+msgstr "INSERT"
+
+msgid "dbaccess.form.may_insert_help"
+msgstr ""
+"Neue Zeilen in den gewählten Tabellen anlegen. Neu eingefügte Zeilen stehen "
+"nicht in der Sicherungskopie."
+
+msgid "dbaccess.form.may_delete_label"
+msgstr "DELETE"
+
+msgid "dbaccess.form.may_delete_help"
+msgstr ""
+"Zeilen in den gewählten Tabellen löschen; nur über die Sicherungskopie "
+"wiederherstellbar – dieser Schritt ist irreversibel."
+
+msgid "dbaccess.form.ttl_label"
+msgstr "How long (hours)"
+
+msgid "dbaccess.form.ttl_help"
+msgstr ""
+"1 to %(cap)s hours. The account stops working at the cap whether or not "
+"anyone remembers it."
+
+msgid "dbaccess.form.purpose_label"
+msgstr "What needs fixing"
+
+msgid "dbaccess.form.ticket_label"
+msgstr "Ticket"
+
+msgid "dbaccess.form.purpose_placeholder"
+msgstr ""
+"What is wrong, what will you change, and how will you check it afterwards?"
+
+msgid "dbaccess.form.ticket_placeholder"
+msgstr "https://… (optional)"
+
+msgid "dbaccess.form.tables_required"
+msgstr "Pick at least one table."
+
+msgid "dbaccess.model.person_help"
+msgstr "Login this request belongs to; the account also carries its request id"
+
+msgid "dbaccess.model.tables_help"
+msgstr "Comma-separated table names"
+
+msgid "dbaccess.model.may_insert_help"
+msgstr "Darf neue Zeilen in den gewählten Tabellen anlegen"
+
+msgid "dbaccess.model.may_delete_help"
+msgstr "Darf Zeilen in den gewählten Tabellen löschen"
+
+msgid "dbaccess.model.actor_help"
+msgstr "username, or \"system\""
+
 msgid "dbaccess.state.active"
 msgstr "active"
 
@@ -410,3 +473,30 @@ msgstr "The full guide"
 
 msgid "dbaccess.reveal.back_to_session"
 msgstr "Back to the session"
+
+msgid "dbaccess.views.login_has_no_handle"
+msgstr ""
+"Your login name has no letters or digits in it, so no database account can "
+"be named after you. Ask an admin to rename the account first."
+
+msgid "dbaccess.views.request_submitted"
+msgstr "Request submitted for approval."
+
+msgid "dbaccess.forbidden.title"
+msgstr "Approver permission required"
+
+msgid "dbaccess.forbidden.detail"
+msgstr ""
+"Approving and rejecting are limited to people holding the "
+"dbaccess.approve_requests permission."
+
+msgid "dbaccess.views.only_requested_decidable"
+msgstr "Only a requested session can be decided."
+
+msgid "dbaccess.views.self_approval_reason_required"
+msgstr ""
+"Approving your own request needs a reason - it is the only record of why no "
+"second person signed."
+
+msgid "dbaccess.views.no_live_credential"
+msgstr "This session has no live credential."

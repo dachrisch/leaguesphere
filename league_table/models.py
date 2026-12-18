@@ -108,14 +108,14 @@ class LeagueRuleset(models.Model):
 
 
 TIE_BREAK_CHOICES = [
-    ("win_quotient", "Ligaquotient"),
-    ("win_points", "Siegpunkte"),
-    ("direct_wins", "Direkte Siegpunkte"),
-    ("direct_point_diff", "Direkte Punktedifferenz"),
-    ("direct_points_scored", "Direkt erzielte Punkte"),
-    ("overall_point_diff", "Gesamte Punktedifferenz"),
-    ("overall_points_scored", "Gesamt erzielte Punkte"),
-    ("name_ascending", "Teamname (A–>Z)"),
+    ("win_quotient", _("league_table.tiebreak.win_quotient")),
+    ("win_points", _("league_table.tiebreak.win_points")),
+    ("direct_wins", _("league_table.tiebreak.direct_wins")),
+    ("direct_point_diff", _("league_table.tiebreak.direct_point_diff")),
+    ("direct_points_scored", _("league_table.tiebreak.direct_points_scored")),
+    ("overall_point_diff", _("league_table.tiebreak.overall_point_diff")),
+    ("overall_points_scored", _("league_table.tiebreak.overall_points_scored")),
+    ("name_ascending", _("league_table.tiebreak.name_ascending")),
 ]
 
 
@@ -137,7 +137,10 @@ class LeagueRulesetTieBreak(models.Model):
     order = models.PositiveIntegerField()
     sort_order = models.CharField(
         max_length=50,
-        choices=[("ascending", "Aufsteigend"), ("descending", "Absteigend")],
+        choices=[
+            ("ascending", _("league_table.sort.ascending")),
+            ("descending", _("league_table.sort.descending")),
+        ],
         default="descending",
     )
 
@@ -186,58 +189,57 @@ class LeagueSeasonConfig(models.Model):
     group_by_leagues = models.BooleanField(default=False)
 
     allow_officials_to_register = models.BooleanField(
-        help_text="Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist",
+        help_text=_("league_table.config.allow_officials_register_help"),
         default=False,
     )
     officials_per_gameday_per_field = models.PositiveSmallIntegerField(
-        help_text="Dieses Feld gewinnt gegenüber dem nachfolgenden Feld", default=0
+        help_text=_("league_table.config.officials_per_field_help"), default=0
     )
     officials_per_gameday_number = models.PositiveSmallIntegerField(
-        help_text="Dieses Feld verliert gegenüber dem vorherigen Feld", default=0
+        help_text=_("league_table.config.officials_per_number_help"), default=0
     )
 
     check_officials_automatically = models.BooleanField(
-        help_text="Schaltet die automatische Prüfung der Offiziellen-Besetzung pro Spiel "
-        "ein/aus. Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist",
+        help_text=_("league_table.config.check_officials_help"),
         default=False,
     )
     min_officials_per_game = models.PositiveSmallIntegerField(
-        help_text="Mindestanzahl an Offiziellen pro Spiel mit irgendeiner gültigen Lizenz (F1-F4)",
+        help_text=_("league_table.config.min_officials_help"),
         default=0,
     )
     min_officials_f4_per_game = models.PositiveSmallIntegerField(
-        help_text="Mindestanzahl an Offiziellen pro Spiel mit mindestens F4-Lizenz",
+        help_text=_("league_table.config.min_officials_f4_help"),
         default=0,
     )
     min_officials_f3_per_game = models.PositiveSmallIntegerField(
-        help_text="Mindestanzahl an Offiziellen pro Spiel mit mindestens F3-Lizenz",
+        help_text=_("league_table.config.min_officials_f3_help"),
         default=0,
     )
     min_officials_f2_per_game = models.PositiveSmallIntegerField(
-        help_text="Mindestanzahl an Offiziellen pro Spiel mit mindestens F2-Lizenz",
+        help_text=_("league_table.config.min_officials_f2_help"),
         default=0,
     )
     min_officials_f1_per_game = models.PositiveSmallIntegerField(
-        help_text="Mindestanzahl an Offiziellen pro Spiel mit F1-Lizenz", default=0
+        help_text=_("league_table.config.min_officials_f1_help"), default=0
     )
 
     show_player_names_in_season_statistics = models.BooleanField(
-        help_text="Wenn WAHR, dann werden die Klartext Namen der Spieler in der Saison Statistik angezeigt",
+        help_text=_("league_table.config.show_names_season_help"),
         default=False,
     )
 
     top_n_players_in_season_statistics = models.PositiveSmallIntegerField(
-        help_text="Anzahl der Top N Spieler in der Saison Statistik",
+        help_text=_("league_table.config.top_n_season_help"),
         default=10,
     )
 
     show_player_names_in_gameday_statistics = models.BooleanField(
-        help_text="Wenn WAHR, dann werden die Klartext Namen der Spieler in der Spieltags Statistik angezeigt",
+        help_text=_("league_table.config.show_names_gameday_help"),
         default=False,
     )
 
     top_n_players_in_gameday_statistics = models.PositiveSmallIntegerField(
-        help_text="Anzahl der Top N Spieler in der Spieltags Statistik",
+        help_text=_("league_table.config.top_n_gameday_help"),
         default=10,
     )
 
@@ -352,14 +354,14 @@ class OverrideOfficialGamedaySetting(models.Model):
         Gameday, on_delete=models.CASCADE, related_name="official_override"
     )
     allow_officials_to_register = models.BooleanField(
-        help_text="Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist",
+        help_text=_("league_table.override.allow_officials_register_help"),
         default=False,
     )
     officials_per_gameday_per_field = models.PositiveSmallIntegerField(
-        help_text="Dieses Feld gewinnt gegenüber dem nachfolgenden Feld", default=0
+        help_text=_("league_table.override.officials_per_field_help"), default=0
     )
     officials_per_gameday_number = models.PositiveSmallIntegerField(
-        help_text="Dieses Feld verliert gegenüber dem vorherigen Feld", default=0
+        help_text=_("league_table.override.officials_per_number_help"), default=0
     )
 
     def get_officials_per_gameday(self, number_of_fields: int):

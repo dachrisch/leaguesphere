@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from dbaccess.models import AccessRequest, GrantableTable, TTL_CAP_HOURS
 
@@ -11,39 +12,27 @@ class AccessRequestForm(forms.ModelForm):
     tables = forms.ModelMultipleChoiceField(
         queryset=GrantableTable.objects.filter(grantable=True),
         widget=forms.SelectMultiple(attrs={"class": "form-select", "size": 12}),
-        help_text=(
-            "Only tables on the curated list can be requested. The account can read every "
-            "table on the allow-list, but write only the tables picked here."
-        ),
+        help_text=_("dbaccess.form.tables_help"),
     )
     may_insert = forms.BooleanField(
         required=False,
-        label="INSERT",
-        help_text=(
-            "Neue Zeilen in den gewählten Tabellen anlegen. Neu eingefügte Zeilen "
-            "stehen nicht in der Sicherungskopie."
-        ),
+        label=_("dbaccess.form.may_insert_label"),
+        help_text=_("dbaccess.form.may_insert_help"),
     )
     may_delete = forms.BooleanField(
         required=False,
-        label="DELETE",
-        help_text=(
-            "Zeilen in den gewählten Tabellen löschen; nur über die Sicherungskopie "
-            "wiederherstellbar – dieser Schritt ist irreversibel."
-        ),
+        label=_("dbaccess.form.may_delete_label"),
+        help_text=_("dbaccess.form.may_delete_help"),
     )
     ttl_hours = forms.IntegerField(
-        label="How long (hours)",
+        label=_("dbaccess.form.ttl_label"),
         min_value=1,
         max_value=TTL_CAP_HOURS,
         initial=4,
         widget=forms.NumberInput(
             attrs={"class": "form-control", "min": 1, "max": TTL_CAP_HOURS}
         ),
-        help_text=(
-            f"1 to {TTL_CAP_HOURS} hours. The account stops working at the cap whether or "
-            "not anyone remembers it."
-        ),
+        help_text=_("dbaccess.form.ttl_help"),
     )
 
     class Meta:
@@ -52,34 +41,38 @@ class AccessRequestForm(forms.ModelForm):
         # can always be traced back to one named human. RequestCreateView sets it.
         fields = ["purpose", "ticket_url", "ttl_hours", "may_insert", "may_delete"]
         labels = {
-            "purpose": "What needs fixing",
-            "ticket_url": "Ticket",
+            "purpose": _("dbaccess.form.purpose_label"),
+            "ticket_url": _("dbaccess.form.ticket_label"),
         }
         widgets = {
             "purpose": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 4,
-                    "placeholder": (
-                        "What is wrong, what will you change, and how will you check "
-                        "it afterwards?"
-                    ),
+                    "placeholder": _("dbaccess.form.purpose_placeholder"),
                 }
             ),
             "ticket_url": forms.URLInput(
-                attrs={"class": "form-control", "placeholder": "https://… (optional)"}
+                attrs={
+                    "class": "form-control",
+                    "placeholder": _("dbaccess.form.ticket_placeholder"),
+                }
             ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # formatted per instance, so the cap placeholder follows the language
+        self.fields["ttl_hours"].help_text = _("dbaccess.form.ttl_help") % {
+            "cap": TTL_CAP_HOURS
+        }
         if self.instance.pk and self.instance.tables_csv:
             self.fields["tables"].initial = self.instance.tables()
 
     def clean_tables(self):
         tables = self.cleaned_data["tables"]
         if not tables:
-            raise forms.ValidationError("Pick at least one table.")
+            raise forms.ValidationError(_("dbaccess.form.tables_required"))
         return tables
 
     def save(self, commit=True):

@@ -18,6 +18,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "league_table.api.unknown_league_or_season"
+msgstr "Unknown league or season."
+
+msgid "Liga-Tabelle"
+msgstr "League table"
+
 msgid "Aktuelle Saison dieser Liga"
 msgstr "Current season of this league"
 
@@ -54,12 +60,96 @@ msgstr ""
 "The current season of %(league)s can only be set forward, not to %(season)s "
 "(current: %(current)s)."
 
+msgid "Liga-Gruppe"
+msgstr "League group"
+
+msgid "Liga-Gruppen"
+msgstr "League groups"
+
 msgid ""
 "Leer = geteilte Vorgabe (nur lesbar); eine Liga bearbeitet ihre eigene Kopie."
 msgstr "Empty = shared default (read-only); a league edits its own copy."
 
+msgid "Liga-Regelwerk"
+msgstr "League ruleset"
+
+msgid "Liga-Regelwerke"
+msgstr "League rulesets"
+
+msgid "league_table.tiebreak.win_quotient"
+msgstr "League quotient"
+
+msgid "league_table.tiebreak.win_points"
+msgstr "Win points"
+
+msgid "league_table.tiebreak.direct_wins"
+msgstr "Direct win points"
+
+msgid "league_table.tiebreak.direct_point_diff"
+msgstr "Direct point difference"
+
+msgid "league_table.tiebreak.direct_points_scored"
+msgstr "Direct points scored"
+
+msgid "league_table.tiebreak.overall_point_diff"
+msgstr "Overall point difference"
+
+msgid "league_table.tiebreak.overall_points_scored"
+msgstr "Overall points scored"
+
+msgid "league_table.tiebreak.name_ascending"
+msgstr "Team name (A–>Z)"
+
+msgid "league_table.sort.ascending"
+msgstr "Ascending"
+
+msgid "league_table.sort.descending"
+msgstr "Descending"
+
 msgid "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
 msgstr "= league ID if this row sets the league's current season."
+
+msgid "league_table.config.allow_officials_register_help"
+msgstr "The following fields work only when this is checked"
+
+msgid "league_table.config.officials_per_field_help"
+msgstr "This field wins over the following field"
+
+msgid "league_table.config.officials_per_number_help"
+msgstr "This field loses to the previous field"
+
+msgid "league_table.config.check_officials_help"
+msgstr ""
+"Turns the automatic check of officials per game on/off. The following fields "
+"work only when this is checked"
+
+msgid "league_table.config.min_officials_help"
+msgstr "Minimum number of officials per game with any valid license (F1-F4)"
+
+msgid "league_table.config.min_officials_f4_help"
+msgstr "Minimum number of officials per game with at least an F4 license"
+
+msgid "league_table.config.min_officials_f3_help"
+msgstr "Minimum number of officials per game with at least an F3 license"
+
+msgid "league_table.config.min_officials_f2_help"
+msgstr "Minimum number of officials per game with at least an F2 license"
+
+msgid "league_table.config.min_officials_f1_help"
+msgstr "Minimum number of officials per game with an F1 license"
+
+msgid "league_table.config.show_names_season_help"
+msgstr "If TRUE, player names are shown in plain text in the season statistics"
+
+msgid "league_table.config.top_n_season_help"
+msgstr "Number of top N players in the season statistics"
+
+msgid "league_table.config.show_names_gameday_help"
+msgstr ""
+"If TRUE, player names are shown in plain text in the gameday statistics"
+
+msgid "league_table.config.top_n_gameday_help"
+msgstr "Number of top N players in the gameday statistics"
 
 msgid ""
 "Adresse der Liga-Organisation für Benachrichtigungen (z. B. Transfers). Leer "
@@ -77,6 +167,50 @@ msgstr ""
 
 msgid "Verkürzte Wechselsperre für Jugendspieler (§60a). Leer = wie oben."
 msgstr "Shortened transfer ban for youth players (§60a). Empty = as above."
+
+msgid ""
+"Wechselschluss (§60b): letzter Tag, an dem ein Transfer in dieser Saison "
+"abgeschlossen werden kann. Leer = kein Wechselschluss."
+msgstr ""
+"Transfer deadline (§60b): last day on which a transfer can be completed in "
+"this season. Empty = no transfer deadline."
+
+msgid "Maximale A-Spieler pro Spielberichtsbogen"
+msgstr "Maximum A players per game sheet"
+
+msgid ""
+"Höchstzahl an Spielern mit A-Kennzeichnung (§69) auf dem Spielberichtsbogen. "
+"Standard 3."
+msgstr ""
+"Maximum number of players with an A marker (§69) on the game sheet. Default "
+"3."
+
+msgid "Liga-Saison-Konfiguration"
+msgstr "League season configuration"
+
+msgid "Liga-Saison-Konfigurationen"
+msgstr "League season configurations"
+
+msgid "league_table.override.allow_officials_register_help"
+msgstr "The following fields work only when this is checked"
+
+msgid "league_table.override.officials_per_field_help"
+msgstr "This field wins over the following field"
+
+msgid "league_table.override.officials_per_number_help"
+msgstr "This field loses to the previous field"
+
+msgid "Abweichende Offiziellen-Einstellung"
+msgstr "Override officials setting"
+
+msgid "Abweichende Offiziellen-Einstellungen"
+msgstr "Override officials settings"
+
+msgid "Team-Punktkorrektur"
+msgstr "Team point adjustment"
+
+msgid "Team-Punktkorrekturen"
+msgstr "Team point adjustments"
 
 #, python-format
 msgid "league_table.schedules.date %(date)s"

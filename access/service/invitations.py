@@ -23,6 +23,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from access.models import Grant, Invitation
 from access.policy import DelegationError
@@ -33,7 +35,7 @@ from core.authz import Actor
 
 def _check_may_invite(actor: Actor, league, team, kind: dict) -> None:
     if not roles.may_grant(actor, league, team, **kind):
-        raise RoleError("Nicht erlaubt: diese Rolle kannst du hier nicht vergeben.")
+        raise RoleError(_("access.invitations.not_allowed"))
 
 
 def pending_in(scope) -> List[Invitation]:
@@ -56,7 +58,7 @@ def create(actor: Actor, scope, email: str, key: str) -> Tuple[Invitation, str]:
     try:
         validate_email(email)
     except ValidationError:
-        raise RoleError("Bitte eine gültige E-Mail-Adresse angeben.")
+        raise RoleError(_("access.invitations.email_invalid"))
     kind = roles.kind_of(key)
     _check_may_invite(actor, league, team, kind)
     if (
@@ -64,10 +66,7 @@ def create(actor: Actor, scope, email: str, key: str) -> Tuple[Invitation, str]:
         .filter(email__iexact=email, league=league, team=team, **kind)
         .exists()
     ):
-        raise RoleError(
-            "Für diese Adresse gibt es schon eine offene Einladung: "
-            "erzeuge dort einen neuen Link."
-        )
+        raise RoleError(_("access.invitations.already_pending"))
     row = Invitation(
         email=email, league=league, team=team, created_by=actor.user, **kind
     )
@@ -93,7 +92,7 @@ def _own(scope, pk) -> Invitation:
         .first()
     )
     if row is None:
-        raise RoleError("Diese Einladung gibt es hier nicht (mehr).")
+        raise RoleError(_("access.invitations.not_found"))
     return row
 
 
@@ -126,15 +125,9 @@ class InvitationError(ValueError):
     """An invitation that cannot be accepted; the message is for the user."""
 
 
-EXPIRED = "Diese Einladung ist abgelaufen oder schon benutzt."
-LOG_IN = (
-    "Zu dieser E-Mail-Adresse gibt es schon ein Konto: bitte anmelden und die "
-    "Einladung dann annehmen."
-)
-REISSUE = (
-    "Die einladende Person darf diese Rolle nicht mehr vergeben. "
-    "Bitte um eine neue Einladung."
-)
+EXPIRED = gettext_lazy("access.invitations.expired")
+LOG_IN = gettext_lazy("access.invitations.log_in")
+REISSUE = gettext_lazy("access.invitations.reissue")
 
 
 def address_taken(email: str) -> bool:
@@ -149,11 +142,9 @@ def check_acceptable(invitation: Invitation, user) -> None:
     if not invitation.is_open:
         raise InvitationError(EXPIRED)
     if user.pk == invitation.created_by_id:
-        raise InvitationError("Die eigene Einladung kann man nicht annehmen.")
+        raise InvitationError(_("access.invitations.own_invitation"))
     if user.email and user.email.casefold() != invitation.email.casefold():
-        raise InvitationError(
-            "Dieses Konto hat eine andere E-Mail-Adresse als die Einladung."
-        )
+        raise InvitationError(_("access.invitations.wrong_email"))
 
 
 @transaction.atomic

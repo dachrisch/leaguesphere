@@ -6,6 +6,9 @@ and, from R1-3, apply the delegation rule). Visible to superusers today;
 """
 
 from django.contrib import admin, messages
+from django.utils.functional import lazy
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from access.models import Grant, LeagueRollout, RoleAudit, RolloutAudit
 from access.service.rollout import RolloutError, apply_rollout
@@ -58,10 +61,19 @@ def _set_mode(mode):
         except RolloutError as error:
             modeladmin.message_user(request, str(error), messages.ERROR)
             return
-        modeladmin.message_user(request, f"{len(changed)} row(s) set to {mode}")
+        modeladmin.message_user(
+            request,
+            ngettext(
+                "access.admin.rows_set_one", "access.admin.rows_set_other", len(changed)
+            )
+            % {"count": len(changed), "mode": mode},
+        )
 
     action.__name__ = f"set_{mode}"
-    action.short_description = f"Set selected rows to {mode}"
+    # lazy-safe: % on a lazy string would resolve at import, freezing the language
+    action.short_description = lazy(
+        lambda mode=mode: _("access.admin.set_mode") % {"mode": mode}, str
+    )()
     return action
 
 

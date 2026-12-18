@@ -20,6 +20,7 @@ import segno
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from access import actions as catalogue
 from access.models import JoinLink, RoleAudit
@@ -81,16 +82,14 @@ def create(
     if preset not in presets_for(actor, team):
         raise RoleError(roles.NOT_ALLOWED)
     if not links_work(actor, team):
-        raise RoleError(
-            "Beitrittslinks gibt es erst, wenn alle Bereiche der Liga umgestellt sind."
-        )
+        raise RoleError(_("access.join.not_ready"))
     # bounded before timedelta(): a huge number would overflow it (a 500)
     max_hours = int(MAX_VALID.total_seconds() // 3600)
     if hours and not 1 <= hours <= max_hours:
-        raise RoleError("Ein Beitrittslink gilt höchstens 7 Tage.")
+        raise RoleError(_("access.join.max_hours"))
     valid = timedelta(hours=hours) if hours else DEFAULT_VALID
     if not 1 <= max_uses <= MAX_USES:
-        raise RoleError(f"Ein Beitrittslink kann 1 bis {MAX_USES}-mal benutzt werden.")
+        raise RoleError(_("access.join.uses_range") % {"max": MAX_USES})
     link = JoinLink(
         team=team,
         created_by=actor.user,
@@ -121,7 +120,7 @@ def revoke(actor: Actor, team, pk: int) -> JoinLink:
         .first()
     )
     if link is None:
-        raise RoleError("Diesen Beitrittslink gibt es hier nicht (mehr).")
+        raise RoleError(_("access.join.not_found"))
     link.revoked_at = timezone.now()
     link.save(update_fields=["revoked_at"])
     _audit(link, actor.user, "join_revoke")
@@ -146,11 +145,9 @@ def use(link: JoinLink, user, preset: str, reason: str = ""):
             .get(pk=link.pk)
         )
         if not locked.is_usable:
-            raise requests.RequestError(
-                "Dieser Beitrittslink ist abgelaufen, aufgebraucht oder zurückgezogen."
-            )
+            raise requests.RequestError(_("access.join.unusable"))
         if preset not in offered_presets(locked):
-            raise requests.RequestError("Diese Rolle bietet der Link nicht an.")
+            raise requests.RequestError(_("access.join.role_not_offered"))
         row = requests.file(
             Actor(user=user),
             requests.target(preset, team=locked.team),

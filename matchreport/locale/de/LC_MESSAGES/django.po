@@ -18,6 +18,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "matchreport.app.verbose_name"
+msgstr "Matchreport"
+
+msgid "matchreport.passcheck_csv.jersey"
+msgstr "Trikotnr."
+
+msgid "matchreport.passcheck_csv.team"
+msgstr "Spieler Team"
+
+msgid "matchreport.passcheck_csv.pass_number"
+msgstr "Passnummer"
+
+msgid "matchreport.passcheck_csv.first_name"
+msgstr "Vorname"
+
+msgid "matchreport.passcheck_csv.last_name"
+msgstr "Nachname"
+
+msgid "matchreport.passcheck_csv.year_of_birth"
+msgstr "Geburtsdatum"
+
+msgid "matchreport.passcheck_csv.sex"
+msgstr "Geschlecht"
+
+msgid "matchreport.officials.profile_title"
+msgstr "Zum Profil des Offiziellen"
+
+msgid "matchreport.ejections.second_unsportsmanlike"
+msgstr "Zweites Unsportliches Verhalten"
+
+msgid "matchreport.status.draft"
+msgstr "Entwurf"
+
 msgid "matchreport.ejections.title"
 msgstr "Platzverweise"
 
@@ -93,6 +126,18 @@ msgstr "Kader %(team)s"
 msgid "matchreport.rosters.captain %(label)s %(captain)s"
 msgstr "Kapitän %(label)s: %(captain)s"
 
+msgid "matchreport.game_detail.coaches_title"
+msgstr "Sideline-Personal"
+
+msgid "matchreport.common.pass_number"
+msgstr "Passnr."
+
+msgid "matchreport.common.function"
+msgstr "Funktion"
+
+msgid "matchreport.game_detail.coaches_hint"
+msgstr "Noch nicht erfasst. Im Ausdruck gibt es dafür leere Zeilen."
+
 #, python-format
 msgid "matchreport.game_score.scheduled %(time)s"
 msgstr "Ansetzung %(time)s"
@@ -127,6 +172,9 @@ msgstr "Spiele und Ergebnisse"
 msgid "matchreport.gameday_games.hint"
 msgstr "Zeile anklicken öffnet den Spielberichtsbogen"
 
+msgid "matchreport.common.game_id"
+msgstr "Spiel-ID"
+
 msgid "matchreport.common.field"
 msgstr "Feld"
 
@@ -159,8 +207,8 @@ msgstr "Strafen je Team"
 msgid "matchreport.common.officials"
 msgstr "Offizielle"
 
-msgid "matchreport.common.games"
-msgstr "Spiele"
+msgid "matchreport.common.game_ids"
+msgstr "Spiel-IDs"
 
 msgid "matchreport.gameday_teams.title"
 msgstr "Teams und Passcheck"
@@ -232,12 +280,6 @@ msgstr "Passcheck: %(date)s, %(name)s"
 msgid "matchreport.common.number"
 msgstr "Nr"
 
-msgid "matchreport.common.sequence_number"
-msgstr "Lfd. Nr."
-
-msgid "matchreport.common.pass_number"
-msgstr "Passnr."
-
 msgid "matchreport.common.year_of_birth"
 msgstr "Geburtsjahr"
 
@@ -276,12 +318,6 @@ msgstr "Kick-off"
 msgid "matchreport.common.game_end"
 msgstr "Spielende"
 
-msgid "matchreport.game_detail.coaches_title"
-msgstr "Sideline-Personal"
-
-msgid "matchreport.game_detail.coaches_hint"
-msgstr "Noch nicht erfasst. Im Ausdruck gibt es dafür leere Zeilen."
-
 msgid "matchreport.common.remarks"
 msgstr "Bemerkungen"
 
@@ -297,12 +333,18 @@ msgstr "Alles als PDF"
 msgid "matchreport.common.gameday"
 msgstr "Spieltag"
 
+msgid "matchreport.common.gameday_id"
+msgstr "Spieltag-ID"
+
 msgid "matchreport.common.start"
 msgstr "Beginn"
 
 #, python-format
 msgid "matchreport.common.clock_time %(time)s"
 msgstr "%(time)s Uhr"
+
+msgid "matchreport.common.games"
+msgstr "Spiele"
 
 msgid "matchreport.gameday_list.title"
 msgstr "Spielberichtsbogen Lite"
@@ -352,12 +394,6 @@ msgstr "Kürzel Schiedsrichter"
 
 msgid "matchreport.print.initials_opponent"
 msgstr "Kürzel Gegner"
-
-msgid "matchreport.common.coach"
-msgstr "Trainer / Betreuer"
-
-msgid "matchreport.common.function"
-msgstr "Funktion"
 
 msgid "matchreport.print.a_column_legend"
 msgstr "A: A = Ausländer, J = Jugendpass, 2 = unteres Team"
@@ -429,11 +465,8 @@ msgstr "Drucken / Als PDF speichern"
 msgid "matchreport.print.back"
 msgstr "Zurück"
 
-msgid "matchreport.common.game_id"
-msgstr "Spiel-ID"
+msgid "matchreport.sides.home"
+msgstr "Heim"
 
-msgid "matchreport.common.game_ids"
-msgstr "Spiel-IDs"
-
-msgid "matchreport.common.gameday_id"
-msgstr "Spieltag-ID"
+msgid "matchreport.sides.away"
+msgstr "Gast"
