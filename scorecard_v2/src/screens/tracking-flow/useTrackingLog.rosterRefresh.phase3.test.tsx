@@ -255,6 +255,14 @@ describe("roster refresh", () => {
       .visibilityState;
   });
 
+  it("turns a first failed read into an empty roster", async () => {
+    h.cachedGet.mockImplementation(async () => {
+      throw new Error("offline");
+    });
+    const { result } = renderHook(() => useHarness());
+    await waitFor(() => expect(result.current.roster).toEqual([]));
+  });
+
   it("keeps the last good roster when a refresh fails", async () => {
     const roster = [{ side: "home", jersey: 7, name: "Meier" }] as unknown;
     h.cachedGet.mockImplementation(async (key: unknown) => {
