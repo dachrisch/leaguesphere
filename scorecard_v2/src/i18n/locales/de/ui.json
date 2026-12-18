@@ -11,9 +11,110 @@
     "north": "Nord",
     "south": "Süd"
   },
+  "edit": {
+    "clock": {
+      "minutes": "Minuten",
+      "note": "Restliche Spielzeit, als der Eintrag gemacht wurde – mm:ss.",
+      "seconds": "Sekunden"
+    },
+    "field": {
+      "halfGroup": "Feldhälfte",
+      "opponent": "B · gegnerische",
+      "own": "A · eigene",
+      "range": "Die Yardlinie liegt zwischen 0 und 25.",
+      "yardLine": "Yardlinie (0–25)"
+    },
+    "half": {
+      "first": "1. Halbzeit",
+      "second": "2. Halbzeit"
+    },
+    "header": "{{team}} · {{half}}",
+    "jersey": {
+      "group": "Trikotnummer",
+      "heading": "Trikotnummer",
+      "headingOptional": "Trikotnummer (optional)",
+      "label": "Trikot",
+      "none": "Ohne Nummer",
+      "rosterMissing": "Kein Kader geladen – die Nummer kann nicht geändert werden."
+    },
+    "opponentFallback": "Gegner",
+    "play": {
+      "defense": "Defense",
+      "defenseGroup": "Trikotnummer Defense",
+      "deflection": "Deflection {{opponent}} (optional)",
+      "directionGroup": "Raumrichtung",
+      "gain": "Gewinn",
+      "heading": "Raumgewinn / Verlust",
+      "loss": "Verlust",
+      "qbNote": "Ändert nur diesen Spielzug. Den Standard für die nächsten Pässe stellt der Eintrag „QB“ im Spielzug-Menü.",
+      "quarterback": "Quarterback",
+      "tackle": "Tackle {{opponent}} (optional)",
+      "yards": "Yards",
+      "yardsInvalid": "Bitte eine Distanz zwischen 0 und 99 Yards angeben."
+    },
+    "save": "Änderung speichern",
+    "saveError": "Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "text": {
+      "label": "Text (optional)"
+    },
+    "title": "{{event}} ändern"
+  },
   "footer": {
     "imprint": "Impressum",
     "privacy": "Datenschutz"
+  },
+  "penalty": {
+    "choice": {
+      "empty": "Keine Strafe gefunden.",
+      "group": "Strafen",
+      "heading": "Strafe suchen",
+      "loading": "Strafen laden …",
+      "placeholder": "Strafe eingeben …",
+      "showAll": "Alle {{count}} Strafen anzeigen"
+    },
+    "loadError": "Die Strafen konnten nicht geladen werden. Bitte erneut versuchen.",
+    "nextDown": {
+      "lossOfDown": "Loss of Down",
+      "repeat": "Wiederholung"
+    },
+    "players": {
+      "historyEmpty": "Noch kein Unsportliches Verhalten für {{team}} erfasst.",
+      "historyHalf": "Halbzeit {{half}}",
+      "historyTitle": "Bisher für {{team}}",
+      "jerseyLabel": "Trikot",
+      "jerseyOptional": "Trikotnummer (optional)",
+      "jerseyRequired": "Trikotnummer (Pflicht)",
+      "missingJersey": "Bei einer Disqualifikation ist die Trikotnummer Pflicht.",
+      "noNumber": "Ohne Nummer",
+      "noRoster": "Kein Kader geladen – die Strafe wird für das ganze Team gespeichert.",
+      "number": "Nr. {{number}}",
+      "numbersLabel": "Nummern als Freitext",
+      "numbersPlaceholder": "z. B. 12, 7 oder 12 7",
+      "repeated": "Nr. {{number}} hat bereits {{prior}} UNV – dieser Eintrag wäre der {{next}}.",
+      "repeatedSuffix": "Damit ist die Person automatisch disqualifiziert.",
+      "rosterLoading": "Kader lädt …",
+      "unsportsmanlikeHeading": "Trikotnummer(n) (optional)",
+      "unsportsmanlikeNote": "Mehrere Nummern mit Komma oder Leerzeichen. Zwei UNV derselben Nummer bedeuten automatisch Disqualifikation.",
+      "wholeTeam": "Ganzes Team",
+      "withoutNumber": "ohne Nummer"
+    },
+    "saveError": "Die Strafe konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "team": {
+      "heading": "Gegen wen?"
+    },
+    "yardage": {
+      "directionGroup": "Raumrichtung",
+      "gain": "Gewinn",
+      "halving": "(Halbierung greift, wenn die Distanz kürzer ist)",
+      "heading": "Raumgewinn der Strafe (Yards)",
+      "loss": "Verlust",
+      "nextDownGroup": "Nächster Versuch",
+      "nextDownHeading": "Nächster Versuch",
+      "spotAfter": "Nach der Strafe: {{spot}}",
+      "tooLong": "Die Strafe kann höchstens {{max}} Yards betragen.",
+      "yardsLabel": "Yardage (0–{{max}})"
+    }
   },
   "play": {
     "common": {

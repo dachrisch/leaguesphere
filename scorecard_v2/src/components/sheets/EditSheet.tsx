@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { WIRE, wiresOf } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
@@ -270,13 +271,15 @@ export default function EditSheet({
   half,
   side,
   roster,
-  opponentName = "Gegner",
+  opponentName,
   jersey,
   input,
   payload = null,
   onSubmit,
   onClose,
 }: EditSheetProps) {
+  const { t } = useTranslation();
+  const opponent = opponentName ?? t("ui:edit.opponentFallback");
   const field = editField(event);
   const [storedMinutes, storedSeconds] = parseClock(input);
   const [value, setValue] = useState<number | null>(jersey);
@@ -370,10 +373,7 @@ export default function EditSheet({
       saving.current = false;
       setPosting(false);
       setError(
-        errorMessage(
-          failure,
-          "Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:edit.saveError")),
       );
     }
   };
@@ -389,14 +389,17 @@ export default function EditSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Änderung speichern"}
+          {posting ? t("ui:edit.saving") : t("ui:edit.save")}
         </button>
       }
       onClose={onClose}
-      title={`${event} ändern`}
+      title={t("ui:edit.title", { event })}
     >
       <p className="sheetnote">
-        {teamName} · {half === 2 ? "2." : "1."} Halbzeit
+        {t("ui:edit.header", {
+          team: teamName,
+          half: half === 2 ? t("ui:edit.half.second") : t("ui:edit.half.first"),
+        })}
       </p>
 
       {field === "clock" ? (
@@ -404,7 +407,7 @@ export default function EditSheet({
           <div className="timefields">
             <div className="sheetfield">
               <label className="sheetlabel" htmlFor={minutesId}>
-                Minuten
+                {t("ui:edit.clock.minutes")}
               </label>
               <input
                 autoComplete="off"
@@ -426,7 +429,7 @@ export default function EditSheet({
             </span>
             <div className="sheetfield">
               <label className="sheetlabel" htmlFor={secondsId}>
-                Sekunden
+                {t("ui:edit.clock.seconds")}
               </label>
               <input
                 autoComplete="off"
@@ -444,16 +447,14 @@ export default function EditSheet({
               />
             </div>
           </div>
-          <p className="sheetnote">
-            Restliche Spielzeit, als der Eintrag gemacht wurde – mm:ss.
-          </p>
+          <p className="sheetnote">{t("ui:edit.clock.note")}</p>
         </>
       ) : null}
 
       {field === "text" ? (
         <div className="sheetfield">
           <label className="sheetlabel" htmlFor={textId}>
-            Text (optional)
+            {t("ui:edit.text.label")}
           </label>
           <input
             autoComplete="off"
@@ -472,8 +473,12 @@ export default function EditSheet({
 
       {field === "play" ? (
         <>
-          <h3 className="sheetsection">Raumgewinn / Verlust</h3>
-          <div aria-label="Raumrichtung" className="seg" role="group">
+          <h3 className="sheetsection">{t("ui:edit.play.heading")}</h3>
+          <div
+            aria-label={t("ui:edit.play.directionGroup")}
+            className="seg"
+            role="group"
+          >
             <button
               aria-pressed={!playLoss}
               className={!playLoss ? "sel" : undefined}
@@ -481,7 +486,7 @@ export default function EditSheet({
               onClick={() => setPlayLoss(false)}
               type="button"
             >
-              Gewinn
+              {t("ui:edit.play.gain")}
             </button>
             <button
               aria-pressed={playLoss}
@@ -490,12 +495,12 @@ export default function EditSheet({
               onClick={() => setPlayLoss(true)}
               type="button"
             >
-              Verlust
+              {t("ui:edit.play.loss")}
             </button>
           </div>
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor={yardsId}>
-              Yards
+              {t("ui:edit.play.yards")}
             </label>
             <input
               autoComplete="off"
@@ -522,35 +527,32 @@ export default function EditSheet({
           </div>
           {playYardsInvalid ? (
             <p className="sheetwarn" role="alert">
-              Bitte eine Distanz zwischen 0 und 99 Yards angeben.
+              {t("ui:edit.play.yardsInvalid")}
             </p>
           ) : null}
           {playTypeOf(event) === "pass" ? (
             <>
-              <h3 className="sheetsection">Quarterback</h3>
+              <h3 className="sheetsection">{t("ui:edit.play.quarterback")}</h3>
               <QuarterbackPick
                 disabled={posting}
-                label="Quarterback"
+                label={t("ui:edit.play.quarterback")}
                 onChange={setQb}
                 roster={roster}
                 side={side}
                 value={qb}
               />
-              <p className="sheetnote">
-                Ändert nur diesen Spielzug. Den Standard für die nächsten Pässe
-                stellt der Eintrag „QB“ im Spielzug-Menü.
-              </p>
+              <p className="sheetnote">{t("ui:edit.play.qbNote")}</p>
               <h3 className="sheetsection">
                 {event === WIRE.pass_incomplete
-                  ? `Deflection ${opponentName} (optional)`
-                  : `Tackle ${opponentName} (optional)`}
+                  ? t("ui:edit.play.deflection", { opponent })
+                  : t("ui:edit.play.tackle", { opponent })}
               </h3>
               <JerseyPicker
                 disabled={posting}
-                groupLabel="Trikotnummer Defense"
-                label="Defense"
+                groupLabel={t("ui:edit.play.defenseGroup")}
+                label={t("ui:edit.play.defense")}
                 onChange={setDefender}
-                optionalLabel="Ohne Nummer"
+                optionalLabel={t("ui:edit.jersey.none")}
                 players={defenders}
                 value={defender}
               />
@@ -561,7 +563,11 @@ export default function EditSheet({
 
       {field === "fieldpos" ? (
         <>
-          <div aria-label="Feldhälfte" className="seg" role="group">
+          <div
+            aria-label={t("ui:edit.field.halfGroup")}
+            className="seg"
+            role="group"
+          >
             <button
               aria-pressed={spotSide === "A"}
               className={spotSide === "A" ? "sel" : undefined}
@@ -569,7 +575,7 @@ export default function EditSheet({
               onClick={() => setSpotSide("A")}
               type="button"
             >
-              A · eigene
+              {t("ui:edit.field.own")}
             </button>
             <button
               aria-pressed={spotSide === "B"}
@@ -578,12 +584,12 @@ export default function EditSheet({
               onClick={() => setSpotSide("B")}
               type="button"
             >
-              B · gegnerische
+              {t("ui:edit.field.opponent")}
             </button>
           </div>
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor={spotId}>
-              Yardlinie (0–25)
+              {t("ui:edit.field.yardLine")}
             </label>
             <input
               autoComplete="off"
@@ -599,7 +605,7 @@ export default function EditSheet({
           </div>
           {spotMissing || spotOutOfRange ? (
             <p className="sheetwarn" role="alert">
-              Die Yardlinie liegt zwischen 0 und 25.
+              {t("ui:edit.field.range")}
             </p>
           ) : null}
         </>
@@ -607,20 +613,20 @@ export default function EditSheet({
 
       {field === "jersey" || field === "play" ? (
         roster === null || options.length === 0 ? (
-          <p className="sheetnote">
-            Kein Kader geladen – die Nummer kann nicht geändert werden.
-          </p>
+          <p className="sheetnote">{t("ui:edit.jersey.rosterMissing")}</p>
         ) : (
           <>
             <h3 className="sheetsection">
-              {required /* pragma: no branch -- no editable row requires a jersey today */ ? "Trikotnummer" : "Trikotnummer (optional)"}
+              {required /* pragma: no branch -- no editable row requires a jersey today */
+                ? t("ui:edit.jersey.heading")
+                : t("ui:edit.jersey.headingOptional")}
             </h3>
             <JerseyPicker
               disabled={posting}
-              groupLabel="Trikotnummer"
-              label="Trikot"
+              groupLabel={t("ui:edit.jersey.group")}
+              label={t("ui:edit.jersey.label")}
               onChange={setValue}
-              optionalLabel={required ? undefined : "Ohne Nummer"} // pragma: no branch -- no editable row requires a jersey today
+              optionalLabel={required ? undefined : t("ui:edit.jersey.none")} // pragma: no branch -- no editable row requires a jersey today
               players={players}
               value={value}
             />

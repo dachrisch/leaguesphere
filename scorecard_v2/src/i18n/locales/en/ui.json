@@ -11,9 +11,110 @@
     "north": "North",
     "south": "South"
   },
+  "edit": {
+    "clock": {
+      "minutes": "Minutes",
+      "note": "Remaining game time when the entry was made – mm:ss.",
+      "seconds": "Seconds"
+    },
+    "field": {
+      "halfGroup": "Field half",
+      "opponent": "B · opponent's half",
+      "own": "A · own half",
+      "range": "The yard line is between 0 and 25.",
+      "yardLine": "Yard line (0–25)"
+    },
+    "half": {
+      "first": "1st half",
+      "second": "2nd half"
+    },
+    "header": "{{team}} · {{half}}",
+    "jersey": {
+      "group": "Jersey number",
+      "heading": "Jersey number",
+      "headingOptional": "Jersey number (optional)",
+      "label": "Jersey",
+      "none": "No number",
+      "rosterMissing": "No roster loaded – the number cannot be changed."
+    },
+    "opponentFallback": "Opponent",
+    "play": {
+      "defense": "Defense",
+      "defenseGroup": "Defense jersey number",
+      "deflection": "Deflection {{opponent}} (optional)",
+      "directionGroup": "Direction",
+      "gain": "Gain",
+      "heading": "Gain / loss",
+      "loss": "Loss",
+      "qbNote": "Changes only this play. The default for the next passes is set by the “QB” entry in the play menu.",
+      "quarterback": "Quarterback",
+      "tackle": "Tackle {{opponent}} (optional)",
+      "yards": "Yards",
+      "yardsInvalid": "Please enter a distance between 0 and 99 yards."
+    },
+    "save": "Save change",
+    "saveError": "The change could not be saved. Please try again.",
+    "saving": "Saving …",
+    "text": {
+      "label": "Text (optional)"
+    },
+    "title": "Change {{event}}"
+  },
   "footer": {
     "imprint": "Legal notice",
     "privacy": "Privacy"
+  },
+  "penalty": {
+    "choice": {
+      "empty": "No penalty found.",
+      "group": "Penalties",
+      "heading": "Search penalty",
+      "loading": "Loading penalties …",
+      "placeholder": "Enter penalty …",
+      "showAll": "Show all {{count}} penalties"
+    },
+    "loadError": "The penalties could not be loaded. Please try again.",
+    "nextDown": {
+      "lossOfDown": "Loss of down",
+      "repeat": "Repeat"
+    },
+    "players": {
+      "historyEmpty": "No unsportsmanlike conduct recorded for {{team}} yet.",
+      "historyHalf": "Half {{half}}",
+      "historyTitle": "So far for {{team}}",
+      "jerseyLabel": "Jersey",
+      "jerseyOptional": "Jersey number (optional)",
+      "jerseyRequired": "Jersey number (required)",
+      "missingJersey": "A disqualification requires a jersey number.",
+      "noNumber": "No number",
+      "noRoster": "No roster loaded – the penalty is saved for the whole team.",
+      "number": "No. {{number}}",
+      "numbersLabel": "Numbers as free text",
+      "numbersPlaceholder": "e.g. 12, 7 or 12 7",
+      "repeated": "No. {{number}} already has {{prior}} USC – this entry would be number {{next}}.",
+      "repeatedSuffix": "That disqualifies the person automatically.",
+      "rosterLoading": "Loading roster …",
+      "unsportsmanlikeHeading": "Jersey number(s) (optional)",
+      "unsportsmanlikeNote": "Several numbers separated by comma or space. Two USC for the same number mean automatic disqualification.",
+      "wholeTeam": "Whole team",
+      "withoutNumber": "without number"
+    },
+    "saveError": "The penalty could not be saved. Please try again.",
+    "team": {
+      "heading": "Against whom?"
+    },
+    "yardage": {
+      "directionGroup": "Direction",
+      "gain": "Gain",
+      "halving": "(halving applies when the distance is shorter)",
+      "heading": "Penalty gain (yards)",
+      "loss": "Loss",
+      "nextDownGroup": "Next down",
+      "nextDownHeading": "Next down",
+      "spotAfter": "After the penalty: {{spot}}",
+      "tooLong": "The penalty can be at most {{max}} yards.",
+      "yardsLabel": "Yardage (0–{{max}})"
+    }
   },
   "play": {
     "common": {

@@ -1,7 +1,10 @@
+import { useTranslation } from "react-i18next";
+
 import type { PenaltySheetState } from "./usePenaltySheet";
 
 /** The catalogue: search, the first five, and the rest on request. */
 export function PenaltyChoice({ penalty }: { penalty: PenaltySheetState }) {
+  const { t } = useTranslation();
   const {
     posting,
     search,
@@ -18,9 +21,9 @@ export function PenaltyChoice({ penalty }: { penalty: PenaltySheetState }) {
   } = penalty;
   return (
     <>
-      <h3 className="sheetsection">Strafe suchen</h3>
+      <h3 className="sheetsection">{t("ui:penalty.choice.heading")}</h3>
       <input
-        aria-label="Strafe suchen"
+        aria-label={t("ui:penalty.choice.heading")}
         autoComplete="off"
         className="sheetinput"
         disabled={posting}
@@ -28,14 +31,14 @@ export function PenaltyChoice({ penalty }: { penalty: PenaltySheetState }) {
           setSearch(event.target.value);
           setExpanded(false);
         }}
-        placeholder="Strafe eingeben …"
+        placeholder={t("ui:penalty.choice.placeholder")}
         ref={searchRef}
         type="search"
         value={search}
       />
       {loading ? (
         <p className="sheetnote" role="status">
-          Strafen laden …
+          {t("ui:penalty.choice.loading")}
         </p>
       ) : loadError !== null ? (
         <p className="sheetwarn" role="alert">
@@ -43,10 +46,14 @@ export function PenaltyChoice({ penalty }: { penalty: PenaltySheetState }) {
         </p>
       ) : matches.length === 0 ? (
         <p className="sheetnote" role="status">
-          Keine Strafe gefunden.
+          {t("ui:penalty.choice.empty")}
         </p>
       ) : (
-        <div aria-label="Strafen" className="penaltylist" role="group">
+        <div
+          aria-label={t("ui:penalty.choice.group")}
+          className="penaltylist"
+          role="group"
+        >
           {visible.map((penalty) => {
             const chosen = selected !== null && selected.name === penalty.name;
             return (
@@ -75,7 +82,7 @@ export function PenaltyChoice({ penalty }: { penalty: PenaltySheetState }) {
               onClick={() => setExpanded(true)}
               type="button"
             >
-              Alle {matches.length} Strafen anzeigen
+              {t("ui:penalty.choice.showAll", { count: matches.length })}
             </button>
           ) : null}
         </div>

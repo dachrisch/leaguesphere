@@ -2,6 +2,7 @@ import type { GameLogEventInput, Penalty } from "../../../api/types";
 import type { PenaltyNextDown } from "../../../app/drive";
 import type { LogRow } from "../../EventLog";
 import { LABEL, WIRE } from "../../../app/vocabulary";
+import { t } from "../../../i18n/translate";
 
 /**
  * The penalty catalogue's pure parts: ordering and search, the defaults a
@@ -248,8 +249,29 @@ export function penaltyEvent(
   return event;
 }
 
+export function nextDownLabel(value: PenaltyNextDown): string {
+  if (value === "first_down") {
+    return LABEL.first_down;
+  }
+  if (value === "loss_of_down") {
+    return t("ui:penalty.nextDown.lossOfDown");
+  }
+  return t("ui:penalty.nextDown.repeat");
+}
+
+/**
+ * The down labels as a record for `PenaltySheet`; the getters translate when a
+ * label is read, because `t()` needs the active instance (module load is too
+ * early: the bundle initialises i18n after its imports).
+ */
 export const NEXT_DOWN_LABELS: Record<PenaltyNextDown, string> = {
-  repeat: "Wiederholung",
-  first_down: LABEL.first_down,
-  loss_of_down: "Loss of Down",
+  get repeat() {
+    return nextDownLabel("repeat");
+  },
+  get first_down() {
+    return nextDownLabel("first_down");
+  },
+  get loss_of_down() {
+    return nextDownLabel("loss_of_down");
+  },
 };

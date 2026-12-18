@@ -807,7 +807,10 @@ describe("PenaltySheet", () => {
           isPenaltyAgainstOpponent: false,
         },
       ],
-      history: [{ team: "Ravens", half: 1, text: "12", numbers: [12] }],
+      history: [
+        { team: "Ravens", half: 1, text: "12", numbers: [12] },
+        { team: "Ravens", half: 2, text: "", numbers: [] },
+      ],
     });
     const user = userEvent.setup();
 
@@ -819,6 +822,7 @@ describe("PenaltySheet", () => {
 
     expect(screen.getByText("Bisher für Ravens")).toBeInTheDocument();
     expect(screen.getByText(/Halbzeit 1: Nr\. 12/)).toBeInTheDocument();
+    expect(screen.getByText(/Halbzeit 2: ohne Nummer/)).toBeInTheDocument();
 
     await user.type(
       screen.getByRole("textbox", { name: "Nummern als Freitext" }),

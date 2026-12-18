@@ -7,6 +7,7 @@ import type { PenaltyNextDown } from "../../../app/drive";
 import { cachedGet, snapshotKey } from "../../../offline/snapshot";
 import { jerseyOptions } from "../../JerseyPicker";
 import { errorMessage } from "../errors";
+import { t } from "../../../i18n/translate";
 import { yardsValue } from "../yards";
 import {
   numbersFromText,
@@ -89,10 +90,7 @@ export function usePenaltySheet({
         }
         setPenalties([]);
         setLoadError(
-          errorMessage(
-            failure,
-            "Die Strafen konnten nicht geladen werden. Bitte erneut versuchen.",
-          ),
+          errorMessage(failure, t("ui:penalty.loadError")),
         );
       });
     return () => {
@@ -249,10 +247,7 @@ export function usePenaltySheet({
       saving.current = false;
       setPosting(false);
       setError(
-        errorMessage(
-          failure,
-          "Die Strafe konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:penalty.saveError")),
       );
     }
   };

@@ -1,8 +1,11 @@
+import { useTranslation } from "react-i18next";
+
 import JerseyPicker from "../../JerseyPicker";
 import type { PenaltySheetState } from "./usePenaltySheet";
 
 /** Who committed it: the UNV numbers as free text, or one jersey. */
 export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
+  const { t } = useTranslation();
   const {
     posting,
     team,
@@ -24,10 +27,12 @@ export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
     <>
       {kind === "unsportsmanlike" ? (
         <>
-          <h3 className="sheetsection">Trikotnummer(n) (optional)</h3>
+          <h3 className="sheetsection">
+            {t("ui:penalty.players.unsportsmanlikeHeading")}
+          </h3>
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor="penalty-unsportsmanlike">
-              Nummern als Freitext
+              {t("ui:penalty.players.numbersLabel")}
             </label>
             <input
               autoComplete="off"
@@ -35,27 +40,30 @@ export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
               disabled={posting}
               id="penalty-unsportsmanlike"
               onChange={(event) => setUnsportsmanlike(event.target.value)}
-              placeholder="z. B. 12, 7 oder 12 7"
+              placeholder={t("ui:penalty.players.numbersPlaceholder")}
               type="text"
               value={unsportsmanlike}
             />
           </div>
           <p className="sheetnote">
-            Mehrere Nummern mit Komma oder Leerzeichen. Zwei UNV derselben
-            Nummer bedeuten automatisch Disqualifikation.
+            {t("ui:penalty.players.unsportsmanlikeNote")}
           </p>
           {team === null ? null : teamHistory.length === 0 ? (
             <p className="sheetnote">
-              Noch kein Unsportliches Verhalten für {team} erfasst.
+              {t("ui:penalty.players.historyEmpty", { team })}
             </p>
           ) : (
             <div className="unsportlist">
-              <h4 className="unsportlist-title">Bisher für {team}</h4>
+              <h4 className="unsportlist-title">
+                {t("ui:penalty.players.historyTitle", { team })}
+              </h4>
               <ul>
                 {teamHistory.map((entry, index) => (
                   <li key={`${entry.half}-${index}`}>
-                    Halbzeit {entry.half}:{" "}
-                    {entry.text === "" ? "ohne Nummer" : `Nr. ${entry.text}`}
+                    {t("ui:penalty.players.historyHalf", { half: entry.half })}:{" "}
+                    {entry.text === ""
+                      ? t("ui:penalty.players.withoutNumber")
+                      : t("ui:penalty.players.number", { number: entry.text })}
                   </li>
                 ))}
               </ul>
@@ -66,10 +74,14 @@ export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
               {repeatedUnsportsmanlike
                 .map(
                   (entry) =>
-                    `Nr. ${entry.number} hat bereits ${entry.prior} UNV – dieser Eintrag wäre der ${entry.prior + 1}.`,
+                    t("ui:penalty.players.repeated", {
+                      number: entry.number,
+                      prior: entry.prior,
+                      next: entry.prior + 1,
+                    }),
                 )
                 .join(" ")}{" "}
-              Damit ist die Person automatisch disqualifiziert.
+              {t("ui:penalty.players.repeatedSuffix")}
             </p>
           )}
         </>
@@ -77,40 +89,41 @@ export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
         <>
           <h3 className="sheetsection">
             {kind === "disqualification"
-              ? "Trikotnummer (Pflicht)"
-              : "Trikotnummer (optional)"}
+              ? t("ui:penalty.players.jerseyRequired")
+              : t("ui:penalty.players.jerseyOptional")}
           </h3>
           {missingJersey ? (
             <p className="sheetwarn" role="alert">
-              Bei einer Disqualifikation ist die Trikotnummer Pflicht.
+              {t("ui:penalty.players.missingJersey")}
             </p>
           ) : null}
           {roster === null && kind !== "disqualification" ? (
             <p className="sheetnote" role="status">
-              Kader lädt …
+              {t("ui:penalty.players.rosterLoading")}
             </p>
           ) : roster !== null &&
             options.length === 0 &&
             kind !== "disqualification" ? (
             <p className="sheetnote">
-              Kein Kader geladen – die Strafe wird für das ganze Team
-              gespeichert.
+              {t("ui:penalty.players.noRoster")}
             </p>
           ) : (
             <JerseyPicker
               disabled={posting}
               groupLabel={
                 kind === "disqualification"
-                  ? "Trikotnummer (Pflicht)"
-                  : "Trikotnummer (optional)"
+                  ? t("ui:penalty.players.jerseyRequired")
+                  : t("ui:penalty.players.jerseyOptional")
               }
-              label="Trikot"
+              label={t("ui:penalty.players.jerseyLabel")}
               onChange={(next) => {
                 setJersey(next);
                 setTeamWide(false);
               }}
               optionalLabel={
-                kind === "disqualification" ? undefined : "Ohne Nummer"
+                kind === "disqualification"
+                  ? undefined
+                  : t("ui:penalty.players.noNumber")
               }
               optionalSelected={jersey === null && !teamWide}
               players={players}
@@ -118,7 +131,7 @@ export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
                 kind === "disqualification"
                   ? undefined
                   : {
-                      label: "Ganzes Team",
+                      label: t("ui:penalty.players.wholeTeam"),
                       selected: teamWide && jersey === null,
                       onSelect: () => {
                         setJersey(null);
