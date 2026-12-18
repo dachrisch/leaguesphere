@@ -2,14 +2,14 @@
     <div class="card-header"><h2 class="h5 mb-0">{% translate "matchreport.common.officials" %}</h2></div>
     <div class="card-body p-0 table-responsive">
         <table class="table table-sm align-middle mb-0">
-            <thead class="table-light"><tr><th>{% translate "matchreport.common.name" %}</th><th>{% translate "matchreport.common.license" %}</th><th>{% translate "matchreport.common.license_number" %}</th><th>{% translate "matchreport.common.games" %}</th></tr></thead>
+            <thead class="table-light"><tr><th>{% translate "matchreport.common.name" %}</th><th>{% translate "matchreport.common.license" %}</th><th>{% translate "matchreport.common.license_number" %}</th><th>{% translate "matchreport.common.game_ids" %}</th></tr></thead>
             <tbody>
             {% for row in report.officials %}
                 <tr>
                     <td>{{ row.name }}</td>
                     <td>{% include "matchreport/_license.html" %}</td>
                     <td>{% include "matchreport/_license_number.html" %}</td>
-                    <td>{{ row.games|join:", " }}</td>
+                    <td data-games>{% for game_id in row.games %}<a href="{% url 'matchreport-game-detail' pk=report.gameday.pk game_pk=game_id %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">{{ game_id }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td>
                 </tr>
             {% empty %}
                 <tr><td colspan="4" class="text-muted">{% translate "matchreport.common.no_officials" %}</td></tr>

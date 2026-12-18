@@ -334,10 +334,6 @@ msgstr ""
 msgid "matchreport.print.game_sheet_title"
 msgstr "Spielberichtsbogen"
 
-#, python-format
-msgid "matchreport.print.game_of %(number)s %(total)s"
-msgstr "Spiel %(number)s von %(total)s"
-
 msgid "matchreport.common.scheduled"
 msgstr "Ansetzung"
 
@@ -429,3 +425,12 @@ msgstr "Drucken / Als PDF speichern"
 
 msgid "matchreport.print.back"
 msgstr "Zurück"
+
+msgid "matchreport.common.game_id"
+msgstr "Spiel-ID"
+
+msgid "matchreport.common.game_ids"
+msgstr "Spiel-IDs"
+
+msgid "matchreport.common.gameday_id"
+msgstr "Spieltag-ID"

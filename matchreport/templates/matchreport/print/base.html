@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% if gameday_sheet %}{% translate "matchreport.print.gameday_sheet" %}{% else %}{% blocktranslate with number=sheets.0.game.number %}matchreport.print.game_sheet {{ number }}{% endblocktranslate %}{% endif %} {{ report.gameday.name }} {{ report.gameday.date|date:"d.m.Y" }}</title>
+    <title>{% if gameday_sheet %}{% translate "matchreport.print.gameday_sheet" %}{% else %}{% blocktranslate with number=sheets.0.game.gameinfo_id %}matchreport.print.game_sheet {{ number }}{% endblocktranslate %}{% endif %} {{ report.gameday.name }} {{ report.gameday.date|date:"d.m.Y" }}</title>
     <style>
         @page { size: A4 portrait; margin: 10mm; }
         .sheet { break-after: page; }

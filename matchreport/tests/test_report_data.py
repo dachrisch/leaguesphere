@@ -868,13 +868,14 @@ class TestRosters(TestCase):
 
 class TestSummaries(TestCase):
     def test_officials_summary_lists_games(self):
+        report_gameday(games=3)  # keeps the game ids apart from 1 and 2
         gameday = report_gameday(games=2)
 
         with self.assertNumQueries(EXPECTED):
             report = load_gameday_report(gameday, rosters=False)
 
         assert [(o.name, o.official_id, o.games) for o in report.officials] == [
-            ("Schmidt", None, [1, 2])
+            ("Schmidt", None, [game.gameinfo_id for game in report.games])
         ]
 
     def test_officials_are_grouped_by_id_and_sorted_by_name(self):

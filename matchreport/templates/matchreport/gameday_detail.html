@@ -22,6 +22,7 @@
         <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.league" %}</div>{{ gameday.league.name }}</div>
         <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.date" %}</div>{{ gameday.date|date:"d.m.Y" }}</div>
         <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.gameday" %}</div>{{ gameday.name }}</div>
+        <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.gameday_id" %}</div><div data-gameday-id>{{ gameday.pk }}</div></div>
         <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.start" %}</div>{% blocktranslate with time=gameday.start|time:"H:i" %}matchreport.common.clock_time {{ time }}{% endblocktranslate %}</div>
         <div class="col-6 col-md-2"><div class="small text-muted">{% translate "matchreport.common.venue" %}</div>
             <a href="https://www.google.com/maps/search/?api=1&query={{ gameday.address|urlencode }}"

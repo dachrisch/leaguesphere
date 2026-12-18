@@ -82,7 +82,22 @@ class TestPrintPages(PrintPages):
             everything = self.page(gameday_print_url(gameday, games_all=True))
 
             assert everything.count(SHEET) == 1 + games
-            assert f"Spiel {games} von {games}" in everything
+            for game in gameday.gameinfo_set.all():
+                assert f"LeagueSphere · Spiel {game.pk}</small>" in everything
+
+    def test_games_and_gameday_are_printed_with_their_ids(self):
+        report_gameday(games=3)
+        gameday = report_gameday(games=2)
+        first, second = gameday.gameinfo_set.order_by("scheduled")
+
+        html = self.page(gameday_print_url(gameday))
+
+        assert f"<i>Spieltag-ID</i>{gameday.pk}</div>" in html
+        assert "<th>Spiel-ID</th>" in html
+        assert f"<td data-game-id>{first.pk}</td>" in html
+        assert "<th>Spiel-IDs</th>" in html
+        assert f"<td>{first.pk}, {second.pk}</td>" in html
+        assert f"Spiel {second.pk}:" in html
 
     def test_a_game_print_is_one_sheet(self):
         gameday = report_gameday(games=3, with_rosters=True)
@@ -91,7 +106,7 @@ class TestPrintPages(PrintPages):
         html = self.page(game_print_url(gameday, second))
 
         assert html.count(SHEET) == 1
-        assert "Spiel 2 von 3" in html
+        assert f"LeagueSphere · Spiel {second.pk}</small>" in html
 
     def test_print_page_is_standalone_and_prints_itself(self):
         gameday = report_gameday()

@@ -8,7 +8,7 @@
             <li class="breadcrumb-item"><a href="{% url 'matchreport-gameday-list' %}">{% translate "matchreport.common.reports" %}</a></li>
         {% endif %}
         <li class="breadcrumb-item"><a href="{% url 'matchreport-gameday-detail' pk=gameday.pk %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">{{ gameday.name }}</a></li>
-        <li class="breadcrumb-item active">{% blocktranslate with number=game.number %}matchreport.common.game_number {{ number }}{% endblocktranslate %}</li>
+        <li class="breadcrumb-item active">{% blocktranslate with number=game.gameinfo_id %}matchreport.common.game_number {{ number }}{% endblocktranslate %}</li>
     </ol>
 </nav>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -17,12 +17,12 @@
     <div class="btn-group">
         {% if previous_game %}
             <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-game-detail' pk=gameday.pk game_pk=previous_game.gameinfo_id %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">
-                <i class="bi bi-chevron-left"></i> {% blocktranslate with number=previous_game.number %}matchreport.common.game_number {{ number }}{% endblocktranslate %}
+                <i class="bi bi-chevron-left"></i> {% blocktranslate with number=previous_game.gameinfo_id %}matchreport.common.game_number {{ number }}{% endblocktranslate %}
             </a>
         {% endif %}
         {% if next_game %}
             <a class="btn btn-sm btn-outline-secondary" href="{% url 'matchreport-game-detail' pk=gameday.pk game_pk=next_game.gameinfo_id %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">
-                {% blocktranslate with number=next_game.number %}matchreport.common.game_number {{ number }}{% endblocktranslate %} <i class="bi bi-chevron-right"></i>
+                {% blocktranslate with number=next_game.gameinfo_id %}matchreport.common.game_number {{ number }}{% endblocktranslate %} <i class="bi bi-chevron-right"></i>
             </a>
         {% endif %}
     </div>

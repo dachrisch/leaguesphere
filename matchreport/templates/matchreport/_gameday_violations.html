@@ -12,7 +12,7 @@
             <ul class="mb-0">
                 {% for game in report.games %}
                     {% if game.violations %}
-                        <li>{% blocktranslate with number=game.number home=game.home.name away=game.away.name violations=game.violations|join:" / " %}matchreport.violations.game {{ number }} {{ home }} {{ away }} {{ violations }}{% endblocktranslate %}</li>
+                        <li>{% blocktranslate with number=game.gameinfo_id home=game.home.name away=game.away.name violations=game.violations|join:" / " %}matchreport.violations.game {{ number }} {{ home }} {{ away }} {{ violations }}{% endblocktranslate %}</li>
                     {% endif %}
                 {% endfor %}
             </ul>

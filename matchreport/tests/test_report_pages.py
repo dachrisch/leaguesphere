@@ -551,6 +551,60 @@ class TestGamedayPage(StaffPages):
         self.assertContains(resp, f'href="{game_url(gameday, game)}?isExtern=1"')
 
 
+class TestGameIds(StaffPages):
+    """Games go by their database id, so a number always names one game."""
+
+    def setUp(self):
+        super().setUp()
+        # keeps the ids of the gameday under test apart from 1, 2, 3
+        report_gameday(games=3)
+        self.gameday = report_gameday(games=2)
+        self.first, self.second = self.gameday.gameinfo_set.order_by("scheduled")
+
+    def test_the_gameday_page_shows_gameday_and_game_ids(self):
+        resp = self.get(gameday_url(self.gameday), GAMEDAY_QUERIES)
+
+        self.assertContains(resp, "Spieltag-ID")
+        self.assertContains(resp, f"<div data-gameday-id>{self.gameday.pk}</div>")
+        self.assertContains(resp, "<th>Spiel-ID</th>")
+        self.assertContains(resp, f"<td data-game-id>{self.first.pk}</td>")
+        self.assertContains(resp, f"<td data-game-id>{self.second.pk}</td>")
+        self.assertContains(resp, f"Spiel {self.second.pk}:")
+        self.assertContains(resp, f'aria-label="Spiel {self.second.pk} öffnen"')
+
+    def test_officials_link_the_games_they_officiated(self):
+        for query in ("", "?isExtern=1"):
+            resp = self.get(gameday_url(self.gameday) + query, GAMEDAY_QUERIES)
+
+            links = ", ".join(
+                f'<a href="{game_url(self.gameday, game)}{query}">{game.pk}</a>'
+                for game in (self.first, self.second)
+            )
+            self.assertContains(resp, "<th>Spiel-IDs</th>")
+            self.assertContains(resp, f"<td data-games>{links}</td>")
+
+    def test_rows_are_real_links(self):
+        for query in ("", "?isExtern=1"):
+            resp = self.get(gameday_url(self.gameday) + query, GAMEDAY_QUERIES)
+
+            self.assertNotContains(resp, "onclick=")
+            self.assertContains(resp, '<tr class="position-relative">', count=2)
+            self.assertContains(
+                resp,
+                'class="stretched-link" '
+                f'href="{game_url(self.gameday, self.first)}{query}"',
+            )
+
+    def test_the_game_page_names_games_by_id(self):
+        resp = self.get(game_url(self.gameday, self.first), GAME_QUERIES)
+
+        self.assertContains(
+            resp,
+            f'<li class="breadcrumb-item active">Spiel {self.first.pk}</li>',
+        )
+        self.assertContains(resp, f"Spiel {self.second.pk} <i")
+
+
 class TestAccess(TestCase):
     def setUp(self):
         pin_request_path_caches()
