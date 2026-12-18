@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LABEL } from "../../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../../api/types";
+import { jerseyAllowed } from "../../JerseyPicker";
 import {
   advance,
   DEFAULT_GEOMETRY,
@@ -58,6 +59,7 @@ function halfOf(
 export function usePlaySheet({
   roster,
   side,
+  strict,
   lastQuarterback,
   drive,
   geometry,
@@ -68,6 +70,8 @@ export function usePlaySheet({
 }: {
   roster: RosterPlayer[] | null;
   side: RosterPlayer["side"];
+  /** The game's passcheck is confirmed: a jersey must be on the roster. */
+  strict: boolean;
   lastQuarterback: number | null;
   drive: DriveState | null;
   geometry: Geometry;
@@ -197,10 +201,18 @@ export function usePlaySheet({
     step === "distance"
       ? !distanceMissing && distanceTooLong === null
       : step === "qb" || step === "qbplayer"
-        ? !qbMissing
-        : step === "interception"
-          ? !catchInvalid && !deadBallInvalid
-          : true;
+        ? !qbMissing &&
+          (qb === null || jerseyAllowed(players, qb, strict)) &&
+          (jersey === null || jerseyAllowed(players, jersey, strict))
+        : step === "player"
+          ? jersey === null || jerseyAllowed(players, jersey, strict)
+          : step === "defender"
+            ? defender === null || jerseyAllowed(defenders, defender, strict)
+            : step === "interception"
+              ? (!catchInvalid &&
+                  !deadBallInvalid &&
+                  (defender === null || jerseyAllowed(defenders, defender, strict)))
+              : true;
 
   const chooseResult = (option: PlayResult): void => {
     setResult(option);
@@ -322,6 +334,7 @@ export function usePlaySheet({
     save,
     roster,
     side,
+    strict,
     geometry,
   };
 }

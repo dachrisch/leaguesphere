@@ -14,6 +14,8 @@ interface QuarterbackPickProps {
   /** A finished tap on a jersey tile; typing never calls it. */
   onPick?: (jersey: number | null) => void;
   disabled?: boolean;
+  /** The game's passcheck is confirmed: only its numbers are offered. */
+  strict?: boolean;
   /** Section heading; the picker is one row inside the sheet. */
   label?: string;
 }
@@ -33,6 +35,7 @@ export default function QuarterbackPick({
   onChange,
   onPick,
   disabled = false,
+  strict = false,
   label,
 }: QuarterbackPickProps) {
   const { t } = useTranslation();
@@ -72,6 +75,7 @@ export default function QuarterbackPick({
       onPick={onPick}
       optionalLabel={t("ui:setup.qb.none")}
       players={players}
+      strict={strict}
       value={value}
     />
   );

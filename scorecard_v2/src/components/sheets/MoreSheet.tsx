@@ -4,7 +4,7 @@ import { LABEL, WIRE } from "../../app/vocabulary";
 import { t as translate } from "../../i18n/translate";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
-import JerseyPicker from "../JerseyPicker";
+import JerseyPicker, { jerseyAllowed } from "../JerseyPicker";
 import { errorMessage } from "./errors";
 import Sheet from "./Sheet";
 
@@ -92,6 +92,8 @@ interface MoreSheetProps {
    * request is still running.
    */
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: an entered jersey must be on it. */
+  strict?: boolean;
   /**
    * Writes the event for the given team and resolves once the server
    * answered. Rejects on failure — the sheet stays open and shows the message.
@@ -115,6 +117,7 @@ export default function MoreSheet({
   opponentName,
   side,
   roster,
+  strict = false,
   onSubmit,
   onClose,
   onBack,
@@ -139,7 +142,8 @@ export default function MoreSheet({
       ? []
       : roster.filter((player) => player.side === jerseySide);
   const loading = roster === null;
-  const ready = !posting && !loading;
+  const ready =
+    !posting && !loading && (jersey === null || jerseyAllowed(players, jersey, strict));
 
   const save = async (): Promise<void> => {
     if (saving.current || !ready) {
@@ -207,6 +211,7 @@ export default function MoreSheet({
           onChange={setJersey}
           optionalLabel={t("ui:more.optionalTeam")}
           players={players}
+          strict={strict}
           value={jersey}
         />
       )}

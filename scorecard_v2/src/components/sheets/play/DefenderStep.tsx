@@ -14,6 +14,7 @@ export function DefenderStep({ play, opponentName }: { play: PlaySheetState; opp
     posting,
     defenders,
     goNext,
+    strict,
   } = play;
   return (
     <>
@@ -30,6 +31,7 @@ export function DefenderStep({ play, opponentName }: { play: PlaySheetState; opp
         onPick={goNext}
         optionalLabel={t("ui:jersey.withoutNumber")}
         players={defenders}
+        strict={strict}
         value={defender}
       />
     </>

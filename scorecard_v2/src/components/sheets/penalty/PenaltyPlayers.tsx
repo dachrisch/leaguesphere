@@ -22,6 +22,7 @@ export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
     setJersey,
     teamWide,
     setTeamWide,
+    strict,
   } = penalty;
   return (
     <>
@@ -129,6 +130,7 @@ export function PenaltyPlayers({ penalty }: { penalty: PenaltySheetState }) {
               }
               optionalSelected={jersey === null && !teamWide}
               players={players}
+              strict={strict}
               trailing={
                 kind === "disqualification"
                   ? undefined

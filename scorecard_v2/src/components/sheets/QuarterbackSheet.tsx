@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { RosterPlayer } from "../../api/types";
-import JerseyPicker from "../JerseyPicker";
+import JerseyPicker, { jerseyAllowed } from "../JerseyPicker";
 import Sheet from "./Sheet";
 
 interface QuarterbackSheetProps {
@@ -12,6 +12,8 @@ interface QuarterbackSheetProps {
   side: RosterPlayer["side"];
   /** Both sides as loaded from the API, `null` while the request runs. */
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: only its numbers are valid. */
+  strict?: boolean;
   /** The stored default, or `null` before one was chosen. */
   value: number | null;
   /** Save the new default; `null` means "ask again on every pass". */
@@ -36,6 +38,7 @@ export default function QuarterbackSheet({
   teamName,
   side,
   roster,
+  strict = false,
   value,
   onSubmit,
   onClose,
@@ -47,6 +50,8 @@ export default function QuarterbackSheet({
 
   const players =
     roster === null ? [] : roster.filter((player) => player.side === side);
+  const ready =
+    !posting && (jersey === null || jerseyAllowed(players, jersey, strict));
 
   const save = async (): Promise<void> => {
     if (posting) {
@@ -70,7 +75,7 @@ export default function QuarterbackSheet({
       footer={
         <button
           className="startbtn"
-          disabled={posting}
+          disabled={!ready}
           onClick={() => void save()}
           type="button"
         >
@@ -98,6 +103,7 @@ export default function QuarterbackSheet({
           onChange={setJersey}
           optionalLabel={t("ui:setup.qb.none")}
           players={players}
+          strict={strict}
           value={jersey}
         />
       )}
