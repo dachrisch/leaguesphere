@@ -1,23 +1,8 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { getTheme, setTheme, THEME_ORDER, type Theme } from "../theme";
 import { Auto, BrightSun, Moon, Sun } from "./icons";
-
-/** The visible label of each choice. */
-const LABEL: Record<Theme, string> = {
-  auto: "Auto",
-  light: "Hell",
-  dark: "Dunkel",
-  sun: "Sonne",
-};
-
-/** The tooltip: "Design: automatisch". */
-const TITLE: Record<Theme, string> = {
-  auto: "Design: automatisch",
-  light: "Design: hell",
-  dark: "Design: dunkel",
-  sun: "Design: Sonne – hoher Kontrast für draußen",
-};
 
 const ICON = { auto: Auto, light: Sun, dark: Moon, sun: BrightSun } as const;
 
@@ -32,10 +17,27 @@ const ICON = { auto: Auto, light: Sun, dark: Moon, sun: BrightSun } as const;
  * reports the chosen mode.
  */
 export default function ThemeToggle() {
+  const { t } = useTranslation();
   const [theme, setThemeState] = useState<Theme>(() => getTheme());
 
+  /** The visible label of each choice. */
+  const label: Record<Theme, string> = {
+    auto: t("ui:theme.auto"),
+    light: t("ui:theme.light"),
+    dark: t("ui:theme.dark"),
+    sun: t("ui:theme.sun"),
+  };
+
+  /** The tooltip: "Design: automatisch". */
+  const title: Record<Theme, string> = {
+    auto: t("ui:theme.titleAuto"),
+    light: t("ui:theme.titleLight"),
+    dark: t("ui:theme.titleDark"),
+    sun: t("ui:theme.titleSun"),
+  };
+
   return (
-    <div aria-label="Design" className="themegroup" role="group">
+    <div aria-label={t("ui:theme.group")} className="themegroup" role="group">
       {THEME_ORDER.map((option) => {
         const Icon = ICON[option];
         const selected = option === theme;
@@ -48,11 +50,11 @@ export default function ThemeToggle() {
               setTheme(option);
               setThemeState(option);
             }}
-            title={TITLE[option]}
+            title={title[option]}
             type="button"
           >
             <Icon className="themeicon" size={16} />
-            <span>{LABEL[option]}</span>
+            <span>{label[option]}</span>
           </button>
         );
       })}

@@ -10,9 +10,12 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "@fontsource/inter/latin-700.css";
 
+import { setLanguageProvider } from "ls-client";
+
 import "./styles/tokens.css";
 import "./styles/app.css";
 import App from "./App";
+import i18nReady from "./i18n/config";
 import { registerServiceWorker } from "./serviceWorker";
 import { initTheme } from "./theme";
 
@@ -26,10 +29,16 @@ if (container === null) {
 // the saved choice into the concrete light/dark value and follows the OS.
 initTheme();
 
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// IIFE bundle: no top-level await, so render once the shared i18n is ready.
+void i18nReady.then((i18n) => {
+  // Every API call carries the active language, so the server answers in it.
+  setLanguageProvider(() => i18n.language);
+
+  createRoot(container).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});
 
 registerServiceWorker();

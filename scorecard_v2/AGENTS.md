@@ -107,6 +107,29 @@ scripts/run_scorecard_scenarios.sh --mysql    # MariaDB in servyy-test
 The script rebuilds the bundle first. A failure that names an invariant (I1–
 I5) is a product finding, not a harness error; do not weaken it.
 
+## i18n
+
+- Catalogs: `src/i18n/locales/{de,en}/ui.json`. German is the source language and
+  the fallback; English is filled alongside it and parity is checked with
+  `npm run i18n:check`. Extract new keys with `npm run i18n:extract`.
+- Components read `t("ui:…")` from `useTranslation()`; non-React modules
+  (session helpers, pure start/crew logic) use `src/i18n/translate.ts`, which
+  resolves the active instance.
+- The bundle is an IIFE build (no top-level await): `src/i18n/config.ts` exports
+  the init promise and `main.tsx` renders once it resolves.
+- Detection is localStorage -> navigator with German as the fallback; the
+  language selector is deliberately not rendered (Phase 5.1 decides cookie
+  precedence). API calls send `Accept-Language` through the shared ls-client
+  provider wired in `main.tsx`.
+- Tests: `setupTests` imports `src/i18n/testConfig` (German default, matching
+  the pre-extraction assertions); an English test changes the language
+  explicitly. `main.test.tsx` and `src/i18n/__tests__/` pin the wiring.
+- Service-worker/offline strings must come from a pre-built JSON bundle, never
+  runtime `t()` (the worker has no i18n instance).
+- Task 4.5 is split into checkpoints: (a) app shell/session/start confirmation
+  (done here), (b) play sheets, (c) `EditSheet` + penalty, (d)
+  settings/offline/device/error states, (e) remaining screens.
+
 ## Verify
 
 `npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the

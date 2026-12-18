@@ -5,6 +5,7 @@ import {
   useState,
   type FocusEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useCurrentUser } from "../app/currentUser";
 import AppFooter from "./AppFooter";
@@ -30,6 +31,7 @@ interface AccountMenuProps {
  * — it is a menu, not a task. A pointer down anywhere outside closes it.
  */
 export default function AccountMenu({ onLogout }: AccountMenuProps) {
+  const { t } = useTranslation();
   const user = useCurrentUser();
   const username = user?.username.trim() ?? "";
   const [open, setOpen] = useState(false);
@@ -94,11 +96,11 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
       <button
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Konto"
+        aria-label={t("ui:account.trigger")}
         className="appbar-btn account-trigger"
         onClick={() => setOpen((current) => !current)}
         ref={trigger}
-        title="Konto"
+        title={t("ui:account.trigger")}
         type="button"
       >
         <UserAvatar />
@@ -114,14 +116,14 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
           tabIndex={-1}
         >
           <p className="accounthead" id={titleId}>
-            Konto
+            {t("ui:account.heading")}
           </p>
           <p className="accountname">
             {username === ""
-              ? "Nicht angemeldet"
-              : `Angemeldet als ${username}`}
+              ? t("ui:account.signedOut")
+              : t("ui:account.signedInAs", { username })}
           </p>
-          <p className="accountlabel">Design</p>
+          <p className="accountlabel">{t("ui:account.themeLabel")}</p>
           <ThemeToggle />
           {onLogout === undefined ? null : (
             <button
@@ -132,7 +134,7 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
               }}
               type="button"
             >
-              Abmelden
+              {t("ui:account.logout")}
             </button>
           )}
           <AppFooter />

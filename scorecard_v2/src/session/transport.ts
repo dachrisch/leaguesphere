@@ -23,6 +23,7 @@
  */
 import { ApiError, apiDelete, apiGet, apiPost } from "../api/client";
 import type { GameLog } from "../api/types";
+import { t } from "../i18n/translate";
 import type { Transport } from "../offline/sync";
 import type { PendingOp } from "../offline/types";
 
@@ -107,8 +108,8 @@ export function createTransport(
         // retrying forever or dropping a tap silently.
         throw new ApiError(
           422,
-          { detail: "Dieser Eintrag stammt aus einer älteren App-Version." },
-          "Dieser Eintrag stammt aus einer älteren App-Version.",
+          { detail: t("ui:session.staleEntry") },
+          t("ui:session.staleEntry"),
         );
       }
 

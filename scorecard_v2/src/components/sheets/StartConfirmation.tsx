@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
+import { t } from "../../i18n/translate";
 import DirectionText, { type Direction } from "../DirectionText";
 import Sheet from "./Sheet";
 
@@ -78,7 +80,7 @@ export function startBlockers(facts: StartFacts): string[] {
     if (!line.filled) {
       if (line.required) {
         blockers.push(
-          `Offizielle: ${line.label} fehlt – die Liga verlangt diese Position.`,
+          t("ui:start.blocker.missingRequired", { role: line.label }),
         );
       }
       continue;
@@ -90,18 +92,21 @@ export function startBlockers(facts: StartFacts): string[] {
       !hasBothNames(line.name)
     ) {
       blockers.push(
-        `Offizielle: ${line.label} – Freitextname „${line.name}“ braucht Vor- und Nachnamen.`,
+        t("ui:start.blocker.freeTextNames", {
+          role: line.label,
+          name: line.name,
+        }),
       );
     }
   }
   if (facts.tossTeam === null) {
-    blockers.push("Münzwurf gewonnen von: keine Mannschaft gewählt.");
+    blockers.push(t("ui:start.blocker.toss"));
   }
   if (facts.possessionTeam === null) {
-    blockers.push("Erster Ballbesitz: keine Mannschaft gewählt.");
+    blockers.push(t("ui:start.blocker.possession"));
   }
   if (facts.direction === null) {
-    blockers.push("Spielrichtung: keine Seite gewählt.");
+    blockers.push(t("ui:start.blocker.direction"));
   }
   return blockers;
 }
@@ -150,6 +155,7 @@ export default function StartConfirmation({
   onStart,
   onClose,
 }: StartConfirmationProps) {
+  const { t } = useTranslation();
   const blockers = startBlockers({
     crew,
     tossTeam,
@@ -159,15 +165,15 @@ export default function StartConfirmation({
   const blocked = blockers.length > 0;
   const duplicates = crew
     .filter((line) => line.duplicate)
-    .map((line) => `Offizielle: ${line.label} ist doppelt belegt.`);
+    .map((line) => t("ui:start.duplicate", { role: line.label }));
 
   let action: string;
   if (blocked) {
-    action = "Angaben fehlen";
+    action = t("ui:start.action.missing");
   } else if (licenceIssues.length > 0) {
-    action = "Trotzdem starten";
+    action = t("ui:start.action.anyway");
   } else {
-    action = "Jetzt starten";
+    action = t("ui:start.action.now");
   }
 
   return (
@@ -184,16 +190,15 @@ export default function StartConfirmation({
         </button>
       }
       onClose={onClose}
-      title="Spiel starten"
+      title={t("ui:start.title")}
     >
       <p className="sheetnote">
-        Der Start schreibt die Vorbereitung und sperrt das Spiel für dieses
-        Gerät. Eine Spieluhr läuft in der App nicht.
+        {t("ui:start.note")}
       </p>
 
       {blocked ? (
         <div className="sheetwarn" id="start-blockers" role="alert">
-          <b>Start nicht möglich</b>
+          <b>{t("ui:start.blockedTitle")}</b>
           <ul>
             {blockers.map((blocker) => (
               <li key={blocker}>{blocker}</li>
@@ -204,19 +209,23 @@ export default function StartConfirmation({
 
       {passcheck !== true || licenceIssues.length > 0 ? (
         // What may need a decision comes first; the restatement follows.
-        <div aria-label="Bitte beachten" className="sheetwarn" role="status">
-          <b>Bitte beachten</b>
+        <div aria-label={t("ui:start.attention")} className="sheetwarn" role="status">
+          <b>{t("ui:start.attention")}</b>
           <ul>
-            {passcheck === false ? <li>Passcheck fehlt</li> : null}
+            {passcheck === false ? (
+              <li>{t("ui:start.passcheckMissing")}</li>
+            ) : null}
             {passcheck !== true && passcheck !== false ? (
-              <li>Passcheck unbekannt</li>
+              <li>{t("ui:start.passcheckUnknown")}</li>
             ) : null}
             {licenceIssues.length > 0 ? (
               <li>
                 <b>
                   {licenceIssues.length === 1
-                    ? "1 Lizenz ist nicht gültig"
-                    : `${licenceIssues.length} Lizenzen sind nicht gültig`}
+                    ? t("ui:start.licenceOne")
+                    : t("ui:start.licenceMany", {
+                        count: licenceIssues.length,
+                      })}
                 </b>{" "}
                 <span>
                   {licenceIssues
@@ -226,21 +235,21 @@ export default function StartConfirmation({
               </li>
             ) : null}
           </ul>
-          <span>Das Spiel lässt sich trotzdem starten.</span>
+          <span>{t("ui:start.canStartAnyway")}</span>
         </div>
       ) : null}
 
-      <h3 className="sheetsection">Spiel</h3>
+      <h3 className="sheetsection">{t("ui:start.section.game")}</h3>
       <dl className="startlist">
-        <Line label="Begegnung">
+        <Line label={t("ui:start.label.match")}>
           {teamLabel(home)} – {teamLabel(away)}
         </Line>
-        <Line label="Anstoß">
-          {time} · Feld {field}
+        <Line label={t("ui:start.label.kickoff")}>
+          {t("ui:start.kickoff", { time, field })}
         </Line>
       </dl>
 
-      <h3 className="sheetsection">Offizielle</h3>
+      <h3 className="sheetsection">{t("ui:start.section.officials")}</h3>
       <dl className="startlist">
         {crew.map((line, index) => (
           <Line key={`${line.label}-${index}`} label={line.label}>
@@ -248,17 +257,17 @@ export default function StartConfirmation({
               <>
                 {line.name}
                 {line.freetext ? (
-                  <span className="startopt"> Freitext</span>
+                  <span className="startopt">{" "}{t("ui:start.freetext")}</span>
                 ) : null}
               </>
             ) : line.filled ? (
               // A linked official the team list cannot resolve: the slot is
               // staffed, only the name is unknown. Never "fehlt".
-              <span className="startopt">eingetragen</span>
+              <span className="startopt">{t("ui:start.registered")}</span>
             ) : line.required ? (
-              <span className="startmiss">fehlt</span>
+              <span className="startmiss">{t("ui:start.missingShort")}</span>
             ) : (
-              <span className="startopt">nicht nötig</span>
+              <span className="startopt">{t("ui:start.notRequired")}</span>
             )}
           </Line>
         ))}
@@ -267,34 +276,38 @@ export default function StartConfirmation({
         <p className="sheetwarn">{duplicates.join(" ")}</p>
       ) : null}
       <p className="sheetnote">
-        Pflicht sind die Positionen, die die Liga für die Vollständigkeit zählt.
+        {t("ui:start.requiredNote")}
       </p>
 
-      <h3 className="sheetsection">Münzwurf und Ballbesitz</h3>
+      <h3 className="sheetsection">{t("ui:start.section.toss")}</h3>
       <dl className="startlist">
-        <Line label="Münzwurf gewonnen von">
-          {tossTeam ?? <span className="startmiss">nicht gewählt</span>}
+        <Line label={t("ui:start.label.toss")}>
+          {tossTeam ?? (
+            <span className="startmiss">{t("ui:start.notChosen")}</span>
+          )}
         </Line>
-        <Line label="Erster Ballbesitz">
-          {possessionTeam ?? <span className="startmiss">nicht gewählt</span>}
+        <Line label={t("ui:start.label.possession")}>
+          {possessionTeam ?? (
+            <span className="startmiss">{t("ui:start.notChosen")}</span>
+          )}
         </Line>
-        <Line label="Spielrichtung">
+        <Line label={t("ui:start.label.direction")}>
           {direction === null ? (
-            <span className="startmiss">nicht gewählt</span>
+            <span className="startmiss">{t("ui:start.notChosen")}</span>
           ) : (
             <DirectionText target={direction} />
           )}
         </Line>
       </dl>
 
-      <h3 className="sheetsection">Prüfungen</h3>
+      <h3 className="sheetsection">{t("ui:start.section.checks")}</h3>
       <dl className="startlist">
-        <Line label="Passcheck">
+        <Line label={t("ui:start.label.passcheck")}>
           {passcheck === true
-            ? "vollständig"
+            ? t("ui:start.passcheck.complete")
             : passcheck === false
-              ? "fehlt"
-              : "unbekannt"}
+              ? t("ui:start.passcheck.missing")
+              : t("ui:start.passcheck.unknown")}
         </Line>
       </dl>
 

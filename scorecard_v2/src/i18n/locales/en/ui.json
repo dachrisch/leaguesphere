@@ -1,0 +1,202 @@
+{
+  "account": {
+    "heading": "Account",
+    "logout": "Log out",
+    "signedInAs": "Signed in as {{username}}",
+    "signedOut": "Not signed in",
+    "themeLabel": "Theme",
+    "trigger": "Account"
+  },
+  "direction": {
+    "north": "North",
+    "south": "South"
+  },
+  "footer": {
+    "imprint": "Legal notice",
+    "privacy": "Privacy"
+  },
+  "session": {
+    "logoutWarning_one": "{{count}} entry has not been transferred yet. Log out anyway?",
+    "logoutWarning_other": "{{count}} entries have not been transferred yet. Log out anyway?",
+    "sendingEntry": "This entry is being sent right now. Please try again in a moment.",
+    "staleEntry": "This entry comes from an older app version.",
+    "strandedNotice_one": "{{count}} entry not transferred – not in the official game report.",
+    "strandedNotice_other": "{{count}} entries not transferred – not in the official game report.",
+    "strandedScoreNote": "This device also shows {{device}} (not official)."
+  },
+  "setup": {
+    "addSlot": "Add {{role}}",
+    "change": "change",
+    "config": "Game configuration",
+    "crewComplete": "Crew complete · licences valid",
+    "crewPositionsEmpty": "The game's crew positions are empty.",
+    "deviceLock": {
+      "canRelease": "Tournament management can lift the device lock.",
+      "takenOver": "Another device has already taken over this game. Entries from here are rejected until tournament management lifts the lock – or this device takes over the game.",
+      "takeOver": "Take over",
+      "takeOverAction": "Take over game",
+      "takingOver": "Taking over …",
+      "warning": "The other device can no longer write afterwards. Only take over if it has failed."
+    },
+    "direction": "Play direction",
+    "duplicateEntries": "Several entries for {{role}} – please clean up",
+    "field": "Field {{field}}",
+    "finished": "This game is finished.",
+    "freeText": "Free text",
+    "licence": {
+      "empty": "missing",
+      "expired": "{{license}} expired",
+      "expiredSince": "{{license}} expired on {{date}}",
+      "none": "no licence",
+      "unknown": "Licence unknown",
+      "valid": "{{license}} valid"
+    },
+    "loadError": "The preparation could not be loaded.",
+    "loading": "Loading preparation …",
+    "match": {
+      "label": "Match",
+      "vs": "vs."
+    },
+    "officialFallback": "Official {{id}}",
+    "officials": "Officials",
+    "officialsLoadError": "The team's officials could not be loaded.",
+    "optional": "Optional · no requirement to fill",
+    "passcheck": {
+      "complete": "Passcheck complete",
+      "label": "Passcheck",
+      "link": "Passcheck page",
+      "missing": "no passcheck",
+      "unknown": "unknown"
+    },
+    "pickSlot": {
+      "add": "Add {{role}}: choose official",
+      "label": "{{role}}: choose official"
+    },
+    "possession": "First possession",
+    "qb": {
+      "group": "Quarterback {{team}}",
+      "none": "No QB",
+      "note": "Preselected on the first pass and applies to every device that takes over the game. The QB stays changeable during the game.",
+      "short": "QB",
+      "title": "Quarterback (optional)"
+    },
+    "retry": "Check again",
+    "sideHint": "The away team – the second-named team – always chooses the side.",
+    "slot": {
+      "withoutPosition": "Without position"
+    },
+    "startAnyway": "Start possible anyway",
+    "startError": {
+      "deviceLock": "This game is running on another device.",
+      "generic": "The start failed. Please try again.",
+      "status": "This game status does not allow a start."
+    },
+    "startOffline": "The game can only be started online. Please find a network and try again.",
+    "takeOverError": "The take-over did not work. Please try again.",
+    "title": "Prepare game",
+    "toss": "Coin toss won by",
+    "tossHint": "The away team – {{team}} – calls the coin toss.",
+    "unknownPerson": "Unknown"
+  },
+  "sheet": {
+    "close": "Close"
+  },
+  "shell": {
+    "back": "Back",
+    "clock": "{{time}}",
+    "errorTitle": "That did not work",
+    "gamedayGone": "The gameday is no longer loaded.",
+    "gamedayOpenError": "The gameday could not be opened. Please try again.",
+    "gamedaysLoadError": "The gamedays could not be loaded. Please try again.",
+    "gameGone": "The game is no longer loaded.",
+    "gameOpenError": "The game could not be opened. Please try again.",
+    "gameRunning": "Game running",
+    "games": "Games",
+    "gamesLoadError": "The games could not be loaded. Please try again.",
+    "leaveGame": "Leave the game? You will have to sign in again afterwards.",
+    "loadingDetail": "The data is loading. This only takes a moment.",
+    "loadingTitle": "One moment …",
+    "logGone": "The game log is no longer loaded.",
+    "logLoadError": "The game log could not be loaded. Please try again.",
+    "myGamedays": "My gamedays",
+    "openingGame": "Opening game",
+    "openingGameday": "Opening gameday",
+    "retry": "Reload"
+  },
+  "start": {
+    "action": {
+      "anyway": "Start anyway",
+      "missing": "Details missing",
+      "now": "Start now"
+    },
+    "allSet": "All required details are set.",
+    "attention": "Please note",
+    "blockedTitle": "Start not possible",
+    "blocker": {
+      "direction": "Play direction: no side selected.",
+      "freeTextNames": "Officials: {{role}} – free-text name “{{name}}” needs a first and last name.",
+      "missingRequired": "Officials: {{role}} missing – the league requires this position.",
+      "possession": "First possession: no team selected.",
+      "toss": "Coin toss won by: no team selected."
+    },
+    "canStartAnyway": "The game can still be started.",
+    "deviceLock": "This game is running on another device.",
+    "duplicate": "Officials: {{role}} is filled twice.",
+    "freetext": "Free text",
+    "kickoff": "{{time}} · Field {{field}}",
+    "label": {
+      "direction": "Play direction",
+      "kickoff": "Kick-off",
+      "match": "Match",
+      "passcheck": "Passcheck",
+      "possession": "First possession",
+      "toss": "Coin toss won by"
+    },
+    "licenceMany_one": "{{count}} licence is not valid",
+    "licenceMany_other": "{{count}} licences are not valid",
+    "licenceOne": "1 licence is not valid",
+    "missing": "Details missing",
+    "missingShort": "missing",
+    "moreOpen": "(+{{n}} more)",
+    "needsConnection": "The game can only be started with a connection.",
+    "noRequiredPosition": "no required position",
+    "notChosen": "not selected",
+    "note": "Starting writes the preparation and locks the game to this device. No game clock runs in the app.",
+    "notRequired": "not required",
+    "onlineOnly": "Start online only",
+    "openPrefix": "Still open:",
+    "passcheck": {
+      "complete": "complete",
+      "missing": "missing",
+      "unknown": "unknown"
+    },
+    "passcheckMissing": "Passcheck missing",
+    "passcheckUnknown": "Passcheck unknown",
+    "readOnly": "Read only",
+    "ready": "Ready to start",
+    "registered": "registered",
+    "requiredNote": "Required are the positions the league counts for completeness.",
+    "resume": "Resume",
+    "section": {
+      "checks": "Checks",
+      "game": "Game",
+      "officials": "Officials",
+      "toss": "Coin toss and possession"
+    },
+    "staffed": "{{filled}}/{{total}} staffed",
+    "startAt": "Start game · {{time}}",
+    "starting": "Starting …",
+    "title": "Start game"
+  },
+  "theme": {
+    "auto": "Auto",
+    "dark": "Dark",
+    "group": "Theme",
+    "light": "Light",
+    "sun": "Sun",
+    "titleAuto": "Theme: automatic",
+    "titleDark": "Theme: dark",
+    "titleLight": "Theme: light",
+    "titleSun": "Theme: sun – high contrast for outdoors"
+  }
+}

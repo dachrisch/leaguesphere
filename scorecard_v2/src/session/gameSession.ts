@@ -18,6 +18,7 @@
 import { ApiError, apiDelete, apiGet, apiPost } from "../api/client";
 import type { GameLog, GameLogWrite } from "../api/types";
 import { getDeviceId } from "../device";
+import { t } from "../i18n/translate";
 import { writeSnapshot, snapshotKey } from "../offline/snapshot";
 import {
   isDeviceLockError,
@@ -409,9 +410,7 @@ export function createGameSession({
           if (sending !== null && ids.includes(sending)) {
             // The engine is sending one of these ops. Removing it now would
             // hide a row (or a flip) the server is about to create.
-            throw new Error(
-              "Der Eintrag wird gerade übertragen. Bitte gleich noch einmal versuchen.",
-            );
+            throw new Error(t("ui:session.sendingEntry"));
           }
           // Never reached the server: drop the ops and rebuild the view.
           for (const id of ids) {

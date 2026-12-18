@@ -6,6 +6,7 @@ import {
 import { offerAccessRequest } from "ls-client";
 
 import { apiGet, apiPost, apiPut, setDeviceId } from "../../api/client";
+import { t } from "../../i18n/translate";
 import type {
   GameLog,
   GameSetup as GameSetupPayload,
@@ -159,9 +160,7 @@ export function useGameStart({
       return;
     }
     if (offline) {
-      setError(
-        "Das Spiel kann nur mit Verbindung gestartet werden. Bitte Netz suchen und erneut versuchen.",
-      );
+      setError(t("ui:setup.startOffline"));
       return;
     }
     if (!force && readOnly) {
@@ -273,7 +272,7 @@ export function useGameStart({
       setTakeOverError(
         errorMessage(
           takeOverFailure,
-          "Übernehmen hat nicht geklappt. Bitte erneut versuchen.",
+          t("ui:setup.takeOverError"),
         ),
       );
     } finally {

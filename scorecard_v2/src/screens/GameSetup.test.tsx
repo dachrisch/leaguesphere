@@ -1394,6 +1394,14 @@ describe("GameSetup — configuration and readiness", () => {
     ).toHaveTextContent("Wolves");
   });
 
+  it("falls back to the guest team label when the away name is unknown", async () => {
+    await renderSetup({ away: null });
+
+    expect(
+      screen.getByText(/Die Münzwahl hat das Gastteam/),
+    ).toHaveTextContent("Gastteam");
+  });
+
   it("labels the start button with the kick-off time", async () => {
     await renderSetup();
 

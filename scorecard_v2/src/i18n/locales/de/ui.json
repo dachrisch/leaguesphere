@@ -1,0 +1,202 @@
+{
+  "account": {
+    "heading": "Konto",
+    "logout": "Abmelden",
+    "signedInAs": "Angemeldet als {{username}}",
+    "signedOut": "Nicht angemeldet",
+    "themeLabel": "Design",
+    "trigger": "Konto"
+  },
+  "direction": {
+    "north": "Nord",
+    "south": "Süd"
+  },
+  "footer": {
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
+  },
+  "session": {
+    "logoutWarning_one": "{{count}} Eintrag ist noch nicht übertragen. Trotzdem abmelden?",
+    "logoutWarning_other": "{{count}} Einträge sind noch nicht übertragen. Trotzdem abmelden?",
+    "sendingEntry": "Der Eintrag wird gerade übertragen. Bitte gleich noch einmal versuchen.",
+    "staleEntry": "Dieser Eintrag stammt aus einer älteren App-Version.",
+    "strandedNotice_one": "{{count}} Eintrag nicht übertragen – nicht im offiziellen Spielbericht.",
+    "strandedNotice_other": "{{count}} Einträge nicht übertragen – nicht im offiziellen Spielbericht.",
+    "strandedScoreNote": "Dieses Gerät zeigt zusätzlich {{device}} (nicht offiziell)."
+  },
+  "setup": {
+    "addSlot": "{{role}} hinzufügen",
+    "change": "ändern",
+    "config": "Spielkonfiguration",
+    "crewComplete": "Crew vollständig · Lizenzen gültig",
+    "crewPositionsEmpty": "Die Crew-Positionen des Spiels sind leer.",
+    "deviceLock": {
+      "canRelease": "Die Turnierleitung kann die Gerätesperre aufheben.",
+      "takenOver": "Dieses Spiel hat ein anderes Gerät bereits übernommen. Einträge von hier werden abgelehnt, bis die Turnierleitung die Sperre freigibt – oder dieses Gerät das Spiel übernimmt.",
+      "takeOver": "Übernehmen",
+      "takeOverAction": "Spiel übernehmen",
+      "takingOver": "Übernehmen …",
+      "warning": "Das andere Gerät kann danach nicht mehr schreiben. Nur übernehmen, wenn es ausgefallen ist."
+    },
+    "direction": "Spielrichtung",
+    "duplicateEntries": "Mehrere Einträge für {{role}} – bitte bereinigen",
+    "field": "Feld {{field}}",
+    "finished": "Dieses Spiel ist beendet.",
+    "freeText": "Freitext",
+    "licence": {
+      "empty": "fehlt",
+      "expired": "{{license}} abgelaufen",
+      "expiredSince": "{{license}} abgelaufen seit {{date}}",
+      "none": "keine Lizenz",
+      "unknown": "Lizenz unbekannt",
+      "valid": "{{license}} gültig"
+    },
+    "loadError": "Die Vorbereitung konnte nicht geladen werden.",
+    "loading": "Vorbereitung wird geladen …",
+    "match": {
+      "label": "Begegnung",
+      "vs": "VS."
+    },
+    "officialFallback": "Offizieller {{id}}",
+    "officials": "Offizielle",
+    "officialsLoadError": "Die Offiziellen des Teams konnten nicht geladen werden.",
+    "optional": "Optional · ohne Pflicht zur Besetzung",
+    "passcheck": {
+      "complete": "Passcheck vollständig",
+      "label": "Passcheck",
+      "link": "Passcheck-Seite",
+      "missing": "kein Passcheck",
+      "unknown": "unbekannt"
+    },
+    "pickSlot": {
+      "add": "{{role}} hinzufügen: Offiziellen wählen",
+      "label": "{{role}}: Offiziellen wählen"
+    },
+    "possession": "Erster Ballbesitz",
+    "qb": {
+      "group": "Quarterback {{team}}",
+      "none": "Ohne QB",
+      "note": "Wird beim ersten Pass vorausgewählt und gilt für jedes Gerät, das das Spiel übernimmt. Im Spiel bleibt der QB änderbar.",
+      "short": "QB",
+      "title": "Quarterback (optional)"
+    },
+    "retry": "Erneut prüfen",
+    "sideHint": "Die Wahl der Seite hat immer das Gastteam – das zweit genannte Team.",
+    "slot": {
+      "withoutPosition": "Ohne Position"
+    },
+    "startAnyway": "Start trotzdem möglich",
+    "startError": {
+      "deviceLock": "Dieses Spiel läuft auf einem anderen Gerät.",
+      "generic": "Der Start ist fehlgeschlagen. Bitte erneut versuchen.",
+      "status": "Dieser Spielstatus erlaubt keinen Spielstart."
+    },
+    "startOffline": "Das Spiel kann nur mit Verbindung gestartet werden. Bitte Netz suchen und erneut versuchen.",
+    "takeOverError": "Übernehmen hat nicht geklappt. Bitte erneut versuchen.",
+    "title": "Spiel vorbereiten",
+    "toss": "Münzwurf gewonnen von",
+    "tossHint": "Die Münzwahl hat das Gastteam – {{team}}.",
+    "unknownPerson": "Unbekannt"
+  },
+  "sheet": {
+    "close": "Schließen"
+  },
+  "shell": {
+    "back": "Zurück",
+    "clock": "{{time}} Uhr",
+    "errorTitle": "Das hat nicht geklappt",
+    "gamedayGone": "Der Spieltag ist nicht mehr geladen.",
+    "gamedayOpenError": "Der Spieltag konnte nicht geöffnet werden. Bitte erneut versuchen.",
+    "gamedaysLoadError": "Die Spieltage konnten nicht geladen werden. Bitte erneut versuchen.",
+    "gameGone": "Das Spiel ist nicht mehr geladen.",
+    "gameOpenError": "Das Spiel konnte nicht geöffnet werden. Bitte erneut versuchen.",
+    "gameRunning": "Spiel läuft",
+    "games": "Spiele",
+    "gamesLoadError": "Die Spiele konnten nicht geladen werden. Bitte erneut versuchen.",
+    "leaveGame": "Spiel verlassen? Du musst dich danach neu anmelden.",
+    "loadingDetail": "Die Daten werden geladen. Das dauert nur einen Augenblick.",
+    "loadingTitle": "Einen Moment …",
+    "logGone": "Der Spielverlauf ist nicht mehr geladen.",
+    "logLoadError": "Der Spielverlauf konnte nicht geladen werden. Bitte erneut versuchen.",
+    "myGamedays": "Meine Spieltage",
+    "openingGame": "Spiel wird geöffnet",
+    "openingGameday": "Spieltag wird geöffnet",
+    "retry": "Erneut laden"
+  },
+  "start": {
+    "action": {
+      "anyway": "Trotzdem starten",
+      "missing": "Angaben fehlen",
+      "now": "Jetzt starten"
+    },
+    "allSet": "Alle Pflichtangaben sind gesetzt.",
+    "attention": "Bitte beachten",
+    "blockedTitle": "Start nicht möglich",
+    "blocker": {
+      "direction": "Spielrichtung: keine Seite gewählt.",
+      "freeTextNames": "Offizielle: {{role}} – Freitextname „{{name}}“ braucht Vor- und Nachnamen.",
+      "missingRequired": "Offizielle: {{role}} fehlt – die Liga verlangt diese Position.",
+      "possession": "Erster Ballbesitz: keine Mannschaft gewählt.",
+      "toss": "Münzwurf gewonnen von: keine Mannschaft gewählt."
+    },
+    "canStartAnyway": "Das Spiel lässt sich trotzdem starten.",
+    "deviceLock": "Dieses Spiel läuft auf einem anderen Gerät.",
+    "duplicate": "Offizielle: {{role}} ist doppelt belegt.",
+    "freetext": "Freitext",
+    "kickoff": "{{time}} · Feld {{field}}",
+    "label": {
+      "direction": "Spielrichtung",
+      "kickoff": "Anstoß",
+      "match": "Begegnung",
+      "passcheck": "Passcheck",
+      "possession": "Erster Ballbesitz",
+      "toss": "Münzwurf gewonnen von"
+    },
+    "licenceMany_one": "{{count}} Lizenz ist nicht gültig",
+    "licenceMany_other": "{{count}} Lizenzen sind nicht gültig",
+    "licenceOne": "1 Lizenz ist nicht gültig",
+    "missing": "Angaben fehlen",
+    "missingShort": "fehlt",
+    "moreOpen": "(+{{n}} weitere)",
+    "needsConnection": "Das Spiel kann nur mit Verbindung gestartet werden.",
+    "noRequiredPosition": "keine Pflichtposition",
+    "notChosen": "nicht gewählt",
+    "note": "Der Start schreibt die Vorbereitung und sperrt das Spiel für dieses Gerät. Eine Spieluhr läuft in der App nicht.",
+    "notRequired": "nicht nötig",
+    "onlineOnly": "Start nur online",
+    "openPrefix": "Noch offen:",
+    "passcheck": {
+      "complete": "vollständig",
+      "missing": "fehlt",
+      "unknown": "unbekannt"
+    },
+    "passcheckMissing": "Passcheck fehlt",
+    "passcheckUnknown": "Passcheck unbekannt",
+    "readOnly": "Nur lesen",
+    "ready": "Bereit zum Starten",
+    "registered": "eingetragen",
+    "requiredNote": "Pflicht sind die Positionen, die die Liga für die Vollständigkeit zählt.",
+    "resume": "Fortsetzen",
+    "section": {
+      "checks": "Prüfungen",
+      "game": "Spiel",
+      "officials": "Offizielle",
+      "toss": "Münzwurf und Ballbesitz"
+    },
+    "staffed": "{{filled}}/{{total}} besetzt",
+    "startAt": "Spiel starten · {{time}}",
+    "starting": "Startet …",
+    "title": "Spiel starten"
+  },
+  "theme": {
+    "auto": "Auto",
+    "dark": "Dunkel",
+    "group": "Design",
+    "light": "Hell",
+    "sun": "Sonne",
+    "titleAuto": "Design: automatisch",
+    "titleDark": "Design: dunkel",
+    "titleLight": "Design: hell",
+    "titleSun": "Design: Sonne – hoher Kontrast für draußen"
+  }
+}

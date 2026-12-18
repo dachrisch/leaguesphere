@@ -3,6 +3,16 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // ls-i18n is a file: symlink; its peer imports must resolve from this app.
+  resolve: {
+    dedupe: [
+      "react",
+      "react-dom",
+      "i18next",
+      "react-i18next",
+      "i18next-browser-languagedetector",
+    ],
+  },
   test: {
     environment: "jsdom",
     globals: true,
