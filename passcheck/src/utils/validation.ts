@@ -13,6 +13,9 @@ export abstract class BaseValidator {
   }
   abstract isValid(roster: Roster, player: Player | null): boolean;
   abstract getValidationError(): string;
+  showMessage(): boolean {
+    return true;
+  }
   getMessageColor(): MessageColor {
     return MessageColor.Danger;
   }
@@ -190,6 +193,9 @@ class MaximumForeignerMarkerPlayersValidator extends BaseValidator {
   getValidationError(): string {
     return `Maximale Anzahl an A-Spielern (${this.maximumForeignerMarkerPlayers}) wurde erreicht. Zum Auswählen muss eine vorherige Auswahl verworfen werden.`;
   }
+  showMessage(): boolean {
+    return false;
+  }
 }
 
 class Validator {
@@ -236,10 +242,12 @@ class Validator {
 
   validateAndUpdate(setMessage: ((message: Message) => void) | null = null) {
     let isValid = true;
+    let messageShown = false;
     this.validators.forEach((currentValidator) => {
       if (!currentValidator.check(this.roster)) {
         isValid = false;
-        if (setMessage) {
+        if (setMessage && currentValidator.showMessage()) {
+          messageShown = true;
           setMessage({
             text: currentValidator.getValidationError(),
             color: currentValidator.getMessageColor(),
@@ -248,7 +256,7 @@ class Validator {
         return;
       }
     });
-    if (isValid && setMessage) {
+    if (setMessage && (isValid || !messageShown)) {
       setMessage({ text: "" });
     }
     return isValid;

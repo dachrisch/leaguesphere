@@ -138,14 +138,17 @@ keeps it that way (the former models must not resolve, and no production module 
   number and marker changes (one pending `PassNumberChangeRequest`), while a league-scope
   `roster.edit` edits directly; changes land in the history. `matchreport` fills the game sheet's A column on screen and print from the
   borrowed-player lender team id and `lower_teams`: A if `foreigner_marker`, J if
-  `has_youth_pass`, 2 only when the lender is marked lower (order A, 2, J; blank when none).
+  `has_youth_pass`, 2 only when the lender is marked lower (order A, J, 2; blank when none).
   Passcheck exposes both flags as A/J badges on roster rows and the player popup;
   `LeagueSeasonConfig.max_foreigner_marker_players` (default 3, configurable) is sent as
   `max_foreigner_marker_players` on the passcheck team validator, and the frontend
   `MaximumForeignerMarkerPlayersValidator` hard-blocks every unselected A player once the
-  selected A count reaches the limit (error message names the A-player maximum). The §55
-  "2" limit is still a later check. The matchreport game sheet (screen and print) renders
-  the checked sideline presences per team in its Trainer/Betreuer section.
+  selected A count reaches the limit. It overrides `showMessage()` to false so the passcheck
+  shows only the per-player error hints from this rule (other validator messages still show).
+  The §55 "2" limit is still a later check. The matchreport game sheet (screen and print)
+  renders the checked sideline presences per team in its Trainer/Betreuer table (name, pass
+  number, role, `Lfd. Nr.`), numbers the player and sideline tables and puts a player-count
+  badge behind each team heading.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in

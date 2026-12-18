@@ -164,7 +164,7 @@ class TestPrintPages(PrintPages):
             "Nach dem Cointoss nachgetragen (Nr.):",
             "Kürzel Schiedsrichter",
             "Kürzel Gegner",
-            "<th>Trainer / Betreuer</th><th>Funktion</th>",
+            "<th>Trainer / Betreuer</th><th>Passnr.</th><th>Funktion</th>",
         ):
             assert html.count(text) == 2, text
         for text in (
@@ -196,8 +196,22 @@ class TestPrintPages(PrintPages):
 
         html = self.page(game_print_url(gameday, game))
 
-        assert "<td>Physio, Petra</td><td>Physio</td>" in html
+        assert "<td>Physio, Petra</td><td>424242</td><td>Physio</td>" in html
         assert "Trainer, Tom" not in html
+
+    # query-assertion-exempt: asserts the printed sequence columns and team badges, not a budget
+    def test_print_sheet_has_sequence_columns_and_team_player_badges(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+
+        html = self.page(game_print_url(gameday, game))
+
+        # two player tables and two staff tables
+        assert html.count('<th class="seq">Lfd. Nr.</th>') == 4
+        assert '<td class="seq">1</td>' in html
+        assert '<td class="seq">2</td>' in html
+        assert '<span class="badge" data-player-count>2</span>' in html
+        assert '<span class="badge" data-player-count>1</span>' in html
 
     def test_without_a_referee_the_signature_name_is_blank(self):
         gameday = report_gameday()

@@ -524,7 +524,7 @@ roster size and games.
       team id (carried through the borrowed-row move, not matched on the `lent_from` display
       label) is in the displayed team's `lower_teams`; the existing `_move_borrowed_players`
       skip when the lender also plays is intended (that lender keeps its own team and no "2" row
-      is produced); markers concatenate in fixed order A, 2, J (e.g. "A2", "J"; blank when
+      is produced); markers concatenate in fixed order A, J, 2 (e.g. "AJ2", "J"; blank when
       none); no marker is loaded when `rosters=False` / the reader lacks `passcheck.read`.
 - [ ] Implement `PlayerRow.markers` in `report_data.py` (same fixed query count; one
       relationship read) and render it in the screen `_players.html` and print `_game_sheet.html`

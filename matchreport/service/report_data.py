@@ -48,6 +48,7 @@ class PlayerRow:
 class SidelineRow:
     role: str
     name: str
+    pass_number: str = ""
 
 
 @dataclass
@@ -496,6 +497,7 @@ def _sideline(gameday: Gameday) -> dict:
             SidelineRow(
                 role=presence.playerlist.sideline_role.name,
                 name=f"{person.last_name}, {person.first_name}",
+                pass_number=player.pass_number,
             )
         )
     return rows
@@ -526,7 +528,7 @@ def _base_markers(player) -> str:
 def _with_lower_marker(markers: str, is_lower: bool) -> str:
     if not is_lower:
         return markers
-    return ("A" if "A" in markers else "") + "2" + ("J" if "J" in markers else "")
+    return f"{markers}2"
 
 
 def _move_borrowed_players(players: dict, names: dict, playing: dict) -> None:
