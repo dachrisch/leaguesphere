@@ -30,8 +30,44 @@ def test_reads_come_from_the_curated_allow_list():
     # the exact table Django writes; `dbaccess_grantable_table` (one underscore
     # more) does not exist and would have failed every mint
     assert f"FROM {GrantableTable._meta.db_table}" in script
-    assert "WHERE grantable=1" in script
+    assert "WHERE g.grantable=1" in script
     assert "GRANT SELECT ON \\`%s\\`.\\`%s\\`" in script
+
+
+def _read_tables_query() -> str:
+    script = _script()
+    return script[
+        script.index("read_tables=$(sql") : script.index('if [ -z "$read_tables" ]')
+    ]
+
+
+def test_the_read_allow_list_is_limited_to_tables_that_exist():
+    """One stale allow-list row used to abort the whole mint with ERROR 1146.
+
+    `dbaccess_sync_tables` prunes those rows now, but the sidecar must not
+    depend on that having run: the grant reads only names that are in
+    `information_schema` right now, from the same single query.
+    """
+    query = _read_tables_query()
+
+    assert "information_schema.tables" in query
+    assert "table_schema='$DB'" in query
+    assert "table_name=g.name" in query
+    assert query.count('sql "$DB" -e') == 1
+    assert query.count("SELECT") == 1
+
+
+def test_an_explicitly_requested_missing_table_still_fails_the_request():
+    """The allow-list filter is defense in depth, not a replacement for validation."""
+    script = _script()
+
+    assert "unknown table $t" in script
+    exists_check = script[
+        script.index(
+            'exists=$(sql -e "SELECT COUNT(*) FROM information_schema.tables'
+        ) : script.index('if [ "$exists" != "1" ]')
+    ]
+    assert "WHERE table_schema='$DB' AND table_name='$t'" in exists_check
 
 
 def test_the_snapshot_table_is_readable_so_the_runbook_step_works():

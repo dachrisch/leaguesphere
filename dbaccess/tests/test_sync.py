@@ -2,11 +2,18 @@
 
 import pytest
 from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import connection
 
+from dbaccess.management.commands.dbaccess_sync_tables import prune_stale_tables
 from dbaccess.models import GrantableTable
 
 
 @pytest.mark.django_db
+@pytest.mark.query_assertion_exempt(
+    "seeds the whole real schema, so the count grows with it; the per-table "
+    "upsert cost is pinned in test_sync_removes_allow_list_rows_whose_tables_left_the_schema"
+)
 def test_sync_marks_identity_tables_as_never_grantable():
     call_command("dbaccess_sync_tables", verbosity=0)
 
@@ -30,6 +37,10 @@ def test_sync_marks_identity_tables_as_never_grantable():
 
 
 @pytest.mark.django_db
+@pytest.mark.query_assertion_exempt(
+    "seeds the whole real schema, so the count grows with it; the prune is "
+    "pinned in test_pruning_is_idempotent"
+)
 def test_sync_is_idempotent():
     call_command("dbaccess_sync_tables", verbosity=0)
     count = GrantableTable.objects.count()
@@ -37,3 +48,56 @@ def test_sync_is_idempotent():
     call_command("dbaccess_sync_tables", verbosity=0)
 
     assert GrantableTable.objects.count() == count
+
+
+@pytest.mark.django_db
+def test_sync_removes_allow_list_rows_whose_tables_left_the_schema(
+    monkeypatch, capsys, django_assert_num_queries
+):
+    """A dropped table must not stay in the allow-list the sidecar grants from.
+
+    The roster rewrite dropped the `passcheck_*` tables; their rows stayed
+    `grantable=True` and one of them aborted every prod mint with ERROR 1146.
+    """
+    GrantableTable.objects.create(name="passcheck_player", grantable=True)
+    GrantableTable.objects.create(name="auth_user", grantable=False)
+    monkeypatch.setattr(connection.introspection, "table_names", lambda: ["auth_user"])
+
+    # 4 for the one upsert (savepoint, select, insert, release; introspection
+    # is stubbed) + 2 for the prune (select the stale rows, delete them)
+    with django_assert_num_queries(6):
+        call_command("dbaccess_sync_tables", verbosity=0)
+
+    assert not GrantableTable.objects.filter(name="passcheck_player").exists()
+    # a table that still exists keeps its row - and its never-grantable flag
+    assert GrantableTable.objects.get(name="auth_user").grantable is False
+    assert "1 stale removed" in capsys.readouterr().out
+
+
+@pytest.mark.django_db
+def test_pruning_is_idempotent(django_assert_num_queries):
+    GrantableTable.objects.create(name="passcheck_player", grantable=True)
+
+    with django_assert_num_queries(2):  # SELECT the stale rows, DELETE them
+        assert prune_stale_tables(set()) == ["passcheck_player"]
+    with django_assert_num_queries(1):  # nothing left: only the SELECT
+        assert prune_stale_tables(set()) == []
+
+
+@pytest.mark.django_db
+def test_sync_refuses_to_prune_when_introspection_sees_no_schema(
+    monkeypatch, django_assert_num_queries
+):
+    """An empty schema is a broken connection, not permission to empty the list.
+
+    Deleting every row here would leave the sidecar with nothing to grant and
+    every mint failing with "the allow-list is empty".
+    """
+    GrantableTable.objects.create(name="divisions", grantable=True)
+    monkeypatch.setattr(connection.introspection, "table_names", lambda: [])
+
+    with django_assert_num_queries(0):
+        with pytest.raises(CommandError, match="prune"):
+            call_command("dbaccess_sync_tables", verbosity=0)
+
+    assert GrantableTable.objects.filter(name="divisions").exists()
