@@ -127,8 +127,8 @@ I5) is a product finding, not a harness error; do not weaken it.
 - Service-worker/offline strings must come from a pre-built JSON bundle, never
   runtime `t()` (the worker has no i18n instance).
 - Task 4.5 is split into checkpoints: (a) app shell/session/start confirmation,
-  (b) play sheets, (c) `EditSheet` + penalty (done here), (d)
-  settings/offline/device/error states, (e) remaining screens.
+  (b) play sheets, (c) `EditSheet` + penalty, (d)
+  settings/offline/device/error states (done here), (e) remaining screens.
 
 ## Verify
 

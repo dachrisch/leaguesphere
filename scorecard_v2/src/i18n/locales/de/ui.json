@@ -64,6 +64,58 @@
     "imprint": "Impressum",
     "privacy": "Datenschutz"
   },
+  "offline": {
+    "discard": "Verwerfen",
+    "failed_one": "1 Eintrag abgelehnt",
+    "failed_other": "{{count}} Einträge abgelehnt",
+    "op": {
+      "event": "Eintrag",
+      "halftime": "Halbzeit",
+      "possession": "Ballbesitz",
+      "undo": "Rückgängig"
+    },
+    "refusal": {
+      "game": "Spiel #{{id}}",
+      "notice_one": "1 Eintrag verweigert",
+      "notice_other": "{{count}} Einträge verweigert",
+      "why": "Der Server hat diese Einträge nach einer Rechteänderung abgelehnt. Sie werden nicht erneut gesendet."
+    },
+    "refused": {
+      "export": "Exportieren",
+      "group": "Verweigerte Einträge",
+      "league": "Liga: {{league}}",
+      "requestAccess": "Zugang beantragen",
+      "unknownReason": "Unbekannter Grund"
+    },
+    "retry": "Erneut versuchen",
+    "snapshot": {
+      "label": "Zwischengespeichert · {{time}}"
+    },
+    "stranded": {
+      "show_one": "1 Eintrag anzeigen",
+      "show_other": "{{count}} Einträge anzeigen"
+    },
+    "sync": {
+      "detailsGroup": "Übertragungsdetails",
+      "droppable_one": "1 Eintrag wartet auf die Anmeldung",
+      "droppable_other": "{{count}} Einträge warten auf die Anmeldung",
+      "group": "Übertragung",
+      "inSync": "Synchron",
+      "name": "Übertragung: {{label}}",
+      "offline": "Offline",
+      "offlineCount": "Offline · {{n}}",
+      "pausedAuth": "Pausiert · Anmeldung",
+      "readOnly": "Nur lesen",
+      "reasonAuth": "Die Anmeldung ist abgelaufen. Bitte neu anmelden, dann wird gesendet.",
+      "reasonDevice": "Das Spiel läuft auf einem anderen Gerät. Dieses Gerät ist nur lesend.",
+      "refused": "{{n}} verweigert",
+      "rejected": "{{n}} abgelehnt",
+      "retryNow": "{{name}} – jetzt versuchen",
+      "sentAfterLogin": "Wird erst nach der Anmeldung gesendet",
+      "waiting": "{{n}} warten"
+    },
+    "unknownError": "Unbekannter Fehler"
+  },
   "penalty": {
     "choice": {
       "empty": "Keine Strafe gefunden.",

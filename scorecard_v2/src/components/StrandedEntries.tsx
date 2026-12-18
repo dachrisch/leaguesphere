@@ -5,6 +5,8 @@
  * but there is no retry, no drop and no delivery here. Whether such entries
  * may still be delivered is the team's open take-over decision.
  */
+import { useTranslation } from "react-i18next";
+
 import type { GameLog } from "../api/types";
 import type { SyncStatus } from "../session/useSyncStatus";
 import {
@@ -23,12 +25,12 @@ export default function StrandedEntries({
   serverLog: GameLog;
   deviceLog: GameLog;
 }) {
+  const { t } = useTranslation();
   if (!isStranded(status)) {
     return null;
   }
   const note = strandedScoreNote(strandedScores(serverLog, deviceLog));
-  const summary =
-    status.pending === 1 ? "1 Eintrag anzeigen" : `${status.pending} Einträge anzeigen`;
+  const summary = t("ui:offline.stranded.show", { count: status.pending });
 
   return (
     <>

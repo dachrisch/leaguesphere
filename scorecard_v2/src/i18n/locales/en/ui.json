@@ -64,6 +64,58 @@
     "imprint": "Legal notice",
     "privacy": "Privacy"
   },
+  "offline": {
+    "discard": "Discard",
+    "failed_one": "1 entry rejected",
+    "failed_other": "{{count}} entries rejected",
+    "op": {
+      "event": "Entry",
+      "halftime": "Half-time",
+      "possession": "Possession",
+      "undo": "Undo"
+    },
+    "refusal": {
+      "game": "Game #{{id}}",
+      "notice_one": "1 entry refused",
+      "notice_other": "{{count}} entries refused",
+      "why": "The server refused these entries after a permission change. They will not be sent again."
+    },
+    "refused": {
+      "export": "Export",
+      "group": "Refused entries",
+      "league": "League: {{league}}",
+      "requestAccess": "Request access",
+      "unknownReason": "Unknown reason"
+    },
+    "retry": "Try again",
+    "snapshot": {
+      "label": "Cached · {{time}}"
+    },
+    "stranded": {
+      "show_one": "Show 1 entry",
+      "show_other": "Show {{count}} entries"
+    },
+    "sync": {
+      "detailsGroup": "Sync details",
+      "droppable_one": "1 entry waits for sign-in",
+      "droppable_other": "{{count}} entries wait for sign-in",
+      "group": "Sync",
+      "inSync": "In sync",
+      "name": "Sync: {{label}}",
+      "offline": "Offline",
+      "offlineCount": "Offline · {{n}}",
+      "pausedAuth": "Paused · sign-in",
+      "readOnly": "Read only",
+      "reasonAuth": "The session has expired. Sign in again, then sending resumes.",
+      "reasonDevice": "The game is running on another device. This device is read-only.",
+      "refused": "{{n}} refused",
+      "rejected": "{{n}} rejected",
+      "retryNow": "{{name}} – try now",
+      "sentAfterLogin": "Will be sent after sign-in",
+      "waiting": "{{n}} waiting"
+    },
+    "unknownError": "Unknown error"
+  },
   "penalty": {
     "choice": {
       "empty": "No penalty found.",
