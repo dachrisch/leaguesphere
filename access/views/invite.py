@@ -26,6 +26,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from django.views import View
 
 from access.models import Invitation
@@ -45,8 +46,12 @@ class SignupForm(UserCreationForm):
         model = get_user_model()
         fields = ("username", "first_name", "last_name")
 
-    first_name = forms.CharField(label="Vorname", max_length=150, required=False)
-    last_name = forms.CharField(label="Nachname", max_length=150, required=False)
+    first_name = forms.CharField(
+        label=_("access.signup.first_name"), max_length=150, required=False
+    )
+    last_name = forms.CharField(
+        label=_("access.signup.last_name"), max_length=150, required=False
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -72,7 +77,7 @@ class AcceptInvitationView(View):
         """The shell: the token is in the link's fragment, which no request
         carries; the page's script posts it (``step=open``). A 404 until some
         league's ``people`` area is *on*, like an unknown invitation."""
-        actor, _ = actor_for(request)
+        actor, _unused = actor_for(request)
         if not any(
             area == "people" and mode == ON
             for (_key, area), mode in modes_for(actor).items()
@@ -84,7 +89,7 @@ class AcceptInvitationView(View):
         self.invitation = Invitation.objects.by_token(request.POST.get("token", ""))
         if self.invitation is None:
             raise Http404("unknown invitation")
-        actor, _ = actor_for(request)
+        actor, _unused = actor_for(request)
         if (
             mode_for(actor, "people.manage", self.invitation.scope, None) != ON
         ):  # area people off or in shadow: invitations do not exist yet

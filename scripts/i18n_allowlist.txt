@@ -2,22 +2,6 @@
 # Generated once from scripts/check_i18n_backend.py --update-allowlist on 2026-12-12
 # and reviewed as the pre-existing backlog. Entries are removed as Phase 1
 # (#2963-#2967) wraps each app; this list may only shrink.
-league_table/models.py	python	"Aufsteigend"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Absteigend"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Dieses Feld gewinnt gegenüber dem nachfolgenden Feld"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Dieses Feld verliert gegenüber dem vorherigen Feld"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Schaltet die automatische Prüfung der Offiziellen-Besetzung pro Spiel ein/aus. Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Mindestanzahl an Offiziellen pro Spiel mit irgendeiner gültigen Lizenz (F1-F4)"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Mindestanzahl an Offiziellen pro Spiel mit mindestens F4-Lizenz"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Mindestanzahl an Offiziellen pro Spiel mit mindestens F3-Lizenz"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Mindestanzahl an Offiziellen pro Spiel mit mindestens F2-Lizenz"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Mindestanzahl an Offiziellen pro Spiel mit F1-Lizenz"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Wenn WAHR, dann werden die Klartext Namen der Spieler in der Saison Statistik angezeigt"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Anzahl der Top N Spieler in der Saison Statistik"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Wenn WAHR, dann werden die Klartext Namen der Spieler in der Spieltags Statistik angezeigt"	pre-i18n baseline, extracted in Phase 1
-league_table/models.py	python	"Anzahl der Top N Spieler in der Spieltags Statistik"	pre-i18n baseline, extracted in Phase 1
-league_table/api/views.py	python	"Unknown league or season."	pre-i18n baseline, extracted in Phase 1
 scorecard_v2/views.py	python	"application/javascript; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
 scorecard_v2/views.py	python	"no-cache"	pre-i18n baseline, extracted in Phase 1
 league_manager/urls.py	python	"healthy"	pre-i18n baseline, extracted in Phase 1
@@ -42,15 +26,9 @@ passcheck/service/eligibility_validation.py	python	"Person darf nicht an Relegat
 passcheck/service/eligibility_validation.py	python	"Person darf nicht an Finaltag teilnehmen, weil sie nicht Mindestanzahl an Spiele erreicht hat."	pre-i18n baseline, extracted in Phase 1
 teammanager/views.py	python	"THIS IS NOT A CSV FILE"	pre-i18n baseline, extracted in Phase 1
 teammanager/views.py	python	"TEAM not Found"	pre-i18n baseline, extracted in Phase 1
-access/models/audit.py	python	"grant"	pre-i18n baseline, extracted in Phase 1
-access/models/audit.py	python	"revoke"	pre-i18n baseline, extracted in Phase 1
-access/models/audit.py	python	"link"	pre-i18n baseline, extracted in Phase 1
-access/views/invite.py	python	"Vorname"	pre-i18n baseline, extracted in Phase 1
-access/views/invite.py	python	"Nachname"	pre-i18n baseline, extracted in Phase 1
-access/views/join.py	python	"Zu viele Versuche. Bitte später erneut."	pre-i18n baseline, extracted in Phase 1
-access/views/join.py	python	"Dieser Benutzername ist schon vergeben."	pre-i18n baseline, extracted in Phase 1
-access/views/requests.py	python	"Anfrage zurückgezogen."	pre-i18n baseline, extracted in Phase 1
-access/views/roles.py	python	"Beitrittslink zurückgezogen."	pre-i18n baseline, extracted in Phase 1
+access/models/audit.py	python	"grant"	audit change token: the stored value is the label, not user-facing prose
+access/models/audit.py	python	"revoke"	audit change token: the stored value is the label, not user-facing prose
+access/models/audit.py	python	"link"	audit change token: the stored value is the label, not user-facing prose
 gameday_designer/apps.py	python	"Gameday Designer"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/serializers.py	python	"Only staff can set sharing to association or global."	pre-i18n baseline, extracted in Phase 1
 gameday_designer/serializers.py	python	"You may not share this template with that association."	pre-i18n baseline, extracted in Phase 1
@@ -63,26 +41,7 @@ gameday_designer/views_templates.py	python	"count is required"	pre-i18n baseline
 gameday_designer/views_templates.py	python	"count must be between 1 and 50"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/views_templates.py	python	"Failed to apply template"	pre-i18n baseline, extracted in Phase 1
 gameday_designer/views_templates.py	python	"count must be an integer"	pre-i18n baseline, extracted in Phase 1
-dbaccess/apps.py	python	"Temporary DB access"	pre-i18n baseline, extracted in Phase 1
-dbaccess/forms.py	python	"Only tables on the curated list can be requested. The account can read every table on the allow-list, but write only the tables picked here."	pre-i18n baseline, extracted in Phase 1
-dbaccess/forms.py	python	"INSERT"	pre-i18n baseline, extracted in Phase 1
-dbaccess/forms.py	python	"Neue Zeilen in den gewählten Tabellen anlegen. Neu eingefügte Zeilen stehen nicht in der Sicherungskopie."	pre-i18n baseline, extracted in Phase 1
-dbaccess/forms.py	python	"DELETE"	pre-i18n baseline, extracted in Phase 1
-dbaccess/forms.py	python	"Zeilen in den gewählten Tabellen löschen; nur über die Sicherungskopie wiederherstellbar – dieser Schritt ist irreversibel."	pre-i18n baseline, extracted in Phase 1
-dbaccess/forms.py	python	"How long (hours)"	pre-i18n baseline, extracted in Phase 1
-dbaccess/forms.py	python	"Pick at least one table."	pre-i18n baseline, extracted in Phase 1
-dbaccess/models.py	python	"Login this request belongs to; the account also carries its request id"	pre-i18n baseline, extracted in Phase 1
-dbaccess/models.py	python	"Comma-separated table names"	pre-i18n baseline, extracted in Phase 1
-dbaccess/models.py	python	"Darf neue Zeilen in den gewählten Tabellen anlegen"	pre-i18n baseline, extracted in Phase 1
-dbaccess/models.py	python	"Darf Zeilen in den gewählten Tabellen löschen"	pre-i18n baseline, extracted in Phase 1
-dbaccess/models.py	python	"username, or \"system\""	pre-i18n baseline, extracted in Phase 1
-dbaccess/views.py	python	"Request submitted for approval."	pre-i18n baseline, extracted in Phase 1
-dbaccess/views.py	python	"Your login name has no letters or digits in it, so no database account can be named after you. Ask an admin to rename the account first."	pre-i18n baseline, extracted in Phase 1
-dbaccess/views.py	python	"Only a requested session can be decided."	pre-i18n baseline, extracted in Phase 1
-dbaccess/views.py	python	"Approving your own request needs a reason - it is the only record of why no second person signed."	pre-i18n baseline, extracted in Phase 1
-dbaccess/views.py	python	"This session has no live credential."	pre-i18n baseline, extracted in Phase 1
-matchreport/apps.py	python	"Matchreport"	pre-i18n baseline, extracted in Phase 1
-matchreport/views.py	python	"text/csv; charset=utf-8"	pre-i18n baseline, extracted in Phase 1
+matchreport/views.py	python	"text/csv; charset=utf-8"	HTTP content type, not user-facing text
 officials/course_signup_views.py	python	"text/csv; charset=utf-8"	HTTP content type, not user-facing text
 liveticker/views.py	python	"application/javascript; charset=utf-8"	HTTP header value, not user-facing (same as scorecard_v2/views.py)
 liveticker/views.py	python	"no-cache"	HTTP header value, not user-facing (same as scorecard_v2/views.py)

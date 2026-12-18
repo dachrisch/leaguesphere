@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.utils.html import escape, format_html
 from django.utils.http import urlencode
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 
 from core.html import escape_cell
 
@@ -332,8 +333,9 @@ class MachtreportModelWrapper:
         # official_id has been through int(), so there is no free text left
         # to sanitize; format_html() escapes the url anyway.
         return format_html(
-            '<a href="{}" target="_blank" title="Zum Profil des Offiziellen">#{}</a>',
+            '<a href="{}" target="_blank" title="{}">#{}</a>',
             profile_url,
+            _("matchreport.officials.profile_title"),
             official_id,
         )
 

@@ -27,6 +27,7 @@ from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views import View
 
 from access.models import JoinLink
@@ -89,13 +90,13 @@ class JoinTeamView(View):
         self.link = JoinLink.objects.by_token(self.token)
         if self.link is None:
             raise Http404("unknown join link")
-        actor, _ = actor_for(request)
+        actor, _unused = actor_for(request)
         if not join.links_work(actor, self.link.team):
             raise Http404("unknown join link")
         if request.POST.get("step") == "open":
             return self.render_page(request)
         if _over_limit(request, self.link):
-            return HttpResponse("Zu viele Versuche. Bitte später erneut.", status=429)
+            return HttpResponse(_("access.join.rate_limited"), status=429)
         response = self._post(request)
         if response.status_code >= 400:
             _failed(request, self.link)
@@ -111,7 +112,7 @@ class JoinTeamView(View):
             **extra,
         }
         if not self.link.is_usable or not presets:
-            context["error"] = "Dieser Beitrittslink gilt nicht mehr."
+            context["error"] = _("access.join.link_invalid")
         return render(request, TEMPLATE, context, status=status)
 
     def _post(self, request):
@@ -133,7 +134,7 @@ class JoinTeamView(View):
         except requests.RequestError as error:
             return self.render_page(request, status=409, error=str(error))
         except IntegrityError:  # the same username, saved meanwhile by another
-            form.add_error("username", "Dieser Benutzername ist schon vergeben.")
+            form.add_error("username", _("access.join.username_taken"))
             return self.render_page(request, status=400, form=form)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return HttpResponseRedirect(reverse("access-my"), status=303)

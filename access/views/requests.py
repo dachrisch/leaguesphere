@@ -16,6 +16,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
 from access import actions as catalogue
@@ -102,13 +103,13 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            actor, _ = actor_for(request)
+            actor, _unused = actor_for(request)
             if not service.area_on(actor, None):
                 raise Http404("no access requests while the people area is off")
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
-        actor, _ = actor_for(self.request)
+        actor, _unused = actor_for(self.request)
         held, requests = service.mine(actor)
         scopes = service.requestable_scopes(actor)
         prefill_action = self.request.GET.get("action", "")
@@ -150,11 +151,11 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
         )
 
     def post(self, request, *args, **kwargs):
-        actor, _ = actor_for(request)
+        actor, _unused = actor_for(request)
         try:
             if "withdraw" in request.POST:
                 service.withdraw(actor, _int(request.POST["withdraw"]))
-                messages.success(request, "Anfrage zurückgezogen.")
+                messages.success(request, _("access.requests.withdrawn"))
             else:
                 scope_key = request.POST.get("scope", "")
                 offered = {
@@ -163,17 +164,15 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
                     for choice in choices
                 } | {"sys"}
                 if scope_key not in offered:  # only what the form offers (D44)
-                    raise service.RequestError(
-                        "Diese Liga oder dieses Team kann man hier nicht wählen."
-                    )
+                    raise service.RequestError(_("access.requests.scope_not_offered"))
                 league, team = service.parse_scope(scope_key)
                 key = request.POST.get("role", "")
                 target = service.target(key, league, team)
                 service.file(actor, target, request.POST.get("reason", ""))
                 messages.success(
                     request,
-                    f"{label_of(target.preset, target.action)} beantragt. "
-                    "Du bekommst das Recht, sobald jemand zustimmt.",
+                    _("access.requests.filed")
+                    % {"role": label_of(target.preset, target.action)},
                 )
         except service.RequestError as error:
             messages.error(request, str(error))
@@ -193,7 +192,7 @@ class InboxView(CanRequiredMixin, TemplateView):
     template_name = "access/inbox.html"
 
     def dispatch(self, request, *args, **kwargs):
-        actor, _ = actor_for(request)
+        actor, _unused = actor_for(request)
         if actor.is_anonymous:
             return redirect_to_login(request.get_full_path())
         if not service.area_on(actor, None) or not service.manages_people(actor):
@@ -216,8 +215,16 @@ class InboxView(CanRequiredMixin, TemplateView):
         pk = _int(request.POST.get("approve") or request.POST.get("deny"))
         try:
             row = service.decide(self.actor, pk, approve, request.POST.get("note", ""))
-            verb = "bestätigt" if approve else "abgelehnt"
-            messages.success(request, f"Anfrage von {row.requester.username} {verb}.")
+            verb = (
+                _("access.requests.approved_verb")
+                if approve
+                else _("access.requests.denied_verb")
+            )
+            messages.success(
+                request,
+                _("access.requests.decided")
+                % {"requester": row.requester.username, "decision": verb},
+            )
         except service.RequestError as error:
             messages.error(request, str(error))
         return HttpResponseRedirect(reverse("access-inbox"), status=303)

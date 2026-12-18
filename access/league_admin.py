@@ -28,7 +28,9 @@ from django.contrib.admin import AdminSite, TabularInline
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.admin.options import ActionLocation
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+from django.utils.translation import ngettext
 from django.db.models import Count, Q
 from django.urls import path
 
@@ -102,7 +104,7 @@ def site_visible(request) -> bool:
         return False
     if not user.is_authenticated or not user.is_active:
         return False
-    actor, _ = actor_for(request)
+    actor, _unused = actor_for(request)
     return bool(site_leagues(actor))
 
 
@@ -110,7 +112,7 @@ def may_action(request, action: str, league_id) -> bool:
     """``action`` on one league, through its area's switch (``legacy=False``)."""
     if league_id is None:
         return False
-    actor, _ = actor_for(request)
+    actor, _unused = actor_for(request)
     # a stub, not a fetch: league_ids_of only reads the pk
     return decide(actor, action, League(pk=league_id), legacy=lambda: False)
 
@@ -168,8 +170,7 @@ def _delete_selected_checked(modeladmin, request, queryset):
         if not modeladmin.has_delete_permission(request, obj):
             modeladmin.message_user(
                 request,
-                "Mindestens ein ausgewähltes Objekt darf nicht gelöscht "
-                "werden; es wurde nichts gelöscht.",
+                _("access.admin.delete_blocked"),
                 messages.ERROR,
             )
             return None
@@ -280,7 +281,7 @@ class TenantModelAdmin(admin.ModelAdmin):
             actions["delete_selected"] = (
                 _delete_selected_checked,
                 "delete_selected",
-                "Ausgewählte %(verbose_name_plural)s löschen",
+                _("access.admin.delete_selected"),
             )
         return actions
 
@@ -372,17 +373,17 @@ class LeagueRulesetAdmin(TenantModelAdmin):
             return False
         return super().has_delete_permission(request, obj)
 
-    @admin.display(boolean=True, description="geteilt")
+    @admin.display(boolean=True, description=gettext_lazy("access.admin.shared"))
     def shared(self, obj):
         return obj.league_id is None
 
-    @admin.action(description="Kopie für meine Liga anlegen")
+    @admin.action(description=gettext_lazy("access.admin.copy_to_my_league"))
     def copy_to_my_league(self, request, queryset):
         leagues = sorted(self.editable_leagues(request))
         if len(leagues) != 1:
             self.message_user(
                 request,
-                "Die Kopie braucht genau eine konfigurierbare Liga.",
+                _("access.admin.copy_needs_one_league"),
                 messages.ERROR,
             )
             return
@@ -411,7 +412,12 @@ class LeagueRulesetAdmin(TenantModelAdmin):
             copied += 1
         self.message_user(
             request,
-            f"{copied} Vorgabe(n) für {league.name} kopiert.",
+            ngettext(
+                "access.admin.copied_one",
+                "access.admin.copied_other",
+                copied,
+            )
+            % {"count": copied, "league": league.name},
             messages.SUCCESS if copied else messages.WARNING,
         )
 
@@ -675,7 +681,7 @@ class TeamAdmin(TenantModelAdmin):
         if change:
             return
         league = form.cleaned_data["league"]
-        row, _ = SeasonLeagueTeam.objects.get_or_create(
+        row, _unused = SeasonLeagueTeam.objects.get_or_create(
             season=current_season(league), league=league
         )
         row.teams.add(obj)

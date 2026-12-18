@@ -5,6 +5,7 @@ what they are.
 """
 
 from django import template
+from django.utils.translation import gettext as _
 
 from access import actions as catalogue
 from gamedays.models import League, Team
@@ -20,7 +21,7 @@ def scope_name(held, names):
     elif held.league_id:
         key = f"league:{held.league_id}"
     else:
-        return "Plattform"
+        return _("access.display.platform")
     return (names or {}).get(key, key)
 
 
@@ -34,13 +35,13 @@ def refusal_sentence(refusal):
     if not refusal:
         return ""
     action = catalogue.ACTIONS.get(refusal.get("action", ""))
-    right = action.label_de if action else "diese Aktion"
-    kind, _, pk = (refusal.get("scope") or "").partition(":")
+    right = action.label_de if action else _("access.display.this_action")
+    kind, _unused, pk = (refusal.get("scope") or "").partition(":")
     place = ""
     if pk.isdigit():
         model = League if kind == "league" else Team if kind == "team" else None
         if model is not None:
             place = model.objects.filter(pk=pk).values_list("name", flat=True).first()
     if place:
-        return f"Dir fehlt das Recht „{right}“ für „{place}“."
-    return f"Dir fehlt das Recht „{right}“."
+        return _("access.display.refusal_scoped") % {"right": right, "place": place}
+    return _("access.display.refusal") % {"right": right}

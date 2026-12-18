@@ -13,6 +13,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponseForbidden
 from django.db import connection
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from django.views.generic import DetailView, ListView
 from django.views.generic.edit import CreateView
 
@@ -103,8 +104,7 @@ class RequestCreateView(StaffRequiredMixin, CreateView):
         if not handle:
             form.add_error(
                 None,
-                "Your login name has no letters or digits in it, so no database account "
-                "can be named after you. Ask an admin to rename the account first.",
+                _("dbaccess.views.login_has_no_handle"),
             )
             return self.form_invalid(form)
 
@@ -122,7 +122,7 @@ class RequestCreateView(StaffRequiredMixin, CreateView):
             ),
             from_ip=_ip(self.request),
         )
-        messages.success(self.request, "Request submitted for approval.")
+        messages.success(self.request, _("dbaccess.views.request_submitted"))
         return redirect("dbaccess-detail", pk=request_obj.pk)
 
 
@@ -173,12 +173,11 @@ class DecideView(StaffRequiredMixin, DetailView):
         if not can_approve(request.user):
             return _forbidden(
                 request,
-                "Approver permission required",
-                "Approving and rejecting are limited to people holding the "
-                "dbaccess.approve_requests permission.",
+                _("dbaccess.forbidden.title"),
+                _("dbaccess.forbidden.detail"),
             )
         if access_request.state != AccessRequest.State.REQUESTED:
-            messages.error(request, "Only a requested session can be decided.")
+            messages.error(request, _("dbaccess.views.only_requested_decidable"))
             return redirect("dbaccess-detail", pk=access_request.pk)
 
         is_mine = access_request.requester_id == request.user.id
@@ -190,8 +189,7 @@ class DecideView(StaffRequiredMixin, DetailView):
         if is_mine and approving and not reason:
             messages.error(
                 request,
-                "Approving your own request needs a reason - it is the only record "
-                "of why no second person signed.",
+                _("dbaccess.views.self_approval_reason_required"),
             )
             return redirect("dbaccess-detail", pk=access_request.pk)
 
@@ -228,7 +226,7 @@ class RevealView(StaffRequiredMixin, DetailView):
         if not access_request.can_be_revealed_by(request.user):
             return HttpResponseForbidden()
         if access_request.state not in AccessRequest.LIVE_STATES:
-            messages.error(request, "This session has no live credential.")
+            messages.error(request, _("dbaccess.views.no_live_credential"))
             return redirect("dbaccess-detail", pk=access_request.pk)
 
         password = access_request.reveal()

@@ -566,3 +566,26 @@ def test_the_form_previews_a_per_request_account(client, requester):
     body = client.get(reverse("dbaccess-create")).content.decode()
 
     assert "dbeaver_prod_requester_r&lt;request id&gt;" in body
+
+
+@pytest.mark.django_db
+def test_a_login_without_letters_or_digits_gets_a_form_error(
+    client, django_assert_num_queries
+):
+    user = UserFactory(username="___", is_staff=True)
+    table = GrantableTable.objects.create(name="divisions", grantable=True)
+    client.force_login(user)
+
+    with django_assert_num_queries(10):
+        response = client.post(
+            reverse("dbaccess-create"),
+            {
+                "purpose": "fix the standings",
+                "ticket_url": "",
+                "ttl_hours": 2,
+                "tables": [table.pk],
+            },
+        )
+
+    assert response.status_code == 200
+    assert "no database account can be named after you" in response.content.decode()

@@ -1,4 +1,5 @@
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
 from django.views.decorators.http import condition
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -30,7 +31,9 @@ class LeagueTableAPIView(APIView):
     def get(self, request, league, season=None):
         service = LeagueTableService.from_league_and_season(league, season)
         if service.league_season_config is None:
-            return Response({"detail": "Unknown league or season."}, status=404)
+            return Response(
+                {"detail": _("league_table.api.unknown_league_or_season")}, status=404
+            )
 
         standing = standing_rows(service)
 

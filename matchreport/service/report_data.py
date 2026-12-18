@@ -8,6 +8,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 
+from django.utils.translation import gettext as _
+
 from gameevents.models import GameEvent
 from gameevents.service.rules import penalty_rows
 from gameevents.service.vocabulary import PENALTY
@@ -107,7 +109,7 @@ def _ejections(penalties: list[PenaltyRow]) -> list[Ejection]:
                         Ejection(
                             penalty.team,
                             str(number),
-                            "Zweites Unsportliches Verhalten",
+                            _("matchreport.ejections.second_unsportsmanlike"),
                         )
                     )
     return ejections
@@ -158,7 +160,11 @@ class GameReport:
     @property
     def status_label(self) -> str:
         # the only stored status that is not German
-        return "Entwurf" if self.status == Gameinfo.STATUS_DRAFT else self.status
+        return (
+            _("matchreport.status.draft")
+            if self.status == Gameinfo.STATUS_DRAFT
+            else self.status
+        )
 
     @property
     def has_begun(self) -> bool:

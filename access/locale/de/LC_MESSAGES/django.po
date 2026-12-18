@@ -1,0 +1,259 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "access.admin.rows_set_one"
+msgid_plural "access.admin.rows_set_other"
+msgstr[0] "%(count)s row(s) set to %(mode)s"
+msgstr[1] "%(count)s row(s) set to %(mode)s"
+
+msgid "access.admin.set_mode"
+msgstr "Set selected rows to %(mode)s"
+
+msgid "access.admin.delete_blocked"
+msgstr ""
+"Mindestens ein ausgewähltes Objekt darf nicht gelöscht werden; es wurde "
+"nichts gelöscht."
+
+msgid "access.admin.delete_selected"
+msgstr "Ausgewählte %(verbose_name_plural)s löschen"
+
+msgid "access.admin.shared"
+msgstr "geteilt"
+
+msgid "access.admin.copy_to_my_league"
+msgstr "Kopie für meine Liga anlegen"
+
+msgid "access.admin.copy_needs_one_league"
+msgstr "Die Kopie braucht genau eine konfigurierbare Liga."
+
+msgid "access.admin.copied_one"
+msgid_plural "access.admin.copied_other"
+msgstr[0] "%(count)s Vorgabe(n) für %(league)s kopiert."
+msgstr[1] "%(count)s Vorgabe(n) für %(league)s kopiert."
+
+msgid "Liga"
+msgstr "Liga"
+
+msgid "Das Team wird der aktuellen Saison dieser Liga zugeordnet."
+msgstr "Das Team wird der aktuellen Saison dieser Liga zugeordnet."
+
+msgid "access.invitations.not_allowed"
+msgstr "Nicht erlaubt: diese Rolle kannst du hier nicht vergeben."
+
+msgid "access.invitations.email_invalid"
+msgstr "Bitte eine gültige E-Mail-Adresse angeben."
+
+msgid "access.invitations.already_pending"
+msgstr ""
+"Für diese Adresse gibt es schon eine offene Einladung: erzeuge dort einen "
+"neuen Link."
+
+msgid "access.invitations.not_found"
+msgstr "Diese Einladung gibt es hier nicht (mehr)."
+
+msgid "access.invitations.expired"
+msgstr "Diese Einladung ist abgelaufen oder schon benutzt."
+
+msgid "access.invitations.log_in"
+msgstr ""
+"Zu dieser E-Mail-Adresse gibt es schon ein Konto: bitte anmelden und die "
+"Einladung dann annehmen."
+
+msgid "access.invitations.reissue"
+msgstr ""
+"Die einladende Person darf diese Rolle nicht mehr vergeben. Bitte um eine "
+"neue Einladung."
+
+msgid "access.invitations.own_invitation"
+msgstr "Die eigene Einladung kann man nicht annehmen."
+
+msgid "access.invitations.wrong_email"
+msgstr "Dieses Konto hat eine andere E-Mail-Adresse als die Einladung."
+
+msgid "access.join.not_ready"
+msgstr ""
+"Beitrittslinks gibt es erst, wenn alle Bereiche der Liga umgestellt sind."
+
+msgid "access.join.max_hours"
+msgstr "Ein Beitrittslink gilt höchstens 7 Tage."
+
+msgid "access.join.uses_range"
+msgstr "Ein Beitrittslink kann 1 bis %(max)s-mal benutzt werden."
+
+msgid "access.join.not_found"
+msgstr "Diesen Beitrittslink gibt es hier nicht (mehr)."
+
+msgid "access.join.unusable"
+msgstr "Dieser Beitrittslink ist abgelaufen, aufgebraucht oder zurückgezogen."
+
+msgid "access.join.role_not_offered"
+msgstr "Diese Rolle bietet der Link nicht an."
+
+msgid "access.requests.role_not_requestable"
+msgstr "Diese Rolle kann man hier nicht beantragen."
+
+msgid "access.requests.unknown_action"
+msgstr "Unbekanntes Recht."
+
+msgid "access.requests.action_not_requestable"
+msgstr "Dieses Recht kann man so nicht beantragen."
+
+msgid "access.requests.action_unknown"
+msgstr "Dieses Recht gibt es hier nicht."
+
+msgid "access.requests.login_required"
+msgstr "Bitte zuerst anmelden."
+
+msgid "access.requests.too_many_open"
+msgstr ""
+"Du hast schon %(max)s offene Anfragen. Warte auf eine Antwort oder ziehe "
+"eine zurück."
+
+msgid "access.requests.not_enabled"
+msgstr "Rechte kann man hier noch nicht beantragen."
+
+msgid "access.requests.already_held"
+msgstr "Dieses Recht hast du hier schon."
+
+msgid "access.requests.already_requested"
+msgstr "Du hast dieses Recht hier schon beantragt; die Anfrage ist noch offen."
+
+msgid "access.requests.not_open"
+msgstr "Diese Anfrage ist nicht mehr offen."
+
+msgid "access.requests.already_decided"
+msgstr "Diese Anfrage ist schon entschieden oder abgelaufen."
+
+msgid "access.requests.cannot_decide"
+msgstr "Diese Anfrage kannst du nicht entscheiden."
+
+msgid "access.requests.scope_league"
+msgstr "Liga: %(name)s"
+
+msgid "access.requests.scope_team"
+msgstr "Team: %(name)s"
+
+msgid "access.roles.not_allowed"
+msgstr "Nicht erlaubt: diese Rolle kannst du hier nicht vergeben."
+
+msgid "access.roles.revoke_reason_own"
+msgstr ""
+"Eigene Rolle - eine andere Person mit Rollenverwaltung kann sie entfernen."
+
+msgid "access.roles.revoke_reason_last"
+msgstr "Letzte Person mit Rollenverwaltung in dieser Liga."
+
+msgid "access.roles.revoke_reason_generic"
+msgstr "Deine Rechte reichen für diese Rolle nicht."
+
+msgid "access.roles.shared_account"
+msgstr ""
+"Ein gemeinsames Team- oder Verbandskonto bekommt keine Rollenverwaltung: "
+"lade die Person mit einem eigenen Konto ein."
+
+msgid "access.roles.identifier_required"
+msgstr "Bitte Benutzername oder E-Mail-Adresse angeben."
+
+msgid "access.roles.ambiguous_account"
+msgstr ""
+"Kein eindeutiges aktives Konto mit diesem Namen oder dieser E-Mail-Adresse."
+
+msgid "access.roles.role_not_offered"
+msgstr "Diese Rolle kann hier nicht vergeben werden."
+
+msgid "access.roles.self_grant"
+msgstr "Niemand kann sich selbst Rechte geben."
+
+msgid "access.roles.already_granted"
+msgstr "%(user)s hat diese Rolle hier schon."
+
+msgid "access.roles.not_found"
+msgstr "Diese Rolle gibt es hier nicht (mehr)."
+
+msgid "access.roles.revoke_not_allowed"
+msgstr ""
+"Nicht erlaubt: eigene Rollen, Rollen über den eigenen hinaus und die letzte "
+"Person mit Rollenverwaltung einer Liga bleiben."
+
+msgid "access.display.platform"
+msgstr "Plattform"
+
+msgid "access.display.this_action"
+msgstr "diese Aktion"
+
+msgid "access.display.refusal_scoped"
+msgstr "Dir fehlt das Recht „%(right)s“ für „%(place)s“."
+
+msgid "access.display.refusal"
+msgstr "Dir fehlt das Recht „%(right)s“."
+
+msgid "access.audit.deleted_user"
+msgstr "gelöschter Benutzer #%(id)s"
+
+msgid "access.audit.official"
+msgstr "Offizielle:r #%(id)s"
+
+msgid "access.signup.first_name"
+msgstr "Vorname"
+
+msgid "access.signup.last_name"
+msgstr "Nachname"
+
+msgid "access.join.rate_limited"
+msgstr "Zu viele Versuche. Bitte später erneut."
+
+msgid "access.join.link_invalid"
+msgstr "Dieser Beitrittslink gilt nicht mehr."
+
+msgid "access.join.username_taken"
+msgstr "Dieser Benutzername ist schon vergeben."
+
+msgid "access.requests.withdrawn"
+msgstr "Anfrage zurückgezogen."
+
+msgid "access.requests.scope_not_offered"
+msgstr "Diese Liga oder dieses Team kann man hier nicht wählen."
+
+msgid "access.requests.filed"
+msgstr "%(role)s beantragt. Du bekommst das Recht, sobald jemand zustimmt."
+
+msgid "access.requests.approved_verb"
+msgstr "bestätigt"
+
+msgid "access.requests.denied_verb"
+msgstr "abgelehnt"
+
+msgid "access.requests.decided"
+msgstr "Anfrage von %(requester)s %(decision)s."
+
+msgid "access.roles.join_link_withdrawn"
+msgstr "Beitrittslink zurückgezogen."
+
+msgid "access.roles.invitation_withdrawn"
+msgstr "Einladung an %(email)s zurückgezogen."
+
+msgid "access.roles.revoked"
+msgstr "%(role)s für %(user)s entfernt."
+
+msgid "access.roles.granted"
+msgstr "%(role)s an %(user)s vergeben."
+
+msgid "access.roles.hours_invalid"
+msgstr "Die Gültigkeit ist eine Zahl von Stunden."

@@ -28,6 +28,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from access import actions as catalogue
 from access.models import AccessRequest, Grant
@@ -75,7 +76,7 @@ class Target:
 def parse_scope(scope_key: str):
     """``(league, team)`` for ``league:<id>``, ``team:<id>`` or ``sys``; a scope
     that does not exist is ``LookupError`` (the caller answers 404)."""
-    kind, _, pk = (scope_key or "").partition(":")
+    kind, _unused, pk = (scope_key or "").partition(":")
     if kind == "sys" and not pk:
         return None, None
     if kind in ("league", "team") and pk.isdigit():
@@ -93,16 +94,16 @@ def target(key: str, league=None, team=None) -> Target:
     )
     if key in catalogue.PRESETS:
         if key not in REQUESTABLE_PRESETS[scope_type]:
-            raise RequestError("Diese Rolle kann man hier nicht beantragen.")
+            raise RequestError(_("access.requests.role_not_requestable"))
         return Target(key, None, league, team)
     definition = catalogue.ACTIONS.get(key)
     if definition is None or definition.public_read:
-        raise RequestError("Unbekanntes Recht.")
+        raise RequestError(_("access.requests.unknown_action"))
     if scope_type == catalogue.PLATFORM:
         # platform rights are asked for as a preset only (D44), never one by one
-        raise RequestError("Dieses Recht kann man so nicht beantragen.")
+        raise RequestError(_("access.requests.action_not_requestable"))
     if scope_type not in definition.scopes:
-        raise RequestError("Dieses Recht gibt es hier nicht.")
+        raise RequestError(_("access.requests.action_unknown"))
     return Target(None, key, league, team)
 
 
@@ -138,7 +139,7 @@ def _checked(t: Target) -> Target:
 def file(actor: Actor, t: Target, reason: str = "") -> AccessRequest:
     """File a request for ``t`` in the actor's own name."""
     if not actor.is_user:
-        raise RequestError("Bitte zuerst anmelden.")
+        raise RequestError(_("access.requests.login_required"))
     t = _checked(t)
     with transaction.atomic():
         # the requester's own row, locked: two filings at once cannot both
@@ -148,18 +149,15 @@ def file(actor: Actor, t: Target, reason: str = "") -> AccessRequest:
             AccessRequest.objects.open().filter(requester=actor.user).count()
             >= MAX_OPEN
         ):
-            raise RequestError(
-                f"Du hast schon {MAX_OPEN} offene Anfragen. Warte auf eine Antwort "
-                "oder ziehe eine zurück."
-            )
+            raise RequestError(_("access.requests.too_many_open") % {"max": MAX_OPEN})
         return _file(actor, t, reason)
 
 
 def _file(actor: Actor, t: Target, reason: str) -> AccessRequest:
     if not area_on(actor, t.scope):
-        raise RequestError("Rechte kann man hier noch nicht beantragen.")
+        raise RequestError(_("access.requests.not_enabled"))
     if _holds_already(actor, t):
-        raise RequestError("Dieses Recht hast du hier schon.")
+        raise RequestError(_("access.requests.already_held"))
     try:  # D42: it could never be approved
         roles.check_subject(actor.user, t.kind)
     except RoleError as error:
@@ -180,9 +178,7 @@ def _file(actor: Actor, t: Target, reason: str) -> AccessRequest:
     ).update(state=AccessRequest.EXPIRED, open_key=None, decided_at=now)
     if closed and _insert(row):
         return row
-    raise RequestError(
-        "Du hast dieses Recht hier schon beantragt; die Anfrage ist noch offen."
-    )
+    raise RequestError(_("access.requests.already_requested"))
 
 
 def _insert(row: AccessRequest) -> bool:
@@ -203,7 +199,7 @@ def withdraw(actor: Actor, pk: int) -> int:
         pk=pk, requester_id=actor.user_id, state=AccessRequest.OPEN
     ).update(state=AccessRequest.WITHDRAWN, open_key=None, decided_at=timezone.now())
     if not changed:
-        raise RequestError("Diese Anfrage ist nicht mehr offen.")
+        raise RequestError(_("access.requests.not_open"))
     return pk
 
 
@@ -397,9 +393,9 @@ def decide(actor: Actor, pk: int, approve: bool, note: str = "") -> AccessReques
             AccessRequest.objects.select_for_update().filter(pk=pk).first()
         )  # this row only: its requester, league and team load after the lock
         if row is None or not row.is_open:
-            raise RequestError("Diese Anfrage ist schon entschieden oder abgelaufen.")
+            raise RequestError(_("access.requests.already_decided"))
         if not area_on(actor, row.scope) or not may_decide(actor, row):
-            raise RequestError("Diese Anfrage kannst du nicht entscheiden.")
+            raise RequestError(_("access.requests.cannot_decide"))
         if approve:
             t = _checked(_target_of(row))  # a stored row is validated again
             try:
@@ -477,8 +473,16 @@ def requestable_scopes(actor: Actor) -> List[Tuple[str, List[ScopeChoice]]]:
                 if lg == league_id and season == newest[league_id]
             }
         )
-        choices = [ScopeChoice(f"league:{league_id}", f"Liga: {names[league_id]}")]
-        choices += [ScopeChoice(f"team:{pk}", f"Team: {name}") for name, pk in teams]
+        choices = [
+            ScopeChoice(
+                f"league:{league_id}",
+                _("access.requests.scope_league") % {"name": names[league_id]},
+            )
+        ]
+        choices += [
+            ScopeChoice(f"team:{pk}", _("access.requests.scope_team") % {"name": name})
+            for name, pk in teams
+        ]
         result.append((names[league_id], choices))
     return result
 

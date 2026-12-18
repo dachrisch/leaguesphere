@@ -37,6 +37,8 @@ from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from access import actions as catalogue
 from access import policy
@@ -51,7 +53,7 @@ from gamedays.service.season import current_season, teams_for
 # Presets a person can be given on these pages, in the order they are offered.
 OFFERED_PRESETS = ("LEAGUE_ADMIN", "TEAM_MANAGER", "SCOREKEEPER")
 PEOPLE = "people.manage"
-NOT_ALLOWED = "Nicht erlaubt: diese Rolle kannst du hier nicht vergeben."
+NOT_ALLOWED = gettext_lazy("access.roles.not_allowed")
 
 
 class RoleError(ValueError):
@@ -266,12 +268,10 @@ def _revoke_reason(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> s
     are named and anything else gets the short generic answer.
     """
     if grant.user_id == actor.user_id:
-        return (
-            "Eigene Rolle - eine andere Person mit Rollenverwaltung kann sie entfernen."
-        )
+        return _("access.roles.revoke_reason_own")
     if holders is not None and grant.pk in holders and not holders - {grant.pk}:
-        return "Letzte Person mit Rollenverwaltung in dieser Liga."
-    return "Deine Rechte reichen für diese Rolle nicht."
+        return _("access.roles.revoke_reason_last")
+    return _("access.roles.revoke_reason_generic")
 
 
 def grants_in(actor: Actor, scope) -> List[GrantRow]:
@@ -378,26 +378,21 @@ def check_subject(subject, kind: dict) -> None:
     """Refuse ``people.manage`` for a shared account (D42)."""
     held = catalogue.actions_of(kind.get("preset"), kind.get("action"))
     if PEOPLE in held and is_shared_account(subject):
-        raise RoleError(
-            "Ein gemeinsames Team- oder Verbandskonto bekommt keine Rollenverwaltung: "
-            "lade die Person mit einem eigenen Konto ein."
-        )
+        raise RoleError(_("access.roles.shared_account"))
 
 
 def find_user(identifier: str):
     """The active account with this username or e-mail address (case ignored)."""
     identifier = (identifier or "").strip()
     if not identifier:
-        raise RoleError("Bitte Benutzername oder E-Mail-Adresse angeben.")
+        raise RoleError(_("access.roles.identifier_required"))
     matches = list(
         get_user_model()
         .objects.filter(is_active=True)
         .filter(Q(username__iexact=identifier) | Q(email__iexact=identifier))[:2]
     )
     if len(matches) != 1:
-        raise RoleError(
-            "Kein eindeutiges aktives Konto mit diesem Namen oder dieser E-Mail-Adresse."
-        )
+        raise RoleError(_("access.roles.ambiguous_account"))
     return matches[0]
 
 
@@ -407,7 +402,7 @@ def kind_of(key: str) -> dict:
         return {"preset": key}
     if key in catalogue.ACTIONS and key not in catalogue.PRESETS:
         return {"action": key}
-    raise RoleError("Diese Rolle kann hier nicht vergeben werden.")
+    raise RoleError(_("access.roles.role_not_offered"))
 
 
 def grant(actor: Actor, scope, identifier: str, key: str) -> Grant:
@@ -417,7 +412,7 @@ def grant(actor: Actor, scope, identifier: str, key: str) -> Grant:
     kind = kind_of(key)
     subject = find_user(identifier)
     if subject.pk == actor.user_id:
-        raise RoleError("Niemand kann sich selbst Rechte geben.")
+        raise RoleError(_("access.roles.self_grant"))
     if not may_grant(actor, league, team, **kind):
         raise RoleError(NOT_ALLOWED)
     check_subject(subject, kind)
@@ -428,7 +423,7 @@ def grant(actor: Actor, scope, identifier: str, key: str) -> Grant:
     except DelegationError as error:  # changed between the two checks
         raise RoleError(NOT_ALLOWED) from error
     if not created:
-        raise RoleError(f"{subject.username} hat diese Rolle hier schon.")
+        raise RoleError(_("access.roles.already_granted") % {"user": subject.username})
     return row
 
 
@@ -455,19 +450,16 @@ def revoke(actor: Actor, scope, grant_pk: int) -> Grant:
         .first()
     )
     if row is None:
-        raise RoleError("Diese Rolle gibt es hier nicht (mehr).")
+        raise RoleError(_("access.roles.not_found"))
     holders = _active_league_holders(league.pk) if league is not None else None
     if not _revocable(actor, row, holders):
-        raise RoleError(
-            "Nicht erlaubt: eigene Rollen, Rollen über den eigenen hinaus und die "
-            "letzte Person mit Rollenverwaltung einer Liga bleiben."
-        )
+        raise RoleError(_("access.roles.revoke_not_allowed"))
     try:
         Grant.objects.revoke(row, by=actor.user)
     except DelegationError as error:  # the kernel judges the stored row again
         raise RoleError(NOT_ALLOWED) from error
     except Grant.DoesNotExist as error:  # revoked meanwhile by someone else
-        raise RoleError("Diese Rolle gibt es hier nicht (mehr).") from error
+        raise RoleError(_("access.roles.not_found")) from error
     return row
 
 

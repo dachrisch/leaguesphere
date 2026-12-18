@@ -5,6 +5,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
 from django.utils.text import get_valid_filename
+from django.utils.translation import gettext as _
 from django.views import View
 
 from .constants import (
@@ -28,7 +29,10 @@ from officials.service.officials_compliance_service import (
     compute_gameday_officials_compliance,
 )
 from .service.gameday_list_csv_service import build_gameday_list_csv
-from .service.matchreport_service import MatchreportService
+from .service.matchreport_service import (
+    MatchreportService,
+    translated_passcheck_headers,
+)
 from .service.report_data import GamedayReport, GameReport, load_gameday_report
 
 
@@ -148,7 +152,10 @@ def _sides(report: GamedayReport, game: GameReport) -> list[dict]:
             "sideline": report.sideline_of(side.team_id),
             "passchecks": report.passchecks_of(side.team_id),
         }
-        for label, side in (("Heim", game.home), ("Gast", game.away))
+        for label, side in (
+            (_("matchreport.sides.home"), game.home),
+            (_("matchreport.sides.away"), game.away),
+        )
     ]
 
 
@@ -225,6 +232,7 @@ class MatchreportGamedayPasscheckDownloadView(PasscheckReportMixin, View):
     def get(self, request, pk, *args, **kwargs):
         gameday = get_object_or_404(Gameday, pk=pk)
         player_list = MatchreportService.create(gameday.pk).get_passcheck_player_list()
+        player_list.columns = translated_passcheck_headers()
 
         csv_body = "﻿" + player_list.to_csv(index=False, sep=";")
         response = HttpResponse(csv_body, content_type="text/csv; charset=utf-8")

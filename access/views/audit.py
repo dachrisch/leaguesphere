@@ -13,6 +13,7 @@ Retention is ``purge_audit``'s (12 months, denials 90 days).
 
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
 from access import actions as catalogue
@@ -43,11 +44,11 @@ def _actor(row) -> str:
     if row.actor is not None:
         return row.actor.username
     label = getattr(row, "actor_label", "") or ""
-    kind, _, value = label.partition(":")
+    kind, _unused, value = label.partition(":")
     if kind == "user" and value:
-        return f"gelöschter Benutzer #{value}"
+        return _("access.audit.deleted_user") % {"id": value}
     if kind == "official" and value:
-        return f"Offizielle:r #{value}"
+        return _("access.audit.official") % {"id": value}
     return label or "System"
 
 

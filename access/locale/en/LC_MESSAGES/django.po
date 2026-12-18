@@ -1,0 +1,254 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "access.admin.rows_set_one"
+msgid_plural "access.admin.rows_set_other"
+msgstr[0] "%(count)s row set to %(mode)s"
+msgstr[1] "%(count)s rows set to %(mode)s"
+
+msgid "access.admin.set_mode"
+msgstr "Set selected rows to %(mode)s"
+
+msgid "access.admin.delete_blocked"
+msgstr "At least one selected object cannot be deleted; nothing was deleted."
+
+msgid "access.admin.delete_selected"
+msgstr "Delete selected %(verbose_name_plural)s"
+
+msgid "access.admin.shared"
+msgstr "shared"
+
+msgid "access.admin.copy_to_my_league"
+msgstr "Create a copy for my league"
+
+msgid "access.admin.copy_needs_one_league"
+msgstr "The copy needs exactly one configurable league."
+
+msgid "access.admin.copied_one"
+msgid_plural "access.admin.copied_other"
+msgstr[0] "%(count)s template copied to %(league)s."
+msgstr[1] "%(count)s templates copied to %(league)s."
+
+msgid "Liga"
+msgstr "League"
+
+msgid "Das Team wird der aktuellen Saison dieser Liga zugeordnet."
+msgstr "The team is assigned to this league's current season."
+
+msgid "access.invitations.not_allowed"
+msgstr "Not allowed: you cannot grant this role here."
+
+msgid "access.invitations.email_invalid"
+msgstr "Please enter a valid email address."
+
+msgid "access.invitations.already_pending"
+msgstr ""
+"There is already an open invitation for this address: create a new link "
+"there."
+
+msgid "access.invitations.not_found"
+msgstr "This invitation does not exist here (any more)."
+
+msgid "access.invitations.expired"
+msgstr "This invitation has expired or was already used."
+
+msgid "access.invitations.log_in"
+msgstr ""
+"An account with this email address already exists: please sign in and then "
+"accept the invitation."
+
+msgid "access.invitations.reissue"
+msgstr ""
+"The person who invited you may no longer grant this role. Please ask for a "
+"new invitation."
+
+msgid "access.invitations.own_invitation"
+msgstr "You cannot accept your own invitation."
+
+msgid "access.invitations.wrong_email"
+msgstr "This account has a different email address than the invitation."
+
+msgid "access.join.not_ready"
+msgstr ""
+"Join links exist only once every area of the league has been switched over."
+
+msgid "access.join.max_hours"
+msgstr "A join link is valid for at most 7 days."
+
+msgid "access.join.uses_range"
+msgstr "A join link can be used 1 to %(max)s times."
+
+msgid "access.join.not_found"
+msgstr "This join link does not exist here (any more)."
+
+msgid "access.join.unusable"
+msgstr "This join link has expired, has been used up, or was withdrawn."
+
+msgid "access.join.role_not_offered"
+msgstr "The link does not offer this role."
+
+msgid "access.requests.role_not_requestable"
+msgstr "This role cannot be requested here."
+
+msgid "access.requests.unknown_action"
+msgstr "Unknown right."
+
+msgid "access.requests.action_not_requestable"
+msgstr "This right cannot be requested this way."
+
+msgid "access.requests.action_unknown"
+msgstr "This right does not exist here."
+
+msgid "access.requests.login_required"
+msgstr "Please sign in first."
+
+msgid "access.requests.too_many_open"
+msgstr ""
+"You already have %(max)s open requests. Wait for an answer or withdraw one."
+
+msgid "access.requests.not_enabled"
+msgstr "Rights cannot be requested here yet."
+
+msgid "access.requests.already_held"
+msgstr "You already hold this right here."
+
+msgid "access.requests.already_requested"
+msgstr "You have already requested this right here; the request is still open."
+
+msgid "access.requests.not_open"
+msgstr "This request is no longer open."
+
+msgid "access.requests.already_decided"
+msgstr "This request has already been decided or has expired."
+
+msgid "access.requests.cannot_decide"
+msgstr "You cannot decide this request."
+
+msgid "access.requests.scope_league"
+msgstr "League: %(name)s"
+
+msgid "access.requests.scope_team"
+msgstr "Team: %(name)s"
+
+msgid "access.roles.not_allowed"
+msgstr "Not allowed: you cannot grant this role here."
+
+msgid "access.roles.revoke_reason_own"
+msgstr "Your own role - another person with role management can remove it."
+
+msgid "access.roles.revoke_reason_last"
+msgstr "Last person with role management in this league."
+
+msgid "access.roles.revoke_reason_generic"
+msgstr "Your rights are not enough for this role."
+
+msgid "access.roles.shared_account"
+msgstr ""
+"A shared team or association account does not get role management: invite "
+"the person with their own account."
+
+msgid "access.roles.identifier_required"
+msgstr "Please enter a username or email address."
+
+msgid "access.roles.ambiguous_account"
+msgstr "No unique active account with this name or email address."
+
+msgid "access.roles.role_not_offered"
+msgstr "This role cannot be granted here."
+
+msgid "access.roles.self_grant"
+msgstr "Nobody can give themselves rights."
+
+msgid "access.roles.already_granted"
+msgstr "%(user)s already has this role here."
+
+msgid "access.roles.not_found"
+msgstr "This role does not exist here (any more)."
+
+msgid "access.roles.revoke_not_allowed"
+msgstr ""
+"Not allowed: your own roles, roles beyond your own, and the last person with "
+"role management of a league stay."
+
+msgid "access.display.platform"
+msgstr "Platform"
+
+msgid "access.display.this_action"
+msgstr "this action"
+
+msgid "access.display.refusal_scoped"
+msgstr "You lack the right \"%(right)s\" for \"%(place)s\"."
+
+msgid "access.display.refusal"
+msgstr "You lack the right \"%(right)s\"."
+
+msgid "access.audit.deleted_user"
+msgstr "deleted user #%(id)s"
+
+msgid "access.audit.official"
+msgstr "Official #%(id)s"
+
+msgid "access.signup.first_name"
+msgstr "First name"
+
+msgid "access.signup.last_name"
+msgstr "Last name"
+
+msgid "access.join.rate_limited"
+msgstr "Too many attempts. Please try again later."
+
+msgid "access.join.link_invalid"
+msgstr "This join link is no longer valid."
+
+msgid "access.join.username_taken"
+msgstr "This username is already taken."
+
+msgid "access.requests.withdrawn"
+msgstr "Request withdrawn."
+
+msgid "access.requests.scope_not_offered"
+msgstr "This league or team cannot be selected here."
+
+msgid "access.requests.filed"
+msgstr "%(role)s requested. You will get the right once someone approves."
+
+msgid "access.requests.approved_verb"
+msgstr "approved"
+
+msgid "access.requests.denied_verb"
+msgstr "denied"
+
+msgid "access.requests.decided"
+msgstr "Request from %(requester)s %(decision)s."
+
+msgid "access.roles.join_link_withdrawn"
+msgstr "Join link withdrawn."
+
+msgid "access.roles.invitation_withdrawn"
+msgstr "Invitation to %(email)s withdrawn."
+
+msgid "access.roles.revoked"
+msgstr "%(role)s removed for %(user)s."
+
+msgid "access.roles.granted"
+msgstr "%(role)s granted to %(user)s."
+
+msgid "access.roles.hours_invalid"
+msgstr "The validity is a number of hours."

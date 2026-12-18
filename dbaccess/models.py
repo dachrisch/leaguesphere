@@ -25,6 +25,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 # Hard cap, mirrored from the plan. The database constraint below pins it so a
 # form bug cannot mint a longer session; the reaper enforces the same number
@@ -110,11 +111,11 @@ class AccessRequest(models.Model):
     )
     person = models.CharField(
         max_length=21,
-        help_text="Login this request belongs to; the account also carries its request id",
+        help_text=_("dbaccess.model.person_help"),
     )
     purpose = models.TextField()
     ticket_url = models.URLField(blank=True)
-    tables_csv = models.TextField(help_text="Comma-separated table names")
+    tables_csv = models.TextField(help_text=_("dbaccess.model.tables_help"))
     ttl_hours = models.PositiveSmallIntegerField(default=4)
     # Read + UPDATE is the default and stays the floor of every request. The
     # two flags widen that grant on the requested tables only - never on the
@@ -122,11 +123,11 @@ class AccessRequest(models.Model):
     # `deployed/dba/tick.sh`, which tolerates their absence before a deploy.
     may_insert = models.BooleanField(
         default=False,
-        help_text="Darf neue Zeilen in den gewählten Tabellen anlegen",
+        help_text=_("dbaccess.model.may_insert_help"),
     )
     may_delete = models.BooleanField(
         default=False,
-        help_text="Darf Zeilen in den gewählten Tabellen löschen",
+        help_text=_("dbaccess.model.may_delete_help"),
     )
 
     state = models.CharField(
@@ -319,7 +320,7 @@ class AccessEvent(models.Model):
         AccessRequest, on_delete=models.CASCADE, related_name="events"
     )
     at = models.DateTimeField(auto_now_add=True)
-    actor = models.CharField(max_length=64, help_text='username, or "system"')
+    actor = models.CharField(max_length=64, help_text=_("dbaccess.model.actor_help"))
     action = models.CharField(max_length=32)
     detail = models.TextField(blank=True)
     from_ip = models.GenericIPAddressField(null=True, blank=True)

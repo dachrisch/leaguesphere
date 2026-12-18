@@ -19,6 +19,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
 from access.service import invitations, join, roles
@@ -52,7 +53,7 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
         return self.scope
 
     def get_context_data(self, **kwargs):
-        actor, _ = actor_for(self.request)
+        actor, _unused = actor_for(self.request)
         presets, single_actions = roles.options(actor, self.scope)
         return super().get_context_data(
             scope=self.scope,
@@ -68,7 +69,7 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
         )
 
     def post(self, request, *args, **kwargs):
-        actor, _ = actor_for(request)
+        actor, _unused = actor_for(request)
         try:
             if "invite" in request.POST or "regenerate" in request.POST:
                 return self._invite(request, actor)
@@ -76,19 +77,25 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
                 return self._join_link(request, actor)
             if "join_revoke" in request.POST and self.kind == "team":
                 join.revoke(actor, self.scope, _int(request.POST["join_revoke"]))
-                messages.success(request, "Beitrittslink zurückgezogen.")
+                messages.success(request, _("access.roles.join_link_withdrawn"))
                 return HttpResponseRedirect(self.url(), status=303)
             if "withdraw" in request.POST:
                 row = invitations.withdraw(
                     actor, self.scope, _int(request.POST["withdraw"])
                 )
-                messages.success(request, f"Einladung an {row.email} zurückgezogen.")
+                messages.success(
+                    request,
+                    _("access.roles.invitation_withdrawn") % {"email": row.email},
+                )
             elif "revoke" in request.POST:
                 row = roles.revoke(actor, self.scope, _int(request.POST["revoke"]))
                 messages.success(
                     request,
-                    f"{roles.label_of(row.preset, row.action)} für "
-                    f"{row.user.username} entfernt.",
+                    _("access.roles.revoked")
+                    % {
+                        "role": roles.label_of(row.preset, row.action),
+                        "user": row.user.username,
+                    },
                 )
             else:
                 row = roles.grant(
@@ -99,8 +106,11 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
                 )
                 messages.success(
                     request,
-                    f"{roles.label_of(row.preset, row.action)} an "
-                    f"{row.user.username} vergeben.",
+                    _("access.roles.granted")
+                    % {
+                        "role": roles.label_of(row.preset, row.action),
+                        "user": row.user.username,
+                    },
                 )
         except roles.RoleError as error:
             messages.error(request, str(error))
@@ -175,7 +185,7 @@ def _hours(value) -> int:
     if not value:
         return 0
     if not value.isdigit():
-        raise roles.RoleError("Die Gültigkeit ist eine Zahl von Stunden.")
+        raise roles.RoleError(_("access.roles.hours_invalid"))
     return int(value)
 
 
@@ -215,7 +225,7 @@ class TeamRolesView(_ScopeRolesView):
         return reverse("access-roles-team", kwargs={"pk": self.scope.pk})
 
     def get_context_data(self, **kwargs):
-        actor, _ = actor_for(self.request)
+        actor, _unused = actor_for(self.request)
         return super().get_context_data(
             kind="team",
             join_links=[
@@ -245,7 +255,7 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
     template_name = "access/roles_index.html"
 
     def dispatch(self, request, *args, **kwargs):
-        actor, _ = actor_for(request)
+        actor, _unused = actor_for(request)
         if actor.is_anonymous:
             return redirect_to_login(request.get_full_path())
         leagues, teams = roles.managed_scopes(actor)
