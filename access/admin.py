@@ -6,6 +6,7 @@ and, from R1-3, apply the delegation rule). Visible to superusers today;
 """
 
 from django.contrib import admin, messages
+from django.utils.functional import lazy
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
@@ -69,7 +70,10 @@ def _set_mode(mode):
         )
 
     action.__name__ = f"set_{mode}"
-    action.short_description = _("access.admin.set_mode") % {"mode": mode}
+    # lazy-safe: % on a lazy string would resolve at import, freezing the language
+    action.short_description = lazy(
+        lambda mode=mode: _("access.admin.set_mode") % {"mode": mode}, str
+    )()
     return action
 
 

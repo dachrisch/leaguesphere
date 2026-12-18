@@ -604,8 +604,10 @@ class TeamAdminForm(forms.ModelForm):
 
     league = forms.ModelChoiceField(
         queryset=League.objects.none(),
-        label=_("Liga"),
-        help_text=_("Das Team wird der aktuellen Saison dieser Liga zugeordnet."),
+        label=gettext_lazy("Liga"),
+        help_text=gettext_lazy(
+            "Das Team wird der aktuellen Saison dieser Liga zugeordnet."
+        ),
     )
 
     class Meta:

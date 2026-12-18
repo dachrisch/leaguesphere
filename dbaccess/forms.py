@@ -32,7 +32,7 @@ class AccessRequestForm(forms.ModelForm):
         widget=forms.NumberInput(
             attrs={"class": "form-control", "min": 1, "max": TTL_CAP_HOURS}
         ),
-        help_text=_("dbaccess.form.ttl_help") % {"cap": TTL_CAP_HOURS},
+        help_text=_("dbaccess.form.ttl_help"),
     )
 
     class Meta:
@@ -62,6 +62,10 @@ class AccessRequestForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # formatted per instance, so the cap placeholder follows the language
+        self.fields["ttl_hours"].help_text = _("dbaccess.form.ttl_help") % {
+            "cap": TTL_CAP_HOURS
+        }
         if self.instance.pk and self.instance.tables_csv:
             self.fields["tables"].initial = self.instance.tables()
 

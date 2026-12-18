@@ -13,6 +13,8 @@ from django.test import SimpleTestCase
 from django.utils import translation
 from django.utils.translation import ngettext
 
+from access.admin import _set_mode
+from access.league_admin import TeamAdminForm
 from access.service import invitations, roles
 from access.templatetags.access_display import refusal_sentence
 from access.views.audit import _actor
@@ -90,3 +92,27 @@ class AccessCatalogRenderTest(SimpleTestCase):
             assert ngettext(one, other, 2) % {"count": 2, "league": "L"} == (
                 "2 templates copied to L."
             )
+
+    def test_team_admin_form_league_label_renders_in_both_languages(self):
+        field = TeamAdminForm().fields["league"]
+
+        with translation.override("de"):
+            assert str(field.label) == "Liga"
+            assert str(field.help_text) == (
+                "Das Team wird der aktuellen Saison dieser Liga zugeordnet."
+            )
+
+        with translation.override("en"):
+            assert str(field.label) == "League"
+            assert str(field.help_text) == (
+                "The team is assigned to this league's current season."
+            )
+
+    def test_rollout_action_description_is_lazy(self):
+        action = _set_mode("on")
+
+        with translation.override("de"):
+            assert str(action.short_description) == "Set selected rows to on"
+
+        with translation.override("en"):
+            assert str(action.short_description) == "Set selected rows to on"
