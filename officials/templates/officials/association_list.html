@@ -1,23 +1,41 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
         <h1>{{ association | upper }}</h1>
         <p>{% translate "officials.association.levels_title" %}</p>
         <ul>
+            <li>{% translate "officials.association.level_f4" %}</li>
             <li>{% translate "officials.association.level_f3" %}</li>
             <li>{% translate "officials.association.level_f2" %}</li>
             <li>{% translate "officials.association.level_f1" %}</li>
         </ul>
         <br/>
         <h4>{{ result|length }} - {% translate "officials.common.officials" %}</h4>
+        <div class="mb-3">
+            <div>
+                <span class="me-4">{% translate "officials.association.summary_valid" %}: <strong>{{ summary.valid }}</strong></span>
+                <span>{% translate "officials.association.summary_teams" %}: <strong>{{ summary.teams }}</strong></span>
+            </div>
+            <div>
+                {% for level, count in summary.levels %}<span class="me-3">{{ level }}: <strong>{{ count }}</strong></span>{% endfor %}
+                <span>{% translate "officials.association.summary_wants_to_whistle" %}: <strong>{{ summary.wants_to_whistle }}</strong></span>
+            </div>
+            {% if summary.signed_up is not None %}
+            <div>{% translate "officials.association.summary_signed_up" %}: <strong>{{ summary.signed_up }}</strong></div>
+            {% endif %}
+        </div>
         {% if reveals %}
         <p class="text-muted">
             {% if last_course_sync %}{% with date=last_course_sync|date:"d.m.Y H:i" %}{% blocktranslate %}officials.association.sync_stand {{ date }}{% endblocktranslate %}{% endwith %}{% else %}{% translate "officials.association.sync_never" %}{% endif %}
         </p>
         <a class="btn btn-outline-primary mb-3" href="{% url 'view-officials-association-csv' abbr=association %}">{% translate "officials.association.download_csv" %}</a>
         {% endif %}
+        <input type="search" id="official-search" class="form-control" autocomplete="off"
+               aria-label="{% translate 'officials.association.search_placeholder' %}"
+               placeholder="{% translate 'officials.association.search_placeholder' %}">
+        <p class="text-muted small">{% translate "officials.association.search_shown" %}: <span id="official-search-shown">{{ result|length }}</span> / {{ result|length }}</p>
         <table class="table table-hover">
             <thead>
             <tr>
@@ -33,10 +51,10 @@
             </thead>
             <tbody>
             {% for official in result %}
-            <tr>
+            <tr data-search="{{ official.team }} {{ official.name }} {{ official.id }}">
                 <th scope="row">{{official.id}}</th>
-                <td>{{official.team}}</td>
-                <td>{{official.name}}</td>
+                <td>{% if official.team_id %}<a href="{% url 'view-officials-list-for-team' pk=official.team_id %}">{{official.team}}</a>{% else %}{{official.team}}{% endif %}</td>
+                <td><a href="{% url 'view-officials-profile-gamelist' pk=official.id season=season %}">{{official.name}}</a></td>
                 <td>{{official.license}}</td>
                 <td>{% if official.wants_to_whistle %}{% translate "officials.common.yes" %}{% else %}{% translate "officials.common.no" %}{% endif %}</td>
                 <td>{{official.valid_until}}</td>
@@ -48,4 +66,5 @@
         </table>
     </div>
 </article>
+<script src="{% static 'officials/js/association_search.js' %}"></script>
 {% endblock content %}

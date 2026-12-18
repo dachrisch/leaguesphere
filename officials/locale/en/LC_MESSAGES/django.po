@@ -733,6 +733,9 @@ msgstr "Officials"
 msgid "officials.association.levels_title"
 msgstr "Meaning of the licence levels:"
 
+msgid "officials.association.level_f4"
+msgstr "F4: person has basic rule knowledge"
+
 msgid "officials.association.level_f3"
 msgstr ""
 "F3: person has mechanics knowledge (no penalty administration, rough foul "
@@ -744,6 +747,18 @@ msgstr "F2: person can administer penalties and knows all fouls"
 msgid "officials.association.level_f1"
 msgstr "F1: person can take crew responsibility"
 
+msgid "officials.association.summary_valid"
+msgstr "Valid licence"
+
+msgid "officials.association.summary_teams"
+msgstr "Teams with officials"
+
+msgid "officials.association.summary_wants_to_whistle"
+msgstr "Wants to whistle"
+
+msgid "officials.association.summary_signed_up"
+msgstr "Signed up for an upcoming course"
+
 #, python-format
 msgid "officials.association.sync_stand %(date)s"
 msgstr "Moodle signups, as of: %(date)s"
@@ -753,6 +768,12 @@ msgstr "Moodle signups: never synchronised"
 
 msgid "officials.association.download_csv"
 msgstr "Download CSV"
+
+msgid "officials.association.search_placeholder"
+msgstr "Search name, team or licence number …"
+
+msgid "officials.association.search_shown"
+msgstr "Shown"
 
 msgid "officials.association.col_team"
 msgstr "Team"

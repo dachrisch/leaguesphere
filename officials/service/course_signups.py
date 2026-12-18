@@ -58,6 +58,17 @@ def add_course_signups(rows, officials, today: date) -> None:
         row["courses"] = signups.get(external_ids[row["id"]], [])
 
 
+def add_team_ids(rows, officials) -> None:
+    """Put ``team_id`` on each serialized official, to link the team's page.
+
+    ``None`` for the "Ohne Team" placeholder, which is no page worth linking.
+    """
+    team_ids = {official.pk: official.team_id for official in officials}
+    for row in rows:
+        team_id = team_ids[row["id"]]
+        row["team_id"] = None if team_id == Official.OHNE_TEAM_ID else team_id
+
+
 def last_course_sync(today: date) -> datetime | None:
     """When the courses still to come were last synced.
 
