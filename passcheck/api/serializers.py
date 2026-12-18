@@ -1,3 +1,4 @@
+from django.utils.translation import gettext as _
 from rest_framework.fields import (
     SerializerMethodField,
     IntegerField,
@@ -144,7 +145,7 @@ class RosterValidationSerializer(RosterSerializer):
             return ban
         validator: EligibilityValidator = self.context.get("validator")
         if not validator:
-            return "Could not validate player due missing validator."
+            return _("passcheck.serializer.missing_validator")
         try:
             validator.validate(player)
         except ValidationError as exception:

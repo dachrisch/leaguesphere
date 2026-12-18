@@ -22,10 +22,6 @@ roster/forms.py	python	"Geschlecht"	pre-i18n baseline, extracted in Phase 1
 roster/forms.py	python	"Passnummer"	pre-i18n baseline, extracted in Phase 1
 roster/forms.py	python	"Neues Team"	pre-i18n baseline, extracted in Phase 1
 roster/forms.py	python	"Notiz für Grund Genehmigung/Ablehnung"	pre-i18n baseline, extracted in Phase 1
-passcheck/service/eligibility_validation.py	python	"Person darf nicht an Relegation teilnehmen, weil sie in einer höheren Liga gemeldet ist."	pre-i18n baseline, extracted in Phase 1
-passcheck/service/eligibility_validation.py	python	"Person darf nicht an Finaltag teilnehmen, weil sie nicht Mindestanzahl an Spiele erreicht hat."	pre-i18n baseline, extracted in Phase 1
-teammanager/views.py	python	"THIS IS NOT A CSV FILE"	pre-i18n baseline, extracted in Phase 1
-teammanager/views.py	python	"TEAM not Found"	pre-i18n baseline, extracted in Phase 1
 access/models/audit.py	python	"grant"	audit change token: the stored value is the label, not user-facing prose
 access/models/audit.py	python	"revoke"	audit change token: the stored value is the label, not user-facing prose
 access/models/audit.py	python	"link"	audit change token: the stored value is the label, not user-facing prose

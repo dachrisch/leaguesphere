@@ -8,6 +8,7 @@ from django import forms
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import render, redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
 from core.authz import OFF, ON, SHADOW, can, decide, shadow_compare
@@ -351,10 +352,10 @@ def uploadplayerscsv(request, team_id):
     csv_file = request.FILES["file"]
 
     if not csv_file.name.endswith(".csv") and not csv_file.name.endswith(".CSV"):
-        messages.error(request, "THIS IS NOT A CSV FILE")
+        messages.error(request, _("teammanager.csv.not_a_csv_file"))
         return render(request, "uploadplayerscsv.html")
     elif not team:
-        messages.error(request, "TEAM not Found")
+        messages.error(request, _("teammanager.csv.team_not_found"))
         return render(request, "uploadplayerscsv.html")
 
     team = gamedays.models.Team.objects.get(pk=team_id)

@@ -1,0 +1,112 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "passcheck.serializer.missing_validator"
+msgstr "Could not validate player due missing validator."
+
+msgid "passcheck.api.permission_denied_team"
+msgstr "Permission denied for %(team)s"
+
+msgid "passcheck.api.equipment_approval_not_found"
+msgstr "No equipment approval found for the team: %(team_id)s"
+
+msgid "passcheck.api.equipment_approval_forbidden"
+msgstr "No access to the equipment approval. Please contact an admin (403)."
+
+msgid "passcheck.api.team_and_gameday_required"
+msgstr "Team ID and gameday ID are required."
+
+msgid "passcheck.api.permission_denied_gameday"
+msgstr "Permission denied for Gameday: %(gameday_id)s"
+
+msgid "passcheck.api.roster_not_found"
+msgstr "Not found for Team: %(team_id)s on Gameday: %(gameday_id)s"
+
+msgid "Passkontrolle"
+msgstr "Pass check"
+
+msgid "passcheck.menu.title"
+msgstr "Team"
+
+msgid "passcheck.menu.overview"
+msgstr "Overview"
+
+msgid "passcheck.menu.open_transfers"
+msgstr "Open transfers"
+
+msgid "passcheck.menu.create_player"
+msgstr "Create player"
+
+msgid "passcheck.menu.scorecard_passcheck"
+msgstr "Scorecard / Pass check"
+
+msgid "passcheck.menu.scorecard_v2"
+msgstr "📱 Scorecard v2 (Beta)"
+
+msgid "passcheck.menu.liveticker_v2"
+msgstr "📡 Liveticker v2"
+
+msgid "passcheck.menu.pass_number_requests"
+msgstr "Pass number requests"
+
+msgid "Team-Beziehung"
+msgstr "Team relationship"
+
+msgid "Team-Beziehungen"
+msgstr "Team relationships"
+
+msgid "Spielberechtigung"
+msgstr "Eligibility"
+
+msgid "Spielberechtigungen"
+msgstr "Eligibilities"
+
+msgid "passcheck.eligibility.max_gamedays_reached"
+msgstr ""
+"Person has reached the maximum number of permitted gamedays (%"
+"(max_gamedays)s)."
+
+msgid "passcheck.eligibility.relegation_not_allowed"
+msgstr ""
+"Person may not take part in relegation because they are registered in a "
+"higher league."
+
+msgid "passcheck.eligibility.final_min_gamedays"
+msgstr ""
+"Person may not take part in finals day because they have not reached the "
+"minimum number of games."
+
+msgid "passcheck.games.team_not_playing"
+msgstr ""
+"Pass check not allowed because your team is not playing on this gameday!"
+
+msgid "passcheck.games.no_games_today"
+msgstr "You are not playing today, so there are no games for the pass check."
+
+msgid "passcheck.roster.not_today"
+msgstr ""
+"Pass check not allowed for gameday: %(gameday_id)s. Only today's gamedays "
+"are allowed."
+
+msgid "passcheck.relationship.missing_relationship_team"
+msgstr "%(team)s -> missing as relationship team"
+
+msgid "passcheck.relationship.not_eligible_for_league"
+msgstr "%(team)s -> may not play in the league"

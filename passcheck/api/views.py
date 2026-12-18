@@ -3,6 +3,7 @@ from http import HTTPStatus
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from rest_framework import permissions
 from rest_framework.exceptions import PermissionDenied, NotFound, ValidationError
 from rest_framework.response import Response
@@ -87,7 +88,9 @@ class PasscheckGamesAPIView(_PasscheckAPIView):
                 status=HTTPStatus.OK,
             )
         except PasscheckException:
-            raise PermissionDenied(detail=f"Permission denied for {team_id}")
+            raise PermissionDenied(
+                detail=_("passcheck.api.permission_denied_team") % {"team": team_id}
+            )
 
 
 @extend_schema(responses=OpenApiTypes.OBJECT)
@@ -103,11 +106,12 @@ class PasscheckApprovalUrlAPIView(APIView):
             )
         except ValueError:
             raise NotFound(
-                detail=f"Keine Equipment-Genehmigung gefunden für das Team: {team_id}"
+                detail=_("passcheck.api.equipment_approval_not_found")
+                % {"team_id": team_id}
             )
         except PermissionError:
             raise PermissionDenied(
-                detail=f"Kein Zugriff auf die Equipment-Genehmigung. Bitte an Admin wenden (403)."
+                detail=_("passcheck.api.equipment_approval_forbidden")
             )
 
 
@@ -154,7 +158,7 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
         gameday_id = kwargs.get("gameday")
         user_permission: UserRequestPermission = kwargs.get("user_permission")
         if team_id is None or gameday_id is None:
-            raise ValidationError(detail=f"Team-ID and Gameday-ID is required!")
+            raise ValidationError(detail=_("passcheck.api.team_and_gameday_required"))
         actor, league = bound(request)
         # One decision: ``roster.read`` on the team for its own managers (and
         # anyone holding it there), else ``passcheck.read`` on the game. The
@@ -197,7 +201,8 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
                 )
         if not allowed:
             raise PermissionDenied(
-                detail=f"Permission denied for Gameday: {gameday_id}"
+                detail=_("passcheck.api.permission_denied_gameday")
+                % {"gameday_id": gameday_id}
             )
         if not asked:
             # the kernel decided: the date rule exempts the holders of
@@ -216,7 +221,8 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
             )
         except PasscheckException:
             raise PermissionDenied(
-                detail=f"Permission denied for Gameday: {gameday_id}"
+                detail=_("passcheck.api.permission_denied_gameday")
+                % {"gameday_id": gameday_id}
             )
         except LookupError:
             # The cause stays in the server log; the response only names the
@@ -227,7 +233,8 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
                 gameday_id,
             )
             raise NotFound(
-                detail=f"Not found for Team: {team_id} on Gameday: {gameday_id}"
+                detail=_("passcheck.api.roster_not_found")
+                % {"team_id": team_id, "gameday_id": gameday_id}
             )
 
     @staticmethod
@@ -264,7 +271,8 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
         game = lazy_game(actor, "passcheck.run", team_id, gameday.pk, league)
         if not decide(actor, "passcheck.run", game, league, legacy=legacy):
             raise PermissionDenied(
-                detail=f"Permission denied for Gameday: {gameday_id}"
+                detail=_("passcheck.api.permission_denied_gameday")
+                % {"gameday_id": gameday_id}
             )
         user = request.user if actor.is_user else None
         # the roster, the verification and its audit row (D5) commit together
