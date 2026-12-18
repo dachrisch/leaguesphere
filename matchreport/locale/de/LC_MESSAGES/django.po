@@ -360,7 +360,7 @@ msgid "matchreport.common.function"
 msgstr "Funktion"
 
 msgid "matchreport.print.a_column_legend"
-msgstr "A: A = Ausländer, 2 = unteres Team, J = Jugendpass"
+msgstr "A: A = Ausländer, J = Jugendpass, 2 = unteres Team"
 
 msgid "matchreport.print.objections"
 msgstr "Beanstandungen"

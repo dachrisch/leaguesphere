@@ -207,13 +207,18 @@ class TestPrintPages(PrintPages):
         ):
             assert html.count(text) == 2, text
         for text in (
-            "A = Ausländer, 2 = unteres Team, J = Jugendpass",
             "<h2>Beanstandungen</h2>",
             "Unterschrift Referee",
             "Unterschrift Heim",
             "Unterschrift Gast",
         ):
             assert html.count(text) == 1, text
+        assert (
+            '<p class="legend">A: A = Ausländer, J = Jugendpass, 2 = unteres Team</p>'
+            in html
+        )
+        assert ".legend { font-size: 9px; }" in html
+        assert "A = Ausländer, 2 = unteres Team, J = Jugendpass" not in html
 
     # query-assertion-exempt: asserts the rendered sideline persons, not a budget
     def test_print_sheet_lists_checked_sideline_persons(self):
