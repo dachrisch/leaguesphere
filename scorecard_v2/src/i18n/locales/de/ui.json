@@ -26,6 +26,7 @@
   },
   "setup": {
     "addSlot": "{{role}} hinzufügen",
+    "awayTeam": "Gastteam",
     "change": "ändern",
     "config": "Spielkonfiguration",
     "crewComplete": "Crew vollständig · Lizenzen gültig",

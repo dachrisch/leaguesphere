@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getTheme, setTheme, THEME_ORDER, type Theme } from "../theme";
@@ -21,20 +21,26 @@ export default function ThemeToggle() {
   const [theme, setThemeState] = useState<Theme>(() => getTheme());
 
   /** The visible label of each choice. */
-  const label: Record<Theme, string> = {
-    auto: t("ui:theme.auto"),
-    light: t("ui:theme.light"),
-    dark: t("ui:theme.dark"),
-    sun: t("ui:theme.sun"),
-  };
+  const label = useMemo<Record<Theme, string>>(
+    () => ({
+      auto: t("ui:theme.auto"),
+      light: t("ui:theme.light"),
+      dark: t("ui:theme.dark"),
+      sun: t("ui:theme.sun"),
+    }),
+    [t],
+  );
 
   /** The tooltip: "Design: automatisch". */
-  const title: Record<Theme, string> = {
-    auto: t("ui:theme.titleAuto"),
-    light: t("ui:theme.titleLight"),
-    dark: t("ui:theme.titleDark"),
-    sun: t("ui:theme.titleSun"),
-  };
+  const title = useMemo<Record<Theme, string>>(
+    () => ({
+      auto: t("ui:theme.titleAuto"),
+      light: t("ui:theme.titleLight"),
+      dark: t("ui:theme.titleDark"),
+      sun: t("ui:theme.titleSun"),
+    }),
+    [t],
+  );
 
   return (
     <div aria-label={t("ui:theme.group")} className="themegroup" role="group">

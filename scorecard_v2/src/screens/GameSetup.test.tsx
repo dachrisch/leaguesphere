@@ -1398,8 +1398,8 @@ describe("GameSetup — configuration and readiness", () => {
     await renderSetup({ away: null });
 
     expect(
-      screen.getByText(/Die Münzwahl hat das Gastteam/),
-    ).toHaveTextContent("Gastteam");
+      screen.getByText("Die Münzwahl hat das Gastteam – Gastteam."),
+    ).toBeInTheDocument();
   });
 
   it("labels the start button with the kick-off time", async () => {
