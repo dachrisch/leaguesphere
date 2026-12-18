@@ -267,7 +267,7 @@ git commit -s -m "feat(officials): filter the association list as you type"
 for p in locale/*/LC_MESSAGES/django.po */locale/*/LC_MESSAGES/django.po; do msgfmt "$p" -o "${p%.po}.mo"; done
 CIRCLECI=1 DJANGO_SETTINGS_MODULE=league_manager.settings.test_sqlite \
   .venv/bin/python -m pytest officials -q --cov=officials --cov-branch --cov-report=json
-python3 scripts/check_branch_coverage.py --coverage coverage.json --base origin/master --shard officials
+python3 scripts/check_branch_coverage.py --coverage coverage.json --base origin/master --shard python-officials
 SECRET_KEY=x .venv/bin/python scripts/update_i18n_catalogs.py --app officials --check
 python3 scripts/check_po_catalogs.py
 python3 scripts/check_i18n_backend.py --root .
