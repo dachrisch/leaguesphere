@@ -224,8 +224,14 @@ sql "$DB" -e "
     # dbaccess_request.secret, which is the plaintext credential of a session
     # nobody has revealed yet. The list lives in the application schema, so a
     # deploy that adds a table only needs `dbaccess_sync_tables` to widen it.
-    read_tables=$(sql "$DB" -e "SELECT name FROM dbaccess_grantabletable
-                                 WHERE grantable=1 ORDER BY name")
+    # Joined against information_schema on purpose: a stale allow-list row
+    # (a table a later migration dropped) used to abort the whole mint with
+    # ERROR 1146. `dbaccess_sync_tables` prunes those rows now, but the grant
+    # must stay safe when it has not run yet.
+    read_tables=$(sql "$DB" -e "SELECT g.name FROM dbaccess_grantabletable g
+                                  JOIN information_schema.tables t
+                                    ON t.table_schema='$DB' AND t.table_name=g.name
+                                 WHERE g.grantable=1 ORDER BY g.name")
     if [ -z "$read_tables" ]; then
         fail_row "$id" "the allow-list is empty - run dbaccess_sync_tables"
         continue
