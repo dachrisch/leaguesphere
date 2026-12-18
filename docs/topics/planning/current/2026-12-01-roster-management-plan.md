@@ -545,8 +545,17 @@ when the reader lacks `passcheck.read`); no manual entry is needed in the "A" co
 
 **Round 7 (2026-12-18):** on screen the first column is `#`, the sideline block is labelled
 **Sideline-Personal** in a roster-styled table with a selected-count badge, and team headings
-carry the player-count badge; print keeps `Lfd. Nr.` and **Trainer / Betreuer** but has no
-count badges.
+carry the player-count badge; print has no count badges.
+
+**Round 8 (2026-12-18):** screen and print both use `#` as the first column and
+**Sideline-Personal** as the sideline heading. The sideline table sits directly below the
+Kader table with a small margin; on screen the Passcheck/Notiz row follows below both tables
+and the submit confirmation shows **Anzahl Sideline-Personal** below **Anzahl Spielende**; on
+print the Sideline-Personal table always ends with two empty rows.
+
+**Round 9 (2026-12-18):** the printed A-column legend uses the smaller `.legend`
+(9px) style and reads `A: A = Ausländer, J = Jugendpass, 2 = unteres Team` (A, J, 2
+order).
 
 ### Phase C — Contract: drop passcheck's old roster tables (AFTER alpha sign-off)
 

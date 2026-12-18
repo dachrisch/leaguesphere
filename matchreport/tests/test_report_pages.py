@@ -151,9 +151,15 @@ class TestGamePage(StaffPages):
         html = resp.content.decode()
         # two player tables plus the home team's sideline table
         assert html.count('<th class="seq">#</th>') == 3
-        assert html.count('<div class="card-body p-0 border-top">') == 2
+        assert html.count('<div class="card-body p-0 mt-2">') == 2
         assert "data-sideline-count>1</span>" in html
         assert "data-sideline-count>0</span>" in html
+        # sideline sits below the roster table and the passcheck/note row below both
+        assert (
+            html.index("Kader Adler Demo")
+            < html.index("Physio, Petra")
+            < html.index("Notiz: nachgereicht")
+        )
 
     # query-assertion-exempt: asserts the sequence columns and team count badges, not a budget
     def test_game_sheet_has_sequence_columns_and_team_player_badges(self):

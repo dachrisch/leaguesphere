@@ -148,12 +148,12 @@ keeps it that way (the former models must not resolve, and no production module 
   selected A count reaches the limit. It overrides `showMessage()` to false so the passcheck
   shows only the per-player error hints from this rule (other validator messages still show).
   The §55 "2" limit is still a later check. The matchreport game sheet renders the checked
-  sideline presences per team on screen under **Sideline-Personal** (roster-styled table,
-  name, pass number, role, `#`, selected-count badge behind the heading) and in print under
-  **Trainer / Betreuer** (name, pass number, role, `Lfd. Nr.`). On screen the player and
-  sideline tables use `#` as first column and team headings carry a player-count badge; in
-  print the first column is `Lfd. Nr.` and count badges are omitted. The roster page labels
-  the sideline tab and summary **Sideline-Personal**.
+  sideline presences per team on screen and print under **Sideline-Personal**, directly below
+  the Kader table with a small margin (screen: roster-styled table, selected-count badge
+  behind the heading, Passcheck/Notiz row below both tables; print: two empty rows always at
+  the end). Both use `#` as the first column; screen team headings carry a player-count badge
+  while print has no count badges. The roster page labels the sideline tab and summary
+  **Sideline-Personal**.
 - **Sideline entries are not players.** A `Playerlist` row with `sideline_role` (seeded
   `SidelineRole`: Trainer, Physio, Teamarzt, Betreuer, Cheerleader, Social-Media,
   Sonstiges) has no jersey (a check constraint enforces it), is split from the player list in

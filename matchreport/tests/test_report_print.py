@@ -203,17 +203,22 @@ class TestPrintPages(PrintPages):
             "Nach dem Cointoss nachgetragen (Nr.):",
             "Kürzel Schiedsrichter",
             "Kürzel Gegner",
-            "<th>Trainer / Betreuer</th><th>Passnr.</th><th>Funktion</th>",
+            "<th>Sideline-Personal</th><th>Passnr.</th><th>Funktion</th>",
         ):
             assert html.count(text) == 2, text
         for text in (
-            "A = Ausländer, 2 = unteres Team, J = Jugendpass",
             "<h2>Beanstandungen</h2>",
             "Unterschrift Referee",
             "Unterschrift Heim",
             "Unterschrift Gast",
         ):
             assert html.count(text) == 1, text
+        assert (
+            '<p class="legend">A: A = Ausländer, J = Jugendpass, 2 = unteres Team</p>'
+            in html
+        )
+        assert ".legend { font-size: 9px; }" in html
+        assert "A = Ausländer, 2 = unteres Team, J = Jugendpass" not in html
 
     # query-assertion-exempt: asserts the rendered sideline persons, not a budget
     def test_print_sheet_lists_checked_sideline_persons(self):
@@ -249,13 +254,53 @@ class TestPrintPages(PrintPages):
         html = self.page(game_print_url(gameday, game))
 
         # two player tables and two staff tables
-        assert html.count('<th class="seq">Lfd. Nr.</th>') == 4
+        assert html.count('<th class="seq">#</th>') == 4
+        assert "Lfd. Nr." not in html
         assert '<td class="seq">1</td>' in html
         assert '<td class="seq">2</td>' in html
         assert "<h2>Kader Adler Demo</h2>" in html
         assert 'class="badge"' not in html
         assert "data-player-count" not in html
         assert "data-sideline-count" not in html
+
+    # query-assertion-exempt: asserts the printed sideline blank rows, not a budget
+    def test_print_sheet_always_adds_two_empty_sideline_rows(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+        home = game.gameresult_set.get(isHome=True).team
+        add_sideline(
+            gameday, home, role="Trainer", first_name="Tom", last_name="Trainer"
+        )
+        add_sideline(
+            gameday, home, role="Physio", first_name="Petra", last_name="Physio"
+        )
+
+        html = self.page(game_print_url(gameday, game))
+
+        staff_tables = html.split('<table class="staff">')[1:]
+        assert len(staff_tables) == 2
+        home_table = staff_tables[0].split("</table>")[0]
+        assert "Trainer, Tom" in home_table
+        assert "Physio, Petra" in home_table
+        assert home_table.count("<tr data-sideline-blank>") == 2
+        assert home_table.index("Physio, Petra") < home_table.index(
+            "<tr data-sideline-blank>"
+        )
+        assert staff_tables[1].count("<tr data-sideline-blank>") == 2
+
+    # query-assertion-exempt: asserts printed sideline placement and margin, not a budget
+    def test_print_sheet_places_sideline_table_below_kader_with_margin(self):
+        gameday = report_gameday(with_rosters=True)
+        game = gameday.gameinfo_set.get()
+
+        html = self.page(game_print_url(gameday, game))
+
+        assert ".staff { margin-top: 6px; }" in html
+        kader_start = html.index("<h2>Kader Adler Demo</h2>")
+        kader_end = html.index("</table>", kader_start)
+        staff_start = html.index('<table class="staff">', kader_start)
+        passcheck_start = html.index('<p class="passcheck small', kader_start)
+        assert kader_end < staff_start < passcheck_start
 
     def test_without_a_referee_the_signature_name_is_blank(self):
         gameday = report_gameday()
