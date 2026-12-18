@@ -2,7 +2,7 @@
  * The generated vocabulary matches the backend's stored wire names (Phase 8,
  * V2). A mismatch here is a data bug: `TeamLog.event` is persisted.
  */
-import { EVENTS, EVENT_CODES, labelOf, wireOf } from './vocabulary';
+import { EVENTS, EVENT_CODES, eventLabelKey, labelOf, wireOf } from './vocabulary';
 import { EXPECTED_EVENTS } from './vocabulary.contract';
 
 describe('generated event vocabulary', () => {
@@ -18,5 +18,10 @@ describe('generated event vocabulary', () => {
     expect(wireOf('touchdown')).toBe('Touchdown');
     expect(wireOf('period_half')).toBe('2. Halbzeit gestartet');
     expect(labelOf('turnover')).toBe('Turnover');
+  });
+
+  it('derives the stable label key from the code', () => {
+    expect(eventLabelKey('touchdown')).toBe('event.touchdown');
+    expect(eventLabelKey('field_position')).toBe('event.field_position');
   });
 });

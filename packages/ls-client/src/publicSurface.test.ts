@@ -24,6 +24,7 @@ const RUNTIME_EXPORTS = [
   'createClient',
   'createPermissions',
   'createTrackEvent',
+  'eventLabelKey',
   'labelOf',
   'offerAccessRequest',
   'parseRetryAfter',

@@ -65,3 +65,8 @@ export function wireOf(code: EventCode): string {
 export function labelOf(code: EventCode): string {
   return EVENTS[code].label;
 }
+
+/** The stable catalog key of a code (`event.<code>`). */
+export function eventLabelKey(code: EventCode): string {
+  return `event.${code}`;
+}
