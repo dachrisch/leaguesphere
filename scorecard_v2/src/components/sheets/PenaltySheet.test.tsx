@@ -801,11 +801,7 @@ describe("PenaltySheet", () => {
   it("shows the team's earlier UNV and warns about the second one", async () => {
     renderSheet({
       penalties: [
-        {
-          name: "Unsportliches Verhalten Offense",
-          subtext: "DB/10 Notiz",
-          isPenaltyAgainstOpponent: false,
-        },
+        { name: "Unsportliches Verhalten Offense", subtext: "DB/10 Notiz", isPenaltyAgainstOpponent: false },
       ],
       history: [
         { team: "Ravens", half: 1, text: "12", numbers: [12] },
