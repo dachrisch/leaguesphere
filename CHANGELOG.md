@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.32.0](https://github.com/dachrisch/leaguesphere/compare/v6.31.0...v6.32.0) (2026-12-18)
+
+
+### Features
+
+* **officials:** links, summary and search on the association list ([#3202](https://github.com/dachrisch/leaguesphere/issues/3202)) ([ccc7fbd](https://github.com/dachrisch/leaguesphere/commit/ccc7fbd941259b52f6c4f3dfc802f602b46fa646))
+
+
+### Bug Fixes
+
+* **deps:** update dependency i18next to v27.2.14 ([59e2739](https://github.com/dachrisch/leaguesphere/commit/59e27397a8ecc57d2eaeece7bfcd9fe2e485bb7e))
+* **deps:** update dependency i18next to v27.2.14 ([f81c441](https://github.com/dachrisch/leaguesphere/commit/f81c441818255f6e1561deafa923ba2b6e8a3b9c))
+* **deps:** update js deps ([#3194](https://github.com/dachrisch/leaguesphere/issues/3194)) ([337f6f6](https://github.com/dachrisch/leaguesphere/commit/337f6f63f032c97e8bd79544a965c58168a20b10))
+* **deps:** update node.js to v26.15.1 ([#3201](https://github.com/dachrisch/leaguesphere/issues/3201)) ([fd307fb](https://github.com/dachrisch/leaguesphere/commit/fd307fbca4e96db1714855bf8bff488931def82d))
+* **matchreport:** reorder and shrink the printed A-column legend ([e7661bf](https://github.com/dachrisch/leaguesphere/commit/e7661bf90dc7ece83a7ea263ca17d584ea20dc4a))
+* **matchreport:** reorder and shrink the printed A-column legend ([030a745](https://github.com/dachrisch/leaguesphere/commit/030a74553e83706e0f0c3e883616b39e703fcac3))
+* **roster:** address round 8 feedback for sideline layout and passcheck summary ([6708933](https://github.com/dachrisch/leaguesphere/commit/670893326b4e3e6b401699c2ff0fea050ff21049))
+* **roster:** address round 8 feedback for sideline layout and passcheck summary ([eef2129](https://github.com/dachrisch/leaguesphere/commit/eef2129b82e61cb1019f27ffed791caac3a9cb2b))
+
 ## [6.31.0](https://github.com/dachrisch/leaguesphere/compare/v6.30.0...v6.31.0) (2026-12-18)
 
 
