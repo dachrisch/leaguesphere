@@ -750,6 +750,9 @@ msgstr "Offizielle"
 msgid "officials.association.levels_title"
 msgstr "Bedeutung der Lizenzstufen:"
 
+msgid "officials.association.level_f4"
+msgstr "F4: Person hat grundlegende Regelkenntnisse"
+
 msgid "officials.association.level_f3"
 msgstr ""
 "F3: Person besitzt Mechanics-Kenntnisse (keine Strafabtragung, grobe "

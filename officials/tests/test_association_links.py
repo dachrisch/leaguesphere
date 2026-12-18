@@ -65,3 +65,9 @@ class AssociationLinksTest(AssociationListFixture):
         assert f'href="{self.profile_url()}"' in content
         assert f'href="{self.team_url(self.team)}"' in content
         assert "Linked" not in content
+
+    def test_legend_explains_f4_before_f3(self):
+        with self.assertNumQueries(3):
+            content = self.get()
+        f4 = content.index("F4: Person hat grundlegende Regelkenntnisse")
+        assert f4 < content.index("F3: Person besitzt Mechanics-Kenntnisse")

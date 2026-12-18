@@ -733,6 +733,9 @@ msgstr "Officials"
 msgid "officials.association.levels_title"
 msgstr "Meaning of the licence levels:"
 
+msgid "officials.association.level_f4"
+msgstr "F4: person has basic rule knowledge"
+
 msgid "officials.association.level_f3"
 msgstr ""
 "F3: person has mechanics knowledge (no penalty administration, rough foul "
