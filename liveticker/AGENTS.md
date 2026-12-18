@@ -70,6 +70,16 @@ The fan-facing ticker stack, served from `/liveticker/v2/` unless noted
   `gameday.edit`. It is in the ticker gameday envelope, as a banner on the v2
   pages and in the calendar. A `gameday_notice_changed` signal enqueues one
   notice push per content; a clear cancels pending ones.
+- **Player names (F7):** the public feed shows a tick's jersey number alone.
+  `LivetickerService._player_name_pairs`/`_apply_player_names` append the last name
+  only when the gameday's league season has
+  `LeagueSeasonConfig.show_player_names_in_liveticker` (default false, set by
+  the league admin in `league-admin`, GDPR). The name comes from the gameday
+  roster snapshot (`roster_rows` via the gamedays hook) keyed by
+  (team, gameday jersey); an unlisted or ambiguous jersey stays a number. One
+  config lookup per response plus one roster query per opted-in gameday. The
+  flag is part of the feed ETag, and push, result card and calendar never carry
+  player names.
 
 Known gaps and deferred checks:
 

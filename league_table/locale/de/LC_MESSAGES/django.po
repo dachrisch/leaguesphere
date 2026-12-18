@@ -154,6 +154,11 @@ msgstr ""
 "Wenn WAHR, dann werden die Klartext Namen der Spieler in der Spieltags "
 "Statistik angezeigt"
 
+msgid "league_table.config.show_names_liveticker_help"
+msgstr ""
+"Wenn WAHR, dann zeigt der Liveticker zu den Trikotnummern die Nachnamen der "
+"Spieler an. Standard: AUS (DSGVO)."
+
 msgid "league_table.config.top_n_gameday_help"
 msgstr "Anzahl der Top N Spieler in der Spieltags Statistik"
 

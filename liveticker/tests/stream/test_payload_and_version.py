@@ -138,7 +138,9 @@ class LivetickerNoticeVersionTests(TestCase):
             user=self.fixture["author"],
         )
         # A stale ETag re-renders once: the notice is in the new body.
-        with self.assertNumQueries(12):
+        # 15 = the version (8: the F7 name-flag lookup is 2 of them) plus the
+        # rendered feed (7: one F7 config lookup).
+        with self.assertNumQueries(15):
             after_save = self._get(first["ETag"])
         assert after_save.status_code == 200
         assert after_save["ETag"] != first["ETag"]
@@ -176,7 +178,9 @@ class LivetickerNoticeVersionTests(TestCase):
         assert self._notice(after_kind)["kind"] == "cancel"
 
     def test_the_version_query_count_is_pinned(self):
-        with self.assertNumQueries(6):
+        # 8 = the six aggregates plus the F7 pair and config reads (only when a
+        # tick exists, which this fixture has).
+        with self.assertNumQueries(8):
             liveticker_version("q", [], [self.gameday.pk])
 
 

@@ -25,7 +25,9 @@ and assume a single match.
 [officials](../officials/AGENTS.md)'s `officials_compliance_service.py`, itself consumed by
 [matchreport](../matchreport/AGENTS.md) — a cross-app dependency to keep in mind when changing
 this model's shape. Its `transfer_ban_gamedays*` and `transfer_deadline` fields are read by
-[roster](../roster/AGENTS.md)'s ban and Wechselschluss services, not here.
+[roster](../roster/AGENTS.md)'s ban and Wechselschluss services, not here, and
+`show_player_names_in_liveticker` is read by [liveticker](../liveticker/AGENTS.md) (F7, GDPR:
+default off; only an active opt-in lets the public ticker show a player's last name).
 
 ## Service layer (`service/`)
 Standings logic is centralized here so the web UI and exports stay consistent — **change ranking

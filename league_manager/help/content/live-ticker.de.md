@@ -30,6 +30,16 @@ Der dritte Weg ist das Menü **Team** → **📡 Liveticker v2**.
 
 Neu eingetroffene Ereignisse werden kurz hervorgehoben.
 
+## Spielernamen (DSGVO)
+
+Zu einem Ereignis zeigt der Ticker normalerweise nur die Trikotnummer. Die
+Liga-Organisation kann in der **Liga-Verwaltung** (`/league-admin/`) unter
+**Liga-Saison-Konfigurationen** je Liga und Saison das Häkchen
+**Show player names in liveticker** setzen. Es ist standardmäßig aus: Solange
+es aus ist, verlässt kein Spielername den Server. Ist es an, steht neben der
+Nummer der Nachname des Spielers – nur für Spieler, die auf dem
+Spielberichtsbogen dieses Spieltags stehen.
+
 ## Teilen
 
 Das Teilen-Symbol kopiert einen Link auf den gewählten Spieltag oder das

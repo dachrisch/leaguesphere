@@ -194,6 +194,25 @@ describe("EventList", () => {
     expect(screen.getByText("Düsseldorf Firecats")).toBeInTheDocument();
   });
 
+  it("shows the surname the backend appended to the jersey", () => {
+    render(
+      <EventList
+        game={{
+          ...game,
+          ticks: [
+            {
+              text: "Touchdown: #7 Müller",
+              type: "touchdown",
+              team: "home",
+              time: "2026-08-15T12:00:00+00:00",
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("#7 Müller")).toBeInTheDocument();
+  });
+
   it("shows the detail of a first down and a run with its player", () => {
     render(
       <EventList

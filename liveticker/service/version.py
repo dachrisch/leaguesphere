@@ -10,6 +10,7 @@ from django.db.models import Count, Max, Min, Sum
 
 from gameevents.models import GameState
 from gamedays.models import Gameday, Gameresult, Gameinfo, TeamLog
+from gamedays.service import league_table_hooks
 from core.etag import build_etag
 from liveticker.service.liveticker_service import resolve_gameday_ids
 
@@ -97,6 +98,29 @@ def liveticker_version(etag_data, league, gameday_ids):
         projection["sum_away"],
         projection["latest_updated"],
     ]
+    if ticks["count"]:
+        # F7 (#3203): a tick's text carries the player's name only when its
+        # league season opted in, so flipping that switch changes the payload
+        # without touching a game or tick row. Only read when a tick exists:
+        # with none the switch cannot change anything, and the aggregates
+        # above already move when the first tick arrives.
+        pairs = set(
+            Gameday.objects.filter(pk__in=gameday_ids).values_list(
+                "league_id", "season_id"
+            )
+        )
+        configs = (
+            league_table_hooks.league_season_configs_for_pairs(sorted(pairs))
+            if pairs
+            else []
+        )
+        parts.append(
+            ",".join(
+                f"{config.league_id}:{config.season_id}:"
+                f"{int(config.show_player_names_in_liveticker)}"
+                for config in configs
+            )
+        )
     # One aggregate covers the gameday envelope and its notice: a notice save
     # bumps Gameday.updated_at, while notice_count/notice_latest also catch a
     # direct notice write or delete.

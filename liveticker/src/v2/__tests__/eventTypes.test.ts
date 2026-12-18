@@ -65,6 +65,13 @@ describe("eventTypes", () => {
     );
   });
 
+  it("keeps the surname next to the jersey in the detail", () => {
+    expect(eventDetail("Touchdown: #7 Müller")).toBe("#7 Müller");
+    expect(eventDetail("1-Extra-Punkt: #7 Schmidt - nicht verwandelt")).toBe(
+      "#7 Schmidt - nicht verwandelt",
+    );
+  });
+
   it("keeps a clock as the detail and never splits inside it", () => {
     expect(eventDetail("Auszeit - 11:30")).toBe("11:30");
     expect(eventDetail("Spielzeit - 05:00")).toBe("05:00");
