@@ -401,6 +401,13 @@ function RosterOverview() {
           <div className="mb-2">
             Anzahl Spielende: {getAllSelectedPlayers().length}
           </div>
+          <div className="mb-2">
+            Anzahl Sideline-Personal:{" "}
+            {
+              team.sideline.filter((entry) => entry.present && !entry.isBanned)
+                .length
+            }
+          </div>
           <div className="mb-2">Team: {team.name}</div>
           <div className="mb-2">Abgenommen durch: {officialName}</div>
           <div>Anmerkungen: {`${note ? note : "-"}`}</div>

@@ -15,11 +15,8 @@
                 {% elif side.team.team_id %}
                     <div class="card-body">{% include "matchreport/_no_roster.html" with team_id=side.team.team_id %}</div>
                 {% endif %}
-                {% if side.passchecks %}
-                    <div class="card-footer">{% include "matchreport/_passcheck_entries.html" with passchecks=side.passchecks %}</div>
-                {% endif %}
                 {% if permissions.passchecks %}
-                    <div class="card-body p-0 border-top">
+                    <div class="card-body p-0 mt-2">
                         <div class="small text-muted px-3 py-2">
                             {% translate "matchreport.game_detail.coaches_title" %}
                             <span class="badge bg-secondary" data-sideline-count>{{ side.sideline|length }}</span>
@@ -51,6 +48,9 @@
                             <div class="px-3 pb-2"><span class="text-muted">{% translate "matchreport.game_detail.coaches_hint" %}</span></div>
                         {% endif %}
                     </div>
+                {% endif %}
+                {% if side.passchecks %}
+                    <div class="card-footer">{% include "matchreport/_passcheck_entries.html" with passchecks=side.passchecks %}</div>
                 {% endif %}
             </div>
         </div>

@@ -108,14 +108,17 @@ Two practical consequences of the split, worth knowing before touching a consume
   on every roster PUT, which inherits the passcheck R0-5 gate). Selecting a person waits
   briefly and jumps to the next entry, closing after the last; the heading carries only the
   player-list green check badge with the selected count, hidden while nobody is selected (the
-  old "x von y anwesend" info badge is gone). A ban covers the sideline too: a banned entry
-  cannot be selected. Checked sideline entries are shown on the matchreport game sheet screen
-  under the **Sideline-Personal** heading (in a roster-styled table with a selected-count badge,
-  name, pass number, role and first column `#`) and in print under **Trainer / Betreuer**
-  (name, pass number, role, first column `Lfd. Nr.`; unchecked entries omitted). Player and
-  sideline tables are numbered consecutively; on screen the team heading carries a player-count
-  badge, while the print sheet has no count badges. The carry-over copies sideline entries with
-  their role.
+  old "x von y anwesend" info badge is gone); the submit confirmation overview shows
+  **Anzahl Sideline-Personal** with the selected count right below **Anzahl Spielende**. A ban
+  covers the sideline too: a banned entry cannot be selected. Checked sideline entries are shown
+  on the matchreport game sheet screen under the **Sideline-Personal** heading directly below
+  the Kader table with a small margin (roster-styled table with selected-count badge, name,
+  pass number, role and first column `#`), with the Passcheck/Notiz row below both tables; in
+  print they appear below the Kader table with a small margin under **Sideline-Personal**
+  (`#`, name, pass number, role; unchecked entries omitted) and always have two empty rows at
+  the end for manual additions. All player and sideline tables use `#` as the first column; on
+  screen the team heading carries a player-count badge, while the print sheet has no count
+  badges. The carry-over copies sideline entries with their role.
 - **Wechselschluss (Phase 8, §60b)**: `LeagueSeasonConfig.transfer_deadline` is the last day a
   transfer can be completed in a season (empty = no deadline). `TransferDeadlineService` reads it
   for the receiving team's league in the transfer's season; past it, the Liga approval is refused

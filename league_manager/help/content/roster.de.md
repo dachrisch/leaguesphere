@@ -107,14 +107,17 @@ Betreuer, Cheerleader, Social-Media und Sonstiges pflegst du als
    schließt nach der letzten. Sobald mindestens eine Person ausgewählt ist, steht
    hinter der Überschrift ein grünes Abzeichen mit Haken und Anzahl (wie in der
    Spielendenliste); ohne Auswahl erscheint kein Zähler. Die Tabelle zeigt Rolle,
-   Name und Passnummer. Die ausgewählten Sideline-Personen erscheinen im
-   **Spielbericht** auf dem Bildschirm im Abschnitt **Sideline-Personal** (im
-   Ausdruck unter **Trainer / Betreuer**) wie der Kader in einer Tabelle mit Name,
-   Passnummer und Funktion. Auf dem Bildschirm tragen die Tabellen als erste Spalte
-   **#** und hinter dem Mannschaftsnamen steht ein Abzeichen mit der Gesamtzahl der
-   Spieler:innen (hinter **Sideline-Personal** die Anzahl der ausgewählten Personen);
-   im Ausdruck heißen die Nummernspalten **Lfd. Nr.** und es gibt dort keine
-   Zahlen-Abzeichen.
+   Name und Passnummer. Im Bestätigungsfenster beim Abschicken steht unter
+   **Anzahl Spielende** auch **Anzahl Sideline-Personal** mit der Anzahl der
+   ausgewählten Personen. Die ausgewählten Sideline-Personen erscheinen im
+   **Spielbericht** auf dem Bildschirm direkt unter der Kader-Tabelle (mit kleinem
+   Abstand) im Abschnitt **Sideline-Personal**, im Ausdruck ebenfalls unter
+   **Sideline-Personal** mit Name, Passnummer und Funktion; die Passcheck-/Notiz-Zeile
+   steht auf dem Bildschirm unter beiden Tabellen. Alle Tabellen tragen als erste
+   Spalte **#**. Auf dem Bildschirm steht hinter dem Mannschaftsnamen ein Abzeichen mit
+   der Gesamtzahl der Spieler:innen (hinter **Sideline-Personal** die Anzahl der
+   ausgewählten Personen); im Ausdruck gibt es keine Zahlen-Abzeichen und die
+   Sideline-Tabelle hat am Ende immer zwei leere Zeilen zum Nachtragen.
 4. Eine gesperrte Person lässt sich nicht auswählen; die Sperre steht am
    Eintrag und im Detailfenster.
 
