@@ -1,5 +1,6 @@
 import { Player, Roster, TeamValidator } from "../common/types";
 import { Message, MessageColor } from "../context/MessageContext";
+import { t } from "../i18n/translate";
 
 export abstract class BaseValidator {
   check(roster: Roster, player: Player | null = null): boolean {
@@ -67,8 +68,9 @@ class MaxSubsInOtherLeagues extends BaseValidator {
     );
   }
   getValidationError(): string {
-    return `Maximale Anzahl an Durchlässigkeitsregel erreicht, da bereits ${this.maxSubsInOtherLeagues} Personen ausgewählt wurden.
-    Zum Auswählen muss eine vorherige Auswahl verworfen werden.`;
+    return t('ui:validation.maxSubsInOtherLeagues', {
+      max: this.maxSubsInOtherLeagues,
+    });
   }
 }
 
@@ -90,7 +92,10 @@ class JerseyNumberBetweenValidator extends BaseValidator {
     );
   }
   getValidationError(): string {
-    return `Trikotnummer muss eine Zahl zwischen ${this.minimumNumber} und ${this.maximumNumber} sein.`;
+    return t('ui:validation.jerseyNumberBetween', {
+      min: this.minimumNumber,
+      max: this.maximumNumber,
+    });
   }
 }
 
@@ -112,7 +117,7 @@ class UniqueJerseyNumber extends BaseValidator {
     return isValid;
   }
   getValidationError(): string {
-    return "Trikotnummer ist bereits in Verwendung und darf nur einmal vorkommen.";
+    return t('ui:validation.uniqueJerseyNumber');
   }
 }
 
@@ -128,7 +133,9 @@ class MinimumPlayerStrengthValidator extends BaseValidator {
     );
   }
   getValidationError(): string {
-    return `Mindestspielstärke von ${this.minimumPlayerStrengthValidator} Personen wurde nicht erreicht`;
+    return t('ui:validation.minimumPlayerStrength', {
+      min: this.minimumPlayerStrengthValidator,
+    });
   }
 }
 
@@ -145,8 +152,9 @@ class MaximumPlayerStrengthValidator extends BaseValidator {
     );
   }
   getValidationError(): string {
-    return `Maximalspielstärke von ${this.maximumPlayerStrength} Personen wurde erreicht.
-    Zum Auswählen muss eine vorherige Auswahl verworfen werden.`;
+    return t('ui:validation.maximumPlayerStrength', {
+      max: this.maximumPlayerStrength,
+    });
   }
   getMessageColor(): MessageColor {
     return MessageColor.Warning;
@@ -191,7 +199,9 @@ class MaximumForeignerMarkerPlayersValidator extends BaseValidator {
     }
   }
   getValidationError(): string {
-    return `Maximale Anzahl an A-Spielern (${this.maximumForeignerMarkerPlayers}) wurde erreicht. Zum Auswählen muss eine vorherige Auswahl verworfen werden.`;
+    return t('ui:validation.maximumForeignerMarkerPlayers', {
+      max: this.maximumForeignerMarkerPlayers,
+    });
   }
   showMessage(): boolean {
     return false;

@@ -1,0 +1,78 @@
+{
+  "api": {
+    "requestFailed": "The request failed with status code {{status}}",
+    "signInFirst": "Please sign in first."
+  },
+  "app": {
+    "passcheckSuccess": "Passcheck successful!"
+  },
+  "common": {
+    "attention": "Attention",
+    "back": "Back",
+    "error": "Error",
+    "jerseyNumber": "Jersey number",
+    "loading": "Loading …",
+    "name": "Name",
+    "passNumber": "Pass number"
+  },
+  "gameCard": {
+    "header": "{{time}}: Field {{field}}"
+  },
+  "gameOverview": {
+    "loading": "Loading …",
+    "pickGame": "Please choose a game:",
+    "pickGameday": "Please choose a gameday",
+    "selectAllGamedays": "Select all games"
+  },
+  "playerLine": {
+    "foreignerTitle": "A – foreign player marker",
+    "youthTitle": "J – youth pass"
+  },
+  "playerModal": {
+    "confirmEligibility": "Are you really 100 % sure this person may take part in the gameday?!",
+    "jerseyMustBeNumber": "Jersey number must be a number.",
+    "personAdded": "Person was added.",
+    "personRemoved": "Person was removed."
+  },
+  "rosterOverview": {
+    "approvalLoading": "Loading approval ...",
+    "approvedBy": "Accepted by: {{name}}",
+    "cancelSelection": "Cancel selection",
+    "clickNameToSelect": "Click a name to select",
+    "confirmPassList": "Confirm pass list",
+    "notes": "Notes",
+    "notesLine": "Notes: {{note}}",
+    "notesPlaceholder": "Notes – e.g. equipment issues, feedback on the tool, etc.",
+    "officialName": "Official first and last name",
+    "officialNameRequired": "Official first and last name *",
+    "openApproval": "Open equipment approval",
+    "playerCount": "Number of players: {{count}}",
+    "playerList": "Player list {{team}}",
+    "saveSuccess": "Saved successfully.",
+    "searchLists": "Search lists ...",
+    "searchTeam": "Search {{team}} ...",
+    "sidelineCount": "Number of sideline staff: {{count}}",
+    "startPasscheck": "Start passcheck",
+    "submitPassList": "Submit pass list",
+    "team": "Team: {{team}}"
+  },
+  "sidelineModal": {
+    "personPresent": "Person is present."
+  },
+  "sidelinePanel": {
+    "title": "Sideline staff"
+  },
+  "table": {
+    "jersey": "Jersey",
+    "passNr": "Pass no.",
+    "role": "Role"
+  },
+  "validation": {
+    "jerseyNumberBetween": "Jersey number must be a number between {{min}} and {{max}}.",
+    "maxSubsInOtherLeagues": "Maximum permeability rule reached, {{max}} people already selected.\n    A previous selection must be discarded to select another.",
+    "maximumForeignerMarkerPlayers": "Maximum number of A players ({{max}}) reached. A previous selection must be discarded to select another.",
+    "maximumPlayerStrength": "Maximum player strength of {{max}} people reached.\n    A previous selection must be discarded to select another.",
+    "minimumPlayerStrength": "Minimum player strength of {{min}} people was not reached",
+    "uniqueJerseyNumber": "Jersey number is already in use and may only occur once."
+  }
+}

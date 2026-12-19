@@ -1,3 +1,4 @@
+import {useTranslation} from 'react-i18next';
 import {Player} from '../common/types';
 
 type Props = {
@@ -5,6 +6,7 @@ type Props = {
 };
 
 function PlayerLine({playersData: player}: Props) {
+  const {t} = useTranslation();
   return (
     <>
       <td className='table-border'>{player.jersey_number}</td>
@@ -15,7 +17,7 @@ function PlayerLine({playersData: player}: Props) {
         {player.foreigner_marker && (
           <span
             className="badge bg-info text-dark ms-1"
-            title="A – Ausländerkennzeichnung"
+            title={t('ui:playerLine.foreignerTitle')}
           >
             A
           </span>
@@ -23,7 +25,7 @@ function PlayerLine({playersData: player}: Props) {
         {player.has_youth_pass && (
           <span
             className="badge bg-info text-dark ms-1"
-            title="J – Jugendpass"
+            title={t('ui:playerLine.youthTitle')}
           >
             J
           </span>

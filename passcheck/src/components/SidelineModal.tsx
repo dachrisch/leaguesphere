@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert } from "react-bootstrap";
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
@@ -24,6 +25,7 @@ function SidelineModal({
   entry,
   onToggle,
 }: Props) {
+  const {t} = useTranslation();
   const [showSuccessMessage, setShowSuccessMessage] = useState<boolean>(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timeoutTillNextEntry = 500;
@@ -69,7 +71,7 @@ function SidelineModal({
       </Modal.Header>
       <Modal.Body>
         <div className="row mb-2 align-items-center">
-          <div className="col-4">Name:</div>
+          <div className="col-4">{t('ui:common.name')}:</div>
           <div className="col-8">
             <input
               type="text"
@@ -80,7 +82,7 @@ function SidelineModal({
           </div>
         </div>
         <div className="row mb-2 align-items-center">
-          <div className="col-4">Passnummer:</div>
+          <div className="col-4">{t('ui:common.passNumber')}:</div>
           <div className="col-8">
             <input
               disabled
@@ -91,7 +93,7 @@ function SidelineModal({
           </div>
         </div>
         <div className="row mb-2 align-items-center">
-          <div className="col-4">Rolle:</div>
+          <div className="col-4">{t('ui:table.role')}:</div>
           <div className="col-8">
             <input
               disabled
@@ -103,14 +105,16 @@ function SidelineModal({
         </div>
         {entry.isBanned && entry.validationError && (
           <div className="row text-bg-danger">
-            <div className="col-4">Achtung:</div>
+            <div className="col-4">{t('ui:common.attention')}:</div>
             <div className="col-8">{entry.validationError}</div>
           </div>
         )}
         <div className="row">
           <div className="col">
             {entry.present && (
-              <Alert variant="success">Person ist anwesend.</Alert>
+              <Alert variant="success">
+                {t('ui:sidelineModal.personPresent')}
+              </Alert>
             )}
           </div>
         </div>

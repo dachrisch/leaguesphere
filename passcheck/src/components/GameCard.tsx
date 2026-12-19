@@ -1,3 +1,4 @@
+import {useTranslation} from 'react-i18next';
 import {Button, Card} from 'react-bootstrap';
 import {TEAM_URL} from '../common/routes';
 import {Game} from '../common/types';
@@ -7,12 +8,16 @@ type Props = {
 };
 
 function GameCard({game}: Props) {
+  const {t} = useTranslation();
   return (
     <div className='card-div'>
       <Card>
         <Card.Img variant='top'></Card.Img>
         <Card.Header>
-          {game.scheduled.slice(0, 5)} Uhr: Feld {game.field}
+          {t('ui:gameCard.header', {
+            time: game.scheduled.slice(0, 5),
+            field: game.field,
+          })}
         </Card.Header>
         <Card.Body>
           <div className='d-grid gap-2'>

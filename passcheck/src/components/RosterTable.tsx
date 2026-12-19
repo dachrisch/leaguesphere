@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Table from "react-bootstrap/Table";
 import { Player, Roster, Team } from "../common/types";
 import Validator from "../utils/validation";
@@ -24,10 +25,11 @@ function RosterTable({
   onModalClose,
   onUpdate,
 }: Props) {
+  const {t} = useTranslation();
   const [modalPlayer, setModalPlayer] = useState<Player>({
     id: -1,
-    first_name: "Loading ...",
-    last_name: "Loading ...",
+    first_name: t('ui:common.loading'),
+    last_name: t('ui:common.loading'),
     pass_number: -1,
     jersey_number: -1,
     isSelected: false,
@@ -91,9 +93,9 @@ function RosterTable({
       <Table bordered hover size="sm" className="rounded-table">
         <thead>
           <tr>
-            <th className="table-border">Trikot</th>
-            <th className="table-border">Name</th>
-            <th className="table-border">Passnr</th>
+            <th className="table-border">{t('ui:table.jersey')}</th>
+            <th className="table-border">{t('ui:common.name')}</th>
+            <th className="table-border">{t('ui:table.passNr')}</th>
           </tr>
         </thead>
         <tbody>

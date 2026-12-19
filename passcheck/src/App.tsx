@@ -1,3 +1,4 @@
+import {useTranslation} from 'react-i18next';
 import {Route, HashRouter as Router, Routes} from 'react-router-dom';
 import Message from './components/Message';
 import MessageProvider from './components/MessageProvider';
@@ -8,6 +9,7 @@ import RosterOverview from './components/RosterOverview';
 import NavigationBar from './components/NavigationBar';
 
 function App() {
+  const {t} = useTranslation();
   return (
     <>
       <div className='container pb-5'>
@@ -29,7 +31,7 @@ function App() {
                   element={
                     <div>
                       <main style={{padding: '1rem'}}>
-                        <p>Passcheck erfolgreich!</p>
+                        <p>{t('ui:app.passcheckSuccess')}</p>
                       </main>
                     </div>
                   }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Badge, Table } from "react-bootstrap";
 import { SidelineEntry } from "../common/types";
 import SidelineModal from "./SidelineModal";
@@ -18,6 +19,7 @@ type Props = {
  * player.
  */
 function SidelinePanel({ entries, onToggle }: Props) {
+  const {t} = useTranslation();
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
 
@@ -51,7 +53,7 @@ function SidelinePanel({ entries, onToggle }: Props) {
   return (
     <div className="mb-3" data-testid="sideline-panel">
       <h5>
-        Sideline-Personal{" "}
+        {t('ui:sidelinePanel.title')}{" "}
         {present > 0 && (
           <Badge bg="success">
             <i className="bi bi-check-lg" style={{ fontSize: "1rem" }}></i>
@@ -63,9 +65,9 @@ function SidelinePanel({ entries, onToggle }: Props) {
       <Table bordered hover size="sm" className="rounded-table">
         <thead>
           <tr>
-            <th className="table-border">Rolle</th>
-            <th className="table-border">Name</th>
-            <th className="table-border">Passnr</th>
+            <th className="table-border">{t('ui:table.role')}</th>
+            <th className="table-border">{t('ui:common.name')}</th>
+            <th className="table-border">{t('ui:table.passNr')}</th>
           </tr>
         </thead>
         <tbody>

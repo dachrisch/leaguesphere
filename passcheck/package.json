@@ -11,15 +11,19 @@
     "axios": "^1.13.2",
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.1",
+    "i18next": "27.2.15",
+    "i18next-browser-languagedetector": "8.3.2",
     "knox": "^0.9.2",
     "react": "^19.2.3",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^19.2.3",
+    "react-i18next": "18.0.3",
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.10.1",
     "replace-in-file": "^9.0.0",
     "web-vitals": "^6.0.0",
-    "ls-client": "file:../packages/ls-client"
+    "ls-client": "file:../packages/ls-client",
+    "ls-i18n": "file:../packages/ls-i18n"
   },
   "overrides": {
     "postcss": "^8.5.3",

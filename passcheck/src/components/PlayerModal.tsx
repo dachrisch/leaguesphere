@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
 import { Player } from "../common/types";
@@ -21,6 +22,7 @@ function PlayerModal({
   player,
   validator,
 }: Props) {
+  const {t} = useTranslation();
   const [click, setClick] = useState<number>(0);
   const [jerseyNumber, setJerseyNumber] = useState<number | string>(
     player.jersey_number
@@ -81,9 +83,7 @@ function PlayerModal({
   };
 
   const handleDoubleClick = () => {
-    const isSure = window.confirm(
-      "Wirklich 100 % sicher, dass die Person am Spieltag teilnehmen darf?!"
-    );
+    const isSure = window.confirm(t('ui:playerModal.confirmEligibility'));
     if (isSure) {
       update();
     }
@@ -100,7 +100,7 @@ function PlayerModal({
       return errors.length === 0;
     } else {
       setJerseyNumber("");
-      setErrorMessages(["Trikotnummer muss eine Zahl sein."]);
+      setErrorMessages([t('ui:playerModal.jerseyMustBeNumber')]);
     }
     return false;
   };
@@ -123,7 +123,7 @@ function PlayerModal({
             {player.foreigner_marker && (
               <span
                 className="badge bg-info text-dark ms-1"
-                title="A – Ausländerkennzeichnung"
+                title={t('ui:playerLine.foreignerTitle')}
               >
                 A
               </span>
@@ -131,7 +131,7 @@ function PlayerModal({
             {player.has_youth_pass && (
               <span
                 className="badge bg-info text-dark ms-1"
-                title="J – Jugendpass"
+                title={t('ui:playerLine.youthTitle')}
               >
                 J
               </span>
@@ -140,7 +140,7 @@ function PlayerModal({
         </Modal.Header>
         <Modal.Body>
           <div className="row mb-2 align-items-center">
-            <div className="col-4">Name:</div>
+            <div className="col-4">{t('ui:common.name')}:</div>
             <div className="col-8">
               <input
                 type="text"
@@ -151,7 +151,7 @@ function PlayerModal({
             </div>
           </div>
           <div className="row mb-2 align-items-center">
-            <div className="col-4">Passnummer:</div>
+            <div className="col-4">{t('ui:common.passNumber')}:</div>
             <div className="col-8">
               <input
                 disabled
@@ -162,7 +162,7 @@ function PlayerModal({
             </div>
           </div>
           <div className="row mb-2 align-items-center">
-            <div className="col-4">Trikotnummer:</div>
+            <div className="col-4">{t('ui:common.jerseyNumber')}:</div>
             <div className="col-8">
               <input
                 type="text"
@@ -170,7 +170,7 @@ function PlayerModal({
                 disabled={player.isSelected || !!player.validationError}
                 className="form-control"
                 id="exampleFormControlInput1"
-                placeholder="Trikotnummer"
+                placeholder={t('ui:common.jerseyNumber')}
                 value={jerseyNumber ?? ""}
                 onChange={(event) => isJerseyNumberValid(event.target.value)}
               />
@@ -178,13 +178,13 @@ function PlayerModal({
           </div>
           {player.validationError && (
             <div className="row text-bg-danger">
-              <div className="col-4">Achtung:</div>
+              <div className="col-4">{t('ui:common.attention')}:</div>
               <div className="col-8">{player.validationError}</div>
             </div>
           )}
           {errorMessages.length > 0 && (
             <div className="row text-bg-danger">
-              <div className="col-4">Fehler:</div>
+              <div className="col-4">{t('ui:common.error')}:</div>
               <div className="col-8">
                 {errorMessages.map((errorMessage: string, index: number) => (
                   <div key={index}>
@@ -200,10 +200,14 @@ function PlayerModal({
               {showSuccessMessage && (
                 <>
                   {player.isSelected && (
-                    <Alert variant="success">Person wurde hinzugefügt.</Alert>
+                    <Alert variant="success">
+                      {t('ui:playerModal.personAdded')}
+                    </Alert>
                   )}
                   {!player.isSelected && (
-                    <Alert variant="success">Person wurde entfernt.</Alert>
+                    <Alert variant="success">
+                      {t('ui:playerModal.personRemoved')}
+                    </Alert>
                   )}
                 </>
               )}
