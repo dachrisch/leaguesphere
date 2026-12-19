@@ -2,6 +2,10 @@
 
 Regenerate with: `python3 scripts/i18n_inventory.py --root . --format markdown --output docs/topics/guides/i18n-inventory.md`.
 
+> Status snapshot: these counts describe the current checkout. The i18n extraction
+> lanes shrink them as they merge; regenerate after a merge instead of editing the
+> table by hand. Catalogs that only exist on unmerged branches are not represented.
+
 Counts are heuristic candidate strings, not a reviewed translation catalog. Frontend and template candidates are filtered to drop code-like literals; Python candidates remain unfiltered because backend error messages can be lowercase English. The scanner skips dot-directories, generated bundles, Python tests, __tests__ and *.test.* files, the top-level tests/ and hardening/ trees, migrations, and generated API declarations; handcrafted assets under `static/` are included. It does not parse JavaScript/TypeScript fully, so nested template literals, expressions and generated-code boundaries may still produce false positives or misses.
 
 ## Summary

@@ -139,3 +139,14 @@ cd leaguesphere && pytest officials
 ## CI scope (scoped CI)
 
 Changes here run: **python-officials (pytest officials/tests/).** Scoping details: [Scoped CI](../docs/topics/deployment/scoped-ci.md).
+
+## i18n
+
+- Backend copy uses Django gettext with semantic keys; this app's catalog is
+  `locale/<language>/LC_MESSAGES/django.po` (root `locale/` for `league_manager`).
+  Update it with `python3 scripts/update_i18n_catalogs.py --app <app>` and never with
+  `makemessages` by hand; CI checks it with
+  `python3 scripts/update_i18n_catalogs.py --all --existing --check --no-compile`.
+- The `de` msgstr is the exact text users see today, the `en` msgstr its translation;
+  no empty or fuzzy entries. Conventions:
+  [ADR 0033](../docs/topics/architecture/adr/0033-i18n-catalog-keys.md).
