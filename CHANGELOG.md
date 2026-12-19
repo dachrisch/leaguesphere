@@ -1,5 +1,41 @@
 # Changelog
 
+## [6.35.0](https://github.com/dachrisch/leaguesphere/compare/v6.34.0...v6.35.0) (2026-12-19)
+
+
+### Features
+
+* **gamedays:** enforce passcheck jerseys on the event write APIs ([#3199](https://github.com/dachrisch/leaguesphere/issues/3199)) ([b5939ab](https://github.com/dachrisch/leaguesphere/commit/b5939abb272799893302dcaec3f9ac3a04d34622))
+* **i18n:** complete English translations ([1505799](https://github.com/dachrisch/leaguesphere/commit/15057998f95de181620d8f63ad4cea77794a5ff1))
+* **i18n:** expose stable event label keys from ls-client ([fc3b2a5](https://github.com/dachrisch/leaguesphere/commit/fc3b2a56f50732b3a3308358ba8e850ad4f107b5))
+* **i18n:** extract backend strings from passcheck and teammanager ([d3bf02d](https://github.com/dachrisch/leaguesphere/commit/d3bf02d3009148b9c5f1cf356d4d783b85aa9c63))
+* **i18n:** extract passcheck and teammanager template strings ([3a7be4e](https://github.com/dachrisch/leaguesphere/commit/3a7be4ee41d4fa70258d7225cddff6af383439ea))
+* **i18n:** extract passcheck and teammanager template strings ([c3e4f0e](https://github.com/dachrisch/leaguesphere/commit/c3e4f0ebeb48bbf5054d9382987a2e3e15935748))
+* **i18n:** extract passcheck frontend strings ([b3f5170](https://github.com/dachrisch/leaguesphere/commit/b3f51700cb9427297b0b0e0be971cfbaa32ffe5f))
+* **i18n:** extract remaining scorecard_v2 screen strings ([be74584](https://github.com/dachrisch/leaguesphere/commit/be74584c9fdc8765ca936f70cf0b69b2695f80bc))
+* **i18n:** extract scorecard_v2 edit and penalty strings ([1bcc919](https://github.com/dachrisch/leaguesphere/commit/1bcc91911e2644eb64853dcf8d37884615fb7dfc))
+* **i18n:** extract scorecard_v2 offline and error state strings ([a79b4b3](https://github.com/dachrisch/leaguesphere/commit/a79b4b3d854a4e76f332633e3c533310960d65ef))
+* **i18n:** extract scorecard_v2 play-sheet strings ([6638b97](https://github.com/dachrisch/leaguesphere/commit/6638b9722b369f3edb2d72fc7d4a743b6a261434))
+* **i18n:** extract scorecard_v2 shell and session strings ([e8629b9](https://github.com/dachrisch/leaguesphere/commit/e8629b9b6a11a2fa13dce8ea45b15cbdb4ad8d73))
+* **i18n:** localize scorecard_v2 offline shell page ([b40c642](https://github.com/dachrisch/leaguesphere/commit/b40c642a3d93af5e3dfe8d538ebc2fa25d170dfc))
+* **scorecard-v2:** strict passcheck jerseys on every entry path ([#3199](https://github.com/dachrisch/leaguesphere/issues/3199)) ([46bad1a](https://github.com/dachrisch/leaguesphere/commit/46bad1aba50b56700920b0872e72aa42c81d24f1))
+* **scorecard:** strict passcheck jerseys on every entry path ([#3199](https://github.com/dachrisch/leaguesphere/issues/3199)) ([52ab3fc](https://github.com/dachrisch/leaguesphere/commit/52ab3fca1bc133798791afe09498d0d755d48eb4))
+
+
+### Bug Fixes
+
+* **scorecard-v2:** translate the duplicate-jersey warning ([5271324](https://github.com/dachrisch/leaguesphere/commit/5271324ec371300f50fb0dd8079d5fdfe3aa0a52))
+* **scorecard-v2:** typecheck the roster refresh test and guard the PAT quarterback ([e36cc9b](https://github.com/dachrisch/leaguesphere/commit/e36cc9bcf8a6281b93a59aebd1756f5616c5b4fa))
+
+
+### Documentation
+
+* **i18n:** correct AGENTS and guard wording ([1b4bc51](https://github.com/dachrisch/leaguesphere/commit/1b4bc512b0d8191df2e536aeefea31a588e8fadf))
+* **i18n:** document i18n workflow per app ([a83a204](https://github.com/dachrisch/leaguesphere/commit/a83a2042e2a83bcedc1724f60d67e06ded7b261c))
+* **i18n:** document i18n workflow per app ([285d707](https://github.com/dachrisch/leaguesphere/commit/285d707d5f341919e8b648bc5b213b5849a7a12c))
+* **i18n:** reconcile duplicated i18n sections after 4.5/4.1 merges ([579caed](https://github.com/dachrisch/leaguesphere/commit/579caedb5554153c59dc998789d56c4419662fc0))
+* **i18n:** refresh scorecard_v2 catalog wording after 4.5 merge ([d411154](https://github.com/dachrisch/leaguesphere/commit/d41115442aeb7853141cfb07a427097dd2191fac))
+
 ## [6.34.0](https://github.com/dachrisch/leaguesphere/compare/v6.33.0...v6.34.0) (2026-12-18)
 
 
