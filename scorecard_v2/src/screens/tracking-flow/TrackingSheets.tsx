@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { readQuarterback, setQuarterback } from "../../app/quarterback";
 import { timeoutBudget } from "../../app/timeouts";
 import { directionFromWire } from "../../components/DirectionText";
@@ -31,6 +33,7 @@ import type { TrackingPanelsProps } from "./TrackingPanels";
 export type TrackingSheetsProps = TrackingPanelsProps;
 
 export function TrackingSheets(props: TrackingSheetsProps) {
+  const { t } = useTranslation();
   const {
     game,
     setup,
@@ -130,7 +133,9 @@ export function TrackingSheets(props: TrackingSheetsProps) {
               }}
               type="button"
             >
-              {patBusy ? "Speichern …" : "Speichern"}
+              {patBusy
+                ? t("ui:trackingSheets.saving")
+                : t("ui:trackingSheets.save")}
             </button>
           }
           onBack={() => {
@@ -141,24 +146,26 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             setPatTry(null);
             setPatError(null);
           }}
-          title={`Extrapunkt ${patTry.team}`}
+          title={t("ui:trackingSheets.patTitle", { team: patTry.team })}
         >
           <p className="sheetnote">
             {patTry.defaultJersey === null
-              ? "Wer hat den Extrapunkt verwandelt?"
-              : `Wer hat den Extrapunkt verwandelt? Der Touchdown-Schütze ist vorausgewählt (#${patTry.defaultJersey}).`}
+              ? t("ui:trackingSheets.patQuestion")
+              : t("ui:trackingSheets.patQuestionDefault", {
+                  jersey: patTry.defaultJersey,
+                })}
           </p>
           <JerseyPicker
             disabled={patBusy || readOnly}
-            groupLabel="Trikotnummer Extrapunkt"
-            label="Trikot"
+            groupLabel={t("ui:trackingSheets.patGroup")}
+            label={t("ui:jersey.label")}
             onChange={setPatJersey}
-            optionalLabel="Ohne Nummer"
+            optionalLabel={t("ui:jersey.withoutNumber")}
             players={patPlayers}
             strict={game.passcheck === true}
             value={patJersey}
           />
-          <h3 className="sheetsection">Quarterback</h3>
+          <h3 className="sheetsection">{t("ui:play.quarterback.title")}</h3>
           <QuarterbackPick
             disabled={patBusy || readOnly}
             onChange={setPatQb}
@@ -182,7 +189,9 @@ export function TrackingSheets(props: TrackingSheetsProps) {
               }}
               type="button"
             >
-              {patBusy ? "Speichern …" : "Speichern"}
+              {patBusy
+                ? t("ui:trackingSheets.saving")
+                : t("ui:trackingSheets.save")}
             </button>
           }
           onBack={() => {
@@ -193,18 +202,21 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             setPatDefense(false);
             setPatError(null);
           }}
-          title={`Gegner +2 · ${opponentName ?? "Gegner"}`}
+          title={t("ui:trackingSheets.defenseTitle", {
+            team: opponentName ?? t("ui:common.opponent"),
+          })}
         >
           <p className="sheetnote">
-            Wer hat den Punkt für {opponentName ?? "Gegner"} erzielt? Ohne
-            Nummer zählt der Punkt fürs Team.
+            {t("ui:trackingSheets.defenseNote", {
+              team: opponentName ?? t("ui:common.opponent"),
+            })}
           </p>
           <JerseyPicker
             disabled={patBusy || readOnly}
-            groupLabel="Trikotnummer Gegner"
-            label="Trikot"
+            groupLabel={t("ui:trackingSheets.defenseGroup")}
+            label={t("ui:jersey.label")}
             onChange={setPatDefenseJersey}
-            optionalLabel="Ohne Nummer"
+            optionalLabel={t("ui:jersey.withoutNumber")}
             players={patDefensePlayers}
             strict={game.passcheck === true}
             value={patDefenseJersey}
@@ -219,7 +231,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
           onBack={() => setPatMiss(null)}
           onClose={() => setPatMiss(null)}
           onSubmit={writeMissedPat}
-          opponentName={opponentName ?? "Gegner"}
+          opponentName={opponentName ?? t("ui:common.opponent")}
           roster={roster}
           side={patSideOf(patMiss.team)}
           teamName={patMiss.team}
@@ -237,7 +249,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
           payload={editing.payload}
           onSubmit={submitEdit}
           onClose={() => setEditing(null)}
-          opponentName={opponentName ?? "Gegner"} // pragma: no branch -- a game always names both teams
+          opponentName={opponentName ?? t("ui:common.opponent")} // pragma: no branch -- a game always names both teams
           roster={roster}
           side={
             editing.team !== null && editing.team === log.away.name
@@ -266,7 +278,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             onBack={sheetHistory.length > 0 ? backSheet : undefined}
             onClose={closeSheet}
             onSubmit={submitPlay}
-            opponentName={opponentName ?? "Gegner"}
+            opponentName={opponentName ?? t("ui:common.opponent")}
             roster={roster}
             side={possessionSide}
             teamName={possessionName}
@@ -417,13 +429,13 @@ export function TrackingSheets(props: TrackingSheetsProps) {
       {scoreOpen ? (
         <ScoreSheet
           away={{
-            name: officialLog.away.name ?? "Gast", // pragma: no branch -- an open game names both teams
+            name: officialLog.away.name ?? t("ui:trackingSheets.awayFallback"), // pragma: no branch -- an open game names both teams
             score: officialLog.away.score,
             firsthalf: officialLog.away.firsthalf.score,
           }}
           half={officialLog.isFirstHalf ? 1 : 2} // pragma: no branch -- both halves are exercised by the score test
           home={{
-            name: officialLog.home.name ?? "Heim", // pragma: no branch -- an open game names both teams
+            name: officialLog.home.name ?? t("ui:trackingSheets.homeFallback"), // pragma: no branch -- an open game names both teams
             score: officialLog.home.score,
             firsthalf: officialLog.home.firsthalf.score,
           }}

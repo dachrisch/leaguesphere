@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { ApiError, apiPut } from "../api/client";
 import type { Game, GameLog, GameLogTeam, RosterPlayer } from "../api/types";
@@ -6,6 +7,7 @@ import FinalScore from "../components/FinalScore";
 import Screen from "../components/Screen";
 import SyncBadge, { SyncDetails } from "../components/SyncBadge";
 import { errorMessage } from "../components/sheets/errors";
+import { t as translate } from "../i18n/translate";
 import { cachedGet, snapshotKey } from "../offline/snapshot";
 import { useSyncStatus } from "../session/useSyncStatus";
 
@@ -77,14 +79,12 @@ export function surnameOptions(
 
 /** The reason shown while queued writes have not reached the server yet. */
 export function pendingReason(count: number): string {
-  return count === 1
-    ? "1 Eintrag wartet auf Übertragung"
-    : `${count} Einträge warten auf Übertragung`;
+  return translate("ui:finalize.pending", { count });
 }
 
 /** The reason shown while the server rejected writes the device still holds. */
 export function rejectedReason(count: number): string {
-  return count === 1 ? "1 Eintrag abgelehnt" : `${count} Einträge abgelehnt`;
+  return translate("ui:finalize.rejected", { count });
 }
 
 /**
@@ -109,6 +109,7 @@ export default function FinalizeScreen({
   onFinalizeConflict,
   onLogout,
 }: FinalizeScreenProps) {
+  const { t } = useTranslation();
   const [roster, setRoster] = useState<RosterPlayer[] | null>(null);
   const [captains, setCaptains] = useState<Record<Side, string>>({
     home: "",
@@ -155,7 +156,7 @@ export default function FinalizeScreen({
   const writeReasons = [
     pendingWrites > 0 ? pendingReason(pendingWrites) : null,
     failedWrites > 0 ? rejectedReason(failedWrites) : null,
-    offline ? "Offline – das Ergebnis lässt sich erst online senden" : null,
+    offline ? t("ui:finalize.offline") : null,
   ].filter((reason): reason is string => reason !== null);
   const submitDisabled = saving || !bothConfirmed || writeReasons.length > 0;
   const describedBy = [
@@ -209,12 +210,7 @@ export default function FinalizeScreen({
       // 409 means the game is not in a state that allows an end (and 400 a bad
       // payload); both answer with the server's `detail`. The confirmations and
       // the note stay put so the retry does not repeat the work.
-      setError(
-        errorMessage(
-          failure,
-          "Das Spielende konnte nicht gesendet werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:finalize.saveError")));
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -226,11 +222,11 @@ export default function FinalizeScreen({
       badge={<SyncBadge gameId={game.id} status={status} variant="inline" />}
       onBack={onBack}
       onLogout={onLogout}
-      sub={`${teamLabel(log.home, game.home)} – ${teamLabel(
-        log.away,
-        game.away,
-      )} · Bestätigung`}
-      title="Spielende"
+      sub={t("ui:finalize.sub", {
+        home: teamLabel(log.home, game.home),
+        away: teamLabel(log.away, game.away),
+      })}
+      title={t("ui:finalize.title")}
     >
       <div className="finalize">
         <FinalScore away={log.away} home={log.home} />
@@ -246,23 +242,20 @@ export default function FinalizeScreen({
           onClick={onBack}
           type="button"
         >
-          Spielstand bearbeiten
+          {t("ui:finalize.editScore")}
         </button>
         {anyConfirmed ? (
           <p className="setupnote">
-            Ein Captain ist bestätigt – der Spielstand lässt sich nicht mehr
-            bearbeiten. Bestätigung zurücknehmen, um zu ändern.
+            {t("ui:finalize.captainConfirmed")}
           </p>
         ) : null}
 
         <section aria-labelledby="captains-head" className="block">
           <div className="blockhead">
-            <h2 id="captains-head">Captains</h2>
+            <h2 id="captains-head">{t("ui:finalize.captains")}</h2>
           </div>
           <p className="setupnote">
-            Der Offizielle bestätigt, dass der Captain anwesend ist – keine
-            Unterschrift. Vorschläge kommen aus dem Kader, jeder Name ist
-            erlaubt.
+            {t("ui:finalize.captainsNote")}
           </p>
           {SIDES.map((side) => {
             const inputId = `captain-${side}`;
@@ -274,13 +267,14 @@ export default function FinalizeScreen({
             const isConfirmed = confirmed[side];
             return (
               <div
-                aria-label={`${team}: Captain`}
+                aria-label={t("ui:finalize.captainGroup", { team })}
                 className="captain"
                 key={side}
                 role="group"
               >
                 <label className="captainteam" htmlFor={inputId}>
-                  {team} <span className="captainsub">Captain</span>
+                  {team}{" "}
+                  <span className="captainsub">{t("ui:finalize.captain")}</span>
                 </label>
                 <div className="captainrow">
                   <input
@@ -291,7 +285,7 @@ export default function FinalizeScreen({
                     list={listId}
                     maxLength={100}
                     onChange={(event) => setCaptain(side, event.target.value)}
-                    placeholder="Nachname"
+                    placeholder={t("ui:finalize.lastName")}
                     spellCheck={false}
                     type="text"
                     value={captains[side]}
@@ -311,7 +305,9 @@ export default function FinalizeScreen({
                     onClick={() => toggleConfirmed(side)}
                     type="button"
                   >
-                    {isConfirmed ? "Bestätigt" : "Bestätigen"}
+                    {isConfirmed
+                      ? t("ui:finalize.confirmed")
+                      : t("ui:finalize.confirm")}
                   </button>
                 </div>
               </div>
@@ -321,14 +317,15 @@ export default function FinalizeScreen({
 
         <section className="block">
           <label className="captainteam" htmlFor="game-note">
-            Anmerkung <span className="captainsub">optional</span>
+            {t("ui:finalize.noteLabel")}{" "}
+            <span className="captainsub">{t("ui:finalize.optional")}</span>
           </label>
           <textarea
             className="sheetinput finalnote"
             disabled={saving}
             id="game-note"
             onChange={(event) => setNote(event.target.value)}
-            placeholder="z.B. DQ, längere Pause"
+            placeholder={t("ui:finalize.notePlaceholder")}
             rows={3}
             value={note}
           />
@@ -336,14 +333,11 @@ export default function FinalizeScreen({
 
         {writeReasons.length > 0 ? (
           <div className="setupwarn" id="finalize-writes" role="status">
-            <b>Ergebnis noch nicht senden</b>
+            <b>{t("ui:finalize.notYet")}</b>
             {writeReasons.map((reason) => (
               <span key={reason}>{reason}</span>
             ))}
-            <span>
-              Erst übertragen, dann abschicken – sonst fehlt der Eintrag im
-              Ergebnis.
-            </span>
+            <span>{t("ui:finalize.transferFirst")}</span>
           </div>
         ) : null}
 
@@ -356,7 +350,7 @@ export default function FinalizeScreen({
         <div className="finalfoot">
           {bothConfirmed ? null : (
             <p className="setupnote" id="finalize-confirm">
-              Bitte beide Captains bestätigen.
+              {t("ui:finalize.confirmBoth")}
             </p>
           )}
           <button
@@ -368,7 +362,7 @@ export default function FinalizeScreen({
             onClick={() => void submit()}
             type="button"
           >
-            {saving ? "Sendet …" : "Ergebnis abschicken"}
+            {saving ? t("ui:finalize.sending") : t("ui:finalize.submit")}
           </button>
         </div>
       </div>

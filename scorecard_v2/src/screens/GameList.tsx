@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { Game } from "../api/types";
+import { t as translate } from "../i18n/translate";
 import Screen from "../components/Screen";
 import SnapshotHint from "../components/SnapshotHint";
 import TeamLogo from "../components/TeamLogo";
@@ -91,15 +93,25 @@ function NextGame({
   onResume: (game: Game) => void;
   wide?: boolean;
 }) {
+  const { t } = useTranslation();
   const resume = gameTag(game.status).action === "resume";
   return (
-    <section aria-label="Als Nächstes" className="nextgame">
+    <section aria-label={t("ui:gameList.next")} className="nextgame">
       <p className="nextgame-k">
-        {resume ? (wide ? "Läuft · Dein Spiel" : "Läuft") : "Als Nächstes"}
+        {resume
+          ? wide
+            ? t("ui:gameList.runningWide")
+            : t("ui:gameList.running")
+          : t("ui:gameList.next")}
       </p>
       <p className="nextgame-when">
-        {formatGameTime(game.scheduled)} · Feld {game.field}
-        {game.passcheck === false ? " · kein Passcheck" : ""}
+        {t("ui:gameList.when", {
+          time: formatGameTime(game.scheduled),
+          field: game.field,
+        })}
+        {game.passcheck === false
+          ? ` · ${t("ui:gameList.noPasscheck")}`
+          : ""}
       </p>
       <p className="nextgame-team nextgame-home">
         <TeamLogo name={game.home} />
@@ -124,7 +136,7 @@ function NextGame({
         onClick={() => (resume ? onResume(game) : onSelect(game))}
         type="button"
       >
-        {resume ? "Weiter erfassen" : "Spiel vorbereiten"}
+        {resume ? t("ui:gameList.resume") : t("ui:gameList.prepare")}
       </button>
     </section>
   );
@@ -133,22 +145,26 @@ function NextGame({
 function rowName(game: Game, tag: GameTag): string {
   const parts = [
     formatGameTime(game.scheduled),
-    `Feld ${game.field}`,
-    `${teamLabel(game.home)} gegen ${teamLabel(game.away)}`,
+    translate("ui:setup.field", { field: game.field }),
+    translate("ui:gameList.match", {
+      home: teamLabel(game.home),
+      away: teamLabel(game.away),
+    }),
     formatGameScore(game.points_home, game.points_away),
     tag.label,
   ];
   // The chip is visual only; without this the passcheck state is invisible to
   // screen readers.
   if (game.passcheck === true) {
-    parts.push("Passcheck geprüft");
+    parts.push(translate("ui:gameList.passcheckChecked"));
   } else if (game.passcheck === false) {
-    parts.push("kein Passcheck");
+    parts.push(translate("ui:gameList.noPasscheck"));
   }
   return parts.join(", ");
 }
 
 function RowBody({ game, tag }: { game: Game; tag: GameTag }) {
+  const { t } = useTranslation();
   const officials = game.officials.trim();
   const passcheck = game.passcheck;
   const hasChip = passcheck === true || passcheck === false;
@@ -157,7 +173,9 @@ function RowBody({ game, tag }: { game: Game; tag: GameTag }) {
     <>
       <span>
         <span className="game-time">{formatGameTime(game.scheduled)}</span>
-        <span className="game-field">Feld {game.field}</span>
+        <span className="game-field">
+          {t("ui:setup.field", { field: game.field })}
+        </span>
       </span>
       <span className="game-main">
         <span className="game-pair">
@@ -178,10 +196,14 @@ function RowBody({ game, tag }: { game: Game; tag: GameTag }) {
               </span>
             )}
             {passcheck === true ? (
-              <span className="chip-ok">Passcheck</span>
+              <span className="chip-ok">
+                {t("ui:gameList.passcheckChip")}
+              </span>
             ) : null}
             {passcheck === false ? (
-              <span className="chip-miss">kein Passcheck</span>
+              <span className="chip-miss">
+                {t("ui:gameList.noPasscheck")}
+              </span>
             ) : null}
           </span>
         ) : null}
@@ -205,6 +227,7 @@ function TimetableCard({
   onSelect: (game: Game) => void;
   onResume: (game: Game) => void;
 }) {
+  const { t } = useTranslation();
   const tag = gameTag(game.status);
   const officials = game.officials.trim();
   const className =
@@ -214,9 +237,9 @@ function TimetableCard({
       <span className="timetable-card-top">
         <span className={`tag tag-${tag.variant}`}>{tag.label}</span>
         {game.passcheck === true ? (
-          <span className="chip-ok">Passcheck</span>
+          <span className="chip-ok">{t("ui:gameList.passcheckChip")}</span>
         ) : game.passcheck === false ? (
-          <span className="chip-miss">kein Passcheck</span>
+          <span className="chip-miss">{t("ui:gameList.noPasscheck")}</span>
         ) : null}
       </span>
       <span className="timetable-teams">
@@ -236,7 +259,7 @@ function TimetableCard({
         ))}
       </span>
       <span className="timetable-officials">
-        {officials === "" ? "Keine Scorecard" : officials}
+        {officials === "" ? t("ui:gameList.noScorecard") : officials}
       </span>
     </>
   );
@@ -265,10 +288,11 @@ function Timetable({
   onSelect: (game: Game) => void;
   onResume: (game: Game) => void;
 }) {
+  const { t } = useTranslation();
   const { fields, rows } = groupGamesByFieldAndTime(games);
   return (
     <section
-      aria-label="Feldplan"
+      aria-label={t("ui:gameList.timetableGroup")}
       className="timetable"
       style={{
         gridTemplateColumns: `88px repeat(${fields.length}, minmax(220px, 1fr))`,
@@ -276,9 +300,9 @@ function Timetable({
       tabIndex={0}
     >
       <div className="timetable-head">
-        <span className="timetable-corner">Anstoß</span>
+        <span className="timetable-corner">{t("ui:gameList.kickoff")}</span>
         {fields.map((field) => (
-          <h2 key={field}>Feld {field}</h2>
+          <h2 key={field}>{t("ui:setup.field", { field })}</h2>
         ))}
       </div>
       {rows.map((row) => (
@@ -349,6 +373,7 @@ export default function GameList({
   onBack,
   onLogout,
 }: GameListProps) {
+  const { t } = useTranslation();
   const actionable = games.filter(
     (game) => gameTag(game.status).action !== "none",
   );
@@ -356,9 +381,11 @@ export default function GameList({
   const next = actionable.length > 1 ? nextGame(games) : null;
   const count = (mine: boolean): string => {
     if (mine && fallback) {
-      return " (0)";
+      return t("ui:gameList.countZero");
     }
-    return mine === !allGames ? ` (${games.length})` : "";
+    return mine === !allGames
+      ? t("ui:gameList.count", { count: games.length })
+      : "";
   };
   const wide = useWideLayout();
   const summary = daySummary(games);
@@ -370,7 +397,7 @@ export default function GameList({
       onBack={onBack}
       onLogout={onLogout}
       sub={subtitle}
-      title={title ?? "Spiele"}
+      title={title ?? t("ui:gameList.title")}
     >
       <SnapshotHint updatedAt={staleSince} />
       {refused === undefined ? null : (
@@ -382,7 +409,11 @@ export default function GameList({
       )}
       {onToggleAll === undefined ? null : (
         <>
-          <div aria-label="Spiele anzeigen" className="scopeseg" role="group">
+          <div
+            aria-label={t("ui:gameList.scopeGroup")}
+            className="scopeseg"
+            role="group"
+          >
             {([true, false] as const).map((mine) => {
               const pressed = mine ? !allGames : allGames;
               return (
@@ -394,7 +425,7 @@ export default function GameList({
                   onClick={pressed ? undefined : onToggleAll}
                   type="button"
                 >
-                  {mine ? "Meine" : "Alle"}
+                  {mine ? t("ui:gameList.mine") : t("ui:gameList.all")}
                   {count(mine)}
                 </button>
               );
@@ -402,17 +433,16 @@ export default function GameList({
           </div>
           {fallback ? (
             <p className="scopenote">
-              Dir ist kein Spiel zugeteilt – du siehst den ganzen Spieltag.
+              {t("ui:gameList.fallbackNote")}
             </p>
           ) : null}
         </>
       )}
       {games.length === 0 ? (
         <div className="empty-state" role="status">
-          <h2 className="empty-title">Keine Spiele für diesen Spieltag</h2>
+          <h2 className="empty-title">{t("ui:gameList.emptyTitle")}</h2>
           <p className="empty-text">
-            Sobald der Spielplan veröffentlicht ist, erscheinen hier die
-            Spiele.
+            {t("ui:gameList.emptyText")}
           </p>
         </div>
       ) : (
@@ -421,10 +451,13 @@ export default function GameList({
             <NextGame game={next} onResume={onResume} onSelect={onSelect} wide={wide} />
           )}
           {wide ? (
-            <section aria-label="Tagesübersicht" className="sumline day-summary">
-              <div><b>{summary.running}</b>läuft</div>
-              <div><b>{summary.open}</b>offen</div>
-              <div><b>{summary.finished}</b>beendet</div>
+            <section
+              aria-label={t("ui:gameList.daySummary")}
+              className="sumline day-summary"
+            >
+              <div><b>{summary.running}</b>{t("ui:tag.live")}</div>
+              <div><b>{summary.open}</b>{t("ui:tag.open")}</div>
+              <div><b>{summary.finished}</b>{t("ui:tag.done")}</div>
             </section>
           ) : null}
           {wide && multipleFields ? (
@@ -462,8 +495,7 @@ export default function GameList({
           </ul>
           )}
           <p className="vnote">
-            Laufende Spiele öffnen die Erfassung, geplante die Vorbereitung.
-            Beendete zeigen nur das Ergebnis.
+            {t("ui:gameList.note")}
           </p>
         </>
       )}

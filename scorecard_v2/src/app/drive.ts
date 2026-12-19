@@ -23,6 +23,7 @@
  */
 import type { GameRules } from "../api/rules";
 import type { LogRow } from "../components/EventLog";
+import { t } from "../i18n/translate";
 import { LEGACY_SAFETY, WIRE, wiresOf } from "./vocabulary";
 
 export interface DriveState {
@@ -728,7 +729,7 @@ export function yardsOf(row: LogRow): number {
 /** `1st & M`, `3rd & M`, `4th & G`, or `Versuch` during the try. */
 export function driveText(state: DriveState): string {
   if (state.phase === "try") {
-    return "Versuch";
+    return t("ui:drive.try");
   }
   return `${ordinal(state.down)} & ${state.goal ? "G" : "M"}`;
 }

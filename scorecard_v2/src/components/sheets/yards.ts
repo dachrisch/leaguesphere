@@ -6,6 +6,7 @@
  * the official writes them with a comma ("7,5"). The payload stores the signed
  * value, so a later statistics pass can simply add the plays up.
  */
+import { t } from "../../i18n/translate";
 
 /**
  * `"8"` → `8`, `"7,5"` → `7.5`, `"-1,5"` → `-1.5`, `",5"` → `0.5`,
@@ -40,8 +41,8 @@ export function yardsNumber(value: number): string {
 /** The visible text of a gained or lost distance. */
 export function yardsText(yards: number, { loss = false } = {}): string {
   return loss || yards < 0
-    ? `${yardsNumber(yards)} Yards Verlust`
-    : `${yardsNumber(yards)} Yards`;
+    ? t("ui:yards.loss", { yards: yardsNumber(yards) })
+    : t("ui:yards.gain", { yards: yardsNumber(yards) });
 }
 
 /**
@@ -61,14 +62,12 @@ export function yardsRangeError(
     return null;
   }
   if (yards > 0 && yards > fieldLength - ballOn) {
-    return `Der Raumgewinn reicht über die Endzone hinaus (höchstens ${yardsNumber(
-      fieldLength - ballOn,
-    )} Yards).`;
+    return t("ui:yards.rangeGain", {
+      max: yardsNumber(fieldLength - ballOn),
+    });
   }
   if (yards < 0 && Math.abs(yards) > ballOn) {
-    return `Der Raumverlust reicht in die eigene Endzone (höchstens ${yardsNumber(
-      ballOn,
-    )} Yards).`;
+    return t("ui:yards.rangeLoss", { max: yardsNumber(ballOn) });
   }
   return null;
 }

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { GameLogTeam } from "../api/types";
 import TeamLogo from "./TeamLogo";
 import { Football } from "./icons";
@@ -87,11 +89,11 @@ function Team({
   onTimeout,
   timeoutDisabled = false,
 }: TeamProps) {
+  const { t } = useTranslation();
   const name = displayName(team);
-  const points = team.score === 1 ? "Punkt" : "Punkte";
-  const label = `${name}, ${team.score} ${points}, ${
-    possessing ? "am Ball" : "nicht am Ball"
-  }`;
+  const points = t("ui:board.points", { count: team.score });
+  const ball = possessing ? t("ui:board.hasBall") : t("ui:board.noBall");
+  const label = t("ui:board.teamLabel", { name, points, ball });
 
   const content = (
     <>
@@ -101,7 +103,7 @@ function Team({
         {possessing ? (
           <span className="poss">
             <Football size={12} />
-            Ball
+            {t("ui:board.ball")}
           </span>
         ) : null}
       </span>
@@ -134,7 +136,7 @@ function Team({
       timeouts === null ||
       team.name === null ? null : (
         <button
-          aria-label={`Auszeit ${name}`}
+          aria-label={t("ui:board.timeout", { team: name })}
           className={
             timeouts.used >= timeouts.perHalf
               ? "timeoutdots is-used"
@@ -146,9 +148,10 @@ function Team({
               onTimeout(team.name);
             }
           }}
-          title={`${Math.max(0, timeouts.perHalf - timeouts.used)} von ${
-            timeouts.perHalf
-          } Auszeiten übrig`}
+          title={t("ui:board.timeoutsLeft", {
+            left: Math.max(0, timeouts.perHalf - timeouts.used),
+            perHalf: timeouts.perHalf,
+          })}
           type="button"
         >
           <span aria-hidden="true">{timeoutDots(timeouts)}</span>
@@ -175,12 +178,13 @@ export default function ScoreHeader({
   timeoutDisabled = false,
   onScore,
 }: ScoreHeaderProps) {
+  const { t } = useTranslation();
   const sideTimeouts = (
     team: GameLogTeam,
   ): HeaderTimeouts | null => timeouts?.(team) ?? null;
 
   return (
-    <section aria-label="Spielstand" className="board">
+    <section aria-label={t("ui:board.scoreGroup")} className="board">
       <div className="scoreline">
         <Team
           disabled={disabled}
@@ -203,11 +207,11 @@ export default function ScoreHeader({
             </p>
           ) : (
             <button
-              aria-label="Spielstand korrigieren"
+              aria-label={t("ui:board.correctScore")}
               className="score scorebtn"
               disabled={disabled}
               onClick={onScore}
-              title="Spielstand korrigieren"
+              title={t("ui:board.correctScore")}
               type="button"
             >
               <span>{home.score}</span>
@@ -217,7 +221,9 @@ export default function ScoreHeader({
               <span>{away.score}</span>
             </button>
           )}
-          <p className="half">{isFirstHalf ? "1. Halbzeit" : "2. Halbzeit"}</p>
+          <p className="half">
+            {isFirstHalf ? t("ui:board.firstHalf") : t("ui:board.secondHalf")}
+          </p>
         </div>
         <Team
           disabled={disabled}

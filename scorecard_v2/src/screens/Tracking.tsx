@@ -2,6 +2,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { GameRules } from "../api/rules";
 import type {
@@ -108,6 +109,7 @@ export default function TrackingScreen({
   onBack,
   onLogout,
 }: TrackingScreenProps) {
+  const { t } = useTranslation();
   const runtime = getRuntime();
   const [session] = useState<GameSession>(
     () =>
@@ -522,7 +524,7 @@ export default function TrackingScreen({
   const saveScore = async (input: ScoreInput): Promise<void> => {
     await putScore(game.id, input);
     await session.refresh();
-    setConfirmation("Spielstand gespeichert");
+    setConfirmation(t("ui:tracking.scoreSaved"));
     setQuick(null);
     setScoreOpen(false);
   };

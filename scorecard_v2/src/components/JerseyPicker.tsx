@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { RosterPlayer } from "../api/types";
 
@@ -220,6 +221,7 @@ function JerseyKeypad({
   trailing?: JerseyPickerProps["trailing"];
   side: Side | null;
 }) {
+  const { t } = useTranslation();
   const digits = value === null ? "" : String(value);
   const match = options.find((option) => option.jersey === value) ?? null;
   const press = (key: string): void => {
@@ -229,7 +231,9 @@ function JerseyKeypad({
   let note: string | null = null;
   let tone = "";
   if (value !== null && match === null) {
-    note = strict ? "nicht im bestätigten Kader" : "nicht im Kader";
+    note = strict
+      ? t("ui:picker.notInConfirmedRoster")
+      : t("ui:picker.notInRoster");
     tone = strict ? "bad" : "warn";
   }
   const displayClass = [
@@ -261,13 +265,13 @@ function JerseyKeypad({
         ) : null}
         {note === null ? null : <span className="keypadnote">{note}</span>}
       </p>
-      <div aria-label="Ziffern" className="keypad" role="group">
+      <div aria-label={t("ui:picker.digits")} className="keypad" role="group">
         {KEYS.map((key, index) =>
           key === "" ? (
             <span aria-hidden="true" key={`gap${index}`} />
           ) : (
             <button
-              aria-label={key}
+              aria-label={key === "Löschen" ? t("ui:picker.delete") : key}
               className={sideClass({ base: "keypadkey", side, tone: "keypad" })}
               disabled={disabled || (key === "Löschen" ? digits === "" : digits.length >= 2)}
               key={key}
@@ -319,7 +323,7 @@ export default function JerseyPicker({
   onChange,
   onPick,
   disabled = false,
-  label = "Trikotnummer",
+  label,
   groupLabel,
   strict = false,
   optionalLabel,
@@ -327,9 +331,11 @@ export default function JerseyPicker({
   trailing,
   compact = false,
 }: JerseyPickerProps) {
+  const { t } = useTranslation();
   const inputId = useId();
   const options = jerseyOptions(players);
-  const group = groupLabel ?? label;
+  const resolvedLabel = label ?? t("ui:picker.jerseyNumber");
+  const group = groupLabel ?? resolvedLabel;
   const side = rosterSide(players);
 
   if (options.length > KEYPAD_ABOVE) {
@@ -337,7 +343,7 @@ export default function JerseyPicker({
       <JerseyKeypad
         disabled={disabled}
         groupLabel={group}
-        label={label}
+        label={resolvedLabel}
         onChange={onChange}
         onPick={onPick}
         optionalLabel={optionalLabel}
@@ -355,7 +361,7 @@ export default function JerseyPicker({
     return (
       <div className="sheetfield">
         <label className="sheetlabel" htmlFor={inputId}>
-          {label} (0–99)
+          {t("ui:picker.manualLabel", { label: resolvedLabel })}
         </label>
         <input
           autoComplete="off"
@@ -368,12 +374,12 @@ export default function JerseyPicker({
             onChange(digits === "" ? null : Number(digits));
           }}
           pattern="[0-9]*"
-          placeholder="z. B. 23"
+          placeholder={t("ui:picker.manualPlaceholder")}
           type="text"
           value={value === null ? "" : String(value)}
         />
         <p className="sheetnote">
-          Kein Kader geladen – Nummer manuell eingeben.
+          {t("ui:picker.noRoster")}
         </p>
       </div>
     );
@@ -402,8 +408,15 @@ export default function JerseyPicker({
           <button
             aria-label={
               name === null
-                ? `${label} ${option.jersey}`
-                : `${label} ${option.jersey}, ${name}`
+                ? t("ui:picker.tile", {
+                    label: resolvedLabel,
+                    jersey: option.jersey,
+                  })
+                : t("ui:picker.tileNamed", {
+                    label: resolvedLabel,
+                    jersey: option.jersey,
+                    name,
+                  })
             }
             aria-pressed={selected}
             className={sideClass({

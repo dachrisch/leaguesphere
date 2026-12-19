@@ -7,9 +7,59 @@
     "themeLabel": "Theme",
     "trigger": "Account"
   },
+  "api": {
+    "genericError": "The request failed.",
+    "networkError": "No connection to the server."
+  },
+  "avatar": {
+    "account": "Account",
+    "signedInAs": "Signed in as {{username}}"
+  },
+  "board": {
+    "ball": "Ball",
+    "correctScore": "Correct score",
+    "finalSpoken": "{{home}} {{homeScore}} to {{awayScore}} {{away}}",
+    "firstHalf": "1st half",
+    "half": "Half",
+    "half1Short": "1st",
+    "half2Short": "2nd",
+    "halvesCaption": "Half-time results",
+    "hasBall": "has the ball",
+    "noBall": "does not have the ball",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "scoreGroup": "Score",
+    "secondHalf": "2nd half",
+    "teamLabel": "{{name}}, {{points}}, {{ball}}",
+    "timeout": "Timeout {{team}}",
+    "timeoutsLeft": "{{left}} of {{perHalf}} timeouts left"
+  },
+  "break": {
+    "duration": "The break lasts {{minutes}} minutes.",
+    "finish": "End {{label}}",
+    "label": "Break",
+    "next": "Continue",
+    "over": "{{label}} over",
+    "panel": "Half-time break",
+    "remaining": "Remaining {{label}}"
+  },
+  "challenge": {
+    "label": "What is being challenged? (optional)",
+    "note": "The text is optional – it later appears in the game log and the ticker.",
+    "save": "Save challenge",
+    "saveError": "The challenge could not be saved. Please try again.",
+    "saving": "Saving …",
+    "title": "Challenge · {{team}}"
+  },
+  "common": {
+    "opponent": "Opponent"
+  },
   "direction": {
     "north": "North",
     "south": "South"
+  },
+  "drive": {
+    "try": "Try"
   },
   "edit": {
     "clock": {
@@ -67,13 +117,203 @@
     "yardsLabel": "Yard line (0–25)",
     "yardsWarning": "The yard line is between 0 and 25."
   },
+  "finalize": {
+    "captain": "Captain",
+    "captainConfirmed": "A captain is confirmed – the score can no longer be edited. Withdraw the confirmation to change it.",
+    "captainGroup": "{{team}}: captain",
+    "captains": "Captains",
+    "captainsNote": "The official confirms that the captain is present – not a signature. Suggestions come from the roster; any name is allowed.",
+    "confirm": "Confirm",
+    "confirmBoth": "Please confirm both captains.",
+    "confirmed": "Confirmed",
+    "editScore": "Edit score",
+    "lastName": "Last name",
+    "notYet": "Do not send the result yet",
+    "noteLabel": "Note",
+    "notePlaceholder": "e.g. DQ, longer break",
+    "offline": "Offline – the result can only be sent online",
+    "optional": "optional",
+    "pending_one": "1 entry waiting for transfer",
+    "pending_other": "{{count}} entries waiting for transfer",
+    "rejected_one": "1 entry rejected",
+    "rejected_other": "{{count}} entries rejected",
+    "saveError": "The game end could not be sent. Please try again.",
+    "sending": "Sending …",
+    "sub": "{{home}} – {{away}} · Confirmation",
+    "submit": "Submit result",
+    "title": "End of game",
+    "transferFirst": "Transfer first, then submit – otherwise the entry is missing from the result."
+  },
   "footer": {
     "imprint": "Legal notice",
     "privacy": "Privacy"
   },
+  "gameList": {
+    "all": "All",
+    "count": " ({{count}})",
+    "countZero": " (0)",
+    "daySummary": "Day overview",
+    "emptyText": "As soon as the schedule is published, the games appear here.",
+    "emptyTitle": "No games for this gameday",
+    "fallbackNote": "No game is assigned to you – you see the whole gameday.",
+    "kickoff": "Kick-off",
+    "match": "{{home}} vs {{away}}",
+    "mine": "Mine",
+    "next": "Next up",
+    "noPasscheck": "no passcheck",
+    "noScorecard": "No scorecard",
+    "note": "Running games open the entry, scheduled ones the preparation. Finished ones only show the result.",
+    "passcheckChecked": "Passcheck checked",
+    "passcheckChip": "Passcheck",
+    "prepare": "Prepare game",
+    "resume": "Continue recording",
+    "running": "Running",
+    "runningWide": "Running · your game",
+    "scopeGroup": "Show games",
+    "timetableGroup": "Field plan",
+    "title": "Games",
+    "when": "{{time}} · Field {{field}}"
+  },
+  "gamedayList": {
+    "card": "{{name}}, {{date}}, {{league}}, {{tag}}",
+    "count_one": "{{count}} gameday",
+    "count_other": "{{count}} gamedays",
+    "emptyText": "Only gamedays you are assigned to appear here.",
+    "emptyTitle": "No gamedays for today",
+    "meta": "{{date}} · {{start}} · {{league}}",
+    "note": "Tap a gameday to open its games.",
+    "title": "My gamedays",
+    "today": "Today · {{date}}"
+  },
+  "halftime": {
+    "breakPanel": "Half-time break",
+    "directionLabel": "Direction",
+    "directionSection": "Second-half direction",
+    "firstPossession": "First possession",
+    "note": "The second possession comes from the preparation: the team that did not have the kick-off. The direction names the end zone the team attacks; the sides change at half-time.",
+    "pauseLabel": "Break",
+    "pauseMinutes": "{{minutes}} minutes",
+    "secondHalfPossession": "Second-half possession",
+    "secondHalfStart": "Start second half",
+    "start": "Start half-time",
+    "startBusy": "Half-time …",
+    "startsWithBall": " starts with the ball",
+    "title": "Half-time",
+    "tossSection": "Coin toss",
+    "tossWonBy": "Coin toss won by"
+  },
+  "info": {
+    "direction": "Play direction",
+    "game": "Game",
+    "group": "Game info",
+    "halves": "Halves",
+    "kickoff": "Kick-off",
+    "kickoffLine": "{{time}} · Field {{field}}",
+    "officials": "Officials",
+    "officialsEmpty": "No officials entered",
+    "officialsLoading": "Loading officials …",
+    "officialsUnavailable": "Officials could not be loaded",
+    "passcheck": "Passcheck",
+    "passcheckChecked": "Checked",
+    "passcheckUnchecked": "Not checked",
+    "passcheckUnknown": "Unknown",
+    "team": "Team",
+    "toss": "Coin toss",
+    "total": "Total"
+  },
   "jersey": {
     "defense": "Defense",
+    "label": "Jersey",
     "withoutNumber": "No number"
+  },
+  "log": {
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "ctrlZ": "Ctrl Z",
+    "deleted": "deleted",
+    "edit": "Edit: {{text}}",
+    "empty": "No entries yet",
+    "emptyPoints": "No points yet",
+    "firstDown": "1st Down {{team}}",
+    "group": "Game log",
+    "newestFirst": "Newest first",
+    "number": "No. {{number}}",
+    "onlyPoints": "Points only",
+    "pat1": "1 extra point",
+    "pat2": "2 extra points",
+    "patMissed": "{{label}} not converted {{team}}",
+    "patRow": "{{label}} {{team}}",
+    "penaltyAgainst": "{{label}} against {{team}}",
+    "pending": "pending",
+    "recordedBy": "recorded by {{recorded}}",
+    "safety1": "+1 point",
+    "safety2": "+2 points",
+    "safetyRow": "Safety · {{team}}",
+    "sentBy": "recorded by {{recorded}}, sent by {{sent}}",
+    "undo": "Undo: {{text}}",
+    "undoLast": "Undo last entry"
+  },
+  "logic": {
+    "noPossession": "No possession – please choose a team.",
+    "saved": {
+      "challenge": "Challenge saved",
+      "clock": "Game time saved",
+      "empty": "Entry saved",
+      "fieldPosition": "Field position saved",
+      "firstDown": "1st Down saved",
+      "generic": "{{name}} saved",
+      "interception": "Interception saved",
+      "overtime": "Overtime saved",
+      "overtimeStarted": "Overtime started",
+      "pass": "Pass saved",
+      "pat1": "Extra point saved",
+      "pat2": "2 extra points saved",
+      "penalty": "Penalty saved",
+      "run": "Run saved",
+      "sack": "Sack saved",
+      "safety": "Safety saved",
+      "timeout": "Timeout saved",
+      "touchdown": "Touchdown saved",
+      "turnover": "Turnover saved"
+    }
+  },
+  "missedPat": {
+    "defenderDeflection": "Deflection {{opponent}} (optional)",
+    "defenderTackle": "Tackle {{opponent}} (optional)",
+    "deflectionGroup": "Deflection",
+    "groupDefense": "Defense jersey number",
+    "groupTry": "Attempt jersey number",
+    "jerseyLabel": "Jersey",
+    "note": "The attempt does not count. All details are optional.",
+    "pointsOne": "1 point",
+    "pointsTwo": "2 points",
+    "qbSection": "Quarterback (optional)",
+    "receiverSection": "Jersey number (receiver/runner, optional)",
+    "save": "Save missed attempt",
+    "saveError": "The extra point could not be saved. Please try again.",
+    "saving": "Saving …",
+    "title": "Extra point {{team}} · missed",
+    "trySection": "Attempt"
+  },
+  "more": {
+    "jerseyLabel": "Jersey number",
+    "jerseySection": "Jersey number",
+    "jerseySectionSafety": "{{opponent}} jersey number",
+    "noteOvertime": "Overtime {{team}}",
+    "noteSafety": "Safety against {{team}} – {{points}} for {{opponent}}.",
+    "optionalTeam": "Whole team",
+    "overtimeNoNumber": "Overtime (no number)",
+    "overtimeNumber": "Overtime #{{number}}",
+    "pointsSection": "Points",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "rosterLoading": "Loading roster …",
+    "save": "Save",
+    "saveError": "The entry could not be saved. Please try again.",
+    "saving": "Saving …",
+    "scorer": " · No. {{number}}",
+    "summarySafety": "Safety · {{score}} for {{team}}{{scorer}}",
+    "titleSafety": "Safety"
   },
   "offline": {
     "awaitingLogin_one": "1 entry is waiting for sign-in",
@@ -143,6 +383,17 @@
     "tryNow": "{{name}} – try now",
     "unknownError": "Unknown error"
   },
+  "pat": {
+    "defenseError": "The point for the opponent could not be saved. Please try again.",
+    "gameFinished": "This game is finished.",
+    "halftimeError": "Half-time could not be started. Please try again.",
+    "missedPatBusy": "The extra point is being saved.",
+    "patError": "The extra point could not be saved. Please try again.",
+    "possessionChanging": "Possession is being changed. Please wait a moment.",
+    "readOnly": "This device may not write entries.",
+    "savingEntry": "The entry is being saved.",
+    "startOvertimeError": "The overtime could not be started. Please try again."
+  },
   "penalty": {
     "loadError": "The penalties could not be loaded. Please try again.",
     "nextDown": {
@@ -206,6 +457,36 @@
       "section": "Penalty gain (yards)",
       "tooLong": "The penalty can be at most {{max}} yards."
     }
+  },
+  "person": {
+    "alreadySet": "already set",
+    "chooseOfficial": "Choose official",
+    "chooseOfficialFor": "{{label}}: choose official",
+    "clear": "Remove selection",
+    "freeText": "Free text",
+    "freeTextHint": "Enter first and last name",
+    "linked": "linked",
+    "matchHint": "Please choose a found person",
+    "minChars": "At least {{count}} characters",
+    "noMatch": "No one found",
+    "onlineOnly": "Search online only",
+    "searchFor": "{{label}}: search person",
+    "searchPlaceholder": "Enter last name",
+    "searching": "Searching …",
+    "suggestions": "{{label}}: suggestions",
+    "useFreeText": "Use as free text"
+  },
+  "picker": {
+    "delete": "Delete",
+    "digits": "Digits",
+    "jerseyNumber": "Jersey number",
+    "manualLabel": "{{label}} (0–99)",
+    "manualPlaceholder": "e.g. 23",
+    "noRoster": "No roster loaded – enter the number manually.",
+    "notInConfirmedRoster": "not in the confirmed roster",
+    "notInRoster": "not in the roster",
+    "tile": "{{label}} {{jersey}}",
+    "tileNamed": "{{label}} {{jersey}}, {{name}}"
   },
   "play": {
     "defender": {
@@ -276,6 +557,18 @@
     },
     "saveError": "The play could not be saved. Please try again."
   },
+  "playShell": {
+    "back": "Back",
+    "next": "Next",
+    "save": "Save play",
+    "saving": "Saving …",
+    "step": "Step {{index}} of {{total}} · {{type}} · {{result}}",
+    "title": "Play · {{team}}"
+  },
+  "qbPick": {
+    "change": "change",
+    "group": "{{label}} jersey number"
+  },
   "quarterbackSheet": {
     "group": "QB jersey number",
     "noRoster": "No roster loaded – the quarterback cannot be chosen.",
@@ -285,6 +578,60 @@
     "saving": "Saving …",
     "section": "Quarterback",
     "title": "QB · {{team}}"
+  },
+  "result": {
+    "finished": "Game finished",
+    "hint": "Table and liveticker are up to date.",
+    "newGame": "New game",
+    "sub": "{{home}} – {{away}} · Field {{field}}",
+    "text": "The result is on the server. Further entries are not possible.",
+    "title": "Result sent"
+  },
+  "score": {
+    "noteHalf1": "First-half result.",
+    "noteHalf2": "Current total; the second half is derived from it.",
+    "onlineOnly": "Online only.",
+    "preview": "1st half {{homeFh}}:{{awayFh}} · 2nd half {{homeSh}}:{{awaySh}} · Final score {{home}}:{{away}}",
+    "save": "Save score",
+    "saveError": "The score could not be saved. Please try again.",
+    "saving": "Saving …",
+    "title": "Score",
+    "tooLow": "{{team}}: at least {{min}} (1st half)."
+  },
+  "series": {
+    "clockNote": "Remaining game time in the running game – mm:ss.",
+    "deadBallAt": "to {{spot}}",
+    "historyCount_one": "({{count}} timeout)",
+    "historyCount_other": "({{count}} timeouts)",
+    "historyEntry": "Half {{half}} {{time}}",
+    "historyExhausted": "{{count}} of {{perHalf}} in this half – another timeout is the penalty “timeout without a remaining timeout” (5 yards). It can still be recorded.",
+    "historyNone": "– none yet",
+    "historyPerHalf": "{{count}} of {{perHalf}} in this half.",
+    "historySection": "Previous timeouts",
+    "jerseyLabel": "Jersey",
+    "jerseyTitle": "Jersey number (optional)",
+    "jerseyTitleDefender": "Defender jersey number (optional)",
+    "minutes": "Minutes",
+    "noRoster": "No roster loaded – the entry is saved without a number.",
+    "returnYards": "{{yards}} return yards",
+    "rosterLoading": "Loading roster …",
+    "save": "Save",
+    "saveError": "The entry could not be saved. Please try again.",
+    "saving": "Saving …",
+    "seconds": "Seconds",
+    "timeError": {
+      "clock": "Game time must be between 00:00 and 59:59.",
+      "missing": "Please enter minutes and seconds.",
+      "seconds": "Seconds must be between 0 and 59.",
+      "timeout": "Timeout must be between 00:00 and 59:59."
+    },
+    "timeoutNote": "Remaining game time when the timeout was taken – mm:ss.",
+    "turnoverNote": "Turnover {{team}}. Possession changes in the game log.",
+    "yardsLabel": "Gain (yards, optional)"
+  },
+  "seriesTiles": {
+    "fourthDown": "4th down",
+    "saveError": "The entry could not be saved. Please try again."
   },
   "session": {
     "logoutWarning_one": "{{count}} entry has not been transferred yet. Log out anyway?",
@@ -470,6 +817,12 @@
     "starting": "Starting …",
     "title": "Start game"
   },
+  "tag": {
+    "done": "finished",
+    "live": "running",
+    "open": "open",
+    "soon": "soon"
+  },
   "theme": {
     "auto": "Auto",
     "dark": "Dark",
@@ -480,5 +833,90 @@
     "titleDark": "Theme: dark",
     "titleLight": "Theme: light",
     "titleSun": "Theme: sun – high contrast for outdoors"
+  },
+  "timeout": {
+    "clockNote": "Empty means “no time given”; an empty field counts as 0.",
+    "clockSection": "Remaining game time (optional)",
+    "countdownDone": "End timeout",
+    "countdownNote": "The timeout lasts {{seconds}} seconds.",
+    "exhaustedArmed": "Record timeout (confirmed)",
+    "exhaustedConfirm": "Tap again to record it anyway.",
+    "exhaustedUnarmed": "Record anyway",
+    "exhaustedWarning": "No timeout left in this half. Another one is the penalty “timeout without a remaining timeout” (5 yards).",
+    "invalid": "Minutes 00–59 and seconds 00–59.",
+    "minutes": "Minutes",
+    "saveError": "The timeout could not be saved. Please try again.",
+    "saving": "Saving …",
+    "seconds": "Seconds",
+    "startedNote": "{{used}} of {{perHalf}} timeouts in this half. The clock runs only on this device; the timeout itself is in the game log.",
+    "take": "Take timeout",
+    "teamSection": "Timeout for",
+    "title": "Timeout {{team}}"
+  },
+  "touchdown": {
+    "note": "Touchdown {{team}}",
+    "noteConfirmed": "Touchdown {{team}} · confirmed roster",
+    "onlyConfirmed": "Confirmed numbers only.",
+    "recentGroup": "Recent",
+    "roster": "Roster",
+    "rosterConfirmed": "Confirmed roster",
+    "rosterLoading": "Loading roster …",
+    "save": "Save",
+    "saveError": "The touchdown could not be saved. Please try again.",
+    "saving": "Saving …",
+    "title": "Who scored?",
+    "yardsLabel": "Gain (yards, optional)"
+  },
+  "tracking": {
+    "scoreSaved": "Score saved"
+  },
+  "trackingLog": {
+    "possessionError": "Possession could not be changed. Please try again.",
+    "undoError": "The entry could not be undone. Please try again."
+  },
+  "trackingPanels": {
+    "addNumber": "Add no.",
+    "break": "Break",
+    "confirmAgain": "Tap again to confirm",
+    "endGroup": "Game end",
+    "entriesGroup": "Entries",
+    "finish": "End game",
+    "finishBlocked": "Extra point after the touchdown still open – please enter it above or choose “not converted”.",
+    "firstDown": "1st Down",
+    "halftime": "Half-time",
+    "halftimeBreak": "Half-time break",
+    "halftimeBusy": "Half-time …",
+    "mainGroup": "Record game",
+    "noNumber": "no number",
+    "notConverted": "not converted",
+    "opponentPlusTwo": "Opponent +2",
+    "patbarGroup": "Extra point {{team}}",
+    "patbarQuestion": "Extra point {{team}} · {{jersey}} – result of the attempt?",
+    "pickPossession": "Choose possession to record entries.",
+    "plusOneXp": "+1 XP",
+    "safety": "Safety",
+    "savedGroup": "Saved",
+    "spielzug": "Play",
+    "startOvertime": "Start overtime",
+    "undo": "Undo"
+  },
+  "trackingSheets": {
+    "awayFallback": "Away",
+    "defenseGroup": "Opponent jersey number",
+    "defenseNote": "Who scored the point for {{team}}? Without a number the point counts for the team.",
+    "defenseTitle": "Opponent +2 · {{team}}",
+    "homeFallback": "Home",
+    "patGroup": "Extra-point jersey number",
+    "patQuestion": "Who converted the extra point?",
+    "patQuestionDefault": "Who converted the extra point? The touchdown scorer is preselected (#{{jersey}}).",
+    "patTitle": "Extra point {{team}}",
+    "save": "Save",
+    "saving": "Saving …"
+  },
+  "yards": {
+    "gain": "{{yards}} yards",
+    "loss": "{{yards}} yards loss",
+    "rangeGain": "The gain goes past the end zone (at most {{max}} yards).",
+    "rangeLoss": "The loss reaches into the own end zone (at most {{max}} yards)."
   }
 }

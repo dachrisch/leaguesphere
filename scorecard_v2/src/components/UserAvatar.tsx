@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { useCurrentUser } from "../app/currentUser";
 import { User } from "./icons";
 import { initialsOf } from "./initials";
@@ -11,10 +13,14 @@ import { initialsOf } from "./initials";
  * `title` keeps the hover hint.
  */
 export default function UserAvatar() {
+  const { t } = useTranslation();
   const user = useCurrentUser();
   const username = user?.username.trim() ?? "";
   const initials = initialsOf(username);
-  const title = username === "" ? "Konto" : `Angemeldet als ${username}`;
+  const title =
+    username === ""
+      ? t("ui:avatar.account")
+      : t("ui:avatar.signedInAs", { username });
 
   return (
     <span aria-hidden="true" className="avatar" title={title}>

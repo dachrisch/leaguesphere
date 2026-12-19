@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { GameSetup } from "../../api/types";
 import BreakCountdown from "../BreakCountdown";
@@ -131,6 +132,7 @@ export default function HalftimeSheet({
   onSecondHalf?: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const toss = tossWinnerName(setup, home, away);
   const firstHalfPossession = firstHalfPossessionName(setup, home, away);
   const firstHalfDirection = directionFromWire(setup?.direction);
@@ -158,31 +160,33 @@ export default function HalftimeSheet({
             onClick={onStart}
             type="button"
           >
-            {busy ? "Halbzeit …" : "Halbzeit starten"}
+            {busy ? t("ui:halftime.startBusy") : t("ui:halftime.start")}
           </button>
         )
       }
       onClose={onClose}
-      title="Halbzeit"
+      title={t("ui:halftime.title")}
     >
       <p className="sheetnote">
         {homeScore} : {awayScore} · {home} – {away}
       </p>
 
-      <h3 className="sheetsection">Münzwurf</h3>
-      <dl aria-label="Münzwurf" className="startlist">
-        <Line label="Münzwurf gewonnen von">{toss ?? "–"}</Line>
-        <Line label="Erster Ballbesitz">{firstHalfPossession ?? "–"}</Line>
-        <Line label="Ballbesitz 2. Halbzeit">
+      <h3 className="sheetsection">{t("ui:halftime.tossSection")}</h3>
+      <dl aria-label={t("ui:halftime.tossSection")} className="startlist">
+        <Line label={t("ui:halftime.tossWonBy")}>{toss ?? "–"}</Line>
+        <Line label={t("ui:halftime.firstPossession")}>
+          {firstHalfPossession ?? "–"}
+        </Line>
+        <Line label={t("ui:halftime.secondHalfPossession")}>
           {possession ?? "–"}
           {possession === null ? null : (
-            <span className="startopt"> startet mit dem Ball</span>
+            <span className="startopt">{t("ui:halftime.startsWithBall")}</span>
           )}
         </Line>
       </dl>
 
-      <h3 className="sheetsection">Spielrichtung 2. Halbzeit</h3>
-      <dl aria-label="Spielrichtung 2. Halbzeit" className="startlist">
+      <h3 className="sheetsection">{t("ui:halftime.directionSection")}</h3>
+      <dl aria-label={t("ui:halftime.directionSection")} className="startlist">
         {possession !== null &&
         otherTeam !== null &&
         receivingDirection !== null &&
@@ -196,31 +200,31 @@ export default function HalftimeSheet({
             </Line>
           </>
         ) : (
-          <Line label="Spielrichtung">
+          <Line label={t("ui:halftime.directionLabel")}>
             {fallback === null ? "–" : <DirectionText target={fallback} />}
           </Line>
         )}
       </dl>
 
-      <dl aria-label="Pause" className="startlist">
-        <Line label="Pause">{intermissionMinutes} Minuten</Line>
+      <dl aria-label={t("ui:halftime.pauseLabel")} className="startlist">
+        <Line label={t("ui:halftime.pauseLabel")}>
+          {t("ui:halftime.pauseMinutes", { minutes: intermissionMinutes })}
+        </Line>
       </dl>
 
       {started ? (
         <BreakCountdown
-          doneLabel="2. Halbzeit starten"
-          label="Pause"
+          doneLabel={t("ui:halftime.secondHalfStart")}
+          label={t("ui:halftime.pauseLabel")}
           onDone={onSecondHalf ?? onClose}
-          panelLabel="Halbzeitpause"
+          panelLabel={t("ui:halftime.breakPanel")}
           startedAt={startedAt}
           totalSeconds={intermissionMinutes * 60}
         />
       ) : null}
 
       <p className="sheetnote">
-        Der zweite Ballbesitz kommt aus der Vorbereitung: die Mannschaft, die
-        den Anstoß nicht hatte. Die Richtung nennt die Endzone, die die
-        Mannschaft angreift; die Seiten werden in der Halbzeit getauscht.
+        {t("ui:halftime.note")}
       </p>
     </Sheet>
   );

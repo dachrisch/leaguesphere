@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { RosterPlayer } from "../api/types";
 import JerseyPicker from "./JerseyPicker";
@@ -32,8 +33,10 @@ export default function QuarterbackPick({
   onChange,
   onPick,
   disabled = false,
-  label = "Quarterback",
+  label,
 }: QuarterbackPickProps) {
+  const { t } = useTranslation();
+  const resolvedLabel = label ?? t("ui:play.quarterback.title");
   const [editing, setEditing] = useState(false);
   const players =
     roster === null ? [] : roster.filter((player) => player.side === side);
@@ -41,8 +44,8 @@ export default function QuarterbackPick({
 
   if (!open && value !== null) {
     return (
-      <div aria-label={label} className="qbpick" role="group">
-        <span className="qbpick-label">{label}</span>
+      <div aria-label={resolvedLabel} className="qbpick" role="group">
+        <span className="qbpick-label">{resolvedLabel}</span>
         <span className="qbpick-value">#{value}</span>
         <button
           className="qbpick-change"
@@ -50,7 +53,7 @@ export default function QuarterbackPick({
           onClick={() => setEditing(true)}
           type="button"
         >
-          ändern
+          {t("ui:qbPick.change")}
         </button>
       </div>
     );
@@ -60,14 +63,14 @@ export default function QuarterbackPick({
     <JerseyPicker
       compact
       disabled={disabled}
-      groupLabel={`Trikotnummer ${label}`}
-      label="QB"
+      groupLabel={t("ui:qbPick.group", { label: resolvedLabel })}
+      label={t("ui:setup.qb.short")}
       onChange={(jersey) => {
         onChange(jersey);
         setEditing(false);
       }}
       onPick={onPick}
-      optionalLabel="Ohne QB"
+      optionalLabel={t("ui:setup.qb.none")}
       players={players}
       value={value}
     />

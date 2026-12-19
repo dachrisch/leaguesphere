@@ -6,6 +6,7 @@
  * capitalisation) is done, and everything else — `Geplant`, an empty value or
  * a status this build does not know — is open and stays tappable.
  */
+import { t } from "../i18n/translate";
 
 /** Visual variant of a status tag; the classes live in ../styles/app.css. */
 export type TagVariant = "live" | "done" | "open" | "soon";
@@ -30,10 +31,10 @@ const RUNNING = new Set(["Gestartet", "1. Halbzeit", "2. Halbzeit"]);
  */
 export function gameTag(status: string): GameTag {
   if (status.trim().toLowerCase() === "beendet") {
-    return { variant: "done", label: "beendet", action: "none" };
+    return { variant: "done", label: t("ui:tag.done"), action: "none" };
   }
   if (RUNNING.has(status)) {
-    return { variant: "live", label: "läuft", action: "resume" };
+    return { variant: "live", label: t("ui:tag.live"), action: "resume" };
   }
-  return { variant: "open", label: "offen", action: "select" };
+  return { variant: "open", label: t("ui:tag.open"), action: "select" };
 }

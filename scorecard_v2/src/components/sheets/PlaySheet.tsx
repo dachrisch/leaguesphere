@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import {
   DEFAULT_GEOMETRY,
@@ -97,7 +99,7 @@ export default function PlaySheet({
   teamName,
   side,
   roster,
-  opponentName = "Gegner",
+  opponentName,
   lastQuarterback = null,
   drive = null,
   geometry = DEFAULT_GEOMETRY,
@@ -107,6 +109,8 @@ export default function PlaySheet({
   onClose,
   onBack,
 }: PlaySheetProps) {
+  const { t } = useTranslation();
+  const opponent = opponentName ?? t("ui:common.opponent");
   const play = usePlaySheet({
     roster,
     side,
@@ -141,7 +145,7 @@ export default function PlaySheet({
           onClick={() => setStepIndex(index - 1)}
           type="button"
         >
-          Zurück
+          {t("ui:playShell.back")}
         </button>
       )}
       {last ? (
@@ -151,7 +155,7 @@ export default function PlaySheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Spielzug speichern"}
+          {posting ? t("ui:playShell.saving") : t("ui:playShell.save")}
         </button>
       ) : (
         <button
@@ -160,7 +164,7 @@ export default function PlaySheet({
           onClick={() => setStepIndex(index + 1)}
           type="button"
         >
-          Weiter
+          {t("ui:playShell.next")}
         </button>
       )}
     </div>
@@ -173,11 +177,15 @@ export default function PlaySheet({
       footer={footer}
       onBack={index === 0 ? onBack : undefined}
       onClose={onClose}
-      title={`Spielzug · ${teamName}`}
+      title={t("ui:playShell.title", { team: teamName })}
     >
       <p className="sheetnote">
-        Schritt {index + 1} von {steps.length} · {TITLES[type]} ·{" "}
-        {resultLabel(type, result)}
+        {t("ui:playShell.step", {
+          index: index + 1,
+          total: steps.length,
+          type: TITLES[type],
+          result: resultLabel(type, result),
+        })}
       </p>
 
       {step === "result" ? (
@@ -197,12 +205,12 @@ export default function PlaySheet({
       ) : null}
 
       {step === "defender" ? (
-        <DefenderStep opponentName={opponentName} play={play} />
+        <DefenderStep opponentName={opponent} play={play} />
       ) : null}
 
       {step === "interception" ? (
         <InterceptionStep
-          opponentName={opponentName}
+          opponentName={opponent}
           play={play}
           teamName={teamName}
         />

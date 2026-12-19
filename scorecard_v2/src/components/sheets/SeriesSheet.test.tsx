@@ -237,6 +237,21 @@ describe("SeriesSheet", () => {
     expect(history).toHaveTextContent("Wolves 1. HZ 12:05 (1 Auszeit)");
   });
 
+  it("warns when a team has used its whole timeout budget", () => {
+    renderSheet("timeout", undefined, ROSTER, [
+      { team: "Ravens", half: 1, time: "08:12" },
+      { team: "Ravens", half: 1, time: "03:40" },
+    ]);
+
+    const history = screen.getByRole("region", { name: "Bisherige Auszeiten" });
+    expect(history).toHaveTextContent(
+      "Ravens 1. HZ 08:12 · 1. HZ 03:40 (2 Auszeiten)",
+    );
+    expect(history).toHaveTextContent(
+      "2 von 2 in dieser Halbzeit – eine weitere Auszeit ist die Strafe",
+    );
+  });
+
   it("says so when neither team has taken a timeout", () => {
     renderSheet("timeout");
 

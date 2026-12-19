@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LABEL } from "../../app/vocabulary";
 
 import BreakCountdown from "../BreakCountdown";
@@ -59,6 +60,7 @@ export default function TimeoutSheet({
   onSubmit,
   onClose,
 }: TimeoutSheetProps) {
+  const { t } = useTranslation();
   const [minutes, setMinutes] = useState("");
   const [secs, setSecs] = useState("");
   const [armed, setArmed] = useState(false);
@@ -105,12 +107,7 @@ export default function TimeoutSheet({
     } catch (failure) {
       saving.current = false;
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Die Auszeit konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:timeout.saveError")));
     } finally {
       setPosting(false);
     }
@@ -118,14 +115,13 @@ export default function TimeoutSheet({
 
   if (startedAt !== null) {
     return (
-      <Sheet onClose={onClose} title={`Auszeit ${teamName}`}>
+      <Sheet onClose={onClose} title={t("ui:timeout.title", { team: teamName })}>
         <p className="sheetnote">
-          {used} von {perHalf} Auszeiten in dieser Halbzeit. Die Uhr läuft
-          nur auf diesem Gerät; die Auszeit selbst steht im Spielverlauf.
+          {t("ui:timeout.startedNote", { used, perHalf })}
         </p>
         <BreakCountdown
-          doneLabel="Auszeit beenden"
-          durationNote={`Die Auszeit dauert ${seconds} Sekunden.`}
+          doneLabel={t("ui:timeout.countdownDone")}
+          durationNote={t("ui:timeout.countdownNote", { seconds })}
           label={LABEL.timeout}
           onDone={onClose}
           panelLabel={LABEL.timeout}
@@ -148,22 +144,26 @@ export default function TimeoutSheet({
           type="button"
         >
           {posting
-            ? "Speichern …"
+            ? t("ui:timeout.saving")
             : exhausted && !armed
-              ? "Trotzdem erfassen"
+              ? t("ui:timeout.exhaustedUnarmed")
               : exhausted
-                ? "Auszeit erfassen (bestätigt)"
-                : "Auszeit nehmen"}
+                ? t("ui:timeout.exhaustedArmed")
+                : t("ui:timeout.take")}
         </button>
       }
       onClose={onClose}
-      title={`Auszeit ${teamName}`}
+      title={t("ui:timeout.title", { team: teamName })}
     >
       {opponentName === null ||
       onTeam === undefined ? null : (
         <>
-          <h3 className="sheetsection">Auszeit für</h3>
-          <div aria-label="Auszeit für" className="seg" role="group">
+          <h3 className="sheetsection">{t("ui:timeout.teamSection")}</h3>
+          <div
+            aria-label={t("ui:timeout.teamSection")}
+            className="seg"
+            role="group"
+          >
             {[teamName, opponentName].map((team) => (
               <button
                 aria-pressed={teamName === team}
@@ -187,17 +187,16 @@ export default function TimeoutSheet({
       />
       {exhausted ? (
         <p className="sheetwarn" role="alert">
-          Keine Auszeit mehr in dieser Halbzeit. Eine weitere ist die Strafe
-          „Auszeit ohne verbleibende Auszeit“ (5 Yards).
-          {armed ? " Erneut tippen, um sie trotzdem zu erfassen." : ""}
+          {t("ui:timeout.exhaustedWarning")}
+          {armed ? ` ${t("ui:timeout.exhaustedConfirm")}` : ""}
         </p>
       ) : null}
 
-      <h3 className="sheetsection">Restliche Spielzeit (optional)</h3>
+      <h3 className="sheetsection">{t("ui:timeout.clockSection")}</h3>
       <div className="timefields">
         <div className="sheetfield">
           <label className="sheetlabel" htmlFor="timeout-minutes">
-            Minuten
+            {t("ui:timeout.minutes")}
           </label>
           <input
             autoComplete="off"
@@ -230,7 +229,7 @@ export default function TimeoutSheet({
         </span>
         <div className="sheetfield">
           <label className="sheetlabel" htmlFor="timeout-seconds">
-            Sekunden
+            {t("ui:timeout.seconds")}
           </label>
           <input
             autoComplete="off"
@@ -255,11 +254,11 @@ export default function TimeoutSheet({
       </div>
       {invalid ? (
         <p className="sheetwarn" role="alert">
-          Minuten 00–59 und Sekunden 00–59.
+          {t("ui:timeout.invalid")}
         </p>
       ) : null}
       <p className="sheetnote">
-        Leer heißt „keine Zeit angegeben“; ein leeres Feld zählt als 0.
+        {t("ui:timeout.clockNote")}
       </p>
     </Sheet>
   );

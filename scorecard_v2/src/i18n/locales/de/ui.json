@@ -7,9 +7,59 @@
     "themeLabel": "Design",
     "trigger": "Konto"
   },
+  "api": {
+    "genericError": "Die Anfrage ist fehlgeschlagen.",
+    "networkError": "Keine Verbindung zum Server."
+  },
+  "avatar": {
+    "account": "Konto",
+    "signedInAs": "Angemeldet als {{username}}"
+  },
+  "board": {
+    "ball": "Ball",
+    "correctScore": "Spielstand korrigieren",
+    "finalSpoken": "{{home}} {{homeScore}} zu {{awayScore}} {{away}}",
+    "firstHalf": "1. Halbzeit",
+    "half": "Halbzeit",
+    "half1Short": "1.",
+    "half2Short": "2.",
+    "halvesCaption": "Halbzeit-Ergebnisse",
+    "hasBall": "am Ball",
+    "noBall": "nicht am Ball",
+    "points_one": "{{count}} Punkt",
+    "points_other": "{{count}} Punkte",
+    "scoreGroup": "Spielstand",
+    "secondHalf": "2. Halbzeit",
+    "teamLabel": "{{name}}, {{points}}, {{ball}}",
+    "timeout": "Auszeit {{team}}",
+    "timeoutsLeft": "{{left}} von {{perHalf}} Auszeiten übrig"
+  },
+  "break": {
+    "duration": "Die Pause dauert {{minutes}} Minuten.",
+    "finish": "{{label}} beenden",
+    "label": "Pause",
+    "next": "Weiter",
+    "over": "{{label}} vorbei",
+    "panel": "Halbzeitpause",
+    "remaining": "Restliche {{label}}"
+  },
+  "challenge": {
+    "label": "Was wird gechallenget? (optional)",
+    "note": "Der Text ist optional – er steht später im Spielverlauf und im Ticker.",
+    "save": "Challenge speichern",
+    "saveError": "Die Challenge konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "title": "Challenge · {{team}}"
+  },
+  "common": {
+    "opponent": "Gegner"
+  },
   "direction": {
     "north": "Nord",
     "south": "Süd"
+  },
+  "drive": {
+    "try": "Versuch"
   },
   "edit": {
     "clock": {
@@ -67,13 +117,203 @@
     "yardsLabel": "Yardlinie (0–25)",
     "yardsWarning": "Die Yardlinie liegt zwischen 0 und 25."
   },
+  "finalize": {
+    "captain": "Captain",
+    "captainConfirmed": "Ein Captain ist bestätigt – der Spielstand lässt sich nicht mehr bearbeiten. Bestätigung zurücknehmen, um zu ändern.",
+    "captainGroup": "{{team}}: Captain",
+    "captains": "Captains",
+    "captainsNote": "Der Offizielle bestätigt, dass der Captain anwesend ist – keine Unterschrift. Vorschläge kommen aus dem Kader, jeder Name ist erlaubt.",
+    "confirm": "Bestätigen",
+    "confirmBoth": "Bitte beide Captains bestätigen.",
+    "confirmed": "Bestätigt",
+    "editScore": "Spielstand bearbeiten",
+    "lastName": "Nachname",
+    "notYet": "Ergebnis noch nicht senden",
+    "noteLabel": "Anmerkung",
+    "notePlaceholder": "z.B. DQ, längere Pause",
+    "offline": "Offline – das Ergebnis lässt sich erst online senden",
+    "optional": "optional",
+    "pending_one": "1 Eintrag wartet auf Übertragung",
+    "pending_other": "{{count}} Einträge warten auf Übertragung",
+    "rejected_one": "1 Eintrag abgelehnt",
+    "rejected_other": "{{count}} Einträge abgelehnt",
+    "saveError": "Das Spielende konnte nicht gesendet werden. Bitte erneut versuchen.",
+    "sending": "Sendet …",
+    "sub": "{{home}} – {{away}} · Bestätigung",
+    "submit": "Ergebnis abschicken",
+    "title": "Spielende",
+    "transferFirst": "Erst übertragen, dann abschicken – sonst fehlt der Eintrag im Ergebnis."
+  },
   "footer": {
     "imprint": "Impressum",
     "privacy": "Datenschutz"
   },
+  "gameList": {
+    "all": "Alle",
+    "count": " ({{count}})",
+    "countZero": " (0)",
+    "daySummary": "Tagesübersicht",
+    "emptyText": "Sobald der Spielplan veröffentlicht ist, erscheinen hier die Spiele.",
+    "emptyTitle": "Keine Spiele für diesen Spieltag",
+    "fallbackNote": "Dir ist kein Spiel zugeteilt – du siehst den ganzen Spieltag.",
+    "kickoff": "Anstoß",
+    "match": "{{home}} gegen {{away}}",
+    "mine": "Meine",
+    "next": "Als Nächstes",
+    "noPasscheck": "kein Passcheck",
+    "noScorecard": "Keine Scorecard",
+    "note": "Laufende Spiele öffnen die Erfassung, geplante die Vorbereitung. Beendete zeigen nur das Ergebnis.",
+    "passcheckChecked": "Passcheck geprüft",
+    "passcheckChip": "Passcheck",
+    "prepare": "Spiel vorbereiten",
+    "resume": "Weiter erfassen",
+    "running": "Läuft",
+    "runningWide": "Läuft · Dein Spiel",
+    "scopeGroup": "Spiele anzeigen",
+    "timetableGroup": "Feldplan",
+    "title": "Spiele",
+    "when": "{{time}} · Feld {{field}}"
+  },
+  "gamedayList": {
+    "card": "{{name}}, {{date}}, {{league}}, {{tag}}",
+    "count_one": "{{count}} Spieltag",
+    "count_other": "{{count}} Spieltage",
+    "emptyText": "Nur Spieltage, an denen du eingeteilt bist, erscheinen hier.",
+    "emptyTitle": "Keine Spieltage für heute",
+    "meta": "{{date}} · {{start}} Uhr · {{league}}",
+    "note": "Tippe auf einen Spieltag, um die Spiele zu öffnen.",
+    "title": "Meine Spieltage",
+    "today": "Heute · {{date}}"
+  },
+  "halftime": {
+    "breakPanel": "Halbzeitpause",
+    "directionLabel": "Spielrichtung",
+    "directionSection": "Spielrichtung 2. Halbzeit",
+    "firstPossession": "Erster Ballbesitz",
+    "note": "Der zweite Ballbesitz kommt aus der Vorbereitung: die Mannschaft, die den Anstoß nicht hatte. Die Richtung nennt die Endzone, die die Mannschaft angreift; die Seiten werden in der Halbzeit getauscht.",
+    "pauseLabel": "Pause",
+    "pauseMinutes": "{{minutes}} Minuten",
+    "secondHalfPossession": "Ballbesitz 2. Halbzeit",
+    "secondHalfStart": "2. Halbzeit starten",
+    "start": "Halbzeit starten",
+    "startBusy": "Halbzeit …",
+    "startsWithBall": " startet mit dem Ball",
+    "title": "Halbzeit",
+    "tossSection": "Münzwurf",
+    "tossWonBy": "Münzwurf gewonnen von"
+  },
+  "info": {
+    "direction": "Spielrichtung",
+    "game": "Spiel",
+    "group": "Spielinfo",
+    "halves": "Halbzeiten",
+    "kickoff": "Anstoß",
+    "kickoffLine": "{{time}} · Feld {{field}}",
+    "officials": "Offizielle",
+    "officialsEmpty": "Keine Offiziellen eingetragen",
+    "officialsLoading": "Offizielle werden geladen …",
+    "officialsUnavailable": "Offizielle konnten nicht geladen werden",
+    "passcheck": "Passcheck",
+    "passcheckChecked": "Geprüft",
+    "passcheckUnchecked": "Nicht geprüft",
+    "passcheckUnknown": "Unbekannt",
+    "team": "Team",
+    "toss": "Münzwurf",
+    "total": "Ges."
+  },
   "jersey": {
     "defense": "Defense",
+    "label": "Trikot",
     "withoutNumber": "Ohne Nummer"
+  },
+  "log": {
+    "count_one": "{{count}} Einträge",
+    "count_other": "{{count}} Einträge",
+    "ctrlZ": "Strg Z",
+    "deleted": "gelöscht",
+    "edit": "Ändern: {{text}}",
+    "empty": "Noch keine Einträge",
+    "emptyPoints": "Noch keine Punkte",
+    "firstDown": "1st Down {{team}}",
+    "group": "Spielverlauf",
+    "newestFirst": "Neueste oben",
+    "number": "Nr. {{number}}",
+    "onlyPoints": "Nur Punkte",
+    "pat1": "1 Extrapunkt",
+    "pat2": "2 Extrapunkte",
+    "patMissed": "{{label}} nicht verwandelt {{team}}",
+    "patRow": "{{label}} {{team}}",
+    "penaltyAgainst": "{{label}} gegen {{team}}",
+    "pending": "wartet",
+    "recordedBy": "erfasst von {{recorded}}",
+    "safety1": "+1 Punkt",
+    "safety2": "+2 Punkte",
+    "safetyRow": "Safety · {{team}}",
+    "sentBy": "erfasst von {{recorded}}, gesendet von {{sent}}",
+    "undo": "Rückgängig: {{text}}",
+    "undoLast": "Letzten Eintrag rückgängig"
+  },
+  "logic": {
+    "noPossession": "Kein Ballbesitz – bitte Team wählen.",
+    "saved": {
+      "challenge": "Challenge gespeichert",
+      "clock": "Spielzeit gespeichert",
+      "empty": "Eintrag gespeichert",
+      "fieldPosition": "Feldposition gespeichert",
+      "firstDown": "1st Down gespeichert",
+      "generic": "{{name}} gespeichert",
+      "interception": "Interception gespeichert",
+      "overtime": "Overtime gespeichert",
+      "overtimeStarted": "Overtime gestartet",
+      "pass": "Pass gespeichert",
+      "pat1": "Extrapunkt gespeichert",
+      "pat2": "2 Extrapunkte gespeichert",
+      "penalty": "Strafe gespeichert",
+      "run": "Run gespeichert",
+      "sack": "Sack gespeichert",
+      "safety": "Safety gespeichert",
+      "timeout": "Auszeit gespeichert",
+      "touchdown": "Touchdown gespeichert",
+      "turnover": "Turnover gespeichert"
+    }
+  },
+  "missedPat": {
+    "defenderDeflection": "Deflection {{opponent}} (optional)",
+    "defenderTackle": "Tackle {{opponent}} (optional)",
+    "deflectionGroup": "Deflection",
+    "groupDefense": "Trikotnummer Defense",
+    "groupTry": "Trikotnummer Versuch",
+    "jerseyLabel": "Trikot",
+    "note": "Der Versuch zählt nicht. Alle Angaben sind optional.",
+    "pointsOne": "1 Punkt",
+    "pointsTwo": "2 Punkte",
+    "qbSection": "Quarterback (optional)",
+    "receiverSection": "Trikotnummer (Empfänger/Läufer, optional)",
+    "save": "Nicht verwandelt speichern",
+    "saveError": "Der Extrapunkt konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "title": "Extrapunkt {{team}} · nicht verwandelt",
+    "trySection": "Versuch"
+  },
+  "more": {
+    "jerseyLabel": "Trikotnummer",
+    "jerseySection": "Trikotnummer",
+    "jerseySectionSafety": "Trikotnummer {{opponent}}",
+    "noteOvertime": "Overtime {{team}}",
+    "noteSafety": "Sicherheit gegen {{team}} – {{points}} für {{opponent}}.",
+    "optionalTeam": "Ganzes Team",
+    "overtimeNoNumber": "Overtime (ohne Nummer)",
+    "overtimeNumber": "Overtime #{{number}}",
+    "pointsSection": "Punkte",
+    "points_one": "{{count}} Punkt",
+    "points_other": "{{count}} Punkte",
+    "rosterLoading": "Kader lädt …",
+    "save": "Speichern",
+    "saveError": "Der Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "scorer": " · Nr. {{number}}",
+    "summarySafety": "Safety · {{score}} für {{team}}{{scorer}}",
+    "titleSafety": "Safety"
   },
   "offline": {
     "awaitingLogin_one": "1 Eintrag wartet auf die Anmeldung",
@@ -143,6 +383,17 @@
     "tryNow": "{{name}} – jetzt versuchen",
     "unknownError": "Unbekannter Fehler"
   },
+  "pat": {
+    "defenseError": "Der Punkt für den Gegner konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "gameFinished": "Dieses Spiel ist beendet.",
+    "halftimeError": "Die Halbzeit konnte nicht gestartet werden. Bitte erneut versuchen.",
+    "missedPatBusy": "Der Extrapunkt wird gerade gespeichert.",
+    "patError": "Der Extrapunkt konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "possessionChanging": "Der Ballbesitz wird gerade geändert. Bitte kurz warten.",
+    "readOnly": "Dieses Gerät darf keine Einträge schreiben.",
+    "savingEntry": "Der Eintrag wird gerade gespeichert.",
+    "startOvertimeError": "Die Overtime konnte nicht gestartet werden. Bitte erneut versuchen."
+  },
   "penalty": {
     "loadError": "Die Strafen konnten nicht geladen werden. Bitte erneut versuchen.",
     "nextDown": {
@@ -206,6 +457,36 @@
       "section": "Raumgewinn der Strafe (Yards)",
       "tooLong": "Die Strafe kann höchstens {{max}} Yards betragen."
     }
+  },
+  "person": {
+    "alreadySet": "bereits gesetzt",
+    "chooseOfficial": "Offiziellen wählen",
+    "chooseOfficialFor": "{{label}}: Offiziellen wählen",
+    "clear": "Auswahl entfernen",
+    "freeText": "Freitext",
+    "freeTextHint": "Vor- und Nachname angeben",
+    "linked": "verknüpft",
+    "matchHint": "Bitte eine gefundene Person wählen",
+    "minChars": "Mindestens {{count}} Zeichen",
+    "noMatch": "Niemanden gefunden",
+    "onlineOnly": "Suche nur online",
+    "searchFor": "{{label}}: Person suchen",
+    "searchPlaceholder": "Nachname eingeben",
+    "searching": "Suche …",
+    "suggestions": "{{label}}: Vorschläge",
+    "useFreeText": "Als Freitext übernehmen"
+  },
+  "picker": {
+    "delete": "Löschen",
+    "digits": "Ziffern",
+    "jerseyNumber": "Trikotnummer",
+    "manualLabel": "{{label}} (0–99)",
+    "manualPlaceholder": "z. B. 23",
+    "noRoster": "Kein Kader geladen – Nummer manuell eingeben.",
+    "notInConfirmedRoster": "nicht im bestätigten Kader",
+    "notInRoster": "nicht im Kader",
+    "tile": "{{label}} {{jersey}}",
+    "tileNamed": "{{label}} {{jersey}}, {{name}}"
   },
   "play": {
     "defender": {
@@ -276,6 +557,18 @@
     },
     "saveError": "Der Spielzug konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
+  "playShell": {
+    "back": "Zurück",
+    "next": "Weiter",
+    "save": "Spielzug speichern",
+    "saving": "Speichern …",
+    "step": "Schritt {{index}} von {{total}} · {{type}} · {{result}}",
+    "title": "Spielzug · {{team}}"
+  },
+  "qbPick": {
+    "change": "ändern",
+    "group": "Trikotnummer {{label}}"
+  },
   "quarterbackSheet": {
     "group": "Trikotnummer QB",
     "noRoster": "Kein Kader geladen – der Quarterback kann nicht gewählt werden.",
@@ -285,6 +578,60 @@
     "saving": "Speichern …",
     "section": "Quarterback",
     "title": "QB · {{team}}"
+  },
+  "result": {
+    "finished": "Spiel beendet",
+    "hint": "Tabelle und Liveticker sind aktuell.",
+    "newGame": "Neues Spiel",
+    "sub": "{{home}} – {{away}} · Feld {{field}}",
+    "text": "Das Ergebnis liegt beim Server. Weitere Einträge sind nicht mehr möglich.",
+    "title": "Ergebnis gesendet"
+  },
+  "score": {
+    "noteHalf1": "Ergebnis der 1. Halbzeit.",
+    "noteHalf2": "Aktueller Gesamtstand; die 2. Halbzeit wird daraus berechnet.",
+    "onlineOnly": "Nur online möglich.",
+    "preview": "1. Halbzeit {{homeFh}}:{{awayFh}} · 2. Halbzeit {{homeSh}}:{{awaySh}} · Endstand {{home}}:{{away}}",
+    "save": "Spielstand speichern",
+    "saveError": "Der Spielstand konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "title": "Spielstand",
+    "tooLow": "{{team}}: mindestens {{min}} (1. Halbzeit)."
+  },
+  "series": {
+    "clockNote": "Restliche Spielzeit im laufenden Spiel – mm:ss.",
+    "deadBallAt": "bis {{spot}}",
+    "historyCount_one": "({{count}} Auszeit)",
+    "historyCount_other": "({{count}} Auszeiten)",
+    "historyEntry": "{{half}}. HZ {{time}}",
+    "historyExhausted": "{{count}} von {{perHalf}} in dieser Halbzeit – eine weitere Auszeit ist die Strafe „Auszeit ohne verbleibende Auszeit“ (5 Yards). Sie kann trotzdem erfasst werden.",
+    "historyNone": "– noch keine",
+    "historyPerHalf": "{{count}} von {{perHalf}} in dieser Halbzeit.",
+    "historySection": "Bisherige Auszeiten",
+    "jerseyLabel": "Trikot",
+    "jerseyTitle": "Trikotnummer (optional)",
+    "jerseyTitleDefender": "Trikotnummer Verteidiger (optional)",
+    "minutes": "Minuten",
+    "noRoster": "Kein Kader geladen – der Eintrag wird ohne Nummer gespeichert.",
+    "returnYards": "{{yards}} Yards Return",
+    "rosterLoading": "Kader lädt …",
+    "save": "Speichern",
+    "saveError": "Der Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "seconds": "Sekunden",
+    "timeError": {
+      "clock": "Die Spielzeit muss zwischen 00:00 und 59:59 liegen.",
+      "missing": "Bitte Minuten und Sekunden angeben.",
+      "seconds": "Sekunden müssen zwischen 0 und 59 liegen.",
+      "timeout": "Die Auszeit muss zwischen 00:00 und 59:59 liegen."
+    },
+    "timeoutNote": "Restliche Spielzeit, als die Auszeit genommen wurde – mm:ss.",
+    "turnoverNote": "Turnover {{team}}. Der Ballbesitz wechselt im Spielverlauf.",
+    "yardsLabel": "Raumgewinn (Yards, optional)"
+  },
+  "seriesTiles": {
+    "fourthDown": "4th down",
+    "saveError": "Der Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
   "session": {
     "logoutWarning_one": "{{count}} Eintrag ist noch nicht übertragen. Trotzdem abmelden?",
@@ -470,6 +817,12 @@
     "starting": "Startet …",
     "title": "Spiel starten"
   },
+  "tag": {
+    "done": "beendet",
+    "live": "läuft",
+    "open": "offen",
+    "soon": "bald"
+  },
   "theme": {
     "auto": "Auto",
     "dark": "Dunkel",
@@ -480,5 +833,90 @@
     "titleDark": "Design: dunkel",
     "titleLight": "Design: hell",
     "titleSun": "Design: Sonne – hoher Kontrast für draußen"
+  },
+  "timeout": {
+    "clockNote": "Leer heißt „keine Zeit angegeben“; ein leeres Feld zählt als 0.",
+    "clockSection": "Restliche Spielzeit (optional)",
+    "countdownDone": "Auszeit beenden",
+    "countdownNote": "Die Auszeit dauert {{seconds}} Sekunden.",
+    "exhaustedArmed": "Auszeit erfassen (bestätigt)",
+    "exhaustedConfirm": "Erneut tippen, um sie trotzdem zu erfassen.",
+    "exhaustedUnarmed": "Trotzdem erfassen",
+    "exhaustedWarning": "Keine Auszeit mehr in dieser Halbzeit. Eine weitere ist die Strafe „Auszeit ohne verbleibende Auszeit“ (5 Yards).",
+    "invalid": "Minuten 00–59 und Sekunden 00–59.",
+    "minutes": "Minuten",
+    "saveError": "Die Auszeit konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "seconds": "Sekunden",
+    "startedNote": "{{used}} von {{perHalf}} Auszeiten in dieser Halbzeit. Die Uhr läuft nur auf diesem Gerät; die Auszeit selbst steht im Spielverlauf.",
+    "take": "Auszeit nehmen",
+    "teamSection": "Auszeit für",
+    "title": "Auszeit {{team}}"
+  },
+  "touchdown": {
+    "note": "Touchdown {{team}}",
+    "noteConfirmed": "Touchdown {{team}} · bestätigter Kader",
+    "onlyConfirmed": "Nur bestätigte Nummern.",
+    "recentGroup": "Zuletzt",
+    "roster": "Kader",
+    "rosterConfirmed": "Bestätigter Kader",
+    "rosterLoading": "Kader lädt …",
+    "save": "Speichern",
+    "saveError": "Der Touchdown konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "title": "Wer hat gepunktet?",
+    "yardsLabel": "Raumgewinn (Yards, optional)"
+  },
+  "tracking": {
+    "scoreSaved": "Spielstand gespeichert"
+  },
+  "trackingLog": {
+    "possessionError": "Der Ballbesitz konnte nicht geändert werden. Bitte erneut versuchen.",
+    "undoError": "Der Eintrag konnte nicht rückgängig gemacht werden. Bitte erneut versuchen."
+  },
+  "trackingPanels": {
+    "addNumber": "Nr. ergänzen",
+    "break": "Pause",
+    "confirmAgain": "Zum Bestätigen erneut tippen",
+    "endGroup": "Spielabschluss",
+    "entriesGroup": "Einträge",
+    "finish": "Spiel beenden",
+    "finishBlocked": "Extrapunkt nach dem Touchdown noch offen – bitte oben eintragen oder „nicht verwandelt“ wählen.",
+    "firstDown": "1st Down",
+    "halftime": "Halbzeit",
+    "halftimeBreak": "Halbzeitpause",
+    "halftimeBusy": "Halbzeit …",
+    "mainGroup": "Spiel erfassen",
+    "noNumber": "ohne Nummer",
+    "notConverted": "nicht verwandelt",
+    "opponentPlusTwo": "Gegner +2",
+    "patbarGroup": "Extrapunkt {{team}}",
+    "patbarQuestion": "Extrapunkt {{team}} · {{jersey}} – Ergebnis des Versuchs?",
+    "pickPossession": "Ballbesitz wählen, um Einträge zu erfassen.",
+    "plusOneXp": "+1 XP",
+    "safety": "Safety",
+    "savedGroup": "Gespeichert",
+    "spielzug": "Spielzug",
+    "startOvertime": "Overtime starten",
+    "undo": "Rückgängig"
+  },
+  "trackingSheets": {
+    "awayFallback": "Gast",
+    "defenseGroup": "Trikotnummer Gegner",
+    "defenseNote": "Wer hat den Punkt für {{team}} erzielt? Ohne Nummer zählt der Punkt fürs Team.",
+    "defenseTitle": "Gegner +2 · {{team}}",
+    "homeFallback": "Heim",
+    "patGroup": "Trikotnummer Extrapunkt",
+    "patQuestion": "Wer hat den Extrapunkt verwandelt?",
+    "patQuestionDefault": "Wer hat den Extrapunkt verwandelt? Der Touchdown-Schütze ist vorausgewählt (#{{jersey}}).",
+    "patTitle": "Extrapunkt {{team}}",
+    "save": "Speichern",
+    "saving": "Speichern …"
+  },
+  "yards": {
+    "gain": "{{yards}} Yards",
+    "loss": "{{yards}} Yards Verlust",
+    "rangeGain": "Der Raumgewinn reicht über die Endzone hinaus (höchstens {{max}} Yards).",
+    "rangeLoss": "Der Raumverlust reicht in die eigene Endzone (höchstens {{max}} Yards)."
   }
 }
