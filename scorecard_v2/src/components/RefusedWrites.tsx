@@ -10,11 +10,12 @@
  * the export if they want to keep it.
  */
 import { requestAccessUrl } from "ls-client";
+import { useTranslation } from "react-i18next";
 
 import {
-  REFUSAL_WHY,
   refusalExport,
   refusalNotice,
+  refusalWhy,
   refusedGameLabel,
   type RefusedGame,
 } from "../offline/refusal";
@@ -32,17 +33,20 @@ export default function RefusedWrites({
   /** The active league (the gameday's) beside the game. */
   league?: string | null;
 }) {
+  const { t } = useTranslation();
   const ops = status.refusedOps;
   if (ops.length === 0) {
     return null;
   }
 
   return (
-    <section aria-label="Verweigerte Einträge" className="syncfailed">
+    <section aria-label={t("ui:offline.refusal.section")} className="syncfailed">
       <p className="syncfailed-head">{refusalNotice(ops.length)}</p>
-      <p className="syncwhy">{REFUSAL_WHY}</p>
+      <p className="syncwhy">{refusalWhy()}</p>
       {league === null || league.trim() === "" ? null : (
-        <p className="syncwhy">Liga: {league}</p>
+        <p className="syncwhy">
+          {t("ui:offline.refusal.league", { league })}
+        </p>
       )}
       <ul className="syncfailed-list">
         {ops.map((op) => (
@@ -50,7 +54,7 @@ export default function RefusedWrites({
             <span className="syncfailed-op">{opLabel(op.kind)}</span>
             <span className="syncfailed-reason">
               {refusedGameLabel(op, games)} ·{" "}
-              {op.refusedReason ?? "Unbekannter Grund"}
+              {op.refusedReason ?? t("ui:offline.refusal.unknownReason")}
             </span>
             <span className="syncfailed-actions">
               {op.refusedAction && op.refusedScope ? (
@@ -61,7 +65,7 @@ export default function RefusedWrites({
                     scope: op.refusedScope,
                   })}
                 >
-                  Zugang beantragen
+                  {t("ui:offline.refusal.requestAccess")}
                 </a>
               ) : null}
               <button
@@ -69,14 +73,14 @@ export default function RefusedWrites({
                 onClick={() => void status.drop(op.id)}
                 type="button"
               >
-                Verwerfen
+                {t("ui:offline.discard")}
               </button>
             </span>
           </li>
         ))}
       </ul>
       <details className="syncexport">
-        <summary>Exportieren</summary>
+        <summary>{t("ui:offline.refusal.export")}</summary>
         <pre>{refusalExport(ops, { games, league })}</pre>
       </details>
     </section>

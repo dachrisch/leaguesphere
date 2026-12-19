@@ -9,21 +9,22 @@
  * tested without a browser.
  */
 import type { Game } from "../api/types";
+import { t } from "../i18n/translate";
 import { opLabel } from "./opLabel";
 import type { StoredOp } from "./types";
 
 /** "1 Eintrag verweigert" / "3 Einträge verweigert". */
 export function refusalNotice(count: number): string {
-  return count === 1 ? "1 Eintrag verweigert" : `${count} Einträge verweigert`;
+  return t("ui:offline.refusal.notice", { count });
 }
 
 /**
  * Why the queue holds refused entries, in one sentence: a new sign-in does not
  * help, so the official must not wait for the strip to clear by itself.
  */
-export const REFUSAL_WHY =
-  "Der Server hat diese Einträge nach einer Rechteänderung abgelehnt. " +
-  "Sie werden nicht erneut gesendet.";
+export function refusalWhy(): string {
+  return t("ui:offline.refusal.why");
+}
 
 /** The least a games list must carry to name a refused op's game. */
 export type RefusedGame = Pick<Game, "id" | "home" | "away">;
@@ -50,7 +51,7 @@ export function refusedGameLabel(
 ): string {
   const game = gameOf(op, games);
   if (game === undefined) {
-    return `Spiel #${op.gameId}`;
+    return t("ui:offline.refusal.gameFallback", { id: op.gameId });
   }
   return `${teamLabel(game.home)} – ${teamLabel(game.away)}`;
 }

@@ -6,6 +6,8 @@
  * means a finished game can still look like a running one — the official has
  * to be able to tell the difference before tapping.
  */
+import { t } from "../i18n/translate";
+
 interface SnapshotHintProps {
   /** `StoredSnapshot.updatedAt`; `null` means the value came from the network. */
   updatedAt?: number | null;
@@ -16,7 +18,7 @@ export function snapshotLabel(updatedAt: number): string {
   const stored = new Date(updatedAt);
   const hours = String(stored.getHours()).padStart(2, "0");
   const minutes = String(stored.getMinutes()).padStart(2, "0");
-  return `Zwischengespeichert · ${hours}:${minutes}`;
+  return t("ui:offline.snapshot", { time: `${hours}:${minutes}` });
 }
 
 export default function SnapshotHint({ updatedAt = null }: SnapshotHintProps) {

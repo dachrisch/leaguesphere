@@ -75,6 +75,74 @@
     "defense": "Defense",
     "withoutNumber": "Ohne Nummer"
   },
+  "offline": {
+    "awaitingLogin_one": "1 Eintrag wartet auf die Anmeldung",
+    "awaitingLogin_other": "{{count}} Einträge warten auf die Anmeldung",
+    "discard": "Verwerfen",
+    "failed_one": "1 Eintrag abgelehnt",
+    "failed_other": "{{count}} Einträge abgelehnt",
+    "op": {
+      "event": "Eintrag",
+      "halftime": "Halbzeit",
+      "possession": "Ballbesitz",
+      "undo": "Rückgängig"
+    },
+    "pause": {
+      "auth": "Die Anmeldung ist abgelaufen. Bitte neu anmelden, dann wird gesendet.",
+      "device": "Das Spiel läuft auf einem anderen Gerät. Dieses Gerät ist nur lesend."
+    },
+    "refusal": {
+      "export": "Exportieren",
+      "gameFallback": "Spiel #{{id}}",
+      "league": "Liga: {{league}}",
+      "notice_one": "{{count}} Eintrag verweigert",
+      "notice_other": "{{count}} Einträge verweigert",
+      "requestAccess": "Zugang beantragen",
+      "section": "Verweigerte Einträge",
+      "unknownReason": "Unbekannter Grund",
+      "why": "Der Server hat diese Einträge nach einer Rechteänderung abgelehnt. Sie werden nicht erneut gesendet."
+    },
+    "retry": "Erneut versuchen",
+    "sentAfterLogin": "Wird erst nach der Anmeldung gesendet",
+    "snapshot": "Zwischengespeichert · {{time}}",
+    "strandedShow_one": "{{count}} Eintrag anzeigen",
+    "strandedShow_other": "{{count}} Einträge anzeigen",
+    "strip": {
+      "allSent": "✓ Alles gesendet",
+      "checkAgain": "Erneut prüfen",
+      "confirmTakeOver": "Das andere Gerät kann danach nicht mehr schreiben. Nur übernehmen, wenn es ausgefallen ist.",
+      "offlineSaved": "Offline · Einträge werden hier gespeichert",
+      "offlineWaiting": "Offline · {{waiting}}",
+      "provisional": "Spielstand vorläufig · {{waiting}}",
+      "readOnly": "Nur lesen – das Spiel läuft auf einem anderen Gerät.",
+      "releaseByStaff": "Die Turnierleitung kann die Gerätesperre aufheben.",
+      "takeOver": "Übernehmen",
+      "takeOverError": "Übernehmen hat nicht geklappt. Bitte erneut versuchen.",
+      "takeOverGame": "Spiel übernehmen",
+      "takingOver": "Übernehmen …",
+      "waiting_one": "1 Eintrag noch nicht übertragen",
+      "waiting_other": "{{count}} Einträge noch nicht übertragen",
+      "writeLocked": "Schreiben gesperrt – bitte neu anmelden."
+    },
+    "sync": {
+      "inSync": "Synchron",
+      "offline": "Offline",
+      "offlineCount": "Offline · {{count}}",
+      "pausedAuth": "Pausiert · Anmeldung",
+      "readOnly": "Nur lesen",
+      "refused_one": "{{count}} verweigert",
+      "refused_other": "{{count}} verweigert",
+      "rejected_one": "{{count}} abgelehnt",
+      "rejected_other": "{{count}} abgelehnt",
+      "waiting_one": "{{count}} warten",
+      "waiting_other": "{{count}} warten"
+    },
+    "transfer": "Übertragung: {{label}}",
+    "transferDetails": "Übertragungsdetails",
+    "transferGroup": "Übertragung",
+    "tryNow": "{{name}} – jetzt versuchen",
+    "unknownError": "Unbekannter Fehler"
+  },
   "penalty": {
     "loadError": "Die Strafen konnten nicht geladen werden. Bitte erneut versuchen.",
     "nextDown": {

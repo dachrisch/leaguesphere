@@ -22,6 +22,9 @@
  *   without that, a game whose session died on a shared device could never be
  *   finalised.
  */
+import { useTranslation } from "react-i18next";
+
+import { t as translate } from "../i18n/translate";
 import { useSyncStatus, type SyncStatus } from "../session/useSyncStatus";
 import { getRuntime } from "../session/runtime";
 import type { PauseReason } from "../offline/sync";
@@ -63,37 +66,48 @@ export function syncLabel({
 }: LabelState): string {
   if (paused === "device") {
     // Short state for the chip; the screen's strip says why.
-    return "Nur lesen";
+    return translate("ui:offline.sync.readOnly");
   }
   if (paused === "auth") {
-    return "Pausiert · Anmeldung";
+    return translate("ui:offline.sync.pausedAuth");
   }
   if (paused === "offline" || !online) {
-    return pending > 0 ? `Offline · ${pending}` : "Offline";
+    return pending > 0
+      ? translate("ui:offline.sync.offlineCount", { count: pending })
+      : translate("ui:offline.sync.offline");
   }
-  const waiting = pending > 0 ? `${pending} warten` : null;
-  const rejected = failed > 0 ? `${failed} abgelehnt` : null;
+  const waiting =
+    pending > 0
+      ? translate("ui:offline.sync.waiting", { count: pending })
+      : null;
+  const rejected =
+    failed > 0 ? translate("ui:offline.sync.rejected", { count: failed }) : null;
   // A refusal is terminal, not a failure the official can retry (R64).
-  const refusedLabel = refused > 0 ? `${refused} verweigert` : null;
+  const refusedLabel =
+    refused > 0
+      ? translate("ui:offline.sync.refused", { count: refused })
+      : null;
   const parts = [waiting, rejected, refusedLabel].filter(
     (part): part is string => part !== null,
   );
-  return parts.length === 0 ? "Synchron" : parts.join(" · ");
+  return parts.length === 0
+    ? translate("ui:offline.sync.inSync")
+    : parts.join(" · ");
 }
 
 /** What the pause means for the official, in one sentence. */
 export function pauseReason(paused: PauseReason | null): string | null {
   if (paused === "device") {
-    return "Das Spiel läuft auf einem anderen Gerät. Dieses Gerät ist nur lesend.";
+    return translate("ui:offline.pause.device");
   }
   if (paused === "auth") {
-    return "Die Anmeldung ist abgelaufen. Bitte neu anmelden, dann wird gesendet.";
+    return translate("ui:offline.pause.auth");
   }
   return null;
 }
 
 export function failedLabel(count: number): string {
-  return count === 1 ? "1 Eintrag abgelehnt" : `${count} Einträge abgelehnt`;
+  return translate("ui:offline.failed", { count });
 }
 
 /** Colour tone of the chip; the word next to the dot carries the same state. */
@@ -138,11 +152,12 @@ export function hasDetails(status: SyncStatus): boolean {
 
 /** The dot plus one word: the whole sync state at a glance. */
 function Chip({ status, inline }: { status: SyncStatus; inline: boolean }) {
+  const { t } = useTranslation();
   const { label, tone, actionable } = badgeState(status);
   const className = `syncbadge syncbadge-${tone}${
     inline ? " syncbadge-inline" : ""
   }`;
-  const name = `Übertragung: ${label}`;
+  const name = t("ui:offline.transfer", { label });
   const body = (
     <>
       <span aria-hidden="true" className="syncdot" />
@@ -168,10 +183,10 @@ function Chip({ status, inline }: { status: SyncStatus; inline: boolean }) {
 
   return (
     <button
-      aria-label={`${name} – jetzt versuchen`}
+      aria-label={t("ui:offline.tryNow", { name })}
       className={className}
       onClick={retryNow}
-      title={`${name} – jetzt versuchen`}
+      title={t("ui:offline.tryNow", { name })}
       type="button"
     >
       {body}
@@ -187,6 +202,7 @@ function Details({
   status: SyncStatus;
   withReason?: boolean;
 }) {
+  const { t } = useTranslation();
   const { droppable } = badgeState(status);
   const reason = withReason ? badgeState(status).reason : null;
 
@@ -197,16 +213,14 @@ function Details({
       {droppable.length > 0 ? (
         <div className="syncfailed">
           <p className="syncfailed-head">
-            {droppable.length === 1
-              ? "1 Eintrag wartet auf die Anmeldung"
-              : `${droppable.length} Einträge warten auf die Anmeldung`}
+            {t("ui:offline.awaitingLogin", { count: droppable.length })}
           </p>
           <ul className="syncfailed-list">
             {droppable.map((op) => (
               <li className="syncfailed-row" key={op.id}>
                 <span className="syncfailed-op">{opLabel(op.kind)}</span>
                 <span className="syncfailed-reason">
-                  Wird erst nach der Anmeldung gesendet
+                  {t("ui:offline.sentAfterLogin")}
                 </span>
                 <span className="syncfailed-actions">
                   <button
@@ -214,7 +228,7 @@ function Details({
                     onClick={() => void status.drop(op.id)}
                     type="button"
                   >
-                    Verwerfen
+                    {t("ui:offline.discard")}
                   </button>
                 </span>
               </li>
@@ -231,7 +245,7 @@ function Details({
               <li className="syncfailed-row" key={op.id}>
                 <span className="syncfailed-op">{opLabel(op.kind)}</span>
                 <span className="syncfailed-reason">
-                  {op.failedReason ?? "Unbekannter Fehler"}
+                  {op.failedReason ?? t("ui:offline.unknownError")}
                 </span>
                 <span className="syncfailed-actions">
                   <button
@@ -239,14 +253,14 @@ function Details({
                     onClick={() => void status.retry(op.id)}
                     type="button"
                   >
-                    Erneut versuchen
+                    {t("ui:offline.retry")}
                   </button>
                   <button
                     className="synclink"
                     onClick={() => void status.drop(op.id)}
                     type="button"
                   >
-                    Verwerfen
+                    {t("ui:offline.discard")}
                   </button>
                 </span>
               </li>
@@ -268,12 +282,13 @@ function BadgeView({
   status: SyncStatus;
   variant: "block" | "inline";
 }) {
+  const { t } = useTranslation();
   if (variant === "inline") {
     return <Chip inline status={status} />;
   }
 
   return (
-    <section aria-label="Übertragung" className="syncbar">
+    <section aria-label={t("ui:offline.transferGroup")} className="syncbar">
       <Chip inline={false} status={status} />
       <Details status={status} />
     </section>
@@ -316,6 +331,7 @@ function DetailsView({
   status: SyncStatus;
   withReason?: boolean;
 }) {
+  const { t } = useTranslation();
   const { droppable } = badgeState(status);
   const hasReason = withReason && badgeState(status).reason !== null;
   if (
@@ -328,7 +344,10 @@ function DetailsView({
   }
 
   return (
-    <section aria-label="Übertragungsdetails" className="syncbar syncdetails">
+    <section
+      aria-label={t("ui:offline.transferDetails")}
+      className="syncbar syncdetails"
+    >
       <Details status={status} withReason={withReason} />
     </section>
   );
