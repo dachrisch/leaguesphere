@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static i18n %}
 {% block title %}{{ team.name }}{% endblock %}
 {% block content%}
     <div>
@@ -13,12 +13,12 @@
     <thead>
         <tr>
             <th scope="col"></th>
-            <th scope="col">Firstname</th>
-            <th scope="col">Lastname</th>
-            <th scope="col">Position</th>
+            <th scope="col">{% translate "teammanager.team_detail.column_first_name" %}</th>
+            <th scope="col">{% translate "teammanager.team_detail.column_last_name" %}</th>
+            <th scope="col">{% translate "teammanager.team_detail.column_position" %}</th>
             <th scope="col">#</th>
-            <th scope="col">Birth Date</th>
-            <th scope="col">Location</th>
+            <th scope="col">{% translate "teammanager.team_detail.column_birth_date" %}</th>
+            <th scope="col">{% translate "teammanager.team_detail.column_location" %}</th>
             <th></th>
             <th></th>
             <th></th>
@@ -38,7 +38,7 @@
                 {% if allow_button_view %}
                 <form action="{% url 'edituser' member.pk %}" method="GET" >
                     {% csrf_token %}
-                    <input class="btn btn-default btn-warning" type="submit" value="edit"/>
+                    <input class="btn btn-default btn-warning" type="submit" value="{% translate 'teammanager.team_detail.edit_member' %}"/>
                 </form>
                 {% endif %}
             </td>
@@ -46,7 +46,7 @@
                 {% if allow_button_view %}
                 <form action="{% url 'deleteuser' member.pk %}" method="POST" >
                     {% csrf_token %}
-                    <input class="btn btn-default btn-danger" type="submit" value="Delete"/>
+                    <input class="btn btn-default btn-danger" type="submit" value="{% translate 'teammanager.team_detail.delete_member' %}"/>
                 </form>
                  {% endif %}
             </td>
@@ -58,24 +58,24 @@
     {% if allow_button_view %}
     <form action="{% url 'uploadplayerscsv' team.pk %}" method="GET" style="float:right; width:min-content">
         {% csrf_token %}
-        <input class="btn btn-default btn-success" type="submit" value="+add .csv"/>
+        <input class="btn btn-default btn-success" type="submit" value="{% translate 'teammanager.team_detail.add_csv' %}"/>
 
     </form>
     <form action="{% url 'createuser' team.pk %}" method="GET" style="float:right; width:min-content; padding-right: 20px ">
         {% csrf_token %}
-        <input class="btn btn-default btn-success" type="submit" value="+add"/>
+        <input class="btn btn-default btn-success" type="submit" value="{% translate 'teammanager.team_detail.add_member' %}"/>
 
     </form>
     <br>
     <br>
     <form action="{% url 'deleteteam' team.pk %}" method="GET" style="float:right; width:min-content ">
         {% csrf_token %}
-        <input class="btn btn-default btn-danger" type="submit" value="Delete"/>
+        <input class="btn btn-default btn-danger" type="submit" value="{% translate 'teammanager.team_detail.delete_team' %}"/>
 
     </form>
     <form action="{% url 'editteam' team.pk %}" method="GET" style="width:min-content ">
         {% csrf_token %}
-        <input class="btn btn-default btn-warning" type="submit" value="edit"/>
+        <input class="btn btn-default btn-warning" type="submit" value="{% translate 'teammanager.team_detail.edit_team' %}"/>
     </form>
  {% endif %}
 

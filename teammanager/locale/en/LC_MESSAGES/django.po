@@ -18,6 +18,138 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "teammanager.team_detail.column_first_name"
+msgstr "First name"
+
+msgid "teammanager.team_detail.column_last_name"
+msgstr "Last name"
+
+msgid "teammanager.team_detail.column_position"
+msgstr "Position"
+
+msgid "teammanager.team_detail.column_birth_date"
+msgstr "Birth date"
+
+msgid "teammanager.team_detail.column_location"
+msgstr "Location"
+
+msgid "teammanager.team_detail.edit_member"
+msgstr "Edit"
+
+msgid "teammanager.team_detail.delete_member"
+msgstr "Delete"
+
+msgid "teammanager.team_detail.add_csv"
+msgstr "+add .csv"
+
+msgid "teammanager.team_detail.add_member"
+msgstr "+add"
+
+msgid "teammanager.team_detail.delete_team"
+msgstr "Delete"
+
+msgid "teammanager.team_detail.edit_team"
+msgstr "Edit"
+
+msgid "teammanager.create_team.title"
+msgstr "Create team"
+
+msgid "teammanager.create_team.heading"
+msgstr "Add team"
+
+msgid "teammanager.create_team.submit"
+msgstr "Submit"
+
+msgid "teammanager.create_user.title"
+msgstr "Create user"
+
+msgid "teammanager.create_user.heading"
+msgstr "Add user"
+
+msgid "teammanager.create_user.submit"
+msgstr "Submit"
+
+#, python-format
+msgid "teammanager.edit_team.title %(name)s"
+msgstr "Edit %(name)s"
+
+msgid "teammanager.edit_team.submit"
+msgstr "Submit"
+
+#, python-format
+msgid "teammanager.edit_user.title %(first_name)s%(last_name)s"
+msgstr "Edit %(first_name)s %(last_name)s"
+
+msgid "teammanager.edit_user.submit"
+msgstr "Submit"
+
+msgid "teammanager.player_detail.title"
+msgstr "Player detail"
+
+msgid "teammanager.achievements.title"
+msgstr "Achievements"
+
+msgid "teammanager.achievements.debug_marker"
+msgstr "bug"
+
+msgid "teammanager.achievements.name"
+msgstr "Name"
+
+msgid "teammanager.achievements.remove"
+msgstr "Remove"
+
+msgid "teammanager.achievements.add"
+msgstr "Add"
+
+msgid "teammanager.show_teams.title"
+msgstr "Teams"
+
+msgid "teammanager.show_teams.column_name"
+msgstr "Name"
+
+msgid "teammanager.show_teams.column_division"
+msgstr "Division"
+
+msgid "teammanager.show_teams.column_location"
+msgstr "Location"
+
+msgid "teammanager.show_teams.add"
+msgstr "add +"
+
+msgid "teammanager.upload_csv.title"
+msgstr "Upload CSV"
+
+msgid "teammanager.upload_csv.file_label"
+msgstr "Upload a file"
+
+msgid "teammanager.upload_csv.file_help"
+msgstr "Only CSV files are accepted"
+
+msgid "teammanager.upload_csv.submit"
+msgstr "Upload"
+
+msgid "teammanager.upload_csv.example_heading"
+msgstr "The CSV file should look like this:"
+
+msgid "teammanager.upload_csv.column_first_name"
+msgstr "First name"
+
+msgid "teammanager.upload_csv.column_last_name"
+msgstr "Last name"
+
+msgid "teammanager.upload_csv.column_player_number"
+msgstr "Player number"
+
+msgid "teammanager.upload_csv.column_position"
+msgstr "Position"
+
+msgid "teammanager.upload_csv.column_birthdate"
+msgstr "Birthdate"
+
+#, python-format
+msgid "teammanager.upload_csv.example_player %(number)s"
+msgstr "Player %(number)s"
+
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "This is not a CSV file."
 

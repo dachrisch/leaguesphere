@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
-{% block title %}create Team{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "teammanager.create_team.title" %}{% endblock %}
 {% block content %}
-    <h1>Team hinzufügen</h1>
+    <h1>{% translate "teammanager.create_team.heading" %}</h1>
 
     <form action="" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
-        <p><input type="submit" value="submit" class="btn btn-success"></p>
+        <p><input type="submit" value="{% translate 'teammanager.create_team.submit' %}" class="btn btn-success"></p>
     </form>
 {% endblock %}
