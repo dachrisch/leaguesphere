@@ -368,8 +368,9 @@ export default function JerseyPicker({
   const duplicateNote =
     duplicates.length === 0 ? null : (
       <p className="sheetwarn" role="alert">
-        Trikotnummern mehrfach im Kader: {duplicates.join(", ")}. Bitte den
-        Passcheck korrigieren – diese Nummern können nicht gespeichert werden.
+        {t("ui:picker.duplicateJerseys", {
+          jerseys: duplicates.join(", "),
+        })}
       </p>
     );
 

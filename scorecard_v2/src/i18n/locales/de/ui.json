@@ -479,6 +479,7 @@
   "picker": {
     "delete": "Löschen",
     "digits": "Ziffern",
+    "duplicateJerseys": "Trikotnummern mehrfach im Kader: {{jerseys}}. Bitte den Passcheck korrigieren – diese Nummern können nicht gespeichert werden.",
     "jerseyNumber": "Trikotnummer",
     "manualLabel": "{{label}} (0–99)",
     "manualPlaceholder": "z. B. 23",
