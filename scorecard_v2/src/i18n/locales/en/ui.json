@@ -226,6 +226,11 @@
     "label": "Jersey",
     "withoutNumber": "No number"
   },
+  "label": {
+    "english": "English",
+    "german": "German",
+    "language": "Language"
+  },
   "log": {
     "count_one": "{{count}} entry",
     "count_other": "{{count}} entries",

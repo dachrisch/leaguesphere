@@ -97,8 +97,8 @@ Changes here run: **python-designer backend shard (pytest passcheck/tests/) + pa
   (validation messages, API fallbacks) use `src/i18n/translate.ts`.
 - `src/index.tsx` renders once `src/i18n/config.ts` resolves, then wires
   `setLanguageProvider` so every API call sends `Accept-Language`. `<html lang>`
-  follows the active language (ls-i18n); the language selector is deliberately
-  not rendered (Phase 5.1 decides cookie precedence).
+  follows the active language (ls-i18n); the shared language selector is rendered
+  in the navigation bar and detection is cookie-first (`django_language`).
 - Tests: `src/setupTests.ts` loads `src/i18n/testConfig.ts` (German default); an
   English test changes the language explicitly.
 - The static Vite shells (`index.html`, `public/index.html`) carry the German

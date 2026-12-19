@@ -24,6 +24,11 @@
     "pickGameday": "Bitte Spieltag auswählen",
     "selectAllGamedays": "Alle Spiele auswählen"
   },
+  "label": {
+    "english": "Englisch",
+    "german": "Deutsch",
+    "language": "Sprache"
+  },
   "playerLine": {
     "foreignerTitle": "A – Ausländerkennzeichnung",
     "youthTitle": "J – Jugendpass"

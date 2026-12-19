@@ -213,6 +213,12 @@ msgstr "All topics"
 msgid "league_manager.chat.launcher.noscript"
 msgstr "Please enable JavaScript for the help chat."
 
+msgid "league_manager.language.label"
+msgstr "Language"
+
+msgid "league_manager.language.apply"
+msgstr "Apply"
+
 msgid "league_manager.nav.live_ticker_open"
 msgstr "Open live ticker"
 

@@ -75,8 +75,9 @@ every current and future peer without drift.
 
 `writeLanguage()` persists the selected `de`/`en` value in the root-path
 `django_language` cookie and `i18nextLng` localStorage, and syncs the document
-`lang`. The exported `LanguageSelector` is hidden with `hidden`; it is not
-rendered by any new app before Phase 5.
+`lang`. The exported `LanguageSelector` is hidden with `hidden`; since Phase 5.1
+it is rendered in the passcheck navigation bar and the scorecard_v2 account menu
+(their catalogs carry the `label.*` keys).
 
 For the package's own tests, `testConfig({ resources, lng })` initializes at
 German by default. `renderWithI18n` is an internal test helper and is not

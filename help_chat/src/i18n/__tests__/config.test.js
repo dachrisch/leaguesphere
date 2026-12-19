@@ -5,17 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ChatWidget from '../../ChatWidget.jsx';
 
 afterEach(() => {
-  delete window.navigator.language;
+  vi.unstubAllGlobals();
+  document.cookie = 'django_language=; Path=/; Max-Age=0';
+  window.localStorage.clear();
   vi.resetModules();
 });
 
 describe('shared i18n configuration', () => {
-  it('stays German for an English browser and caches no language', async () => {
-    Object.defineProperty(window.navigator, 'language', {
-      value: 'en-US',
-      configurable: true,
-    });
-    window.localStorage.clear();
+  it('stays German for a German browser and renders the widget', async () => {
+    vi.stubGlobal('navigator', { language: 'de-DE', languages: ['de-DE'] });
 
     const { default: initialization } = await import('../config.js');
     const i18n = await initialization;
@@ -27,7 +25,6 @@ describe('shared i18n configuration', () => {
     expect(i18n.options.interpolation?.escapeValue).toBe(false);
     expect(i18n.isInitialized).toBe(true);
     expect(document.documentElement.lang).toBe('de');
-    expect(window.localStorage.getItem('i18nextLng')).toBeNull();
 
     render(createElement(ChatWidget, { config: { ticketEnabled: false } }));
 
@@ -36,14 +33,33 @@ describe('shared i18n configuration', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps a language cached by another app on this origin', async () => {
+  it('prefers the django_language cookie over localStorage', async () => {
+    document.cookie = 'django_language=de; Path=/';
     window.localStorage.setItem('i18nextLng', 'en');
 
     const { default: initialization } = await import('../config.js');
     const i18n = await initialization;
 
     expect(i18n.language).toBe('de');
-    expect(window.localStorage.getItem('i18nextLng')).toBe('en');
+  });
+
+  it('honours an English cookie over a German cache', async () => {
+    document.cookie = 'django_language=en; Path=/';
+    window.localStorage.setItem('i18nextLng', 'de');
+
+    const { default: initialization } = await import('../config.js');
+    const i18n = await initialization;
+
+    expect(i18n.language).toBe('en');
+  });
+
+  it('uses localStorage when the cookie is missing', async () => {
+    window.localStorage.setItem('i18nextLng', 'en');
+
+    const { default: initialization } = await import('../config.js');
+    const i18n = await initialization;
+
+    expect(i18n.language).toBe('en');
   });
 
   it('starts the test configuration in German', async () => {

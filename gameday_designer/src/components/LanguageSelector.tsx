@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { Dropdown, ButtonGroup } from 'react-bootstrap';
+import { writeLanguage } from 'ls-i18n';
 import { useTypedTranslation } from '../i18n/useTypedTranslation';
 
 /**
@@ -15,7 +16,10 @@ import { useTypedTranslation } from '../i18n/useTypedTranslation';
 const LanguageSelector: React.FC = () => {
   const { t, i18n } = useTypedTranslation('ui');
 
-  const changeLanguage = (lng: string) => {
+  const changeLanguage = (lng: 'de' | 'en') => {
+    // The django_language cookie is the source of truth shared with the
+    // Django pages and the API; localStorage alone would be overridden by it.
+    writeLanguage(lng);
     i18n.changeLanguage(lng);
   };
 

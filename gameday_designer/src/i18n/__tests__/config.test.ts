@@ -90,10 +90,14 @@ describe('i18n/config', () => {
   });
 
   describe('Language Detection', () => {
-    it('should configure language detection order (localStorage, navigator)', async () => {
+    it('should configure the shared cookie-first detection order', async () => {
       const i18n = await import('../config');
 
-      expect(i18n.default.options.detection?.order).toEqual(['localStorage', 'navigator']);
+      expect(i18n.default.options.detection?.order).toEqual([
+        'cookie',
+        'localStorage',
+        'navigator',
+      ]);
     });
 
     it('should configure localStorage lookup key as i18nextLng', async () => {

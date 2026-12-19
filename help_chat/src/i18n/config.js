@@ -14,44 +14,15 @@ export const resources = {
   en: { ui: enUi, validation: enValidation, error: enError },
 };
 
-// English is not exposed yet: Phase 5.1 adds the language UX and re-enables
-// detection with the django_language cookie taking precedence. Until then the
-// widget is pinned to German so a browser locale cannot switch it.
-function readCachedLanguage() {
-  try {
-    return window.localStorage.getItem('i18nextLng');
-  } catch {
-    return null;
-  }
-}
-
-function restoreCachedLanguage(value) {
-  try {
-    if (value === null) {
-      window.localStorage.removeItem('i18nextLng');
-    } else {
-      window.localStorage.setItem('i18nextLng', value);
-    }
-  } catch {
-    // Storage disabled by the browser: nothing was cached either.
-  }
-}
-
-const cachedLanguage = readCachedLanguage();
-
 // The bundle is an IIFE, which cannot contain top-level await, so this module
 // exports the pending initialization and main.jsx renders once it resolves.
+// Detection is the shared cookie -> localStorage -> navigator order: the
+// django_language cookie set by the Django page wins, so the widget speaks the
+// same language as the page that embeds it.
 const i18nReady = createI18n({
   resources,
-  lng: 'de',
   fallbackLng: 'de',
   namespaces,
-}).then((i18n) => {
-  // createI18n always installs the caching language detector. Until 5.1 the
-  // widget must not leave a cached language behind - it would also overwrite
-  // another app's preference on this origin - so the previous value is restored.
-  restoreCachedLanguage(cachedLanguage);
-  return i18n;
 });
 
 export default i18nReady;

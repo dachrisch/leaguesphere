@@ -12,7 +12,7 @@ describe('shared i18n configuration', () => {
     expect(i18n.options.fallbackLng).toEqual(['de']);
     expect(i18n.options.defaultNS).toBe('ui');
     expect(i18n.options.ns).toEqual(['ui', 'domain', 'validation', 'modal', 'error']);
-    expect(i18n.options.detection?.order).toEqual(['localStorage', 'navigator']);
+    expect(i18n.options.detection?.order).toEqual(['cookie', 'localStorage', 'navigator']);
     expect(i18n.options.detection?.lookupLocalStorage).toBe('i18nextLng');
     expect(i18n.options.interpolation?.escapeValue).toBe(false);
     expect(i18n.isInitialized).toBe(true);

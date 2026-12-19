@@ -36,4 +36,17 @@ describe('LanguageSelector', () => {
     expect(document.cookie).toContain('django_language=en');
     expect(document.documentElement.lang).toBe('en');
   });
+
+  it('updates the cookie when switched from a nested SPA route', async () => {
+    window.history.pushState({}, '', '/gameday/42/tracking');
+    const { i18n } = await renderWithI18n(<LanguageSelector />, { resources, lng: 'de' });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sprache' }), {
+      target: { value: 'en' },
+    });
+
+    expect(i18n.language).toBe('en');
+    // Path=/ keeps the cookie readable for the next /api/ request and page.
+    expect(document.cookie).toContain('django_language=en');
+  });
 });

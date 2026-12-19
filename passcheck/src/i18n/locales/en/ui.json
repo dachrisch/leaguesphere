@@ -24,6 +24,11 @@
     "pickGameday": "Please choose a gameday",
     "selectAllGamedays": "Select all games"
   },
+  "label": {
+    "english": "English",
+    "german": "German",
+    "language": "Language"
+  },
   "playerLine": {
     "foreignerTitle": "A – foreign player marker",
     "youthTitle": "J – youth pass"

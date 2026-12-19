@@ -247,7 +247,9 @@ names, database values, API field names, event wire names, URLs, or user-entered
 translate event display labels using their stable generated code. Extraction alone must
 not expose English or change existing language-selector/detection behavior. English is
 enabled per surface only after its catalogs pass parity and the reachable backend copy
-is translated; until Phase 5, keep new language selectors and public English exposure off.
+is translated; English is enabled per surface only after its catalogs pass parity (see
+[ADR 0032](../architecture/adr/0032-i18n-strategy.md)); the Phase 5 rollout started
+2026-12-19.
 
 ## 🛠 Maintenance
 

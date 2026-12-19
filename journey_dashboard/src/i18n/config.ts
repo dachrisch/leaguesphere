@@ -33,7 +33,6 @@ const i18n = await createI18n({
   resources,
   fallbackLng: 'de',
   namespaces,
-  detectionOrder: ['localStorage', 'navigator'],
 });
 
 export default i18n;

@@ -1,0 +1,21 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_available_languages as AVAILABLE_LANGUAGES %}
+{% get_language_info_list for AVAILABLE_LANGUAGES as languages %}
+{% if languages|length > 1 %}
+{% comment %}
+    Language switcher for every server-rendered page: the choice is the
+    visitor's own `django_language` cookie (see league_manager.views.set_language).
+    Links, not a form: set_language is self-service and accepts GET, and a form
+    in the shared header would shift every page's form indices for scripts and
+    tests. `next` keeps the visitor on the current page.
+{% endcomment %}
+<div class="navbar-nav" data-language-switcher>
+    {% for language in languages %}
+    <a class="nav-link{% if language.code == LANGUAGE_CODE %} active{% endif %}"
+       {% if language.code == LANGUAGE_CODE %}aria-current="true"{% endif %}
+       href="{% url 'set_language' %}?language={{ language.code }}&amp;next={{ request.get_full_path|urlencode }}"
+       hreflang="{{ language.code }}" lang="{{ language.code }}">{{ language.name_local }}</a>
+    {% endfor %}
+</div>
+{% endif %}

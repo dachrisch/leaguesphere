@@ -5,7 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.cache import cache
 from django.template import engines
-from django.test import Client, SimpleTestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.utils import translation
 from django.utils.translation import gettext_noop
 
@@ -34,8 +34,8 @@ class I18nFoundationTests(SimpleTestCase):
         self.addCleanup(cache.delete, "db_connection_status")
         self.addCleanup(cache.delete, MAINTENANCE_CONFIG_CACHE_KEY)
 
-    def test_settings_keep_german_as_the_only_public_language(self):
-        self.assertEqual(settings.LANGUAGES, [("de", "Deutsch")])
+    def test_settings_enable_german_and_english_with_german_as_default(self):
+        self.assertEqual(settings.LANGUAGES, [("de", "Deutsch"), ("en", "English")])
         self.assertEqual(settings.LANGUAGE_CODE, "de")
         self.assertEqual(settings.LOCALE_PATHS, [settings.BASE_DIR / "locale"])
 
@@ -60,15 +60,50 @@ class I18nFoundationTests(SimpleTestCase):
         self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "de")
 
     # query-assertion-exempt: SimpleTestCase, no database access
-    def test_language_switch_rejects_english_while_it_is_not_enabled(self):
+    def test_language_switch_accepts_english(self):
         client = Client()
         response = client.post("/i18n/setlang/", {"language": "en", "next": "/"})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/")
+        self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "en")
+
+    # query-assertion-exempt: SimpleTestCase, no database access
+    def test_language_switch_rejects_a_language_that_is_not_enabled(self):
+        client = Client()
+        response = client.post("/i18n/setlang/", {"language": "fr", "next": "/"})
 
         self.assertNotEqual(response.status_code, 500)
         self.assertEqual(response["Location"], "/")
         self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
-        page = client.get("/health/version/")
-        self.assertEqual(page.wsgi_request.LANGUAGE_CODE, "de")
+
+    # query-assertion-exempt: SimpleTestCase, no database access
+    def test_language_switch_returns_to_the_nested_page(self):
+        client = Client()
+        response = client.post(
+            "/i18n/setlang/", {"language": "en", "next": "/gamedays/?page=2"}
+        )
+
+        self.assertEqual(response["Location"], "/gamedays/?page=2")
+
+    # query-assertion-exempt: SimpleTestCase, no database access
+    def test_language_switch_accepts_the_header_get_link(self):
+        client = Client()
+        response = client.get(
+            "/i18n/setlang/", {"language": "en", "next": "/gamedays/"}
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/gamedays/")
+        self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "en")
+
+    # query-assertion-exempt: SimpleTestCase, no database access
+    def test_language_switch_without_a_language_keeps_the_cookie(self):
+        client = Client()
+        response = client.get("/i18n/setlang/")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
 
     # query-assertion-exempt: SimpleTestCase, no database access
     def test_language_switch_rejects_open_redirect_next(self):
@@ -175,3 +210,65 @@ class I18nFoundationTests(SimpleTestCase):
             ):
                 warnings = compiled_catalog_check(app_configs=None)
                 self.assertEqual([warning.id for warning in warnings], ["i18n.W001"])
+
+
+class I18nRequestLanguageTests(TestCase):
+    """The django_language cookie and Accept-Language reach the rendered page
+    and the API through LocaleMiddleware."""
+
+    def setUp(self):
+        super().setUp()
+        # The database guard, maintenance config, site and menu lookups are
+        # process-wide caches; clearing them keeps the query counts below
+        # independent of test order.
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_page_renders_german_by_default(self):
+        # 4 = database guard probe, maintenance config, site, league menu
+        with self.assertNumQueries(4):
+            page = self.client.get("/login/").content.decode()
+
+        self.assertIn('<html lang="de">', page)
+        self.assertIn("Hilfe", page)
+
+    def test_page_renders_english_from_the_language_cookie(self):
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+
+        with self.assertNumQueries(4):
+            page = self.client.get("/login/").content.decode()
+
+        self.assertIn('<html lang="en">', page)
+        self.assertIn("Help", page)
+        self.assertNotIn("Hilfe", page)
+
+    def test_language_switcher_links_to_the_enabled_languages(self):
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+
+        with self.assertNumQueries(4):
+            page = self.client.get("/login/?next=/gamedays/").content.decode()
+
+        self.assertIn("data-language-switcher", page)
+        self.assertIn(
+            "/i18n/setlang/?language=de&amp;next=/login/%3Fnext%3D/gamedays/", page
+        )
+        self.assertIn(
+            "/i18n/setlang/?language=en&amp;next=/login/%3Fnext%3D/gamedays/", page
+        )
+        self.assertIn(">Deutsch</a>", page)
+        self.assertIn(">English</a>", page)
+        # exactly the active language is marked as current
+        self.assertEqual(page.count('aria-current="true"'), 1)
+
+    def test_api_error_language_follows_accept_language(self):
+        # 3 = database guard probe, maintenance config, access rollout
+        with self.assertNumQueries(3):
+            english = self.client.post("/api/gamedays/", HTTP_ACCEPT_LANGUAGE="en")
+        cache.clear()
+        with self.assertNumQueries(3):
+            german = self.client.post("/api/gamedays/", HTTP_ACCEPT_LANGUAGE="de")
+
+        self.assertEqual(english.status_code, 401)
+        self.assertEqual(german.status_code, 401)
+        self.assertIn("Authentication credentials", english.json()["detail"])
+        self.assertIn("Anmeldedaten", german.json()["detail"])

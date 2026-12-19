@@ -84,7 +84,9 @@
                         {% endfor %}
                     </ul>
                 </div>
-{% endif %}                <div class="navbar-nav">
+{% endif %}
+                {% include "includes/language_switcher.html" %}
+                <div class="navbar-nav">
                     <a class="nav-link" href="{% url 'help-index' %}">
                         <i class="bi bi-question-circle me-1" aria-hidden="true"></i>{% translate "league_manager.nav.help" %}
                     </a>
