@@ -11,6 +11,9 @@ Testing strategies for different components:
 
 CI test execution is path-scoped — see **[Scoped CI](../deployment/scoped-ci.md)**.
 
+- [i18n stage QA matrix (Phase 5.3)](./i18n-stage-qa.md) – the de/en checklist
+  for every app, prepared for the language rollout; stage run pending.
+
 ## Hardening tracks
 
 - [Hardening 2026-09-25: findings (designer → scorecard → liveticker)](./hardening-2026-09-25-findings.md)
