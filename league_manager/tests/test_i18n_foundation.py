@@ -249,16 +249,13 @@ class I18nRequestLanguageTests(TestCase):
             page = self.client.get("/login/?next=/gamedays/").content.decode()
 
         self.assertIn("data-language-switcher", page)
+        # the active language is plain text, the other one is the switch link
+        self.assertIn(">English</span>", page)
+        self.assertIn(">Deutsch</a>", page)
         self.assertIn(
             "/i18n/setlang/?language=de&amp;next=/login/%3Fnext%3D/gamedays/", page
         )
-        self.assertIn(
-            "/i18n/setlang/?language=en&amp;next=/login/%3Fnext%3D/gamedays/", page
-        )
-        self.assertIn(">Deutsch</a>", page)
-        self.assertIn(">English</a>", page)
-        # exactly the active language is marked as current
-        self.assertEqual(page.count('aria-current="true"'), 1)
+        self.assertNotIn("language=en&amp;next=", page)
 
     def test_api_error_language_follows_accept_language(self):
         # 3 = database guard probe, maintenance config, access rollout

@@ -8,14 +8,19 @@
     visitor's own `django_language` cookie (see league_manager.views.set_language).
     Links, not a form: set_language is self-service and accepts GET, and a form
     in the shared header would shift every page's form indices for scripts and
-    tests. `next` keeps the visitor on the current page.
+    tests. `next` keeps the visitor on the current page. The active language is
+    plain text, not a link: there is nothing to navigate to, and a second
+    `aria-current`/`nav-link active` link in the header would collide with the
+    league switcher and the roster season pills.
 {% endcomment %}
 <div class="navbar-nav" data-language-switcher>
     {% for language in languages %}
-    <a class="nav-link{% if language.code == LANGUAGE_CODE %} active{% endif %}"
-       {% if language.code == LANGUAGE_CODE %}aria-current="true"{% endif %}
-       href="{% url 'set_language' %}?language={{ language.code }}&amp;next={{ request.get_full_path|urlencode }}"
+    {% if language.code == LANGUAGE_CODE %}
+    <span class="nav-link active" lang="{{ language.code }}">{{ language.name_local }}</span>
+    {% else %}
+    <a class="nav-link" href="{% url 'set_language' %}?language={{ language.code }}&amp;next={{ request.get_full_path|urlencode }}"
        hreflang="{{ language.code }}" lang="{{ language.code }}">{{ language.name_local }}</a>
+    {% endif %}
     {% endfor %}
 </div>
 {% endif %}

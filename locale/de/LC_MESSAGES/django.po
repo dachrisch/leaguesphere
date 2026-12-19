@@ -218,12 +218,6 @@ msgstr "Alle Themen"
 msgid "league_manager.chat.launcher.noscript"
 msgstr "Bitte aktiviere JavaScript für den Hilfe-Chat."
 
-msgid "league_manager.language.label"
-msgstr "Sprache"
-
-msgid "league_manager.language.apply"
-msgstr "Anwenden"
-
 msgid "league_manager.nav.live_ticker_open"
 msgstr "Liveticker öffnen"
 
