@@ -151,10 +151,10 @@ when a catalog is stale, still has obsolete entries or is not normalized. Do not
 - `scripts/check_i18n_frontend.py` compares the `de` and `en` leaf-key sets of every
   frontend app with `src/i18n/locales` (the same comparison as
   `packages/ls-i18n`'s check-parity). Apps without catalogs are skipped.
-- Migrated frontends enable an ESLint guard against unwrapped JSX text
-  (`no-restricted-syntax` on `JSXText`, because `eslint-plugin-react` does not
-  support ESLint 10 yet). Brand names stay as constants or carry a reasoned
-  suppression.
+- The JSX literal guard is piloted in `help_chat`: `no-restricted-syntax` on
+  `JSXText` (because `eslint-plugin-react` does not support ESLint 10 yet). Other
+  migrated apps have no such rule yet; brand names stay as constants or carry a
+  reasoned suppression.
 - `.mo` files are compiled in build/deploy (and in development setup) and shipped;
   `.po` alone is not enough.
 

@@ -187,10 +187,11 @@ The helper uses `--no-location`, normalizes `POT-Creation-Date`, removes obsolet
 and keeps existing translations. One PR per catalog: parallel PRs may edit different
 apps' catalogs, but never the same one.
 
-CI also runs `scripts/check_i18n_frontend.py` (de/en key parity for every frontend app
-with `src/i18n/locales`) and, in migrated apps, an ESLint guard against unwrapped JSX
-text. Both discover their apps, so a new catalog is covered when it lands; each app's
-`AGENTS.md` carries its own i18n section.
+CI also runs `scripts/check_i18n_frontend.py`, which discovers every frontend app with
+`src/i18n/locales` and compares its de/en key sets, so a new catalog is covered when it
+lands. The ESLint guard against unwrapped JSX text is currently a `help_chat` pilot
+(`no-restricted-syntax` on `JSXText`); other migrated apps add it incrementally. App
+guides (`AGENTS.md`) carry their own i18n section where the app has one.
 
 ### Add a frontend string
 
