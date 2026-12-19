@@ -50,6 +50,25 @@ def discover_apps(root: Path) -> list[str]:
     return sorted(apps)
 
 
+def select_apps(
+    root: Path,
+    *,
+    all_apps: bool = False,
+    apps: list[str] | None = None,
+    existing: bool = False,
+) -> list[str]:
+    """The apps this run touches; ``existing`` skips apps without a catalog.
+
+    A branch that adds an app's first catalog (an unmerged i18n lane) must not
+    make the always-on CI check fail on master, where the catalog does not
+    exist yet: the guard only verifies catalogs that are committed.
+    """
+    selected = discover_apps(root) if all_apps else list(apps or [])
+    if existing:
+        return [app for app in selected if locale_directory(root, app).is_dir()]
+    return selected
+
+
 def app_directory(root: Path, app: str) -> Path:
     return root if app == ROOT_APP else root / app
 
@@ -216,6 +235,11 @@ def main(argv: list[str] | None = None) -> int:
         help="fail when regeneration would change a catalog; write nothing",
     )
     parser.add_argument(
+        "--existing",
+        action="store_true",
+        help="only apps that already have a locale/ directory",
+    )
+    parser.add_argument(
         "--no-compile",
         action="store_true",
         help="only regenerate the .po files, skip compilemessages",
@@ -233,7 +257,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: no manage.py in {root}")
         return 2
 
-    apps = discover_apps(root) if args.all else args.app
+    apps = select_apps(
+        root,
+        all_apps=args.all,
+        apps=args.app,
+        existing=args.existing,
+    )
     drift: list[Path] = []
     for app in apps:
         try:

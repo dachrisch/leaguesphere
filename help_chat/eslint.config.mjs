@@ -39,6 +39,18 @@ export default [
         },
       ],
       ...reactHooks.configs.recommended.rules,
+      // i18n guard (Phase 6.1): no raw JSX text containing a letter; every
+      // user-facing string comes from t(). eslint-plugin-react does not
+      // support ESLint 10 yet, so this is the core-selector equivalent of
+      // react/jsx-no-literals. Brand names live as constants (ASSISTANT_NAME).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXText[value=/[A-Za-zÄÖÜäöüß]/]',
+          message:
+            'Wrap user-facing JSX text in t() (i18n guard, Phase 6.1).',
+        },
+      ],
     },
   },
 ];
