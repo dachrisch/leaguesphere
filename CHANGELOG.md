@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.35.0](https://github.com/dachrisch/leaguesphere/compare/v6.34.0...v6.35.0) (2026-12-19)
+
+
+### Features
+
+* **i18n:** complete English translations ([1505799](https://github.com/dachrisch/leaguesphere/commit/15057998f95de181620d8f63ad4cea77794a5ff1))
+* **i18n:** expose stable event label keys from ls-client ([fc3b2a5](https://github.com/dachrisch/leaguesphere/commit/fc3b2a56f50732b3a3308358ba8e850ad4f107b5))
+* **i18n:** extract backend strings from passcheck and teammanager ([d3bf02d](https://github.com/dachrisch/leaguesphere/commit/d3bf02d3009148b9c5f1cf356d4d783b85aa9c63))
+* **i18n:** extract passcheck frontend strings ([b3f5170](https://github.com/dachrisch/leaguesphere/commit/b3f51700cb9427297b0b0e0be971cfbaa32ffe5f))
+* **i18n:** extract remaining scorecard_v2 screen strings ([be74584](https://github.com/dachrisch/leaguesphere/commit/be74584c9fdc8765ca936f70cf0b69b2695f80bc))
+* **i18n:** extract scorecard_v2 edit and penalty strings ([1bcc919](https://github.com/dachrisch/leaguesphere/commit/1bcc91911e2644eb64853dcf8d37884615fb7dfc))
+* **i18n:** extract scorecard_v2 offline and error state strings ([a79b4b3](https://github.com/dachrisch/leaguesphere/commit/a79b4b3d854a4e76f332633e3c533310960d65ef))
+* **i18n:** extract scorecard_v2 play-sheet strings ([6638b97](https://github.com/dachrisch/leaguesphere/commit/6638b9722b369f3edb2d72fc7d4a743b6a261434))
+* **i18n:** extract scorecard_v2 shell and session strings ([e8629b9](https://github.com/dachrisch/leaguesphere/commit/e8629b9b6a11a2fa13dce8ea45b15cbdb4ad8d73))
+* **i18n:** localize scorecard_v2 offline shell page ([b40c642](https://github.com/dachrisch/leaguesphere/commit/b40c642a3d93af5e3dfe8d538ebc2fa25d170dfc))
+
 ## [6.34.0](https://github.com/dachrisch/leaguesphere/compare/v6.33.0...v6.34.0) (2026-12-18)
 
 
