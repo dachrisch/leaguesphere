@@ -151,6 +151,9 @@ msgstr "a challenge text may be at most %(max)s characters"
 msgid "gamedays.api.half_invalid"
 msgstr "must be 1 or 2"
 
+msgid "Spieltage"
+msgstr "Gamedays"
+
 msgid "gamedays.forms.select_placeholder"
 msgstr "Please select"
 
@@ -228,6 +231,9 @@ msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
 
 msgid "gamedays.forms.address_label"
 msgstr "Address"
+
+msgid "Hinweis entfernen"
+msgstr "Remove note"
 
 msgid "gamedays.forms.number_groups_label"
 msgstr "Number of groups"
@@ -311,6 +317,18 @@ msgstr "Backend"
 
 msgid "gamedays.models.team_logo"
 msgstr "Logo"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Teams"
+msgstr "Teams"
+
+msgid "Saison-Liga-Team"
+msgstr "Season-league-team"
+
+msgid "Saison-Liga-Teams"
+msgstr "Season-league-teams"
 
 msgid "gamedays.models.gameday_status_draft"
 msgstr "Draft"
