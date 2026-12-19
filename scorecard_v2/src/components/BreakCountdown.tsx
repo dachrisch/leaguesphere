@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { formatBreak, HALFTIME_BREAK_SECONDS, secondsLeft } from "../app/break";
 
@@ -22,8 +23,8 @@ export default function BreakCountdown({
   startedAt,
   totalSeconds = HALFTIME_BREAK_SECONDS,
   onDone,
-  label = "Pause",
-  panelLabel = "Halbzeitpause",
+  label,
+  panelLabel,
   doneLabel,
   durationNote,
 }: BreakCountdownProps & {
@@ -36,6 +37,9 @@ export default function BreakCountdown({
   /** Screen-reader note about the full duration. */
   durationNote?: string;
 }) {
+  const { t } = useTranslation();
+  const visibleLabel = label ?? t("ui:break.label");
+  const sectionLabel = panelLabel ?? t("ui:break.panel");
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -47,11 +51,15 @@ export default function BreakCountdown({
   const over = left === 0;
 
   return (
-    <section aria-label={panelLabel} className="breakpanel">
+    <section aria-label={sectionLabel} className="breakpanel">
       <p className="breaktext">
-        <span className="breaklabel">{label}</span>
+        <span className="breaklabel">{visibleLabel}</span>
         <span
-          aria-label={over ? `${label} vorbei` : `Restliche ${label}`}
+          aria-label={
+            over
+              ? t("ui:break.over", { label: visibleLabel })
+              : t("ui:break.remaining", { label: visibleLabel })
+          }
           className={over ? "breaktime over" : "breaktime"}
           role="timer"
         >
@@ -59,11 +67,15 @@ export default function BreakCountdown({
         </span>
       </p>
       <button className="breakskip" onClick={onDone} type="button">
-        {over ? "Weiter" : (doneLabel ?? `${label} beenden`)}
+        {over
+          ? t("ui:break.next")
+          : (doneLabel ?? t("ui:break.finish", { label: visibleLabel }))}
       </button>
       <span className="sr-only">
         {durationNote ??
-          `Die Pause dauert ${Math.round(totalSeconds / 60)} Minuten.`}
+          t("ui:break.duration", {
+            minutes: Math.round(totalSeconds / 60),
+          })}
       </span>
     </section>
   );

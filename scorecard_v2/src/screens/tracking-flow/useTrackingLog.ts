@@ -10,6 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 import { WIRE } from "../../app/vocabulary";
+import { t } from "../../i18n/translate";
 
 import { apiGet } from "../../api/client";
 import { RULES_PATH, type GameRules } from "../../api/rules";
@@ -394,10 +395,7 @@ export function useTrackingLog({
       // the `PUT` may have been rejected after it was applied.
       setPossession(previous);
       setPossessionError(
-        errorMessage(
-          failure,
-          "Der Ballbesitz konnte nicht geändert werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:trackingLog.possessionError")),
       );
       await resyncPossession();
     } finally {
@@ -465,10 +463,7 @@ export function useTrackingLog({
       }
     } catch (failure) {
       setUndoError(
-        errorMessage(
-          failure,
-          "Der Eintrag konnte nicht rückgängig gemacht werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:trackingLog.undoError")),
       );
     } finally {
       undoInFlightRef.current = false;
@@ -501,15 +496,13 @@ export function useTrackingLog({
       return;
     }
     if (postInFlightRef.current) {
-      throw new IgnoredWrite("Der Eintrag wird gerade gespeichert.");
+      throw new IgnoredWrite(t("ui:pat.savingEntry"));
     }
     if (finished) {
-      throw new IgnoredWrite("Dieses Spiel ist beendet.");
+      throw new IgnoredWrite(t("ui:pat.gameFinished"));
     }
     if (readOnly) {
-      throw new IgnoredWrite(
-        stopReason ?? "Dieses Gerät darf keine Einträge schreiben.",
-      );
+      throw new IgnoredWrite(stopReason ?? t("ui:pat.readOnly"));
     }
     postInFlightRef.current = true;
     setPosting(true);

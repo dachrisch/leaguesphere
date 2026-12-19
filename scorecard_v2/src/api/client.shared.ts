@@ -5,9 +5,15 @@
  */
 import { createClient, LsApiError } from 'ls-client';
 import type { Fetcher } from 'ls-client';
+import { t } from '../i18n/translate';
 
-const GENERIC_ERROR_MESSAGE = 'Die Anfrage ist fehlgeschlagen.';
-const NETWORK_ERROR_MESSAGE = 'Keine Verbindung zum Server.';
+function genericErrorMessage(): string {
+  return t('ui:api.genericError');
+}
+
+function networkErrorMessage(): string {
+  return t('ui:api.networkError');
+}
 const CSRF_COOKIE = 'csrftoken';
 const DEVICE_HEADER = 'X-Scorecard-Device';
 
@@ -21,7 +27,7 @@ export class ApiError extends Error {
   readonly detail?: string;
 
   constructor(status: number, body: unknown, detail?: string) {
-    super(detail ?? GENERIC_ERROR_MESSAGE);
+    super(detail ?? genericErrorMessage());
     this.name = 'ApiError';
     this.status = status;
     this.body = body;
@@ -72,7 +78,7 @@ function toApiError(error: unknown): ApiError {
     const body = error.body ?? undefined;
     return new ApiError(error.status, body, detailFrom(body));
   }
-  return new ApiError(0, null, NETWORK_ERROR_MESSAGE);
+  return new ApiError(0, null, networkErrorMessage());
 }
 
 async function request<T>(

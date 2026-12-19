@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { ScoreInput } from "../../api/score";
 import { errorMessage } from "./errors";
@@ -41,6 +42,7 @@ export default function ScoreSheet({
   onSubmit,
   onClose,
 }: ScoreSheetProps) {
+  const { t } = useTranslation();
   const homeId = useId();
   const awayId = useId();
   const [homeText, setHomeText] = useState(String(home.score));
@@ -80,12 +82,7 @@ export default function ScoreSheet({
     } catch (failure) {
       saving.current = false;
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Der Spielstand konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:score.saveError")));
     }
   };
 
@@ -100,16 +97,14 @@ export default function ScoreSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Spielstand speichern"}
+          {posting ? t("ui:score.saving") : t("ui:score.save")}
         </button>
       }
       onClose={onClose}
-      title="Spielstand"
+      title={t("ui:score.title")}
     >
       <p className="sheetnote">
-        {half === 1
-          ? "Ergebnis der 1. Halbzeit."
-          : "Aktueller Gesamtstand; die 2. Halbzeit wird daraus berechnet."}
+        {half === 1 ? t("ui:score.noteHalf1") : t("ui:score.noteHalf2")}
       </p>
       <div className="scorefields">
         <div className="sheetfield">
@@ -149,20 +144,32 @@ export default function ScoreSheet({
       </div>
       {homeTooLow ? (
         <p className="sheetwarn" role="alert">
-          {home.name}: mindestens {home.firsthalf} (1. Halbzeit).
+          {t("ui:score.tooLow", {
+            team: home.name,
+            min: home.firsthalf,
+          })}
         </p>
       ) : null}
       {awayTooLow ? (
         <p className="sheetwarn" role="alert">
-          {away.name}: mindestens {away.firsthalf} (1. Halbzeit).
+          {t("ui:score.tooLow", {
+            team: away.name,
+            min: away.firsthalf,
+          })}
         </p>
       ) : null}
       {online ? null : (
-        <p className="sheetnote">Nur online möglich.</p>
+        <p className="sheetnote">{t("ui:score.onlineOnly")}</p>
       )}
       <p className="sheetnote">
-        1. Halbzeit {homeFh}:{awayFh} · 2. Halbzeit {homeSh}:{awaySh} ·
-        Endstand {homeFh + homeSh}:{awayFh + awaySh}
+        {t("ui:score.preview", {
+          homeFh,
+          awayFh,
+          homeSh,
+          awaySh,
+          home: homeFh + homeSh,
+          away: awayFh + awaySh,
+        })}
       </p>
     </Sheet>
   );

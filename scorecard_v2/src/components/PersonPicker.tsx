@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import { searchOfficials } from "../api/people";
 import type { TeamOfficial } from "../api/types";
@@ -69,9 +70,6 @@ type SearchResult =
   | { kind: "done"; term: string; people: TeamOfficial[] }
   | { kind: "offline"; term: string };
 
-const FREE_TEXT_HINT = "Vor- und Nachname angeben";
-const MATCH_HINT = "Bitte eine gefundene Person wählen";
-
 /** Exactly one first and one last name: what a free-text crew entry needs. */
 export function isFullName(query: string): boolean {
   const tokens = query.trim().split(/\s+/).filter(Boolean);
@@ -109,6 +107,7 @@ export default function PersonPicker({
   onClear,
   trigger,
 }: PersonPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -165,7 +164,8 @@ export default function PersonPicker({
   const people = settled?.kind === "done" ? settled.people : [];
   const hasResults = people.length > 0;
   const canFreeText = isFullName(query);
-  const displayName = value.name?.trim() || "Offiziellen wählen";
+  const displayName =
+    value.name?.trim() || t("ui:person.chooseOfficial");
   const linked = value.official !== null;
   const empty =
     value.official === null && (value.name ?? "").trim() === "";
@@ -213,13 +213,13 @@ export default function PersonPicker({
 
   let note: string | null = null;
   if (tooShort) {
-    note = `Mindestens ${MIN_QUERY_LENGTH} Zeichen`;
+    note = t("ui:person.minChars", { count: MIN_QUERY_LENGTH });
   } else if (settled === null) {
-    note = "Suche …";
+    note = t("ui:person.searching");
   } else if (settled.kind === "offline") {
-    note = "Suche nur online";
+    note = t("ui:person.onlineOnly");
   } else if (settled.people.length === 0) {
-    note = "Niemanden gefunden";
+    note = t("ui:person.noMatch");
   }
 
   return (
@@ -228,7 +228,7 @@ export default function PersonPicker({
         <button
           aria-expanded={open}
           aria-haspopup="listbox"
-          aria-label={`${label}: Offiziellen wählen`}
+          aria-label={t("ui:person.chooseOfficialFor", { label })}
           className="offsel ppbtn"
           disabled={disabled}
           onClick={toggle}
@@ -238,7 +238,7 @@ export default function PersonPicker({
           <span
             className={`pplink ${linked ? "pplink-on" : "pplink-free"}`}
           >
-            {linked ? "verknüpft" : "Freitext"}
+            {linked ? t("ui:person.linked") : t("ui:person.freeText")}
           </span>
         </button>
       ) : (
@@ -260,7 +260,7 @@ export default function PersonPicker({
             }
             aria-autocomplete="list"
             aria-controls={`${optionId}-list`}
-            aria-label={`${label}: Person suchen`}
+            aria-label={t("ui:person.searchFor", { label })}
             autoComplete="off"
             className="sheetinput ppinput"
             onChange={(event) => setQuery(event.target.value)}
@@ -282,7 +282,7 @@ export default function PersonPicker({
                 close();
               }
             }}
-            placeholder="Nachname eingeben"
+            placeholder={t("ui:person.searchPlaceholder")}
             ref={inputRef}
             role="combobox"
             spellCheck={false}
@@ -297,7 +297,7 @@ export default function PersonPicker({
           )}
 
           <ul
-            aria-label={`${label}: Vorschläge`}
+            aria-label={t("ui:person.suggestions", { label })}
             className="pplist"
             id={`${optionId}-list`}
             role="listbox"
@@ -323,7 +323,9 @@ export default function PersonPicker({
                   <span className="ppperson">{personName(person)}</span>
                   <span className="ppteam">{person.team}</span>
                   {busy ? (
-                    <span className="ppbusy">bereits gesetzt</span>
+                    <span className="ppbusy">
+                      {t("ui:person.alreadySet")}
+                    </span>
                   ) : null}
                 </li>
               );
@@ -340,12 +342,12 @@ export default function PersonPicker({
               }}
               type="button"
             >
-              Auswahl entfernen
+              {t("ui:person.clear")}
             </button>
           ) : null}
 
           {hasResults ? (
-            <p className="ppnote">{MATCH_HINT}</p>
+            <p className="ppnote">{t("ui:person.matchHint")}</p>
           ) : (
             <>
               <button
@@ -354,10 +356,10 @@ export default function PersonPicker({
                 onClick={applyFreeText}
                 type="button"
               >
-                Als Freitext übernehmen
+                {t("ui:person.useFreeText")}
               </button>
               {canFreeText ? null : (
-                <p className="ppnote">{FREE_TEXT_HINT}</p>
+                <p className="ppnote">{t("ui:person.freeTextHint")}</p>
               )}
             </>
           )}

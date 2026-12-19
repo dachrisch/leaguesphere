@@ -1,6 +1,8 @@
 import { useState, type ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { GameLog, GameLogEvent, LogEntry } from "../api/types";
+import { t as translate } from "../i18n/translate";
 import {
   MIDFIELD,
   driveText,
@@ -425,15 +427,15 @@ interface Described {
 
 /** The safety's points as its row names them. */
 const SAFETY_POINTS: Record<"safety1" | "safety2", string> = {
-  safety1: "+1 Punkt",
-  safety2: "+2 Punkte",
+  safety1: "ui:log.safety1",
+  safety2: "ui:log.safety2",
 };
 
 /** A safety row; the old app's bare "Safety" row names no points. */
 function safetyRow(row: LogRow, team: string, points: string | null): Described {
   return {
     kind: "safety",
-    primary: `Safety · ${team}`,
+    primary: translate("ui:log.safetyRow", { team }),
     secondary: join(points, jerseyText(row.player)),
   };
 }
@@ -451,18 +453,19 @@ export function describeRow(row: LogRow): Described {
       };
     case "pat1":
     case "pat2": {
-      const label = code === "pat1" ? "1 Extrapunkt" : "2 Extrapunkte";
+      const label =
+        code === "pat1" ? translate("ui:log.pat1") : translate("ui:log.pat2");
       if (isMissedTry(row)) {
         return {
           kind: "pat",
-          primary: `${label} nicht verwandelt ${team}`,
+          primary: translate("ui:log.patMissed", { label, team }),
           secondary: join(jerseyText(row.player), missedDetail(row.input)),
           missed: true,
         };
       }
       return {
         kind: "pat",
-        primary: `${label} ${team}`,
+        primary: translate("ui:log.patRow", { label, team }),
         secondary: jerseyText(row.player),
       };
     }
@@ -484,7 +487,7 @@ export function describeRow(row: LogRow): Described {
     case "first_down":
       return {
         kind: "first",
-        primary: `1st Down ${team}`,
+        primary: translate("ui:log.firstDown", { team }),
         secondary: join(jerseyText(row.player), row.input),
       };
     case "pass":
@@ -498,7 +501,7 @@ export function describeRow(row: LogRow): Described {
       };
     case "safety1":
     case "safety2":
-      return safetyRow(row, team, SAFETY_POINTS[code]);
+      return safetyRow(row, team, translate(SAFETY_POINTS[code]));
     case "penalty": {
       const unsportsmanlike =
         typeof row.payload?.unsportsmanlike === "string"
@@ -506,10 +509,15 @@ export function describeRow(row: LogRow): Described {
           : "";
       return {
         kind: "pen",
-        primary: `${LABEL.penalty} gegen ${team}`,
+        primary: translate("ui:log.penaltyAgainst", {
+          label: LABEL.penalty,
+          team,
+        }),
         secondary: join(
           row.input,
-          unsportsmanlike === "" ? null : `Nr. ${unsportsmanlike}`,
+          unsportsmanlike === ""
+            ? null
+            : translate("ui:log.number", { number: unsportsmanlike }),
           jerseyText(row.player),
         ),
       };
@@ -587,8 +595,8 @@ export function offlineAttribution(row: LogRow): string | null {
       ? row.payload.offline_sent_by.trim()
       : "";
   return sent === ""
-    ? `erfasst von ${recorded}`
-    : `erfasst von ${recorded}, gesendet von ${sent}`;
+    ? translate("ui:log.recordedBy", { recorded })
+    : translate("ui:log.sentBy", { recorded, sent });
 }
 
 /** `HH:MM` in the viewer's local time; an unparsable value renders empty. */
@@ -661,21 +669,22 @@ export default function EventLog({
   disabled = false,
   error = null,
 }: EventLogProps) {
+  const { t } = useTranslation();
   const [onlyPoints, setOnlyPoints] = useState(false);
   const shown = onlyPoints ? rows.filter(isScoring) : rows;
   return (
-    <section aria-label="Spielverlauf" className="logblock">
+    <section aria-label={t("ui:log.group")} className="logblock">
       <div className="loghead">
-        <h2>Spielverlauf</h2>
+        <h2>{t("ui:log.group")}</h2>
         <button
           aria-pressed={onlyPoints}
           className={onlyPoints ? "logfilter sel" : "logfilter"}
           onClick={() => setOnlyPoints((current) => !current)}
           type="button"
         >
-          Nur Punkte
+          {t("ui:log.onlyPoints")}
         </button>
-        <span>{shown.length} Einträge</span>
+        <span>{t("ui:log.count", { count: shown.length })}</span>
       </div>
       {error === null ? null : (
         <p className="logerror" role="alert">
@@ -684,7 +693,9 @@ export default function EventLog({
       )}
       {shown.length === 0 ? (
         <p className="logempty">
-          {rows.length === 0 ? "Noch keine Einträge" : "Noch keine Punkte"}
+          {rows.length === 0
+            ? t("ui:log.empty")
+            : t("ui:log.emptyPoints")}
         </p>
       ) : (
         <ol className="logrows">
@@ -731,11 +742,13 @@ export default function EventLog({
                     <span className="rowsub">{secondary}</span>
                   )}
                   {row.isDeleted ? (
-                    <span className="sr-only">gelöscht</span>
+                    <span className="sr-only">{t("ui:log.deleted")}</span>
                   ) : null}
                   {row.teamLogId !== null && row.teamLogId < 0 ? (
                     // Queued on this device, not yet confirmed by the server.
-                    <span className="rowpending">wartet</span>
+                    <span className="rowpending">
+                      {t("ui:log.pending")}
+                    </span>
                   ) : null}
                 </span>
                 <span className="rowright">
@@ -744,11 +757,13 @@ export default function EventLog({
                   </time>
                   {onEdit !== undefined && isEditable(row) ? (
                     <button
-                      aria-label={`Ändern: ${described.primary}`}
+                      aria-label={t("ui:log.edit", {
+                        text: described.primary,
+                      })}
                       className="undo edit"
                       disabled={disabled || undoKey !== null}
                       onClick={() => onEdit(row)}
-                      title={`Ändern: ${described.primary}`}
+                      title={t("ui:log.edit", { text: described.primary })}
                       type="button"
                     >
                       <Pencil size={18} />
@@ -756,11 +771,13 @@ export default function EventLog({
                   ) : null}
                   {undoable ? (
                     <button
-                      aria-label={`Rückgängig: ${described.primary}`}
+                      aria-label={t("ui:log.undo", {
+                        text: described.primary,
+                      })}
                       className="undo"
                       disabled={disabled || undoKey !== null}
                       onClick={() => onUndo?.(row)}
-                      title={`Rückgängig: ${described.primary}`}
+                      title={t("ui:log.undo", { text: described.primary })}
                       type="button"
                     >
                       <Undo size={18} />
@@ -773,10 +790,10 @@ export default function EventLog({
         </ol>
       )}
       <footer className="logfoot">
-        <span className="logfoot-newest">Neueste oben</span>
+        <span className="logfoot-newest">{t("ui:log.newestFirst")}</span>
         {onUndo === undefined ? null : (
           <span className="logfoot-undo">
-            Letzten Eintrag rückgängig <kbd>Strg Z</kbd>
+            {t("ui:log.undoLast")} <kbd>{t("ui:log.ctrlZ")}</kbd>
           </span>
         )}
       </footer>

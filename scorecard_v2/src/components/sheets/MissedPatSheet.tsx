@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
@@ -99,6 +100,7 @@ export default function MissedPatSheet({
   onClose,
   onBack,
 }: MissedPatSheetProps) {
+  const { t } = useTranslation();
   const [points, setPoints] = useState<MissedPatPoints>(1);
   const [qb, setQb] = useState<number | null>(lastQuarterback);
   const [jersey, setJersey] = useState<number | null>(initialJersey);
@@ -125,12 +127,7 @@ export default function MissedPatSheet({
       onClose();
     } catch (failure) {
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Der Extrapunkt konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:missedPat.saveError")));
     }
   };
 
@@ -145,19 +142,23 @@ export default function MissedPatSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Nicht verwandelt speichern"}
+          {posting ? t("ui:missedPat.saving") : t("ui:missedPat.save")}
         </button>
       }
       onBack={onBack}
       onClose={onClose}
-      title={`Extrapunkt ${teamName} · nicht verwandelt`}
+      title={t("ui:missedPat.title", { team: teamName })}
     >
       <p className="sheetnote">
-        Der Versuch zählt nicht. Alle Angaben sind optional.
+        {t("ui:missedPat.note")}
       </p>
 
-      <h3 className="sheetsection">Versuch</h3>
-      <div aria-label="Versuch" className="seg" role="group">
+      <h3 className="sheetsection">{t("ui:missedPat.trySection")}</h3>
+      <div
+        aria-label={t("ui:missedPat.trySection")}
+        className="seg"
+        role="group"
+      >
         {([1, 2] as MissedPatPoints[]).map((option) => (
           <button
             aria-pressed={points === option}
@@ -167,12 +168,14 @@ export default function MissedPatSheet({
             onClick={() => setPoints(option)}
             type="button"
           >
-            {option === 1 ? "1 Punkt" : "2 Punkte"}
+            {option === 1
+              ? t("ui:missedPat.pointsOne")
+              : t("ui:missedPat.pointsTwo")}
           </button>
         ))}
       </div>
 
-      <h3 className="sheetsection">Quarterback (optional)</h3>
+      <h3 className="sheetsection">{t("ui:missedPat.qbSection")}</h3>
       <QuarterbackPick
         disabled={posting}
         onChange={setQb}
@@ -182,19 +185,19 @@ export default function MissedPatSheet({
       />
 
       <h3 className="sheetsection">
-        Trikotnummer (Empfänger/Läufer, optional)
+        {t("ui:missedPat.receiverSection")}
       </h3>
       <JerseyPicker
         disabled={posting}
-        groupLabel="Trikotnummer Versuch"
-        label="Trikot"
+        groupLabel={t("ui:missedPat.groupTry")}
+        label={t("ui:missedPat.jerseyLabel")}
         onChange={setJersey}
-        optionalLabel="Ohne Nummer"
+        optionalLabel={t("ui:jersey.withoutNumber")}
         players={players}
         value={jersey}
       />
 
-      <div aria-label="Deflection" className="seg" role="group">
+      <div aria-label={t("ui:missedPat.deflectionGroup")} className="seg" role="group">
         <button
           aria-pressed={deflection}
           className={deflection ? "sel" : undefined}
@@ -202,20 +205,20 @@ export default function MissedPatSheet({
           onClick={() => setDeflection((current) => !current)}
           type="button"
         >
-          Deflection
+          {t("ui:missedPat.deflectionGroup")}
         </button>
       </div>
       <h3 className="sheetsection">
         {deflection
-          ? `Deflection ${opponentName} (optional)`
-          : `Tackle ${opponentName} (optional)`}
+          ? t("ui:missedPat.defenderDeflection", { opponent: opponentName })
+          : t("ui:missedPat.defenderTackle", { opponent: opponentName })}
       </h3>
       <JerseyPicker
         disabled={posting}
-        groupLabel="Trikotnummer Defense"
-        label="Defense"
+        groupLabel={t("ui:missedPat.groupDefense")}
+        label={t("ui:jersey.defense")}
         onChange={setDefender}
-        optionalLabel="Ohne Nummer"
+        optionalLabel={t("ui:jersey.withoutNumber")}
         players={defenders}
         value={defender}
       />

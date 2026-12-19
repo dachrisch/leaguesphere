@@ -3,6 +3,7 @@ import {
   type SetStateAction,
 } from "react";
 import { WIRE } from "../../app/vocabulary";
+import { t } from "../../i18n/translate";
 
 import type { GameLogEventInput } from "../../api/types";
 import {
@@ -169,10 +170,7 @@ export function useSeriesTiles({
       }
     } catch (failure) {
       setQuickError(
-        errorMessage(
-          failure,
-          "Der Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:seriesTiles.saveError")),
       );
     }
   };
@@ -252,7 +250,7 @@ export function useSeriesTiles({
     if (turnover && !changesHands) {
       written.push({
         name: WIRE.turnover,
-        input: "4th down",
+        input: t("ui:seriesTiles.fourthDown"),
         payload: { reason: "downs" },
       });
     }

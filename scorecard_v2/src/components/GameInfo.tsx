@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type {
   Game,
   GameLog,
@@ -74,50 +76,54 @@ export default function GameInfo({
   officialsUnavailable,
   people,
 }: GameInfoProps) {
+  const { t } = useTranslation();
   const peopleById = new Map(people.map((person) => [person.id, person]));
   const passcheck =
     game.passcheck === true
-      ? "Geprüft"
+      ? t("ui:info.passcheckChecked")
       : game.passcheck === false
-        ? "Nicht geprüft"
-        : "Unbekannt";
+        ? t("ui:info.passcheckUnchecked")
+        : t("ui:info.passcheckUnknown");
 
   return (
-    <aside aria-label="Spielinfo" className="tracking-info">
+    <aside aria-label={t("ui:info.group")} className="tracking-info">
       <section className="infocard">
-        <h2>Spiel</h2>
+        <h2>{t("ui:info.game")}</h2>
         <dl className="infolist">
           <div>
-            <dt>Anstoß</dt>
+            <dt>{t("ui:info.kickoff")}</dt>
             <dd>
-              {game.scheduled.slice(0, 5) || "–"} · Feld {game.field}
+              {t("ui:info.kickoffLine", {
+                time: game.scheduled.slice(0, 5) || "–",
+                field: game.field,
+              })}
             </dd>
           </div>
           <div>
-            <dt>Münzwurf</dt>
+            <dt>{t("ui:info.toss")}</dt>
             <dd>{tossWinner(setup, log.home.name, log.away.name)}</dd>
           </div>
           <div>
-            <dt>Spielrichtung</dt>
+            <dt>{t("ui:info.direction")}</dt>
             <dd>{direction(setup)}</dd>
           </div>
           <div>
-            <dt>Passcheck</dt>
+            <dt>{t("ui:info.passcheck")}</dt>
             <dd>{passcheck}</dd>
           </div>
         </dl>
       </section>
 
       <section className="infocard">
-        <h2>Offizielle</h2>
+        <h2>{t("ui:info.officials")}</h2>
         {officials === null ? (
           <p className="infoempty">
             {officialsUnavailable
-              ? "Offizielle konnten nicht geladen werden"
-              : "Offizielle werden geladen …"}
+              ? t("ui:info.officialsUnavailable")
+              : t("ui:info.officialsLoading")}
           </p>
         ) : officials.length === 0 ? (
-          <p className="infoempty">Keine Offiziellen eingetragen</p>
+          <p className="infoempty">{t("ui:info.officialsEmpty")}</p>
         ) : (
           <dl className="infolist">
             {officials.map((row) => (
@@ -131,14 +137,14 @@ export default function GameInfo({
       </section>
 
       <section className="infocard">
-        <h2>Halbzeiten</h2>
-        <table aria-label="Halbzeiten" className="infohalves">
+        <h2>{t("ui:info.halves")}</h2>
+        <table aria-label={t("ui:info.halves")} className="infohalves">
           <thead>
             <tr>
-              <th scope="col">Team</th>
-              <th scope="col">1.</th>
-              <th scope="col">2.</th>
-              <th scope="col">Ges.</th>
+              <th scope="col">{t("ui:info.team")}</th>
+              <th scope="col">{t("ui:board.half1Short")}</th>
+              <th scope="col">{t("ui:board.half2Short")}</th>
+              <th scope="col">{t("ui:info.total")}</th>
             </tr>
           </thead>
           <tbody>

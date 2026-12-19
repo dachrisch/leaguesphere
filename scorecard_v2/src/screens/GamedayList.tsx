@@ -1,6 +1,9 @@
+import { useTranslation } from "react-i18next";
+
 import type { Gameday } from "../api/types";
 import Screen from "../components/Screen";
 import type { TagVariant } from "../components/tag";
+import { t as translate } from "../i18n/translate";
 
 interface GamedayListProps {
   gamedays: Gameday[];
@@ -68,15 +71,15 @@ export function formatGamedayDate(value: string): string {
  */
 export function gamedayTag(gameday: Gameday, today: string): DayTag {
   if (gameday.status === "IN_PROGRESS") {
-    return { variant: "live", label: "läuft" };
+    return { variant: "live", label: translate("ui:tag.live") };
   }
   if (gameday.status === "COMPLETED") {
-    return { variant: "done", label: "beendet" };
+    return { variant: "done", label: translate("ui:tag.done") };
   }
   if (gameday.date > today) {
-    return { variant: "soon", label: "bald" };
+    return { variant: "soon", label: translate("ui:tag.soon") };
   }
-  return { variant: "open", label: "offen" };
+  return { variant: "open", label: translate("ui:tag.open") };
 }
 
 export default function GamedayList({
@@ -86,25 +89,27 @@ export default function GamedayList({
   onBack,
   onLogout,
 }: GamedayListProps) {
+  const { t } = useTranslation();
   // One clock read per render: the header, the tags and the "today" default
   // must agree even if the render straddles midnight.
   const todayDate = today ?? todayIso();
-  const sub = `Heute · ${formatGamedayDate(todayDate)}`;
-  const countLabel =
-    gamedays.length === 1 ? "1 Spieltag" : `${gamedays.length} Spieltage`;
+  const sub = t("ui:gamedayList.today", {
+    date: formatGamedayDate(todayDate),
+  });
+  const countLabel = t("ui:gamedayList.count", { count: gamedays.length });
 
   return (
     <Screen
       onBack={onBack}
       onLogout={onLogout}
       sub={sub}
-      title="Meine Spieltage"
+      title={t("ui:gamedayList.title")}
     >
       {gamedays.length === 0 ? (
         <div className="empty-state" role="status">
-          <h2 className="empty-title">Keine Spieltage für heute</h2>
+          <h2 className="empty-title">{t("ui:gamedayList.emptyTitle")}</h2>
           <p className="empty-text">
-            Nur Spieltage, an denen du eingeteilt bist, erscheinen hier.
+            {t("ui:gamedayList.emptyText")}
           </p>
         </div>
       ) : (
@@ -116,7 +121,12 @@ export default function GamedayList({
               return (
                 <li key={gameday.id}>
                   <button
-                    aria-label={`${gameday.name}, ${formatGamedayDate(gameday.date)}, ${gameday.league_display}, ${tag.label}`}
+                    aria-label={t("ui:gamedayList.card", {
+                      name: gameday.name,
+                      date: formatGamedayDate(gameday.date),
+                      league: gameday.league_display,
+                      tag: tag.label,
+                    })}
                     className="day-card"
                     onClick={() => onSelect(gameday)}
                     type="button"
@@ -128,8 +138,11 @@ export default function GamedayList({
                       </span>
                     </span>
                     <span className="day-meta">
-                      {formatGamedayDate(gameday.date)} · {gameday.start} Uhr ·{" "}
-                      {gameday.league_display}
+                      {t("ui:gamedayList.meta", {
+                        date: formatGamedayDate(gameday.date),
+                        start: gameday.start,
+                        league: gameday.league_display,
+                      })}
                     </span>
                     {gameday.address ? (
                       <span className="day-address">{gameday.address}</span>
@@ -140,7 +153,7 @@ export default function GamedayList({
             })}
           </ul>
           <p className="vnote">
-            Tippe auf einen Spieltag, um die Spiele zu öffnen.
+            {t("ui:gamedayList.note")}
           </p>
         </>
       )}

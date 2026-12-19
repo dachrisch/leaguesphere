@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput } from "../../api/types";
@@ -34,6 +35,7 @@ export default function ChallengeSheet({
   onClose,
   onBack,
 }: ChallengeSheetProps) {
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,12 +55,7 @@ export default function ChallengeSheet({
     } catch (failure) {
       saving.current = false;
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Die Challenge konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:challenge.saveError")));
     }
   };
 
@@ -73,19 +70,19 @@ export default function ChallengeSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Challenge speichern"}
+          {posting ? t("ui:challenge.saving") : t("ui:challenge.save")}
         </button>
       }
       onBack={onBack}
       onClose={onClose}
-      title={`Challenge · ${teamName}`}
+      title={t("ui:challenge.title", { team: teamName })}
     >
       <p className="sheetnote">
-        Der Text ist optional – er steht später im Spielverlauf und im Ticker.
+        {t("ui:challenge.note")}
       </p>
       <div className="sheetfield">
         <label className="sheetlabel" htmlFor="challenge-text">
-          Was wird gechallenget? (optional)
+          {t("ui:challenge.label")}
         </label>
         <input
           autoComplete="off"

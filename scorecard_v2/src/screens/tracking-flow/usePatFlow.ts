@@ -6,6 +6,7 @@ import {
   type SetStateAction,
 } from "react";
 import { START_OVERTIME, WIRE } from "../../app/vocabulary";
+import { t } from "../../i18n/translate";
 
 import type {
   Game,
@@ -183,10 +184,7 @@ export function usePatFlow({
       await submit([{ name: START_OVERTIME }]);
     } catch (failure) {
       setQuickError(
-        errorMessage(
-          failure,
-          "Die Overtime konnte nicht gestartet werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:pat.startOvertimeError")),
       );
     }
   };
@@ -248,18 +246,16 @@ export function usePatFlow({
     }: { keepBall?: boolean; flipOrigin?: string } = {},
   ): Promise<void> => {
     if (postInFlightRef.current) {
-      throw new IgnoredWrite("Der Eintrag wird gerade gespeichert.");
+      throw new IgnoredWrite(t("ui:pat.savingEntry"));
     }
     if (finished) {
-      throw new IgnoredWrite("Dieses Spiel ist beendet.");
+      throw new IgnoredWrite(t("ui:pat.gameFinished"));
     }
     if (possessionSide === null) {
-      throw new IgnoredWrite("Kein Ballbesitz – bitte Team wählen.");
+      throw new IgnoredWrite(t("ui:logic.noPossession"));
     }
     if (readOnly) {
-      throw new IgnoredWrite(
-        stopReason ?? "Dieses Gerät darf keine Einträge schreiben.",
-      );
+      throw new IgnoredWrite(stopReason ?? t("ui:pat.readOnly"));
     }
     const team = teamOverride ?? writeTeam(events, possessionName, opponentName);
     postInFlightRef.current = true;
@@ -338,9 +334,7 @@ export function usePatFlow({
     if (possessionInFlightRef.current) {
       // Without this the flip below would silently do nothing and the second
       // half would start with whoever the manual change left in possession.
-      setHalftimeError(
-        "Der Ballbesitz wird gerade geändert. Bitte kurz warten.",
-      );
+      setHalftimeError(t("ui:pat.possessionChanging"));
       return;
     }
     halftimeInFlightRef.current = true;
@@ -354,10 +348,7 @@ export function usePatFlow({
       await session.halftime();
     } catch (failure) {
       setHalftimeError(
-        errorMessage(
-          failure,
-          "Die Halbzeit konnte nicht gestartet werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:pat.halftimeError")),
       );
       halftimeInFlightRef.current = false;
       setHalftimePending(false);
@@ -522,10 +513,7 @@ export function usePatFlow({
       closePat();
     } catch (failure) {
       setPatError(
-        errorMessage(
-          failure,
-          "Der Extrapunkt konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:pat.patError")),
       );
     } finally {
       setPatBusy(false);
@@ -541,7 +529,7 @@ export function usePatFlow({
     events: GameLogEventInput[],
   ): Promise<void> => {
     if (patMiss === null || pendingPat === null || patBusy) {
-      throw new IgnoredWrite("Der Extrapunkt wird gerade gespeichert.");
+      throw new IgnoredWrite(t("ui:pat.missedPatBusy"));
     }
     setPatBusy(true);
     try {
@@ -603,7 +591,7 @@ export function usePatFlow({
       rememberPatOrigin();
       const event: GameLogEventInput = {
         name: WIRE.pat2,
-        input: "Gegner",
+        input: t("ui:common.opponent"),
         payload: { try_defense: true },
       };
       if (jersey !== null) {
@@ -614,10 +602,7 @@ export function usePatFlow({
       closePat();
     } catch (failure) {
       setPatError(
-        errorMessage(
-          failure,
-          "Der Punkt für den Gegner konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:pat.defenseError")),
       );
     } finally {
       setPatBusy(false);

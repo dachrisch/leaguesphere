@@ -3,6 +3,7 @@ import type {
   RefObject,
   SetStateAction,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { LABEL } from "../../app/vocabulary";
 
 import type { GameRules } from "../../api/rules";
@@ -242,6 +243,7 @@ export interface TrackingPanelsProps {
 }
 
 export function TrackingPanels(props: TrackingPanelsProps) {
+  const { t } = useTranslation();
   const {
     game,
     onBack,
@@ -348,7 +350,10 @@ export function TrackingPanels(props: TrackingPanelsProps) {
         serverLog={officialLog}
         status={status}
       />
-      <main aria-label="Spiel erfassen" className="tracking-layout">
+      <main
+        aria-label={t("ui:trackingPanels.mainGroup")}
+        className="tracking-layout"
+      >
         <GameInfo
           game={game}
           log={log}
@@ -391,7 +396,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
               }`
             : // the try is its own down: from B5 (one point) or B10 (two),
               // moved by a penalty the log enforced during the try
-              `Versuch · ${spotText(trySpot, geometry)}`}
+              `${t("ui:drive.try")} · ${spotText(trySpot, geometry)}`}
         </p>
         <button
           className="driveset"
@@ -409,10 +414,10 @@ export function TrackingPanels(props: TrackingPanelsProps) {
       )}
       {finished ? (
         <p className="finishednote" role="status">
-          Dieses Spiel ist beendet.
+          {t("ui:setup.finished")}
         </p>
       ) : possessionName === null ? (
-        <p className="trackhint">Ballbesitz wählen, um Einträge zu erfassen.</p>
+        <p className="trackhint">{t("ui:trackingPanels.pickPossession")}</p>
       ) : null}
         </div>
       {/* The log owns the free height; the saved strip takes its own line
@@ -429,7 +434,11 @@ export function TrackingPanels(props: TrackingPanelsProps) {
           undoKey={undoKey}
         />
         {confirmation === null || pendingPat !== null ? null : (
-          <div aria-label="Gespeichert" className="trackok" role="status">
+          <div
+            aria-label={t("ui:trackingPanels.savedGroup")}
+            className="trackok"
+            role="status"
+          >
             <span className="trackok-text">{confirmation}</span>
             {quick === null ? null : (
               <span className="trackok-actions">
@@ -439,7 +448,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
                   onClick={() => undoQuick(quick)}
                   type="button"
                 >
-                  Rückgängig
+                  {t("ui:trackingPanels.undo")}
                 </button>
               </span>
             )}
@@ -452,27 +461,35 @@ export function TrackingPanels(props: TrackingPanelsProps) {
         )}
       </div>
       <section
-        aria-label="Einträge"
+        aria-label={t("ui:trackingPanels.entriesGroup")}
         className={possessionSide === null ? "actions" : `actions ${possessionSide}`}
       >
         {/* The try comes before any other score: while its result is open,
             the extra point takes the touchdown button's place. */}
         {pendingPat !== null ? (
             <div
-              aria-label={`Extrapunkt ${pendingPat.team}`}
+              aria-label={t("ui:trackingPanels.patbarGroup", {
+                team: pendingPat.team,
+              })}
               className="patbar"
               role="group"
             >
               <p className="patbar-q">
-                Extrapunkt {pendingPat.team} ·{" "}
-                {pendingPat.jersey === null
-                  ? "ohne Nummer"
-                  : `#${pendingPat.jersey}`}{" "}
-                – Ergebnis des Versuchs?
+                {t("ui:trackingPanels.patbarQuestion", {
+                  team: pendingPat.team,
+                  jersey:
+                    pendingPat.jersey === null
+                      ? t("ui:trackingPanels.noNumber")
+                      : `#${pendingPat.jersey}`,
+                })}
               </p>
               <div className="patbar-opts">
                 {(
-                  [[1, "+1"], [2, "+2"], [0, "nicht verwandelt"]] as const
+                  [
+                    [1, "+1"],
+                    [2, "+2"],
+                    [0, t("ui:trackingPanels.notConverted")],
+                  ] as const
                 ).map(([points, label]) => (
                   <button
                     aria-pressed={false}
@@ -499,7 +516,9 @@ export function TrackingPanels(props: TrackingPanelsProps) {
                   }}
                   type="button"
                 >
-                  <span className="choice-label">Gegner +2</span>
+                  <span className="choice-label">
+                    {t("ui:trackingPanels.opponentPlusTwo")}
+                  </span>
                 </button>
               </div>
               {patError === null ? null : (
@@ -530,7 +549,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <Play className="action-icon" size={24} />
-            <span>Spielzug</span>
+            <span>{t("ui:trackingPanels.spielzug")}</span>
             <kbd aria-hidden="true" className="shortcut-hint" data-key="S" />
           </button>
           <button
@@ -578,7 +597,11 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             ) : (
               <ArrowRight className="action-icon" size={20} />
             )}
-            <span>{armed === "first" ? "Nr. ergänzen" : "1st Down"}</span>
+            <span>
+              {armed === "first"
+                ? t("ui:trackingPanels.addNumber")
+                : t("ui:trackingPanels.firstDown")}
+            </span>
             <kbd aria-hidden="true" className="shortcut-hint" data-key="8" />
           </button>
           <button
@@ -598,7 +621,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <Shield className="action-icon" size={20} />
-            <span>Safety</span>
+            <span>{t("ui:trackingPanels.safety")}</span>
             <kbd aria-hidden="true" className="shortcut-hint" data-key="0" />
           </button>
           <button
@@ -618,16 +641,16 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             <PlusCircle className="action-icon" size={20} />
             <span>
               {overtime
-                ? "+1 XP"
+                ? t("ui:trackingPanels.plusOneXp")
                 : armed === "overtime"
-                  ? "Overtime starten"
+                  ? t("ui:trackingPanels.startOvertime")
                   : LABEL.overtime}
             </span>
           </button>
         </div>
       </section>
         <div
-          aria-label="Spielabschluss"
+          aria-label={t("ui:trackingPanels.endGroup")}
           className={
             possessionSide === null
               ? "tracking-end"
@@ -636,7 +659,10 @@ export function TrackingPanels(props: TrackingPanelsProps) {
           role="group"
         >
         {log.isFirstHalf && !finished ? (
-        <section aria-label="Halbzeit" className="halfblock">
+        <section
+          aria-label={t("ui:trackingPanels.halftime")}
+          className="halfblock"
+        >
           <button
             className="halfbtn"
             disabled={halftimeDisabled}
@@ -647,7 +673,9 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <Pause size={18} />
-            {halftimePending ? "Halbzeit …" : "Halbzeit"}
+            {halftimePending
+              ? t("ui:trackingPanels.halftimeBusy")
+              : t("ui:trackingPanels.halftime")}
           </button>
           {halftimeError === null || halftimeOpen ? null : (
             <p className="trackerror" role="alert">
@@ -658,14 +686,17 @@ export function TrackingPanels(props: TrackingPanelsProps) {
       ) : breakStartedAt !== null && !finished ? (
         // The break lives in its dialog; this only reopens it without putting
         // a second countdown next to "Spiel beenden".
-        <section aria-label="Halbzeitpause" className="halfblock">
+        <section
+          aria-label={t("ui:trackingPanels.halftimeBreak")}
+          className="halfblock"
+        >
           <button
             className="halfbtn"
             onClick={() => setHalftimeOpen(true)}
             type="button"
           >
             <Pause size={18} />
-            Pause
+            {t("ui:trackingPanels.break")}
           </button>
         </section>
       ) : null}
@@ -678,20 +709,19 @@ export function TrackingPanels(props: TrackingPanelsProps) {
             type="button"
           >
             <Check size={20} />
-            Spiel beenden
+            {t("ui:trackingPanels.finish")}
           </button>
         )}
         {finishBlocked ? (
           <p className="trackerror" role="alert">
-            Extrapunkt nach dem Touchdown noch offen – bitte oben eintragen
-            oder „nicht verwandelt“ wählen.
+            {t("ui:trackingPanels.finishBlocked")}
           </p>
         ) : null}
       </footer>
         </div>
         <p aria-live="polite" className="sr-only">
           {armed === "overtime"
-            ? "Zum Bestätigen erneut tippen"
+            ? t("ui:trackingPanels.confirmAgain")
             : ""}
         </p>
       </main>

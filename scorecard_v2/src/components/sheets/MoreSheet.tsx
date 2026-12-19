@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LABEL, WIRE } from "../../app/vocabulary";
+import { t as translate } from "../../i18n/translate";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import JerseyPicker from "../JerseyPicker";
@@ -12,10 +14,12 @@ export type MoreMode = "safety" | "overtime";
 /** Safety is worth one or two points; v1 defaulted to two. */
 export type SafetyPoints = 1 | 2;
 
-const TITLES: Record<MoreMode, string> = {
-  safety: "Safety",
-  overtime: LABEL.overtime,
-};
+/** The overtime point as the summary names it. */
+function overtimeSummary(jersey: number | null): string {
+  return jersey === null
+    ? translate("ui:more.overtimeNoNumber")
+    : translate("ui:more.overtimeNumber", { number: jersey });
+}
 
 /**
  * The team the event is recorded for.
@@ -63,11 +67,16 @@ export function moreSummary(
   opponentName: string,
 ): string {
   if (mode === "overtime") {
-    return jersey === null ? "Overtime (ohne Nummer)" : `Overtime #${jersey}`;
+    return overtimeSummary(jersey);
   }
-  const score = points === 1 ? "1 Punkt" : `${points} Punkte`;
-  const scorer = jersey === null ? "" : ` · Nr. ${jersey}`;
-  return `Safety · ${score} für ${opponentName}${scorer}`;
+  const score = translate("ui:more.points", { count: points });
+  const scorer =
+    jersey === null ? "" : translate("ui:more.scorer", { number: jersey });
+  return translate("ui:more.summarySafety", {
+    score,
+    team: opponentName,
+    scorer,
+  });
 }
 
 interface MoreSheetProps {
@@ -110,6 +119,7 @@ export default function MoreSheet({
   onClose,
   onBack,
 }: MoreSheetProps) {
+  const { t } = useTranslation();
   const [jersey, setJersey] = useState<number | null>(null);
   const [points, setPoints] = useState<SafetyPoints>(2);
   const [posting, setPosting] = useState(false);
@@ -147,12 +157,7 @@ export default function MoreSheet({
     } catch (failure) {
       saving.current = false;
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Der Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:more.saveError")));
     }
   };
 
@@ -167,32 +172,40 @@ export default function MoreSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Speichern"}
+          {posting ? t("ui:more.saving") : t("ui:more.save")}
         </button>
       }
       onBack={onBack}
       onClose={onClose}
-      title={TITLES[mode]}
+      title={
+        mode === "safety" ? t("ui:more.titleSafety") : LABEL.overtime
+      }
     >
       <p className="sheetnote">
         {safety
-          ? `Sicherheit gegen ${teamName} – ${points === 1 ? "1 Punkt" : `${points} Punkte`} für ${opponentName}.`
-          : `Overtime ${teamName}`}
+          ? t("ui:more.noteSafety", {
+              team: teamName,
+              points: t("ui:more.points", { count: points }),
+              opponent: opponentName,
+            })
+          : t("ui:more.noteOvertime", { team: teamName })}
       </p>
 
       <h3 className="sheetsection">
-        {safety ? `Trikotnummer ${opponentName}` : "Trikotnummer"}
+        {safety
+          ? t("ui:more.jerseySectionSafety", { opponent: opponentName })
+          : t("ui:more.jerseySection")}
       </h3>
       {loading ? (
         <p className="sheetnote" role="status">
-          Kader lädt …
+          {t("ui:more.rosterLoading")}
         </p>
       ) : (
         <JerseyPicker
           disabled={posting}
-          label="Trikotnummer"
+          label={t("ui:more.jerseyLabel")}
           onChange={setJersey}
-          optionalLabel="Ganzes Team"
+          optionalLabel={t("ui:more.optionalTeam")}
           players={players}
           value={jersey}
         />
@@ -200,8 +213,12 @@ export default function MoreSheet({
 
       {safety ? (
         <>
-          <h3 className="sheetsection">Punkte</h3>
-          <div aria-label="Punkte" className="patrow two" role="group">
+          <h3 className="sheetsection">{t("ui:more.pointsSection")}</h3>
+          <div
+            aria-label={t("ui:more.pointsSection")}
+            className="patrow two"
+            role="group"
+          >
             {([1, 2] as const).map((value) => (
               <button
                 aria-pressed={points === value}

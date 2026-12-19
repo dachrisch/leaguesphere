@@ -4,6 +4,7 @@ import type { MoreMode } from "../../components/sheets/MoreSheet";
 import type { SeriesMode } from "../../components/sheets/SeriesSheet";
 import type { PlayResult, PlayType } from "../../components/sheets/PlaySheet";
 import { START_OVERTIME, WIRE, wiresOf } from "../../app/vocabulary";
+import { t } from "../../i18n/translate";
 
 export type Side = RosterPlayer["side"];
 
@@ -43,7 +44,8 @@ export function addsJerseyLater(mode: SeriesMode): mode is JerseyLater {
  */
 export function trackingTitle(game: Game): string {
   const stage = game.stage.trim() || game.standing.trim();
-  return stage === "" ? `Feld ${game.field}` : `Feld ${game.field} · ${stage}`;
+  const field = t("ui:setup.field", { field: game.field });
+  return stage === "" ? field : `${field} · ${stage}`;
 }
 
 /** Header context: gameday and league, each part optional. */
@@ -58,25 +60,25 @@ export function trackingSubtitle(
 }
 
 const CONFIRMATION: Record<string, string> = {
-  [WIRE.touchdown]: "Touchdown gespeichert",
-  [WIRE.pat1]: "Extrapunkt gespeichert",
-  [WIRE.pat2]: "2 Extrapunkte gespeichert",
-  [WIRE.first_down]: "1st Down gespeichert",
-  [WIRE.turnover]: "Turnover gespeichert",
-  [WIRE.interception]: "Interception gespeichert",
-  [WIRE.clock]: "Spielzeit gespeichert",
-  [WIRE.timeout]: "Auszeit gespeichert",
-  [WIRE.penalty]: "Strafe gespeichert",
-  [WIRE.safety1]: "Safety gespeichert",
-  [WIRE.safety2]: "Safety gespeichert",
-  [WIRE.overtime]: "Overtime gespeichert",
-  [WIRE.pass]: "Pass gespeichert",
-  [WIRE.pass_incomplete]: "Pass gespeichert",
-  [WIRE.run]: "Run gespeichert",
-  [WIRE.sack]: "Sack gespeichert",
-  [WIRE.challenge]: "Challenge gespeichert",
-  [WIRE.field_position]: "Feldposition gespeichert",
-  [START_OVERTIME]: "Overtime gestartet",
+  [WIRE.touchdown]: "ui:logic.saved.touchdown",
+  [WIRE.pat1]: "ui:logic.saved.pat1",
+  [WIRE.pat2]: "ui:logic.saved.pat2",
+  [WIRE.first_down]: "ui:logic.saved.firstDown",
+  [WIRE.turnover]: "ui:logic.saved.turnover",
+  [WIRE.interception]: "ui:logic.saved.interception",
+  [WIRE.clock]: "ui:logic.saved.clock",
+  [WIRE.timeout]: "ui:logic.saved.timeout",
+  [WIRE.penalty]: "ui:logic.saved.penalty",
+  [WIRE.safety1]: "ui:logic.saved.safety",
+  [WIRE.safety2]: "ui:logic.saved.safety",
+  [WIRE.overtime]: "ui:logic.saved.overtime",
+  [WIRE.pass]: "ui:logic.saved.pass",
+  [WIRE.pass_incomplete]: "ui:logic.saved.pass",
+  [WIRE.run]: "ui:logic.saved.run",
+  [WIRE.sack]: "ui:logic.saved.sack",
+  [WIRE.challenge]: "ui:logic.saved.challenge",
+  [WIRE.field_position]: "ui:logic.saved.fieldPosition",
+  [START_OVERTIME]: "ui:logic.saved.overtimeStarted",
 };
 
 /**
@@ -176,7 +178,7 @@ export function writeTeam(
   const intercepts = events.some((event) => event.name === WIRE.interception);
   const team = intercepts ? opponent : possession;
   if (possession === null || team === null) {
-    throw new IgnoredWrite("Kein Ballbesitz – bitte Team wählen.");
+    throw new IgnoredWrite(t("ui:logic.noPossession"));
   }
   return team;
 }
@@ -185,9 +187,13 @@ export function writeTeam(
 export function describeSaved(events: GameLogEventInput[]): string {
   const [first] = events;
   if (first === undefined) {
-    return "Eintrag gespeichert";
+    return t("ui:logic.saved.empty");
   }
-  const label = CONFIRMATION[first.name] ?? `${first.name} gespeichert`;
+  const key = CONFIRMATION[first.name];
+  const label =
+    key === undefined
+      ? t("ui:logic.saved.generic", { name: first.name })
+      : t(key);
   if (first.input !== undefined) {
     return `${label} · ${first.input}`;
   }

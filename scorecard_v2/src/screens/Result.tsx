@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { Game, GameLog, GameLogTeam } from "../api/types";
 import EventLog, { logRows } from "../components/EventLog";
 import FinalScore from "../components/FinalScore";
@@ -32,14 +34,16 @@ export default function ResultScreen({
   onDone,
   onLogout,
 }: ResultScreenProps) {
+  const { t } = useTranslation();
   return (
     <Screen
       onLogout={onLogout}
-      sub={`${teamName(log.home, game.home)} – ${teamName(
-        log.away,
-        game.away,
-      )} · Feld ${game.field}`}
-      title="Ergebnis gesendet"
+      sub={t("ui:result.sub", {
+        home: teamName(log.home, game.home),
+        away: teamName(log.away, game.away),
+        field: game.field,
+      })}
+      title={t("ui:result.title")}
     >
       <div className="result">
         <div className="resultdone">
@@ -55,17 +59,16 @@ export default function ResultScreen({
               />
             </svg>
           </span>
-          <p className="resulttitle">Spiel beendet</p>
+          <p className="resulttitle">{t("ui:result.finished")}</p>
           <p className="resulttext">
-            Das Ergebnis liegt beim Server. Weitere Einträge sind nicht mehr
-            möglich.
+            {t("ui:result.text")}
           </p>
         </div>
 
         <FinalScore away={log.away} home={log.home} />
 
         <p className="resulthint" role="status">
-          Tabelle und Liveticker sind aktuell.
+          {t("ui:result.hint")}
         </p>
 
         {/* Everything the game recorded, in one place: the officials check the
@@ -77,7 +80,7 @@ export default function ResultScreen({
         />
 
         <button className="startbtn" onClick={onDone} type="button">
-          Neues Spiel
+          {t("ui:result.newGame")}
         </button>
       </div>
     </Screen>

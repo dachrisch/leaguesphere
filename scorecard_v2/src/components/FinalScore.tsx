@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { GameLogTeam } from "../api/types";
 
 interface FinalScoreProps {
@@ -18,11 +20,12 @@ function displayName(team: GameLogTeam): string {
  * client worked out.
  */
 export default function FinalScore({ home, away }: FinalScoreProps) {
+  const { t } = useTranslation();
   const homeName = displayName(home);
   const awayName = displayName(away);
 
   return (
-    <section aria-label="Spielstand" className="finalboard">
+    <section aria-label={t("ui:board.scoreGroup")} className="finalboard">
       <p className="finalpair">
         <span className="finalteam finalhome">{homeName}</span>
         <span aria-hidden="true" className="finalpoints">
@@ -31,17 +34,22 @@ export default function FinalScore({ home, away }: FinalScoreProps) {
           {away.score}
         </span>
         <span className="sr-only">
-          {`${homeName} ${home.score} zu ${away.score} ${awayName}`}
+          {t("ui:board.finalSpoken", {
+            home: homeName,
+            homeScore: home.score,
+            awayScore: away.score,
+            away: awayName,
+          })}
         </span>
         <span className="finalteam finalaway">{awayName}</span>
       </p>
       <table className="finalhalves">
-        <caption className="sr-only">Halbzeit-Ergebnisse</caption>
+        <caption className="sr-only">{t("ui:board.halvesCaption")}</caption>
         <thead>
           <tr>
-            <th scope="col">Halbzeit</th>
-            <th scope="col">1.</th>
-            <th scope="col">2.</th>
+            <th scope="col">{t("ui:board.half")}</th>
+            <th scope="col">{t("ui:board.half1Short")}</th>
+            <th scope="col">{t("ui:board.half2Short")}</th>
           </tr>
         </thead>
         <tbody>

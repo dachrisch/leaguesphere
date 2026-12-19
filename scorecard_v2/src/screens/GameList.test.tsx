@@ -788,6 +788,28 @@ describe("GameList — wide timetable", () => {
     expect(screen.queryByRole("region", { name: "Feldplan" })).toBeNull();
     expect(document.querySelector(".game-list")).not.toBeNull();
   });
+
+  it("shows passcheck chips and the missing scorecard in the timetable", () => {
+    desktop();
+    renderList([
+      makeGame({
+        id: 1,
+        field: 1,
+        status: "1. Halbzeit",
+        passcheck: false,
+        officials: "",
+      }),
+      makeGame({ id: 2, field: 2, passcheck: true }),
+    ]);
+
+    const next = screen.getByRole("region", { name: "Als Nächstes" });
+    expect(next).toHaveTextContent("kein Passcheck");
+
+    const timetable = screen.getByRole("region", { name: "Feldplan" });
+    expect(within(timetable).getByText("Passcheck")).toBeInTheDocument();
+    expect(within(timetable).getByText("kein Passcheck")).toBeInTheDocument();
+    expect(within(timetable).getByText("Keine Scorecard")).toBeInTheDocument();
+  });
 });
 
 describe("refused entries (R64)", () => {

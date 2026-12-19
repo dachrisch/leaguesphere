@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
@@ -75,6 +76,7 @@ export default function TouchdownSheet({
   onSubmit,
   onClose,
 }: TouchdownSheetProps) {
+  const { t } = useTranslation();
   const [jersey, setJersey] = useState<number | null>(null);
   // The remaining yards are the gain: starting from the spot, the ball has to
   // cross the goal line. Pre-filled, still editable — a return can score from
@@ -113,12 +115,7 @@ export default function TouchdownSheet({
     } catch (failure) {
       saving.current = false;
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Der Touchdown konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:touchdown.saveError")));
     }
   };
 
@@ -133,22 +130,23 @@ export default function TouchdownSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Speichern"}
+          {posting ? t("ui:touchdown.saving") : t("ui:touchdown.save")}
         </button>
       }
       onClose={onClose}
-      title="Wer hat gepunktet?"
+      title={t("ui:touchdown.title")}
     >
       <p className="sheetnote">
-        Touchdown {teamName}
-        {passcheck ? " · bestätigter Kader" : ""}
+        {passcheck
+          ? t("ui:touchdown.noteConfirmed", { team: teamName })
+          : t("ui:touchdown.note", { team: teamName })}
       </p>
 
       {chips.length === 0 || loading ? null : (
         <JerseyPicker
           compact
           disabled={posting}
-          groupLabel="Zuletzt"
+          groupLabel={t("ui:touchdown.recentGroup")}
           onChange={setJersey}
           players={chips.map((number) => ({
             side,
@@ -161,7 +159,7 @@ export default function TouchdownSheet({
 
       <div className="sheetfield">
         <label className="sheetlabel" htmlFor="touchdown-yards">
-          Raumgewinn (Yards, optional)
+          {t("ui:touchdown.yardsLabel")}
         </label>
         <input
           autoComplete="off"
@@ -177,24 +175,26 @@ export default function TouchdownSheet({
       </div>
 
       <h3 className="sheetsection">
-        {passcheck ? "Bestätigter Kader" : "Kader"}
+        {passcheck
+          ? t("ui:touchdown.rosterConfirmed")
+          : t("ui:touchdown.roster")}
       </h3>
       {loading ? (
         <p className="sheetnote" role="status">
-          Kader lädt …
+          {t("ui:touchdown.rosterLoading")}
         </p>
       ) : (
         <JerseyPicker
           disabled={posting}
           onChange={setJersey}
-          optionalLabel="Ohne Nummer"
+          optionalLabel={t("ui:jersey.withoutNumber")}
           players={players}
           strict={passcheck}
           value={jersey}
         />
       )}
       {passcheck && !loading && players.length > 0 ? (
-        <p className="sheetnote">Nur bestätigte Nummern.</p>
+        <p className="sheetnote">{t("ui:touchdown.onlyConfirmed")}</p>
       ) : null}
 
     </Sheet>

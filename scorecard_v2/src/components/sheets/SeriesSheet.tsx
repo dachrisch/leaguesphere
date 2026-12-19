@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LABEL, WIRE } from "../../app/vocabulary";
+import { t as translate } from "../../i18n/translate";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import {
@@ -71,15 +73,15 @@ export function timeError(
   seconds: string,
 ): string | null {
   if (minutes === "" && seconds === "") {
-    return "Bitte Minuten und Sekunden angeben.";
+    return translate("ui:series.timeError.missing");
   }
   if (Number(minutes) > maxMinutes()) {
     return mode === "time"
-      ? "Die Spielzeit muss zwischen 00:00 und 59:59 liegen."
-      : "Die Auszeit muss zwischen 00:00 und 59:59 liegen.";
+      ? translate("ui:series.timeError.clock")
+      : translate("ui:series.timeError.timeout");
   }
   if (Number(seconds) > 59) {
-    return "Sekunden müssen zwischen 0 und 59 liegen.";
+    return translate("ui:series.timeError.seconds");
   }
   return null;
 }
@@ -157,10 +159,13 @@ export function interceptionEvent(
   }
   const detail: string[] = [];
   if (deadBall !== null) {
-    detail.push(`bis ${spotText(deadBall)}`);
+    // `deadBall` is set here, so the spot always has a label.
+    detail.push(
+      translate("ui:series.deadBallAt", { spot: spotText(deadBall)! }),
+    );
   }
   if (returnYards !== null) {
-    detail.push(`${returnYards} Yards Return`);
+    detail.push(translate("ui:series.returnYards", { yards: returnYards }));
   }
   if (detail.length > 0) {
     event.input = detail.join(" · ");
@@ -235,6 +240,7 @@ export default function SeriesSheet({
   perHalf = 2,
   half = 1,
 }: SeriesSheetProps) {
+  const { t } = useTranslation();
   const info = MODES[mode];
   const time = isTimeMode(mode);
   const minutesId = useId();
@@ -361,12 +367,7 @@ export default function SeriesSheet({
     } catch (failure) {
       saving.current = false;
       setPosting(false);
-      setError(
-        errorMessage(
-          failure,
-          "Der Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
-      );
+      setError(errorMessage(failure, t("ui:series.saveError")));
     }
   };
 
@@ -381,7 +382,7 @@ export default function SeriesSheet({
           onClick={() => void save()}
           type="button"
         >
-          {posting ? "Speichern …" : "Speichern"}
+          {posting ? t("ui:series.saving") : t("ui:series.save")}
         </button>
       }
       onBack={onBack}
@@ -394,7 +395,7 @@ export default function SeriesSheet({
         <div className="timefields">
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor={minutesId}>
-              Minuten
+              {t("ui:series.minutes")}
             </label>
             <input
               autoComplete="off"
@@ -427,7 +428,7 @@ export default function SeriesSheet({
           </span>
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor={secondsId}>
-              Sekunden
+              {t("ui:series.seconds")}
             </label>
             <input
               autoComplete="off"
@@ -455,8 +456,8 @@ export default function SeriesSheet({
       {time ? (
         <p className="sheetnote">
           {mode === "time"
-            ? "Restliche Spielzeit im laufenden Spiel – mm:ss."
-            : "Restliche Spielzeit, als die Auszeit genommen wurde – mm:ss."}
+            ? t("ui:series.clockNote")
+            : t("ui:series.timeoutNote")}
         </p>
       ) : null}
 
@@ -469,7 +470,7 @@ export default function SeriesSheet({
       {!time && mode === "first" ? (
         <div className="sheetfield">
           <label className="sheetlabel" htmlFor={yardsId}>
-            Raumgewinn (Yards, optional)
+            {t("ui:series.yardsLabel")}
           </label>
           <input
             autoComplete="off"
@@ -489,28 +490,28 @@ export default function SeriesSheet({
         <>
           <h3 className="sheetsection">
             {intercepts
-              ? "Trikotnummer Verteidiger (optional)"
-              : "Trikotnummer (optional)"}
+              ? t("ui:series.jerseyTitleDefender")
+              : t("ui:series.jerseyTitle")}
           </h3>
           {loading ? (
             <p className="sheetnote" role="status">
-              Kader lädt …
+              {t("ui:series.rosterLoading")}
             </p>
           ) : options.length === 0 ? (
             <p className="sheetnote">
-              Kein Kader geladen – der Eintrag wird ohne Nummer gespeichert.
+              {t("ui:series.noRoster")}
             </p>
           ) : (
             <JerseyPicker
               disabled={posting}
               groupLabel={
                 intercepts
-                  ? "Trikotnummer Verteidiger (optional)"
-                  : "Trikotnummer (optional)"
+                  ? t("ui:series.jerseyTitleDefender")
+                  : t("ui:series.jerseyTitle")
               }
-              label="Trikot"
+              label={t("ui:series.jerseyLabel")}
               onChange={setJersey}
-              optionalLabel="Ohne Nummer"
+              optionalLabel={t("ui:jersey.withoutNumber")}
               players={players}
               value={jersey}
             />
@@ -520,20 +521,20 @@ export default function SeriesSheet({
 
       {mode === "turnover" ? (
         <p className="sheetnote">
-          Turnover {teamName}. Der Ballbesitz wechselt im Spielverlauf.
+          {t("ui:series.turnoverNote", { team: teamName })}
         </p>
       ) : null}
 
       {intercepts ? (
+        // The interception block is the play sheet's: it reuses those keys.
         <>
           <h3 className="sheetsection">
-            Fangstelle und Return (Sicht {teamName})
+            {t("ui:play.interception.catchTitle", { team: teamName })}
           </h3>
           <p className="sheetnote">
-            A ist die eigene Hälfte des werfenden Teams, B die angegriffene.
-            Die App rechnet daraus aus, wo der neue Angriff startet.
+            {t("ui:play.interception.catchNote")}
           </p>
-          <div aria-label="Feldhälfte" className="seg" role="group">
+          <div aria-label={t("ui:field.half")} className="seg" role="group">
             <button
               aria-pressed={catchSide === "A"}
               className={catchSide === "A" ? "sel" : undefined}
@@ -541,7 +542,7 @@ export default function SeriesSheet({
               onClick={() => setCatchSide("A")}
               type="button"
             >
-              A · eigene
+              {t("ui:field.own")}
             </button>
             <button
               aria-pressed={catchSide === "B"}
@@ -550,12 +551,12 @@ export default function SeriesSheet({
               onClick={() => setCatchSide("B")}
               type="button"
             >
-              B · gegnerische
+              {t("ui:field.opponent")}
             </button>
           </div>
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor={catchId}>
-              Gefangen an (0–25)
+              {t("ui:play.interception.catchLabel")}
             </label>
             <input
               autoComplete="off"
@@ -571,12 +572,12 @@ export default function SeriesSheet({
           </div>
           {catchInvalid ? (
             <p className="sheetwarn" role="alert">
-              Die Feldposition liegt zwischen 0 und 25.
+              {t("ui:play.interception.spotInvalid")}
             </p>
           ) : null}
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor={returnId}>
-              Return-Yards (optional)
+              {t("ui:play.interception.returnLabel")}
             </label>
             <input
               autoComplete="off"
@@ -591,33 +592,33 @@ export default function SeriesSheet({
             />
           </div>
           <h3 className="sheetsection">
-            Ball tot bei (optional, Sicht {teamName})
+            {t("ui:play.interception.deadBallTitle", { team: teamName })}
           </h3>
-          <div aria-label="Feldhälfte" className="seg" role="group">
+          <div aria-label={t("ui:field.half")} className="seg" role="group">
             <button
-              aria-label="Ball tot: A eigene Hälfte"
+              aria-label={t("ui:play.interception.deadBallOwn")}
               aria-pressed={deadBallSide === "A"}
               className={deadBallSide === "A" ? "sel" : undefined}
               disabled={posting}
               onClick={() => setDeadBallSide("A")}
               type="button"
             >
-              A · eigene
+              {t("ui:field.own")}
             </button>
             <button
-              aria-label="Ball tot: B gegnerische Hälfte"
+              aria-label={t("ui:play.interception.deadBallOpponent")}
               aria-pressed={deadBallSide === "B"}
               className={deadBallSide === "B" ? "sel" : undefined}
               disabled={posting}
               onClick={() => setDeadBallSide("B")}
               type="button"
             >
-              B · gegnerische
+              {t("ui:field.opponent")}
             </button>
           </div>
           <div className="sheetfield">
             <label className="sheetlabel" htmlFor={deadBallId}>
-              Ball tot bei (0–25)
+              {t("ui:play.interception.deadBallLabel")}
             </label>
             <input
               autoComplete="off"
@@ -633,18 +634,21 @@ export default function SeriesSheet({
           </div>
           {deadBallInvalid ? (
             <p className="sheetwarn" role="alert">
-              Die Feldposition liegt zwischen 0 und 25.
+              {t("ui:play.interception.spotInvalid")}
             </p>
           ) : (
             <p className="sheetnote">
               {deadBall === null
-                ? "Ohne Angabe: Touchback, der neue Angriff startet an der eigenen 5."
-                : `Nächster Ballbesitz: ${opponentName} ab ${spotText(deadBall)}.`}
+                ? t("ui:play.interception.touchback")
+                : t("ui:play.interception.nextPossession", {
+                    team: opponentName,
+                    // `deadBall` is set here, so the spot always has a label.
+                    spot: spotText(deadBall)!,
+                  })}
             </p>
           )}
           <p className="sheetnote">
-            Interception durch {opponentName}. Der Ballbesitz wechselt im
-            Spielverlauf zu {opponentName}.
+            {t("ui:play.interception.resultNote", { team: opponentName })}
           </p>
         </>
       ) : null}
@@ -679,9 +683,13 @@ export function TimeoutHistory({
   half?: number;
   perHalf?: number;
 }) {
+  const { t } = useTranslation();
   return (
-    <section aria-label="Bisherige Auszeiten" className="timeouthistory">
-      <h3 className="sheetsection">Bisherige Auszeiten</h3>
+    <section
+      aria-label={t("ui:series.historySection")}
+      className="timeouthistory"
+    >
+      <h3 className="sheetsection">{t("ui:series.historySection")}</h3>
       {teams.map((team) => {
         const taken = timeouts.filter((entry) => entry.team === team);
         const thisHalf = taken.filter((entry) => entry.half === half).length;
@@ -691,22 +699,28 @@ export function TimeoutHistory({
             <p className="timeoutteam">
               <span className="timeoutname">{team}</span>{" "}
               {taken.length === 0
-                ? "– noch keine"
+                ? t("ui:series.historyNone")
                 : taken
-                    .map(
-                      (entry) =>
-                        `${entry.half === 2 ? "2." : "1."} HZ ${entry.time}`,
+                    .map((entry) =>
+                      t("ui:series.historyEntry", {
+                        half: entry.half,
+                        time: entry.time,
+                      }),
                     )
                     .join(" · ") +
-                  ` (${taken.length} ${
-                    taken.length === 1 ? LABEL.timeout : "Auszeiten"
-                  })`}
+                  " " +
+                  t("ui:series.historyCount", { count: taken.length })}
             </p>
             <p className={exhausted ? "sheetwarn" : "sheetnote"} role="status">
-              {thisHalf} von {perHalf} in dieser Halbzeit
               {exhausted
-                ? " – eine weitere Auszeit ist die Strafe „Auszeit ohne verbleibende Auszeit“ (5 Yards). Sie kann trotzdem erfasst werden."
-                : "."}
+                ? t("ui:series.historyExhausted", {
+                    count: thisHalf,
+                    perHalf,
+                  })
+                : t("ui:series.historyPerHalf", {
+                    count: thisHalf,
+                    perHalf,
+                  })}
             </p>
           </div>
         );
