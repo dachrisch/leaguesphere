@@ -2,6 +2,7 @@ import datetime
 
 from django.conf import settings
 from django.db import transaction
+from django.utils.translation import gettext as _
 from rest_framework.exceptions import APIException
 from django.db.models import OuterRef, Exists
 
@@ -58,17 +59,13 @@ class PasscheckService:
                 "scheduled"
             )
             if not gameinfo.filter(officials=officials_team).exists():
-                raise PasscheckException(
-                    "Passcheck nicht erlaubt, da ihr als Team nicht am Spieltag spielt!"
-                )
+                raise PasscheckException(_("passcheck.games.team_not_playing"))
         else:
             gameinfo = Gameinfo.objects.filter(
                 officials_id=officials_team, gameday__in=gameday
             ).order_by("scheduled")
             if not gameinfo.exists():
-                raise PasscheckException(
-                    "Ihr spielt heute nicht, deswegen gibt es keine Spiele für den Passcheck."
-                )
+                raise PasscheckException(_("passcheck.games.no_games_today"))
             gameinfo = gameinfo.filter(scheduled__lte=gameinfo.first().scheduled)
         return gameinfo
 
@@ -202,7 +199,7 @@ class PasscheckService:
                 today = settings.DEBUG_DATE
             if today != gameday.date:
                 raise PasscheckException(
-                    f"Passcheck nicht erlaubt für Spieltag: {gameday_id}. Nur heutige Spieltage sind erlaubt."
+                    _("passcheck.roster.not_today") % {"gameday_id": gameday_id}
                 )
         roster = self._roster_rows(team_id, gameday_id, on_date=gameday.date)
         # A sideline entry (Trainer, Physio, ...) is not a player: it never
@@ -300,13 +297,15 @@ class PasscheckService:
                 ).data
             except Team.relationship_team.RelatedObjectDoesNotExist:
                 team_data = TeamData(
-                    f"{additional_team_link.description} -> fehlt als Relationship Team",
+                    _("passcheck.relationship.missing_relationship_team")
+                    % {"team": additional_team_link.description},
                     [],
                     {},
                 )
             except EligibilityRule.DoesNotExist:
                 team_data = TeamData(
-                    f"{additional_team_link.description} -> darf nicht in der Liga spielen",
+                    _("passcheck.relationship.not_eligible_for_league")
+                    % {"team": additional_team_link.description},
                     [],
                     {},
                 )

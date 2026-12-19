@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from django.utils.translation import gettext as _
+
 from gamedays.models import Gameday, League, Person
 from passcheck.models import EligibilityRule
 
@@ -105,7 +107,8 @@ class MaxGameDaysValidator(BaseValidator):
         if player[self.gameday_league_id] < self.max_gamedays or self.max_gamedays <= 0:
             return True
         raise ValidationError(
-            f"Person hat Maximum an erlaubte Spieltage ({self.max_gamedays}) erreicht."
+            _("passcheck.eligibility.max_gamedays_reached")
+            % {"max_gamedays": self.max_gamedays}
         )
 
 
@@ -119,9 +122,7 @@ class RelegationValidator(BaseValidator):
         if "relegation" in self.gameday_name:
             if self.is_relegation_allowed:
                 return True
-            raise ValidationError(
-                "Person darf nicht an Relegation teilnehmen, weil sie in einer höheren Liga gemeldet ist."
-            )
+            raise ValidationError(_("passcheck.eligibility.relegation_not_allowed"))
         return True
 
 
@@ -140,9 +141,7 @@ class FinalsValidator(BaseValidator):
         ):
             if player[f"{self.league_id}"] >= self.min_gamedays_for_final:
                 return True
-            raise ValidationError(
-                "Person darf nicht an Finaltag teilnehmen, weil sie nicht Mindestanzahl an Spiele erreicht hat."
-            )
+            raise ValidationError(_("passcheck.eligibility.final_min_gamedays"))
         return True
 
 
