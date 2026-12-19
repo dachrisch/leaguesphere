@@ -15,6 +15,7 @@ import TEMPLATE from "../static/scorecard_v2/sw.js?raw";
 const ORIGIN = "https://scorecard.test";
 const APP_SHELL = "/static/scorecard_v2/app-shell.html";
 const OFFLINE = "/static/scorecard_v2/offline.html";
+const OFFLINE_EN = "/static/scorecard_v2/offline.en.html";
 const BUNDLE = "/static/scorecard_v2/js/scorecard_v2.js";
 const CSS = "/static/scorecard_v2/js/scorecard_v2.css";
 const TEAM_LOGO = "/media/teammanager/logos/ravens.png";
@@ -24,6 +25,7 @@ const VERSION = "4.43.1-abc123def456";
 const PRECACHE_PATHS = [
   APP_SHELL,
   OFFLINE,
+  OFFLINE_EN,
   "/static/scorecard_v2/manifest.webmanifest",
   CSS,
   BUNDLE,
@@ -40,6 +42,7 @@ interface FakeRequest {
   readonly method: string;
   readonly mode: string;
   readonly url: string;
+  readonly headers?: { get(name: string): string | null };
 }
 
 interface FetchInit {
@@ -83,6 +86,7 @@ function renderWorker(precache: string[]): string {
     static_prefix: "/static/scorecard_v2/",
     app_shell_url: APP_SHELL,
     offline_url: OFFLINE,
+    offline_en_url: OFFLINE_EN,
     "precache_urls|safe": JSON.stringify(precache),
   };
   const body = TEMPLATE.replace(
@@ -217,8 +221,16 @@ function createWorker(
   };
 }
 
-function navigation(url: string): FakeRequest {
-  return { method: "GET", mode: "navigate", url };
+function navigation(url: string, acceptLanguage?: string): FakeRequest {
+  return {
+    method: "GET",
+    mode: "navigate",
+    url,
+    headers: {
+      get: (name: string) =>
+        name === "accept-language" ? (acceptLanguage ?? null) : null,
+    },
+  };
 }
 
 function asset(path: string): FakeRequest {
@@ -274,6 +286,30 @@ describe("rendered service worker", () => {
     );
 
     expect(result).toEqual(expect.objectContaining({ url: APP_SHELL }));
+  });
+
+  it("answers an English navigation with the English offline page", async () => {
+    const worker = createWorker({ precache: [OFFLINE, OFFLINE_EN] });
+    await worker.runInstall();
+    worker.fetchMock.mockRejectedValue(new Error("offline"));
+
+    const result = await worker.dispatchFetch(
+      navigation(`${ORIGIN}/scorecard/v2/`, "en-US,en;q=0.9"),
+    );
+
+    expect(result).toEqual(expect.objectContaining({ url: OFFLINE_EN }));
+  });
+
+  it("keeps the German offline page for a German navigation", async () => {
+    const worker = createWorker({ precache: [OFFLINE, OFFLINE_EN] });
+    await worker.runInstall();
+    worker.fetchMock.mockRejectedValue(new Error("offline"));
+
+    const result = await worker.dispatchFetch(
+      navigation(`${ORIGIN}/scorecard/v2/`, "de-DE,de;q=0.9"),
+    );
+
+    expect(result).toEqual(expect.objectContaining({ url: OFFLINE }));
   });
 
   it("treats /scorecard/v2 without a trailing slash as a navigation", async () => {

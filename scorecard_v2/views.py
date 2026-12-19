@@ -28,8 +28,10 @@ PRECACHE_ASSETS = (
     # The offline boot shell. It is static on purpose (no CSRF token, no
     # server data); the Django-rendered page is never cached.
     "scorecard_v2/app-shell.html",
-    # Only used when the shell itself could not be precached.
+    # Only used when the shell itself could not be precached. The English
+    # variant is picked by the navigation's Accept-Language.
     "scorecard_v2/offline.html",
+    "scorecard_v2/offline.en.html",
     "scorecard_v2/manifest.webmanifest",
     "scorecard_v2/icons/icon-192.png",
     "scorecard_v2/icons/icon-512.png",
@@ -105,6 +107,7 @@ class ServiceWorkerView(View):
                 "static_prefix": _static_path("scorecard_v2/"),
                 "app_shell_url": static("scorecard_v2/app-shell.html"),
                 "offline_url": static("scorecard_v2/offline.html"),
+                "offline_en_url": static("scorecard_v2/offline.en.html"),
             }
         )
         return HttpResponse(
