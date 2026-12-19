@@ -95,6 +95,17 @@ HELP_TOPICS = [
         order=10,
     ),
     HelpTopic(
+        slug="language-setting",
+        group="getting-started",
+        title={"de": "Sprache ändern", "en": "Change language"},
+        summary={
+            "de": "Deutsch oder Englisch wählen – im Kopfbereich jeder Seite und in den Apps.",
+            "en": "Choose German or English – in the header of every page and in the apps.",
+        },
+        icon="bi-translate",
+        order=12,
+    ),
+    HelpTopic(
         slug="gamedays",
         group="spielbetrieb",
         title={"de": "Spieltage", "en": "Gamedays"},

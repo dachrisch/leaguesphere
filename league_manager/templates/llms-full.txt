@@ -32,6 +32,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Was ist neu 2026](https://leaguesphere.app/help/whats-new-2026/): Die wichtigsten neuen Funktionen seit Ende 2025 im Überblick.
 - [Startseite](https://leaguesphere.app/help/home/): Deine Seite nach der Anmeldung: nächster Spieltag, offene Aufgaben und Wege in den Rest der Plattform.
 - [Erste Schritte](https://leaguesphere.app/help/getting-started/): Was LeagueSphere ist, welche Rollen es gibt und wie du dich anmeldest.
+- [Sprache ändern](https://leaguesphere.app/help/language-setting/): Deutsch oder Englisch wählen – im Kopfbereich jeder Seite und in den Apps.
 - [Liga & Spieltag verwalten](https://leaguesphere.app/help/running-a-gameday/): Einen Spieltag anlegen, Teams und Felder festlegen und den Spielplan veröffentlichen.
 - [Spieltage](https://leaguesphere.app/help/gamedays/): Spielpläne, Ergebnisse und der Tagesstatus eines Spieltags.
 - [Ligatabellen](https://leaguesphere.app/help/league-tables/): Platzierungen je Liga und Saison, automatisch berechnet.
