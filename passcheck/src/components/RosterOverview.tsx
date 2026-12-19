@@ -1,4 +1,5 @@
 import { SyntheticEvent, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Accordion,
   Badge,
@@ -21,6 +22,7 @@ import SidelinePanel from "./SidelinePanel";
 import { trackEvent } from "../trackEvent";
 
 function RosterOverview() {
+  const { t } = useTranslation();
   const { setMessage } = useMessage();
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [showStartButton, setShowStartButton] = useState<boolean>(true);
@@ -28,7 +30,7 @@ function RosterOverview() {
   const [updateFlag, setUpdateFlag] = useState<boolean>(false);
   const [isApprovalUrlLoaded, setApprovalUrlLoaded] = useState<boolean>(false);
   const [team, setTeam] = useState<Team>({
-    name: "Loading...",
+    name: t('ui:common.loading'),
     roster: [],
     sideline: [],
     validator: {},
@@ -145,7 +147,7 @@ function RosterOverview() {
           official_name: officialName,
         });
         setMessage({
-          text: "Erfolgreich gespeichert.",
+          text: t('ui:rosterOverview.saveSuccess'),
           color: MessageColor.Success,
         });
         navigate("/");
@@ -206,35 +208,32 @@ function RosterOverview() {
       });
   };
 
+  const searchHint =
+    additionalTeams.length > 0
+      ? t('ui:rosterOverview.searchLists')
+      : t('ui:rosterOverview.searchTeam', { team: team.name });
+
   return (
     <>
       <Button
         onClick={handleClickEvent}
         className="full-width-button mt-1 mb-2"
       >
-        Auswahl abbrechen
+        {t('ui:rosterOverview.cancelSelection')}
       </Button>
       <h2>
-        Spielendenliste {team.name}{" "}
+        {t('ui:rosterOverview.playerList', { team: team.name })}{" "}
         {getPlayerCounterElement(getAllSelectedPlayers())}
       </h2>
       <div className="row g-2 mb-3">
         <div className="col position-relative">
           <FloatingLabel
             controlId="playerListSearch"
-            label={`${
-              additionalTeams.length > 0
-                ? "Listen durchsuchen ..."
-                : team.name + " durchsuchen ..."
-            }`}
+            label={searchHint}
           >
             <Form.Control
               type="text"
-              placeholder={`${
-                additionalTeams.length > 0
-                  ? "Listen durchsuchen ..."
-                  : team.name + " durchsuchen ..."
-              }`}
+              placeholder={searchHint}
               required
               value={searchQuery}
               ref={searchQueryRef}
@@ -275,13 +274,15 @@ function RosterOverview() {
             }}
             className="full-width-button mb-3"
           >
-            Passcheck starten
+            {t('ui:rosterOverview.startPasscheck')}
           </Button>
         </>
       )}
       {!showStartButton && (
         <div className="row justify-content-center">
-          <div className="col-auto">Zum Auswählen auf Name klicken</div>
+          <div className="col-auto">
+            {t('ui:rosterOverview.clickNameToSelect')}
+          </div>
         </div>
       )}
       <RosterTable
@@ -340,20 +341,20 @@ function RosterOverview() {
           disabled={isApprovalUrlLoaded}
         >
           {isApprovalUrlLoaded
-            ? "Genehmigung wird geladen ..."
-            : "Equipment-Genehmigung öffnen"}
+            ? t('ui:rosterOverview.approvalLoading')
+            : t('ui:rosterOverview.openApproval')}
         </Button>
       </div>
       {!showStartButton && (
         <form onSubmit={handleSubmit}>
           <FloatingLabel
             controlId="officialNameInput"
-            label="Vor- und Nachname Official *"
+            label={t('ui:rosterOverview.officialNameRequired')}
             className="mb-3"
           >
             <Form.Control
               type="text"
-              placeholder="Vor- und Nachname Official"
+              placeholder={t('ui:rosterOverview.officialName')}
               required
               value={officialName}
               onChange={(event) => setOfficialName(event.target.value)}
@@ -361,13 +362,13 @@ function RosterOverview() {
           </FloatingLabel>
           <FloatingLabel
             controlId="noteInpput"
-            label="Anmerkungen"
+            label={t('ui:rosterOverview.notes')}
             className="mb-3"
           >
             <Form.Control
               as="textarea"
               type="textarea"
-              placeholder="Anmerkungen - z.B. Equipmentauffälligkeiten, Feedback zum Tool, etc."
+              placeholder={t('ui:rosterOverview.notesPlaceholder')}
               value={`${note ? note : ""}`}
               onChange={(event) => setNote(event.target.value)}
             />
@@ -382,7 +383,7 @@ function RosterOverview() {
                 team.validator.minimum_player_strength!
               }
             >
-              Passliste abschicken
+              {t('ui:rosterOverview.submitPassList')}
             </Button>
           </div>
         </form>
@@ -395,33 +396,41 @@ function RosterOverview() {
         keyboard={false}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Passliste bestätigen</Modal.Title>
+          <Modal.Title>{t('ui:rosterOverview.confirmPassList')}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <div className="mb-2">
-            Anzahl Spielende: {getAllSelectedPlayers().length}
+            {t('ui:rosterOverview.playerCount', {
+              count: getAllSelectedPlayers().length,
+            })}
           </div>
           <div className="mb-2">
-            Anzahl Sideline-Personal:{" "}
-            {
-              team.sideline.filter((entry) => entry.present && !entry.isBanned)
-                .length
-            }
+            {t('ui:rosterOverview.sidelineCount', {
+              count: team.sideline.filter(
+                (entry) => entry.present && !entry.isBanned
+              ).length,
+            })}
           </div>
-          <div className="mb-2">Team: {team.name}</div>
-          <div className="mb-2">Abgenommen durch: {officialName}</div>
-          <div>Anmerkungen: {`${note ? note : "-"}`}</div>
+          <div className="mb-2">
+            {t('ui:rosterOverview.team', { team: team.name })}
+          </div>
+          <div className="mb-2">
+            {t('ui:rosterOverview.approvedBy', { name: officialName })}
+          </div>
+          <div>
+            {t('ui:rosterOverview.notesLine', { note: note ? note : "-" })}
+          </div>
         </Modal.Body>
         <Modal.Footer className="modal-footer">
           <Button variant="secondary" className="me-auto" onClick={handleClose}>
-            Zurück
+            {t('ui:common.back')}
           </Button>
           <Button
             variant="primary"
             onClick={onSubmitRoster}
             className="ms-auto"
           >
-            Passliste bestätigen
+            {t('ui:rosterOverview.confirmPassList')}
           </Button>
         </Modal.Footer>
       </Modal>

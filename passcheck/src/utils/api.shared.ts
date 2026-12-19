@@ -8,6 +8,7 @@
 import { createClient, LsApiError, readToken } from 'ls-client';
 
 import { SCORECARD_URL } from '../common/routes';
+import { t } from '../i18n/translate';
 
 export type ApiError = { message: string };
 
@@ -42,14 +43,15 @@ function client() {
       headerName: 'X-CSRFToken',
       getCookie,
     },
-    errorMessage: (response) => `Request failed with status code ${response.status}`,
+    errorMessage: (response) =>
+      t('ui:api.requestFailed', { status: response.status }),
     onUnauthorized: () => {
       if (import.meta.env.MODE === 'production') {
         window.location.href = SCORECARD_URL;
         throw REDIRECTED;
       } else {
         alert(`localStorage.setItem('token', '${readToken()}')`);
-        throw { message: 'Bitte erst anmelden.' } as ApiError;
+        throw { message: t('ui:api.signInFirst') } as ApiError;
       }
     },
   });

@@ -1,0 +1,78 @@
+{
+  "api": {
+    "requestFailed": "Request failed with status code {{status}}",
+    "signInFirst": "Bitte erst anmelden."
+  },
+  "app": {
+    "passcheckSuccess": "Passcheck erfolgreich!"
+  },
+  "common": {
+    "attention": "Achtung",
+    "back": "Zurück",
+    "error": "Fehler",
+    "jerseyNumber": "Trikotnummer",
+    "loading": "Loading ...",
+    "name": "Name",
+    "passNumber": "Passnummer"
+  },
+  "gameCard": {
+    "header": "{{time}} Uhr: Feld {{field}}"
+  },
+  "gameOverview": {
+    "loading": "loading...",
+    "pickGame": "Bitte ein Spiel auswählen:",
+    "pickGameday": "Bitte Spieltag auswählen",
+    "selectAllGamedays": "Alle Spiele auswählen"
+  },
+  "playerLine": {
+    "foreignerTitle": "A – Ausländerkennzeichnung",
+    "youthTitle": "J – Jugendpass"
+  },
+  "playerModal": {
+    "confirmEligibility": "Wirklich 100 % sicher, dass die Person am Spieltag teilnehmen darf?!",
+    "jerseyMustBeNumber": "Trikotnummer muss eine Zahl sein.",
+    "personAdded": "Person wurde hinzugefügt.",
+    "personRemoved": "Person wurde entfernt."
+  },
+  "rosterOverview": {
+    "approvalLoading": "Genehmigung wird geladen ...",
+    "approvedBy": "Abgenommen durch: {{name}}",
+    "cancelSelection": "Auswahl abbrechen",
+    "clickNameToSelect": "Zum Auswählen auf Name klicken",
+    "confirmPassList": "Passliste bestätigen",
+    "notes": "Anmerkungen",
+    "notesLine": "Anmerkungen: {{note}}",
+    "notesPlaceholder": "Anmerkungen - z.B. Equipmentauffälligkeiten, Feedback zum Tool, etc.",
+    "officialName": "Vor- und Nachname Official",
+    "officialNameRequired": "Vor- und Nachname Official *",
+    "openApproval": "Equipment-Genehmigung öffnen",
+    "playerCount": "Anzahl Spielende: {{count}}",
+    "playerList": "Spielendenliste {{team}}",
+    "saveSuccess": "Erfolgreich gespeichert.",
+    "searchLists": "Listen durchsuchen ...",
+    "searchTeam": "{{team}} durchsuchen ...",
+    "sidelineCount": "Anzahl Sideline-Personal: {{count}}",
+    "startPasscheck": "Passcheck starten",
+    "submitPassList": "Passliste abschicken",
+    "team": "Team: {{team}}"
+  },
+  "sidelineModal": {
+    "personPresent": "Person ist anwesend."
+  },
+  "sidelinePanel": {
+    "title": "Sideline-Personal"
+  },
+  "table": {
+    "jersey": "Trikot",
+    "passNr": "Passnr",
+    "role": "Rolle"
+  },
+  "validation": {
+    "jerseyNumberBetween": "Trikotnummer muss eine Zahl zwischen {{min}} und {{max}} sein.",
+    "maxSubsInOtherLeagues": "Maximale Anzahl an Durchlässigkeitsregel erreicht, da bereits {{max}} Personen ausgewählt wurden.\n    Zum Auswählen muss eine vorherige Auswahl verworfen werden.",
+    "maximumForeignerMarkerPlayers": "Maximale Anzahl an A-Spielern ({{max}}) wurde erreicht. Zum Auswählen muss eine vorherige Auswahl verworfen werden.",
+    "maximumPlayerStrength": "Maximalspielstärke von {{max}} Personen wurde erreicht.\n    Zum Auswählen muss eine vorherige Auswahl verworfen werden.",
+    "minimumPlayerStrength": "Mindestspielstärke von {{min}} Personen wurde nicht erreicht",
+    "uniqueJerseyNumber": "Trikotnummer ist bereits in Verwendung und darf nur einmal vorkommen."
+  }
+}

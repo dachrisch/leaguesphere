@@ -8,6 +8,9 @@
       "DOM.Iterable"
     ],
     "module": "ESNext",
+    // ls-i18n/ls-client are file: symlinks; do not follow them to the
+    // package source, whose peers are not installed next to it.
+    "preserveSymlinks": true,
     "skipLibCheck": true,
 
     /* Bundler mode */

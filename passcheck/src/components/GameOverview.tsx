@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getPasscheckData } from "../common/games";
 import { Game, GameList, GameOverviewInfo, Gameday } from "../common/types";
 import useMessage from "../hooks/useMessage";
@@ -8,6 +9,7 @@ import { Form } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router-dom";
 
 function GameOverview() {
+  const {t} = useTranslation();
   const [games, setGames] = useState<GameList>([]);
   const [gamedays, setGamedays] = useState<Gameday[]>([]);
   const [, setOfficials] = useState<string>("");
@@ -34,10 +36,10 @@ function GameOverview() {
 
   return (
     <>
-      {loading && <p>loading...</p>}
+      {loading && <p>{t('ui:gameOverview.loading')}</p>}
       {!loading && (
         <>
-          <h2>Bitte ein Spiel auswählen:</h2>
+          <h2>{t('ui:gameOverview.pickGame')}</h2>
           {games.map((game: Game, index: number) => (
             <GameCard key={index} game={game} />
           ))}
@@ -46,7 +48,7 @@ function GameOverview() {
               <Form.Check
                 type={"checkbox"}
                 id="select-all-gamedays-checkbox"
-                label="Alle Spiele auswählen"
+                label={t('ui:gameOverview.selectAllGamedays')}
                 onClick={() => {
                   setShowAllGamedays(!showAllGamedays);
                   if (showAllGamedays) {
@@ -64,7 +66,7 @@ function GameOverview() {
                     navigate(`/gameday/${event.target.value}`)
                   }
                 >
-                  <option>Bitte Spieltag auswählen</option>
+                  <option>{t('ui:gameOverview.pickGameday')}</option>
                   {gamedays.map((currentGameday, index) => (
                     <option key={index} value={currentGameday.id}>
                       {currentGameday.name}

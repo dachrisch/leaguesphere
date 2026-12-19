@@ -184,9 +184,13 @@ describe('RosterOverview', () => {
     const startButton = screen.getByText('Passcheck starten');
     fireEvent.click(startButton);
 
-    // Fill official name
+    // Fill official name and a note (the note is echoed in the confirm dialog)
     const officialInput = screen.getByPlaceholderText('Vor- und Nachname Official');
     fireEvent.change(officialInput, { target: { value: 'New Official' } });
+    const noteInput = screen.getByPlaceholderText(
+      'Anmerkungen - z.B. Equipmentauffälligkeiten, Feedback zum Tool, etc.'
+    );
+    fireEvent.change(noteInput, { target: { value: 'Testnotiz' } });
 
     // Open the sideline popup for the first entry, select it and close the
     // popup: it is saved with the same PUT.
@@ -206,6 +210,7 @@ describe('RosterOverview', () => {
     expect(modalBody.textContent).toMatch(
       /Anzahl Spielende: 0\s*Anzahl Sideline-Personal: 1\s*Team:/
     );
+    expect(modalBody.textContent).toContain('Anmerkungen: Testnotiz');
 
     const confirmButton = screen.getByRole('button', { name: 'Passliste bestätigen' });
     fireEvent.click(confirmButton);
