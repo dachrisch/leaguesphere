@@ -139,9 +139,9 @@ Phase 4 diff-scoped frontend branch gate for this app.
 
 - Backend catalog: `locale/<language>/LC_MESSAGES/django.po`. Update it with
   `python3 scripts/update_i18n_catalogs.py --app <app>`, never with `makemessages` by hand.
-- The frontend ls-i18n catalogs (`src/i18n/locales/{de,en}/<namespace>.json`) land with the
-  unmerged 4.5 i18n PRs; until then the German source text is the fallback. German stays
-  the source language, English is filled alongside and parity-checked.
+- Frontend ls-i18n catalogs live in `src/i18n/locales/{de,en}/<namespace>.json` (merged
+  with the 4.5 i18n stack). German stays the source language, English is filled
+  alongside and parity-checked.
 - Extract frontend strings with `npm run i18n:extract` and check them with
   `npm run i18n:check`.
 - Conventions: [ADR 0032](../docs/topics/architecture/adr/0032-i18n-strategy.md) and
