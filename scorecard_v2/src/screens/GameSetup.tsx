@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import { ApiError, apiGet } from "../api/client";
 import type {
@@ -80,6 +81,7 @@ export default function GameSetupScreen({
   onBack,
   onLogout,
 }: GameSetupScreenProps) {
+  const { t } = useTranslation();
   const { id, officialsId, home, away, field, scheduled } = game;
   const crewPath = `/api/game/${id}/officials`;
   const setupPath = `/api/game/${id}/setup`;
@@ -176,7 +178,7 @@ export default function GameSetupScreen({
         // configuration, so an empty list is a broken answer, not "no slots".
         // Without positions there is nothing to fill in, and an officials step
         // with zero rows (and a "vollständig" chip) would be a lie.
-        throw new Error("Die Crew-Positionen des Spiels sind leer.");
+        throw new Error(t("ui:setup.crewPositionsEmpty"));
       }
       setSlots(slotsFromCrew(crew ?? [], positions));
       setTeamOfficials(team ?? []);
@@ -200,11 +202,11 @@ export default function GameSetupScreen({
       setLoadError(
         loadFailure instanceof ApiError && loadFailure.detail
           ? loadFailure.detail
-          : "Die Vorbereitung konnte nicht geladen werden.",
+          : t("ui:setup.loadError"),
       );
       setLoading(false);
     }
-  }, [crewPath, setupPath, teamPath, positionsPath, home, away, id]);
+  }, [crewPath, setupPath, teamPath, positionsPath, home, away, id, t]);
 
   useEffect(() => {
     // `load` only writes state after its first `await`; the rule cannot see
@@ -338,12 +340,12 @@ export default function GameSetupScreen({
     <Screen
       onBack={onBack}
       onLogout={onLogout}
-      title="Spiel vorbereiten"
+      title={t("ui:setup.title")}
       wide
     >
       {loading ? (
         <p className="setupnote" role="status">
-          Vorbereitung wird geladen …
+          {t("ui:setup.loading")}
         </p>
       ) : null}
 
@@ -351,21 +353,21 @@ export default function GameSetupScreen({
         <div className="seterror" role="alert">
           <p>{loadError}</p>
           <button className="setlink" onClick={retryLoad} type="button">
-            Erneut laden
+            {t("ui:shell.retry")}
           </button>
         </div>
       ) : null}
 
       {!loading && loadError === null ? (
         <div className="prep">
-          <section aria-label="Begegnung" className="matchcard">
+          <section aria-label={t("ui:setup.match.label")} className="matchcard">
             <div className="matchteams">
               <div className="matchteam matchteam-home">
                 <TeamLogo className="teamlogo-match" name={home} />
                 <span className="matchteam-name">{teamLabel(home)}</span>
               </div>
               <span aria-hidden="true" className="matchvs">
-                VS.
+                {t("ui:setup.match.vs")}
               </span>
               <div className="matchteam matchteam-away">
                 <TeamLogo className="teamlogo-match" name={away} />
@@ -373,13 +375,14 @@ export default function GameSetupScreen({
               </div>
             </div>
             <p className="matchcontext">
-              {formatGameTime(scheduled)} · Feld {field}
+              {formatGameTime(scheduled)} ·{" "}
+              {t("ui:setup.field", { field })}
             </p>
           </section>
 
           {finished ? (
             <p className="finishednote" role="status">
-              Dieses Spiel ist beendet.
+              {t("ui:setup.finished")}
             </p>
           ) : null}
 
@@ -389,18 +392,15 @@ export default function GameSetupScreen({
             // warning shown before anyone taps.
             <div className="devicewarn" role="status">
               <p>
-                Dieses Spiel hat ein anderes Gerät bereits übernommen. Einträge
-                von hier werden abgelehnt, bis die Turnierleitung die Sperre
-                freigibt – oder dieses Gerät das Spiel übernimmt.
+                {t("ui:setup.deviceLock.takenOver")}
               </p>
               {confirming ? (
                 <p className="devicewarn-sub">
-                  Das andere Gerät kann danach nicht mehr schreiben. Nur
-                  übernehmen, wenn es ausgefallen ist.
+                  {t("ui:setup.deviceLock.warning")}
                 </p>
               ) : !canRelease ? (
                 <p className="devicewarn-sub">
-                  Die Turnierleitung kann die Gerätesperre aufheben.
+                  {t("ui:setup.deviceLock.canRelease")}
                 </p>
               ) : null}
               {takeOverError === null ? null : (
@@ -426,10 +426,10 @@ export default function GameSetupScreen({
                   type="button"
                 >
                   {takingOver
-                    ? "Übernehmen …"
+                    ? t("ui:setup.deviceLock.takingOver")
                     : confirming
-                      ? "Übernehmen"
-                      : "Spiel übernehmen"}
+                      ? t("ui:setup.deviceLock.takeOver")
+                      : t("ui:setup.deviceLock.takeOverAction")}
                 </button>
               ) : null}
             </div>
@@ -445,7 +445,7 @@ export default function GameSetupScreen({
                   <span aria-hidden="true" className="sectionnum">
                     1.
                   </span>
-                  Offizielle
+                  {t("ui:setup.officials")}
                 </h2>
                 <span
                   className={
@@ -459,7 +459,7 @@ export default function GameSetupScreen({
               </div>
               {teamError ? (
                 <p className="setupnote" role="status">
-                  Die Offiziellen des Teams konnten nicht geladen werden.
+                  {t("ui:setup.officialsLoadError")}
                 </p>
               ) : null}
 
@@ -475,13 +475,13 @@ export default function GameSetupScreen({
                   </span>
                   <span className="crewsummary-body">
                     <span className="crewsummary-title">
-                      Crew vollständig · Lizenzen gültig
+                      {t("ui:setup.crewComplete")}
                     </span>
                     <span className="crewsummary-names">
                       {crewNames.join(", ")}
                     </span>
                   </span>
-                  <span className="crewsummary-edit">ändern</span>
+                  <span className="crewsummary-edit">{t("ui:setup.change")}</span>
                 </button>
               ) : (
                 <>
@@ -514,14 +514,14 @@ export default function GameSetupScreen({
                           <>
                             <span className="offaddline">
                               <span className="offadd">
-                                {slot.label} hinzufügen
+                                {t("ui:setup.addSlot", { role: slot.label })}
                               </span>
                               <span aria-hidden="true" className="offsep">
                                 ·
                               </span>
                             </span>
                             <span className="offhint">
-                              Optional · ohne Pflicht zur Besetzung
+                              {t("ui:setup.optional")}
                             </span>
                           </>
                         ) : (
@@ -531,13 +531,13 @@ export default function GameSetupScreen({
                               {shownName}
                               {freeText ? (
                                 <span className="pplink pplink-free">
-                                  Freitext
+                                  {t("ui:setup.freeText")}
                                 </span>
                               ) : null}
                             </span>
                             {licenceWarns(slot) ? (
                               <span className="offhint offhint-warn">
-                                Start trotzdem möglich
+                                {t("ui:setup.startAnyway")}
                               </span>
                             ) : null}
                           </>
@@ -581,8 +581,12 @@ export default function GameSetupScreen({
                                 aria-haspopup="listbox"
                                 aria-label={
                                   optionalEmpty
-                                    ? `${slot.label} hinzufügen: Offiziellen wählen`
-                                    : `${slot.label}: Offiziellen wählen`
+                                    ? t("ui:setup.pickSlot.add", {
+                                        role: slot.label,
+                                      })
+                                    : t("ui:setup.pickSlot.label", {
+                                        role: slot.label,
+                                      })
                                 }
                                 className={`offcard${optionalEmpty ? " offcard-add" : ""}`}
                                 disabled={readOnly || finished}
@@ -598,7 +602,9 @@ export default function GameSetupScreen({
                                 name ??
                                 (slot.official === null
                                   ? null
-                                  : `Offizieller ${slot.official}`),
+                                  : t("ui:setup.officialFallback", {
+                                      id: slot.official,
+                                    })),
                             }}
                           />
                         ) : (
@@ -609,7 +615,7 @@ export default function GameSetupScreen({
                       </div>
                       {slot.duplicate ? (
                         <p className="setupwarn offwarn" role="alert">
-                          Mehrere Einträge für {slot.label} – bitte bereinigen
+                          {t("ui:setup.duplicateEntries", { role: slot.label })}
                           {duplicateNames !== "" ? ` (${duplicateNames})` : ""}
                         </p>
                       ) : null}
@@ -620,13 +626,13 @@ export default function GameSetupScreen({
               )}
 
               <p className="setupnote passcheckline">
-                <span className="passchecklabel">Passcheck</span>
+                <span className="passchecklabel">{t("ui:setup.passcheck.label")}</span>
                 {game.passcheck === true ? (
-                  <span className="okchip">Passcheck vollständig</span>
+                  <span className="okchip">{t("ui:setup.passcheck.complete")}</span>
                 ) : game.passcheck === false ? (
-                  <span className="chip-miss">kein Passcheck</span>
+                  <span className="chip-miss">{t("ui:setup.passcheck.missing")}</span>
                 ) : (
-                  <span className="tag tag-soon">unbekannt</span>
+                  <span className="tag tag-soon">{t("ui:setup.passcheck.unknown")}</span>
                 )}
                 <a
                   className="setlink passchecklink"
@@ -634,7 +640,7 @@ export default function GameSetupScreen({
                   rel="noopener noreferrer"
                   target="_blank"
                 >
-                  Passcheck-Seite
+                  {t("ui:setup.passcheck.link")}
                 </a>
               </p>
             </section>
@@ -648,16 +654,16 @@ export default function GameSetupScreen({
                   <span aria-hidden="true" className="sectionnum">
                     2.
                   </span>
-                  Spielkonfiguration
+                  {t("ui:setup.config")}
                 </h2>
               </div>
               <div className="configgrid">
                 <Segmented
                   disabled={readOnly || finished}
-                  hint={`Die Münzwahl hat das Gastteam – ${
-                    away === null ? "Gastteam" : teamLabel(away)
-                  }.`}
-                  label="Münzwurf gewonnen von"
+                  hint={t("ui:setup.tossHint", {
+                    team: away === null ? t("ui:setup.awayTeam") : teamLabel(away),
+                  })}
+                  label={t("ui:setup.toss")}
                   onChange={(value) => {
                     setToss(value as Side);
                     resetStartPhases();
@@ -671,7 +677,7 @@ export default function GameSetupScreen({
 
                 <Segmented
                   disabled={readOnly || finished}
-                  label="Erster Ballbesitz"
+                  label={t("ui:setup.possession")}
                   onChange={(value) => {
                     setPossession(value as Side);
                     resetStartPhases();
@@ -684,14 +690,14 @@ export default function GameSetupScreen({
                 />
 
                 <section className="segfield">
-                  <h3 className="segtitle">Spielrichtung</h3>
+                  <h3 className="segtitle">{t("ui:setup.direction")}</h3>
                   {/* The field is played along its long axis: north–south.
                       East–west runs *across* the pitch between the sidelines,
                       so the end zones are Nord and Süd. The arrow points at
                       the end zone the chosen direction attacks. */}
-                  <div aria-label="Spielrichtung" className="fielddir" role="group">
+                  <div aria-label={t("ui:setup.direction")} className="fielddir" role="group">
                     <span aria-hidden="true" className="fielddir-end">
-                      Nord
+                      {t("ui:direction.north")}
                     </span>
                     <div className="fielddir-opts">
                       {(
@@ -720,21 +726,18 @@ export default function GameSetupScreen({
                       ))}
                     </div>
                     <span aria-hidden="true" className="fielddir-end">
-                      Süd
+                      {t("ui:direction.south")}
                     </span>
                   </div>
                   <p className="setupnote">
-                    Die Wahl der Seite hat immer das Gastteam – das zweit
-                    genannte Team.
+                    {t("ui:setup.sideHint")}
                   </p>
                 </section>
 
                 <section className="segfield">
-                  <h3 className="segtitle">Quarterback (optional)</h3>
+                  <h3 className="segtitle">{t("ui:setup.qb.title")}</h3>
                   <p className="setupnote">
-                    Wird beim ersten Pass vorausgewählt und gilt für jedes
-                    Gerät, das das Spiel übernimmt. Im Spiel bleibt der QB
-                    änderbar.
+                    {t("ui:setup.qb.note")}
                   </p>
                   {(["home", "away"] as const).map((side) => {
                     const name = side === "home" ? home : away;
@@ -749,10 +752,10 @@ export default function GameSetupScreen({
                         <JerseyPicker
                           compact
                           disabled={readOnly || finished}
-                          groupLabel={`Quarterback ${teamLabel(name)}`}
-                          label="QB"
+                          groupLabel={t("ui:setup.qb.group", { team: teamLabel(name) })}
+                          label={t("ui:setup.qb.short")}
                           onChange={change}
-                          optionalLabel="Ohne QB"
+                          optionalLabel={t("ui:setup.qb.none")}
                           players={(roster ?? []).filter(
                             (player) => player.side === side,
                           )}
@@ -771,7 +774,7 @@ export default function GameSetupScreen({
               <p>{error}</p>
               {readOnly ? (
                 <button className="setlink" onClick={retryStart} type="button">
-                  Erneut prüfen
+                  {t("ui:setup.retry")}
                 </button>
               ) : null}
             </div>

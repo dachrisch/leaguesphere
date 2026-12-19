@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ApiError } from "../../api/client";
+import { t } from "../../i18n/translate";
 import type {
   CrewPosition,
   GameSetup as GameSetupPayload,
@@ -170,7 +171,7 @@ export function slotsFromCrew(
   for (const [position, rows] of byPosition) {
     slots.push({
       position,
-      label: position.trim() === "" ? "Ohne Position" : position,
+      label: position.trim() === "" ? t("ui:setup.slot.withoutPosition") : position,
       // A position the league does not configure is a data problem, not a
       // slot: it is shown read-only and never counts as required.
       required: false,
@@ -268,17 +269,17 @@ export function describeStartError(error: unknown): {
       carriesDeviceId(error.body) || detail.includes("anderen Gerät");
     if (deviceLock) {
       return {
-        message: detail || "Dieses Spiel läuft auf einem anderen Gerät.",
+        message: detail || t("ui:setup.startError.deviceLock"),
         readOnly: true,
       };
     }
     return {
-      message: detail || "Dieser Spielstatus erlaubt keinen Spielstart.",
+      message: detail || t("ui:setup.startError.status"),
       readOnly: false,
     };
   }
   return {
-    message: detail || "Der Start ist fehlgeschlagen. Bitte erneut versuchen.",
+    message: detail || t("ui:setup.startError.generic"),
     readOnly: false,
   };
 }

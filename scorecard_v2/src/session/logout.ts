@@ -15,6 +15,7 @@
  * first, and does nothing at all if the official does not confirm.
  */
 import { getRuntime } from "./runtime";
+import { t } from "../i18n/translate";
 
 export const LOGOUT_PATH = "/logout/";
 const CSRF_COOKIE = "csrftoken";
@@ -27,9 +28,7 @@ export interface QueuedWrites {
 
 /** The question the official has to answer before unsent writes are dropped. */
 export function logoutWarning(count: number): string {
-  return count === 1
-    ? "1 Eintrag ist noch nicht übertragen. Trotzdem abmelden?"
-    : `${count} Einträge sind noch nicht übertragen. Trotzdem abmelden?`;
+  return t("ui:session.logoutWarning", { count });
 }
 
 /**

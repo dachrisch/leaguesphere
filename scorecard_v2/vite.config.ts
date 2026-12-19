@@ -3,6 +3,16 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // ls-i18n is a file: symlink; its peer imports must resolve from this app.
+  resolve: {
+    dedupe: [
+      "react",
+      "react-dom",
+      "i18next",
+      "react-i18next",
+      "i18next-browser-languagedetector",
+    ],
+  },
   // Relative asset URLs: the stylesheet references the self-hosted font files
   // sitting next to it, and Django may serve them from any STATIC_URL prefix.
   base: "./",

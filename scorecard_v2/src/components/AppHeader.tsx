@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import AccountMenu from "./AccountMenu";
 import { ChevronLeft } from "./icons";
@@ -34,16 +35,17 @@ export default function AppHeader({
   onLogout,
   badge,
 }: AppHeaderProps) {
+  const { t } = useTranslation();
   return (
     <header className="app-header">
       <div className="appbar">
         <div className="appbar-left">
           {onBack === undefined ? null : (
             <button
-              aria-label="Zurück"
+              aria-label={t("ui:shell.back")}
               className="appbar-btn appbar-iconbtn"
               onClick={onBack}
-              title="Zurück"
+              title={t("ui:shell.back")}
               type="button"
             >
               <ChevronLeft className="appbar-icon" size={18} />

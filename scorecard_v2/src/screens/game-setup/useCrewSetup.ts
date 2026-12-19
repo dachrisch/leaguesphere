@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import type { TeamOfficial } from "../../api/types";
+import { t } from "../../i18n/translate";
 import type { StartCrewLine } from "../../components/sheets/StartConfirmation";
 import {
   formatLicenceDate,
@@ -58,8 +59,8 @@ export function useCrewSetup({
         // An empty slot has no licence to judge: "fehlt" says what it is, a
         // missing-licence claim would be about nobody.
         return (slot.name ?? "").trim() === ""
-          ? { state: "empty", label: "fehlt" }
-          : { state: "missing", label: "keine Lizenz" };
+          ? { state: "empty", label: t("ui:setup.licence.empty") }
+          : { state: "missing", label: t("ui:setup.licence.none") };
       }
       // The crew read answers the licence itself (it travels with the person
       // from the picker too), so a guest official from another team and a
@@ -68,22 +69,26 @@ export function useCrewSetup({
       const licence =
         slot.licence ?? licenceOfPerson(teamByOfficial.get(slot.official));
       if (licence === null) {
-        return { state: "unknown", label: "Lizenz unbekannt" };
+        return { state: "unknown", label: t("ui:setup.licence.unknown") };
       }
       if (licence.license === null) {
-        return { state: "missing", label: "keine Lizenz" };
+        return { state: "missing", label: t("ui:setup.licence.none") };
       }
       if (licence.isValid) {
-        return { state: "valid", label: `${licence.license} gültig` };
+        return {
+          state: "valid",
+          label: t("ui:setup.licence.valid", { license: licence.license }),
+        };
       }
       return {
         state: "expired",
         label:
           licence.validUntil === null
-            ? `${licence.license} abgelaufen`
-            : `${licence.license} abgelaufen seit ${formatLicenceDate(
-                licence.validUntil,
-              )}`,
+            ? t("ui:setup.licence.expired", { license: licence.license })
+            : t("ui:setup.licence.expiredSince", {
+                license: licence.license,
+                date: formatLicenceDate(licence.validUntil),
+              }),
       };
     },
     [teamByOfficial],
@@ -105,7 +110,7 @@ export function useCrewSetup({
           return state === "expired" || state === "missing";
         })
         .map((slot) => ({
-          name: displayName(slot) ?? "Unbekannt",
+          name: displayName(slot) ?? t("ui:setup.unknownPerson"),
           role: slot.label,
         })),
     [slots, licenceOf, displayName],

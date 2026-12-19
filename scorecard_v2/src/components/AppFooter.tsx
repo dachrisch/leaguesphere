@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { Football } from "./icons";
 
 /** The build version the Django shell renders; the static offline shell omits it. */
@@ -20,6 +22,7 @@ export function appVersion(): string | null {
  * discards an in-progress game. Not a control: the screen keeps its CTA.
  */
 export default function AppFooter() {
+  const { t } = useTranslation();
   const version = appVersion();
 
   return (
@@ -34,11 +37,11 @@ export default function AppFooter() {
       </span>
       <span className="app-footer-legal">
         <a href="https://www.bumbleflies.de/impressum" rel="noopener noreferrer" target="_blank">
-          Impressum
+          {t("ui:footer.imprint")}
         </a>
         <span aria-hidden="true">·</span>
         <a href="https://www.bumbleflies.de/datenschutz" rel="noopener noreferrer" target="_blank">
-          Datenschutz
+          {t("ui:footer.privacy")}
         </a>
       </span>
     </footer>

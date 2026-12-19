@@ -3,6 +3,7 @@
 # sequence writes setup, possession and the log back to back) would otherwise
 # raise SQLITE_LOCKED — which the busy timeout does not handle. Serializing the
 # requests at the server level is the only application-level fix.
+import pytest
 from django.core.servers.basehttp import WSGIServer
 from django.test.testcases import LiveServerThread
 
@@ -18,3 +19,14 @@ class SingleThreadedWSGIServer(WSGIServer):
 
 
 LiveServerThread.server_class = SingleThreadedWSGIServer
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    """Keep the e2e UI German.
+
+    The frontends detect the browser language through ls-i18n; headless
+    Chromium reports en-US, which renders the English catalog and breaks the
+    German selectors and assertions this suite was written against.
+    """
+    return {**browser_context_args, "locale": "de-DE"}

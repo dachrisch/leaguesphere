@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 /**
  * The two directions the preparation offers; the server stores `Nord`/`Süd`.
  *
@@ -43,6 +45,7 @@ export function directionFromWire(
  * decorative: the button's accessible name is the end zone it names.
  */
 export default function DirectionText({ target }: { target: Direction }) {
+  const { t } = useTranslation();
   const arrow = (
     <svg
       aria-hidden="true"
@@ -66,11 +69,11 @@ export default function DirectionText({ target }: { target: Direction }) {
     <>
       {target === "Nord" ? (
         <>
-          {arrow} Nord
+          {arrow} {t("ui:direction.north")}
         </>
       ) : (
         <>
-          Süd {arrow}
+          {t("ui:direction.south")} {arrow}
         </>
       )}
     </>

@@ -8,6 +8,7 @@
  * game.
  */
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { Game, GameLog, Gameday } from "./api/types";
 import { loadTeamLogos, type TeamLogos } from "./api/teams";
@@ -70,6 +71,7 @@ function FlowPanel({
   error = null,
   onRetry,
 }: FlowPanelProps) {
+  const { t } = useTranslation();
   return (
     <Screen
       onBack={onBack}
@@ -79,15 +81,14 @@ function FlowPanel({
     >
       <div className="empty-state" role={error === null ? "status" : "alert"}>
         <h2 className="empty-title">
-          {loading ? "Einen Moment …" : "Das hat nicht geklappt"}
+          {loading ? t("ui:shell.loadingTitle") : t("ui:shell.errorTitle")}
         </h2>
         <p className="empty-text">
-          {error ??
-            "Die Daten werden geladen. Das dauert nur einen Augenblick."}
+          {error ?? t("ui:shell.loadingDetail")}
         </p>
         {error !== null && onRetry !== undefined ? (
           <button className="setlink" onClick={onRetry} type="button">
-            Erneut laden
+            {t("ui:shell.retry")}
           </button>
         ) : null}
       </div>
@@ -264,6 +265,7 @@ export default function App() {
  * levels below on every screen.
  */
 function Flow() {
+  const { t } = useTranslation();
   const user = useCurrentUser();
   const [state, dispatch] = useReducer(flowReducer, initialFlowState);
   const [gamedays, setGamedays] = useState<Loadable<Gameday[]>>({
@@ -323,11 +325,11 @@ function Flow() {
         status: "error",
         message: messageOf(
           error,
-          "Die Spieltage konnten nicht geladen werden. Bitte erneut versuchen.",
+          t("ui:shell.gamedaysLoadError"),
         ),
       });
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // StrictMode mounts twice in development; the runtime and the first load
@@ -363,12 +365,12 @@ function Flow() {
           status: "error",
           message: messageOf(
             error,
-            "Das Spiel konnte nicht geöffnet werden. Bitte erneut versuchen.",
+            t("ui:shell.gameOpenError"),
           ),
         });
       }
     },
-    [],
+    [t],
   );
 
   /** Open `/gameday/<id>/`: the gameday itself, then its games list. */
@@ -385,12 +387,12 @@ function Flow() {
           status: "error",
           message: messageOf(
             error,
-            "Der Spieltag konnte nicht geöffnet werden. Bitte erneut versuchen.",
+            t("ui:shell.gamedayOpenError"),
           ),
         });
       }
     },
-    [],
+    [t],
   );
 
   useEffect(() => {
@@ -449,9 +451,9 @@ function Flow() {
     () =>
       installLeaveGuard(
         guardActive,
-        "Spiel verlassen? Du musst dich danach neu anmelden.",
+        t("ui:shell.leaveGame"),
       ),
-    [state.game?.id, guardActive],
+    [state.game?.id, guardActive, t],
   );
 
   // The guard pops its sentinel with an async `history.back()`. On an in-app
@@ -502,7 +504,7 @@ function Flow() {
             status: "error",
             message: messageOf(
               error,
-              "Die Spiele konnten nicht geladen werden. Bitte erneut versuchen.",
+              t("ui:shell.gamesLoadError"),
             ),
           });
         }
@@ -511,7 +513,7 @@ function Flow() {
     return () => {
       active = false;
     };
-  }, [state.phase, gamedayId, team, reloadGames]);
+  }, [state.phase, gamedayId, team, reloadGames, t]);
 
   // The finalise guard reads the durable queue, not a state snapshot.
   const syncStatus = useSyncStatus(
@@ -554,7 +556,7 @@ function Flow() {
         status: "error",
         message: messageOf(
           error,
-          "Der Spielverlauf konnte nicht geladen werden. Bitte erneut versuchen.",
+          t("ui:shell.logLoadError"),
         ),
       });
     }
@@ -640,7 +642,7 @@ function Flow() {
               void openGamedayLink(gamedayLink);
             }
           }}
-          title="Spieltag wird geöffnet"
+          title={t("ui:shell.openingGameday")}
         />
       );
     }
@@ -656,7 +658,7 @@ function Flow() {
               void openGameLink(gameLink);
             }
           }}
-          title="Spiel wird geöffnet"
+          title={t("ui:shell.openingGame")}
         />
       );
     }
@@ -665,7 +667,7 @@ function Flow() {
         <FlowPanel
           loading
           onLogout={doLogout}
-          title="Meine Spieltage"
+          title={t("ui:shell.myGamedays")}
         />
       );
     }
@@ -675,7 +677,7 @@ function Flow() {
           error={gamedays.message}
           onLogout={doLogout}
           onRetry={() => void loadGamedayList()}
-          title="Meine Spieltage"
+          title={t("ui:shell.myGamedays")}
         />
       );
     }
@@ -695,10 +697,10 @@ function Flow() {
     // Defensive: a state edit that lost the gameday must not crash the app.
     return (
       <FlowPanel
-        error="Der Spieltag ist nicht mehr geladen."
+        error={t("ui:shell.gamedayGone")}
         onLogout={doLogout}
         onRetry={() => dispatch({ type: "gamedays" })}
-        title="Meine Spieltage"
+        title={t("ui:shell.myGamedays")}
       />
     );
   }
@@ -724,7 +726,7 @@ function Flow() {
               void resumeGame(target);
             }
           }}
-          title="Spiel wird geöffnet"
+          title={t("ui:shell.openingGame")}
         />
       );
     }
@@ -745,7 +747,7 @@ function Flow() {
     }
     const subtitle = [
       formatGamedayDate(gameday.date),
-      `${gameday.start} Uhr`,
+      t("ui:shell.clock", { time: gameday.start }),
       gameday.address.trim(),
     ]
       .filter((part) => part !== "")
@@ -772,11 +774,11 @@ function Flow() {
   if (state.game === null) { // pragma: no branch -- the finalize screen is only rendered with a game // pragma: no branch -- the finalize screen is only rendered with a game
     return (
       <FlowPanel
-        error="Das Spiel ist nicht mehr geladen."
+        error={t("ui:shell.gameGone")}
         onBack={handleBack}
         onLogout={doLogout}
         onRetry={() => dispatch({ type: "back" })}
-        title="Spiele"
+        title={t("ui:shell.games")}
       />
     );
   }
@@ -802,11 +804,11 @@ function Flow() {
   if (state.log === null) { // pragma: no branch -- the reducer never reaches a running screen without a log
     return (
       <FlowPanel
-        error="Der Spielverlauf ist nicht mehr geladen."
+        error={t("ui:shell.logGone")}
         onBack={handleBack}
         onLogout={doLogout}
         onRetry={() => dispatch({ type: "back" })}
-        title="Spiel läuft"
+        title={t("ui:shell.gameRunning")}
       />
     );
   }

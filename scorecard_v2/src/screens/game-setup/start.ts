@@ -1,3 +1,4 @@
+import { t } from "../../i18n/translate";
 import { formatGameTime } from "../GameList";
 import type { StartCrewLine } from "../../components/sheets/StartConfirmation";
 import type { CrewSlot } from "./crew";
@@ -11,15 +12,15 @@ export function startLabel(
   scheduled: string,
 ): string {
   if (readOnly) {
-    return "Nur lesen";
+    return t("ui:start.readOnly");
   } else if (offline) {
-    return "Start nur online";
+    return t("ui:start.onlineOnly");
   } else if (saving) {
-    return "Startet …";
+    return t("ui:start.starting");
   } else if (hasSetup) {
-    return "Fortsetzen";
+    return t("ui:start.resume");
   } else {
-    return `Spiel starten · ${formatGameTime(scheduled)}`;
+    return t("ui:start.startAt", { time: formatGameTime(scheduled) });
   }
 }
 
@@ -60,8 +61,11 @@ export function crewProgress({
     .filter((value): value is string => value !== null && value.trim() !== "");
   const counter =
     requiredSlots.length === 0
-      ? "keine Pflichtposition"
-      : `${requiredFilled}/${requiredSlots.length} besetzt`;
+      ? t("ui:start.noRequiredPosition")
+      : t("ui:start.staffed", {
+          filled: requiredFilled,
+          total: requiredSlots.length,
+        });
   return { crewComplete, crewFolded, crewNames, counter };
 }
 
@@ -89,24 +93,24 @@ export function startState({
   const banner = readOnly
     ? {
         tone: "miss" as const,
-        title: "Nur lesen",
-        lines: [error ?? "Dieses Spiel läuft auf einem anderen Gerät."],
+        title: t("ui:start.readOnly"),
+        lines: [error ?? t("ui:start.deviceLock")],
       }
     : offline
       ? {
           tone: "miss" as const,
-          title: "Start nur online",
-          lines: ["Das Spiel kann nur mit Verbindung gestartet werden."],
+          title: t("ui:start.onlineOnly"),
+          lines: [t("ui:start.needsConnection")],
         }
       : ready
         ? {
             tone: "ok" as const,
-            title: "Bereit zum Starten",
-            lines: ["Alle Pflichtangaben sind gesetzt."],
+            title: t("ui:start.ready"),
+            lines: [t("ui:start.allSet")],
           }
         : {
             tone: "miss" as const,
-            title: "Angaben fehlen",
+            title: t("ui:start.missing"),
             lines: blockers,
           };
 
@@ -116,8 +120,10 @@ export function startState({
   const startWhy =
     openItems.length === 0
       ? null
-      : `Noch offen: ${openItems[0]}${
-          openItems.length > 1 ? ` (+${openItems.length - 1} weitere)` : ""
+      : `${t("ui:start.openPrefix")} ${openItems[0]}${
+          openItems.length > 1
+            ? ` ${t("ui:start.moreOpen", { n: openItems.length - 1 })}`
+            : ""
         }`;
   return { banner, openItems, startWhy };
 }

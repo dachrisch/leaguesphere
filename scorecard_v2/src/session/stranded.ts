@@ -7,6 +7,7 @@
  * device's own score differs from the official one.
  */
 import type { GameLog } from "../api/types";
+import { t } from "../i18n/translate";
 import type { StoredOp } from "../offline/types";
 import { opLabel } from "../offline/opLabel";
 import { displayOf, type EventEnvelope } from "./events";
@@ -46,8 +47,7 @@ export function strandedScores(
 
 /** The one sentence in the strip; it names the count and the consequence. */
 export function strandedNotice(count: number): string {
-  const entries = count === 1 ? "1 Eintrag" : `${count} Einträge`;
-  return `${entries} nicht übertragen – nicht im offiziellen Spielbericht.`;
+  return t("ui:session.strandedNotice", { count });
 }
 
 /** Why this device's main score is the official one, when it differs. */
@@ -55,10 +55,9 @@ export function strandedScoreNote(scores: StrandedScores): string | null {
   if (!scores.differs) {
     return null;
   }
-  return (
-    `Dieses Gerät zeigt zusätzlich ${scores.deviceHome}:${scores.deviceAway} ` +
-    "(nicht offiziell)."
-  );
+  return t("ui:session.strandedScoreNote", {
+    device: `${scores.deviceHome}:${scores.deviceAway}`,
+  });
 }
 
 /** The row's label in the stranded list: the event's name where there is one. */

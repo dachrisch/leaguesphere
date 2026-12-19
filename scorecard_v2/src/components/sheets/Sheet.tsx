@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 /**
  * Focusable descendants in DOM order. `[tabindex="-1"]` is excluded on
@@ -80,6 +81,7 @@ export default function Sheet({
   wide = false,
   children,
 }: SheetProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const sheet = useRef<HTMLDivElement>(null);
   const restoreTo = useRef<HTMLElement | null>(null);
@@ -263,7 +265,7 @@ export default function Sheet({
             onClick={busy ? undefined : onClose}
             type="button"
           >
-            Schließen
+            {t("ui:sheet.close")}
           </button>
         </div>
         <div className="sheetbody">

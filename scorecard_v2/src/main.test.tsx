@@ -14,6 +14,17 @@ const { roots } = vi.hoisted(() => ({
 // jsdom has no service worker; the mock keeps the mount test from trying.
 vi.mock("./serviceWorker", () => ({ registerServiceWorker }));
 
+const { setLanguageProvider } = vi.hoisted(() => ({
+  setLanguageProvider: vi.fn(),
+}));
+
+// The mount wires the active i18n language into the shared API client; the
+// test only needs to see the provider it hands over.
+vi.mock("ls-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("ls-client")>();
+  return { ...actual, setLanguageProvider };
+});
+
 // `main.tsx` mounts into the real DOM at import time and never unmounts. Left
 // running, the app writes state after the test file's jsdom is gone, React then
 // renders without a `window` and the whole run turns red at random.
@@ -43,6 +54,7 @@ vi.mock("./api/client", async (importOriginal) => {
 
 beforeEach(() => {
   vi.resetModules();
+  setLanguageProvider.mockClear();
   document.body.innerHTML = '<div id="scorecard-v2-app"></div>';
 });
 
@@ -75,5 +87,15 @@ describe("main", () => {
     await import("./main");
 
     expect(registerServiceWorker).toHaveBeenCalled();
+  });
+
+  it("hands the active language to the shared API client", async () => {
+    await import("./main");
+
+    await vi.waitFor(() => expect(setLanguageProvider).toHaveBeenCalled());
+    const provider = setLanguageProvider.mock.calls[0]?.[0] as
+      | (() => string)
+      | undefined;
+    expect(provider?.()).toBe("de");
   });
 });
