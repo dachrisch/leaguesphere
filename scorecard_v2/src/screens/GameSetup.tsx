@@ -759,6 +759,7 @@ export default function GameSetupScreen({
                           players={(roster ?? []).filter(
                             (player) => player.side === side,
                           )}
+                          strict={game.passcheck === true}
                           value={value}
                         />
                       </div>

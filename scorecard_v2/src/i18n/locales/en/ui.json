@@ -479,6 +479,7 @@
   "picker": {
     "delete": "Delete",
     "digits": "Digits",
+    "duplicateJerseys": "Jersey numbers duplicated in the roster: {{jerseys}}. Please fix the passcheck – these numbers cannot be saved.",
     "jerseyNumber": "Jersey number",
     "manualLabel": "{{label}} (0–99)",
     "manualPlaceholder": "e.g. 23",

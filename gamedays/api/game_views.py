@@ -76,6 +76,7 @@ from gamedays.service.score_service import (
     set_cumulative_score,
 )
 from gamedays.service import passcheck_hooks, roster_hooks
+from gamedays.service import jersey_validation
 
 logger = logging.getLogger(__name__)
 
@@ -247,6 +248,17 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 conflict = device_lock_response(request, game, data)
                 if conflict is not None:
                     return conflict
+                # #3199: the passcheck selection is authoritative for the
+                # jerseys a submission names, on this path too (the old
+                # scorecard has no roster picker; checked games are scored
+                # with v2).
+                jersey_validation.validate_jerseys(
+                    game,
+                    jersey_validation.claims_from_legacy(
+                        data.get("event", []),
+                        GameService._resolve_team(data.get("team")).pk,
+                    ),
+                )
                 # The v1 name table is still a client contract: an unknown
                 # name used to fail in the shadow's translation (400, no
                 # rows). Reuse that table instead of copying it here so the
@@ -285,6 +297,8 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 detail=_("gamedays.api.create_team_logs_team_not_found")
                 % {"team": request.data.get("team")}
             )
+        except jersey_validation.JerseySelectionRefused as error:
+            return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
         except InvalidEnvelope as error:
             # An event name the store cannot represent (e.g. a client typo):
             # the whole request is rolled back, rows included.

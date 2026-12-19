@@ -43,8 +43,10 @@ def test_after_removal_v1_post_rows_no_events_and_exact_query_count(
     # 60 = 56 + the F2.2 milestone work of the touchdown write: the sequence
     # diff (2) and the push outbox row in its transaction (2, one
     # INSERT ... ON CONFLICT DO NOTHING after the game lookup).
+    # 62 = 60 + the #3199 jersey validation: resolving the submission team and
+    # reading its confirmed passcheck teams (no passcheck here, so no snapshot).
     pin_request_path_caches()
-    with django_assert_num_queries(60):
+    with django_assert_num_queries(62):
         response = post_legacy(client, game, body)
 
     assert response.status_code == 201

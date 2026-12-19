@@ -92,6 +92,23 @@ React/TypeScript field-entry app. Run `npm ci`, then `npm run test:run`,
   `offline/refusal.ts` turns it into the export the official keeps. A payload
   rejection (`400`/`422`) stays a retryable failure; only the 403 is terminal.
 
+## Confirmed passcheck
+
+- A game whose passcheck is confirmed (`Game.passcheck`) may only record the
+  jerseys of the gameday snapshot (`GET /api/game/<id>/roster`,
+  `PlayerlistGameday.gameday_jersey`): every jersey step is strict (grid,
+  keypad and the numeric fallback), and a number outside the selection blocks
+  saving instead of warning. The server enforces the same rule on both write
+  paths (`/api/game/<id>/events` and `/api/gamelog/<id>`,
+  `gamedays/service/jersey_validation.py`), so an offline write synced later
+  is refused with a 400 too.
+- A duplicated jersey number in the snapshot is ambiguous: the picker leaves it
+  out with a warning and the server refuses it. The passcheck has to be fixed.
+- The roster is refreshed while the tracking screen is open (every 60s and on
+  visibility change), so a passcheck corrected mid-game is picked up.
+- Without a confirmed passcheck, entry stays free numeric and no surnames are
+  shown.
+
 ## Offline scenario tests
 
 `tests/e2e_scenarios/` drives two independent Chromium processes (own profile,

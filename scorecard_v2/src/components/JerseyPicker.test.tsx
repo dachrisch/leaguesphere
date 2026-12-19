@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { RosterPlayer } from "../api/types";
 import JerseyPicker, {
+  jerseyAllowed,
   jerseyDigits,
   jerseyOptions,
   rosterSide,
@@ -13,8 +14,14 @@ import JerseyPicker, {
 const ROSTER: RosterPlayer[] = [
   { side: "home", jersey: 23, name: "Schulz" },
   { side: "home", jersey: 7, name: "Meier" },
-  { side: "home", jersey: 23, name: "Doppelt" },
   { side: "home", jersey: 42, name: null },
+];
+
+/** One number with two owners: the passcheck's data problem, not a pick. */
+const DUPLICATED: RosterPlayer[] = [
+  { side: "home", jersey: 7, name: "Meier" },
+  { side: "home", jersey: 23, name: "Schulz" },
+  { side: "home", jersey: 23, name: "Doppelt" },
 ];
 
 /** The same numbers, but the guests' side: the defender picker on a home pass. */
@@ -278,12 +285,12 @@ describe("JerseyPicker", () => {
     render(
       <JerseyPicker
         onChange={vi.fn()}
-        players={[{ side: "home", jersey: 7, name: "Meier" }, ...AWAY_ROSTER]}
+        players={[{ side: "home", jersey: 9, name: "Meier" }, ...AWAY_ROSTER]}
         value={null}
       />,
     );
 
-    const tile = screen.getByRole("button", { name: "Trikotnummer 7, Meier" });
+    const tile = screen.getByRole("button", { name: "Trikotnummer 9, Meier" });
     expect(tile).not.toHaveClass("choice-home");
     expect(tile).not.toHaveClass("choice-away");
   });
@@ -298,6 +305,36 @@ describe("JerseyPicker", () => {
     const tile = screen.getByRole("button", { name: "Trikotnummer 7" });
     expect(tile).toHaveTextContent(/^7$/);
     expect(tile).toHaveClass("sel");
+  });
+
+  it("warns about a duplicated number it cannot offer", () => {
+    render(<JerseyPicker onChange={vi.fn()} players={DUPLICATED} value={null} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Trikotnummern mehrfach im Kader: 23",
+    );
+    expect(
+      screen.queryByRole("button", { name: /Trikotnummer 23/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("warns about a duplicated number in keypad mode too", () => {
+    const big: RosterPlayer[] = Array.from({ length: 30 }, (_, index) => ({
+      side: "home" as const,
+      jersey: index + 1,
+      name: `Spieler${index + 1}`,
+    }));
+    render(
+      <JerseyPicker
+        onChange={vi.fn()}
+        players={[...big, { side: "home", jersey: 1, name: "Nochmal" }]}
+        value={null}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Trikotnummern mehrfach im Kader: 1",
+    );
   });
 
   it("offers the optional choice in keypad mode too", async () => {
@@ -324,7 +361,8 @@ describe("JerseyPicker", () => {
   });
 });
 
-describe("jerseyOptions", () => {  it("keeps the first row of a duplicated number", () => {
+describe("jerseyOptions", () => {
+  it("keeps every unambiguous number", () => {
     expect(jerseyOptions(ROSTER)).toEqual([
       { jersey: 7, name: "Meier" },
       { jersey: 23, name: "Schulz" },
@@ -332,10 +370,27 @@ describe("jerseyOptions", () => {  it("keeps the first row of a duplicated numbe
     ]);
   });
 
+  it("drops a duplicated number instead of picking its first row", () => {
+    expect(jerseyOptions(DUPLICATED)).toEqual([{ jersey: 7, name: "Meier" }]);
+  });
+
   it("strips anything that is not a jersey digit", () => {
     expect(jerseyDigits("5a1")).toBe("51");
     expect(jerseyDigits("123")).toBe("12");
     expect(jerseyDigits("")).toBe("");
+  });
+});
+
+describe("jerseyAllowed", () => {
+  it("accepts only unambiguous numbers of a checked roster", () => {
+    expect(jerseyAllowed(ROSTER, 23, true)).toBe(true);
+    expect(jerseyAllowed(ROSTER, 99, true)).toBe(false);
+    expect(jerseyAllowed(DUPLICATED, 23, true)).toBe(false);
+    // No roster (a failed read) must not block the entry.
+    expect(jerseyAllowed([], 99, true)).toBe(true);
+    // Without a passcheck everything numeric is allowed.
+    expect(jerseyAllowed(ROSTER, 99, false)).toBe(true);
+    expect(jerseyAllowed(ROSTER, null, false)).toBe(false);
   });
 });
 

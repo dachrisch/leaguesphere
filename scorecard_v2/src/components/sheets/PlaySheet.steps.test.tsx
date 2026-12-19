@@ -110,4 +110,36 @@ describe("PlaySheet steps and payloads (N4 FE4 characterization)", () => {
     }
     expect(walks).toMatchSnapshot();
   });
+
+  it("refuses an out-of-roster keypad number on a confirmed passcheck", () => {
+    const big: RosterPlayer[] = Array.from({ length: 30 }, (_, index) => ({
+      side: "home" as const,
+      jersey: index + 1,
+      name: `Spieler${index + 1}`,
+    }));
+    render(
+      <PlaySheet
+        drive={seriesAt(20)}
+        initialResult="gain"
+        initialType="run"
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+        passcheck
+        roster={big}
+        side="home"
+        teamName="Ravens"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Weiter" })); // result
+    // The player step now uses the keypad (30 players).
+    fireEvent.click(screen.getByRole("button", { name: "9" }));
+    fireEvent.click(screen.getByRole("button", { name: "9" }));
+    expect(screen.getByRole("button", { name: "Weiter" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: "7" }));
+    expect(screen.getByRole("button", { name: "Weiter" })).toBeEnabled();
+    cleanup();
+  });
 });

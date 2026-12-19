@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { WIRE } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
-import JerseyPicker from "../JerseyPicker";
+import JerseyPicker, { jerseyAllowed } from "../JerseyPicker";
 import QuarterbackPick from "../QuarterbackPick";
 import { errorMessage } from "./errors";
 import Sheet from "./Sheet";
@@ -69,6 +69,8 @@ interface MissedPatSheetProps {
   opponentName: string;
   /** Both sides as loaded from the API, `null` while the request runs. */
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: every entered jersey must be on it. */
+  strict?: boolean;
   /** The try's quarterback, pre-selected like the pass sheet does. */
   lastQuarterback?: number | null;
   /**
@@ -94,6 +96,7 @@ export default function MissedPatSheet({
   side,
   opponentName,
   roster,
+  strict = false,
   lastQuarterback = null,
   initialJersey = null,
   onSubmit,
@@ -113,6 +116,11 @@ export default function MissedPatSheet({
     roster === null ? [] : roster.filter((player) => player.side === side);
   const defenders =
     roster === null ? [] : roster.filter((player) => player.side !== side);
+  const ready =
+    !posting &&
+    (jersey === null || jerseyAllowed(players, jersey, strict)) &&
+    (qb === null || jerseyAllowed(players, qb, strict)) &&
+    (defender === null || jerseyAllowed(defenders, defender, strict));
 
   const save = async (): Promise<void> => {
     if (posting) {
@@ -138,7 +146,7 @@ export default function MissedPatSheet({
       footer={
         <button
           className="startbtn"
-          disabled={posting}
+          disabled={!ready}
           onClick={() => void save()}
           type="button"
         >
@@ -181,6 +189,7 @@ export default function MissedPatSheet({
         onChange={setQb}
         roster={roster}
         side={side}
+        strict={strict}
         value={qb}
       />
 
@@ -194,6 +203,7 @@ export default function MissedPatSheet({
         onChange={setJersey}
         optionalLabel={t("ui:jersey.withoutNumber")}
         players={players}
+        strict={strict}
         value={jersey}
       />
 
@@ -220,6 +230,7 @@ export default function MissedPatSheet({
         onChange={setDefender}
         optionalLabel={t("ui:jersey.withoutNumber")}
         players={defenders}
+        strict={strict}
         value={defender}
       />
     </Sheet>

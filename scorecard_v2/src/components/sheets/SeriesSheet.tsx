@@ -12,7 +12,7 @@ import {
   spotText,
 } from "../../app/drive";
 import { spotValue } from "./FieldPositionSheet";
-import JerseyPicker, { jerseyOptions } from "../JerseyPicker";
+import JerseyPicker, { jerseyAllowed, jerseyOptions } from "../JerseyPicker";
 import { errorMessage } from "./errors";
 import Sheet from "./Sheet";
 import { yardsText, yardsValue } from "./yards";
@@ -195,6 +195,8 @@ interface SeriesSheetProps {
    * request is still running.
    */
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: the entered jersey must be on it. */
+  strict?: boolean;
   /**
    * Writes the events and resolves once the server answered with the new log.
    * Rejects on failure — the sheet then stays open and shows the message.
@@ -233,6 +235,7 @@ export default function SeriesSheet({
   opponentName,
   side,
   roster,
+  strict = false,
   onSubmit,
   onClose,
   onBack,
@@ -340,7 +343,11 @@ export default function SeriesSheet({
       : mirror(deadBallSpot)
     : null;
   const ready =
-    !posting && validation === null && !catchInvalid && !deadBallInvalid;
+    !posting &&
+    validation === null &&
+    !catchInvalid &&
+    !deadBallInvalid &&
+    (jersey === null || jerseyAllowed(players, jersey, strict));
 
   const save = async (): Promise<void> => {
     if (saving.current || !ready) { // pragma: no branch -- the save button is disabled while a write is in flight
@@ -513,6 +520,7 @@ export default function SeriesSheet({
               onChange={setJersey}
               optionalLabel={t("ui:jersey.withoutNumber")}
               players={players}
+              strict={strict}
               value={jersey}
             />
           )}

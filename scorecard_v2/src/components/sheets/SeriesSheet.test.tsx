@@ -26,6 +26,7 @@ function renderSheet(
   onSubmit?: Submit,
   roster: RosterPlayer[] | null = ROSTER,
   timeouts: TimeoutRecord[] = [],
+  strict = false,
 ) {
   const submit = onSubmit ?? vi.fn<Submit>(async () => undefined);
   const onClose = vi.fn();
@@ -37,6 +38,7 @@ function renderSheet(
       opponentName="Wolves"
       roster={roster}
       side="home"
+      strict={strict}
       teamName="Ravens"
       timeouts={timeouts}
     />,
@@ -89,6 +91,25 @@ describe("SeriesSheet", () => {
     expect(onSubmit).toHaveBeenCalledWith([
       { name: "First Down", player: 23 },
     ]);
+  });
+
+  it("refuses a keypad number outside a confirmed roster", async () => {
+    const big: RosterPlayer[] = Array.from({ length: 30 }, (_, index) => ({
+      side: "home" as const,
+      jersey: index + 1,
+      name: `Spieler${index + 1}`,
+    }));
+    renderSheet("first", undefined, big, [], true);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "9" }));
+    await user.click(screen.getByRole("button", { name: "9" }));
+    expect(saveButton()).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Löschen" }));
+    await user.click(screen.getByRole("button", { name: "Löschen" }));
+    await user.click(screen.getByRole("button", { name: "7" }));
+    expect(saveButton()).toBeEnabled();
   });
 
   it("records a first down without a jersey", async () => {

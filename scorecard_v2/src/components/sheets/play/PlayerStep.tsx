@@ -15,6 +15,7 @@ export function PlayerStep({ play }: { play: PlaySheetState }) {
     players,
     step,
     goNext,
+    strict,
   } = play;
   return (
     <>
@@ -33,6 +34,7 @@ export function PlayerStep({ play }: { play: PlaySheetState }) {
         onPick={goNext}
         optionalLabel={t("ui:jersey.withoutNumber")}
         players={players}
+        strict={strict}
         value={jersey}
       />
     </>
