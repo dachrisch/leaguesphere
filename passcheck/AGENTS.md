@@ -56,22 +56,6 @@ here any more; see `roster.models`. `TeamRelationship.lower_teams` (Phase 11) re
   keeps the original body).
 - Built with Vite (`vite.config.mts`) into `static/` for Django `collectstatic`.
 
-### i18n (frontend)
-- Catalogs: `src/i18n/locales/{de,en}/ui.json`. German is the source language and the
-  fallback; English is filled alongside it and parity is checked with
-  `npm run i18n:check`.
-- Components read `t("ui:…")` from `useTranslation()`; non-React modules
-  (validation messages, API fallbacks) use `src/i18n/translate.ts`.
-- `src/index.tsx` renders once `src/i18n/config.ts` resolves, then wires
-  `setLanguageProvider` so every API call sends `Accept-Language`. `<html lang>`
-  follows the active language (ls-i18n); the language selector is deliberately
-  not rendered (Phase 5.1 decides cookie precedence).
-- Tests: `src/setupTests.ts` loads `src/i18n/testConfig.ts` (German default); an
-  English test changes the language explicitly.
-- The static Vite shells (`index.html`, `public/index.html`) carry the German
-  default `lang="de"` and a German `<noscript>`; a no-JS page cannot use the
-  runtime catalog.
-
 ---
 
 ## Conventions & gotchas
@@ -104,12 +88,21 @@ Changes here run: **python-designer backend shard (pytest passcheck/tests/) + pa
 
 ## i18n
 
-- This app's backend catalog (`locale/<language>/LC_MESSAGES/django.po`) and frontend
-  ls-i18n catalogs (`src/i18n/locales/{de,en}/<namespace>.json`) land with their i18n
-  PRs; until then the German source text is the fallback. German stays the source
-  language, English is filled alongside and parity-checked.
-- Extract frontend strings with `npm run i18n:extract` and check them with
-  `npm run i18n:check`; update backend catalogs with
+- Backend catalog: `locale/<language>/LC_MESSAGES/django.po`. Update it with
   `python3 scripts/update_i18n_catalogs.py --app <app>`, never with `makemessages` by hand.
+- Frontend catalogs: `src/i18n/locales/{de,en}/ui.json`. German is the source language and
+  the fallback; English is filled alongside it and parity is checked with
+  `npm run i18n:check`. Extract new keys with `npm run i18n:extract`.
+- Components read `t("ui:…")` from `useTranslation()`; non-React modules
+  (validation messages, API fallbacks) use `src/i18n/translate.ts`.
+- `src/index.tsx` renders once `src/i18n/config.ts` resolves, then wires
+  `setLanguageProvider` so every API call sends `Accept-Language`. `<html lang>`
+  follows the active language (ls-i18n); the language selector is deliberately
+  not rendered (Phase 5.1 decides cookie precedence).
+- Tests: `src/setupTests.ts` loads `src/i18n/testConfig.ts` (German default); an
+  English test changes the language explicitly.
+- The static Vite shells (`index.html`, `public/index.html`) carry the German
+  default `lang="de"` and a German `<noscript>`; a no-JS page cannot use the
+  runtime catalog.
 - Conventions: [ADR 0032](../docs/topics/architecture/adr/0032-i18n-strategy.md) and
   [ADR 0033](../docs/topics/architecture/adr/0033-i18n-catalog-keys.md).
