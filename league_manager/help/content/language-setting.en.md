@@ -31,4 +31,5 @@ That text is not translated yet; German is the source language. Feel free to
 report it to the LeagueSphere team.
 
 **Can I set the language per person in my team?**
-Yes – the setting is tied to the browser, not to the account.
+Each person sets the language in their own browser — it is not an account
+setting.

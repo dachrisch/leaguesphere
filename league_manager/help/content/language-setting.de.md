@@ -31,4 +31,5 @@ Diese Stelle ist noch nicht übersetzt; Deutsch ist die Ausgangssprache. Melde
 sie gerne dem LeagueSphere-Team.
 
 **Kann ich die Sprache pro Person im Team einstellen?**
-Ja – die Einstellung hängt am Browser, nicht am Konto.
+Jede Person stellt die Sprache in ihrem eigenen Browser ein – sie ist keine
+Kontoeinstellung.

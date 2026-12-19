@@ -35,11 +35,22 @@ Tick each code per app and language. `☐` = not yet checked.
 | Scorecard (legacy) | `/scorecard/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
 | Scorecard v2 | `/scorecard/v2/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
 | Gameday Designer | `/gamedays/gameday/design/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
-| Liveticker | `/liveticker/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
-| Share widget | `/share/` and the embedded widget | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
-| Help chat | the chat launcher on any page | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
+| Liveticker | `/liveticker/` | ☐L n/a-S ☐M ☐C ☐E | ☐L n/a-S ☐M ☐C ☐E |
+| Share widget | `/share/` and the embedded widget | ☐L n/a-S ☐M ☐C ☐E | ☐L n/a-S ☐M ☐C ☐E |
+| Help chat | the chat launcher on any page | ☐L n/a-S ☐M ☐C ☐E | ☐L n/a-S ☐M ☐C ☐E |
 | Help pages | `/help/`, `/help/language-setting/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
-| Journey dashboard | `/gamedays/progress/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
+| Journey dashboard | `/gamedays/progress/` | ☐L n/a-S ☐M ☐C ☐E | ☐L n/a-S ☐M ☐C ☐E |
+
+Surface notes:
+
+- **S is n/a** on `share`, `help_chat`, `journey_dashboard` and the `liveticker`
+  v2 shell: these surfaces have no in-app selector of their own; they follow
+  the cookie set elsewhere.
+- `passcheck` and `scorecard_v2` are standalone SPA shells: their **S** check is
+  the shared in-app **Sprache** / **Language** select, not the Django header
+  switcher.
+- The help topic ships text-first: its screenshot is deferred to the stage-QA
+  follow-up, once a stage build with the topic is deployed.
 
 Scores: for each `M` finding record app, screen, the untranslated string and
 whether it is a missing catalog entry or a hardcoded literal.
