@@ -1,6 +1,8 @@
+import { useTranslation } from "react-i18next";
+
 import type { GameRules } from "../../api/rules";
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
-import { NEXT_DOWN_LABELS, type UnsportsmanlikeRecord } from "./penalty/catalogue";
+import { NEXT_DOWN_KEYS, type UnsportsmanlikeRecord } from "./penalty/catalogue";
 import { PenaltyChoice } from "./penalty/PenaltyChoice";
 import { PenaltyPlayers } from "./penalty/PenaltyPlayers";
 import { PenaltyTeam } from "./penalty/PenaltyTeam";
@@ -92,6 +94,7 @@ export default function PenaltySheet({
   onSubmit,
   onClose,
 }: PenaltySheetProps) {
+  const { t } = useTranslation();
   const penalty = usePenaltySheet({
     teamName,
     opponentName,
@@ -130,14 +133,14 @@ export default function PenaltySheet({
           type="button"
         >
           {posting
-            ? "Speichern …"
+            ? t("ui:penalty.save.saving")
             : selected === null
-              ? "Strafe wählen"
-              : team === null
-                ? "Team wählen"
+              ? t("ui:penalty.save.pickPenalty")
+              : team === null /* pragma: no branch -- picking a penalty always sets its team */
+                ? t("ui:penalty.save.pickTeam")
                 : missingJersey
-                  ? "Nummer wählen"
-                  : "Speichern"}
+                  ? t("ui:penalty.save.pickNumber")
+                  : t("ui:penalty.save.save")}
         </button>
       }
       onClose={onClose}
@@ -161,16 +164,23 @@ export default function PenaltySheet({
 
       <p className="sheetnote">
         {selected === null
-          ? "Strafe auswählen."
-          : `${selected.name} · gegen ${team ?? "–"} · ${yardage ?? 0} Yards${
-              spotAfter === null ? "" : ` · bis ${spotAfter}`
-            } · ${
-              NEXT_DOWN_LABELS[nextDown]
-            }${
-              kind === "unsportsmanlike" && unsportsmanlike.trim() !== ""
-                ? ` · Nr. ${unsportsmanlike.trim()}`
-                : ""
-            }`}
+          ? t("ui:penalty.summary.empty")
+          : t("ui:penalty.summary.line", {
+              name: selected.name,
+              team: team ?? "–", // pragma: no branch -- a selected penalty always has a team
+              yards: yardage ?? 0,
+              spot:
+                spotAfter === null
+                  ? ""
+                  : t("ui:penalty.summary.spot", { spot: spotAfter }),
+              nextDown: t(NEXT_DOWN_KEYS[nextDown]),
+              number:
+                kind === "unsportsmanlike" && unsportsmanlike.trim() !== ""
+                  ? t("ui:penalty.summary.number", {
+                      number: unsportsmanlike.trim(),
+                    })
+                  : "",
+            })}
       </p>
     </Sheet>
   );

@@ -11,6 +11,45 @@
     "north": "Nord",
     "south": "Süd"
   },
+  "edit": {
+    "clock": {
+      "minutes": "Minuten",
+      "note": "Restliche Spielzeit, als der Eintrag gemacht wurde – mm:ss.",
+      "seconds": "Sekunden"
+    },
+    "fieldpos": {
+      "yardsLabel": "Yardlinie (0–25)",
+      "yardsWarning": "Die Yardlinie liegt zwischen 0 und 25."
+    },
+    "half": "{{team}} · {{half}}. Halbzeit",
+    "jersey": {
+      "group": "Trikotnummer",
+      "label": "Trikot",
+      "noRoster": "Kein Kader geladen – die Nummer kann nicht geändert werden.",
+      "titleOptional": "Trikotnummer (optional)",
+      "titleRequired": "Trikotnummer"
+    },
+    "opponentFallback": "Gegner",
+    "play": {
+      "defenseGroup": "Trikotnummer Defense",
+      "deflection": "Deflection {{opponent}} (optional)",
+      "direction": "Raumrichtung",
+      "gain": "Gewinn",
+      "loss": "Verlust",
+      "qbLabel": "Quarterback",
+      "qbNote": "Ändert nur diesen Spielzug. Den Standard für die nächsten Pässe stellt der Eintrag „QB“ im Spielzug-Menü.",
+      "qbSection": "Quarterback",
+      "section": "Raumgewinn / Verlust",
+      "tackle": "Tackle {{opponent}} (optional)",
+      "yards": "Yards",
+      "yardsInvalid": "Bitte eine Distanz zwischen 0 und 99 Yards angeben."
+    },
+    "save": "Änderung speichern",
+    "saveError": "Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "textLabel": "Text (optional)",
+    "title": "{{event}} ändern"
+  },
   "field": {
     "half": "Feldhälfte",
     "opponent": "B · gegnerische",
@@ -35,6 +74,70 @@
   "jersey": {
     "defense": "Defense",
     "withoutNumber": "Ohne Nummer"
+  },
+  "penalty": {
+    "loadError": "Die Strafen konnten nicht geladen werden. Bitte erneut versuchen.",
+    "nextDown": {
+      "firstDown": "First Down",
+      "lossOfDown": "Loss of Down",
+      "repeat": "Wiederholung"
+    },
+    "players": {
+      "disqualified": "Damit ist die Person automatisch disqualifiziert.",
+      "historyEntry": "Halbzeit {{half}}: {{value}}",
+      "historyNoNumber": "ohne Nummer",
+      "historyNumber": "Nr. {{number}}",
+      "historyTitle": "Bisher für {{team}}",
+      "jerseyOptional": "Trikotnummer (optional)",
+      "jerseyRequired": "Trikotnummer (Pflicht)",
+      "label": "Trikot",
+      "missingJersey": "Bei einer Disqualifikation ist die Trikotnummer Pflicht.",
+      "noHistory": "Noch kein Unsportliches Verhalten für {{team}} erfasst.",
+      "noRoster": "Kein Kader geladen – die Strafe wird für das ganze Team gespeichert.",
+      "repeated": "Nr. {{number}} hat bereits {{prior}} UNV – dieser Eintrag wäre der {{next}}.",
+      "rosterLoading": "Kader lädt …",
+      "teamWide": "Ganzes Team",
+      "unvLabel": "Nummern als Freitext",
+      "unvNote": "Mehrere Nummern mit Komma oder Leerzeichen. Zwei UNV derselben Nummer bedeuten automatisch Disqualifikation.",
+      "unvPlaceholder": "z. B. 12, 7 oder 12 7",
+      "unvSection": "Trikotnummer(n) (optional)"
+    },
+    "save": {
+      "pickNumber": "Nummer wählen",
+      "pickPenalty": "Strafe wählen",
+      "pickTeam": "Team wählen",
+      "save": "Speichern",
+      "saving": "Speichern …"
+    },
+    "saveError": "Die Strafe konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "search": {
+      "empty": "Keine Strafe gefunden.",
+      "group": "Strafen",
+      "loading": "Strafen laden …",
+      "placeholder": "Strafe eingeben …",
+      "showAll": "Alle {{count}} Strafen anzeigen",
+      "title": "Strafe suchen"
+    },
+    "summary": {
+      "empty": "Strafe auswählen.",
+      "line": "{{name}} · gegen {{team}} · {{yards}} Yards{{spot}} · {{nextDown}}{{number}}",
+      "number": " · Nr. {{number}}",
+      "spot": " · bis {{spot}}"
+    },
+    "team": {
+      "title": "Gegen wen?"
+    },
+    "yardage": {
+      "after": "Nach der Strafe: {{spot}}",
+      "direction": "Raumrichtung",
+      "gain": "Gewinn",
+      "halving": "(Halbierung greift, wenn die Distanz kürzer ist)",
+      "label": "Yardage (0–{{max}})",
+      "loss": "Verlust",
+      "nextDownSection": "Nächster Versuch",
+      "section": "Raumgewinn der Strafe (Yards)",
+      "tooLong": "Die Strafe kann höchstens {{max}} Yards betragen."
+    }
   },
   "play": {
     "defender": {
