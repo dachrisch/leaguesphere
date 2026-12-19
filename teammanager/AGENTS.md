@@ -35,3 +35,12 @@ cd leaguesphere && pytest teammanager
 ## CI scope (scoped CI)
 
 Changes here run: **python-officials shard scope (includes `teammanager/` tests).** Scoping details: [Scoped CI](../docs/topics/deployment/scoped-ci.md).
+
+## i18n
+
+- This app's backend catalog (`locale/<language>/LC_MESSAGES/django.po`) lands with its
+  i18n PR; until then the German source text is the fallback. German stays the source
+  language and English is filled alongside.
+- Update catalogs with `python3 scripts/update_i18n_catalogs.py --app <app>`, never with
+  `makemessages` by hand. Conventions:
+  [ADR 0033](../docs/topics/architecture/adr/0033-i18n-catalog-keys.md).

@@ -134,3 +134,15 @@ I5) is a product finding, not a harness error; do not weaken it.
 
 `npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
 Phase 4 diff-scoped frontend branch gate for this app.
+
+## i18n
+
+- This app's backend catalog (`locale/<language>/LC_MESSAGES/django.po`) and frontend
+  ls-i18n catalogs (`src/i18n/locales/{de,en}/<namespace>.json`) land with their i18n
+  PRs; until then the German source text is the fallback. German stays the source
+  language, English is filled alongside and parity-checked.
+- Extract frontend strings with `npm run i18n:extract` and check them with
+  `npm run i18n:check`; update backend catalogs with
+  `python3 scripts/update_i18n_catalogs.py --app <app>`, never with `makemessages` by hand.
+- Conventions: [ADR 0032](../docs/topics/architecture/adr/0032-i18n-strategy.md) and
+  [ADR 0033](../docs/topics/architecture/adr/0033-i18n-catalog-keys.md).

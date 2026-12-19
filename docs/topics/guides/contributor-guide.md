@@ -189,7 +189,8 @@ apps' catalogs, but never the same one.
 
 CI also runs `scripts/check_i18n_frontend.py` (de/en key parity for every frontend app
 with `src/i18n/locales`) and, in migrated apps, an ESLint guard against unwrapped JSX
-text. Both discover their apps, so a new catalog is covered when it lands.
+text. Both discover their apps, so a new catalog is covered when it lands; each app's
+`AGENTS.md` carries its own i18n section.
 
 ### Add a frontend string
 

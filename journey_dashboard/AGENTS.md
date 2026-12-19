@@ -42,3 +42,13 @@ Phase 4 diff-scoped frontend branch gate for this app.
 ## CI scope (scoped CI)
 
 Changes here run: **journey_dashboard_js frontend job (npm --prefix journey_dashboard/); FE-only, no Python tests.** Scoping details: [Scoped CI](../docs/topics/deployment/scoped-ci.md).
+
+## i18n
+
+- Frontend copy lives in `src/i18n/locales/{de,en}/<namespace>.json` (ls-i18n). German is
+  the source language and the fallback; keep English filled and run
+  `npm run i18n:check` (also part of `npm run verify`).
+- Components read `t("ui:…")` from `useTranslation()`; tests keep the German default and
+  an English test switches the language explicitly.
+- Conventions: [ADR 0032](../docs/topics/architecture/adr/0032-i18n-strategy.md) and
+  [ADR 0033](../docs/topics/architecture/adr/0033-i18n-catalog-keys.md).
