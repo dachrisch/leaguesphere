@@ -1336,6 +1336,14 @@ jobs:
           name: Check gettext catalogs
           command: python3 scripts/check_po_catalogs.py --root .
       - run:
+          name: Check frontend i18n key parity
+          command: |
+            # Always-on: every frontend app with committed de/en catalogs must
+            # have identical key sets (mirrors packages/ls-i18n check-parity).
+            # Apps without catalogs are skipped, so an unmerged lane that adds
+            # the first catalog does not fail master. stdlib only.
+            python3 scripts/check_i18n_frontend.py --root .
+      - run:
           name: Check complexity budget
           command: |
             # Also always-on (N4 gate G, issue #2729): no changed Python
@@ -1372,6 +1380,16 @@ jobs:
       - checkout
       - setup_uv
       - compile_gettext_catalogs
+      - run:
+          name: Fail on stale gettext catalogs
+          command: |
+            # Always-on: makemessages must not find source strings the
+            # committed catalogs lack (or entries they keep as obsolete).
+            # --existing only checks apps with a committed catalog, so an
+            # unmerged lane that adds the first catalog does not fail master;
+            # --check restores every catalog, --no-compile reuses the step
+            # above. gettext comes from compile_gettext_catalogs.
+            uv run python scripts/update_i18n_catalogs.py --all --existing --check --no-compile
       - run:
           name: Regenerate the committed OpenAPI schema and fail on drift
           command: uv run python scripts/check_openapi_schema.py

@@ -175,14 +175,21 @@ Update catalogs with the helper instead of `makemessages`, then compile:
 ```bash
 python3 scripts/update_i18n_catalogs.py --app gamedays   # one app (league_manager -> root locale/)
 python3 scripts/update_i18n_catalogs.py --all
-python3 scripts/update_i18n_catalogs.py --check          # what CI runs
+python3 scripts/update_i18n_catalogs.py --all --existing --check --no-compile  # what CI runs
 python3 scripts/check_po_catalogs.py
 python manage.py compilemessages
 ```
 
+`--existing` only checks apps with a committed catalog, so an unmerged branch that adds
+an app's first catalog does not fail master.
+
 The helper uses `--no-location`, normalizes `POT-Creation-Date`, removes obsolete entries
 and keeps existing translations. One PR per catalog: parallel PRs may edit different
 apps' catalogs, but never the same one.
+
+CI also runs `scripts/check_i18n_frontend.py` (de/en key parity for every frontend app
+with `src/i18n/locales`) and, in migrated apps, an ESLint guard against unwrapped JSX
+text. Both discover their apps, so a new catalog is covered when it lands.
 
 ### Add a frontend string
 

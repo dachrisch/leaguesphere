@@ -272,3 +272,26 @@ def test_main_check_without_drift_succeeds(tmp_path, monkeypatch, capsys):
         == 0
     )
     assert "Catalogs are up to date." in capsys.readouterr().out
+
+
+def test_existing_filters_out_an_app_without_a_catalog(tmp_path):
+    (tmp_path / "manage.py").write_text("", encoding="utf-8")
+    (tmp_path / "gamedays/locale/de/LC_MESSAGES").mkdir(parents=True)
+    (tmp_path / "roster").mkdir()
+    (tmp_path / "roster/apps.py").write_text("", encoding="utf-8")
+
+    assert set(updater.discover_apps(tmp_path)) >= {"gamedays", "roster"}
+    selected = updater.select_apps(tmp_path, all_apps=True, existing=True)
+
+    assert "gamedays" in selected
+    assert "roster" not in selected
+
+
+def test_existing_also_applies_to_explicit_apps(tmp_path):
+    (tmp_path / "manage.py").write_text("", encoding="utf-8")
+    (tmp_path / "gamedays/locale/de/LC_MESSAGES").mkdir(parents=True)
+    (tmp_path / "roster").mkdir()
+
+    assert updater.select_apps(
+        tmp_path, apps=["gamedays", "roster"], existing=True
+    ) == ["gamedays"]

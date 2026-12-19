@@ -145,6 +145,7 @@ function Message({ busy, message, onAction, undone }) {
         .join(' ')}
     >
       <div className="ls-chat-bubble">
+        {/* eslint-disable-next-line no-restricted-syntax -- "Copilot" is a brand name, not translated */}
         {!isUser && <span className="ls-chat-author">Copilot</span>}
         <p className="ls-chat-text">
           {isUser ? (
