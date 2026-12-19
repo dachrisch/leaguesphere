@@ -15,6 +15,7 @@ export function QuarterbackStep({ play }: { play: PlaySheetState }) {
     qbMissing,
     roster,
     side,
+    strict,
   } = play;
   return (
     <>
@@ -25,6 +26,7 @@ export function QuarterbackStep({ play }: { play: PlaySheetState }) {
         onPick={step === "qb" ? goNext : undefined}
         roster={roster}
         side={side}
+        strict={strict}
         value={qb}
       />
       {qbMissing ? (

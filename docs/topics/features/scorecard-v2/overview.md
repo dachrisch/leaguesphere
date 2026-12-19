@@ -188,7 +188,13 @@ no reload.
    penalty — and one whose entry may name nobody leads the grid with an
    **Ohne Nummer** / **Ganzes Team** tile. A name is only shown for a team
    whose passcheck was done: without it the pad shows the numbers alone
-   (never a surname borrowed from another jersey). The number buttons carry
+   (never a surname borrowed from another jersey). With a confirmed passcheck
+   the picker is strict: only the gameday snapshot's jerseys are offered (a
+   duplicated number is left out with a warning, because it names no single
+   player), and a sheet cannot be saved with a number outside it. The server
+   enforces the same rule on both write paths, so an offline entry synced later
+   is refused with a clear 400 instead of being recorded. Without a passcheck
+   the numeric entry stays free. The number buttons carry
    the colour of the side they belong to (home red, guests green), so a
    defender entry turns green even while the home team has the ball. The touchdown
    is saved alone; the extra point is asked **after the try** in place of the

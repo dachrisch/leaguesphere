@@ -53,21 +53,41 @@ function sideClass({
 }
 
 /**
- * One option per jersey number.
+ * Numbers the snapshot lists more than once.
  *
- * `GET /api/game/<id>/roster` deliberately returns duplicate numbers as they
- * are (the passcheck flags that data problem instead of hiding it), but the
- * write payload only carries the number — two buttons with the same number
- * would be indistinguishable, so the first one wins here.
+ * The roster endpoint deliberately returns duplicates (the passcheck flags
+ * that data problem), but a write payload only carries the number: with two
+ * rows for one number no event can be attributed to a player. The server
+ * refuses such a write, so the picker neither offers the number nor accepts
+ * it from the keypad.
+ */
+export function duplicateJerseys(players: RosterPlayer[]): number[] {
+  const counts = new Map<number, number>();
+  for (const player of players) {
+    counts.set(player.jersey, (counts.get(player.jersey) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .filter(([, count]) => count > 1)
+    .map(([jersey]) => jersey)
+    .sort((left, right) => left - right);
+}
+
+/**
+ * One option per unambiguous jersey number.
+ *
+ * A duplicated number has no single owner, so it is left out instead of
+ * letting the first row win (the old behaviour): picking it would write an
+ * event nobody can attribute.
  */
 export function jerseyOptions(players: RosterPlayer[]): JerseyOption[] {
-  const seen = new Set<number>();
+  const duplicated = new Set(duplicateJerseys(players));
   const options: JerseyOption[] = [];
   for (const player of players) {
-    if (seen.has(player.jersey)) {
+    // A duplicated number is skipped for every one of its rows, so each
+    // remaining number is offered exactly once.
+    if (duplicated.has(player.jersey)) {
       continue;
     }
-    seen.add(player.jersey);
     options.push({ jersey: player.jersey, name: player.name });
   }
   return options.sort((left, right) => left.jersey - right.jersey);
@@ -94,7 +114,12 @@ export function jerseyAllowed(
   if (jersey === null) {
     return false;
   }
-  return !strict || players.length === 0 || players.some((player) => player.jersey === jersey);
+  if (!strict || players.length === 0) {
+    return true;
+  }
+  // Exactly one row: a duplicated number names no single player, and the
+  // server refuses it.
+  return players.filter((player) => player.jersey === jersey).length === 1;
 }
 
 interface JerseyPickerProps {
@@ -337,29 +362,44 @@ export default function JerseyPicker({
   const resolvedLabel = label ?? t("ui:picker.jerseyNumber");
   const group = groupLabel ?? resolvedLabel;
   const side = rosterSide(players);
+  const duplicates = duplicateJerseys(players);
+  // A duplicated number has two owners: say why it is missing rather than
+  // showing a number that silently belongs to the first row.
+  const duplicateNote =
+    duplicates.length === 0 ? null : (
+      <p className="sheetwarn" role="alert">
+        {t("ui:picker.duplicateJerseys", {
+          jerseys: duplicates.join(", "),
+        })}
+      </p>
+    );
 
   if (options.length > KEYPAD_ABOVE) {
     return (
-      <JerseyKeypad
-        disabled={disabled}
-        groupLabel={group}
-        label={resolvedLabel}
-        onChange={onChange}
-        onPick={onPick}
-        optionalLabel={optionalLabel}
-        optionalSelected={optionalSelected}
-        options={options}
-        side={side}
-        strict={strict}
-        trailing={trailing}
-        value={value}
-      />
+      <>
+        {duplicateNote}
+        <JerseyKeypad
+          disabled={disabled}
+          groupLabel={group}
+          label={resolvedLabel}
+          onChange={onChange}
+          onPick={onPick}
+          optionalLabel={optionalLabel}
+          optionalSelected={optionalSelected}
+          options={options}
+          side={side}
+          strict={strict}
+          trailing={trailing}
+          value={value}
+        />
+      </>
     );
   }
 
   if (options.length === 0) {
     return (
       <div className="sheetfield">
+        {duplicateNote}
         <label className="sheetlabel" htmlFor={inputId}>
           {t("ui:picker.manualLabel", { label: resolvedLabel })}
         </label>
@@ -386,11 +426,13 @@ export default function JerseyPicker({
   }
 
   return (
-    <div
-      aria-label={group}
-      className={compact ? "choicerow" : "choicegrid"}
-      role="group"
-    >
+    <>
+      {duplicateNote}
+      <div
+        aria-label={group}
+        className={compact ? "choicerow" : "choicegrid"}
+        role="group"
+      >
       {optionalLabel === undefined ? null : (
         <OptionalChoice
           disabled={disabled}
@@ -448,6 +490,7 @@ export default function JerseyPicker({
           value={null}
         />
       )}
-    </div>
+      </div>
+    </>
   );
 }

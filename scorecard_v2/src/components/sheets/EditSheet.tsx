@@ -4,7 +4,7 @@ import { WIRE, wiresOf } from "../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../api/types";
 import { FIELD_LENGTH, MIDFIELD, SERIES_START, formatYards } from "../../app/drive";
-import JerseyPicker, { jerseyOptions } from "../JerseyPicker";
+import JerseyPicker, { jerseyAllowed, jerseyOptions } from "../JerseyPicker";
 import QuarterbackPick from "../QuarterbackPick";
 import { MAX_CHALLENGE_TEXT } from "../../app/limits";
 import { errorMessage } from "./errors";
@@ -246,6 +246,8 @@ interface EditSheetProps {
   side: RosterPlayer["side"];
   /** Both sides as loaded from the API, `null` while the request runs. */
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: every entered jersey must be on it. */
+  strict?: boolean;
   /** The other team, so the defense picker names it. */
   opponentName?: string;
   /** The stored jersey of the row. */
@@ -271,6 +273,7 @@ export default function EditSheet({
   half,
   side,
   roster,
+  strict = false,
   opponentName,
   jersey,
   input,
@@ -327,12 +330,17 @@ export default function EditSheet({
   // An empty or unreadable distance must not become a 0-yard row: the sheet
   // would silently "correct" the play to something else.
   const playYardsInvalid = field === "play" && yardsValue(playYards) === null;
+  const jerseyInvalid =
+    (value !== null && !jerseyAllowed(players, value, strict)) ||
+    (qb !== null && !jerseyAllowed(players, qb, strict)) ||
+    (defender !== null && !jerseyAllowed(defenders, defender, strict));
   const ready =
     !posting && // pragma: no branch -- no editable row requires a jersey, so the last term never evaluates
     !clockMissing &&
     !spotMissing &&
     !spotOutOfRange &&
     !playYardsInvalid &&
+    !jerseyInvalid &&
     (!required || value !== null);
 
   const save = async (): Promise<void> => {
@@ -536,6 +544,7 @@ export default function EditSheet({
                 onChange={setQb}
                 roster={roster}
                 side={side}
+                strict={strict}
                 value={qb}
               />
               <p className="sheetnote">
@@ -553,6 +562,7 @@ export default function EditSheet({
                 onChange={setDefender}
                 optionalLabel={t("ui:jersey.withoutNumber")}
                 players={defenders}
+                strict={strict}
                 value={defender}
               />
             </>
@@ -623,6 +633,7 @@ export default function EditSheet({
               onChange={setValue}
               optionalLabel={required ? undefined : t("ui:jersey.withoutNumber")} // pragma: no branch -- no editable row requires a jersey today
               players={players}
+              strict={strict}
               value={value}
             />
           </>

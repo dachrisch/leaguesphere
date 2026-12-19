@@ -81,6 +81,11 @@ from gameevents.service.projector import GameEventValue, GameStateValue, Invalid
 from gamedays.models import GameLogSubmission, Gameinfo, Team, TeamLog
 from gamedays.service.game_service import GameService
 from gamedays.service.gameday_settings import GAME_END, GAME_START, SECOND_HALF_START
+from gamedays.service.jersey_validation import (
+    JerseySelectionRefused,
+    event_claims,
+    validate_jerseys,
+)
 
 # Lifecycle markers ``GameService`` writes for either app (game start, second
 # half, end): not plays, so they never make a game the old app's.
@@ -343,6 +348,9 @@ class GameEventsAPIView(APIView):
             with write_guards.audited_game_write(request):
                 values = self._values(game, parsed)
                 values = offline_claim(values, parsed.offline_recorded_by, request.user)
+                # #3199: a confirmed passcheck is authoritative for the
+                # jerseys an event names (the client's check is a courtesy).
+                validate_jerseys(game, event_claims(game, values))
                 outcome = append_submission(
                     game,
                     values,
@@ -359,6 +367,8 @@ class GameEventsAPIView(APIView):
                 status=HTTPStatus.CONFLICT,
             )
         except InvalidEnvelope as error:
+            return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
+        except JerseySelectionRefused as error:
             return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
         except Team.DoesNotExist:
             # "Team matching query does not exist: 4" names the ORM object

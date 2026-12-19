@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { readQuarterback, setQuarterback } from "../../app/quarterback";
 import { timeoutBudget } from "../../app/timeouts";
 import { directionFromWire } from "../../components/DirectionText";
-import JerseyPicker from "../../components/JerseyPicker";
+import JerseyPicker, { jerseyAllowed } from "../../components/JerseyPicker";
 import QuarterbackPick from "../../components/QuarterbackPick";
 import ChallengeSheet from "../../components/sheets/ChallengeSheet";
 import EditSheet from "../../components/sheets/EditSheet";
@@ -69,6 +69,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
     pickFromSpielzug,
     takeTimeout,
   } = props.series;
+  const strict = game.passcheck === true;
   const {
     patError,
     patSide,
@@ -93,6 +94,16 @@ export function TrackingSheets(props: TrackingSheetsProps) {
     setPatQb,
     setPatMiss,
   } = props.pat;
+  const patJerseyInvalid =
+    strict &&
+    patJersey !== null &&
+    !jerseyAllowed(patPlayers, patJersey, true);
+  const patQbInvalid =
+    strict && patQb !== null && !jerseyAllowed(patPlayers, patQb, true);
+  const patDefenseJerseyInvalid =
+    strict &&
+    patDefenseJersey !== null &&
+    !jerseyAllowed(patDefensePlayers, patDefenseJersey, true);
   const {
     halftimePending,
     halftimeDisabled,
@@ -127,7 +138,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
           footer={
             <button
               className="startbtn"
-              disabled={patBusy || readOnly}
+              disabled={patBusy || readOnly || patJerseyInvalid || patQbInvalid}
               onClick={() => {
                 void writePat(patJersey);
               }}
@@ -162,7 +173,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             onChange={setPatJersey}
             optionalLabel={t("ui:jersey.withoutNumber")}
             players={patPlayers}
-            strict={game.passcheck === true}
+            strict={strict}
             value={patJersey}
           />
           <h3 className="sheetsection">{t("ui:play.quarterback.title")}</h3>
@@ -171,6 +182,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             onChange={setPatQb}
             roster={roster}
             side={patSide}
+            strict={strict}
             value={patQb}
           />
         </Sheet>
@@ -183,7 +195,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
           footer={
             <button
               className="startbtn"
-              disabled={patBusy || readOnly}
+              disabled={patBusy || readOnly || patDefenseJerseyInvalid}
               onClick={() => {
                 void writeDefensiveTry(patDefenseJersey);
               }}
@@ -218,7 +230,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             onChange={setPatDefenseJersey}
             optionalLabel={t("ui:jersey.withoutNumber")}
             players={patDefensePlayers}
-            strict={game.passcheck === true}
+            strict={strict}
             value={patDefenseJersey}
           />
         </Sheet>
@@ -233,6 +245,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
           onSubmit={writeMissedPat}
           opponentName={opponentName ?? t("ui:common.opponent")}
           roster={roster}
+          strict={strict}
           side={patSideOf(patMiss.team)}
           teamName={patMiss.team}
         />
@@ -251,6 +264,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
           onClose={() => setEditing(null)}
           opponentName={opponentName ?? t("ui:common.opponent")} // pragma: no branch -- a game always names both teams
           roster={roster}
+          strict={strict}
           side={
             editing.team !== null && editing.team === log.away.name
               ? "away"
@@ -280,6 +294,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             onSubmit={submitPlay}
             opponentName={opponentName ?? t("ui:common.opponent")}
             roster={roster}
+            passcheck={strict}
             side={possessionSide}
             teamName={possessionName}
           />
@@ -328,6 +343,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
               opponentName={possessionName}
               perHalf={timeoutsPerHalf}
               roster={roster}
+              strict={strict}
               side={opponentSide}
               teamName={opponentName}
               timeouts={timeouts}
@@ -343,6 +359,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
               opponentName={opponentName ?? "–"}
               perHalf={timeoutsPerHalf}
               roster={roster}
+              strict={strict}
               side={possessionSide}
               teamName={possessionName}
               timeouts={timeouts}
@@ -357,6 +374,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
             onSubmit={submit}
             opponentName={opponentName ?? ""}
             roster={roster}
+            strict={strict}
             side={possessionSide}
             teamName={possessionName}
           />
@@ -367,6 +385,7 @@ export function TrackingSheets(props: TrackingSheetsProps) {
               setQuarterback(game.id, possessionSide, jersey)
             }
             roster={roster}
+            strict={strict}
             side={possessionSide}
             teamName={possessionName}
             value={readQuarterback(game.id, possessionSide)}

@@ -49,6 +49,8 @@ interface PlaySheetProps {
   side: RosterPlayer["side"];
   /** Both sides as loaded from the API, `null` while the request runs. */
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: every jersey must be on the roster. */
+  passcheck?: boolean;
   /** The other team's name, printed above its defence picker. */
   opponentName?: string;
   /** The last quarterback of this side, pre-selected on a pass. */
@@ -99,6 +101,7 @@ export default function PlaySheet({
   teamName,
   side,
   roster,
+  passcheck = false,
   opponentName,
   lastQuarterback = null,
   drive = null,
@@ -114,6 +117,7 @@ export default function PlaySheet({
   const play = usePlaySheet({
     roster,
     side,
+    strict: passcheck,
     lastQuarterback,
     drive,
     geometry,

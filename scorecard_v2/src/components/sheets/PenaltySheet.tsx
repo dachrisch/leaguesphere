@@ -38,6 +38,8 @@ interface PenaltySheetProps {
    * request is still running. The jersey chips follow the **picked** team.
    */
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: the entered jersey must be on it. */
+  strict?: boolean;
   /**
    * Every UNV already on the board, both teams. The sheet filters it to the
    * team the new penalty is charged to and warns when that call is the second
@@ -88,6 +90,7 @@ export default function PenaltySheet({
   opponentName,
   side,
   roster,
+  strict = false,
   history = [],
   rules = null,
   ballOn = null,
@@ -100,6 +103,7 @@ export default function PenaltySheet({
     opponentName,
     side,
     roster,
+    strict,
     history,
     rules,
     ballOn,

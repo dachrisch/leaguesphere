@@ -49,6 +49,9 @@ import { lockFrom, type LockAnswer } from "../../session/lock";
 import type { GameSession } from "../../session/gameSession";
 import type { Side } from "./logic";
 
+/** How often an open tracking screen refreshes its gameday roster. */
+export const ROSTER_REFRESH_MS = 60_000;
+
 interface UseTrackingLogArgs {
   game: Game;
   session: GameSession;
@@ -228,24 +231,48 @@ export function useTrackingLog({
 
   useEffect(() => {
     let active = true;
+    let inFlight = false;
     // The roster is the only source for the jersey grid. A failure leaves it
     // empty on purpose: the sheets then offer the numeric fallback.
-    cachedGet<RosterPlayer[]>(
-      snapshotKey.roster(game.id),
-      `/api/game/${game.id}/roster`,
-    )
-      .then((players) => {
-        if (active) {
-          setRoster(players ?? []);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setRoster([]);
-        }
-      });
+    const load = (): void => {
+      if (!active || inFlight) {
+        return;
+      }
+      inFlight = true;
+      cachedGet<RosterPlayer[]>(
+        snapshotKey.roster(game.id),
+        `/api/game/${game.id}/roster`,
+      )
+        .then((players) => {
+          if (active) {
+            setRoster(players ?? []);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            // Keep the last good snapshot across a failed refresh; only a
+            // first failure turns "loading" into "no roster".
+            setRoster((current) => current ?? []);
+          }
+        })
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+    load();
+    // A passcheck can be corrected mid-game on another device. Reload while
+    // the screen is open instead of trusting the first read forever.
+    const timer = setInterval(load, ROSTER_REFRESH_MS);
+    const onVisible = (): void => {
+      if (document.visibilityState === "visible") {
+        load();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [game.id]);
 

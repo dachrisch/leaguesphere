@@ -6,7 +6,7 @@ import { t } from "../../../i18n/translate";
 import type { GameLogEventInput, Penalty, RosterPlayer } from "../../../api/types";
 import type { PenaltyNextDown } from "../../../app/drive";
 import { cachedGet, snapshotKey } from "../../../offline/snapshot";
-import { jerseyOptions } from "../../JerseyPicker";
+import { jerseyAllowed, jerseyOptions } from "../../JerseyPicker";
 import { errorMessage } from "../errors";
 import { yardsValue } from "../yards";
 import {
@@ -33,6 +33,7 @@ export function usePenaltySheet({
   opponentName,
   side,
   roster,
+  strict,
   history,
   rules,
   ballOn,
@@ -43,6 +44,8 @@ export function usePenaltySheet({
   opponentName: string;
   side: RosterPlayer["side"];
   roster: RosterPlayer[] | null;
+  /** The game's passcheck is confirmed: the entered jersey must be on it. */
+  strict: boolean;
   history: UnsportsmanlikeRecord[];
   rules: GameRules | null;
   ballOn: number | null;
@@ -174,6 +177,7 @@ export function usePenaltySheet({
     yardage !== null &&
     !yardageTooLong &&
     !missingJersey &&
+    (jersey === null || jerseyAllowed(players, jersey, strict)) &&
     !posting;
 
   const pickTeam = (name: string): void => {
@@ -269,6 +273,7 @@ export function usePenaltySheet({
     teamName,
     opponentName,
     roster,
+    strict,
     geometry,
     yardageText,
     yardageLoss,

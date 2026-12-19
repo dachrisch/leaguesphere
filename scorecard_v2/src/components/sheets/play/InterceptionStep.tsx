@@ -28,6 +28,7 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
     deadBallInvalid,
     deadBall,
     geometry,
+    strict,
   } = play;
   return (
     <>
@@ -41,6 +42,7 @@ export function InterceptionStep({ play, teamName, opponentName }: { play: PlayS
         onChange={setDefender}
         optionalLabel={t("ui:jersey.withoutNumber")}
         players={defenders}
+        strict={strict}
         value={defender}
       />
       <h3 className="sheetsection">
