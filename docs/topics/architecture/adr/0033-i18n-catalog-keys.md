@@ -130,7 +130,7 @@ Catalogs are generated and updated only through `scripts/update_i18n_catalogs.py
 
     python3 scripts/update_i18n_catalogs.py --app <label>   # one catalog (league_manager -> root locale/)
     python3 scripts/update_i18n_catalogs.py --all           # every catalog
-    python3 scripts/update_i18n_catalogs.py --check         # CI: fail if an update would change anything
+    python3 scripts/update_i18n_catalogs.py --all --existing --check --no-compile  # CI
 
 The helper runs `makemessages --no-location`, normalizes `POT-Creation-Date`, removes
 obsolete (`#~`) entries, and never overwrites existing msgstr values. `--check` fails
@@ -148,6 +148,13 @@ when a catalog is stale, still has obsolete entries or is not normalized. Do not
     German-prose msgids are legacy-valid and are not ownership-checked.
 - `scripts/check_i18n_backend.py` stays msgid-agnostic: it verifies that user-facing
   strings are wrapped in gettext calls, not what a msgid looks like.
+- `scripts/check_i18n_frontend.py` compares the `de` and `en` leaf-key sets of every
+  frontend app with `src/i18n/locales` (the same comparison as
+  `packages/ls-i18n`'s check-parity). Apps without catalogs are skipped.
+- The JSX literal guard is piloted in `help_chat`: `no-restricted-syntax` on
+  `JSXText` (because `eslint-plugin-react` does not support ESLint 10 yet). Other
+  migrated apps have no such rule yet; brand names stay as constants or carry a
+  reasoned suppression.
 - `.mo` files are compiled in build/deploy (and in development setup) and shipped;
   `.po` alone is not enough.
 

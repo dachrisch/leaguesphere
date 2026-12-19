@@ -126,9 +126,13 @@ I5) is a product finding, not a harness error; do not weaken it.
   explicitly. `main.test.tsx` and `src/i18n/__tests__/` pin the wiring.
 - Service-worker/offline strings must come from a pre-built JSON bundle, never
   runtime `t()` (the worker has no i18n instance).
-- Task 4.5 is split into checkpoints: (a) app shell/session/start confirmation
-  (done here), (b) play sheets, (c) `EditSheet` + penalty, (d)
-  settings/offline/device/error states, (e) remaining screens.
+- Task 4.5 was split into checkpoints: (a) app shell/session/start confirmation,
+  (b) play sheets, (c) `EditSheet` + penalty, (d) settings/offline/device/error
+  states, (e) remaining screens; all five are merged.
+- Backend catalog: `locale/<language>/LC_MESSAGES/django.po`. Update it with
+  `python3 scripts/update_i18n_catalogs.py --app <app>`, never with `makemessages` by hand.
+- Conventions: [ADR 0032](../docs/topics/architecture/adr/0032-i18n-strategy.md) and
+  [ADR 0033](../docs/topics/architecture/adr/0033-i18n-catalog-keys.md).
 
 ## Verify
 

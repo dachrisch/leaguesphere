@@ -57,3 +57,16 @@ server, no API key.
 
 `npm run verify` runs `test:coverage`, eslint, typecheck/build where declared, and the
 Phase 4 diff-scoped frontend branch gate for this app.
+
+## i18n
+
+- Frontend copy lives in `src/i18n/locales/{de,en}/<namespace>.json` (ls-i18n). German is
+  the source language and the fallback; keep English filled and run
+  `npm run i18n:check` (also part of `npm run verify`).
+- Components read `t("ui:…")` from `useTranslation()`; tests keep the German default and
+  an English test switches the language explicitly.
+- Backend copy uses Django gettext with semantic keys in
+  `locale/<language>/LC_MESSAGES/django.po`; update it with
+  `python3 scripts/update_i18n_catalogs.py --app <app>`, never with `makemessages` by hand.
+- Conventions: [ADR 0032](../docs/topics/architecture/adr/0032-i18n-strategy.md) and
+  [ADR 0033](../docs/topics/architecture/adr/0033-i18n-catalog-keys.md).
