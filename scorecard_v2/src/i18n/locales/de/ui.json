@@ -11,9 +11,109 @@
     "north": "Nord",
     "south": "Süd"
   },
+  "field": {
+    "half": "Feldhälfte",
+    "opponent": "B · gegnerische",
+    "own": "A · eigene"
+  },
+  "fieldPosition": {
+    "down": "Down",
+    "endzone": "G · Endzone",
+    "lineToGain": "Line to gain",
+    "midfield": "M · Mittellinie",
+    "save": "Feldposition speichern",
+    "saveError": "Die Feldposition konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "title": "Feldposition · {{team}}",
+    "yardsLabel": "Yardlinie (0–25)",
+    "yardsWarning": "Die Yardlinie liegt zwischen 0 und 25."
+  },
   "footer": {
     "imprint": "Impressum",
     "privacy": "Datenschutz"
+  },
+  "jersey": {
+    "defense": "Defense",
+    "withoutNumber": "Ohne Nummer"
+  },
+  "play": {
+    "defender": {
+      "deflection": "Deflection {{opponent}} (optional)",
+      "group": "Trikotnummer Defense",
+      "tackle": "Tackle {{opponent}} (optional)"
+    },
+    "distance": {
+      "direction": "Raumrichtung",
+      "endLabel": "Feldposition (0–25)",
+      "gain": "Gewinn",
+      "group": "Distanz",
+      "labelGainLoss": "Raumgewinn / Verlust (Yards)",
+      "labelLoss": "Raumverlust (Yards)",
+      "loss": "Verlust",
+      "titleGainLoss": "Raumgewinn / Verlust",
+      "titleLoss": "Raumverlust",
+      "titleSafety": "Raumverlust bis zur eigenen Endzone",
+      "titleTouchdown": "Raumgewinn bis zur Endzone",
+      "yards": "Yards"
+    },
+    "input": {
+      "deflection": "Deflection #{{number}}",
+      "qb": "QB #{{number}}",
+      "tackle": "Tackle #{{number}}"
+    },
+    "interception": {
+      "catchLabel": "Gefangen an (0–25)",
+      "catchNote": "A ist die eigene Hälfte des werfenden Teams, B die angegriffene. Die App rechnet daraus aus, wo der neue Angriff startet.",
+      "catchTitle": "Fangstelle und Return (Sicht {{team}})",
+      "deadBallLabel": "Ball tot bei (0–25)",
+      "deadBallOpponent": "Ball tot: B gegnerische Hälfte",
+      "deadBallOwn": "Ball tot: A eigene Hälfte",
+      "deadBallTitle": "Ball tot bei (optional, Sicht {{team}})",
+      "nextPossession": "Nächster Ballbesitz: {{team}} ab {{spot}}.",
+      "pickSix": "Pick six (Touchdown)",
+      "pickSixGroup": "Pick six",
+      "pickSixNote": "Pick six: Der Ball ist in der Endzone tot, der nächste Angriff startet an der eigenen 5 (Touchback).",
+      "playerGroup": "Trikotnummer Verteidiger",
+      "playerTitle": "Trikotnummer Verteidiger (optional)",
+      "resultNote": "Interception durch {{team}}. Der Ballbesitz wechselt im Spielverlauf zu {{team}}.",
+      "returnLabel": "Return-Yards (optional)",
+      "spotInvalid": "Die Feldposition liegt zwischen 0 und 25.",
+      "touchback": "Ohne Angabe: Touchback, der neue Angriff startet an der eigenen 5."
+    },
+    "player": {
+      "group": "Trikotnummer",
+      "label": "Trikot",
+      "title": "Trikotnummer (optional)",
+      "titleReceiver": "Trikotnummer (Passempfänger, optional)",
+      "titleSack": "Trikotnummer (Sack)"
+    },
+    "preview": {
+      "safety": "Safety",
+      "turnoverOnDowns": "Turnover on downs"
+    },
+    "quarterback": {
+      "missing": "Bitte den Quarterback wählen.",
+      "title": "Quarterback"
+    },
+    "result": {
+      "complete": "Complete",
+      "gain": "Raumgewinn",
+      "group": "Ergebnis",
+      "incomplete": "Incomplete",
+      "safety": "Safety",
+      "title": "Ergebnis"
+    },
+    "saveError": "Der Spielzug konnte nicht gespeichert werden. Bitte erneut versuchen."
+  },
+  "quarterbackSheet": {
+    "group": "Trikotnummer QB",
+    "noRoster": "Kein Kader geladen – der Quarterback kann nicht gewählt werden.",
+    "note": "Der Standard-Quarterback von {{team}}. Jeder Pass dieser Mannschaft startet mit ihm; ein einzelner Spielzug kann ihn im Assistenten weiterhin für sich ändern.",
+    "save": "QB speichern",
+    "saveError": "Der Quarterback konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saving": "Speichern …",
+    "section": "Quarterback",
+    "title": "QB · {{team}}"
   },
   "session": {
     "logoutWarning_one": "{{count}} Eintrag ist noch nicht übertragen. Trotzdem abmelden?",
@@ -33,9 +133,9 @@
     "crewPositionsEmpty": "Die Crew-Positionen des Spiels sind leer.",
     "deviceLock": {
       "canRelease": "Die Turnierleitung kann die Gerätesperre aufheben.",
-      "takenOver": "Dieses Spiel hat ein anderes Gerät bereits übernommen. Einträge von hier werden abgelehnt, bis die Turnierleitung die Sperre freigibt – oder dieses Gerät das Spiel übernimmt.",
       "takeOver": "Übernehmen",
       "takeOverAction": "Spiel übernehmen",
+      "takenOver": "Dieses Spiel hat ein anderes Gerät bereits übernommen. Einträge von hier werden abgelehnt, bis die Turnierleitung die Sperre freigibt – oder dieses Gerät das Spiel übernimmt.",
       "takingOver": "Übernehmen …",
       "warning": "Das andere Gerät kann danach nicht mehr schreiben. Nur übernehmen, wenn es ausgefallen ist."
     },
@@ -106,12 +206,12 @@
     "back": "Zurück",
     "clock": "{{time}} Uhr",
     "errorTitle": "Das hat nicht geklappt",
-    "gamedayGone": "Der Spieltag ist nicht mehr geladen.",
-    "gamedayOpenError": "Der Spieltag konnte nicht geöffnet werden. Bitte erneut versuchen.",
-    "gamedaysLoadError": "Die Spieltage konnten nicht geladen werden. Bitte erneut versuchen.",
     "gameGone": "Das Spiel ist nicht mehr geladen.",
     "gameOpenError": "Das Spiel konnte nicht geöffnet werden. Bitte erneut versuchen.",
     "gameRunning": "Spiel läuft",
+    "gamedayGone": "Der Spieltag ist nicht mehr geladen.",
+    "gamedayOpenError": "Der Spieltag konnte nicht geöffnet werden. Bitte erneut versuchen.",
+    "gamedaysLoadError": "Die Spieltage konnten nicht geladen werden. Bitte erneut versuchen.",
     "games": "Spiele",
     "gamesLoadError": "Die Spiele konnten nicht geladen werden. Bitte erneut versuchen.",
     "leaveGame": "Spiel verlassen? Du musst dich danach neu anmelden.",
@@ -123,6 +223,16 @@
     "openingGame": "Spiel wird geöffnet",
     "openingGameday": "Spieltag wird geöffnet",
     "retry": "Erneut laden"
+  },
+  "spielzug": {
+    "firstDown": "1st Down",
+    "group": "Spielzug",
+    "more": "Weitere Einträge",
+    "note": "Pass und Run öffnen den Spielzug-Assistenten; Sack und Interception sind dort Ergebnisse. Am Rechner wählen die Ziffern einen Eintrag.",
+    "phase": "Spielphase",
+    "qb": "QB",
+    "safety": "Safety",
+    "title": "Spielzug"
   },
   "start": {
     "action": {
@@ -162,8 +272,8 @@
     "needsConnection": "Das Spiel kann nur mit Verbindung gestartet werden.",
     "noRequiredPosition": "keine Pflichtposition",
     "notChosen": "nicht gewählt",
-    "note": "Der Start schreibt die Vorbereitung und sperrt das Spiel für dieses Gerät. Eine Spieluhr läuft in der App nicht.",
     "notRequired": "nicht nötig",
+    "note": "Der Start schreibt die Vorbereitung und sperrt das Spiel für dieses Gerät. Eine Spieluhr läuft in der App nicht.",
     "onlineOnly": "Start nur online",
     "openPrefix": "Noch offen:",
     "passcheck": {

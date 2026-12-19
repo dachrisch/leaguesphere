@@ -1,8 +1,11 @@
+import { useTranslation } from "react-i18next";
+
 import QuarterbackPick from "../../QuarterbackPick";
 import type { PlaySheetState } from "./usePlaySheet";
 
 /** The passer: alone on an interception, with the receiver otherwise. */
 export function QuarterbackStep({ play }: { play: PlaySheetState }) {
+  const { t } = useTranslation();
   const {
     qb,
     setQb,
@@ -15,7 +18,7 @@ export function QuarterbackStep({ play }: { play: PlaySheetState }) {
   } = play;
   return (
     <>
-      <h3 className="sheetsection">Quarterback</h3>
+      <h3 className="sheetsection">{t("ui:play.quarterback.title")}</h3>
       <QuarterbackPick
         disabled={posting}
         onChange={setQb}
@@ -26,7 +29,7 @@ export function QuarterbackStep({ play }: { play: PlaySheetState }) {
       />
       {qbMissing ? (
         <p className="sheetwarn" role="alert">
-          Bitte den Quarterback wählen.
+          {t("ui:play.quarterback.missing")}
         </p>
       ) : null}
     </>

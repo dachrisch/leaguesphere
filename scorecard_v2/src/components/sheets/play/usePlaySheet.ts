@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LABEL } from "../../../app/vocabulary";
 
 import type { GameLogEventInput, RosterPlayer } from "../../../api/types";
@@ -75,6 +76,7 @@ export function usePlaySheet({
   onSubmit: (events: GameLogEventInput[]) => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   // The type is fixed by the tile that opened the wizard; the sheet only asks
   // for the result and its details. A sack is a result, not a second type.
   const type = initialType;
@@ -184,9 +186,9 @@ export function usePlaySheet({
     result === "touchdown"
       ? LABEL.touchdown
       : result === "safety"
-        ? "Safety"
+        ? t("ui:play.preview.safety")
         : turnoverOnDowns
-          ? "Turnover on downs"
+          ? t("ui:play.preview.turnoverOnDowns")
           : next === null
             ? null
             : `${driveText(next)}${driveSpotText(next, geometry)}`;
@@ -263,10 +265,7 @@ export function usePlaySheet({
       saving.current = false;
       setPosting(false);
       setError(
-        errorMessage(
-          failure,
-          "Der Spielzug konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        ),
+        errorMessage(failure, t("ui:play.saveError")),
       );
     }
   };

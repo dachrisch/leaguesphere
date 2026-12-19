@@ -1,8 +1,11 @@
+import { useTranslation } from "react-i18next";
+
 import JerseyPicker from "../../JerseyPicker";
 import type { PlaySheetState } from "./usePlaySheet";
 
 /** The play's own jersey: receiver, runner or the sacked passer. */
 export function PlayerStep({ play }: { play: PlaySheetState }) {
+  const { t } = useTranslation();
   const {
     type,
     result,
@@ -17,18 +20,18 @@ export function PlayerStep({ play }: { play: PlaySheetState }) {
     <>
       <h3 className="sheetsection">
         {type === "sack" || result === "sack"
-          ? "Trikotnummer (Sack)"
+          ? t("ui:play.player.titleSack")
           : step === "qbplayer"
-            ? "Trikotnummer (Passempfänger, optional)"
-            : "Trikotnummer (optional)"}
+            ? t("ui:play.player.titleReceiver")
+            : t("ui:play.player.title")}
       </h3>
       <JerseyPicker
         disabled={posting}
-        groupLabel="Trikotnummer"
-        label="Trikot"
+        groupLabel={t("ui:play.player.group")}
+        label={t("ui:play.player.label")}
         onChange={setJersey}
         onPick={goNext}
-        optionalLabel="Ohne Nummer"
+        optionalLabel={t("ui:jersey.withoutNumber")}
         players={players}
         value={jersey}
       />

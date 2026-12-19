@@ -5,6 +5,8 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
+
 import { LABEL } from "../../app/vocabulary";
 
 import type { PlayResult, PlayType } from "./PlaySheet";
@@ -35,6 +37,8 @@ interface Tile {
   /** Number key that picks the tile, as shown in the label's hint. */
   key: string;
   label: string;
+  /** Catalog key when the label is UI text instead of a vocabulary label. */
+  labelKey?: string;
   Icon: ComponentType<IconProps>;
   /** A play tile opens the play wizard on this type. */
   play?: { type: PlayType; result?: PlayResult };
@@ -58,12 +62,30 @@ const PLAYS: Tile[] = [
 
 const OTHERS: Tile[] = [
   { key: "3", label: LABEL.turnover, Icon: SwapArrows, pick: "turnover" },
-  { key: "4", label: "1st Down", Icon: ArrowRight, pick: "first" },
-  { key: "5", label: "Safety", Icon: Shield, pick: "safety" },
+  {
+    key: "4",
+    label: "1st Down",
+    labelKey: "ui:spielzug.firstDown",
+    Icon: ArrowRight,
+    pick: "first",
+  },
+  {
+    key: "5",
+    label: "Safety",
+    labelKey: "ui:spielzug.safety",
+    Icon: Shield,
+    pick: "safety",
+  },
   { key: "6", label: LABEL.challenge, Icon: Whistle, pick: "challenge" },
   // No number key: 7 was freed when the Mehr menu went, and the tile is a
   // setup correction, not a per-snap entry.
-  { key: "", label: "QB", Icon: User, pick: "quarterback" },
+  {
+    key: "",
+    label: "QB",
+    labelKey: "ui:spielzug.qb",
+    Icon: User,
+    pick: "quarterback",
+  },
 ];
 
 const PHASE: Tile[] = [
@@ -93,6 +115,7 @@ export default function SpielzugSheet({
   onPick: (pick: SpielzugPick) => void;
   onPlay: (type: PlayType, result?: PlayResult) => void;
 }) {
+  const { t } = useTranslation();
   // The keydown listener stays subscribed and reads the latest handlers, as
   // `useTrackingShortcuts` does: re-subscribing while the sheet is open kept
   // the previous listener live for a render.
@@ -158,7 +181,9 @@ export default function SpielzugSheet({
           type="button"
         >
           <tile.Icon className="action-icon" size={22} />
-          <span>{tile.label}</span>
+          <span>
+            {tile.labelKey === undefined ? tile.label : t(tile.labelKey)}
+          </span>
           {tile.key === "" ? null : (
             <span aria-hidden="true" className="spielzugkey">
               {tile.key}
@@ -170,16 +195,15 @@ export default function SpielzugSheet({
   );
 
   return (
-    <Sheet onClose={onClose} title="Spielzug">
+    <Sheet onClose={onClose} title={t("ui:spielzug.title")}>
       <p className="sheetnote">
-        Pass und Run öffnen den Spielzug-Assistenten; Sack und Interception
-        sind dort Ergebnisse. Am Rechner wählen die Ziffern einen Eintrag.
+        {t("ui:spielzug.note")}
       </p>
-      {group("Spielzug", PLAYS, true)}
-      <h3 className="sheetsection">Weitere Einträge</h3>
-      {group("Weitere Einträge", OTHERS)}
-      <h3 className="sheetsection">Spielphase</h3>
-      {group("Spielphase", PHASE)}
+      {group(t("ui:spielzug.group"), PLAYS, true)}
+      <h3 className="sheetsection">{t("ui:spielzug.more")}</h3>
+      {group(t("ui:spielzug.more"), OTHERS)}
+      <h3 className="sheetsection">{t("ui:spielzug.phase")}</h3>
+      {group(t("ui:spielzug.phase"), PHASE)}
     </Sheet>
   );
 }
