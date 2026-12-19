@@ -7,11 +7,14 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from unittest import mock
 
 import league_manager
 import pytest
 from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
+from django.core.exceptions import ImproperlyConfigured
+from django.test import RequestFactory
 from django.urls import reverse
 from django_webtest import WebTest
 
@@ -100,6 +103,14 @@ class TestServiceWorkerView(WebTest):
         assert response.content_type == "application/javascript"
         assert response.headers["Cache-Control"] == "no-cache"
         assert "{{" not in response.text, "template placeholders left unrendered"
+
+    def test_missing_worker_template_is_loud(self):
+        """A deploy that lost the worker must fail, not silently 404."""
+        request = RequestFactory().get(reverse("scorecard-v2-sw"))
+
+        with mock.patch.object(views.finders, "find", return_value=None):
+            with pytest.raises(ImproperlyConfigured, match="sw.js is missing"):
+                views.ServiceWorkerView().get(request)
 
     def test_worker_is_javascript_with_an_explicit_charset(self):
         response = self.app.get(reverse("scorecard-v2-sw"))
@@ -394,6 +405,10 @@ class TestAppShell:
 
 
 class TestPageLinks(WebTest):
+    # The page read's query count depends on a process-wide league cache warmed
+    # by earlier tests in this module (14 in the module run, 15 when it runs
+    # alone), so an exact assertNumQueries would be flaky.
+    # query-assertion-exempt: query count depends on a process-wide league cache
     def test_page_links_the_manifest_and_the_worker_scope(self):
         user = User.objects.create_user("official", password="x")
         self.app.set_user(user)

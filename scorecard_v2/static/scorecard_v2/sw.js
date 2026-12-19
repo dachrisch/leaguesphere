@@ -40,6 +40,7 @@ const APP_SCOPE_BARE = APP_SCOPE.replace(/\/+$/, "");
 const STATIC_PREFIX = "{{ static_prefix }}";
 const APP_SHELL_URL = "{{ app_shell_url }}";
 const OFFLINE_URL = "{{ offline_url }}";
+const OFFLINE_EN_URL = "{{ offline_en_url }}";
 // Mirrors `Team.logo`'s upload_to in gamedays/models.py. Only this media path is
 // cached: /media/ also serves other apps' files, and those are not ours.
 const TEAM_LOGO_PREFIX = "/media/teammanager/logos/";
@@ -162,12 +163,27 @@ async function networkFirstNavigation(request) {
     }
     // Shell unavailable (its install fetch failed): the explanatory page is
     // better than a browser error.
-    const offline = await matchPrecache(OFFLINE_URL);
+    const offline = await matchPrecache(offlineUrlFor(request));
     if (offline) {
       return offline;
     }
     return Response.error();
   }
+}
+
+/**
+ * The offline page in the official's language.
+ *
+ * Both pages are precached static files, so this only picks one; the German
+ * page is the source language and the fallback for everything that does not
+ * prefer English. The first Accept-Language tag is the browser's first choice,
+ * which is precise enough here (the page has three sentences).
+ */
+function offlineUrlFor(request) {
+  const languages = request.headers.get("accept-language") ?? "";
+  return languages.trim().toLowerCase().startsWith("en")
+    ? OFFLINE_EN_URL
+    : OFFLINE_URL;
 }
 
 async function networkFirstStatic(request) {
