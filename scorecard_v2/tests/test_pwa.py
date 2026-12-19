@@ -405,6 +405,10 @@ class TestAppShell:
 
 
 class TestPageLinks(WebTest):
+    # The page read's query count depends on a process-wide league cache warmed
+    # by earlier tests in this module (14 in the module run, 15 when it runs
+    # alone), so an exact assertNumQueries would be flaky.
+    # query-assertion-exempt: query count depends on a process-wide league cache
     def test_page_links_the_manifest_and_the_worker_scope(self):
         user = User.objects.create_user("official", password="x")
         self.app.set_user(user)
