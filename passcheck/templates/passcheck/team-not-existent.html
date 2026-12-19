@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
         <div class="alert alert-danger" role="alert">
-            Zu deinem Account gibt es kein passendes Team. Wende dich bitte an deine Ligaorganisation und sage ihr,<br />
-            dass dein Team noch erstellt werden muss.
+            {% translate "passcheck.team_not_existent.message" %}<br />
+            {% translate "passcheck.team_not_existent.hint" %}
         </div>
     </div>
 </article>

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
-{% block title %}Edit {{ team.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=team.name %}teammanager.edit_team.title {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 
     {% if team.logo %}<img src="{{ team.logo.url }}">{% endif %}
@@ -7,6 +8,6 @@
     <form action="" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
-        <p><input type="submit" class="btn btn-success" value="submit"></p>
+        <p><input type="submit" class="btn btn-success" value="{% translate 'teammanager.edit_team.submit' %}"></p>
     </form>
 {% endblock %}

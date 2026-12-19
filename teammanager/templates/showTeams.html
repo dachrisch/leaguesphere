@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
-{% block title %}Teams{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "teammanager.show_teams.title" %}{% endblock %}
 {% block content %}
 <table class="table">
     <thead>
         <tr>
             <th scope="col"></th>
-            <th scope="col">Name</th>
-            <th scope="col">Division</th>
-            <th scope="col">Ort</th>
+            <th scope="col">{% translate "teammanager.show_teams.column_name" %}</th>
+            <th scope="col">{% translate "teammanager.show_teams.column_division" %}</th>
+            <th scope="col">{% translate "teammanager.show_teams.column_location" %}</th>
         </tr>
     </thead>
     <tbody>
@@ -31,6 +32,6 @@
     </tbody>
 
 </table>
-<button type="button" class="btn btn-success" style="float: right;margin-right: 10px" onclick="window.location='{%url 'addteam'%}'">add +</button>
+<button type="button" class="btn btn-success" style="float: right;margin-right: 10px" onclick="window.location='{%url 'addteam'%}'">{% translate "teammanager.show_teams.add" %}</button>
 
 {% endblock %}

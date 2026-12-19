@@ -1,32 +1,33 @@
 {% extends 'base.html' %}
-{% block title %}upload csv{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "teammanager.upload_csv.title" %}{% endblock %}
 {% block content %}
 
     <form action="" method="POST" enctype="multipart/form-data">
         {% csrf_token %}
-        <label for="file1"> Upload a file</label>
+        <label for="file1">{% translate "teammanager.upload_csv.file_label" %}</label>
         <input type="file" id="file1" name="file">
-        <small>Only accepts CSV files</small>
-        <button type="submit">Upload</button>
+        <small>{% translate "teammanager.upload_csv.file_help" %}</small>
+        <button type="submit">{% translate "teammanager.upload_csv.submit" %}</button>
     </form>
-    <h> CSV file should look like this:</h>
+    <h>{% translate "teammanager.upload_csv.example_heading" %}</h>
     <table class="table">
     <tr>
-        <th>Firstname</th>
-        <th>Lastname</th>
-        <th>Playernumber</th>
-        <th>Position</th>
-        <th>Birthdate</th>
+        <th>{% translate "teammanager.upload_csv.column_first_name" %}</th>
+        <th>{% translate "teammanager.upload_csv.column_last_name" %}</th>
+        <th>{% translate "teammanager.upload_csv.column_player_number" %}</th>
+        <th>{% translate "teammanager.upload_csv.column_position" %}</th>
+        <th>{% translate "teammanager.upload_csv.column_birthdate" %}</th>
     </tr>
     <tr>
-        <td>Player 1</td>
+        <td>{% blocktranslate with number=1 %}teammanager.upload_csv.example_player {{ number }}{% endblocktranslate %}</td>
         <td></td>
         <td></td>
         <td></td>
         <td></td>
     </tr>
     <tr>
-        <td>Player 2</td>
+        <td>{% blocktranslate with number=2 %}teammanager.upload_csv.example_player {{ number }}{% endblocktranslate %}</td>
         <td></td>
         <td></td>
         <td></td>

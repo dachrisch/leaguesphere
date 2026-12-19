@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Edit {{ user.firstname }}{{ user.lastname}}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with first_name=user.firstname last_name=user.lastname %}teammanager.edit_user.title {{ first_name }}{{ last_name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 <h1>{{ user.firstname }} {{ user.lastname }}</h1>
     <form action="" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
-        <p><input type="submit" class="btn btn-success" value="submit"></p>
+        <p><input type="submit" class="btn btn-success" value="{% translate 'teammanager.edit_user.submit' %}"></p>
     </form>
 {% endblock %}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-{% load static %}
-<html lang="en">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, height=device-height, initial-scale=1.0" name="viewport"
@@ -13,15 +13,17 @@
             rel="stylesheet"
     />
     <link href='{% static "passcheck/css/passcheck.css" %}' rel="stylesheet"/>
-    <title>LeagueSphere - Passcheck</title>
+    <title>{% translate "passcheck.index.title" %}</title>
 </head>
 <body>
-<noscript>You need to enable JavaScript to run this app.</noscript>
+<noscript>{% translate "passcheck.index.noscript" %}</noscript>
 <div id="passcheck"></div>
 
 <script src='{% static "passcheck/js/passcheck.js" %}'></script>
 
+{{ i18n_strings|json_script:"i18n-strings" }}
 <script>
+    const i18nStrings = JSON.parse(document.getElementById("i18n-strings").textContent);
     const handleBeforeUnload = (e) => {
       // Cancel the event
       e.preventDefault();
@@ -29,7 +31,7 @@
       e.returnValue = '';
 
       // Prompt the user with a confirmation dialog
-      const confirmationMessage = 'Are you sure you want to leave this page? Your changes may not be saved.';
+      const confirmationMessage = i18nStrings.leaveConfirmation;
       (e || window.event).returnValue = confirmationMessage; // For IE and Firefox
       return confirmationMessage; // For Safari
     };
