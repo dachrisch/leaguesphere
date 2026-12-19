@@ -1,5 +1,15 @@
 # Changelog
 
+## [6.34.0](https://github.com/dachrisch/leaguesphere/compare/v6.33.0...v6.34.0) (2026-12-18)
+
+
+### Features
+
+* **i18n:** extract home and journey template strings ([7f9f470](https://github.com/dachrisch/leaguesphere/commit/7f9f470ccb20703337869077107b4ed2fb583a3d))
+* **i18n:** extract home and journey template strings ([e6a4962](https://github.com/dachrisch/leaguesphere/commit/e6a496263d40da797ce96cca4a5dab2ae4da452e))
+* **liveticker:** GDPR switch for player names in the ticker ([e139eab](https://github.com/dachrisch/leaguesphere/commit/e139eabe9d09d811e99efae54e13696f0f0aa0ab)), refs [#3203](https://github.com/dachrisch/leaguesphere/issues/3203)
+* **liveticker:** GDPR switch for player names in the ticker (F7 [#3203](https://github.com/dachrisch/leaguesphere/issues/3203)) ([4b70746](https://github.com/dachrisch/leaguesphere/commit/4b70746535c7ac156e94fa79ab4ad1b017efa57f))
+
 ## [6.33.0](https://github.com/dachrisch/leaguesphere/compare/v6.32.2...v6.33.0) (2026-12-18)
 
 
