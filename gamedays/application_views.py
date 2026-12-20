@@ -52,8 +52,15 @@ def _window_context(gameday) -> dict:
 
 
 class TeamApplicationView(LoginRequiredMixin, View):
-    """The signed-in team manager's apply/withdraw page."""
+    """The signed-in team manager's apply/withdraw page.
 
+    Self-service: it changes only the applicant team's own application. The
+    signed-in user's membership and ``roster.edit`` right on that team is
+    checked in ``post()`` (``can(actor, "roster.edit", team, gameday.league)``),
+    and ``get()`` lists only ``team_application_panel.manageable_teams``.
+    """
+
+    self_service = True
     template_name = "gamedays/team_application.html"
 
     def get(self, request, pk):
@@ -81,8 +88,16 @@ class TeamApplicationView(LoginRequiredMixin, View):
 
 
 class ApplicationLinkView(View):
-    """The shareable link: apply for a league team without an account."""
+    """The shareable link: apply for a league team without an account.
 
+    Self-service: anyone holding a valid token acts on that gameday's
+    application list, and the request grants nothing -- the organizer reviews
+    every application. The token/link (usable, not revoked or expired, window
+    open) is checked in ``_link()`` via ``service.link_for_token`` before any
+    team is read or written.
+    """
+
+    self_service = True
     template_name = "gamedays/team_application_link.html"
 
     def _link(self, token):

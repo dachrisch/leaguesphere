@@ -196,6 +196,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "gamedays.TeamLog": ("gameday__league", _GAME),
     "gamedays.ResourceUrl": ("gameday__league", _GAMEDAY),
     "gamedays.TournamentColumnGame": ("gameday__league", _GAME),
+    "gamedays.TeamApplication": ("gameday__league", _GAMEDAY),
     "gameevents.GameEvent": ("gameday__league", _EVENT_GAME),
     "gameevents.GameState": ("gameday__league", _EVENT_GAME),
     "officials.OfficialGamedaySignup": ("gameday__league", _GAMEDAY),
@@ -264,6 +265,9 @@ NOT_EXPORTED: Dict[str, str] = {
     "gamedays.Achievement": _SHARED,
     "gamedays.Association": _SHARED,
     "gamedays.Club": _SHARED,
+    "gamedays.GamedayApplicationLink": "gameday__league: operational link"
+    " state of a gameday (token hash, expiry, revocation), not archival league"
+    " data",
     "gamedays.GamedayNotice": "gameday__league: an operational notice of a"
     " gameday (public banner, staff-written), not archival league data",
     "gamedays.League": _SHARED,
