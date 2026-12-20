@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.36.0](https://github.com/dachrisch/leaguesphere/compare/v6.35.0...v6.36.0) (2026-12-20)
+
+
+### Features
+
+* **i18n:** expose English per completed surface ([907ea85](https://github.com/dachrisch/leaguesphere/commit/907ea85477457fdfa6d2258f9dda0be887e83655))
+* **i18n:** expose English per completed surface ([3bbbce5](https://github.com/dachrisch/leaguesphere/commit/3bbbce5e5f615b0aaa72c40df27e7259a25a0a74))
+* **journey:** track officials self-service adoption metrics ([7cba983](https://github.com/dachrisch/leaguesphere/commit/7cba98359787844a995c84e204eac73111815257))
+* **journey:** track officials self-service adoption metrics ([9eaac78](https://github.com/dachrisch/leaguesphere/commit/9eaac789ed1004ae7857cbefa903001baec6c137))
+
+
+### Bug Fixes
+
+* **deps:** update dependency react-i18next to v18.0.4 ([#3235](https://github.com/dachrisch/leaguesphere/issues/3235)) ([c816f88](https://github.com/dachrisch/leaguesphere/commit/c816f8897fa5336f000cf77c6b17ba607070f01a))
+* **deps:** update dependency react-i18next to v18.0.4 ([#3236](https://github.com/dachrisch/leaguesphere/issues/3236)) ([76c43dd](https://github.com/dachrisch/leaguesphere/commit/76c43ddd14656305e36f98541deb2907402ff830))
+* **deps:** update dependency react-redux to v9.3.2 ([#3248](https://github.com/dachrisch/leaguesphere/issues/3248)) ([d7d0ed9](https://github.com/dachrisch/leaguesphere/commit/d7d0ed9e1e416faa23fffe3e4d6af9b7d8642d3e))
+* **i18n:** keep the header switcher out of other nav selectors ([b871621](https://github.com/dachrisch/leaguesphere/commit/b871621e163e505390d26583ead6652fe7e38f5d))
+
 ## [6.35.0](https://github.com/dachrisch/leaguesphere/compare/v6.34.0...v6.35.0) (2026-12-19)
 
 
