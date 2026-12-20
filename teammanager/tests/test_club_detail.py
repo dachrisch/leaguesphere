@@ -6,8 +6,9 @@ rows the club has.
 """
 
 from html.parser import HTMLParser
+from urllib.parse import urlsplit
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from access.service.rollout import seed_rows, set_rollout
@@ -61,6 +62,37 @@ def hrefs(content):
     collector = _LinkCollector()
     collector.feed(content)
     return collector.hrefs
+
+
+def assert_linked(content, expected):
+    """The page links ``expected``: scheme, host and path compared exactly.
+
+    Parsed components instead of a substring: a spoofed href such as
+    ``https://evil.example/?next=https://centurions.example`` never matches.
+    """
+    target = urlsplit(expected)
+    links = [urlsplit(href) for href in hrefs(content)]
+    assert any(
+        link.scheme == target.scheme
+        and link.netloc == target.netloc
+        and link.path == target.path
+        for link in links
+    ), f"no link to {expected}"
+
+
+class LinkAssertionTest(SimpleTestCase):
+    def test_a_spoofed_href_is_not_the_club_link(self):
+        spoofed = (
+            '<a href="https://evil.example/?next=https://centurions.example">x</a>'
+        )
+
+        with self.assertRaises(AssertionError):
+            assert_linked(spoofed, "https://centurions.example")
+
+    def test_the_exact_href_is_the_club_link(self):
+        page = '<a href="https://centurions.example">home</a>'
+
+        assert_linked(page, "https://centurions.example")
 
 
 class ClubDetailTest(TestCase):
@@ -173,7 +205,7 @@ class ClubDetailTest(TestCase):
         assert response.status_code == 200
         content = response.content.decode()
         assert "Augsburg Centurions" in content
-        assert "https://centurions.example" in hrefs(content)
+        assert_linked(content, "https://centurions.example")
         assert "BHV" in content
         assert "Bayerischer Verband" in content
         assert "Musterweg 1" in content
@@ -217,7 +249,7 @@ class ClubDetailTest(TestCase):
             roster_url(self.youth, self.season),
         ]
         content = response.content.decode()
-        assert roster_url(self.youth, self.season) in hrefs(content)
+        assert_linked(content, roster_url(self.youth, self.season))
         assert "U13" in content  # the category badge of the team
 
     def test_a_team_without_a_season_links_to_the_plain_roster(self):
