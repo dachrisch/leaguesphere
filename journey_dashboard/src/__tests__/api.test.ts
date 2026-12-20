@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { getGamedayEvents, fetchJourneySessions, fetchOfficialsSelfServiceStats } from '../utils/api';
+import { getGamedayEvents, fetchJourneySessions, fetchOfficialsSelfServiceStats, fetchRosterManagementStats } from '../utils/api';
 
 describe('api/getGamedayEvents', () => {
   let originalFetch: typeof fetch;
@@ -362,6 +362,22 @@ describe('api/fetchJourneySessions', () => {
       '/api/journey/officials-selfservice-stats/',
       expect.any(Object)
     );
+  });
+
+  it('should request the roster management stats endpoint', async () => {
+    const payload = { season: '2026', windows: {}, readiness: {} };
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => payload,
+    });
+
+    const result = await fetchRosterManagementStats();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/journey/roster-management-stats/',
+      expect.any(Object)
+    );
+    expect(result).toEqual(payload);
   });
 
   it('should default to a 7 day window', async () => {

@@ -15,6 +15,7 @@ import type {
   JourneyEvent,
   JourneySessionsResponse,
   OfficialsSelfServiceStatsResponse,
+  RosterManagementStatsResponse,
 } from '../types';
 
 export { readToken } from 'ls-client';
@@ -128,5 +129,13 @@ export async function fetchOfficialsSelfServiceStats(): Promise<OfficialsSelfSer
     'GET',
     'fetch officials self-service stats',
     '/officials-selfservice-stats/'
+  );
+}
+
+export async function fetchRosterManagementStats(): Promise<RosterManagementStatsResponse> {
+  return request<RosterManagementStatsResponse>(
+    'GET',
+    'fetch roster management stats',
+    '/roster-management-stats/'
   );
 }
