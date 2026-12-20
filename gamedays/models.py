@@ -1,4 +1,5 @@
 import hashlib
+import secrets
 
 from django.contrib.auth.models import User
 from django.db import models
@@ -264,6 +265,16 @@ class Gameday(models.Model):
     format = models.CharField(max_length=100, default="6_2", blank=True)
     author = models.ForeignKey(User, on_delete=models.SET_DEFAULT, default=1)
     address = models.TextField(default="", blank=True)
+
+    # Team applications (#3251). The window is per gameday; an empty window
+    # means the gameday takes no applications at all. The override mirrors
+    # OverrideOfficialGamedaySetting: NULL follows the league/season config,
+    # True/False overrides it for this gameday.
+    application_opens_at = models.DateTimeField(null=True, blank=True)
+    application_closes_at = models.DateTimeField(null=True, blank=True)
+    allow_teams_to_apply_override = models.BooleanField(
+        null=True, blank=True, default=None
+    )
 
     # Lifecycle fields
     status = models.CharField(
@@ -782,3 +793,89 @@ class GamedayNotice(models.Model):
 
     def __str__(self):
         return f"{self.gameday_id}: {self.kind} {self.message[:40]}"
+
+
+def hash_application_token(token: str) -> str:
+    """SHA-256 of a link token; only the hash is stored (#3251)."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+class GamedayApplicationLink(models.Model):
+    """Shareable, revocable application link of a gameday (#3251).
+
+    Mirrors ``access.JoinLink``: only the token's SHA-256 is stored, so the
+    link is shown once, on creation or regeneration (which invalidates the old
+    one). It is valid only while the gameday's application window is open; the
+    optional expiry narrows that further. Anyone with the link may apply for a
+    league team without an account -- the organizer reviews the applications.
+    """
+
+    gameday = models.OneToOneField(
+        Gameday, on_delete=models.CASCADE, related_name="application_link"
+    )
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    def new_token(self) -> str:
+        """Set a fresh token; return it (never stored). The caller saves."""
+        token = secrets.token_urlsafe(32)
+        self.token_hash = hash_application_token(token)
+        return token
+
+    @property
+    def is_usable(self) -> bool:
+        return self.revoked_at is None and (
+            self.expires_at is None or self.expires_at > timezone.now()
+        )
+
+    def __str__(self):
+        return f"application link for gameday {self.gameday_id}"
+
+
+class TeamApplication(models.Model):
+    """One team's application for one gameday (#3251).
+
+    Mirrors ``OfficialGamedaySignup``: one row per (gameday, team), timestamped
+    with ``created_at`` -- the FIFO order the organizer reviews in. Withdrawing
+    deletes the row (like cancelling a signup), so a team may apply again.
+    """
+
+    SOURCE_SIGN_IN = "SIGN_IN"
+    SOURCE_LINK = "LINK"
+    SOURCE_CHOICES = [
+        (SOURCE_SIGN_IN, _("gamedays.models.application_source_sign_in")),
+        (SOURCE_LINK, _("gamedays.models.application_source_link")),
+    ]
+
+    gameday = models.ForeignKey(
+        Gameday, on_delete=models.CASCADE, related_name="team_applications"
+    )
+    team = models.ForeignKey(
+        Team, on_delete=models.CASCADE, related_name="gameday_applications"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    source = models.CharField(
+        max_length=10, choices=SOURCE_CHOICES, default=SOURCE_SIGN_IN
+    )
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["gameday", "team"],
+                name="unique_team_application_per_gameday",
+            ),
+        ]
+        verbose_name = _("gamedays.models.team_application")
+        verbose_name_plural = _("gamedays.models.team_applications")
+
+    def __str__(self):
+        return f"{self.team} -> {self.gameday} ({self.created_at:%Y-%m-%d %H:%M})"

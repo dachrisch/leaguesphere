@@ -3,6 +3,9 @@ from django.urls import path
 
 from .constants import (
     LEAGUE_GAMEDAY_DETAIL,
+    LEAGUE_GAMEDAY_APPLICATIONS,
+    LEAGUE_GAMEDAY_APPLY,
+    LEAGUE_GAMEDAY_APPLY_LINK,
     LEAGUE_GAMEDAY_LIST,
     LEAGUE_GAMEDAY_LIST_AND_YEAR,
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
@@ -43,6 +46,11 @@ from .views import (
     SeasonLeagueTeamCopyView,
     SeasonLeagueTeamAssignView,
 )
+from .application_views import (
+    ApplicationLinkView,
+    GamedayApplicationManagementView,
+    TeamApplicationView,
+)
 
 urlpatterns = [
     path("", GamedayListView.as_view(), name="league-home"),
@@ -68,6 +76,21 @@ urlpatterns = [
         name=LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
     ),
     path("gameday/<int:pk>/", GamedayDetailView.as_view(), name=LEAGUE_GAMEDAY_DETAIL),
+    path(
+        "gameday/<int:pk>/apply/",
+        TeamApplicationView.as_view(),
+        name=LEAGUE_GAMEDAY_APPLY,
+    ),
+    path(
+        "gameday/<int:pk>/applications/",
+        GamedayApplicationManagementView.as_view(),
+        name=LEAGUE_GAMEDAY_APPLICATIONS,
+    ),
+    path(
+        "gameday/apply/<str:token>/",
+        ApplicationLinkView.as_view(),
+        name=LEAGUE_GAMEDAY_APPLY_LINK,
+    ),
     path("gameday/new/", GamedayCreateView.as_view(), name=LEAGUE_GAMEDAY_CREATE),
     path(
         "gameday/create/",

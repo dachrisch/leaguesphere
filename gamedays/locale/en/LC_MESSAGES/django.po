@@ -151,6 +151,18 @@ msgstr "a challenge text may be at most %(max)s characters"
 msgid "gamedays.api.half_invalid"
 msgstr "must be 1 or 2"
 
+msgid "gamedays.applications.withdrawn_message"
+msgstr "Application withdrawn."
+
+msgid "gamedays.applications.applied_message"
+msgstr "Team applied."
+
+msgid "gamedays.applications.link_revoked_message"
+msgstr "Application link revoked."
+
+msgid "gamedays.applications.link_created_message"
+msgstr "New application link created."
+
 msgid "Spieltage"
 msgstr "Gamedays"
 
@@ -231,6 +243,9 @@ msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
 
 msgid "gamedays.forms.address_label"
 msgstr "Address"
+
+msgid "gamedays.forms.application_window_invalid"
+msgstr "The application deadline must be after the opening time."
 
 msgid "Hinweis entfernen"
 msgstr "Remove note"
@@ -390,6 +405,18 @@ msgstr "URL that should be visible on the gameday page"
 msgid "gamedays.models.resource_description_help"
 msgstr "Description of the URL"
 
+msgid "gamedays.models.application_source_sign_in"
+msgstr "Signed-in user"
+
+msgid "gamedays.models.application_source_link"
+msgstr "Application link"
+
+msgid "gamedays.models.team_application"
+msgstr "Team application"
+
+msgid "gamedays.models.team_applications"
+msgstr "Team applications"
+
 msgid "gamedays.season.create_action"
 msgstr "Create season"
 
@@ -465,6 +492,100 @@ msgstr "Placement"
 
 msgid "gamedays.models.stage_category_custom"
 msgstr "Custom"
+
+msgid "gamedays.applications.disabled"
+msgstr "Team applications are not enabled for this league and season."
+
+msgid "gamedays.applications.window_not_configured"
+msgstr "No application window is configured for this gameday."
+
+msgid "gamedays.applications.window_closed"
+msgstr "The application window is closed."
+
+msgid "gamedays.applications.team_not_registered"
+msgstr "This team is not registered in this league and season."
+
+msgid "gamedays.applications.duplicate"
+msgstr "This team has already applied for this gameday."
+
+msgid "gamedays.applications.management_title"
+msgstr "Team applications"
+
+msgid "gamedays.applications.window"
+msgstr "Application window"
+
+msgid "gamedays.applications.state_open"
+msgstr "Application window open"
+
+msgid "gamedays.applications.state_scheduled"
+msgstr "Applications not open yet"
+
+msgid "gamedays.applications.state_closed"
+msgstr "Application deadline passed"
+
+msgid "gamedays.applications.state_not_configured"
+msgstr "No application window"
+
+msgid "gamedays.applications.state_disabled"
+msgstr "Team applications disabled"
+
+msgid "gamedays.applications.opens"
+msgstr "Applications open"
+
+msgid "gamedays.applications.closes"
+msgstr "Application deadline"
+
+msgid "gamedays.applications.link"
+msgstr "Application link"
+
+msgid "gamedays.applications.link_shown_once"
+msgstr "The link is shown only now – copy it before you leave the page."
+
+msgid "gamedays.applications.link_active"
+msgstr "An application link is active."
+
+msgid "gamedays.applications.link_inactive"
+msgstr "The application link is revoked, expired or the window is closed."
+
+msgid "gamedays.applications.link_missing"
+msgstr "No application link created yet."
+
+msgid "gamedays.applications.link_regenerate"
+msgstr "Regenerate link"
+
+msgid "gamedays.applications.link_create"
+msgstr "Create link"
+
+msgid "gamedays.applications.link_revoke"
+msgstr "Revoke link"
+
+msgid "gamedays.applications.link_hint"
+msgstr ""
+"The link is only valid during the application window. It does not verify who "
+"uses it – the organizer reviews the applications."
+
+msgid "gamedays.applications.applicants"
+msgstr "Applicants"
+
+msgid "gamedays.applications.team"
+msgstr "Team"
+
+msgid "gamedays.applications.applied_at"
+msgstr "Applied at"
+
+msgid "gamedays.applications.source"
+msgstr "Source"
+
+msgid "gamedays.applications.fifo_hint"
+msgstr ""
+"Sorted by application time (first come, first served). There is no team "
+"limit."
+
+msgid "gamedays.applications.no_applications"
+msgstr "No applications yet."
+
+msgid "gamedays.applications.back_to_gameday"
+msgstr "Back to the gameday"
 
 msgid "gamedays.create_chooser.title"
 msgstr "Create a new gameday"
@@ -707,6 +828,33 @@ msgstr "Game log"
 msgid "gamedays.common.warning"
 msgstr "Warning"
 
+msgid "gamedays.applications.panel_title"
+msgstr "Team applications"
+
+msgid "gamedays.applications.applied"
+msgstr "Applied"
+
+msgid "gamedays.applications.withdraw"
+msgstr "Withdraw"
+
+msgid "gamedays.applications.apply"
+msgstr "Apply"
+
+msgid "gamedays.applications.no_manageable_team"
+msgstr "You have no team in this league that you can apply for."
+
+msgid "gamedays.applications.hint_scheduled"
+msgstr "The application window has not opened yet."
+
+msgid "gamedays.applications.hint_closed"
+msgstr "The application window is closed."
+
+msgid "gamedays.applications.hint_not_configured"
+msgstr "No application window is configured for this gameday."
+
+msgid "gamedays.applications.manage_page"
+msgstr "Manage team applications"
+
 msgid "gamedays.season.slug_hint"
 msgstr ""
 "The season's slug is derived from its name. Renaming keeps the existing slug "
@@ -885,6 +1033,24 @@ msgstr "no"
 
 msgid "gamedays.statistics.scope_suffix"
 msgstr "final / relegation gamedays."
+
+msgid "gamedays.applications.page_title"
+msgstr "Team applications"
+
+msgid "gamedays.applications.not_applied"
+msgstr "Not applied"
+
+msgid "gamedays.applications.hint_window"
+msgstr "Applying is only possible inside the application window."
+
+msgid "gamedays.applications.link_title"
+msgstr "Team application via link"
+
+msgid "gamedays.applications.apply_for_team"
+msgstr "Apply a team"
+
+msgid "gamedays.applications.current_applications"
+msgstr "Current applications"
 
 msgid "gamedays.tournament_detail.info_title"
 msgstr "Tournament information"

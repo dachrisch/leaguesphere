@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "gamedays.applications.link_title" %}</h1>
+<p class="text-muted">{{ gameday.name }} · {{ gameday.league.name }} · {{ gameday.date|date:"d.m.Y" }}</p>
+
+{% if is_open %}
+<div class="card mb-3">
+    <div class="card-header">
+        <h5 class="mb-0">{% translate "gamedays.applications.apply_for_team" %}</h5>
+    </div>
+    <div class="card-body">
+        <form method="post" class="row g-2 align-items-end">
+            {% csrf_token %}
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="team">{% translate "gamedays.applications.team" %}</label>
+                <select class="form-select" id="team" name="team" required>
+                    {% for team in teams %}
+                    <option value="{{ team.pk }}" {% if team.pk in applied %}disabled{% endif %}>
+                        {{ team.description }}{% if team.pk in applied %} – {% translate "gamedays.applications.applied" %}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-3">
+                <button type="submit" class="btn btn-primary w-100">{% translate "gamedays.applications.apply" %}</button>
+            </div>
+        </form>
+        <p class="small text-muted mt-2 mb-0">{% translate "gamedays.applications.link_hint" %}</p>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">{% translate "gamedays.applications.hint_window" %}</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">{% translate "gamedays.applications.current_applications" %}</h5></div>
+    <div class="card-body">
+        {% if applied %}
+        <ul class="list-unstyled mb-0">
+            {% for team in teams %}{% if team.pk in applied %}
+            <li class="border-bottom py-1">{{ team.description }}</li>
+            {% endif %}{% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-muted mb-0">{% translate "gamedays.applications.no_applications" %}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

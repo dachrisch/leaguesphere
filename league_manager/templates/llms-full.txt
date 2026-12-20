@@ -34,6 +34,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Erste Schritte](https://leaguesphere.app/help/getting-started/): Was LeagueSphere ist, welche Rollen es gibt und wie du dich anmeldest.
 - [Liga & Spieltag verwalten](https://leaguesphere.app/help/running-a-gameday/): Einen Spieltag anlegen, Teams und Felder festlegen und den Spielplan veröffentlichen.
 - [Spieltage](https://leaguesphere.app/help/gamedays/): Spielpläne, Ergebnisse und der Tagesstatus eines Spieltags.
+- [Team-Anmeldung zu Spieltagen](https://leaguesphere.app/help/team-applications/): Teams bewerben sich innerhalb eines Anmeldefensters um die Teilnahme an einem Spieltag; die Organisation plant danach nach Eingangsreihenfolge.
 - [Ligatabellen](https://leaguesphere.app/help/league-tables/): Platzierungen je Liga und Saison, automatisch berechnet.
 - [Teams & Offizielle](https://leaguesphere.app/help/teams-officials/): Kader, Pässe und Schiedsrichter-Einsätze.
 - [Roster](https://leaguesphere.app/help/roster/): Spieler:innen im Kader pflegen: Trikotnummer, Saison, Austritt, Verlauf und Transfers.
