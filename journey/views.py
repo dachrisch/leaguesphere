@@ -172,10 +172,6 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
         def get_count(name):
             return count_map.get(name, 0)
 
-        from .api.roster_management_stats import build_roster_management_stats
-
-        roster = build_roster_management_stats([30])["windows"]["30"]["adoption"]
-
         return Response(
             {
                 "gameday": {
@@ -192,7 +188,6 @@ class JourneyEventViewSet(viewsets.ModelViewSet):
                     "opens": get_count("game_started"),
                     "matches": get_count("game_completed"),
                 },
-                "roster": roster,
             }
         )
 

@@ -32,11 +32,11 @@ exposes the template view and read-only API, the frontend renders it. It reads g
   `analytics.read` (staff while the platform switch is off). Derives adoption,
   transfer/request funnels, bans, sideline usage and season readiness at read
   time from the existing roster tables plus `PlayerHistoryEntry` (no new
-  JourneyEvents or schema). Accepts `days=7,30,90` (subset allowed), `league`
-  (id or exact name) and `season` (name/pk/contains; defaults to the current
-  year); returns zero-filled windows plus a season breakdown. Uses a fixed
-  query set, hashes the payload for its ETag, and never returns notes, pass
-  numbers or player names.
+  JourneyEvents or schema). Accepts `days=7,30,90` (subset allowed, 30 by
+  default), `league` (id or exact name) and `season` (name/pk/contains;
+  defaults to the current year); returns zero-filled windows plus a season
+  breakdown. Uses a fixed query set, hashes the payload for its ETag, and
+  never returns notes, pass numbers or player names.
 - `api/session_report.py` — builds per-session timelines. Merges roster
   `PlayerHistoryEntry` actions (`roster_<action>`, category `roster`) into the
   actor's overlapping journies or groups unattached actions into synthetic

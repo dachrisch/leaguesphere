@@ -204,7 +204,7 @@ class RosterManagementStatsZeroStateTests(RosterManagementStatsBase):
         assert response.status_code == 200
         data = response.json()
         assert data["season"] == str(self.year)
-        assert set(data["windows"]) == {"7", "30", "90"}
+        assert set(data["windows"]) == {"30"}
         for window in data["windows"].values():
             assert window["adoption"] == _adoption_zeros()
             assert window["transfers"] == _funnel_zeros()
@@ -549,7 +549,7 @@ class RosterManagementBanTests(RosterManagementStatsBase):
 class RosterManagementSidelineTests(RosterManagementStatsBase):
     def setUp(self):
         super().setUp()
-        self.role = SidelineRole.objects.create(name="Trainer")
+        self.role, _created = SidelineRole.objects.get_or_create(name="Trainer")
         self.sideline_a = _playerlist(self.team_a, self.season, sideline_role=self.role)
         self.sideline_b = _playerlist(self.team_b, self.season, sideline_role=self.role)
         g1 = GamedayFactory(
@@ -625,7 +625,7 @@ class RosterManagementSidelineTests(RosterManagementStatsBase):
 class RosterManagementReadinessTests(RosterManagementStatsBase):
     def setUp(self):
         super().setUp()
-        role = SidelineRole.objects.create(name="Physio")
+        role, _created = SidelineRole.objects.get_or_create(name="Physio")
         self.team_a_player = _playerlist(self.team_a, self.season, jersey=1)
         _playerlist(self.team_a, self.season, jersey=2)
         _playerlist(self.team_a, self.season, sideline_role=role)
@@ -721,12 +721,58 @@ class RosterManagementReadinessTests(RosterManagementStatsBase):
         by_contains = self.get(season="Winter").json()
         assert by_contains["season"] == winter.name
 
+        Season.objects.create(name="Cup 9999")
+        numeric_name_only = self.get(season="9999").json()
+        assert numeric_name_only["season"] == "Cup 9999"
+
         with self.assertNumQueries(2):
             response = self.client.get(URL, {"season": "does-not-exist"})
         unknown = response.json()
         assert unknown["season"] is None
         assert unknown["readiness"]["registered_teams"] == 0
         assert unknown["windows"]["30"]["by_league"] == []
+
+    def test_hostile_numeric_filters_never_500(self):
+        # ``'²'`` is isdigit() but not isdecimal(); 5000 digits overflow int().
+        with self.assertNumQueries(2):
+            season = self.client.get(URL, {"season": "²"})
+        assert season.status_code == 200
+        assert season.json()["season"] is None
+        assert season.json()["readiness"]["registered_teams"] == 0
+
+        with self.assertNumQueries(2):
+            huge_season = self.client.get(URL, {"season": "9" * 5000})
+        assert huge_season.status_code == 200
+        assert huge_season.json()["season"] is None
+
+        with self.assertNumQueries(3):
+            league = self.client.get(URL, {"league": "²"})
+        assert league.status_code == 200
+        assert league.json()["windows"]["30"]["by_league"] == []
+
+        with self.assertNumQueries(3):
+            huge_league = self.client.get(URL, {"league": "9" * 5000})
+        assert huge_league.status_code == 200
+        assert huge_league.json()["windows"]["30"]["by_league"] == []
+
+
+class RosterManagementReadinessScopeTests(RosterManagementStatsBase):
+    def test_unregistered_team_players_do_not_inflate_coverage(self):
+        SeasonLeagueTeam.objects.all().delete()
+        registration = SeasonLeagueTeam.objects.create(
+            season=self.season, league=self.league
+        )
+        registration.teams.add(self.team_a)
+        _playerlist(self.team_a, self.season, jersey=1)
+        _playerlist(self.team_b, self.season, jersey=1)
+
+        with self.assertNumQueries(EXPECTED_QUERIES):
+            response = self.client.get(URL, {"days": "30"})
+        data = response.json()
+
+        assert data["readiness"]["registered_teams"] == 1
+        assert data["readiness"]["teams_with_active_players"] == 1
+        assert data["readiness"]["player_coverage_rate"] == 100.0
 
 
 class RosterManagementEtagTests(RosterManagementStatsBase):
@@ -747,7 +793,7 @@ class RosterManagementEtagTests(RosterManagementStatsBase):
             fresh = self.client.get(URL, HTTP_IF_NONE_MATCH=etag)
         assert fresh.status_code == 200
         assert fresh.headers["ETag"] != etag
-        assert fresh.json()["windows"]["7"]["adoption"]["roster_changes"] == 1
+        assert fresh.json()["windows"]["30"]["adoption"]["roster_changes"] == 1
 
 
 class RosterManagementPermissionTests(RosterManagementStatsBase):
@@ -818,23 +864,17 @@ class RosterManagementQueryCountTests(RosterManagementStatsBase):
 
 class AdoptionRosterCardTests(RosterManagementStatsBase):
     # query-assertion-exempt: adoption endpoint integration; roster query flatness is asserted in test_query_count_is_flat_with_data_volume
-    def test_adoption_includes_roster_card_for_last_30_days(self):
-        row = _playerlist(self.team_a, self.season, jersey=1)
-        _history(row, "created", at=_now_minus(days=2))
-        _transfer(
-            row,
-            self.team_b,
-            season=self.season,
-            status="approved",
-            at=_now_minus(days=5),
-            decided_after=timedelta(hours=2),
-        )
-
+    def test_adoption_does_not_duplicate_the_roster_section(self):
         response = self.client.get(ADOPTION_URL)
         assert response.status_code == 200
-        roster = response.json()["roster"]
-        assert roster["active_teams"] == 2
-        assert roster["roster_changes"] == 1
-        assert roster["transfers_decided"] == 1
-        assert roster["transfer_approval_rate"] == 100.0
-        assert "opens" not in roster
+        assert "roster" not in response.json()
+
+    def test_roster_adoption_has_no_fabricated_opens_metric(self):
+        row = _playerlist(self.team_a, self.season, jersey=1)
+        _history(row, "created", at=_now_minus(days=2))
+
+        adoption = self.get(days="30").json()["windows"]["30"]["adoption"]
+
+        # Page opens are an accepted v1 omission: the roster UI emits no open
+        # event, so the payload reports no "opens" figure instead of faking one.
+        assert "opens" not in adoption

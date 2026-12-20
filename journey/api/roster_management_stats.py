@@ -4,11 +4,15 @@ The roster app never emits journey events for these workflows. This module
 derives adoption, workflow and readiness metrics at read time from the tables
 that already exist. It exposes only aggregate counts and internal ids; player
 notes, names and pass numbers never enter the response.
+
+Page opens (`roster_opened`) are an accepted v1 omission: these metrics come
+from stored rows, not from UI events, so there is no honest "opens" figure to
+report. A follow-up can add one once the roster UI tracks opens.
 """
 
 import json
 import statistics
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -37,9 +41,11 @@ from roster.models import (
 )
 
 ALLOWED_WINDOWS = (7, 30, 90)
+DEFAULT_WINDOW = 30
 FETCH_WINDOW_DAYS = 90
 ROSTER_CHANGE_ACTIONS = {"created", "updated", "left", "reactivated"}
 YEAR_SLUG_LENGTH = 4
+MAX_NUMERIC_PK_DIGITS = 18
 REQUEST_KINDS = ("pass_number", "jersey_number", "markers")
 
 
@@ -49,9 +55,25 @@ def _percentage(numerator, denominator):
     return round(numerator / denominator * 100, 1)
 
 
+def _numeric_pk(raw):
+    """Return the integer a filter value denotes, or None.
+
+    ``isdecimal`` rejects superscript digits (``'²'``) that ``int`` cannot
+    parse, and the length cap keeps ``int`` clear of its string-digit limit,
+    so a hostile query value can never raise ``ValueError`` here.
+    """
+    text = str(raw).strip()
+    if not text.isdecimal() or len(text) > MAX_NUMERIC_PK_DIGITS:
+        return None
+    try:
+        return int(text)
+    except (TypeError, ValueError):
+        return None
+
+
 def _parse_days(raw):
     if raw is None or raw == "":
-        return list(ALLOWED_WINDOWS)
+        return [DEFAULT_WINDOW]
     try:
         parsed = [int(part.strip()) for part in str(raw).split(",") if part.strip()]
     except (TypeError, ValueError):
@@ -61,10 +83,11 @@ def _parse_days(raw):
     return list(dict.fromkeys(parsed))
 
 
-def _resolve_season(raw):
-    requested = str(date.today().year) if raw in (None, "") else str(raw).strip()
+def _resolve_season(raw, today=None):
+    today = today or timezone.localdate()
+    requested = str(today.year) if raw in (None, "") else str(raw).strip()
     condition = Q(name=requested) | Q(name__icontains=requested)
-    numeric_pk = int(requested) if requested.isdigit() else None
+    numeric_pk = _numeric_pk(requested)
     if numeric_pk is not None:
         condition |= Q(pk=numeric_pk)
     matches = list(Season.objects.filter(condition).order_by("pk"))
@@ -85,8 +108,9 @@ def _league_matches(league_id, league_name, raw):
     if raw in (None, ""):
         return True
     requested = str(raw).strip()
-    if requested.isdigit():
-        return league_id == int(requested)
+    numeric_pk = _numeric_pk(requested)
+    if numeric_pk is not None:
+        return league_id == numeric_pk
     return league_name.lower() == requested.lower()
 
 
@@ -417,12 +441,12 @@ def _subset_for_teams(
 
 def build_roster_management_stats(days_list, league_filter=None, season_filter=None):
     """Build the roster management analytics payload (12 fixed queries)."""
-    season = _resolve_season(season_filter)
+    today = timezone.localdate()
+    season = _resolve_season(season_filter, today)
     if season is None:
         return _empty_payload(None, days_list)
 
     now = timezone.now()
-    today = timezone.localdate(now)
     fetch_cutoff = now - timedelta(days=FETCH_WINDOW_DAYS)
     fetch_date_cutoff = today - timedelta(days=FETCH_WINDOW_DAYS)
 
@@ -463,7 +487,11 @@ def build_roster_management_stats(days_list, league_filter=None, season_filter=N
         teams_with_players=Count(
             "team_id",
             distinct=True,
-            filter=Q(left_on__isnull=True, sideline_role__isnull=True),
+            filter=Q(
+                left_on__isnull=True,
+                sideline_role__isnull=True,
+                team_id__in=registered_team_ids,
+            ),
         ),
         teams_with_sideline=Count(
             "team_id",
