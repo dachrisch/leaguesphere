@@ -30,6 +30,11 @@ const TEAM: TeamDirectoryEntry = {
   name: 'Wallstadt',
   description: 'WAL',
   logo: null,
+  club: null,
+  club_name: 'WAL',
+  category: '',
+  category_label: '',
+  fan_name: 'WAL',
 };
 
 const USER: CurrentUser = { id: 5, username: 'coach' };
@@ -53,7 +58,12 @@ describe('scorecard v2 wire types', () => {
       'updated_at',
     ]);
     expect(Object.keys(TEAM).sort()).toEqual([
+      'category',
+      'category_label',
+      'club',
+      'club_name',
       'description',
+      'fan_name',
       'id',
       'logo',
       'name',

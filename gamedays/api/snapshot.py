@@ -286,8 +286,14 @@ def _extra_etag_parts(filters, include):
     """
     parts = []
     if INCLUDE_TEAMS in include:
-        latest_team = scope_teams(filters).aggregate(latest=Max("updated_at"))
-        parts.append(f"teams={latest_team['latest']}")
+        # A team edit bumps Team.updated_at; a club rename bumps only
+        # Club.updated_at, and the teams map serves club_name.
+        latest_team = scope_teams(filters).aggregate(
+            latest=Max("updated_at"), latest_club=Max("club__updated_at")
+        )
+        parts.append(
+            f"teams={latest_team['latest']}:clubs={latest_team['latest_club']}"
+        )
     if INCLUDE_STANDINGS in include:
         # Standings cover the whole league-season, not just the scope: a
         # team-scoped snapshot must change when any team's result does.
@@ -505,7 +511,15 @@ def team_logo_path(team):
 
 
 def build_teams_map(filters):
-    """{"<team id>": {name, description, logo}} for every team in scope.
+    """{"<team id>": {name, description, logo, club, club_name, category}}
+    for every team in scope.
+
+    `description` stays the full team name (the Moodle key and the management
+    surfaces' label); `club_name` and the raw `category` are the fan-facing
+    display pair. The label is deliberately not cached here: the snapshot is
+    cached and keyed without a language, so a translated label would leak from
+    the first request's language into every later one. Clients translate the
+    raw category themselves.
 
     `logo` is site-relative here so the cached payload is host-independent;
     the view makes it absolute per request.
@@ -515,8 +529,11 @@ def build_teams_map(filters):
             "name": team.name,
             "description": team.description,
             "logo": team_logo_path(team),
+            "club": team.club_id,
+            "club_name": team.club_name,
+            "category": team.category,
         }
-        for team in scope_teams(filters).order_by("pk")
+        for team in scope_teams(filters).select_related("club").order_by("pk")
     }
 
 

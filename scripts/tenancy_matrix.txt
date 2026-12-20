@@ -30,6 +30,7 @@ gameday_designer.TemplateApplication | gameday__league | non-public
 gamedays.Season | global | public
 gamedays.League | global | public
 gamedays.Association | global | public
+gamedays.Club | global | public  # Verein identity (name, address, logo); no league tenant
 gamedays.Team | derived:slt | public
 gamedays.SeasonLeagueTeam | league | public
 gamedays.Gameday | league | mixed:status

@@ -83,7 +83,8 @@ class TestOff(_Case):
         assert response["Location"] == reverse("login")
 
     def test_todays_team_manager_edits(self):
-        response = self.send(self.legacy_tm, "editteam", {"team_id": self.w.x.pk}, 11)
+        # 12 = 11 + the Club select choices the team form renders (#3240)
+        response = self.send(self.legacy_tm, "editteam", {"team_id": self.w.x.pk}, 12)
         assert response.status_code == 200
 
     # query-assertion-exempt: the request's count is asserted in send()
@@ -147,8 +148,9 @@ class TestOffForms(_Case):
         assert response.status_code == 200
 
     def test_edit_team_with_an_invalid_form_shows_the_team(self):
+        # 12 = 11 + the Club select choices the team form renders (#3240)
         response = self.send(
-            self.legacy_tm, "editteam", {"team_id": self.w.x.pk}, 11, "post", {}
+            self.legacy_tm, "editteam", {"team_id": self.w.x.pk}, 12, "post", {}
         )
         assert response.status_code == 200
 

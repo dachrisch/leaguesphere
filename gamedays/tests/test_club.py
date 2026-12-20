@@ -1,0 +1,81 @@
+"""Club identity: the Verein a team belongs to (issue #3240)."""
+
+from django.test import TestCase
+
+from gamedays.models import Club, Team, TeamCategory
+from gamedays.tests.setup_factories.factories import ClubFactory, TeamFactory
+
+
+class TestClub(TestCase):
+    def test_slug_is_derived_from_the_name(self):
+        with self.assertNumQueries(1):
+            club = Club.objects.create(name="Augsburg Centurions")
+
+        assert club.slug == "augsburg-centurions"
+        assert str(club) == "Augsburg Centurions"
+
+    def test_an_explicit_slug_is_kept(self):
+        with self.assertNumQueries(1):
+            club = Club.objects.create(name="Augsburg Centurions", slug="ac")
+
+        assert club.slug == "ac"
+
+    def test_club_is_public_identity_not_a_league_row(self):
+        with self.assertNumQueries(1):
+            club = Club.objects.create(name="No League Club")
+
+        assert club.association_id is None
+        assert not hasattr(club, "league_id")
+
+
+class TestTeamClubDisplay(TestCase):
+    def setUp(self):
+        self.club = ClubFactory(name="Augsburg Centurions")
+        self.team = TeamFactory(
+            description="Augsburg Centurions U13",
+            club=self.club,
+            category=TeamCategory.YOUTH_U13,
+        )
+
+    def test_club_name_and_badge(self):
+        with self.assertNumQueries(0):
+            assert self.team.club_name == "Augsburg Centurions"
+            assert self.team.category_badge == self.team.get_category_display()
+            assert self.team.fan_display_name.startswith("Augsburg Centurions")
+
+    def test_description_is_the_fallback_without_a_club(self):
+        with self.assertNumQueries(1):
+            team = Team.objects.create(
+                name="Lonely", description="Lonely Team", location="x"
+            )
+
+        with self.assertNumQueries(0):
+            assert team.club_name == "Lonely Team"
+            assert team.category_badge == ""
+            assert team.fan_display_name == "Lonely Team"
+
+    def test_display_logo_prefers_the_team_logo(self):
+        self.team.logo = "teammanager/logos/team.png"
+
+        with self.assertNumQueries(0):
+            assert self.team.display_logo.name == "teammanager/logos/team.png"
+
+    def test_display_logo_falls_back_to_the_club_logo(self):
+        self.club.logo = "teammanager/club_logos/club.png"
+        self.club.save()
+        team = Team.objects.get(pk=self.team.pk)
+
+        with self.assertNumQueries(1):  # the club FK of an unselect_related team
+            assert team.display_logo.name == self.club.logo.name
+
+    def test_display_logo_is_none_without_team_and_club_logo(self):
+        team = Team.objects.get(pk=self.team.pk)
+
+        with self.assertNumQueries(1):
+            assert team.display_logo is None
+
+    def test_display_logo_is_none_without_a_club(self):
+        team = TeamFactory(name="No Club Display")
+
+        with self.assertNumQueries(0):
+            assert team.display_logo is None

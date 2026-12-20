@@ -2999,7 +2999,10 @@ export interface components {
          * @description Public team directory entry for the embeddable widget/generator.
          *
          *     Only non-personal display fields: the widget needs a stable id, the full
-         *     name, the short abbreviation used in results, and the optional logo.
+         *     name, the short abbreviation used in results, and the optional logo. The
+         *     club fields are additive: ``club_name``/``category_label`` let a
+         *     fan-facing surface show the club plus a badge, while ``description`` stays
+         *     the full, unique team name management surfaces rely on.
          */
         Team: {
             readonly id: number;
@@ -3007,6 +3010,21 @@ export interface components {
             description: string;
             /** Format: uri */
             logo?: string | null;
+            club?: number | null;
+            readonly club_name: string;
+            /**
+             * @description * `adults` - Herren
+             *     * `women` - Damen
+             *     * `u11` - U11
+             *     * `u13` - U13
+             *     * `u15` - U15
+             *     * `u17` - U17
+             *     * `u19` - U19
+             * @enum {string}
+             */
+            category?: "adults" | "women" | "u11" | "u13" | "u15" | "u17" | "u19" | "";
+            readonly category_label: string;
+            readonly fan_name: string;
         };
         /**
          * @description Serializer for TemplateSlot.

@@ -34,6 +34,11 @@ In der Spieltagsansicht siehst du je Spiel:
 - **Ergebnis** – sobald es erfasst wurde.
 - **Status** – geplant, läuft oder beendet.
 
+Öffnest du ein Spiel, zeigt die Überschrift den Vereinsnamen mit einem kleinen
+Abzeichen für die Altersklasse (z. B. U13) – zwei Teams desselben Vereins
+bleiben so unterscheidbar. Ohne Altersklasse steht dort der vollständige
+Teamname.
+
 ## Live verfolgen
 
 Läuft ein Spiel gerade, kannst du den Verlauf im **Liveticker** mitlesen.

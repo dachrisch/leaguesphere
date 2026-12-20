@@ -60,7 +60,11 @@ from league_table.models import (
     OverrideOfficialGamedaySetting,
     TeamPointAdjustments,
 )
-from passcheck.models import EligibilityRule, TeamRelationship
+from passcheck.models import (
+    EligibilityRule,
+    TeamRelationship,
+    partners_outside_club,
+)
 from roster.models import Player, Playerlist
 
 # The site gate (D57): the plan's area table puts ``/league-admin/`` in `people`.
@@ -751,6 +755,10 @@ class TeamRelationshipAdmin(TenantModelAdmin):
         for team in form.cleaned_data.get("additional_teams") or ():
             if current_league_ids(team) - configurable:
                 raise PermissionDenied(REFUSED_DETAIL)
+        # Club membership is the Verein source of truth: a relationship may
+        # only name partner teams of its own team's club.
+        if partners_outside_club(obj.team, [team.pk for team in direct_partners]):
+            raise PermissionDenied(REFUSED_DETAIL)
         for team in form.cleaned_data.get("lower_teams") or ():
             if team not in direct_partners:
                 raise PermissionDenied(REFUSED_DETAIL)

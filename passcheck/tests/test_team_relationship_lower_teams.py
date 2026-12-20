@@ -2,6 +2,7 @@
 
 from django.test import TestCase
 
+from gamedays.models import Club, Team
 from gamedays.tests.setup_factories.factories import (
     LeagueFactory,
     SeasonFactory,
@@ -36,14 +37,13 @@ class TestTeamRelationshipLowerTeams(TestCase):
 
         assert groups == {higher.pk: higher.pk, lower.pk: lower.pk}
 
-    # query-assertion-exempt: asserts club_groups keeps using additional_teams
-    def test_club_groups_still_reads_additional_teams(self):
-        league = LeagueFactory(name="Lower League Club Reader Pair")
+    # query-assertion-exempt: asserts club_groups reads the club, not a budget
+    def test_club_groups_reads_club_membership(self):
         higher = TeamFactory(name="Higher Reader Team Pair")
         lower = TeamFactory(name="Lower Reader Team Pair")
-        relationship = TeamRelationship.objects.create(team=higher, league=league)
-        relationship.additional_teams.add(lower)
+        club = Club.objects.create(name="Reader Club")
+        Team.objects.filter(pk__in=[higher.pk, lower.pk]).update(club=club)
 
         groups = PasscheckClubReader().club_groups([higher.pk, lower.pk])
 
-        assert groups[higher.pk] == groups[lower.pk]
+        assert groups[higher.pk] == groups[lower.pk] == min(higher.pk, lower.pk)

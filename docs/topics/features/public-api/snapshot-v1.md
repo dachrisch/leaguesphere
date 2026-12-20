@@ -42,7 +42,7 @@ All opt-in; without `include` the payload carries gameday entries only.
 |---|---|
 | `games` | `gamedays[].games[]`: id, scheduled, field, stage, standing, status, `results[]` (`team_id`, `team_name` short code or placeholder label, `fh`, `sh`, `pa`, `isHome`), `halftime_score`, `final_score`. |
 | `logs` | `games[].log`: the full event log, same shape as the game log page. It carries `inPossession` (team name or `null`) and `events[]`: every raw row, newest first, including the penalties, timeouts, first downs and time the per-half `entries` omit. Every `events[]` row has `id`, `sequence`, `team` (name or `null`), `event`, `player`, `input`, `half`, `cop`, `isDeleted` and `time` (UTC ISO-8601 on the gameday's date). The per-half `entries` keep their `sequence` and `time`, plus `isDeleted` when corrected; `cop` entries also carry `player` (jersey number or `null`). |
-| `teams` | Top-level `teams: {"<id>": {name, description, logo}}` for every team in scope (result teams plus `team` filter). `description` is the full name; `logo` is an absolute URL or `null`. |
+| `teams` | Top-level `teams: {"<id>": {name, description, logo, club, club_name, category}}` for every team in scope (result teams plus `team` filter). `description` is the full name; `logo` is an absolute URL or `null`; `club` is the club id or `null`; `club_name` falls back to `description` while a team has no club; `category` is the raw badge value (`""` when unset) and is deliberately not translated server-side, because the cached payload has no language in its key. |
 | `standings` | Top-level `standings[]`: one entry per league-season in scope that has a table (`league {id, slug, name}`, `season {id, slug, name}`, `ranking` = tie-break step keys in order, `rows[]` with `rank` (within group), `group`, `standing`, `team_id`, `team__description`, `wins`, `draws`, `losses`, `games_played`, `pf`, `pa`, `diff`, `win_points`, `win_quotient`). Covers the whole league-season, not just the scope's teams. Cups/tournaments have no table. |
 | `live` | Implies `games`. Today's games that are not `beendet` get `live {status, time, home {name, score, isInPossession}, away {…}, ticks[] {text, team, time}}` (latest 5 ticks, same text as the liveticker). |
 
@@ -79,8 +79,8 @@ of the contract and may be dropped in a later schema version.
 ## Freshness
 
 - Every response has an `ETag`; `If-None-Match` returns `304` when nothing in
-  the response changed: gamedays, games, results, logs, plus team edits
-  (`teams`), every result and point adjustment of the league-season
+  the response changed: gamedays, games, results, logs, plus team and club
+  edits (`teams`), every result and point adjustment of the league-season
   (`standings`) and the current date (`live`).
 - Payloads are cached for 300 s per ETag. While a gameday runs, a scope is
   rebuilt at most every 30 s; requests in between get the latest build under

@@ -1,59 +1,52 @@
 """The club/eligibility half of ``core.roster_port``, implemented in passcheck.
 
 ``roster`` must not import ``passcheck`` (siblings in ``.importlinter``), but
-the transfer classifier needs two of passcheck's facts: whether two teams are
-one Verein (``TeamRelationship``) and whether an ``EligibilityRule`` allows an
-upward move between two leagues. ``PasscheckConfig.ready`` registers this
-reader, so roster asks the port and the boundary stays one-directional.
+the transfer classifier needs two facts: which teams belong to one Verein, and
+whether an ``EligibilityRule`` allows an upward move between two leagues.
+``Team.club`` (gamedays) owns the Verein membership now; ``EligibilityRule``
+stays passcheck's. ``PasscheckConfig.ready`` registers this reader, so roster
+asks the port and the boundary stays one-directional.
 
 One query per call, batched over all requested ids: the classifier quotes many
 transfers in one pass and the query count must not grow with the rows.
 """
 
-from django.db.models import Q
+from gamedays.models import Team
+from passcheck.models import EligibilityRule
 
-from passcheck.models import EligibilityRule, TeamRelationship
 
+def group_by_club(team_ids, club_by_team):
+    """Union teams by club: team id -> the smallest team id of its group.
 
-def group_teams(team_ids, edges):
-    """Union-find over ``(team, partner)`` edges: team id -> smallest id.
+    The club id is only the internal grouping key, never the answer: a club id
+    can equal an unrelated team id, and the port's contract stays "smallest
+    team id of the group" (so a key never collides across groups). A team
+    without a club is its own group, exactly as it was before clubs existed.
 
-    Separated from the query so the chain/compression cases are testable with
-    a hand-ordered edge list (the database's row order is not guaranteed).
+    Separated from the query so the grouping is testable with a hand-ordered
+    mapping (the database's row order is not guaranteed).
     """
-    parent = {team_id: team_id for team_id in team_ids}
-
-    def find(team_id):
-        root = team_id
-        while parent[root] != root:
-            root = parent[root]
-        while parent[team_id] != root:
-            parent[team_id], team_id = root, parent[team_id]
-        return root
-
-    def union(left, right):
-        for team_id in (left, right):
-            parent.setdefault(team_id, team_id)
-        left_root, right_root = find(left), find(right)
-        if left_root != right_root:
-            # the smaller id wins, so the group key is stable
-            low, high = sorted((left_root, right_root))
-            parent[high] = low
-
-    for team_id, partner_id in edges:
-        if partner_id is not None:
-            union(team_id, partner_id)
-    return {team_id: find(team_id) for team_id in team_ids}
+    members = {}
+    for team_id in team_ids:
+        club_id = club_by_team.get(team_id)
+        key = ("club", club_id) if club_id is not None else ("team", team_id)
+        members.setdefault(key, []).append(team_id)
+    groups = {}
+    for ids in members.values():
+        smallest = min(ids)
+        for team_id in ids:
+            groups[team_id] = smallest
+    return groups
 
 
 class PasscheckClubReader:
     def club_groups(self, team_ids):
-        """Team id -> the smallest team id of its Verein relationship group."""
+        """Team id -> the smallest team id of its club group."""
         ids = set(team_ids)
-        edges = TeamRelationship.objects.filter(
-            Q(team_id__in=ids) | Q(additional_teams__id__in=ids)
-        ).values_list("team_id", "additional_teams__id")
-        return group_teams(ids, edges)
+        club_by_team = dict(
+            Team.objects.filter(pk__in=ids).values_list("pk", "club_id")
+        )
+        return group_by_club(ids, club_by_team)
 
     def upward_pairs(self, from_league_ids, to_league_ids):
         """``(lower, higher)`` league pairs a rule allows: eligible_in -> league."""

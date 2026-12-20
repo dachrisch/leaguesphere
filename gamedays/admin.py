@@ -3,6 +3,7 @@ from django.db.models import Case, IntegerField, Value, When
 
 from gamedays.forms import SeasonLeagueTeamForm
 from gamedays.models import (
+    Club,
     Gameday,
     Gameinfo,
     Gameresult,
@@ -22,6 +23,7 @@ from gamedays.models import (
 )
 from gamedays.service.device_lock import release_device_lock
 
+admin.site.register(Club)
 admin.site.register(Gameday)
 admin.site.register(GameOfficial)
 admin.site.register(League)

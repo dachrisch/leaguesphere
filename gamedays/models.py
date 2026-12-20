@@ -67,6 +67,76 @@ class Association(models.Model):
         return f"{self.pk}: {self.abbr} - {self.name}"
 
 
+class TeamCategory(models.TextChoices):
+    """The age/gender class of a team, shown as the badge next to its club.
+
+    ``Team.description`` stays the full, unique team name (it is the Moodle
+    matching key); the category is the structured part a fan-facing surface
+    may show next to the club name.
+    """
+
+    ADULTS = "adults", _("gamedays.models.team_category_adults")
+    WOMEN = "women", _("gamedays.models.team_category_women")
+    YOUTH_U11 = "u11", _("gamedays.models.team_category_u11")
+    YOUTH_U13 = "u13", _("gamedays.models.team_category_u13")
+    YOUTH_U15 = "u15", _("gamedays.models.team_category_u15")
+    YOUTH_U17 = "u17", _("gamedays.models.team_category_u17")
+    YOUTH_U19 = "u19", _("gamedays.models.team_category_u19")
+
+
+class Club(BumpUpdatedAtOnSaveMixin, models.Model):
+    """A Verein: the identity one or more teams belong to.
+
+    Public data (like ``Association``), so it has no league tenant. Teams
+    point here with a nullable FK during rollout; the club is the source of
+    truth for the Verein grouping that §59 reads through
+    ``core.roster_port.club_groups``.
+
+    A team's club must be changed through ``Team.save()``: ``queryset.update()``
+    (and the ``SET_NULL`` of a club delete) bypass it and do not bump
+    ``Team.updated_at``, which the snapshot ETag reads. The future club
+    management UI has to save teams, not update() them.
+    """
+
+    name = models.CharField(max_length=255, unique=True)
+    slug = models.SlugField(max_length=255, unique=True, blank=True)
+    logo = models.ImageField(
+        _("gamedays.models.club_logo"),
+        upload_to="teammanager/club_logos",
+        blank=True,
+        null=True,
+    )
+    homepage = models.URLField(max_length=500, blank=True, default="")
+    street = models.CharField(max_length=255, blank=True, default="")
+    postal_code = models.CharField(max_length=20, blank=True, default="")
+    city = models.CharField(max_length=100, blank=True, default="")
+    country = models.CharField(max_length=100, blank=True, default="")
+    venue_name = models.CharField(max_length=255, blank=True, default="")
+    venue_street = models.CharField(max_length=255, blank=True, default="")
+    venue_postal_code = models.CharField(max_length=20, blank=True, default="")
+    venue_city = models.CharField(max_length=100, blank=True, default="")
+    venue_country = models.CharField(max_length=100, blank=True, default="")
+    association = models.ForeignKey(
+        Association, on_delete=models.DO_NOTHING, null=True, blank=True
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects: QuerySet["Club"] = models.Manager()
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = _("Club")
+        verbose_name_plural = _("Clubs")
+        ordering = ["name"]
+
+
 class Team(BumpUpdatedAtOnSaveMixin, models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.CharField(max_length=255, unique=True)
@@ -78,6 +148,19 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
         null=True,
     )
     association = models.ForeignKey(Association, on_delete=models.DO_NOTHING, null=True)
+    club = models.ForeignKey(
+        Club,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teams",
+    )
+    category = models.CharField(
+        max_length=20,
+        choices=TeamCategory.choices,
+        blank=True,
+        default="",
+    )
     # The public snapshot (include=teams) serves name/description/logo; its
     # ETag folds in Max(updated_at), so team edits must bump it.
     updated_at = models.DateTimeField(auto_now=True)
@@ -86,6 +169,31 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def club_name(self) -> str:
+        """The club's name, or the full team description while unassigned."""
+        return self.club.name if self.club_id else self.description
+
+    @property
+    def category_badge(self) -> str:
+        """The short badge (Herren, Damen, U13, …) or "" without a category."""
+        return self.get_category_display() if self.category else ""
+
+    @property
+    def fan_display_name(self) -> str:
+        """Club name plus badge for fan-facing surfaces (team stays distinct)."""
+        badge = self.category_badge
+        return f"{self.club_name} {badge}".strip()
+
+    @property
+    def display_logo(self):
+        """The team's own logo, falling back to the club's (fan surfaces)."""
+        if self.logo:
+            return self.logo
+        if self.club_id:
+            return self.club.logo or None
+        return None
 
     class Meta:
         verbose_name = _("Team")
