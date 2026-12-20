@@ -5,6 +5,9 @@
     <div>
         {% if team.logo %}<img src="{{ team.logo.url }}">{% endif %}
         <h1>{{ team.name }}</h1>
+        {% if team.club %}
+            <p><a href="{% url 'club-detail' slug=team.club.slug %}">{% translate "teammanager.team_detail.club_link" %} {{ team.club.name }}</a></p>
+        {% endif %}
         {{ team.description }}
         {{ team.division.region }}
         {{ team.place }}

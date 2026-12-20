@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ club.name }}{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    <div class="media-body">
+        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+            {% if club.logo %}
+                <img src="{{ club.logo.url }}" alt="{{ club.name }}" width="96" height="96">
+            {% endif %}
+            <div>
+                <h1 class="article-title mb-1">{{ club.name }}</h1>
+                {% if club.association %}
+                    <p class="mb-1">
+                        <span class="badge bg-secondary">{{ club.association.abbr }}</span>
+                        {{ club.association.name }}
+                    </p>
+                {% endif %}
+                {% if club.homepage %}
+                    {# homepage is a validated URLField; a future edit UI must keep server-side validation #}
+                    <p class="mb-1"><a href="{{ club.homepage }}" rel="noopener" target="_blank">{{ club.homepage }}</a></p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if club_address_lines %}
+            <address class="mb-2">
+                <strong>{% translate "teammanager.club_detail.club_address" %}</strong><br>
+                {% for line in club_address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+            </address>
+        {% endif %}
+        {% if venue_address_lines %}
+            <address class="mb-2">
+                <strong>{% translate "teammanager.club_detail.venue_address" %}</strong><br>
+                {% for line in venue_address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+            </address>
+        {% endif %}
+    </div>
+</article>
+
+<h2>{% translate "teammanager.club_detail.metrics" %}</h2>
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-4">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <div class="fs-3 fw-bold">{{ metrics.referees }}</div>
+                <div>{% translate "teammanager.club_detail.referees" %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <div class="fs-3 fw-bold">{{ metrics.gamedays_hosted }}</div>
+                <div>{% translate "teammanager.club_detail.gamedays_hosted" %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <div class="fs-3 fw-bold">{{ metrics.games_played }}</div>
+                <div>{% translate "teammanager.club_detail.games_played" %}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<table class="table">
+    <caption>{% translate "teammanager.club_detail.category_table_caption" %}</caption>
+    <thead>
+        <tr>
+            <th scope="col">{% translate "teammanager.club_detail.category" %}</th>
+            <th scope="col">{% translate "teammanager.club_detail.teams" %}</th>
+            <th scope="col">{% translate "teammanager.club_detail.players" %}</th>
+            <th scope="col">{% translate "teammanager.club_detail.sideline" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in category_rows %}
+            <tr>
+                <th scope="row">{{ row.label }}</th>
+                <td>{{ row.teams }}</td>
+                <td>{{ row.players }}</td>
+                <td>{{ row.sideline }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% if club_season %}
+    <p class="text-muted small">
+        {% blocktranslate with season=club_season.name %}teammanager.club_detail.season_note {{ season }}{% endblocktranslate %}
+    </p>
+{% endif %}
+
+<h2>{% translate "teammanager.club_detail.teams" %}</h2>
+<ul class="list-group">
+    {% for entry in team_entries %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <a href="{{ entry.roster_url }}">{{ entry.team.description }}</a>
+            {% if entry.team.category_badge %}
+                <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
+            {% endif %}
+        </li>
+    {% empty %}
+        <li class="list-group-item">{% translate "teammanager.club_detail.no_teams" %}</li>
+    {% endfor %}
+</ul>
+{% endblock %}

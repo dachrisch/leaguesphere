@@ -128,6 +128,17 @@ HELP_TOPICS = [
         order=30,
     ),
     HelpTopic(
+        slug="clubs",
+        group="spielbetrieb",
+        title={"de": "Vereine", "en": "Clubs"},
+        summary={
+            "de": "Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams eines Vereins.",
+            "en": "The public club page: profile, venue, key figures and all teams of a club.",
+        },
+        icon="bi-shield",
+        order=35,
+    ),
+    HelpTopic(
         slug="live-ticker",
         group="funktionen",
         title={"de": "Liveticker", "en": "Live ticker"},
