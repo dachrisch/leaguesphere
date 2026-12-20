@@ -25,7 +25,7 @@ from roster.service.player_detail_service import PlayerDetailService
 
 
 class PlayerReadMixin:
-    """The player and the team a read is decided on, each looked up once."""
+    """The player, the season and the team a read is decided on, each once."""
 
     def player(self):
         if not hasattr(self, "_player"):
@@ -34,16 +34,26 @@ class PlayerReadMixin:
             )
         return self._player
 
+    def service(self):
+        """The page's service; the gate and the view share its lookups."""
+        if not hasattr(self, "_service"):
+            self._service = PlayerDetailService(self.player())
+        return self._service
+
+    def season(self):
+        """The requested season, else the current one; ``None`` when unknown."""
+        if not hasattr(self, "_season"):
+            slug = self.kwargs.get("season_slug")
+            if slug is None:
+                self._season = self.service().current_season()
+            else:
+                self._season = Season.objects.filter(slug=slug).first()
+        return self._season
+
     def team(self):
-        """The team of the player's latest row: the page's decided object."""
+        """The team of the season's header row: the page's decided object."""
         if not hasattr(self, "_team"):
-            row = (
-                Playerlist.objects.filter(player=self.player())
-                .select_related("team")
-                .order_by("-joined_on", "-pk")
-                .first()
-            )
-            self._team = row.team if row is not None else None
+            self._team = self.service().team_for_season(self.season())
         return self._team
 
     def get_can_object(self):
@@ -61,7 +71,7 @@ class PlayerDetailRedirectView(PlayerReadMixin, RosterReadGate, View):
     """``/roster/player/<player_id>/``: the current or latest season."""
 
     def get(self, request, **kwargs):
-        season = PlayerDetailService(self.player()).current_season()
+        season = self.season()
         if season is None:
             raise Http404(f"Player {self.player().pk} has no season")
         return redirect(player_detail_url(self.player().pk, season))
@@ -73,11 +83,15 @@ class PlayerDetailView(PlayerReadMixin, RosterReadGate, View):
     template_name = "roster/player_detail.html"
 
     def get(self, request, player_id, season_slug):
-        season = get_object_or_404(Season, slug=season_slug)
-        permission = PermissionHelper.get_user_request_permission(
-            request, self.team().pk if self.team() is not None else None
+        season = self.season()
+        if season is None:
+            raise Http404(f"Season {season_slug} does not exist")
+        team = self.team()
+        service = self.service()
+        service.user_permission = PermissionHelper.get_user_request_permission(
+            request, team.pk if team is not None else None
         )
-        context = PlayerDetailService(self.player(), permission).page(season)
+        context = service.page(season)
         return render(request, self.template_name, context)
 
 

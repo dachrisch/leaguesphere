@@ -21,6 +21,7 @@ from gamedays.tests.setup_factories.factories import (
     GameinfoFactory,
     GameresultFactory,
     LeagueFactory,
+    PersonFactory,
     SeasonFactory,
     SeasonLeagueTeamFactory,
     TeamFactory,
@@ -234,6 +235,10 @@ class TestPlayerSeasons(TestCase):
         with self.assertNumQueries(SEASON_LIST_QUERIES):
             assert PlayerDetailService(other, STAFF).seasons() == []
 
+    def test_a_missing_season_falls_back_to_the_latest_row_team(self):
+        with self.assertNumQueries(1):
+            assert self.data.service().team_for_season(None) == self.data.other_team
+
     def test_the_current_season_is_the_active_rows_season(self):
         with self.assertNumQueries(CURRENT_SEASON_QUERIES):
             assert self.data.service().current_season() == self.data.season
@@ -328,6 +333,20 @@ class TestPlayerDetailPage(TestCase):
             if appearance.game is not None
         }
         assert marked[self.data.game.pk] == "recorded"
+
+    def test_a_v1_game_is_marked_legacy_not_no_events(self):
+        # scorecard v1 writes TeamLog rows but no GameEvent
+        log_row(self.data.game, self.data.team, player=7, source=None)
+        with self.assertNumQueries(9):
+            page = self.data.page()
+        marked = {
+            appearance.game.pk: appearance.status
+            for group in page["league_groups"]
+            for appearance in group["appearances"]
+            if appearance.game is not None
+        }
+        assert marked[self.data.game.pk] == "legacy"
+        assert marked[self.data.second_game.pk] == "no_events"
 
     def test_appearances_of_another_season_are_not_listed(self):
         with self.assertNumQueries(8):
@@ -482,6 +501,9 @@ class TestPlayerDetailPage(TestCase):
             page = self.data.page(season=empty)
         assert page["player"]["team_id"] == self.data.other_team.pk
         assert page["appearance_count"] == 0
+        # the pill of the shown season is offered even without rows
+        assert empty in page["seasons"]
+        assert [pill.slug for pill in page["seasons"]] == ["2026", "2025", "2020"]
 
 
 class TestPlayerDetailQueries(TestCase):
@@ -571,6 +593,9 @@ class TestPlayerDetailEdges(TestCase):
         with self.assertNumQueries(8):
             page = self.data.page()
         assert page["quality_notes"] == []
+        assert self.appearance(page, self.data.second_game).opponent == (
+            self.data.opponent
+        )
 
     def test_a_player_without_rows_renders_without_header(self):
         bare = PlayerFactory()
@@ -730,6 +755,27 @@ class TestPlayerDetailViews(WebTest):
         response = self.app.get(self.canonical())
         assert "7777777" not in response.text
         assert "roster.player_detail.pass_number" not in response.text
+
+    # query-assertion-exempt: visibility of the fallback name, not a query
+    # budget; the page budget is pinned in TestPlayerDetailQueries
+    def test_a_guest_sees_an_obfuscated_fallback_name(self):
+        bare = PlayerFactory(
+            person=PersonFactory(first_name="Geheim", last_name="Nachname")
+        )
+        response = self.app.get(
+            reverse(
+                ROSTER_PLAYER_DETAIL_SEASON,
+                kwargs={
+                    "player_id": bare.pk,
+                    "season_slug": self.data.season.slug,
+                },
+            )
+        )
+        assert response.status_code == 200
+        assert "Geheim" not in response.text
+        assert "Nachname" not in response.text
+        assert "G****" in response.text
+        assert "N****" in response.text
 
     # query-assertion-exempt: visibility of the pass number, not a query budget;
     # the page budget is pinned in TestPlayerDetailQueries

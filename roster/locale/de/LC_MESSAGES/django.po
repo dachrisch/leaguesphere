@@ -258,6 +258,9 @@ msgstr "Die Passnummer ist bereits gesetzt."
 msgid "Die Änderung entspricht dem aktuellen Stand."
 msgstr "Die Änderung entspricht dem aktuellen Stand."
 
+msgid "roster.player_detail.yards"
+msgstr "Yards"
+
 msgid "roster.player_detail.stat_points"
 msgstr "Punkte"
 
@@ -428,6 +431,9 @@ msgstr "Daten"
 
 msgid "roster.player_detail.status_recorded"
 msgstr "erfasst"
+
+msgid "roster.player_detail.status_legacy"
+msgstr "Scorecard v1 – nicht zuordenbar"
 
 msgid "roster.player_detail.status_no_events"
 msgstr "keine Ereignisse"

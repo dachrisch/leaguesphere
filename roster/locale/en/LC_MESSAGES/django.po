@@ -254,6 +254,9 @@ msgstr "The pass number is already set."
 msgid "Die Änderung entspricht dem aktuellen Stand."
 msgstr "The change matches the current state."
 
+msgid "roster.player_detail.yards"
+msgstr "yards"
+
 msgid "roster.player_detail.stat_points"
 msgstr "Points"
 
@@ -423,6 +426,9 @@ msgstr "Data"
 
 msgid "roster.player_detail.status_recorded"
 msgstr "recorded"
+
+msgid "roster.player_detail.status_legacy"
+msgstr "scorecard v1 – not attributable"
 
 msgid "roster.player_detail.status_no_events"
 msgstr "no events"

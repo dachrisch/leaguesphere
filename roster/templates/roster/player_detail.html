@@ -9,7 +9,7 @@
             {% if player %}
             {{ player.first_name }} {{ player.last_name }}
             {% else %}
-            {{ player_model.person.first_name }} {{ player_model.person.last_name }}
+            {{ person_name.first_name }} {{ person_name.last_name }}
             {% endif %}
         </h1>
 
@@ -152,6 +152,8 @@
                     <td>
                         {% if appearance.status == "recorded" %}
                         <span class="badge bg-success">{% translate "roster.player_detail.status_recorded" %}</span>
+                        {% elif appearance.status == "legacy" %}
+                        <span class="badge bg-warning text-dark">{% translate "roster.player_detail.status_legacy" %}</span>
                         {% elif appearance.status == "no_events" %}
                         <span class="badge bg-secondary">{% translate "roster.player_detail.status_no_events" %}</span>
                         {% else %}

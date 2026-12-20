@@ -136,6 +136,22 @@ def test_a_made_two_point_try_counts_and_scores():
     assert (result.totals.pat2, result.totals.points) == (1, 2)
 
 
+def test_a_defensive_two_point_return_is_not_a_converted_try():
+    # usePatFlow.writeDefensiveTry writes pat2 on the defence with
+    # {try_defense: true}: the points stand, the try is not converted.
+    result = attribute(
+        [row(team=2, player=9, event=PAT2, value=2)],
+        payloads={1: {"try_defense": True}},
+        player=OPPONENT,
+    )
+
+    assert (result.totals.pat2, result.totals.pat_missed, result.totals.points) == (
+        0,
+        0,
+        2,
+    )
+
+
 def test_a_missed_try_keeps_its_row_but_scores_nothing():
     result = attribute(
         [row(player=7, event=PAT1, value=0)], payloads={1: {"missed": True, "qb": 12}}
@@ -148,7 +164,9 @@ def test_a_missed_try_keeps_its_row_but_scores_nothing():
     )
 
 
-def test_a_safety_counts_and_scores_its_row_value():
+def test_a_safety_row_that_names_a_player_counts_and_scores():
+    # v2 safety rows are team-only, so this pins the row rule (a v1 row can
+    # name a player), not a shape scorecard v2 produces.
     result = attribute(
         [row(team=2, player=9, event=SAFETY_2, value=2)], player=OPPONENT
     )
@@ -192,6 +210,40 @@ def test_an_intercepted_pass_is_an_interception_thrown_by_the_quarterback():
 
     assert result.totals.interceptions_thrown == 1
     assert result.totals.pass_attempts == 1
+
+
+def test_an_intercepted_pass_counts_across_v2s_two_submissions():
+    # scorecard v2 writes the pass in the offence's submission and the
+    # interception in the defence's, so the sequences differ.
+    rows = [
+        row(row_id=1, sequence=5, event=PASS_INCOMPLETE),
+        row(row_id=2, team=2, player=9, sequence=6, event=INTERCEPTION),
+    ]
+    result = attribute(
+        rows, payloads={1: {"complete": False, "qb": 12}}, player=TEAMMATE
+    )
+
+    assert result.totals.interceptions_thrown == 1
+    assert result.totals.pass_attempts == 1
+
+
+def test_an_interception_without_a_preceding_pass_is_not_thrown_by_a_qb():
+    rows = [row(row_id=1, team=2, player=9, sequence=5, event=INTERCEPTION)]
+    result = attribute(rows, player=TEAMMATE)
+
+    assert result.totals.interceptions_thrown == 0
+
+
+def test_a_pass_by_a_teammate_does_not_make_the_interception_his():
+    rows = [
+        row(row_id=1, sequence=5, event=PASS_INCOMPLETE),
+        row(row_id=2, team=2, player=9, sequence=6, event=INTERCEPTION),
+    ]
+    result = attribute(
+        rows, payloads={1: {"complete": False, "qb": 7}}, player=TEAMMATE
+    )
+
+    assert result.totals.interceptions_thrown == 0
 
 
 def test_a_duplicate_jersey_is_excluded_and_reported():

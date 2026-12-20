@@ -14,9 +14,14 @@ its own rule (see :func:`_apply_row`): a ``pass`` names the receiver while
 the *other* team. Corrections never reach this module: the caller passes live
 ``TeamLog`` rows only (``isDeleted=False``), so an undone event is not counted.
 
-Rows are grouped by their submission (``sequence``) for the only two numbers
-that cannot be read from a single row: a touchdown thrown by a pass or scored
-on a run, and an interception thrown by the quarterback.
+Rows are grouped by their submission (``sequence``) for the numbers that
+cannot be read from a single row: a touchdown thrown by a pass or scored on a
+run. An interception thrown by the quarterback is paired across submissions:
+scorecard v2 writes the interception in a second submission (the defence's
+rows), so the pass attempt and the interception never share a sequence. The
+interception is paired with the preceding pass attempt of the same game, and
+only when that pass was thrown by the player and the interception was made by
+the opposing team.
 """
 
 from dataclasses import dataclass, field
@@ -228,7 +233,12 @@ def _apply_row(row, payload, resolver, gameday_id, stats, game_teams):
             stats.points += row["value"]
     elif event in (PAT1, PAT2):
         if main:
-            if row["value"] > 0:
+            if payload.get("try_defense") is True:
+                # The defence returned a failed try (IFAF R 8-1-1): the two
+                # points stand for the defence, but it is not a converted try,
+                # so it is neither a made nor a missed attempt.
+                stats.points += row["value"]
+            elif row["value"] > 0:
                 if event == PAT1:
                     stats.pat1 += 1
                 else:
@@ -237,6 +247,9 @@ def _apply_row(row, payload, resolver, gameday_id, stats, game_teams):
             else:
                 stats.pat_missed += 1
     elif event in (SAFETY_1, SAFETY_2):
+        # Scorecard v2 writes a safety as a team row without a player, so the
+        # jersey names nobody and this counter stays 0 for v2 data; a row that
+        # does name a player (v1) still counts.
         if main:
             stats.safeties += 1
             stats.points += row["value"]
@@ -270,7 +283,11 @@ def attribute_player(player_id, rows, payloads, snapshot, game_teams) -> Attribu
     for row in rows:
         submissions.setdefault((row["gameinfo_id"], row["sequence"]), []).append(row)
 
-    for (game_id, _sequence), submission in submissions.items():
+    # The last pass attempt per game, for pairing the interception of the
+    # defence's second submission with the pass that preceded it: (team, qb).
+    last_pass = {}
+    for key, submission in sorted(submissions.items()):
+        game_id = key[0]
         stats = PlayerStats()
         facts_list = [
             _apply_row(
@@ -287,12 +304,16 @@ def attribute_player(player_id, rows, payloads, snapshot, game_teams) -> Attribu
         has_run = any(facts["run"] for facts in facts_list)
         qb = any(facts["qb"] for facts in facts_list)
         runner = any(facts["runner"] for facts in facts_list)
-        intercepted = any(facts["interception"] for facts in facts_list)
         touchdowns = [scored for facts in facts_list for scored in facts["touchdowns"]]
         if has_pass and qb:
             stats.pass_touchdowns += len(touchdowns)
-        if intercepted and has_pass and qb:
-            stats.interceptions_thrown += 1
+        for row, facts in zip(submission, facts_list):
+            if facts["pass"]:
+                last_pass[game_id] = (row["team_id"], facts["qb"])
+            elif facts["interception"]:
+                attempt = last_pass.pop(game_id, None)
+                if attempt is not None and attempt[1] and attempt[0] != row["team_id"]:
+                    stats.interceptions_thrown += 1
         for scored in touchdowns:
             if has_pass and scored:
                 stats.receiving_touchdowns += 1

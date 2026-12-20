@@ -11,7 +11,8 @@ the page shows, for that season:
   played on a gameday they were selected for),
 - the statistics attributed from scorecard v2 events, and
 - how complete that data is: a game without recorded events is listed and
-  marked, never silently dropped.
+  marked (scorecard v1 rows are legacy and not attributable, an empty game is
+  no events), never silently dropped.
 
 The query count is fixed: the season's rows, participations, games, log rows,
 event payloads and gameday snapshot are each read once with ``__in`` filters,
@@ -25,6 +26,7 @@ from django.db.models import Q
 
 from django.utils.translation import gettext
 
+from core.serializer_utils import Obfuscator
 from gameevents.models import GameEvent
 from gamedays.models import Gameinfo, Season, TeamLog
 from gamedays.service.team_permission import UserRequestPermission
@@ -33,6 +35,7 @@ from roster.serializers import RosterRowSerializer
 from roster.service.player_event_stats import PlayerStats, attribute_player
 
 RECORDED = "recorded"
+LEGACY = "legacy"
 NO_EVENTS = "no_events"
 NO_GAME = "no_game"
 
@@ -82,6 +85,11 @@ class Appearance:
         return per_game_lines(self.stats)
 
 
+def _yards(value):
+    """A yardage with its translated unit."""
+    return f"{value} {gettext('roster.player_detail.yards')}"
+
+
 def per_game_lines(stats):
     """The non-zero numbers of one game, labelled in the active language."""
     lines = []
@@ -114,7 +122,7 @@ def per_game_lines(stats):
             (
                 gettext("roster.player_detail.stat_passing"),
                 f"{stats.pass_completions}/{stats.pass_attempts} · "
-                f"{stats.pass_yards} Yards",
+                f"{_yards(stats.pass_yards)}",
             )
         )
     if stats.pass_touchdowns:
@@ -135,7 +143,7 @@ def per_game_lines(stats):
         lines.append(
             (
                 gettext("roster.player_detail.stat_rushing"),
-                f"{stats.rush_attempts} · {stats.rush_yards} Yards",
+                f"{stats.rush_attempts} · {_yards(stats.rush_yards)}",
             )
         )
     if stats.rush_touchdowns:
@@ -149,7 +157,7 @@ def per_game_lines(stats):
         lines.append(
             (
                 gettext("roster.player_detail.stat_receiving"),
-                f"{stats.receptions}/{stats.targets} · {stats.receiving_yards} Yards",
+                f"{stats.receptions}/{stats.targets} · {_yards(stats.receiving_yards)}",
             )
         )
     if stats.receiving_touchdowns:
@@ -207,6 +215,7 @@ class PlayerDetailService:
         self.user_permission = user_permission or UserRequestPermission()
         self._rows = None
         self._participations = None
+        self._participation_seasons = None
 
     # -- the player's rows and gamedays, read once --------------------------
 
@@ -235,6 +244,39 @@ class PlayerDetailService:
             )
         return self._participations
 
+    @property
+    def participation_seasons(self):
+        """Per roster row, the seasons its gamedays took part in."""
+        if self._participation_seasons is None:
+            seasons = defaultdict(set)
+            for participation in self.participations:
+                seasons[participation.playerlist_id].add(
+                    participation.gameday.season_id
+                )
+            self._participation_seasons = seasons
+        return self._participation_seasons
+
+    def rows_for_season(self, season):
+        """The player's rows of one season, by the roster-season rule."""
+        if season is None:
+            return []
+        return [
+            row
+            for row in self.rows
+            if _row_in_season(row, season, self.participation_seasons)
+        ]
+
+    def team_for_season(self, season):
+        """The team a read of the season page is decided on.
+
+        The header row of the season's rows -- the same row the page shows --
+        so a transfer in a later season does not take the team account of an
+        earlier season's team off its own player page. A season without rows
+        falls back to the latest row, which is the header the page renders.
+        """
+        row = self._header_row(self.rows_for_season(season))
+        return row.team if row is not None else None
+
     def seasons(self):
         """Every season with a row or an appearance, newest slug first."""
         participation_seasons = {p.gameday.season_id for p in self.participations}
@@ -261,16 +303,7 @@ class PlayerDetailService:
     # -- the page ----------------------------------------------------------
 
     def page(self, season):
-        participation_seasons = defaultdict(set)
-        for participation in self.participations:
-            participation_seasons[participation.playerlist_id].add(
-                participation.gameday.season_id
-            )
-        rows = [
-            row
-            for row in self.rows
-            if _row_in_season(row, season, participation_seasons)
-        ]
+        rows = self.rows_for_season(season)
         participations = [
             participation
             for participation in self.participations
@@ -299,8 +332,9 @@ class PlayerDetailService:
         return {
             "player": self._header(rows, participations),
             "player_model": self.player,
+            "person_name": self._person_name(),
             "season": season,
-            "seasons": self.seasons(),
+            "seasons": self._season_pills(season),
             "team_id": rows[0].team_id if rows else None,
             "is_user_or_staff": self.user_permission.is_user_or_staff(),
             "appearance_count": len(appearances),
@@ -318,6 +352,15 @@ class PlayerDetailService:
             "summary_lines": per_game_lines(summary),
             "quality_notes": self._quality_notes(attribution, games),
         }
+
+    def _season_pills(self, season):
+        """The seasons to offer, always including the one being shown."""
+        seasons = self.seasons()
+        if season is not None and all(pill.pk != season.pk for pill in seasons):
+            seasons = sorted(
+                [*seasons, season], key=lambda pill: pill.slug, reverse=True
+            )
+        return seasons
 
     def _games(self, gamedays, teams):
         if not gamedays or not teams:
@@ -351,7 +394,14 @@ class PlayerDetailService:
     def _appearance(self, game, gameday, team):
         results = list(game.gameresult_set.all())
         mine = next((result for result in results if result.team_id == team.pk), None)
-        other = next((result for result in results if result.team_id != team.pk), None)
+        other = next(
+            (
+                result
+                for result in results
+                if result.team_id is not None and result.team_id != team.pk
+            ),
+            None,
+        )
         own = _score(mine)
         against = mine.pa if mine is not None and mine.pa is not None else _score(other)
         return Appearance(
@@ -385,11 +435,21 @@ class PlayerDetailService:
         )
         events = list(
             GameEvent.objects.filter(
-                team_log_id__in=[row["id"] for row in log_rows], source="v2"
-            ).values("team_log_id", "team_log__gameinfo_id", "payload")
+                team_log_id__in=[row["id"] for row in log_rows]
+            ).values("team_log_id", "team_log__gameinfo_id", "payload", "source")
         )
-        payloads = {event["team_log_id"]: event["payload"] or {} for event in events}
-        events_per_game = Counter(event["team_log__gameinfo_id"] for event in events)
+        payloads = {
+            event["team_log_id"]: event["payload"] or {}
+            for event in events
+            if event["source"] == "v2"
+        }
+        v2_per_game = Counter(
+            event["team_log__gameinfo_id"]
+            for event in events
+            if event["source"] == "v2"
+        )
+        event_per_game = Counter(event["team_log__gameinfo_id"] for event in events)
+        rows_per_game = Counter(row["gameinfo_id"] for row in log_rows)
         # Only a row a scorecard v2 event wrote is attributable: a legacy row
         # (or one from before the event store) carries no structured payload
         # and its jersey meaning is not the v2 one.
@@ -427,9 +487,14 @@ class PlayerDetailService:
             appearance.stats = attribution.per_game.get(
                 appearance.game.pk, PlayerStats()
             )
-            appearance.status = (
-                RECORDED if events_per_game.get(appearance.game.pk) else NO_EVENTS
-            )
+            if v2_per_game.get(appearance.game.pk):
+                appearance.status = RECORDED
+            elif event_per_game.get(appearance.game.pk) or rows_per_game.get(
+                appearance.game.pk
+            ):
+                appearance.status = LEGACY
+            else:
+                appearance.status = NO_EVENTS
         return attribution
 
     def _quality_notes(self, attribution, games):
@@ -448,6 +513,16 @@ class PlayerDetailService:
             }
             for note in attribution.ambiguous
         ]
+
+    def _person_name(self):
+        """The heading's fallback name, obfuscated like the serialized header."""
+        person = self.player.person
+        if self.user_permission.is_user_or_staff():
+            return {"first_name": person.first_name, "last_name": person.last_name}
+        return {
+            "first_name": Obfuscator.obfuscate(person.first_name),
+            "last_name": Obfuscator.obfuscate(person.last_name),
+        }
 
     def _header(self, rows, participations):
         row = self._header_row(rows)

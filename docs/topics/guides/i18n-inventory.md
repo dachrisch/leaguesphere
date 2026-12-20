@@ -54,7 +54,7 @@ Counts are heuristic candidate strings, not a reviewed translation catalog. Fron
 | `root` | frontend | 15 | `load-test-k6.js` (15) |
 | `roster` | frontend | 3 | `roster/templates/roster/forms/playerlist_form.html` (3) |
 | `roster` | python | 7 | `roster/forms.py` (7) |
-| `roster` | template | 84 | `roster/templates/roster/season_carryover.html` (22), `roster/templates/roster/roster_list.html` (20), `roster/templates/roster/forms/playerlist_form.html` (8), `roster/templates/roster/player_history.html` (8), `roster/templates/roster/player_gamedays_list.html` (6) |
+| `roster` | template | 222 | `roster/templates/roster/roster_list.html` (59), `roster/templates/roster/season_carryover.html` (23), `roster/templates/roster/pass_number_decide.html` (19), `roster/templates/roster/import_preview.html` (18), `roster/templates/roster/playerlist_transfer_list.html` (18) |
 | `scorecard` | frontend | 274 | `scorecard/src/components/scorecard/Officials.jsx` (26), `scorecard/src/components/scorecard/Details.jsx` (17), `scorecard/src/components/scorecard/Finalize.jsx` (17), `scorecard/src/components/scorecard/Timeout.jsx` (13), `scorecard/src/components/scorecard/Halftime.jsx` (12) |
 | `scorecard` | template | 5 | `scorecard/index.html` (2), `scorecard/public/index.html` (2), `scorecard/templates/scorecard/index.html` (1) |
 | `scorecard_v2` | frontend | 1972 | `scorecard_v2/src/screens/GameSetup.tsx` (110), `scorecard_v2/src/components/sheets/SeriesSheet.tsx` (77), `scorecard_v2/src/screens/tracking-flow/TrackingPanels.tsx` (68), `scorecard_v2/src/screens/GameList.tsx` (66), `scorecard_v2/src/components/sheets/EditSheet.tsx` (62) |
