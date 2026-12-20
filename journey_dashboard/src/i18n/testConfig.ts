@@ -28,7 +28,7 @@ const resources = {
   },
 };
 
-export default testConfig({
+export default await testConfig({
   resources,
   lng: 'en',
   fallbackLng: 'en',
