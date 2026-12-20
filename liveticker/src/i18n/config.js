@@ -10,13 +10,12 @@ const resources = {
 
 // The legacy bundles are IIFE builds, so this module cannot use a top-level
 // await: it exports the init promise and the entry points render once it
-// resolves. The detection order is localStorage -> navigator (the cookie
-// precedence decision is Phase 5.1) and the fallback stays German.
+// resolves. Detection is the shared cookie -> localStorage -> navigator order
+// (the django_language cookie wins) and the fallback stays German.
 const i18nReady = createI18n({
   resources,
   fallbackLng: 'de',
   namespaces: ['ui'],
-  detectionOrder: ['localStorage', 'navigator'],
 });
 
 export default i18nReady;

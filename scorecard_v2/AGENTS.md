@@ -134,9 +134,9 @@ I5) is a product finding, not a harness error; do not weaken it.
   resolves the active instance.
 - The bundle is an IIFE build (no top-level await): `src/i18n/config.ts` exports
   the init promise and `main.tsx` renders once it resolves.
-- Detection is localStorage -> navigator with German as the fallback; the
-  language selector is deliberately not rendered (Phase 5.1 decides cookie
-  precedence). API calls send `Accept-Language` through the shared ls-client
+- Detection is cookie -> localStorage -> navigator with German as the fallback:
+  the `django_language` cookie wins. The shared language selector is rendered in
+  the account menu. API calls send `Accept-Language` through the shared ls-client
   provider wired in `main.tsx`.
 - Tests: `setupTests` imports `src/i18n/testConfig` (German default, matching
   the pre-extraction assertions); an English test changes the language

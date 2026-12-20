@@ -44,6 +44,10 @@ export async function createI18n({
       lookupCookie: 'django_language',
       lookupLocalStorage: 'i18nextLng',
       caches: ['localStorage'],
+      // The catalogs exist per language, not per region: a detected "en-US"
+      // or "de-DE" becomes "en" / "de" so i18n.language and <html lang> match
+      // the keys the selector and the catalogs use.
+      convertDetectedLanguage: (detected: string) => detected.split('-')[0],
     },
     interpolation: { escapeValue: false },
     saveMissing: strict,

@@ -6,6 +6,7 @@ import {
   type FocusEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { LanguageSelector } from "ls-i18n";
 
 import { useCurrentUser } from "../app/currentUser";
 import AppFooter from "./AppFooter";
@@ -125,6 +126,8 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
           </p>
           <p className="accountlabel">{t("ui:account.themeLabel")}</p>
           <ThemeToggle />
+          <p className="accountlabel">{t("ui:label.language")}</p>
+          <LanguageSelector />
           {onLogout === undefined ? null : (
             <button
               className="accountlogout"

@@ -1,3 +1,4 @@
+import { LanguageSelector } from 'ls-i18n';
 import {Container} from 'react-bootstrap';
 import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
@@ -12,6 +13,7 @@ const NavigationBar: React.FC = () => {
           <Nav className='me-auto'>
             <Nav.Link href='/scorecard'>Scorecard</Nav.Link>
           </Nav>
+          <LanguageSelector />
         </Navbar.Collapse>
       </Container>
     </Navbar>

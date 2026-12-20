@@ -21,6 +21,7 @@ describe('LanguageSelector', () => {
   beforeEach(async () => {
     // Reset to English for each test
     await i18n.changeLanguage('en');
+    document.cookie = 'django_language=; Path=/; Max-Age=0';
   });
 
   describe('Rendering', () => {
@@ -174,7 +175,7 @@ describe('LanguageSelector', () => {
       expect(screen.getByText('DE')).toBeInTheDocument();
     });
 
-    it('should persist language selection in localStorage', async () => {
+    it('should persist language selection in localStorage and the cookie', async () => {
       const user = userEvent.setup();
       render(<LanguageSelector />);
 
@@ -188,9 +189,9 @@ describe('LanguageSelector', () => {
         expect(i18n.language).toBe('de');
       });
 
-      // Note: i18next-browser-languagedetector handles localStorage persistence
-      // We can verify by checking if i18n.language is set correctly
+      // Both stores follow the choice; the cookie is what Django and the API read.
       expect(i18n.language).toBe('de');
+      expect(document.cookie).toContain('django_language=de');
     });
   });
 

@@ -183,7 +183,7 @@ def set_language(request):
     checks here that the requested language is enabled in
     settings.LANGUAGES before setting it. Django's own view accepts
     English unconditionally (check_for_language always passes for "en"),
-    which would defeat that gate while English is not enabled yet. URLs
+    which would bypass that gate. URLs
     in this project are not language-prefixed, so no translated redirect
     is needed.
     """
@@ -195,7 +195,12 @@ def set_language(request):
     ):
         next_url = "/"
     response = HttpResponseRedirect(next_url)
-    lang_code = request.POST.get(LANGUAGE_QUERY_PARAMETER)
+    # The header switcher is a pair of plain links (no form to shift the
+    # page's form indices), so GET is accepted like Django's own language
+    # URLs; a POST keeps working for the language-select widgets.
+    lang_code = request.POST.get(LANGUAGE_QUERY_PARAMETER) or request.GET.get(
+        LANGUAGE_QUERY_PARAMETER
+    )
     if lang_code in dict(settings.LANGUAGES):
         response.set_cookie(
             settings.LANGUAGE_COOKIE_NAME,

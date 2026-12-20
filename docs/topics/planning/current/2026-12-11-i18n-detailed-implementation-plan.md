@@ -613,6 +613,12 @@ allowlist.
 3. `python3 scripts/verify_app.py` for every app; `pytest`.
 4. Commit: `feat(i18n): expose English per completed surface`
 
+**Status 2026-12-19:** implemented on `i18n/5-1-enable-english-per-surface`.
+English is enabled on every parity-clean surface (all 8 frontend apps + the
+backend catalogs): the Django header carries a language switcher, passcheck and
+scorecard_v2 render the shared `LanguageSelector`, and every app detects the
+`django_language` cookie first. The enabled surface list is in ADR 0032.
+
 ## Task 5.2: Translation completion and review
 
 **Files:** `locale/{de,en}/LC_MESSAGES/django.po`, every app's `src/i18n/locales/*`.

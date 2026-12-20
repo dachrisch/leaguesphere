@@ -83,6 +83,33 @@ designer/journey dashboard's current detection behavior until their planned migr
 A surface does not become English-enabled merely because gettext or its frontend
 catalog has been wired.
 
+### Enabled surfaces (Phase 5, 2026-12-19)
+
+The Phase 5 gate is open (Chris approved implementing Task 5.1, #2983, ahead of the
+RBAC freeze end). English is enabled per surface only where the catalogs pass parity.
+The explicit list:
+
+- **Backend (Django pages and API messages):** every app catalog, validated by
+  `scripts/check_po_catalogs.py` (non-empty `de` and `en` msgstr, no fuzzy entries).
+  `LANGUAGES = [("de", "Deutsch"), ("en", "English")]`; `LANGUAGE_CODE` stays `de`, so
+  German remains the default and English is opt-in through the switcher or the cookie.
+- **Frontend apps** (equal `de`/`en` leaf-key sets through
+  `scripts/check_i18n_frontend.py`): `gameday_designer`, `help_chat`,
+  `journey_dashboard`, `liveticker`, `passcheck`, `scorecard`, `scorecard_v2`,
+  `share`.
+- **Selector rendering:** the server-rendered header carries the Django switcher on
+  every page (`league_manager/templates/includes/language_switcher.html`);
+  `scorecard_v2` (account menu) and `passcheck` (navigation bar) render the shared
+  `LanguageSelector`; `gameday_designer` keeps its existing selector. Embedded
+  widgets (`share`, `help_chat`) and apps that run inside the Django chrome
+  (`journey_dashboard`, `liveticker` v2) have no in-app selector, so a switch can
+  never leave half a screen in the old language - they follow the cookie.
+
+Detection is cookie-first on every surface: the `django_language` cookie wins over
+`localStorage` and the browser language. An app whose catalogs fail parity is not
+English-enabled: it keeps English out of the UI (pin `lng: 'de'`, the pre-5.1
+`help_chat` pattern) until the parity check passes.
+
 ### Event labels
 
 Translate an event's display label using its stable event `code` and generated code

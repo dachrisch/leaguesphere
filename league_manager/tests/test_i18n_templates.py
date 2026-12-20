@@ -1,8 +1,8 @@
 """German and English rendering of the shared templates (i18n extraction).
 
-German is the only language reachable through a request (``LANGUAGES`` has just
-``de``), so the HTTP assertions are German and the English ones render the
-template under ``translation.override("en")``.
+German is the default language (``LANGUAGE_CODE``), so the HTTP assertions are
+German unless a request asks for English; the English rendering tests either send
+the language cookie or render the template under ``translation.override("en")``.
 """
 
 import pytest

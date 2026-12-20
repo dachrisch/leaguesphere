@@ -29,13 +29,12 @@ const resources = {
   },
 };
 
-// Detection order is unchanged from the local config: localStorage, then
-// navigator. Cookie precedence is a Phase 5.1 decision.
+// Detection is the shared cookie -> localStorage -> navigator order (the
+// django_language cookie wins), so the page language and the app agree.
 const i18n = await createI18n({
   resources,
   fallbackLng: 'de',
   namespaces,
-  detectionOrder: ['localStorage', 'navigator'],
 });
 
 export default i18n;

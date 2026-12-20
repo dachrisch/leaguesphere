@@ -1,15 +1,22 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentUserProvider } from "../app/currentUser";
+import i18n from "../i18n/testConfig";
 import { THEME_STORAGE_KEY } from "../theme";
 import AccountMenu from "./AccountMenu";
 
 beforeEach(() => {
   localStorage.clear();
+  document.cookie = "django_language=; Path=/; Max-Age=0";
   delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.themeChoice;
+});
+
+afterEach(async () => {
+  // The test i18n instance is shared: a language switch must not leak.
+  await i18n.changeLanguage("de");
 });
 
 function renderMenu(onLogout?: () => void, username: string | null = "scorecard-test") {
@@ -96,6 +103,21 @@ describe("AccountMenu", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("switches the language from the menu and persists the cookie", async () => {
+    const user = userEvent.setup();
+    const { trigger } = renderMenu(vi.fn());
+    await user.click(trigger);
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Sprache" }),
+      "en",
+    );
+
+    expect(document.cookie).toContain("django_language=en");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Language" })).toBeInTheDocument();
   });
 
   it("logs out from the menu and closes it", async () => {

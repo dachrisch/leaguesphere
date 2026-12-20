@@ -226,6 +226,11 @@
     "label": "Trikot",
     "withoutNumber": "Ohne Nummer"
   },
+  "label": {
+    "english": "Englisch",
+    "german": "Deutsch",
+    "language": "Sprache"
+  },
   "log": {
     "count_one": "{{count}} Einträge",
     "count_other": "{{count}} Einträge",
