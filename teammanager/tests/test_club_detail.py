@@ -5,9 +5,12 @@ personal player data, and one flat query count however many teams or roster
 rows the club has.
 """
 
+from html.parser import HTMLParser
+
 from django.test import TestCase
 from django.urls import reverse
 
+from access.service.rollout import seed_rows, set_rollout
 from gamedays.models import Gameday, Gameinfo, TeamCategory
 from gamedays.tests.setup_factories.factories import (
     AssociationFactory,
@@ -40,6 +43,24 @@ def roster_url(team, season=None):
         "roster-list-for-season",
         kwargs={"pk": team.pk, "season_id": season.pk},
     )
+
+
+class _LinkCollector(HTMLParser):
+    """Collect every ``href`` of a rendered page for exact URL assertions."""
+
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.hrefs.extend(value for key, value in attrs if key == "href")
+
+
+def hrefs(content):
+    collector = _LinkCollector()
+    collector.feed(content)
+    return collector.hrefs
 
 
 class ClubDetailTest(TestCase):
@@ -152,7 +173,7 @@ class ClubDetailTest(TestCase):
         assert response.status_code == 200
         content = response.content.decode()
         assert "Augsburg Centurions" in content
-        assert "https://centurions.example" in content
+        assert "https://centurions.example" in hrefs(content)
         assert "BHV" in content
         assert "Bayerischer Verband" in content
         assert "Musterweg 1" in content
@@ -161,6 +182,17 @@ class ClubDetailTest(TestCase):
         assert "Sportpark Süd" in content
         assert "Stadionallee 5" in content
         assert "86159 Augsburg" in content
+
+    def test_a_guest_reads_the_page_with_every_rollout_switch_on(self):
+        seed_rows()
+        set_rollout(league="all", area="all", mode="on")
+
+        self.client.get(club_url(self.club))  # warm the process-wide caches
+        with self.assertNumQueries(CLUB_PAGE_QUERIES):
+            response = self.client.get(club_url(self.club))
+
+        assert response.status_code == 200
+        assert "Augsburg Centurions" in response.content.decode()
 
     def test_an_unknown_slug_answers_404(self):
         self.client.get(
@@ -185,7 +217,7 @@ class ClubDetailTest(TestCase):
             roster_url(self.youth, self.season),
         ]
         content = response.content.decode()
-        assert roster_url(self.youth, self.season) in content
+        assert roster_url(self.youth, self.season) in hrefs(content)
         assert "U13" in content  # the category badge of the team
 
     def test_a_team_without_a_season_links_to_the_plain_roster(self):

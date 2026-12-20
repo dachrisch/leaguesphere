@@ -19,6 +19,9 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_safe
+
+from core.authz.views import can_required
 
 from gamedays.models import (
     Club,
@@ -258,7 +261,17 @@ def club_detail_context(club: Club) -> dict:
     }
 
 
+@require_safe
+@can_required("gameday.read", legacy=lambda request, *args, **kwargs: True)
 def clubdetail(request, slug):
-    """Public club profile at ``/club/<slug>/`` (#3241)."""
+    """Public club profile at ``/club/<slug>/`` (#3241).
+
+    A public read of the club's published profile and gameday-derived data:
+    the page shows aggregates only (no player names, pass numbers or A/J
+    markers), so every visitor may read it. ``gameday.read`` is the
+    catalogue's public-read action; no club action exists yet (the edit UI
+    follow-up adds the club scope). Its area is ``None``, so no rollout
+    switch can turn this off; the legacy answer is only formal.
+    """
     club = get_object_or_404(Club.objects.select_related("association"), slug=slug)
     return render(request, "club_detail.html", club_detail_context(club))
