@@ -765,6 +765,8 @@ class RosterManagementReadinessScopeTests(RosterManagementStatsBase):
         registration.teams.add(self.team_a)
         _playerlist(self.team_a, self.season, jersey=1)
         _playerlist(self.team_b, self.season, jersey=1)
+        role, _created = SidelineRole.objects.get_or_create(name="Coach")
+        _playerlist(self.team_b, self.season, sideline_role=role)
 
         with self.assertNumQueries(EXPECTED_QUERIES):
             response = self.client.get(URL, {"days": "30"})
@@ -772,6 +774,9 @@ class RosterManagementReadinessScopeTests(RosterManagementStatsBase):
 
         assert data["readiness"]["registered_teams"] == 1
         assert data["readiness"]["teams_with_active_players"] == 1
+        assert data["readiness"]["active_player_rows"] == 1
+        assert data["readiness"]["teams_with_sideline_entries"] == 0
+        assert data["readiness"]["sideline_entries"] == 0
         assert data["readiness"]["player_coverage_rate"] == 100.0
 
 

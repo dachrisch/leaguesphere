@@ -478,11 +478,19 @@ def build_roster_management_stats(days_list, league_filter=None, season_filter=N
         total=Count("id"),
         active_players=Count(
             "id",
-            filter=Q(left_on__isnull=True, sideline_role__isnull=True),
+            filter=Q(
+                left_on__isnull=True,
+                sideline_role__isnull=True,
+                team_id__in=registered_team_ids,
+            ),
         ),
         active_sideline=Count(
             "id",
-            filter=Q(left_on__isnull=True, sideline_role__isnull=False),
+            filter=Q(
+                left_on__isnull=True,
+                sideline_role__isnull=False,
+                team_id__in=registered_team_ids,
+            ),
         ),
         teams_with_players=Count(
             "team_id",
@@ -496,7 +504,11 @@ def build_roster_management_stats(days_list, league_filter=None, season_filter=N
         teams_with_sideline=Count(
             "team_id",
             distinct=True,
-            filter=Q(left_on__isnull=True, sideline_role__isnull=False),
+            filter=Q(
+                left_on__isnull=True,
+                sideline_role__isnull=False,
+                team_id__in=registered_team_ids,
+            ),
         ),
     )
 
