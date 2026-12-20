@@ -27,10 +27,26 @@ exposes the template view and read-only API, the frontend renders it. It reads g
   plus the selected season's eligible-official denominator and open `?` backlog.
   Uses fixed aggregate queries (no per-official rows), and excludes
   `Scorecard Judge` from both season gauges.
+- `api/roster_management_stats.py` — read-only, aggregate-only roster management
+  analytics (`GET /api/journey/roster-management-stats/`), gated by
+  `analytics.read` (staff while the platform switch is off). Derives adoption,
+  transfer/request funnels, bans, sideline usage and season readiness at read
+  time from the existing roster tables plus `PlayerHistoryEntry` (no new
+  JourneyEvents or schema). Accepts `days=7,30,90` (subset allowed), `league`
+  (id or exact name) and `season` (name/pk/contains; defaults to the current
+  year); returns zero-filled windows plus a season breakdown. Uses a fixed
+  query set, hashes the payload for its ETag, and never returns notes, pass
+  numbers or player names.
+- `api/session_report.py` — builds per-session timelines. Merges roster
+  `PlayerHistoryEntry` actions (`roster_<action>`, category `roster`) into the
+  actor's overlapping journies or groups unattached actions into synthetic
+  sessions per user/local day; exposes only internal team/season/player ids in
+  event metadata.
 
 ## Routes (`urls.py`)
 - `''` — dashboard page; `dashboard/` — nested view. API mounted via `api/progress_urls.py`.
 - `officials-selfservice-stats/` — the officials self-service aggregate endpoint.
+- `roster-management-stats/` — the roster-management aggregate endpoint.
 - Filters by **league** and **season** via query parameters.
 
 ## Conventions & gotchas
