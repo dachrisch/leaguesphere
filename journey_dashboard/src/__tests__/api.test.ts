@@ -364,7 +364,7 @@ describe('api/fetchJourneySessions', () => {
     );
   });
 
-  it('should request the roster management stats endpoint', async () => {
+  it('should request every roster management window', async () => {
     const payload = { season: '2026', windows: {}, readiness: {} };
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -374,7 +374,7 @@ describe('api/fetchJourneySessions', () => {
     const result = await fetchRosterManagementStats();
 
     expect(mockFetch).toHaveBeenCalledWith(
-      '/api/journey/roster-management-stats/',
+      '/api/journey/roster-management-stats/?days=7%2C30%2C90',
       expect.any(Object)
     );
     expect(result).toEqual(payload);

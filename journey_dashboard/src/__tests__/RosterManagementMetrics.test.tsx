@@ -193,6 +193,10 @@ describe('RosterManagementMetrics', () => {
       'aria-selected',
       'true'
     );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Last 90 Days' }));
+
+    expect(screen.getByTestId('adoption-activeTeams')).toHaveTextContent('3');
   });
 
   it('falls back to the first available window when the active one is missing', async () => {

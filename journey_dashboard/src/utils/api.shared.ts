@@ -136,6 +136,7 @@ export async function fetchRosterManagementStats(): Promise<RosterManagementStat
   return request<RosterManagementStatsResponse>(
     'GET',
     'fetch roster management stats',
-    '/roster-management-stats/'
+    '/roster-management-stats/',
+    { params: { days: '7,30,90' } }
   );
 }

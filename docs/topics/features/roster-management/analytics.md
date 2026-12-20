@@ -39,7 +39,8 @@ The payload is hash-based because the roster tables have no `updated_at` column.
 - `readiness`: registered teams (`SeasonLeagueTeam.teams`), teams with at least
   one active player row, active player/sideline rows, participating teams
   (`Gameresult` in the season) and the share of those with a `PlayerlistGameday`
-  selection. Readiness is not windowed.
+  selection. Readiness is not windowed, and every player/sideline count is
+  restricted to registered teams.
 
 Active teams are teams with roster activity in the window, including transfer,
 request and ban rows. Carry-overs and imports count distinct local days of a
