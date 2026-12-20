@@ -42,12 +42,22 @@ const TEAMS: TeamDirectoryEntry[] = [
     name: "Nürnberg Renegades",
     description: "Renegades",
     logo: RENEGADES_LOGO,
+    club: null,
+    club_name: "Renegades",
+    category: "",
+    category_label: "",
+    fan_name: "Renegades",
   },
   {
     id: 2,
     name: "Erlangen Sharks",
     description: "Sharks",
     logo: null,
+    club: null,
+    club_name: "Sharks",
+    category: "",
+    category_label: "",
+    fan_name: "Sharks",
   },
 ];
 
@@ -88,10 +98,17 @@ describe("teamLogosFrom", () => {
   });
 
   it("ignores blank logos and blank names", () => {
+    const clubFields = {
+      club: null,
+      club_name: "",
+      category: "",
+      category_label: "",
+      fan_name: "",
+    } as const;
     const logos = teamLogosFrom([
-      { id: 3, name: "Ravens", description: "Ravens", logo: "" },
-      { id: 4, name: "Wolves", description: "Wolves", logo: "   " },
-      { id: 5, name: "", description: "", logo: RENEGADES_LOGO },
+      { id: 3, name: "Ravens", description: "Ravens", logo: "", ...clubFields },
+      { id: 4, name: "Wolves", description: "Wolves", logo: "   ", ...clubFields },
+      { id: 5, name: "", description: "", logo: RENEGADES_LOGO, ...clubFields },
     ]);
 
     expect(logos.size).toBe(0);
@@ -120,6 +137,11 @@ describe("loadTeamLogos", () => {
             name: "Bamberg Bears",
             description: "Bears",
             logo: "https://example.test/media/teammanager/logos/bamberg.png",
+            club: null,
+            club_name: "Bears",
+            category: "",
+            category_label: "",
+            fan_name: "Bears",
           },
         ]),
       );

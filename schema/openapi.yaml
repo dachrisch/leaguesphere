@@ -4418,11 +4418,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - gamedays.models.gameday_status_draft
-            * `PUBLISHED` - gamedays.models.gameday_status_published
-            * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-            * `COMPLETED` - gamedays.models.gameday_status_completed
-          x-spec-enum-id: f72e8d23dd234c67
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         published_at:
           type: string
           format: date-time
@@ -4489,11 +4489,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - gamedays.models.gameday_status_draft
-            * `PUBLISHED` - gamedays.models.gameday_status_published
-            * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-            * `COMPLETED` - gamedays.models.gameday_status_completed
-          x-spec-enum-id: f72e8d23dd234c67
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         has_designer_state:
           type: boolean
           readOnly: true
@@ -4537,11 +4537,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - gamedays.models.gameday_status_draft
-            * `PUBLISHED` - gamedays.models.gameday_status_published
-            * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-            * `COMPLETED` - gamedays.models.gameday_status_completed
-          x-spec-enum-id: f72e8d23dd234c67
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
           readOnly: true
         league:
           type: integer
@@ -4607,11 +4607,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - gamedays.models.gameday_status_draft
-            * `PUBLISHED` - gamedays.models.gameday_status_published
-            * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-            * `COMPLETED` - gamedays.models.gameday_status_completed
-          x-spec-enum-id: f72e8d23dd234c67
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         published_at:
           type: string
           format: date-time
@@ -5276,11 +5276,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - gamedays.models.gameday_status_draft
-            * `PUBLISHED` - gamedays.models.gameday_status_published
-            * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-            * `COMPLETED` - gamedays.models.gameday_status_completed
-          x-spec-enum-id: f72e8d23dd234c67
+            * `DRAFT` - Draft
+            * `PUBLISHED` - Published
+            * `IN_PROGRESS` - In Progress
+            * `COMPLETED` - Completed
+          x-spec-enum-id: 3512560060190d62
         published_at:
           type: string
           format: date-time
@@ -5550,11 +5550,11 @@ components:
         url:
           type: string
           format: uri
-          description: gamedays.models.resource_url_help
+          description: URL welche auf der Gameday Seite sichtbar sein soll
           maxLength: 500
         description:
           type: string
-          description: gamedays.models.resource_description_help
+          description: Beschreibung der URL
           maxLength: 50
       required:
       - description
@@ -5568,12 +5568,12 @@ components:
           type: string
           format: uri
           minLength: 1
-          description: gamedays.models.resource_url_help
+          description: URL welche auf der Gameday Seite sichtbar sein soll
           maxLength: 500
         description:
           type: string
           minLength: 1
-          description: gamedays.models.resource_description_help
+          description: Beschreibung der URL
           maxLength: 50
       required:
       - description
@@ -5858,7 +5858,6 @@ components:
           type: string
           format: uri
           nullable: true
-          title: Gamedays.models.team_logo
         club:
           type: integer
           nullable: true
@@ -5877,14 +5876,14 @@ components:
           - ''
           type: string
           description: |-
-            * `adults` - gamedays.models.team_category_adults
-            * `women` - gamedays.models.team_category_women
-            * `u11` - gamedays.models.team_category_u11
-            * `u13` - gamedays.models.team_category_u13
-            * `u15` - gamedays.models.team_category_u15
-            * `u17` - gamedays.models.team_category_u17
-            * `u19` - gamedays.models.team_category_u19
-          x-spec-enum-id: 61d1539ce01c1a0c
+            * `adults` - Herren
+            * `women` - Damen
+            * `u11` - U11
+            * `u13` - U13
+            * `u15` - U15
+            * `u17` - U17
+            * `u19` - U19
+          x-spec-enum-id: caecb33150f319fe
         category_label:
           type: string
           readOnly: true

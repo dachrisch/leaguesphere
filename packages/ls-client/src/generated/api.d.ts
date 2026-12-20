@@ -2432,10 +2432,10 @@ export interface components {
             format?: string;
             address?: string;
             /**
-             * @description * `DRAFT` - gamedays.models.gameday_status_draft
-             *     * `PUBLISHED` - gamedays.models.gameday_status_published
-             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-             *     * `COMPLETED` - gamedays.models.gameday_status_completed
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2462,10 +2462,10 @@ export interface components {
             readonly author: number;
             address?: string;
             /**
-             * @description * `DRAFT` - gamedays.models.gameday_status_draft
-             *     * `PUBLISHED` - gamedays.models.gameday_status_published
-             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-             *     * `COMPLETED` - gamedays.models.gameday_status_completed
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2484,10 +2484,10 @@ export interface components {
             /** Format: time */
             readonly start: string;
             /**
-             * @description * `DRAFT` - gamedays.models.gameday_status_draft
-             *     * `PUBLISHED` - gamedays.models.gameday_status_published
-             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-             *     * `COMPLETED` - gamedays.models.gameday_status_completed
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
              * @enum {string}
              */
             readonly status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2509,10 +2509,10 @@ export interface components {
             format?: string;
             address?: string;
             /**
-             * @description * `DRAFT` - gamedays.models.gameday_status_draft
-             *     * `PUBLISHED` - gamedays.models.gameday_status_published
-             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-             *     * `COMPLETED` - gamedays.models.gameday_status_completed
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2742,10 +2742,10 @@ export interface components {
             format?: string;
             address?: string;
             /**
-             * @description * `DRAFT` - gamedays.models.gameday_status_draft
-             *     * `PUBLISHED` - gamedays.models.gameday_status_published
-             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
-             *     * `COMPLETED` - gamedays.models.gameday_status_completed
+             * @description * `DRAFT` - Draft
+             *     * `PUBLISHED` - Published
+             *     * `IN_PROGRESS` - In Progress
+             *     * `COMPLETED` - Completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2869,20 +2869,20 @@ export interface components {
             id?: number;
             /**
              * Format: uri
-             * @description gamedays.models.resource_url_help
+             * @description URL welche auf der Gameday Seite sichtbar sein soll
              */
             url: string;
-            /** @description gamedays.models.resource_description_help */
+            /** @description Beschreibung der URL */
             description: string;
         };
         ResourceUrlRequest: {
             id?: number;
             /**
              * Format: uri
-             * @description gamedays.models.resource_url_help
+             * @description URL welche auf der Gameday Seite sichtbar sein soll
              */
             url: string;
-            /** @description gamedays.models.resource_description_help */
+            /** @description Beschreibung der URL */
             description: string;
         };
         /**
@@ -3008,21 +3008,18 @@ export interface components {
             readonly id: number;
             name: string;
             description: string;
-            /**
-             * Gamedays.models.team_logo
-             * Format: uri
-             */
+            /** Format: uri */
             logo?: string | null;
             club?: number | null;
             readonly club_name: string;
             /**
-             * @description * `adults` - gamedays.models.team_category_adults
-             *     * `women` - gamedays.models.team_category_women
-             *     * `u11` - gamedays.models.team_category_u11
-             *     * `u13` - gamedays.models.team_category_u13
-             *     * `u15` - gamedays.models.team_category_u15
-             *     * `u17` - gamedays.models.team_category_u17
-             *     * `u19` - gamedays.models.team_category_u19
+             * @description * `adults` - Herren
+             *     * `women` - Damen
+             *     * `u11` - U11
+             *     * `u13` - U13
+             *     * `u15` - U15
+             *     * `u17` - U17
+             *     * `u19` - U19
              * @enum {string}
              */
             category?: "adults" | "women" | "u11" | "u13" | "u15" | "u17" | "u19" | "";
