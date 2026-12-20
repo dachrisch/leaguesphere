@@ -2431,6 +2431,11 @@ export interface components {
             start: string;
             format?: string;
             address?: string;
+            /** Format: date-time */
+            application_opens_at?: string | null;
+            /** Format: date-time */
+            application_closes_at?: string | null;
+            allow_teams_to_apply_override?: boolean | null;
             /**
              * @description * `DRAFT` - Draft
              *     * `PUBLISHED` - Published
@@ -2508,6 +2513,11 @@ export interface components {
             start: string;
             format?: string;
             address?: string;
+            /** Format: date-time */
+            application_opens_at?: string | null;
+            /** Format: date-time */
+            application_closes_at?: string | null;
+            allow_teams_to_apply_override?: boolean | null;
             /**
              * @description * `DRAFT` - Draft
              *     * `PUBLISHED` - Published
@@ -2741,6 +2751,11 @@ export interface components {
             start?: string;
             format?: string;
             address?: string;
+            /** Format: date-time */
+            application_opens_at?: string | null;
+            /** Format: date-time */
+            application_closes_at?: string | null;
+            allow_teams_to_apply_override?: boolean | null;
             /**
              * @description * `DRAFT` - Draft
              *     * `PUBLISHED` - Published

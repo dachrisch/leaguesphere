@@ -4410,6 +4410,17 @@ components:
           maxLength: 100
         address:
           type: string
+        application_opens_at:
+          type: string
+          format: date-time
+          nullable: true
+        application_closes_at:
+          type: string
+          format: date-time
+          nullable: true
+        allow_teams_to_apply_override:
+          type: boolean
+          nullable: true
         status:
           enum:
           - DRAFT
@@ -4599,6 +4610,17 @@ components:
           maxLength: 100
         address:
           type: string
+        application_opens_at:
+          type: string
+          format: date-time
+          nullable: true
+        application_closes_at:
+          type: string
+          format: date-time
+          nullable: true
+        allow_teams_to_apply_override:
+          type: boolean
+          nullable: true
         status:
           enum:
           - DRAFT
@@ -5268,6 +5290,17 @@ components:
           maxLength: 100
         address:
           type: string
+        application_opens_at:
+          type: string
+          format: date-time
+          nullable: true
+        application_closes_at:
+          type: string
+          format: date-time
+          nullable: true
+        allow_teams_to_apply_override:
+          type: boolean
+          nullable: true
         status:
           enum:
           - DRAFT

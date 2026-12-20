@@ -106,6 +106,20 @@ HELP_TOPICS = [
         order=10,
     ),
     HelpTopic(
+        slug="team-applications",
+        group="spielbetrieb",
+        title={
+            "de": "Team-Anmeldung zu Spieltagen",
+            "en": "Team applications for gamedays",
+        },
+        summary={
+            "de": "Teams bewerben sich innerhalb eines Anmeldefensters um die Teilnahme an einem Spieltag; die Organisation plant danach nach Eingangsreihenfolge.",
+            "en": "Teams apply to take part in a gameday inside an application window; the organizer schedules in application order afterwards.",
+        },
+        icon="bi-people",
+        order=12,
+    ),
+    HelpTopic(
         slug="league-tables",
         group="spielbetrieb",
         title={"de": "Ligatabellen", "en": "League tables"},

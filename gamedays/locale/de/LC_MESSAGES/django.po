@@ -151,6 +151,18 @@ msgstr "a challenge text may be at most %(max)s characters"
 msgid "gamedays.api.half_invalid"
 msgstr "must be 1 or 2"
 
+msgid "gamedays.applications.withdrawn_message"
+msgstr "Anmeldung zurückgezogen."
+
+msgid "gamedays.applications.applied_message"
+msgstr "Team angemeldet."
+
+msgid "gamedays.applications.link_revoked_message"
+msgstr "Anmeldelink wurde zurückgezogen."
+
+msgid "gamedays.applications.link_created_message"
+msgstr "Neuer Anmeldelink erzeugt."
+
 msgid "Spieltage"
 msgstr "Spieltage"
 
@@ -231,6 +243,9 @@ msgstr "8 Teams 2 Gruppen 3 Felder - PD direkt - PO ab HF (Final8)"
 
 msgid "gamedays.forms.address_label"
 msgstr "Adresse"
+
+msgid "gamedays.forms.application_window_invalid"
+msgstr "Der Anmeldeschluss muss nach dem Anmeldebeginn liegen."
 
 msgid "Hinweis entfernen"
 msgstr "Hinweis entfernen"
@@ -391,6 +406,18 @@ msgstr "URL welche auf der Gameday Seite sichtbar sein soll"
 msgid "gamedays.models.resource_description_help"
 msgstr "Beschreibung der URL"
 
+msgid "gamedays.models.application_source_sign_in"
+msgstr "Angemeldeter Nutzer"
+
+msgid "gamedays.models.application_source_link"
+msgstr "Anmeldelink"
+
+msgid "gamedays.models.team_application"
+msgstr "Team-Anmeldung"
+
+msgid "gamedays.models.team_applications"
+msgstr "Team-Anmeldungen"
+
 msgid "gamedays.season.create_action"
 msgstr "Saison anlegen"
 
@@ -467,6 +494,103 @@ msgstr "Placement"
 
 msgid "gamedays.models.stage_category_custom"
 msgstr "Custom"
+
+msgid "gamedays.applications.disabled"
+msgstr "Die Team-Anmeldung ist für diese Liga und Saison nicht freigeschaltet."
+
+msgid "gamedays.applications.window_not_configured"
+msgstr "Für diesen Spieltag ist kein Anmeldefenster eingerichtet."
+
+msgid "gamedays.applications.window_closed"
+msgstr "Das Anmeldefenster ist geschlossen."
+
+msgid "gamedays.applications.team_not_registered"
+msgstr "Dieses Team ist in dieser Liga und Saison nicht registriert."
+
+msgid "gamedays.applications.duplicate"
+msgstr "Dieses Team ist für diesen Spieltag bereits angemeldet."
+
+msgid "gamedays.applications.management_title"
+msgstr "Team-Anmeldung"
+
+msgid "gamedays.applications.window"
+msgstr "Anmeldefenster"
+
+msgid "gamedays.applications.state_open"
+msgstr "Anmeldefenster offen"
+
+msgid "gamedays.applications.state_scheduled"
+msgstr "Anmeldung noch nicht möglich"
+
+msgid "gamedays.applications.state_closed"
+msgstr "Anmeldeschluss überschritten"
+
+msgid "gamedays.applications.state_not_configured"
+msgstr "Kein Anmeldefenster"
+
+msgid "gamedays.applications.state_disabled"
+msgstr "Team-Anmeldung deaktiviert"
+
+msgid "gamedays.applications.opens"
+msgstr "Anmeldung ab"
+
+msgid "gamedays.applications.closes"
+msgstr "Anmeldeschluss"
+
+msgid "gamedays.applications.link"
+msgstr "Anmeldelink"
+
+msgid "gamedays.applications.link_shown_once"
+msgstr ""
+"Der Link wird nur jetzt angezeigt – kopiere ihn, bevor du die Seite verlässt."
+
+msgid "gamedays.applications.link_active"
+msgstr "Ein Anmeldelink ist aktiv."
+
+msgid "gamedays.applications.link_inactive"
+msgstr ""
+"Der Anmeldelink ist zurückgezogen, abgelaufen oder das Fenster ist "
+"geschlossen."
+
+msgid "gamedays.applications.link_missing"
+msgstr "Noch kein Anmeldelink erzeugt."
+
+msgid "gamedays.applications.link_regenerate"
+msgstr "Link neu erzeugen"
+
+msgid "gamedays.applications.link_create"
+msgstr "Link erzeugen"
+
+msgid "gamedays.applications.link_revoke"
+msgstr "Link zurückziehen"
+
+msgid "gamedays.applications.link_hint"
+msgstr ""
+"Der Link ist nur während des Anmeldefensters gültig. Er prüft nicht, wer ihn "
+"verwendet – die Organisation prüft die Anmeldungen."
+
+msgid "gamedays.applications.applicants"
+msgstr "Bewerbungen"
+
+msgid "gamedays.applications.team"
+msgstr "Team"
+
+msgid "gamedays.applications.applied_at"
+msgstr "Angemeldet am"
+
+msgid "gamedays.applications.source"
+msgstr "Weg"
+
+msgid "gamedays.applications.fifo_hint"
+msgstr ""
+"Sortiert nach Anmeldezeitpunkt (wer zuerst war, steht zuerst). Es gibt keine "
+"Teilnehmergrenze."
+
+msgid "gamedays.applications.no_applications"
+msgstr "Noch keine Anmeldungen."
+
+msgid "gamedays.applications.back_to_gameday"
+msgstr "Zurück zum Spieltag"
 
 msgid "gamedays.create_chooser.title"
 msgstr "Neuen Spieltag anlegen"
@@ -713,6 +837,35 @@ msgstr "Spielverlauf"
 msgid "gamedays.common.warning"
 msgstr "Warnung"
 
+msgid "gamedays.applications.panel_title"
+msgstr "Team-Anmeldung"
+
+msgid "gamedays.applications.applied"
+msgstr "Angemeldet"
+
+msgid "gamedays.applications.withdraw"
+msgstr "Zurückziehen"
+
+msgid "gamedays.applications.apply"
+msgstr "Anmelden"
+
+msgid "gamedays.applications.no_manageable_team"
+msgstr ""
+"Für dich ist in dieser Liga kein Team hinterlegt, für das du dich anmelden "
+"kannst."
+
+msgid "gamedays.applications.hint_scheduled"
+msgstr "Das Anmeldefenster hat noch nicht geöffnet."
+
+msgid "gamedays.applications.hint_closed"
+msgstr "Das Anmeldefenster ist geschlossen."
+
+msgid "gamedays.applications.hint_not_configured"
+msgstr "Für diesen Spieltag ist kein Anmeldefenster eingerichtet."
+
+msgid "gamedays.applications.manage_page"
+msgstr "Team-Anmeldung verwalten"
+
 msgid "gamedays.season.slug_hint"
 msgstr ""
 "Das Kürzel der Saison wird aus dem Namen erzeugt. Beim Umbenennen bleibt das "
@@ -893,6 +1046,24 @@ msgstr "keine"
 
 msgid "gamedays.statistics.scope_suffix"
 msgstr "Final- / Relegations Spieltage."
+
+msgid "gamedays.applications.page_title"
+msgstr "Team-Anmeldung"
+
+msgid "gamedays.applications.not_applied"
+msgstr "Nicht angemeldet"
+
+msgid "gamedays.applications.hint_window"
+msgstr "Anmelden ist nur innerhalb des Anmeldefensters möglich."
+
+msgid "gamedays.applications.link_title"
+msgstr "Team-Anmeldung über Link"
+
+msgid "gamedays.applications.apply_for_team"
+msgstr "Team anmelden"
+
+msgid "gamedays.applications.current_applications"
+msgstr "Bisherige Anmeldungen"
 
 msgid "gamedays.tournament_detail.info_title"
 msgstr "Turnier Informationen"

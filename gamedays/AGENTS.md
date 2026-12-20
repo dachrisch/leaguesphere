@@ -21,6 +21,14 @@ This is the source of truth for the shared domain objects. Other apps depend on 
 `Permissions`/`UserPermissions`, `Achievement`/`PlayerAchievement`,
 `GamedayDesignerState`. **Team lives here, not in teammanager.**
 
+Team applications (#3251) add `TeamApplication` (one row per gameday+team,
+FIFO by `created_at`, mirroring `OfficialGamedaySignup`) and
+`GamedayApplicationLink` (hashed shareable token, JoinLink pattern), plus the
+`Gameday.application_opens_at`/`application_closes_at` window and the
+`allow_teams_to_apply_override` tri-state override of
+`LeagueSeasonConfig.allow_teams_to_apply`. Rules live in
+`service/team_application_service.py`, pages in `application_views.py`.
+
 ## Service layer (`service/`)
 This is where the real logic lives — read it before changing behavior:
 - `gameday_service.py`, `game_service.py`, `gameday_form_service.py` — gameday/game orchestration.
@@ -46,6 +54,9 @@ endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints 
 
 ## Routes (`urls.py`)
 `gamedays/`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
+Team applications (#3251): `gameday/<pk>/apply/` (signed-in team manager),
+`gameday/apply/<token>/` (public shareable link) and `gameday/<pk>/applications/`
+(organizer's FIFO list + link management).
 Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 `seasons/<pk>/leagues/` (+ `copy/` and `<league_pk>/` POST actions) — see
 [season rollover](../docs/topics/features/season-rollover/overview.md).

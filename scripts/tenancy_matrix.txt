@@ -53,6 +53,8 @@ gamedays.Tournament | global | public  # planned: league (requirements §3.1.1)
 gamedays.TournamentRow | global | public  # planned: league (requirements §3.1.1)
 gamedays.TournamentColumn | global | public  # planned: league (requirements §3.1.1)
 gamedays.TournamentColumnGame | gameday__league | mixed:gameinfo__gameday__status
+gamedays.TeamApplication | gameday__league | non-public
+gamedays.GamedayApplicationLink | gameday__league | non-public  # token hash, expiry and revocation: operational link state, no league data
 
 # --- gameevents ---
 gameevents.GameEvent | gameday__league | mixed:game__gameday__status

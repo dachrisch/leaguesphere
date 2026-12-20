@@ -5,7 +5,7 @@
 {% block og_description %}{% blocktranslate with date=object.date|date:"D, j. F Y" address=object.address start=object.start|time:"H:i" %}gamedays.detail.og_description {{ date }} {{ address }} {{ start }}{% endblocktranslate %}{% endblock %}
 {% block og_type %}website{% endblock %}
 
-{% load static i18n %}
+{% load static i18n team_applications %}
 {% block content %}
 {% if not request.GET.isExtern %}
 <div class="d-flex justify-content-between align-items-center">
@@ -69,6 +69,11 @@
                     </a>
                 </div>
                 <div class="row mb-2">
+                    <a href="{% url 'league-gameday-applications' pk=object.id%}" class="btn btn-secondary me-2">
+                        <i class="bi bi-people"></i> <span class="d-none d-md-inline">{% translate "gamedays.applications.management_title" %}</span>
+                    </a>
+                </div>
+                <div class="row mb-2">
                     <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-message="{% translate 'gamedays.detail.delete_gameday_prefix' %} <strong>{{ object.name }}</strong> {% translate 'gamedays.detail.delete_gameday_middle' %} <strong>{% translate 'gamedays.detail.irreversible' %}</strong> {% translate 'gamedays.detail.delete_gameday_suffix' %}" data-url="{% url 'league-gameday-delete' pk=object.pk %}" title="{% translate 'gamedays.detail.delete_gameday' %}">
                         <i class="bi bi-trash"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.delete_gameday" %}</span>
                     </button>
@@ -117,6 +122,7 @@
     </div>
 </div>
 
+{% team_application_panel object %}
 
 <div class="card" style="overflow: auto">
     <div class="card-header d-flex justify-content-between align-items-center">

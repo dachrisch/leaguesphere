@@ -112,6 +112,11 @@ msgstr "= league ID if this row sets the league's current season."
 msgid "league_table.config.allow_officials_register_help"
 msgstr "The following fields work only when this is checked"
 
+msgid "league_table.config.allow_teams_to_apply_help"
+msgstr ""
+"Teams may apply for gamedays of this league and season themselves (inside "
+"the gameday's application window)."
+
 msgid "league_table.config.officials_per_field_help"
 msgstr "This field wins over the following field"
 

@@ -59,6 +59,7 @@ from gamedays.models import (
     Season,
     SeasonLeagueTeam,
     Team,
+    TeamApplication,
     TeamLog,
     Tournament,
     TournamentColumn,
@@ -189,6 +190,7 @@ def _seed(season, tag):
         )
     )
     add(ResourceUrl.objects.create(gameday=gameday, url="u", description="d"))
+    add(TeamApplication.objects.create(gameday=gameday, team=away, created_by=user))
     column = TournamentColumn.objects.create(
         row=TournamentRow.objects.create(
             tournament=Tournament.objects.create(name=tag), title="r", order=1

@@ -18,7 +18,8 @@ web UI and exposed for export.
 `LeagueSeasonConfig` is `unique_together`-constrained on `(league, season)` — at most one row per
 league+season, since [officials](../officials/AGENTS.md)'s
 `officials_compliance_service.py` and `signup_service.py` both resolve config by that pair alone
-and assume a single match.
+and assume a single match. `allow_teams_to_apply` (#3251) opts a league+season into team
+applications on gamedays; the per-gameday override lives on `Gameday` in gamedays.
 
 `LeagueSeasonConfig`'s `check_officials_automatically`/`min_officials_*` fields (and its
 `exclude_gamedays` M2M, reused as the exclusion list for this check too) are read by
