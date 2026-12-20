@@ -42,6 +42,16 @@ from officials.service.signup_service import (
 )
 from officials.service.visibility import signup_actor
 
+from ..events import (
+    ACTION_LOGIN,
+    OUTCOME_BLOCKED,
+    OUTCOME_SUCCESS,
+    REASON_INVALID_CREDENTIALS,
+    REASON_MOODLE_UNAVAILABLE,
+    REASON_NO_OFFICIAL,
+    ROLE_SELF,
+    record_event,
+)
 from ..identity import (
     delete_remember_cookie as _delete_remember_cookie,
     restore_moodle_session,
@@ -87,6 +97,12 @@ class MoodleLoginView(View):
                 # Privilege boundary: drop the pre-auth session key so a
                 # fixated anonymous session cannot become this logged-in one.
                 sign_in_official(request, official_id)
+                record_event(
+                    official=official_id,
+                    role=ROLE_SELF,
+                    action=ACTION_LOGIN,
+                    outcome=OUTCOME_SUCCESS,
+                )
 
                 # R2-2: offer to link a logged-in Django account (flag-gated).
                 response = redirect(
@@ -96,12 +112,30 @@ class MoodleLoginView(View):
                     _set_remember_cookie(response, RememberMeService.issue(official_id))
                 return response
         except MoodleApiException as error:
+            record_event(
+                role=ROLE_SELF,
+                action=ACTION_LOGIN,
+                outcome=OUTCOME_BLOCKED,
+                reason=REASON_INVALID_CREDENTIALS,
+            )
             form.add_error("", f"{error}")
         except Official.DoesNotExist:
+            record_event(
+                role=ROLE_SELF,
+                action=ACTION_LOGIN,
+                outcome=OUTCOME_BLOCKED,
+                reason=REASON_NO_OFFICIAL,
+            )
             form.add_error("", NO_OFFICIAL_FOR_MOODLE_USER)
         except RequestException as error:
             # A stale/missing MOODLE_URL (or an unreachable offd.de) used to
             # raise e.g. MissingSchema out of requests and 500 the login page.
+            record_event(
+                role=ROLE_SELF,
+                action=ACTION_LOGIN,
+                outcome=OUTCOME_BLOCKED,
+                reason=REASON_MOODLE_UNAVAILABLE,
+            )
             logger.warning("Moodle login could not be reached: %s", error)
             form.add_error(
                 "",

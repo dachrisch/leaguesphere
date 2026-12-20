@@ -12,7 +12,10 @@ Owns official-specific data and links officials to games (`GameOfficial` lives i
 
 ## Key models (`models.py`)
 `Official`, `OfficialGamedaySignup`, `OfficialLicense`, `OfficialLicenseHistory`,
-`OfficialExternalGames` (plus `Empty*` null-object variants), and
+`OfficialExternalGames` (plus `Empty*` null-object variants),
+`OfficialSelfServiceEvent` (append-only self-service outcomes: optional target
+official for failed logins, optional actor user, role/action/outcome/reason,
+season/league snapshot IDs, bounded metadata and `created_at`), and
 `CrewPosition` — the scorecard's crew slots *per league* (`position` is the
 exact `GameOfficial.position` wire value, `label` the display name, `order` the
 sequence, `required` decides the completeness counter). Rows are **overrides on
@@ -100,6 +103,12 @@ Behaviour of the self-service views (unchanged by the split):
   separate `MyAssignmentsView` redirect to the profile gamelist.
 - `forms_selfservice.py` — `ExternalGameForm`/`ExternalGameFormSet` (association
   dropdown, multi-row add) and `AddAssignmentForm` (gameday → game → position).
+- `events.py` — best-effort capture into `OfficialSelfServiceEvent` for Moodle
+  login outcomes and self-service writes/blocked gates. It whitelists numeric
+  metadata (`rows`, `row_kind`), rejects unknown reason text, stores no names,
+  comments or credentials, and catches insert failures so the user action still
+  succeeds. `purge_old_official_selfservice_events` deletes rows older than 400
+  days (dry-run unless `--execute`).
 - Routes in `urls.py`, all named `view-officials-selfservice-*`:
   `gameofficial/<pk>/claim/`, `gameofficial/add-assignment/`,
   `gameofficial/<pk>/unassign/`, `gameofficial/<pk>/delete/` (clear a DFFL

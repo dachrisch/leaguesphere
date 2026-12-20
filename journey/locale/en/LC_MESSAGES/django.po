@@ -21,6 +21,9 @@ msgstr ""
 msgid "journey.stats.days_invalid"
 msgstr "Must be comma-separated integers (e.g., \"7,30,90\")"
 
+msgid "journey.stats.season_invalid"
+msgstr "Invalid season."
+
 msgid "journey.menu.title"
 msgstr "Analytics"
 

@@ -19,6 +19,7 @@ from .models import Journey, JourneyEvent
 from .serializers import JourneySerializer, JourneyEventSerializer
 
 DASHBOARD_REFUSAL = gettext_lazy("journey.dashboard.access_denied")
+PERMISSION_DENIED_DETAIL = gettext_lazy("journey.api.permission_denied")
 
 
 def reaches_all_journeys(request) -> bool:

@@ -10,12 +10,23 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from core.authz.views import CanRequiredMixin
-from gamedays.models import Gameinfo, GameOfficial
+from gamedays.models import Gameday, Gameinfo, GameOfficial
 from officials.forms_selfservice import AddAssignmentForm
 from officials.identity import acting_official_id
 from officials.views import invalidate_game_officials_list_cache
 from officials.models import Official
 
+from ..events import (
+    ACTION_ADD_ASSIGNMENT,
+    ACTION_UNASSIGN,
+    OUTCOME_BLOCKED,
+    OUTCOME_SUCCESS,
+    REASON_ALREADY_ASSIGNED,
+    REASON_FUTURE_GAMEDAY,
+    REASON_POSITION_TAKEN,
+    record_request_event,
+    row_game_scope,
+)
 from ..navigation import (
     ASSIGNMENTS_URL_NAME,
     _form_error_message,
@@ -67,6 +78,23 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
             staff=staff,
         )
         if not form.is_valid():
+            if not staff and gameday_id:
+                try:
+                    future_gameday = Gameday.objects.filter(
+                        pk=gameday_id, date__gt=date.today()
+                    ).first()
+                except (TypeError, ValueError):
+                    future_gameday = None
+                if future_gameday is not None:
+                    record_request_event(
+                        request,
+                        official=acting_official_id(request),
+                        action=ACTION_ADD_ASSIGNMENT,
+                        outcome=OUTCOME_BLOCKED,
+                        reason=REASON_FUTURE_GAMEDAY,
+                        season_id=future_gameday.season_id,
+                        league_id=future_gameday.league_id,
+                    )
             messages.error(request, _form_error_message(form))
             return render(
                 request,
@@ -79,6 +107,15 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
         # The form narrows the queryset, but a crafted POST can still name
         # any game - re-check the date server-side for non-staff.
         if not staff and gameinfo.gameday.date > date.today():
+            record_request_event(
+                request,
+                official=acting_official_id(request),
+                action=ACTION_ADD_ASSIGNMENT,
+                outcome=OUTCOME_BLOCKED,
+                reason=REASON_FUTURE_GAMEDAY,
+                season_id=gameinfo.gameday.season_id,
+                league_id=gameinfo.gameday.league_id,
+            )
             form.add_error(
                 "gameinfo",
                 _("officials.assignment.future_gameday"),
@@ -102,32 +139,47 @@ class AddAssignmentView(SelfServiceWriteMixin, View):
         # GameOfficial has only an index on (gameinfo, position), not a unique
         # constraint: lock the game row so two concurrent adds for the same
         # game serialize and the check-then-create below cannot both win.
+        blocked_reason = None
         with transaction.atomic():
             Gameinfo.objects.select_for_update().get(pk=gameinfo.pk)
 
             if GameOfficial.objects.filter(gameinfo=gameinfo, official=target).exists():
-                messages.error(request, _("officials.assignment.already_assigned"))
-                return render(
-                    request,
-                    self.template_name,
-                    self._context(request, form, gameday_id, season),
-                )
-            if GameOfficial.objects.filter(
+                blocked_reason = REASON_ALREADY_ASSIGNED
+            elif GameOfficial.objects.filter(
                 gameinfo=gameinfo, position=position
             ).exists():
-                messages.error(
-                    request,
-                    _("officials.assignment.position_taken"),
+                blocked_reason = REASON_POSITION_TAKEN
+            else:
+                GameOfficial.objects.create(
+                    gameinfo=gameinfo, official=target, position=position
                 )
-                return render(
-                    request,
-                    self.template_name,
-                    self._context(request, form, gameday_id, season),
-                )
-
-            GameOfficial.objects.create(
-                gameinfo=gameinfo, official=target, position=position
+        if blocked_reason is not None:
+            record_request_event(
+                request,
+                official=target,
+                action=ACTION_ADD_ASSIGNMENT,
+                outcome=OUTCOME_BLOCKED,
+                reason=blocked_reason,
+                season_id=gameinfo.gameday.season_id,
+                league_id=gameinfo.gameday.league_id,
             )
+            if blocked_reason == REASON_ALREADY_ASSIGNED:
+                messages.error(request, _("officials.assignment.already_assigned"))
+            else:
+                messages.error(request, _("officials.assignment.position_taken"))
+            return render(
+                request,
+                self.template_name,
+                self._context(request, form, gameday_id, season),
+            )
+        record_request_event(
+            request,
+            official=target,
+            action=ACTION_ADD_ASSIGNMENT,
+            outcome=OUTCOME_SUCCESS,
+            season_id=gameinfo.gameday.season_id,
+            league_id=gameinfo.gameday.league_id,
+        )
         messages.success(
             request,
             _("officials.assignment.added")
@@ -192,7 +244,18 @@ class UnassignGameOfficialView(
 
     def post(self, request, pk):
         row = get_object_or_404(GameOfficial, pk=pk)
+        season_id, league_id = row_game_scope(row)
+        target_id = row.official_id
         GameOfficial.objects.filter(pk=row.pk).update(official=None)
+        if target_id is not None:
+            record_request_event(
+                request,
+                official=target_id,
+                action=ACTION_UNASSIGN,
+                outcome=OUTCOME_SUCCESS,
+                season_id=season_id,
+                league_id=league_id,
+            )
         invalidate_game_officials_list_cache()
         messages.success(request, _("officials.assignment.unassigned"))
         return redirect(assignments_return_url(request))

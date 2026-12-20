@@ -19,6 +19,15 @@ from ..navigation import (
     safe_next,
     selfservice_banner_context,
 )
+from ..events import (
+    ACTION_CLAIM,
+    OUTCOME_BLOCKED,
+    OUTCOME_SUCCESS,
+    REASON_NAME_MISMATCH,
+    REASON_ROW_CHANGED,
+    record_request_event,
+    row_game_scope,
+)
 from ..lookup import get_object_or_404
 from ..policy import RECLAIM_ERROR, SelfServiceWriteMixin, can_reclaim_official
 
@@ -97,9 +106,21 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
         if target is None:
             return redirect(reverse(CLAIM_URL_NAME, kwargs={"pk": pk}))
         is_mapped = row.official_id is not None
+        row_kind = "mapped" if is_mapped else "unassigned"
+        season_id, league_id = row_game_scope(row)
         if not can_reclaim_official(
             request, row, target, acts_for_others=self.acts_for_others(request)
         ):
+            record_request_event(
+                request,
+                official=target,
+                action=ACTION_CLAIM,
+                outcome=OUTCOME_BLOCKED,
+                reason=REASON_NAME_MISMATCH,
+                season_id=season_id,
+                league_id=league_id,
+                metadata={"row_kind": row_kind},
+            )
             messages.error(
                 request,
                 (
@@ -121,6 +142,15 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
                 pk=row.pk, official__isnull=True
             ).update(official=target)
         if claimed:
+            record_request_event(
+                request,
+                official=target,
+                action=ACTION_CLAIM,
+                outcome=OUTCOME_SUCCESS,
+                season_id=season_id,
+                league_id=league_id,
+                metadata={"row_kind": row_kind},
+            )
             invalidate_game_officials_list_cache()
             messages.success(
                 request,
@@ -131,6 +161,16 @@ class ClaimGameOfficialView(SelfServiceWriteMixin, View):
                 },
             )
         else:
+            record_request_event(
+                request,
+                official=target,
+                action=ACTION_CLAIM,
+                outcome=OUTCOME_BLOCKED,
+                reason=REASON_ROW_CHANGED,
+                season_id=season_id,
+                league_id=league_id,
+                metadata={"row_kind": row_kind},
+            )
             messages.error(request, RECLAIM_ERROR)
         return redirect(assignments_return_url(request))
 

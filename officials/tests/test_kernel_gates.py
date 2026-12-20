@@ -195,8 +195,9 @@ class TestGameOfficialRows(_Base):
 
     def test_on_the_league_admin_of_the_games_league_unassigns(self):
         set_rollout(league=self.w.a, area="scoring", mode=ON)
-        # session, user, rollout rows, grants, the row's game, the row, update
-        response = self.post(self.la, self.url, 7)
+        # session, user, rollout rows, grants, the row's game, the row, update,
+        # the scope lookup and the analytics insert
+        response = self.post(self.la, self.url, 9)
         assert response.status_code == 302
         assert not self.assigned()
 
@@ -275,8 +276,9 @@ class TestReviewFindings(_Base):
         url = reverse(OFFICIALS_SELF_SERVICE_CLAIM, kwargs={"pk": row.pk})
         pin_request_path_caches()
         # session, the row, the target official (the session's), the claim:
-        # no grant without a user, so no rollout lookup
-        with self.assertNumQueries(4):
+        # no grant without a user, so no rollout lookup; the claim also does
+        # the scope lookup and the analytics insert
+        with self.assertNumQueries(6):
             response = self.client.post(url)
         assert response.status_code == 302
         row.refresh_from_db()
@@ -295,8 +297,9 @@ class TestReviewFindings(_Base):
         session.save()
         url = reverse(OFFICIALS_SELF_SERVICE_CLAIM, kwargs={"pk": row.pk})
         pin_request_path_caches()
-        # session, the row, the target official (the session's, not the posted)
-        with self.assertNumQueries(3):
+        # session, the row, the target official (the session's, not the posted),
+        # the scope lookup and the blocked analytics insert
+        with self.assertNumQueries(5):
             response = self.client.post(url, {"official_id": self.w.official.pk})
         assert response.status_code == 302
         row.refresh_from_db()

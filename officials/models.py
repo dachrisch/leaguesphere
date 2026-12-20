@@ -288,6 +288,70 @@ class CrewPosition(models.Model):
         return f"{self.league}: {self.order} {self.label} ({self.position})"
 
 
+class OfficialSelfServiceEvent(models.Model):
+    """Append-only outcome of an officials self-service action.
+
+    No names or free text live here: the optional ``metadata`` mapping is
+    whitelisted, numeric/enum-only and bounded by the capture helper. Login
+    failures can happen before Moodle resolves an official, so ``official`` is
+    nullable for that one case.
+    """
+
+    class Role(models.TextChoices):
+        SELF = "self", "self"
+        ON_BEHALF = "on_behalf", "on behalf"
+
+    class Action(models.TextChoices):
+        LOGIN = "login", "login"
+        CLAIM = "claim", "claim"
+        ADD_ASSIGNMENT = "add_assignment", "add assignment"
+        UNASSIGN = "unassign", "unassign"
+        DFFL_CLEAR = "dffl_clear", "DFFL clear"
+        EXTERNAL_ADD = "external_add", "external add"
+        EXTERNAL_EDIT = "external_edit", "external edit"
+        EXTERNAL_DELETE = "external_delete", "external delete"
+
+    class Outcome(models.TextChoices):
+        SUCCESS = "success", "success"
+        BLOCKED = "blocked", "blocked"
+
+    official = models.ForeignKey(
+        Official,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="selfservice_events",
+    )
+    actor_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    role = models.CharField(max_length=16, choices=Role.choices)
+    action = models.CharField(max_length=32, choices=Action.choices)
+    outcome = models.CharField(max_length=16, choices=Outcome.choices)
+    reason = models.CharField(max_length=40, blank=True, default="")
+    season_id = models.PositiveIntegerField(null=True, blank=True)
+    league_id = models.PositiveIntegerField(null=True, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects: QuerySet = models.Manager()
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(fields=["created_at"]),
+            models.Index(fields=["official", "created_at"]),
+            models.Index(fields=["action", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.action}:{self.outcome} (#{self.pk})"
+
+
 class MoodleCourseSignup(models.Model):
     """One participant of one Moodle license course, as of the last sync.
 

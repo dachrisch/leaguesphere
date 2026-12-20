@@ -171,7 +171,7 @@ class TestDfflDeleteKeepsTheRow(UserRequestTestBase):
         gameday, gameinfo, row = self._row(CURRENT_YEAR, official=self.official)
         self.login_moodle()
 
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             self.client.post(reverse(DFFL_DELETE_URL_NAME, kwargs={"pk": row.pk}))
 
         row.refresh_from_db()
@@ -265,7 +265,7 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
         self.login_moodle()
         before = GameOfficial.objects.count()
 
-        with self.assertNumQueries(22):
+        with self.assertNumQueries(23):
             response = self.client.post(
                 reverse(ADD_URL_NAME) + "?season=2022",
                 {
@@ -289,7 +289,7 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
         self.login_moodle()
         before = GameOfficial.objects.count()
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self.client.post(
                 reverse(ADD_URL_NAME) + "?season=2022",
                 {

@@ -101,3 +101,45 @@ export interface GameCreationStatsResponse {
   summary: Record<string, TimePeriodStats>;  // "7" | "30" | "90"
   by_league: Record<string, LeagueAdoptionStat[]>;  // "7" | "30" | "90"
 }
+
+export interface RoleSplit {
+  self: number;
+  on_behalf: number;
+}
+
+export interface BlockedActionStats {
+  success: number;
+  blocked: number;
+  rate: number;
+  reasons: Record<string, number>;
+}
+
+export interface OfficialsSelfServiceWindow {
+  sign_ins: { count: number; officials: number };
+  reach: number;
+  active_self_service_officials: number;
+  activation_rate: number;
+  reach_to_write_conversion: number;
+  claims: {
+    unassigned: RoleSplit;
+    mapped: RoleSplit;
+  };
+  assignments_added: RoleSplit;
+  external_games: {
+    added_rows: RoleSplit;
+    multi_add_submissions: RoleSplit;
+    edited: RoleSplit;
+    deleted: RoleSplit;
+  };
+  dffl_cleared: RoleSplit;
+  owner_handled_share: number;
+  on_behalf_actions: Record<string, number>;
+  blocked: Record<string, BlockedActionStats>;
+}
+
+export interface OfficialsSelfServiceStatsResponse {
+  season: number;
+  eligible_officials: number;
+  open_unassigned_rows: number;
+  windows: Record<string, OfficialsSelfServiceWindow>;
+}

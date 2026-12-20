@@ -20,9 +20,17 @@ exposes the template view and read-only API, the frontend renders it. It reads g
 - `api/progress_views.py` — `GameProgressViewSet`, **read-only** denormalized feed.
 - `api/progress_serializers.py`, `api/progress_urls.py` — API serialization and routing.
 - `api/creation_stats.py` — journey creation statistics.
+- `api/officials_selfservice_stats.py` — read-only, aggregate-only officials
+  self-service stats (`GET /api/journey/officials-selfservice-stats/`), gated by
+  `analytics.read` with the staff legacy fallback. Accepts `days=7,30,90`
+  (subset allowed) and `season=<calendar year>`; returns zero-filled windows
+  plus the selected season's eligible-official denominator and open `?` backlog.
+  Uses fixed aggregate queries (no per-official rows), and excludes
+  `Scorecard Judge` from both season gauges.
 
 ## Routes (`urls.py`)
 - `''` — dashboard page; `dashboard/` — nested view. API mounted via `api/progress_urls.py`.
+- `officials-selfservice-stats/` — the officials self-service aggregate endpoint.
 - Filters by **league** and **season** via query parameters.
 
 ## Conventions & gotchas

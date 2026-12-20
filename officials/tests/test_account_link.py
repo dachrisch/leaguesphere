@@ -59,7 +59,7 @@ class FlagOffTest(AccountLinkTestBase):
         self.client.force_login(self.user)
 
         pin_request_path_caches()
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             response = self._moodle_sign_in()
 
         assert response.status_code == 302
@@ -81,7 +81,7 @@ class OfferTest(AccountLinkTestBase):
         self.client.force_login(self.user)
 
         pin_request_path_caches()
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self._moodle_sign_in()
 
         assert response.status_code == 302
@@ -94,7 +94,7 @@ class OfferTest(AccountLinkTestBase):
         self.client.force_login(self.user)
 
         pin_request_path_caches()
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self._moodle_sign_in()
 
         assert response.url.startswith(LINK_URL)
@@ -104,7 +104,7 @@ class OfferTest(AccountLinkTestBase):
         self.client.force_login(team_account)
 
         pin_request_path_caches()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self._moodle_sign_in()
 
         assert response.url == NEXT
@@ -114,14 +114,14 @@ class OfferTest(AccountLinkTestBase):
         self.client.force_login(team_account)
 
         pin_request_path_caches()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self._moodle_sign_in()
 
         assert response.url == NEXT
 
     def test_without_a_django_login_there_is_no_offer(self):
         pin_request_path_caches()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self._moodle_sign_in()
 
         assert response.url == NEXT
@@ -131,7 +131,7 @@ class OfferTest(AccountLinkTestBase):
         self.client.force_login(self.user)
 
         pin_request_path_caches()
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self._moodle_sign_in()
 
         assert response.url == NEXT
@@ -142,7 +142,7 @@ class OfferTest(AccountLinkTestBase):
         self.client.force_login(self.user)
 
         pin_request_path_caches()
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self._moodle_sign_in()
 
         assert response.url == NEXT

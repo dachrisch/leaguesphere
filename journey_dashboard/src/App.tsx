@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import JourneyLayout from './components/JourneyLayout';
 import GameProgressPage from './components/game-progress/GameProgressPage';
 import { AdoptionMetrics } from './components/AdoptionMetrics';
+import { OfficialsSelfServiceMetrics } from './components/OfficialsSelfServiceMetrics';
 import { UserJourneys } from './components/UserJourneys';
 import { readToken } from 'ls-client';
 import { fetchGlobalAdoption } from './utils/api';
@@ -59,6 +60,7 @@ function App() {
         </p>
 
         <AdoptionMetrics adoptionData={adoptionData} />
+        <OfficialsSelfServiceMetrics />
         <UserJourneys />
       </div>
     </JourneyLayout>
