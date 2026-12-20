@@ -53,9 +53,15 @@ def _posted_team(request):
 
     ``get_object_or_404(Team, pk="abc")`` lets the field's ValueError escape as
     a 500; checking the shape first keeps a bad form post a clean 404.
+
+    ``isdecimal()``, not ``isdigit()``: the latter is also True for superscript
+    digits such as '²' that ``int()`` (and so the PK field) rejects with a
+    ValueError. Every string ``isdecimal()`` accepts is also parsed by
+    ``int()`` (including non-ASCII digits like '٣'), so no ValueError can get
+    past it.
     """
     raw = request.POST.get("team")
-    if not str(raw or "").isdigit():
+    if not str(raw or "").isdecimal():
         raise Http404("unknown team")
     return get_object_or_404(Team, pk=raw)
 
@@ -112,9 +118,11 @@ class ApplicationLinkView(View):
 
     Self-service: anyone holding a valid token acts on that gameday's
     application list, and the request grants nothing -- the organizer reviews
-    every application. The token/link (usable, not revoked or expired, window
-    open) is checked in ``_link()`` via ``service.link_for_token`` before any
-    team is read or written.
+    every application. ``_link()`` checks only the token/link itself (usable,
+    not revoked or expired) via ``service.link_for_token``. The application
+    window is deliberately checked separately: ``get()`` still renders the form
+    when the window is closed, while ``post()`` is refused by ``apply()``'s
+    ``_check_window``.
     """
 
     self_service = True

@@ -326,16 +326,25 @@ def test_team_manager_of_another_team_is_refused(
         assert not TeamApplication.objects.exists()
 
 
+@pytest.mark.parametrize(
+    "team_id",
+    [
+        "abc",
+        # isdigit() is True for superscript digits, int() is not: this used to
+        # escape as a ValueError and a 500 from the PK field.
+        "²",
+    ],
+)
 @pytest.mark.django_db
 def test_apply_page_malformed_team_id_is_a_clean_404(
-    world, client, manager, config, window, django_assert_num_queries
+    world, client, manager, config, window, django_assert_num_queries, team_id
 ):
     client.force_login(manager)
     url = reverse("league-gameday-apply", kwargs={"pk": window.pk})
     with django_assert_num_queries(
         4
     ):  # QA:test_apply_page_malformed_team_id_is_a_clean_404; request count order-dependent
-        response = client.post(url, {"team": "abc"})
+        response = client.post(url, {"team": team_id})
     assert response.status_code == 404
 
 
@@ -380,16 +389,25 @@ def test_link_page_with_unknown_token_is_404(world, client, django_assert_num_qu
         assert client.get(url).status_code == 404
 
 
+@pytest.mark.parametrize(
+    "team_id",
+    [
+        "abc",
+        # see test_apply_page_malformed_team_id_is_a_clean_404: '²' is a digit
+        # for isdigit() but not a number for int().
+        "²",
+    ],
+)
 @pytest.mark.django_db
 def test_link_page_malformed_team_id_is_a_clean_404(
-    world, client, config, window, django_assert_num_queries
+    world, client, config, window, django_assert_num_queries, team_id
 ):
     with django_assert_num_queries(
         4
     ):  # QA:test_link_page_malformed_team_id_is_a_clean_404
         _link, token = service.create_or_regenerate_link(window, world.author)
         url = reverse("league-gameday-apply-link", kwargs={"token": token})
-        response = client.post(url, {"team": "abc"})
+        response = client.post(url, {"team": team_id})
     assert response.status_code == 404
     assert not TeamApplication.objects.exists()
 
