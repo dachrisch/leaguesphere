@@ -12,6 +12,14 @@ Three entry points:
 
 Kept out of ``gamedays/views.py`` (size budget); the views themselves stay thin,
 the rules live in ``gamedays/service/team_application_service.py``.
+
+**Accepted trade-off (shareable link).** The token travels in the URL *path*,
+so it is written to server access logs. The link is revocable, expires with the
+gameday's application window, can be regenerated at any time and grants nothing
+by itself (the organizer reviews every application), which is why #3251 keeps
+the path-token flow. Moving the token into the fragment (as ``access.JoinLink``
+does, so no request carries it) is an explicit deferred follow-up; it needs the
+page's script to post the token on every later step.
 """
 
 from django.contrib import messages
@@ -38,6 +46,18 @@ from gamedays.service import team_application_service as service
 
 def _gameday(pk):
     return get_object_or_404(Gameday.objects.select_related("league", "season"), pk=pk)
+
+
+def _posted_team(request):
+    """The team of a POST, or 404 for a malformed/unknown id.
+
+    ``get_object_or_404(Team, pk="abc")`` lets the field's ValueError escape as
+    a 500; checking the shape first keeps a bad form post a clean 404.
+    """
+    raw = request.POST.get("team")
+    if not str(raw or "").isdigit():
+        raise Http404("unknown team")
+    return get_object_or_404(Team, pk=raw)
 
 
 def _window_context(gameday) -> dict:
@@ -71,7 +91,7 @@ class TeamApplicationView(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         gameday = _gameday(pk)
-        team = get_object_or_404(Team, pk=request.POST.get("team"))
+        team = _posted_team(request)
         actor, _league = actor_for(request)
         if not can(actor, "roster.edit", team, gameday.league):
             raise PermissionDenied(REFUSED_DETAIL)
@@ -119,7 +139,7 @@ class ApplicationLinkView(View):
     def post(self, request, token):
         link = self._link(token)
         gameday = link.gameday
-        team = get_object_or_404(Team, pk=request.POST.get("team"))
+        team = _posted_team(request)
         try:
             service.apply(gameday, team, source=TeamApplication.SOURCE_LINK)
             messages.success(request, _("gamedays.applications.applied_message"))
@@ -167,7 +187,9 @@ class GamedayApplicationManagementView(CanRequiredMixin, View):
         context.update(
             applications=service.applications(gameday),
             link=link,
-            link_usable=bool(link and link.is_usable and context["is_open"]),
+            # the window only gates applying; an active link can be revoked
+            # (and regenerated) whatever the window state is
+            link_usable=bool(link and link.is_usable),
             management_url=reverse(
                 LEAGUE_GAMEDAY_APPLICATIONS, kwargs={"pk": gameday.pk}
             ),

@@ -167,7 +167,10 @@ def create_or_regenerate_link(gameday, user) -> tuple:
         link = GamedayApplicationLink(gameday=gameday)
     token = link.new_token()
     link.created_by = user
-    link.expires_at = gameday.application_closes_at
+    # The link follows the gameday's window (apply() checks it on every use),
+    # so extending application_closes_at must not leave a stale snapshot
+    # expiry behind. expires_at stays for an explicit narrower expiry only.
+    link.expires_at = None
     link.revoked_at = None
     link.save()
     return link, token

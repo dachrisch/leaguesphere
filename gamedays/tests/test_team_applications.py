@@ -229,6 +229,24 @@ def test_link_regeneration_invalidates_the_old_token(
 
 
 @pytest.mark.django_db
+def test_link_follows_the_window_instead_of_a_snapshot_expiry(
+    world, config, window, django_assert_num_queries
+):
+    with django_assert_num_queries(
+        6
+    ):  # QA:test_link_follows_the_window_instead_of_a_snapshot_expiry
+        link, token = service.create_or_regenerate_link(window, world.author)
+        link.refresh_from_db()
+        assert link.expires_at is None  # no snapshot of application_closes_at
+        set_window(
+            window,
+            opens=timezone.now() - datetime.timedelta(hours=1),
+            closes=timezone.now() + datetime.timedelta(days=1),
+        )
+        assert service.link_for_token(token) == link
+
+
+@pytest.mark.django_db
 def test_revoked_and_expired_links_are_invalid(
     world, config, window, django_assert_num_queries
 ):
@@ -309,6 +327,19 @@ def test_team_manager_of_another_team_is_refused(
 
 
 @pytest.mark.django_db
+def test_apply_page_malformed_team_id_is_a_clean_404(
+    world, client, manager, config, window, django_assert_num_queries
+):
+    client.force_login(manager)
+    url = reverse("league-gameday-apply", kwargs={"pk": window.pk})
+    with django_assert_num_queries(
+        4
+    ):  # QA:test_apply_page_malformed_team_id_is_a_clean_404; request count order-dependent
+        response = client.post(url, {"team": "abc"})
+    assert response.status_code == 404
+
+
+@pytest.mark.django_db
 def test_plain_user_cannot_apply(
     world, client, config, window, django_assert_num_queries
 ):
@@ -347,6 +378,20 @@ def test_link_page_with_unknown_token_is_404(world, client, django_assert_num_qu
     with django_assert_num_queries(2):  # QA:test_link_page_with_unknown_token_is_404
         url = reverse("league-gameday-apply-link", kwargs={"token": "nope"})
         assert client.get(url).status_code == 404
+
+
+@pytest.mark.django_db
+def test_link_page_malformed_team_id_is_a_clean_404(
+    world, client, config, window, django_assert_num_queries
+):
+    with django_assert_num_queries(
+        4
+    ):  # QA:test_link_page_malformed_team_id_is_a_clean_404
+        _link, token = service.create_or_regenerate_link(window, world.author)
+        url = reverse("league-gameday-apply-link", kwargs={"token": token})
+        response = client.post(url, {"team": "abc"})
+    assert response.status_code == 404
+    assert not TeamApplication.objects.exists()
 
 
 @pytest.mark.django_db
@@ -444,6 +489,26 @@ def test_management_page_generates_and_revokes_the_link(
     client.post(url, {"action": "revoke"})
     link.refresh_from_db()
     assert link.revoked_at is not None
+
+
+@pytest.mark.django_db
+def test_management_page_revokes_an_active_link_when_the_window_is_closed(
+    world, client, staff, config, window, django_assert_num_queries
+):
+    client.force_login(staff)
+    _link, _token = service.create_or_regenerate_link(window, world.author)
+    set_window(
+        window,
+        opens=timezone.now() - datetime.timedelta(days=2),
+        closes=timezone.now() - datetime.timedelta(days=1),
+    )
+    url = reverse("league-gameday-applications", kwargs={"pk": window.pk})
+    with django_assert_num_queries(9):
+        response = client.get(url)
+    assert response.status_code == 200
+    assert 'value="revoke"' in response.content.decode()
+    client.post(url, {"action": "revoke"})
+    assert GamedayApplicationLink.objects.get(gameday=window).revoked_at is not None
 
 
 @pytest.mark.django_db

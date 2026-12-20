@@ -805,9 +805,10 @@ class GamedayApplicationLink(models.Model):
 
     Mirrors ``access.JoinLink``: only the token's SHA-256 is stored, so the
     link is shown once, on creation or regeneration (which invalidates the old
-    one). It is valid only while the gameday's application window is open; the
-    optional expiry narrows that further. Anyone with the link may apply for a
-    league team without an account -- the organizer reviews the applications.
+    one). Applications are accepted only while the gameday's application
+    window is open; the optional expiry narrows the link itself further.
+    Anyone with the link may apply for a league team without an account -- the
+    organizer reviews the applications.
     """
 
     gameday = models.OneToOneField(
