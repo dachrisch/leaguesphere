@@ -105,7 +105,7 @@ def showteams(request):
 def teamdetail(request, team_id):
     members = []
 
-    team = gamedays.models.Team.objects.get(pk=team_id)
+    team = gamedays.models.Team.objects.select_related("club").get(pk=team_id)
     _gate_visible_team(request, team)
     members = list(gamedays.models.UserProfile.objects.filter(team=team))
     actor, league = actor_for(request)
