@@ -20,8 +20,8 @@ from roster.constants import (
 
 
 class TestPasscheckPlayerGamesList(WebTest):
-    # query-assertion-exempt: pre-existing test, not changed by R0-5 (file touched for the transfer approval gate)
-    def test_display_all_participated_games(self):
+    # query-assertion-exempt: a redirect reads no page data, and its auth/menu count depends on caches warmed by test order
+    def test_the_retired_games_list_redirects_to_the_player_page(self):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
         DbSetupRoster.create_playerlist_for_team()
@@ -29,7 +29,8 @@ class TestPasscheckPlayerGamesList(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": playerlist.pk})
         )
-        assert response.status_code == HTTPStatus.OK
+        assert response.status_code == HTTPStatus.FOUND
+        assert "/roster/player/" in response.url
 
 
 class TestRosterView(WebTest):

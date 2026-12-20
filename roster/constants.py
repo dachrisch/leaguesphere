@@ -7,6 +7,8 @@ without importing each other (the views reverse by name).
 ROSTER_APP = "roster-app-view"
 
 ROSTER_PLAYER_GAMES_LIST = "roster-player-games-list"
+ROSTER_PLAYER_DETAIL = "roster-player-detail"
+ROSTER_PLAYER_DETAIL_SEASON = "roster-player-detail-season"
 ROSTER_PLAYER_CREATE = "roster-player-create"
 ROSTER_LIST = "roster-list"
 ROSTER_LIST_FOR_SEASON = "roster-list-for-season"

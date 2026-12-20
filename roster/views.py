@@ -24,7 +24,6 @@ from core.authz import can, decide, scopes_for
 from core.authz.views import actor_for, refusal
 from gamedays.models import Season, SeasonLeagueTeam, Team
 from gamedays.service.season import current_league_ids
-from gamedays.service.team_permission import PermissionHelper
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from gamedays.service.team_repository_service import TeamRepositoryService
 from roster.forms import (
@@ -844,38 +843,6 @@ class PlayerlistTransferView(
                     )
                 )
         return self._test_func_answer
-
-
-class RosterPlayerGamesList(RosterReadGate, View):
-    template_name = "roster/player_gamedays_list.html"
-
-    def playerlist(self):
-        """The row once per request: the gate and the page share the lookup."""
-        if not hasattr(self, "_playerlist"):
-            self._playerlist = (
-                Playerlist.objects.select_related("team")
-                .filter(pk=self.kwargs.get("pk"))
-                .first()
-            )
-        return self._playerlist
-
-    def get_can_object(self):
-        return SimpleLazyObject(lambda: getattr(self.playerlist(), "team", None))
-
-    def get(self, request, **kwargs):
-        player_id = kwargs.get("pk")
-        player = self.playerlist()
-        if player is None:
-            raise Http404(f"Playerlist {player_id} not found")
-        user_permission = PermissionHelper.get_user_request_permission(
-            self.request, player.team_id
-        )
-        roster_service = RosterService(user_permission=user_permission)
-        return render(
-            request,
-            self.template_name,
-            roster_service.player_gamedays(player_id),
-        )
 
 
 class RosterTeamNotExistentView(TemplateView):

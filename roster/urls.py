@@ -26,6 +26,8 @@ from roster.constants import (
     ROSTER_PASS_NUMBER_STATUS,
     ROSTER_PLAYER_CREATE,
     ROSTER_PLAYER_DELETE,
+    ROSTER_PLAYER_DETAIL,
+    ROSTER_PLAYER_DETAIL_SEASON,
     ROSTER_PLAYER_GAMES_LIST,
     ROSTER_PLAYER_HISTORY,
     ROSTER_PLAYER_LEAVE,
@@ -42,6 +44,11 @@ from roster.ban_views import (
     PlayerBanOverrideView,
 )
 from roster.import_views import RosterImportView
+from roster.player_views import (
+    PlayerDetailRedirectView,
+    PlayerDetailView,
+    RosterPlayerGamesRedirect,
+)
 from roster.transfer_views import TransferListView
 from roster.pass_number_views import (
     PassNumberDecideView,
@@ -57,7 +64,6 @@ from roster.views import (
     PlayerlistReactivateView,
     PlayerlistTransferView,
     PlayerlistUpdateView,
-    RosterPlayerGamesList,
     RosterSeasonView,
     RosterTeamNotExistentView,
     RosterView,
@@ -80,13 +86,25 @@ urlpatterns = [
     ),
     path(
         "player/<int:pk>/games/list/<int:year>/",
-        RosterPlayerGamesList.as_view(),
+        RosterPlayerGamesRedirect.as_view(),
         name=ROSTER_PLAYER_GAMES_LIST,
     ),
     path(
         "player/<int:pk>/games/list/",
-        RosterPlayerGamesList.as_view(),
+        RosterPlayerGamesRedirect.as_view(),
         name=ROSTER_PLAYER_GAMES_LIST,
+    ),
+    # The player page is keyed on Player (one URL across transfers), the season
+    # is a path segment, and the bare URL redirects to the current season.
+    path(
+        "player/<int:player_id>/season/<slug:season_slug>/",
+        PlayerDetailView.as_view(),
+        name=ROSTER_PLAYER_DETAIL_SEASON,
+    ),
+    path(
+        "player/<int:player_id>/",
+        PlayerDetailRedirectView.as_view(),
+        name=ROSTER_PLAYER_DETAIL,
     ),
     path("player/create/", PlayerlistCreateView.as_view(), name=ROSTER_PLAYER_CREATE),
     # A player action scoped to the season the row was shown in. The season is a

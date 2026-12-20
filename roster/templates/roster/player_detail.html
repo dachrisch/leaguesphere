@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<article class="media content-section">
+    {% if team_id %}{% include 'team/team_navigation.html' %}{% endif %}
+    <div class="media-body">
+        <h1>
+            {% if player %}
+            {{ player.first_name }} {{ player.last_name }}
+            {% else %}
+            {{ player_model.person.first_name }} {{ player_model.person.last_name }}
+            {% endif %}
+        </h1>
+
+        {% if player %}
+        <table class="table table-sm w-auto">
+            <tbody>
+            <tr>
+                <th scope="row" class="pe-4">{% translate "roster.player_detail.team" %}</th>
+                <td>
+                    <a href="{% url 'roster-list-for-season' pk=player.team_id season_id=season.pk %}">{{ player.team_name }}</a>
+                </td>
+            </tr>
+            <tr>
+                <th scope="row" class="pe-4">{% translate "roster.player_detail.jersey" %}</th>
+                <td>{% if player.jersey_number is None %}-{% else %}{{ player.jersey_number }}{% endif %}</td>
+            </tr>
+            {% if is_user_or_staff %}
+            <tr>
+                <th scope="row" class="pe-4">{% translate "roster.player_detail.pass_number" %}</th>
+                <td>{{ player.pass_number }}</td>
+            </tr>
+            <tr>
+                <th scope="row" class="pe-4">{% translate "roster.player_detail.markers" %}</th>
+                <td>
+                    {% if player.foreigner_marker %}<span class="badge bg-info text-dark" title="A – Ausländerkennzeichnung">A</span>{% endif %}
+                    {% if player.has_youth_pass %}<span class="badge bg-info text-dark" title="J – Jugendpass">J</span>{% endif %}
+                    {% if not player.foreigner_marker and not player.has_youth_pass %}-{% endif %}
+                </td>
+            </tr>
+            {% endif %}
+            <tr>
+                <th scope="row" class="pe-4">{% translate "roster.player_detail.joined" %}</th>
+                <td>{{ player.joined_on }}</td>
+            </tr>
+            <tr>
+                <th scope="row" class="pe-4">{% translate "roster.player_detail.left" %}</th>
+                <td>
+                    {% if player.left_on %}{{ player.left_on }}{% if player.left_reason_display %} ({{ player.left_reason_display }}){% endif %}{% else %}-{% endif %}
+                </td>
+            </tr>
+            {% for counter in league_counters %}
+            <tr>
+                <th scope="row" class="pe-4">#{{ counter.league.name }}</th>
+                <td>{{ counter.count }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <h2>{% translate "roster.player_detail.season" %}</h2>
+        {% if seasons %}
+        <ul class="nav nav-pills">
+            {% for current_season in seasons %}
+            <li class="nav-item">
+                <a class="nav-link {% if current_season.pk == season.pk %}active{% endif %}"
+                   href="{% url 'roster-player-detail-season' player_id=player_model.pk season_slug=current_season.slug %}">{{ current_season.name }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        <h2 class="mt-4">{% translate "roster.player_detail.statistics" %} {{ season.name }}</h2>
+        <p>
+            {% blocktranslate with recorded=recorded_count total=appearance_count %}roster.player_detail.coverage {{ recorded }} {{ total }}{% endblocktranslate %}
+        </p>
+        {% if summary_lines %}
+        <dl class="row w-auto">
+            {% for label, value in summary_lines %}
+            <dt class="col-4">{{ label }}</dt>
+            <dd class="col-8">{{ value }}</dd>
+            {% endfor %}
+        </dl>
+        {% else %}
+        <p class="text-muted">{% translate "roster.player_detail.no_statistics" %}</p>
+        {% endif %}
+
+        {% if quality_notes %}
+        <div class="alert alert-warning">
+            <strong>{% translate "roster.player_detail.quality_title" %}</strong>
+            <ul class="mb-0">
+                {% for note in quality_notes %}
+                <li>{% blocktranslate with gameday=note.gameday team=note.team jersey=note.jersey count=note.count %}roster.player_detail.quality_note {{ gameday }} {{ team }} {{ jersey }} {{ count }}{% endblocktranslate %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <h2 class="mt-4">{% translate "roster.player_detail.games" %}</h2>
+        {% if not league_groups %}
+        <p class="text-muted">{% translate "roster.player_detail.no_games" %}</p>
+        {% endif %}
+        {% for group in league_groups %}
+        <h3>{{ group.league.name }} <span class="text-muted">· {{ group.appearances|length }}</span></h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th scope="col">{% translate "roster.player_detail.column_date" %}</th>
+                    <th scope="col">{% translate "roster.player_detail.column_gameday" %}</th>
+                    <th scope="col">{% translate "roster.player_detail.column_team" %}</th>
+                    <th scope="col">{% translate "roster.player_detail.column_opponent" %}</th>
+                    <th scope="col">{% translate "roster.player_detail.column_home" %}</th>
+                    <th scope="col">{% translate "roster.player_detail.column_result" %}</th>
+                    <th scope="col">{% translate "roster.player_detail.column_numbers" %}</th>
+                    <th scope="col">{% translate "roster.player_detail.column_data" %}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for appearance in group.appearances %}
+                <tr>
+                    <td class="text-nowrap">{{ appearance.date|date:"d.m.Y" }}</td>
+                    <td>
+                        <a href="{% url 'league-gameday-detail' pk=appearance.gameday.pk %}">{{ appearance.gameday.name }}</a>
+                    </td>
+                    <td>
+                        <a href="{% url 'roster-list-for-season' pk=appearance.team.pk season_id=season.pk %}">{{ appearance.team.description }}</a>
+                    </td>
+                    <td>
+                        {% if appearance.opponent %}
+                        <a href="{% url 'roster-list-for-season' pk=appearance.opponent.pk season_id=season.pk %}">{{ appearance.opponent.description }}</a>
+                        {% else %}-{% endif %}
+                    </td>
+                    <td>{% if appearance.is_home %}H{% else %}G{% endif %}</td>
+                    <td class="text-nowrap">
+                        {% if appearance.game %}
+                        <a href="{% url 'league-gameday-game-detail' gameday_pk=appearance.gameday.pk pk=appearance.game.pk %}">
+                            {{ appearance.own_points|default_if_none:"-" }}:{{ appearance.opponent_points|default_if_none:"-" }}
+                        </a>
+                        {% if appearance.outcome == "win" %}<span class="badge bg-success">S</span>
+                        {% elif appearance.outcome == "loss" %}<span class="badge bg-danger">N</span>
+                        {% elif appearance.outcome == "draw" %}<span class="badge bg-secondary">U</span>{% endif %}
+                        {% else %}-{% endif %}
+                    </td>
+                    <td>
+                        {% for label, value in appearance.display_stats %}
+                        <span class="text-nowrap me-2">{{ label }} {{ value }}</span>
+                        {% empty %}-{% endfor %}
+                    </td>
+                    <td>
+                        {% if appearance.status == "recorded" %}
+                        <span class="badge bg-success">{% translate "roster.player_detail.status_recorded" %}</span>
+                        {% elif appearance.status == "no_events" %}
+                        <span class="badge bg-secondary">{% translate "roster.player_detail.status_no_events" %}</span>
+                        {% else %}
+                        <span class="badge bg-light text-dark">{% translate "roster.player_detail.status_no_game" %}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+    </div>
+</article>
+{% endblock content %}
