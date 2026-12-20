@@ -43,9 +43,9 @@ class SnapshotClubDisplayTest(APITestCase):
         assert team["club"] == club.pk
         assert team["club_name"] == "Nürnberg Renegades Club"
         assert team["category"] == "u13"
-        assert team["category_label"] == str(
-            dict(TeamCategory.choices)[TeamCategory.YOUTH_U13]
-        )
+        # the cached payload has no language in its key: the label is the
+        # client's job, a translated one would leak between languages
+        assert "category_label" not in team
         other = response.data["teams"][str(self.away.pk)]
         assert other["club"] is None
         assert other["club_name"] == "Munich Spatzen 4"

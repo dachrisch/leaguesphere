@@ -18,6 +18,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "passcheck.team_relationship.club_mismatch"
+msgstr "Partner teams must belong to the same club."
+
 msgid "passcheck.serializer.missing_validator"
 msgstr "Could not validate player due missing validator."
 

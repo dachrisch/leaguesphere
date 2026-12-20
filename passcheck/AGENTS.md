@@ -29,8 +29,8 @@ here any more; see `roster.models`. `TeamRelationship.lower_teams` (Phase 11) re
 `additional_teams` that are lower teams of the Verein; the subset invariant is enforced by
 `access/league_admin.TeamRelationshipAdmin` and `club_groups` never reads it.
 `Team.club` (gamedays) is the Verein source of truth `club_groups` reads; a relationship's
-partner teams must belong to its team's club (checked by `TeamRelationship.clean()` and the
-admin guard).
+partner teams must belong to its team's club (checked by the league-admin guard and by
+`TeamRelationshipAdminForm` in `passcheck/admin.py` - there is no model-level `clean()`).
 
 ### Service layer (`service/`)
 - `eligibility_validation.py` — **the core rules engine**; change eligibility logic here.

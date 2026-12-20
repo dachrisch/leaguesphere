@@ -67,6 +67,19 @@ def _category_label(value):
     return dict(TeamCategory.choices).get(_text_or_empty(value), "")
 
 
+def _fan_side(club, category, description):
+    """Fan-facing ``(name, badge)`` for one side of a game.
+
+    Club plus badge only when both are known. Without a badge the full
+    description is the only way to tell two teams of one club apart (the
+    rollout assigns no category); without a club the description already
+    carries the class, so a badge would duplicate it.
+    """
+    if club and category:
+        return club, category
+    return description, ""
+
+
 TABLE_HEADERS = {
     DFFL: "DFFL-Punkte",
     STANDING: "Gruppe",
@@ -486,11 +499,17 @@ class GamedayGameService:
     @property
     def fan_display(self):
         """Club-plus-badge display for the public game page, per side."""
+        home_name, home_badge = _fan_side(
+            self.home_team_club, self.home_team_category, self.home_team_name
+        )
+        away_name, away_badge = _fan_side(
+            self.away_team_club, self.away_team_category, self.away_team_name
+        )
         return {
-            "home_club": self.home_team_club or self.home_team_name,
-            "home_category": self.home_team_category,
-            "away_club": self.away_team_club or self.away_team_name,
-            "away_category": self.away_team_category,
+            "home_club": home_name,
+            "home_category": home_badge,
+            "away_club": away_name,
+            "away_category": away_badge,
         }
 
     def _prepare_team_logs(self):

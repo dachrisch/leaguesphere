@@ -7,8 +7,12 @@ module covers the shared predicate it and any future write path use.
 
 from django.test import TestCase
 
-from gamedays.tests.setup_factories.factories import ClubFactory, TeamFactory
-from passcheck.models import partners_outside_club
+from gamedays.tests.setup_factories.factories import (
+    ClubFactory,
+    LeagueFactory,
+    TeamFactory,
+)
+from passcheck.models import TeamRelationship, partners_outside_club
 
 
 class TestPartnersOutsideClub(TestCase):
@@ -33,3 +37,55 @@ class TestPartnersOutsideClub(TestCase):
 
         with self.assertNumQueries(0):
             assert partners_outside_club(clubless, [self.outside.pk]) == []
+
+
+class TestTeamRelationshipAdminForm(TestCase):
+    def setUp(self):
+        from passcheck.admin import TeamRelationshipAdminForm
+
+        self.form_class = TeamRelationshipAdminForm
+        self.club = ClubFactory(name="Admin Club")
+        self.team = TeamFactory(name="Admin Main", club=self.club)
+        self.inside = TeamFactory(name="Admin Inside", club=self.club)
+        self.outside = TeamFactory(name="Admin Outside")
+        self.league = LeagueFactory()
+        self.relationship = TeamRelationship.objects.create(
+            team=self.team, league=self.league
+        )
+
+    def data(self, partner):
+        return {
+            "team": self.team.pk,
+            "league": self.league.pk,
+            "additional_teams": [partner.pk],
+            "lower_teams": [],
+        }
+
+    # query-assertion-exempt: validation outcome, not a query budget
+    def test_the_admin_form_accepts_a_club_partner(self):
+        form = self.form_class(data=self.data(self.inside), instance=self.relationship)
+
+        assert form.is_valid(), form.errors
+
+    # query-assertion-exempt: validation outcome, not a query budget
+    def test_the_admin_form_without_a_team_skips_the_club_check(self):
+        form = self.form_class(
+            data={
+                "team": "",
+                "league": self.league.pk,
+                "additional_teams": [self.outside.pk],
+                "lower_teams": [],
+            },
+            instance=self.relationship,
+        )
+
+        assert not form.is_valid()
+        assert "team" in form.errors
+        assert "additional_teams" not in form.errors
+
+    # query-assertion-exempt: validation outcome, not a query budget
+    def test_the_admin_form_refuses_a_foreign_partner(self):
+        form = self.form_class(data=self.data(self.outside), instance=self.relationship)
+
+        assert not form.is_valid()
+        assert "additional_teams" in form.errors

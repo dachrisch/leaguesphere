@@ -35,6 +35,25 @@ class TestClubMembershipMigration(TestCase):
         }
 
     # query-assertion-exempt: replays a data migration, not a runtime budget
+    def test_chained_relationship_rows_form_one_club(self):
+        a = TeamFactory(name="Chain A", description="Chain Club Herren")
+        b = TeamFactory(name="Chain B", description="Chain Club Damen")
+        c = TeamFactory(name="Chain C", description="Chain Club U13")
+        one = TeamRelationship.objects.create(team=a, league=LeagueFactory())
+        one.additional_teams.add(b)
+        two = TeamRelationship.objects.create(team=b, league=LeagueFactory())
+        two.additional_teams.add(c)
+
+        MIGRATION.club_membership_from_relationships(django_apps, None)
+
+        club = Club.objects.get()
+        assert set(Team.objects.filter(club=club).values_list("pk", flat=True)) == {
+            a.pk,
+            b.pk,
+            c.pk,
+        }
+
+    # query-assertion-exempt: replays a data migration, not a runtime budget
     def test_a_team_without_a_relationship_stays_unassigned(self):
         lonely = TeamFactory(name="Lonely", description="Lonely Team")
 

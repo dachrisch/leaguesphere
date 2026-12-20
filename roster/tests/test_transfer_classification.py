@@ -73,6 +73,28 @@ class TestTransferClassifier(TestCase):
             is_transfer, _ = TransferClassifier.classify(self.row, self.target)
         assert is_transfer is True
 
+    def test_a_chained_verein_is_one_club_for_the_ends(self):
+        # The old reader loaded only relationship rows touching a requested id,
+        # so a 1-2-3-4 chain split when only 1 and 4 were asked for. Club
+        # membership is transitive by design, so the ends now share a group.
+        middle_one = TeamFactory(name="Chain Middle One")
+        middle_two = TeamFactory(name="Chain Middle Two")
+        club = Club.objects.create(name="Chained Club")
+        Team.objects.filter(
+            pk__in=[self.source.pk, middle_one.pk, middle_two.pk, self.target.pk]
+        ).update(club=club)
+        one = TeamRelationship.objects.create(team=self.source, league=self.lower)
+        one.additional_teams.add(middle_one)
+        two = TeamRelationship.objects.create(team=middle_one, league=self.lower)
+        two.additional_teams.add(middle_two)
+        three = TeamRelationship.objects.create(team=middle_two, league=self.lower)
+        three.additional_teams.add(self.target)
+        self.upward()
+        with self.assertNumQueries(6):
+            is_transfer, reason = TransferClassifier.classify(self.row, self.target)
+        assert is_transfer is False
+        assert "§59" in reason
+
     def test_other_club_upward_is_a_transfer(self):
         self.upward()
         with self.assertNumQueries(6):

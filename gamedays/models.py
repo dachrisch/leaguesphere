@@ -91,6 +91,11 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
     point here with a nullable FK during rollout; the club is the source of
     truth for the Verein grouping that §59 reads through
     ``core.roster_port.club_groups``.
+
+    A team's club must be changed through ``Team.save()``: ``queryset.update()``
+    (and the ``SET_NULL`` of a club delete) bypass it and do not bump
+    ``Team.updated_at``, which the snapshot ETag reads. The future club
+    management UI has to save teams, not update() them.
     """
 
     name = models.CharField(max_length=255, unique=True)

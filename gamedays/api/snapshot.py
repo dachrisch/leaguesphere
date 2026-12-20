@@ -286,8 +286,8 @@ def _extra_etag_parts(filters, include):
     """
     parts = []
     if INCLUDE_TEAMS in include:
-        # A team edit bumps Team.updated_at; a club rename or logo edit bumps
-        # only Club.updated_at, and the teams map serves both.
+        # A team edit bumps Team.updated_at; a club rename bumps only
+        # Club.updated_at, and the teams map serves club_name.
         latest_team = scope_teams(filters).aggregate(
             latest=Max("updated_at"), latest_club=Max("club__updated_at")
         )
@@ -511,12 +511,17 @@ def team_logo_path(team):
 
 
 def build_teams_map(filters):
-    """{"<team id>": {name, description, logo, club, club_name, category,
-    category_label}} for every team in scope.
+    """{"<team id>": {name, description, logo, club, club_name, category}}
+    for every team in scope.
 
     `description` stays the full team name (the Moodle key and the management
-    surfaces' label); `club_name`/`category_label` are the fan-facing display
-    pair. `logo` is site-relative here so the cached payload is host-independent;
+    surfaces' label); `club_name` and the raw `category` are the fan-facing
+    display pair. The label is deliberately not cached here: the snapshot is
+    cached and keyed without a language, so a translated label would leak from
+    the first request's language into every later one. Clients translate the
+    raw category themselves.
+
+    `logo` is site-relative here so the cached payload is host-independent;
     the view makes it absolute per request.
     """
     return {
@@ -527,7 +532,6 @@ def build_teams_map(filters):
             "club": team.club_id,
             "club_name": team.club_name,
             "category": team.category,
-            "category_label": team.category_badge,
         }
         for team in scope_teams(filters).select_related("club").order_by("pk")
     }
