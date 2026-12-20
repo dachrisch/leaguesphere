@@ -15,7 +15,10 @@ season via query params. There is **no Django app in this folder** (no `apps.py`
 ## Frontend (React — TypeScript)
 - Entry: `src/main.tsx` → `src/App.tsx`.
 - `src/api/` — calls to the journey progress API.
-- `src/components/`, `src/types/` (+ `types.ts`), `src/i18n/` (localized),
+- `src/components/`, including `OfficialsSelfServiceMetrics.tsx` (the
+  Officials Self-Service dashboard section with 7/30/90-day tabs, gauges,
+  self-vs-on-behalf splits, blocked reasons and an honest empty state),
+  `src/types/` (+ `types.ts`), `src/i18n/` (localized),
   `src/styles/` + `src/index.css`, `src/utils/`, `src/trackEvent.ts` (one-line
   switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`
   keeps the original token body).

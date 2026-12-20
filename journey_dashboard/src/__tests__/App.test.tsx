@@ -29,6 +29,12 @@ vi.mock('../components/AdoptionMetrics', () => ({
   AdoptionMetrics: () => <div data-testid="adoption-metrics">Adoption Metrics</div>,
 }));
 
+vi.mock('../components/OfficialsSelfServiceMetrics', () => ({
+  OfficialsSelfServiceMetrics: () => (
+    <div data-testid="officials-selfservice">Officials Self-Service Metrics</div>
+  ),
+}));
+
 vi.mock('../components/UserJourneys', () => ({
   UserJourneys: () => <div data-testid="user-journeys">User Journeys</div>,
 }));
@@ -123,6 +129,7 @@ describe('App with JourneyLayout', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('adoption-metrics')).toBeInTheDocument();
+      expect(screen.getByTestId('officials-selfservice')).toBeInTheDocument();
       expect(screen.getByTestId('user-journeys')).toBeInTheDocument();
     });
   });

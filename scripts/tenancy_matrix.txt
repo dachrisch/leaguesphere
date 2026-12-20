@@ -91,6 +91,7 @@ officials.OfficialLicenseHistory | assignment | non-public
 officials.OfficialExternalGames | assignment | non-public
 officials.CrewPosition | league | non-public  # served only to authenticated scorecard users (CrewPositionsForGameAPIView), no D3 public route
 officials.MoodleCourseSignup | global | non-public  # Moodle user id and course, no league
+officials.OfficialSelfServiceEvent | global | non-public  # platform analytics log, optional official only; never exported
 
 # --- passcheck ---
 passcheck.PasscheckVerification | gameday__league | non-public

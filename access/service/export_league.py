@@ -306,6 +306,7 @@ NOT_EXPORTED: Dict[str, str] = {
     "officials.MoodleCourseSignup": "global: Moodle course sign-ups by Moodle user id, no league",
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
     "officials.OfficialLicense": _SHARED,
+    "officials.OfficialSelfServiceEvent": _PLATFORM,
 }
 
 

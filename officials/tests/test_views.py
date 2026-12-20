@@ -761,6 +761,9 @@ class TestGameCountOfficials(WebTest):
 
 
 class TestMoodleLogin(WebTest):
+    def setUp(self):
+        self.official = OfficialFactory(team=TeamFactory(name="Login Team"))
+
     @patch.object(MoodleService, "login")
     def test_login_fails_with_form_error(self, moodle_login_mock: MagicMock):
         error_text = "Invalid login"
@@ -774,14 +777,13 @@ class TestMoodleLogin(WebTest):
 
     @patch.object(MoodleService, "login")
     def test_login_is_successful(self, moodle_login_mock: MagicMock):
-        official_id = 7
-        moodle_login_mock.return_value = official_id
+        moodle_login_mock.return_value = self.official.pk
 
         response: DjangoWebtestResponse = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
         response.form["username"] = "valid username"
         response.form["password"] = "secret password"
         response = response.form.submit()
-        assert response.client.session.get(MOODLE_LOGGED_IN_USER) == official_id
+        assert response.client.session.get(MOODLE_LOGGED_IN_USER) == self.official.pk
         assert response.url == reverse(OFFICIALS_SIGN_UP_LIST)
 
     @patch.object(MoodleService, "login")
@@ -790,7 +792,7 @@ class TestMoodleLogin(WebTest):
         # Moodle credentials were checked must not become the privileged one.
         from django.contrib.sessions.backends.db import SessionStore
 
-        moodle_login_mock.return_value = 7
+        moodle_login_mock.return_value = self.official.pk
         session = SessionStore()
         session["pre_auth"] = "kept"
         session.save()
@@ -805,14 +807,14 @@ class TestMoodleLogin(WebTest):
         new_session = response.client.session
         assert new_session.session_key != old_key
         assert new_session["pre_auth"] == "kept"
-        assert new_session.get(MOODLE_LOGGED_IN_USER) == 7
+        assert new_session.get(MOODLE_LOGGED_IN_USER) == self.official.pk
 
     @patch.object(RememberMeService, "issue")
     @patch.object(MoodleService, "login")
     def test_login_with_remember_me_sets_cookie(
         self, moodle_login_mock: MagicMock, issue_mock: MagicMock
     ):
-        moodle_login_mock.return_value = 7
+        moodle_login_mock.return_value = self.official.pk
         issue_mock.return_value = "selector:validator"
         response = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
         response.form["username"] = "valid username"
@@ -825,7 +827,7 @@ class TestMoodleLogin(WebTest):
     def test_login_without_remember_me_sets_no_cookie(
         self, moodle_login_mock: MagicMock
     ):
-        moodle_login_mock.return_value = 7
+        moodle_login_mock.return_value = self.official.pk
         response = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
         response.form["username"] = "valid username"
         response.form["password"] = "secret password"

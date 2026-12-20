@@ -14,6 +14,7 @@ import type {
   Journey,
   JourneyEvent,
   JourneySessionsResponse,
+  OfficialsSelfServiceStatsResponse,
 } from '../types';
 
 export { readToken } from 'ls-client';
@@ -119,5 +120,13 @@ export async function fetchGameCreationStats(
     'fetch game creation stats',
     '/gameday-creation-stats/',
     { params: { days } }
+  );
+}
+
+export async function fetchOfficialsSelfServiceStats(): Promise<OfficialsSelfServiceStatsResponse> {
+  return request<OfficialsSelfServiceStatsResponse>(
+    'GET',
+    'fetch officials self-service stats',
+    '/officials-selfservice-stats/'
   );
 }

@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { getGamedayEvents, fetchJourneySessions } from '../utils/api';
+import { getGamedayEvents, fetchJourneySessions, fetchOfficialsSelfServiceStats } from '../utils/api';
 
 describe('api/getGamedayEvents', () => {
   let originalFetch: typeof fetch;
@@ -347,6 +347,20 @@ describe('api/fetchJourneySessions', () => {
           'Authorization': 'Token test-token-123',
         }),
       })
+    );
+  });
+
+  it('should request the officials self-service stats endpoint', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ season: 2026, windows: {} }),
+    });
+
+    await fetchOfficialsSelfServiceStats();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/journey/officials-selfservice-stats/',
+      expect.any(Object)
     );
   });
 

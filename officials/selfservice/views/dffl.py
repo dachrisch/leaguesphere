@@ -10,6 +10,13 @@ from gamedays.models import GameOfficial
 
 from officials.views import invalidate_game_officials_list_cache
 
+from ..events import (
+    ACTION_DFFL_CLEAR,
+    OUTCOME_BLOCKED,
+    OUTCOME_SUCCESS,
+    REASON_ROW_CHANGED,
+    record_request_event,
+)
 from ..lookup import get_object_or_404
 from ..navigation import dffl_return_url, selfservice_banner_context
 from ..policy import RECLAIM_ERROR, SelfServiceWriteMixin, can_edit_game_official
@@ -59,6 +66,10 @@ class DfflGameDeleteView(SelfServiceWriteMixin, View):
         row = self._get_row(request, pk)
         official = row.official
         season = row.gameinfo.gameday.date.year
+        scope = {
+            "season_id": row.gameinfo.gameday.season_id,
+            "league_id": row.gameinfo.gameday.league_id,
+        }
         # The scorecard entry stays authoritative: clear only the assignment,
         # keeping name, position, game and every other value 1:1. The owner
         # check and this write are separate statements, so guard against a
@@ -67,9 +78,24 @@ class DfflGameDeleteView(SelfServiceWriteMixin, View):
             pk=row.pk, official_id=row.official_id
         ).update(official=None)
         if cleared:
+            record_request_event(
+                request,
+                official=official,
+                action=ACTION_DFFL_CLEAR,
+                outcome=OUTCOME_SUCCESS,
+                **scope,
+            )
             invalidate_game_officials_list_cache()
             messages.success(request, _("officials.dffl.unassigned"))
         else:
+            record_request_event(
+                request,
+                official=official,
+                action=ACTION_DFFL_CLEAR,
+                outcome=OUTCOME_BLOCKED,
+                reason=REASON_ROW_CHANGED,
+                **scope,
+            )
             messages.error(request, RECLAIM_ERROR)
         return redirect(dffl_return_url(request, official, season))
 

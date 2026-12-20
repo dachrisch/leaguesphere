@@ -1,0 +1,152 @@
+.officials-selfservice {
+  width: 100%;
+  margin-bottom: 32px;
+}
+
+.oss-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: #212529;
+}
+
+.oss-subtitle {
+  color: #6c757d;
+  margin-bottom: 1rem;
+}
+
+.oss-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.oss-tab {
+  border: 1px solid #dee2e6;
+  background: #fff;
+  border-radius: 0.375rem;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+
+.oss-tab.active {
+  background: #0d6efd;
+  border-color: #0d6efd;
+  color: #fff;
+}
+
+.oss-gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.oss-gauge {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.oss-gauge-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #212529;
+}
+
+.oss-gauge-label {
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.oss-empty {
+  background: #fff8e1;
+  border: 1px solid #ffe69c;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  color: #664d03;
+}
+
+.oss-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.oss-card,
+.oss-panel {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.oss-card-title,
+.oss-panel-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #343a40;
+}
+
+.oss-card-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0d6efd;
+}
+
+.oss-card-note {
+  font-size: 0.75rem;
+  color: #6c757d;
+}
+
+.oss-split-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  padding: 0.15rem 0;
+}
+
+.oss-split-label {
+  color: #495057;
+}
+
+.oss-split-value {
+  font-weight: 600;
+  color: #212529;
+}
+
+.oss-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.oss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.oss-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid #f1f3f5;
+  font-size: 0.82rem;
+}
+
+.oss-blocked-row {
+  display: block;
+}
+
+.oss-reason {
+  color: #6c757d;
+  font-size: 0.75rem;
+  padding-left: 0.75rem;
+}

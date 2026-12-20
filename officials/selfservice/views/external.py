@@ -18,6 +18,13 @@ from officials.forms_selfservice import (
 from officials.identity import acting_official_id
 from officials.models import Official, OfficialExternalGames
 
+from ..events import (
+    ACTION_EXTERNAL_ADD,
+    ACTION_EXTERNAL_DELETE,
+    ACTION_EXTERNAL_EDIT,
+    OUTCOME_SUCCESS,
+    record_request_event,
+)
 from ..navigation import (
     ASSIGNMENTS_URL_NAME,
     profile_gamelist_url,
@@ -80,6 +87,12 @@ class ExternalGameEditView(_ExternalEntryMixin, View):
         if self.acts_for_others(request) and form.cleaned_data.get("official_id"):
             entry.official_id = form.cleaned_data["official_id"]
             entry.save(update_fields=["official"])
+        record_request_event(
+            request,
+            official=entry.official_id,
+            action=ACTION_EXTERNAL_EDIT,
+            outcome=OUTCOME_SUCCESS,
+        )
         messages.success(request, _("officials.external.saved"))
         return redirect(profile_gamelist_url(entry.official, entry.date.year))
 
@@ -123,7 +136,14 @@ class ExternalGameDeleteView(_ExternalEntryMixin, View):
         entry = self.get_entry(request, pk)
         official = entry.official
         season = entry.date.year
+        official_id = entry.official_id
         entry.delete()
+        record_request_event(
+            request,
+            official=official_id,
+            action=ACTION_EXTERNAL_DELETE,
+            outcome=OUTCOME_SUCCESS,
+        )
         messages.success(request, _("officials.external.deleted"))
         return redirect(profile_gamelist_url(official, season))
 
@@ -202,6 +222,13 @@ class ExternalGameMultiAddView(SelfServiceWriteMixin, View):
                 entry.reporter_name = reporter
                 entry.save()
         count = len(filled)
+        record_request_event(
+            request,
+            official=target,
+            action=ACTION_EXTERNAL_ADD,
+            outcome=OUTCOME_SUCCESS,
+            metadata={"rows": count},
+        )
         messages.success(
             request,
             ngettext(

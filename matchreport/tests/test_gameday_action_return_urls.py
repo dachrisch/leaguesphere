@@ -177,7 +177,7 @@ class TestConfirmCancelHonoursNext(TestCase):
         staff.force_login(DBSetup().create_new_user("staff", is_staff=True))
 
         pin_request_path_caches()
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(7):
             response = staff.post(
                 reverse(UNASSIGN_URL_NAME, kwargs={"pk": row.pk}),
                 {"next": self.next_url},

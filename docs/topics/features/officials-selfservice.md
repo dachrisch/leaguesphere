@@ -88,13 +88,45 @@ the profile does not remove the row: it clears only `official`, keeping the type
 name, position and game. A later scorecard save fills that same row, so no
 duplicate empty slot is created.
 
+## Adoption and outcome metrics
+
+Officials self-service writes are instrumented server-side (never from browser
+templates) into the append-only `OfficialSelfServiceEvent` table:
+
+- **Captured:** Moodle login success/failure reason, claim/takeover
+  (`unassigned` vs `mapped`), add assignment, DFFL clear, staff unassign, and
+  external game add/edit/delete (multi-add stores the row count). Conditional
+  updates that lose a race are recorded as blocked `row_changed`, never success.
+- **Privacy:** no names, typed scorecard names, comments, reporter names,
+  passwords or tokens are stored; metadata is whitelisted numeric/enum values.
+- **Best effort:** an analytics insert failure is logged but never fails the
+  user action.
+- **Journey API:** `GET /api/journey/officials-selfservice-stats/` returns
+  7/30/90-day windows of aggregate counts (split by `self` vs `on_behalf`),
+  blocked reasons, blocked rates, sign-in/reach/activation rates,
+  owner-handled share, plus the selected calendar season's eligible-official
+  denominator and open `?` backlog. It is gated by `analytics.read` (staff
+  legacy fallback) and has a flat query count.
+- **Dashboard:** the Journey dashboard renders an **Officials Self-Service**
+  section with 7/30/90 tabs, self/on-behalf splits and an empty state until
+  data exists; there are no per-official rankings or names.
+- **Retention:** `manage.py purge_old_official_selfservice_events` removes rows
+  older than 400 days by default (dry-run unless `--execute`).
+- **No backfill:** historical actions cannot be reconstructed, so event metrics
+  begin with the instrumentation; the backlog and denominator are available
+  immediately.
+
 ## Where the code lives
 
 - `officials/service/association_resolution.py` — the association resolver and
   alias map shared by migration, import and forms.
 - `officials/selfservice.py` — permission gate and the self-service write views.
+- `officials/selfservice/events.py` — best-effort self-service event capture.
 - `officials/forms_selfservice.py` — external-game form/formset and the
   add-assignment form.
+- `journey/api/officials_selfservice_stats.py` — read-only aggregate stats API.
+- `journey_dashboard/src/components/OfficialsSelfServiceMetrics.tsx` — dashboard
+  section.
 - `officials/migrations/0017_officialexternalgames_association_fk.py` — the
   association migration. The schema change reverses, but the five aliased values
   (`AFCVTH`, `Spielverbund Nord`, `Ausland`, `Scrimmage`, `Natio`) are written

@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import JourneyEventViewSet, JourneyViewSet, JourneyDashboardView
 from .api.creation_stats import GameCreationStatsViewSet
+from .api.officials_selfservice_stats import OfficialsSelfServiceStatsView
 
 router = DefaultRouter()
 router.register(r"events", JourneyEventViewSet, basename="event")
@@ -14,5 +15,10 @@ router.register(
 
 urlpatterns = [
     path("", include(router.urls)),
+    path(
+        "officials-selfservice-stats/",
+        OfficialsSelfServiceStatsView.as_view(),
+        name="journey-officials-selfservice-stats",
+    ),
     path("dashboard/", JourneyDashboardView.as_view(), name="journey-dashboard"),
 ]
