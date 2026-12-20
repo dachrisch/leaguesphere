@@ -73,8 +73,8 @@ const FunnelStats: React.FC<{
   </div>
 );
 
-const hasActivity = (window: RosterManagementWindow): boolean => {
-  const adoption = window.adoption;
+const hasActivity = (windowStats: RosterManagementWindow): boolean => {
+  const adoption = windowStats.adoption;
   return (
     [
       adoption.active_teams,
@@ -84,7 +84,10 @@ const hasActivity = (window: RosterManagementWindow): boolean => {
       adoption.bans_recorded,
       adoption.season_carryovers,
       adoption.imports,
-      window.sideline.selected_presences,
+      windowStats.transfers.pending,
+      windowStats.requests.pending,
+      windowStats.bans.lifted,
+      windowStats.sideline.selected_presences,
     ].some((value) => value > 0)
   );
 };
@@ -139,8 +142,8 @@ export const RosterManagementMetrics: React.FC = () => {
     );
   }
 
-  const window = data.windows[activeTab] ?? Object.values(data.windows)[0];
-  if (!window) {
+  const activeWindow = data.windows[activeTab] ?? Object.values(data.windows)[0];
+  if (!activeWindow) {
     return (
       <section className="roster-management" data-testid="roster-no-windows">
         <h2 className="rm-title">{t('ui:rosterManagement.title')}</h2>
@@ -168,9 +171,9 @@ export const RosterManagementMetrics: React.FC = () => {
     medianDecisionHours: t('ui:rosterManagement.requests.medianDecisionHours'),
   };
   const readiness = data.readiness;
-  const adoption = window.adoption;
-  const bans = window.bans;
-  const sideline = window.sideline;
+  const adoption = activeWindow.adoption;
+  const bans = activeWindow.bans;
+  const sideline = activeWindow.sideline;
 
   return (
     <section className="roster-management" data-testid="roster-management">
@@ -215,7 +218,7 @@ export const RosterManagementMetrics: React.FC = () => {
         </div>
       </div>
 
-      {!hasActivity(window) ? (
+      {!hasActivity(activeWindow) ? (
         <p className="rm-empty" data-testid="roster-empty">
           {t('ui:rosterManagement.emptyActivity')}
         </p>
@@ -239,15 +242,15 @@ export const RosterManagementMetrics: React.FC = () => {
 
         <div className="rm-panel" data-testid="roster-transfers">
           <h3 className="rm-panel-title">{t('ui:rosterManagement.transfers.title')}</h3>
-          <FunnelStats stats={window.transfers} labels={transferLabels} notAvailable={notAvailable} testPrefix="transfers" />
+          <FunnelStats stats={activeWindow.transfers} labels={transferLabels} notAvailable={notAvailable} testPrefix="transfers" />
         </div>
 
         <div className="rm-panel" data-testid="roster-requests">
           <h3 className="rm-panel-title">{t('ui:rosterManagement.requests.title')}</h3>
-          <FunnelStats stats={window.requests} labels={requestLabels} notAvailable={notAvailable} testPrefix="requests" />
+          <FunnelStats stats={activeWindow.requests} labels={requestLabels} notAvailable={notAvailable} testPrefix="requests" />
           <div className="rm-kinds">
             {REQUEST_KINDS.map(([kind, labelKey]) => {
-              const kindStats = window.requests.by_kind?.[kind] ?? emptyFunnel();
+              const kindStats = activeWindow.requests.by_kind?.[kind] ?? emptyFunnel();
               return (
                 <div className="rm-kind" key={kind} data-testid={`request-kind-${kind}`}>
                   <h4 className="rm-kind-title">
@@ -288,7 +291,7 @@ export const RosterManagementMetrics: React.FC = () => {
 
       <div className="rm-panel" data-testid="roster-leagues">
         <h3 className="rm-panel-title">{t('ui:rosterManagement.byLeague.title')}</h3>
-        {window.by_league.length === 0 ? (
+        {activeWindow.by_league.length === 0 ? (
           <p>{t('ui:rosterManagement.byLeague.empty')}</p>
         ) : (
           <table className="rm-table">
@@ -302,7 +305,7 @@ export const RosterManagementMetrics: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {window.by_league.map((league) => (
+              {activeWindow.by_league.map((league) => (
                 <tr key={league.league_id} data-testid={`roster-league-${league.league_id}`}>
                   <th scope="row">{league.league_name}</th>
                   <td>{league.adoption.active_teams}</td>

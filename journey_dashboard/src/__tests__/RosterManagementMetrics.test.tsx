@@ -220,6 +220,36 @@ describe('RosterManagementMetrics', () => {
     );
   });
 
+  it.each([
+    [
+      'pending transfer',
+      (windowStats: RosterManagementWindow) => {
+        windowStats.transfers.pending = 1;
+      },
+    ],
+    [
+      'pending request',
+      (windowStats: RosterManagementWindow) => {
+        windowStats.requests.pending = 1;
+      },
+    ],
+    [
+      'lifted ban',
+      (windowStats: RosterManagementWindow) => {
+        windowStats.bans.lifted = 1;
+      },
+    ],
+  ])('does not show the empty message for a %s', async (_label, mutate) => {
+    const stats = response({ '30': emptyWindow() });
+    mutate(stats.windows['30']);
+    vi.mocked(fetchRosterManagementStats).mockResolvedValue(stats);
+
+    render(React.createElement(RosterManagementMetrics));
+
+    expect(await screen.findByTestId('roster-readiness')).toBeInTheDocument();
+    expect(screen.queryByTestId('roster-empty')).not.toBeInTheDocument();
+  });
+
   it('still renders request kinds when the payload has no kind splits', async () => {
     const stats = response({ '30': makeWindow() });
     stats.windows['30'].requests.by_kind = undefined;

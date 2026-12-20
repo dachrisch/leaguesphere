@@ -14,7 +14,7 @@ time: no new roster schema, no new events and no dual-write are involved.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `days` | comma-separated subset of `7,30,90` | all three windows |
+| `days` | comma-separated subset of `7,30,90` | `30` |
 | `league` | league id or exact (case-insensitive) name | all registered leagues |
 | `season` | season name, numeric id or name fragment | current calendar year |
 
@@ -45,6 +45,21 @@ Active teams are teams with roster activity in the window, including transfer,
 request and ban rows. Carry-overs and imports count distinct local days of a
 history action, so one wizard run is not inflated per player row. All windows
 are computed from one bounded fetch, keeping the query count flat as data grows.
+
+`player_coverage_rate` is registered teams with at least one active player row
+over all registered teams, so it can never exceed 100%; active rows of teams
+that are not registered in the season do not count towards the numerator.
+
+### Accepted v1 omissions
+
+- **Page opens (`roster_opened`)** are not reported. These metrics are derived
+  from stored rows, and the roster UI emits no open event, so there is nothing
+  honest to count. A follow-up can add one once the UI tracks opens.
+- **The adoption card** at `/api/journey/events/adoption/` does not repeat the
+  roster metrics. The dedicated Roster Management section on the same dashboard
+  already renders them in full, and the adoption endpoint stays a cheap
+  per-feature count; adding the roster build there would run twelve extra
+  queries for a duplicate card.
 
 ## Dashboard section
 
