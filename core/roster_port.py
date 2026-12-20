@@ -174,10 +174,11 @@ def _registered_club() -> Any:
 
 
 def club_groups(team_ids: Iterable[int]) -> Dict[int, int]:
-    """Verein group per team id: the smallest team id of its relationship group.
+    """Verein group per team id: the smallest team id of its club group.
 
-    A team without a ``TeamRelationship`` is its own group. One query for all
-    requested teams, so the transfer classifier stays flat.
+    Club membership (``Team.club``) is the source of truth; a team without a
+    club is its own group. One query for all requested teams, so the transfer
+    classifier stays flat.
     """
     return _registered_club().club_groups(tuple(team_ids))
 

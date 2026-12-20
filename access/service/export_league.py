@@ -263,6 +263,7 @@ NOT_EXPORTED: Dict[str, str] = {
     "gameday_designer.TemplateUpdateRuleTeam": _SHARED,
     "gamedays.Achievement": _SHARED,
     "gamedays.Association": _SHARED,
+    "gamedays.Club": _SHARED,
     "gamedays.GamedayNotice": "gameday__league: an operational notice of a"
     " gameday (public banner, staff-written), not archival league data",
     "gamedays.League": _SHARED,
