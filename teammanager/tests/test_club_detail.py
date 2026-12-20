@@ -324,6 +324,29 @@ class ClubDetailTest(TestCase):
         assert response.context["club_season"] is None
         assert response.context["team_entries"][0].season_id is None
 
+    def test_a_gameday_matches_the_venue_name_alone_or_the_street_alone(self):
+        name_club = ClubFactory(
+            name="Waldstadion Verein", venue_name="Waldstadion Nord"
+        )
+        GamedayFactory(
+            season=self.season, league=self.league, address="Waldstadion Nord, Tor 3"
+        )
+        self.client.get(club_url(name_club))  # warm the process-wide caches
+        with self.assertNumQueries(5):
+            response = self.client.get(club_url(name_club))
+        assert response.context["metrics"]["gamedays_hosted"] == 1
+
+        street_club = ClubFactory(
+            name="Birkenallee Verein", venue_street="Birkenallee 9"
+        )
+        GamedayFactory(
+            season=self.season, league=self.league, address="Birkenallee 9, 12345 Stadt"
+        )
+        self.client.get(club_url(street_club))  # warm the process-wide caches
+        with self.assertNumQueries(5):
+            response = self.client.get(club_url(street_club))
+        assert response.context["metrics"]["gamedays_hosted"] == 1
+
     def test_an_empty_club_renders_its_empty_states(self):
         club = ClubFactory(name="Frischer Verein")
 

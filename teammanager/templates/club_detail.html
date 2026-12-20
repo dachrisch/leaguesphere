@@ -19,6 +19,7 @@
                     </p>
                 {% endif %}
                 {% if club.homepage %}
+                    {# homepage is a validated URLField; a future edit UI must keep server-side validation #}
                     <p class="mb-1"><a href="{{ club.homepage }}" rel="noopener" target="_blank">{{ club.homepage }}</a></p>
                 {% endif %}
             </div>
