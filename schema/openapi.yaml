@@ -2891,6 +2891,22 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/journey/roster-management-stats/:
+    get:
+      operationId: journey_roster_management_stats_retrieve
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/league-table/{league}/:
     get:
       operationId: league_table_retrieve
@@ -4080,6 +4096,22 @@ paths:
   /journeys/officials-selfservice-stats/:
     get:
       operationId: journeys_officials_selfservice_stats_retrieve
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /journeys/roster-management-stats/:
+    get:
+      operationId: journeys_roster_management_stats_retrieve
       tags:
       - journeys
       security:

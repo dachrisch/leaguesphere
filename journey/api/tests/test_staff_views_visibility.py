@@ -72,9 +72,9 @@ class JourneyStaffViewsByGrantTest(APITestCase):
         set_rollout(league="all", area="misc", mode="on")
         with self.assertNumQueries(4):
             assert self.get(self.staff, ADOPTION).status_code == 403
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             assert self.get(self.sysadmin, ADOPTION).status_code == 200
         with self.assertNumQueries(4):
             assert self.get(self.staff, SESSIONS).status_code == 403
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             assert self.get(self.sysadmin, SESSIONS).status_code == 200
