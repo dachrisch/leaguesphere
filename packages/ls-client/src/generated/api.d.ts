@@ -2432,10 +2432,10 @@ export interface components {
             format?: string;
             address?: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - gamedays.models.gameday_status_draft
+             *     * `PUBLISHED` - gamedays.models.gameday_status_published
+             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
+             *     * `COMPLETED` - gamedays.models.gameday_status_completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2462,10 +2462,10 @@ export interface components {
             readonly author: number;
             address?: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - gamedays.models.gameday_status_draft
+             *     * `PUBLISHED` - gamedays.models.gameday_status_published
+             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
+             *     * `COMPLETED` - gamedays.models.gameday_status_completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2484,10 +2484,10 @@ export interface components {
             /** Format: time */
             readonly start: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - gamedays.models.gameday_status_draft
+             *     * `PUBLISHED` - gamedays.models.gameday_status_published
+             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
+             *     * `COMPLETED` - gamedays.models.gameday_status_completed
              * @enum {string}
              */
             readonly status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2509,10 +2509,10 @@ export interface components {
             format?: string;
             address?: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - gamedays.models.gameday_status_draft
+             *     * `PUBLISHED` - gamedays.models.gameday_status_published
+             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
+             *     * `COMPLETED` - gamedays.models.gameday_status_completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2742,10 +2742,10 @@ export interface components {
             format?: string;
             address?: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - gamedays.models.gameday_status_draft
+             *     * `PUBLISHED` - gamedays.models.gameday_status_published
+             *     * `IN_PROGRESS` - gamedays.models.gameday_status_in_progress
+             *     * `COMPLETED` - gamedays.models.gameday_status_completed
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2869,20 +2869,20 @@ export interface components {
             id?: number;
             /**
              * Format: uri
-             * @description URL welche auf der Gameday Seite sichtbar sein soll
+             * @description gamedays.models.resource_url_help
              */
             url: string;
-            /** @description Beschreibung der URL */
+            /** @description gamedays.models.resource_description_help */
             description: string;
         };
         ResourceUrlRequest: {
             id?: number;
             /**
              * Format: uri
-             * @description URL welche auf der Gameday Seite sichtbar sein soll
+             * @description gamedays.models.resource_url_help
              */
             url: string;
-            /** @description Beschreibung der URL */
+            /** @description gamedays.models.resource_description_help */
             description: string;
         };
         /**
@@ -2999,14 +2999,35 @@ export interface components {
          * @description Public team directory entry for the embeddable widget/generator.
          *
          *     Only non-personal display fields: the widget needs a stable id, the full
-         *     name, the short abbreviation used in results, and the optional logo.
+         *     name, the short abbreviation used in results, and the optional logo. The
+         *     club fields are additive: ``club_name``/``category_label`` let a
+         *     fan-facing surface show the club plus a badge, while ``description`` stays
+         *     the full, unique team name management surfaces rely on.
          */
         Team: {
             readonly id: number;
             name: string;
             description: string;
-            /** Format: uri */
+            /**
+             * Gamedays.models.team_logo
+             * Format: uri
+             */
             logo?: string | null;
+            club?: number | null;
+            readonly club_name: string;
+            /**
+             * @description * `adults` - gamedays.models.team_category_adults
+             *     * `women` - gamedays.models.team_category_women
+             *     * `u11` - gamedays.models.team_category_u11
+             *     * `u13` - gamedays.models.team_category_u13
+             *     * `u15` - gamedays.models.team_category_u15
+             *     * `u17` - gamedays.models.team_category_u17
+             *     * `u19` - gamedays.models.team_category_u19
+             * @enum {string}
+             */
+            category?: "adults" | "women" | "u11" | "u13" | "u15" | "u17" | "u19" | "";
+            readonly category_label: string;
+            readonly fan_name: string;
         };
         /**
          * @description Serializer for TemplateSlot.

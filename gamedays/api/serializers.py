@@ -39,12 +39,29 @@ class TeamSerializer(ModelSerializer):
     """Public team directory entry for the embeddable widget/generator.
 
     Only non-personal display fields: the widget needs a stable id, the full
-    name, the short abbreviation used in results, and the optional logo.
+    name, the short abbreviation used in results, and the optional logo. The
+    club fields are additive: ``club_name``/``category_label`` let a
+    fan-facing surface show the club plus a badge, while ``description`` stays
+    the full, unique team name management surfaces rely on.
     """
+
+    club_name = CharField(read_only=True)
+    category_label = CharField(source="category_badge", read_only=True)
+    fan_name = CharField(source="fan_display_name", read_only=True)
 
     class Meta:
         model = Team
-        fields = ["id", "name", "description", "logo"]
+        fields = [
+            "id",
+            "name",
+            "description",
+            "logo",
+            "club",
+            "club_name",
+            "category",
+            "category_label",
+            "fan_name",
+        ]
 
 
 class ResourceUrlSerializer(ModelSerializer):

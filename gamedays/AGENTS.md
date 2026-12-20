@@ -15,7 +15,8 @@ This is the source of truth for the shared domain objects. Other apps depend on 
   [journey](../journey/AGENTS.md) read/write game data through this app's models and API.
 
 ## Key models (`models.py`)
-`Season`, `League`, `Association`, `Team`, `SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
+`Season`, `League`, `Association`, `Club` (+ `TeamCategory`), `Team` (`Team.club`,
+`Team.category`), `SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
 `Gameresult`, `GameOfficial`, `GameSetup`, `TeamLog`, `UserProfile`, `Person`,
 `Permissions`/`UserPermissions`, `Achievement`/`PlayerAchievement`,
 `GamedayDesignerState`. **Team lives here, not in teammanager.**

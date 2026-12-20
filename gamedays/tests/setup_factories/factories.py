@@ -9,6 +9,7 @@ from gamedays.models import (
     Season,
     League,
     Association,
+    Club,
     Team,
     SeasonLeagueTeam,
     Gameday,
@@ -40,6 +41,13 @@ class SeasonFactory(DjangoModelFactory):
         django_get_or_create = ("name",)
 
     name = datetime.today().year
+
+
+class ClubFactory(DjangoModelFactory):
+    class Meta:
+        model = Club
+
+    name = factory.Sequence(lambda n: f"Club {n}")
 
 
 class TeamFactory(DjangoModelFactory):

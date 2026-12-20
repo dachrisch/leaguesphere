@@ -14,7 +14,14 @@ logger = logging.getLogger(__name__)
 
 from gameevents.service.vocabulary import PAT1, PAT2
 from gamedays.forms import SCHEDULE_CUSTOM_CHOICE_C, GamedayGaminfoFieldsAndGroupsForm
-from gamedays.models import Gameinfo, Gameday, Gameresult, TeamLog, GameSetup
+from gamedays.models import (
+    Gameinfo,
+    Gameday,
+    Gameresult,
+    TeamCategory,
+    TeamLog,
+    GameSetup,
+)
 from gamedays.service.gameday_settings import (
     ID_AWAY,
     SCHEDULED,
@@ -48,6 +55,17 @@ from gamedays.service.gameday_settings import (
 from gamedays.service.model_wrapper import GamedayModelWrapper
 
 EMPTY_DATA = "[]"
+
+
+def _text_or_empty(value):
+    """A DataFrame cell as text: NaN/None become "" (never the string "nan")."""
+    return "" if value is None or pd.isna(value) else str(value)
+
+
+def _category_label(value):
+    """The translated badge for a stored category value, "" when unset."""
+    return dict(TeamCategory.choices).get(_text_or_empty(value), "")
+
 
 TABLE_HEADERS = {
     DFFL: "DFFL-Punkte",
@@ -378,7 +396,13 @@ class GamedayGameService:
         self.gameresult = pd.DataFrame(
             Gameresult.objects.filter(gameinfo=pk)
             .order_by("isHome")
-            .values("team__description", "team", "isHome")
+            .values(
+                "team__description",
+                "team",
+                "team__club__name",
+                "team__category",
+                "isHome",
+            )
         )
 
         self.events = pd.DataFrame(
@@ -396,8 +420,14 @@ class GamedayGameService:
 
         self.home_team_name = "Home Team"
         self.home_team_id = 0
+        # Fan-facing display of the team: club plus category badge. Empty when
+        # the row has no club/category, so the template falls back to the name.
+        self.home_team_club = ""
+        self.home_team_category = ""
         self.away_team_name = "Away Team"
         self.away_team_id = 0
+        self.away_team_club = ""
+        self.away_team_category = ""
 
         if len(self.gameresult) > 0:
 
@@ -410,6 +440,8 @@ class GamedayGameService:
                 home_row = home_rows.iloc[0]
                 self.home_team_id = home_row["team"]
                 self.home_team_name = home_row["team__description"]
+                self.home_team_club = _text_or_empty(home_row["team__club__name"])
+                self.home_team_category = _category_label(home_row["team__category"])
                 if pd.isna(self.home_team_name) or self.home_team_name is None:
                     self.home_team_name = placeholder_service.get_placeholder(
                         pk, is_home=True
@@ -423,6 +455,8 @@ class GamedayGameService:
                 away_row = away_rows.iloc[0]
                 self.away_team_id = away_row["team"]
                 self.away_team_name = away_row["team__description"]
+                self.away_team_club = _text_or_empty(away_row["team__club__name"])
+                self.away_team_category = _category_label(away_row["team__category"])
                 if pd.isna(self.away_team_name) or self.away_team_name is None:
                     self.away_team_name = placeholder_service.get_placeholder(
                         pk, is_home=False
@@ -448,6 +482,16 @@ class GamedayGameService:
 
         self.score_output_columns = self._score_column_mapping.values()
         self.split_score_output_columns = self._split_score_column_mapping.values()
+
+    @property
+    def fan_display(self):
+        """Club-plus-badge display for the public game page, per side."""
+        return {
+            "home_club": self.home_team_club or self.home_team_name,
+            "home_category": self.home_team_category,
+            "away_club": self.away_team_club or self.away_team_name,
+            "away_category": self.away_team_category,
+        }
 
     def _prepare_team_logs(self):
         events = self.events

@@ -32,7 +32,20 @@ from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
     [
         (SeasonSerializer, ["id", "name"]),
         (LeagueSerializer, ["id", "name", "slug"]),
-        (TeamSerializer, ["id", "name", "description", "logo"]),
+        (
+            TeamSerializer,
+            [
+                "id",
+                "name",
+                "description",
+                "logo",
+                "club",
+                "club_name",
+                "category",
+                "category_label",
+                "fan_name",
+            ],
+        ),
         (
             GamedaySerializer,
             [

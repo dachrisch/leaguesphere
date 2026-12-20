@@ -315,6 +315,36 @@ msgstr "Create gameday"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
+msgid "gamedays.models.team_category_adults"
+msgstr "Men"
+
+msgid "gamedays.models.team_category_women"
+msgstr "Women"
+
+msgid "gamedays.models.team_category_u11"
+msgstr "U11"
+
+msgid "gamedays.models.team_category_u13"
+msgstr "U13"
+
+msgid "gamedays.models.team_category_u15"
+msgstr "U15"
+
+msgid "gamedays.models.team_category_u17"
+msgstr "U17"
+
+msgid "gamedays.models.team_category_u19"
+msgstr "U19"
+
+msgid "gamedays.models.club_logo"
+msgstr "Club logo"
+
+msgid "Club"
+msgstr "Club"
+
+msgid "Clubs"
+msgstr "Clubs"
+
 msgid "gamedays.models.team_logo"
 msgstr "Logo"
 

@@ -26,7 +26,11 @@
     </a>
 </div>
 <div class="d-flex justify-content-between align-items-center">
-    <h1><b>{{ info.home_team }}</b> vs. <b>{{ info.away_team }}</b></h1>
+    <h1>
+        <b>{{ info.home_club }}</b>{% if info.home_category %} <span class="badge text-bg-secondary align-middle">{{ info.home_category }}</span>{% endif %}
+        vs.
+        <b>{{ info.away_club }}</b>{% if info.away_category %} <span class="badge text-bg-secondary align-middle">{{ info.away_category }}</span>{% endif %}
+    </h1>
 </div>
 
 {% endif %}

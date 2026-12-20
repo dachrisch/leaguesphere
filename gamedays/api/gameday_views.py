@@ -522,7 +522,7 @@ class TeamViewSet(viewsets.ReadOnlyModelViewSet):
     """Public team directory: lets the embeddable widget resolve team ids to
     names/logos and lets the generator search without scraping HTML."""
 
-    queryset = Team.objects.all().order_by("name")
+    queryset = Team.objects.select_related("club").order_by("name")
     serializer_class = TeamSerializer
     pagination_class = StandardResultsSetPagination
     filter_backends = [SearchFilter]
