@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 from .views import JourneyEventViewSet, JourneyViewSet, JourneyDashboardView
 from .api.creation_stats import GameCreationStatsViewSet
 from .api.officials_selfservice_stats import OfficialsSelfServiceStatsView
+from .api.roster_management_stats import RosterManagementStatsView
 
 router = DefaultRouter()
 router.register(r"events", JourneyEventViewSet, basename="event")
@@ -19,6 +20,11 @@ urlpatterns = [
         "officials-selfservice-stats/",
         OfficialsSelfServiceStatsView.as_view(),
         name="journey-officials-selfservice-stats",
+    ),
+    path(
+        "roster-management-stats/",
+        RosterManagementStatsView.as_view(),
+        name="journey-roster-management-stats",
     ),
     path("dashboard/", JourneyDashboardView.as_view(), name="journey-dashboard"),
 ]

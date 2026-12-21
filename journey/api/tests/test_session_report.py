@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -6,8 +7,14 @@ from django.utils import timezone
 from knox.models import AuthToken
 from rest_framework.test import APITestCase
 
+from gamedays.models import Season
+from gamedays.tests.setup_factories.factories import TeamFactory
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from journey.models import Journey, JourneyEvent
 from journey.api.session_report import build_session_report, categorize_event
+from roster.models import HISTORY_ACTIONS, PlayerHistoryEntry, Playerlist
+from roster.service.history_service import RosterHistoryService
+from roster.tests.setup_factories.factories_roster import PlayerFactory
 
 User = get_user_model()
 
@@ -21,29 +28,31 @@ class CategorizeEventTests(TestCase):
     """Event names must map to the journey phase categories used by the report."""
 
     def test_known_event_categories(self):
-        self.assertEqual(categorize_event("gameday_designer_opened"), "discover")
-        self.assertEqual(categorize_event("template_library_opened"), "discover")
-        self.assertEqual(categorize_event("gameday_created"), "create")
-        self.assertEqual(categorize_event("import_executed"), "create")
-        self.assertEqual(categorize_event("export_executed"), "create")
-        self.assertEqual(categorize_event("officials_group_added"), "create")
-        self.assertEqual(categorize_event("template_saved"), "create")
-        self.assertEqual(categorize_event("template_used"), "create")
-        self.assertEqual(categorize_event("gameday_migration_previewed"), "create")
-        self.assertEqual(categorize_event("gameday_migrated"), "create")
-        self.assertEqual(categorize_event("gameday_edited"), "edit")
-        self.assertEqual(categorize_event("game_started"), "live")
-        self.assertEqual(categorize_event("possession_recorded"), "live")
-        self.assertEqual(categorize_event("game_event_recorded"), "live")
-        self.assertEqual(categorize_event("halftime_recorded"), "live")
-        self.assertEqual(categorize_event("second_half_started"), "live")
-        self.assertEqual(categorize_event("captain_confirmed"), "live")
-        self.assertEqual(categorize_event("game_completed"), "live")
-        self.assertEqual(categorize_event("gameday_published"), "publish")
+        with self.assertNumQueries(0):
+            self.assertEqual(categorize_event("gameday_designer_opened"), "discover")
+            self.assertEqual(categorize_event("template_library_opened"), "discover")
+            self.assertEqual(categorize_event("gameday_created"), "create")
+            self.assertEqual(categorize_event("import_executed"), "create")
+            self.assertEqual(categorize_event("export_executed"), "create")
+            self.assertEqual(categorize_event("officials_group_added"), "create")
+            self.assertEqual(categorize_event("template_saved"), "create")
+            self.assertEqual(categorize_event("template_used"), "create")
+            self.assertEqual(categorize_event("gameday_migration_previewed"), "create")
+            self.assertEqual(categorize_event("gameday_migrated"), "create")
+            self.assertEqual(categorize_event("gameday_edited"), "edit")
+            self.assertEqual(categorize_event("game_started"), "live")
+            self.assertEqual(categorize_event("possession_recorded"), "live")
+            self.assertEqual(categorize_event("game_event_recorded"), "live")
+            self.assertEqual(categorize_event("halftime_recorded"), "live")
+            self.assertEqual(categorize_event("second_half_started"), "live")
+            self.assertEqual(categorize_event("captain_confirmed"), "live")
+            self.assertEqual(categorize_event("game_completed"), "live")
+            self.assertEqual(categorize_event("gameday_published"), "publish")
 
     def test_unknown_event_defaults_to_other(self):
-        self.assertEqual(categorize_event("some_future_event"), "other")
-        self.assertEqual(categorize_event(""), "other")
+        with self.assertNumQueries(0):
+            self.assertEqual(categorize_event("some_future_event"), "other")
+            self.assertEqual(categorize_event(""), "other")
 
 
 class SessionReportServiceTests(TestCase):
@@ -76,7 +85,8 @@ class SessionReportServiceTests(TestCase):
             ],
         )
 
-        report = build_session_report(days=7)
+        with self.assertNumQueries(3):
+            report = build_session_report(days=7)
         self.assertEqual(report["summary"]["n_sessions"], 1)
         session = report["sessions"][0]
         self.assertEqual(session["user"], "alice")
@@ -117,7 +127,8 @@ class SessionReportServiceTests(TestCase):
             ],
         )
 
-        report = build_session_report(days=7)
+        with self.assertNumQueries(3):
+            report = build_session_report(days=7)
         summary = report["summary"]
         self.assertEqual(summary["n_sessions"], 2)
         self.assertEqual(summary["n_users"], 2)
@@ -141,7 +152,8 @@ class SessionReportServiceTests(TestCase):
             ],
         )
 
-        report = build_session_report(days=7)
+        with self.assertNumQueries(3):
+            report = build_session_report(days=7)
         self.assertEqual(report["summary"]["n_sessions"], 1)
         self.assertEqual(report["summary"]["n_events"], 1)
 
@@ -157,7 +169,8 @@ class SessionReportServiceTests(TestCase):
         ended = start + timedelta(minutes=5)
         Journey.objects.filter(id=journey.id).update(ended_at=ended)
 
-        report = build_session_report(days=7)
+        with self.assertNumQueries(3):
+            report = build_session_report(days=7)
         session = report["sessions"][0]
         self.assertFalse(session["ongoing"])
         self.assertEqual(session["ended_at"], ended.strftime("%Y-%m-%d %H:%M:%S"))
@@ -169,7 +182,8 @@ class SessionReportServiceTests(TestCase):
         self._make_session(self.user, older, [("gameday_designer_opened", {})])
         self._make_session(self.user, newer, [("gameday_designer_opened", {})])
 
-        report = build_session_report(days=7)
+        with self.assertNumQueries(3):
+            report = build_session_report(days=7)
         self.assertEqual(len(report["sessions"]), 2)
         self.assertEqual(
             report["sessions"][0]["started_at"], report["summary"]["date_max"]
@@ -179,12 +193,128 @@ class SessionReportServiceTests(TestCase):
         )
 
     def test_empty_report(self):
-        report = build_session_report(days=7)
+        with self.assertNumQueries(2):
+            report = build_session_report(days=7)
         self.assertEqual(report["sessions"], [])
         self.assertEqual(report["summary"]["n_sessions"], 0)
         self.assertEqual(report["summary"]["n_users"], 0)
         self.assertEqual(report["summary"]["top_events"], [])
         self.assertIsNone(report["summary"]["date_min"])
+
+
+class RosterSessionReportTests(TestCase):
+    _UNSET = object()
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="alice", password="pass")
+        self.other = User.objects.create_user(username="bob", password="pass")
+        self.team = TeamFactory(name="Session Team", description="Session Team")
+        self.season = Season.objects.create(name="2026")
+        self.player = PlayerFactory(pass_number="987654")
+        self.row = Playerlist.objects.create(
+            team=self.team,
+            player=self.player,
+            jersey_number=1,
+            season=self.season,
+        )
+
+    def _history(self, action, *, actor=_UNSET, at=None, note="secret-note"):
+        entry = RosterHistoryService.record(
+            actor=self.user if actor is self._UNSET else actor,
+            action=action,
+            player=self.player,
+            playerlist=self.row,
+            changes={"pass_number": {"old": "987654", "new": "111111"}},
+            note=note,
+        )
+        if at is not None:
+            PlayerHistoryEntry.objects.filter(pk=entry.pk).update(created_at=at)
+        return entry
+
+    def test_all_history_actions_have_roster_category(self):
+        with self.assertNumQueries(0):
+            for action, _label in HISTORY_ACTIONS:
+                self.assertEqual(categorize_event(f"roster_{action}"), "roster")
+
+    def test_roster_history_merges_into_overlapping_session(self):
+        start = timezone.now() - timedelta(hours=2)
+        journey = Journey.objects.create(user=self.user)
+        Journey.objects.filter(pk=journey.pk).update(started_at=start)
+        event = JourneyEvent.objects.create(
+            journey=journey, event_name="gameday_created"
+        )
+        _set_event_time(event, start + timedelta(seconds=1))
+        self._history("updated", at=timezone.now() - timedelta(hours=1))
+
+        with self.assertNumQueries(3):
+            report = build_session_report(days=7)
+
+        self.assertEqual(report["summary"]["n_sessions"], 1)
+        session = report["sessions"][0]
+        self.assertEqual(session["id"], journey.pk)
+        self.assertEqual(
+            [event["name"] for event in session["events"]],
+            ["gameday_created", "roster_updated"],
+        )
+        self.assertEqual(session["cat_counts"], {"create": 1, "roster": 1})
+        roster_event = session["events"][1]
+        self.assertEqual(roster_event["category"], "roster")
+        self.assertEqual(
+            roster_event["meta"],
+            {
+                "team_id": self.team.pk,
+                "season_id": self.season.pk,
+                "player_id": self.player.pk,
+            },
+        )
+        body = json.dumps(report)
+        self.assertNotIn("secret-note", body)
+        self.assertNotIn("987654", body)
+        self.assertNotIn("111111", body)
+
+    def test_roster_history_without_journey_builds_synthetic_session(self):
+        first = self._history(
+            "created",
+            actor=self.other,
+            at=timezone.now() - timedelta(hours=2),
+        )
+        second = self._history(
+            "left",
+            actor=self.other,
+            at=timezone.now() - timedelta(hours=1),
+        )
+
+        with self.assertNumQueries(2):
+            report = build_session_report(days=7)
+
+        self.assertEqual(len(report["sessions"]), 1)
+        session = report["sessions"][0]
+        self.assertEqual(session["id"], -min(first.pk, second.pk))
+        self.assertEqual(session["user"], "bob")
+        self.assertFalse(session["ongoing"])
+        self.assertEqual(session["duration_s"], 3600)
+        self.assertEqual(session["event_count"], 2)
+        self.assertEqual(session["cat_counts"], {"roster": 2})
+        self.assertEqual(
+            [event["name"] for event in session["events"]],
+            ["roster_created", "roster_left"],
+        )
+        for event in session["events"]:
+            self.assertEqual(set(event["meta"]), {"team_id", "season_id", "player_id"})
+
+    def test_outside_window_and_actorless_history_are_ignored(self):
+        self._history(
+            "created",
+            actor=self.other,
+            at=timezone.now() - timedelta(days=10),
+        )
+        self._history("created", actor=None, at=timezone.now())
+
+        with self.assertNumQueries(2):
+            report = build_session_report(days=7)
+
+        self.assertEqual(report["sessions"], [])
+        self.assertEqual(report["summary"]["n_events"], 0)
 
 
 class SessionReportAPITests(APITestCase):
@@ -203,15 +333,18 @@ class SessionReportAPITests(APITestCase):
             journey=journey, event_name="gameday_designer_opened"
         )
         JourneyEvent.objects.create(journey=journey, event_name="gameday_created")
+        pin_request_path_caches()
 
     def test_access_denied_for_regular_user(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.regular_token}")
-        response = self.client.get("/api/journey/journeys/sessions/")
+        with self.assertNumQueries(3):
+            response = self.client.get("/api/journey/journeys/sessions/")
         self.assertEqual(response.status_code, 403)
 
     def test_access_granted_for_staff_user(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.staff_token}")
-        response = self.client.get("/api/journey/journeys/sessions/")
+        with self.assertNumQueries(6):
+            response = self.client.get("/api/journey/journeys/sessions/")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["summary"]["n_sessions"], 1)
@@ -234,16 +367,19 @@ class SessionReportAPITests(APITestCase):
 
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.staff_token}")
 
-        response = self.client.get("/api/journey/journeys/sessions/?days=7")
+        with self.assertNumQueries(6):
+            response = self.client.get("/api/journey/journeys/sessions/?days=7")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["summary"]["n_sessions"], 1)
 
-        response = self.client.get("/api/journey/journeys/sessions/?days=30")
+        with self.assertNumQueries(6):
+            response = self.client.get("/api/journey/journeys/sessions/?days=30")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["summary"]["n_sessions"], 2)
 
     def test_invalid_days_falls_back_to_seven(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.staff_token}")
-        response = self.client.get("/api/journey/journeys/sessions/?days=abc")
+        with self.assertNumQueries(6):
+            response = self.client.get("/api/journey/journeys/sessions/?days=abc")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["summary"]["n_sessions"], 1)
