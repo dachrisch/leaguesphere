@@ -18,6 +18,9 @@ season via query params. There is **no Django app in this folder** (no `apps.py`
 - `src/components/`, including `OfficialsSelfServiceMetrics.tsx` (the
   Officials Self-Service dashboard section with 7/30/90-day tabs, gauges,
   self-vs-on-behalf splits, blocked reasons and an honest empty state),
+  and `RosterManagementMetrics.tsx` (roster adoption, transfer/request funnels,
+  bans, sideline presence, season readiness and a per-league table from
+  `GET /api/journey/roster-management-stats/`),
   `src/types/` (+ `types.ts`), `src/i18n/` (localized),
   `src/styles/` + `src/index.css`, `src/utils/`, `src/trackEvent.ts` (one-line
   switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`

@@ -143,3 +143,74 @@ export interface OfficialsSelfServiceStatsResponse {
   open_unassigned_rows: number;
   windows: Record<string, OfficialsSelfServiceWindow>;
 }
+
+/** Read-only roster-management analytics from `/api/journey/roster-management-stats/`. */
+export interface RosterAdoption {
+  active_teams: number;
+  roster_changes: number;
+  transfers_decided: number;
+  transfer_approval_rate: number;
+  requests_decided: number;
+  request_approval_rate: number;
+  bans_recorded: number;
+  season_carryovers: number;
+  imports: number;
+}
+
+export interface RosterFunnelStats {
+  submitted?: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  decided: number;
+  approval_rate: number;
+  median_decision_hours: number | null;
+  by_kind?: Record<string, RosterFunnelStats>;
+}
+
+export interface RosterBanStats {
+  created: number;
+  active: number;
+  lifted: number;
+  transfer_bans: number;
+}
+
+export interface RosterSidelineStats {
+  selected_presences: number;
+  gamedays_with_sideline: number;
+  gamedays_with_passcheck: number;
+  gameday_rate: number;
+}
+
+export interface RosterLeagueWindow {
+  league_id: number;
+  league_name: string;
+  adoption: RosterAdoption;
+  transfers: RosterFunnelStats;
+  requests: RosterFunnelStats;
+  bans: RosterBanStats;
+  sideline: RosterSidelineStats;
+}
+
+export interface RosterManagementWindow
+  extends Omit<RosterLeagueWindow, 'league_id' | 'league_name'> {
+  by_league: RosterLeagueWindow[];
+}
+
+export interface RosterReadiness {
+  registered_teams: number;
+  teams_with_active_players: number;
+  active_player_rows: number;
+  sideline_entries: number;
+  teams_with_sideline_entries: number;
+  participating_teams: number;
+  teams_with_gameday_selection: number;
+  player_coverage_rate: number;
+  gameday_selection_rate: number;
+}
+
+export interface RosterManagementStatsResponse {
+  season: string | null;
+  windows: Record<string, RosterManagementWindow>;
+  readiness: RosterReadiness;
+}

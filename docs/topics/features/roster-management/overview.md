@@ -19,6 +19,7 @@ React [passcheck](../../../passcheck/AGENTS.md) at `/passcheck/`.
 | Roster pages, forms, carry-over wizard, transfers, history | `roster` | `/roster/…` |
 | Participation + verification objects | `roster` (port) / `passcheck` (API) | `/api/roster/…`, `/api/passcheck/…` |
 | Gameday eligibility check (React) | `passcheck` | `/passcheck/…` |
+| Journey analytics (read-only) | `journey` / `journey_dashboard` | `/journeys/dashboard/`, `/api/journey/roster-management-stats/` |
 
 `roster` is a **sibling of `passcheck`** in `.importlinter`: neither imports the other. They
 exchange objects two ways:

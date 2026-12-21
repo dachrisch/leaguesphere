@@ -289,6 +289,18 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/g9QuDwGZhK8",
     ),
     HelpTopic(
+        slug="journey-analytics",
+        group="spielbetrieb",
+        title={"de": "Auswertungen", "en": "Analytics"},
+        summary={
+            "de": "Wer welche Funktionen nutzt und wie bereit die Ligen für den Spieltag sind – nur für Staff.",
+            "en": "Which features teams use and how ready leagues are for gamedays — staff only.",
+        },
+        icon="bi-bar-chart-line",
+        order=41,
+        tutorial="https://github.com/dachrisch/leaguesphere/blob/master/docs/topics/features/roster-management/analytics.md",
+    ),
+    HelpTopic(
         slug="manage-duties",
         group="spielbetrieb",
         title={"de": "Einsätze selbst verwalten", "en": "Manage your own duties"},

@@ -272,5 +272,92 @@
     },
     "resultsSaved": "Ergebnisse erfolgreich gespeichert",
     "resultsSaveFailed": "Fehler beim Speichern der Ergebnisse"
+  },
+  "rosterManagement":   {
+    "title": "Kaderverwaltung",
+    "subtitle": "Kaderaktivität, Workflows und Saisonbereitschaft für Saison {{season}}.",
+    "subtitleNoSeason": "Keine passende Saison gefunden – es werden leere Kennzahlen angezeigt.",
+    "loading": "Lade Kennzahlen zur Kaderverwaltung...",
+    "error": "Kennzahlen zur Kaderverwaltung konnten nicht geladen werden.",
+    "noWindows": "Keine Zeitfenster für die Kaderverwaltung verfügbar.",
+    "windowTabs": "Zeitfenster Kaderverwaltung",
+    "window": {
+      "7": "Letzte 7 Tage",
+      "30": "Letzte 30 Tage",
+      "90": "Letzte 90 Tage"
+    },
+    "readiness": {
+      "title": "Saisonbereitschaft",
+      "registeredTeams": "Registrierte Teams",
+      "teamsWithActivePlayers": "Teams mit aktiven Spieler:innen",
+      "playerCoverageRate": "Spielerabdeckung",
+      "participatingTeams": "Teilnehmende Teams",
+      "teamsWithGamedaySelection": "Teams mit Spieltagsauswahl",
+      "gamedaySelectionRate": "Auswahlquote Spieltage",
+      "activePlayerRows": "Aktive Kaderzeilen",
+      "sidelineEntries": "Sideline-Einträge",
+      "teamsWithSidelineEntries": "Teams mit Sideline-Einträgen"
+    },
+    "adoption": {
+      "title": "Nutzung",
+      "activeTeams": "Aktive Teams",
+      "rosterChanges": "Kaderänderungen",
+      "transfersDecided": "Entschiedene Transfers",
+      "transferApprovalRate": "Transfer-Genehmigungsquote",
+      "requestsDecided": "Entschiedene Anträge",
+      "requestApprovalRate": "Antrags-Genehmigungsquote",
+      "bansRecorded": "Erfasste Sperren",
+      "seasonCarryovers": "Saisonübernahmen",
+      "imports": "Importe"
+    },
+    "transfers": {
+      "title": "Transfer-Ablauf",
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "decided": "Entschieden",
+      "approvalRate": "Genehmigungsquote",
+      "medianDecisionHours": "Mediane Entscheidungsdauer (Std.)"
+    },
+    "requests": {
+      "title": "Änderungsanträge",
+      "submitted": "Eingereicht",
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "decided": "Entschieden",
+      "approvalRate": "Genehmigungsquote",
+      "medianDecisionHours": "Mediane Entscheidungsdauer (Std.)",
+      "kinds": {
+        "passNumber": "Passnummer",
+        "jerseyNumber": "Trikotnummer",
+        "markers": "Kennzeichnungen A/J"
+      }
+    },
+    "bans": {
+      "title": "Sperren",
+      "created": "Erfasst",
+      "active": "Aktiv",
+      "lifted": "Aufgehoben",
+      "transferBans": "Wechselsperren"
+    },
+    "sideline": {
+      "title": "Sideline-Präsenz",
+      "selectedPresences": "Ausgewählte Personen",
+      "gamedaysWithSideline": "Spieltage mit Sideline",
+      "gamedaysWithPasscheck": "Spieltage mit Passcheck",
+      "gamedayRate": "Spieltag-Abdeckung"
+    },
+    "byLeague": {
+      "title": "Nach Liga",
+      "league": "Liga",
+      "activeTeams": "Aktive Teams",
+      "rosterChanges": "Kaderänderungen",
+      "transferApprovalRate": "Transferquote",
+      "requestApprovalRate": "Antragsquote",
+      "empty": "In dieser Saison sind keine Ligen registriert."
+    },
+    "emptyActivity": "In diesem Zeitfenster wurde noch keine Kaderverwaltung erfasst.",
+    "notAvailable": "—"
   }
 }
