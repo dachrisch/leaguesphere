@@ -6,7 +6,8 @@ shape. Changing a preset needs an update of the requirements' section 3.4
 matrix and the ADR (D11/D17).
 
 Scope types: ``platform`` (a ``sys`` grant), ``league`` (``league:<id>``),
-``team`` (``team:<id>``). An action lists every type it may be granted in.
+``club`` (``club:<id>``), ``team`` (``team:<id>``). An action lists every
+type it may be granted in.
 ``public_read`` actions are answered without a grant and are not grantable.
 """
 
@@ -15,8 +16,9 @@ from typing import Dict, FrozenSet, Optional, Tuple
 
 PLATFORM = "platform"
 LEAGUE = "league"
+CLUB = "club"
 TEAM = "team"
-SCOPE_TYPES = (PLATFORM, LEAGUE, TEAM)
+SCOPE_TYPES = (PLATFORM, LEAGUE, CLUB, TEAM)
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,7 @@ _ACTIONS = (
         LEAGUE,
     ),
     _a("team.manage", "Teams verwalten", "Manage teams", LEAGUE),
+    _a("club.manage", "Verein verwalten", "Manage club", LEAGUE, CLUB),
     _a("template.share", "Vorlage teilen", "Share template", LEAGUE),
     _a(
         "template.share_global",
@@ -111,7 +114,7 @@ _ACTIONS = (
     _a("league.configure", "Liga konfigurieren", "Configure league", LEAGUE),
     _a("league.create", "Liga anlegen", "Create league", PLATFORM),
     _a("platform.configure", "Plattform konfigurieren", "Configure platform", PLATFORM),
-    _a("people.manage", "Rollen verwalten", "Manage roles", LEAGUE, TEAM),
+    _a("people.manage", "Rollen verwalten", "Manage roles", LEAGUE, CLUB, TEAM),
 )
 
 ACTIONS: Dict[str, ActionDef] = {a.key: a for a in _ACTIONS}
@@ -135,6 +138,7 @@ _LEAGUE_ADMIN = frozenset(
         "gameday.create",
         "gameday.edit",
         "team.manage",
+        "club.manage",
         "template.share",
         "game.score",
         "game.assign_officials",
@@ -169,6 +173,7 @@ _TEAM_MANAGER = frozenset(
 # D42: a shared team account (username == the team's name) holds what a team
 # manager holds except handing out grants: anyone with the password could.
 _TEAM_ACCOUNT = _TEAM_MANAGER - {"people.manage"}
+_CLUB_MANAGER = frozenset({"club.manage", "people.manage"})
 _SCOREKEEPER = frozenset(
     {"game.score", "game.assign_officials", "passcheck.read", "passcheck.run"}
 )
@@ -178,6 +183,7 @@ _PRESETS = (
     PresetDef("SYSTEM_ADMIN", "Systemadmin", "System admin", PLATFORM, _ALL),
     PresetDef("LEAGUE_ADMIN", "Liga-Admin", "League admin", LEAGUE, _LEAGUE_ADMIN),
     PresetDef("TEAM_MANAGER", "Teammanager", "Team manager", TEAM, _TEAM_MANAGER),
+    PresetDef("CLUB_MANAGER", "Vereinsmanager", "Club manager", CLUB, _CLUB_MANAGER),
     PresetDef("SCOREKEEPER", "Spielwerter", "Scorekeeper", TEAM, _SCOREKEEPER),
     PresetDef("TEAM_ACCOUNT", "Teamkonto", "Team account", TEAM, _TEAM_ACCOUNT),
     PresetDef(
@@ -192,12 +198,17 @@ PRESETS: Dict[str, PresetDef] = {p.key: p for p in _PRESETS}
 PRESET_KEYS = tuple(PRESETS)
 PLATFORM_PRESETS = tuple(p.key for p in _PRESETS if p.scope == PLATFORM)
 LEAGUE_PRESETS = tuple(p.key for p in _PRESETS if p.scope == LEAGUE)
+CLUB_PRESETS = tuple(p.key for p in _PRESETS if p.scope == CLUB)
 TEAM_PRESETS = tuple(p.key for p in _PRESETS if p.scope == TEAM)
 PRESETS_WITH_PEOPLE = tuple(p.key for p in _PRESETS if "people.manage" in p.actions)
 
 
-def scope_type_of(league_id: Optional[int], team_id: Optional[int]) -> str:
-    """The scope type a (league, team) pair describes."""
+def scope_type_of(
+    league_id: Optional[int], team_id: Optional[int], club_id: Optional[int] = None
+) -> str:
+    """The scope type a (league, team, club) triple describes."""
+    if club_id is not None:
+        return CLUB
     if team_id is not None:
         return TEAM
     if league_id is not None:
@@ -205,8 +216,12 @@ def scope_type_of(league_id: Optional[int], team_id: Optional[int]) -> str:
     return PLATFORM
 
 
-def scope_key_of(league_id: Optional[int], team_id: Optional[int]) -> str:
-    """``sys``, ``league:<id>`` or ``team:<id>``."""
+def scope_key_of(
+    league_id: Optional[int], team_id: Optional[int], club_id: Optional[int] = None
+) -> str:
+    """``sys``, ``league:<id>``, ``club:<id>`` or ``team:<id>``."""
+    if club_id is not None:
+        return f"club:{club_id}"
     if team_id is not None:
         return f"team:{team_id}"
     if league_id is not None:
@@ -247,6 +262,7 @@ ACTION_AREA = {
     "gameday.create": "gamedays",
     "gameday.edit": "gamedays",
     "team.manage": "gamedays",
+    "club.manage": "gamedays",
     "league.configure": "gamedays",
     "template.share": "templates",
     "template.share_global": "misc",

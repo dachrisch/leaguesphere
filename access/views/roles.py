@@ -26,7 +26,7 @@ from access.service import invitations, join, roles
 from core.authz import decide
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
-from gamedays.models import League, Team
+from gamedays.models import Club, League, Team
 
 ACTION = "people.manage"
 
@@ -211,7 +211,29 @@ class LeagueRolesView(_ScopeRolesView):
         holders = roles.holder_counts(team.pk for team in teams)
         for team in teams:
             team.holders = holders.get(team.pk, 0)
-        return super().get_context_data(kind="league", teams=teams, **kwargs)
+        clubs = {}
+        for team in teams:
+            if team.club_id:
+                clubs[team.club_id] = team.club
+        return super().get_context_data(
+            kind="league",
+            teams=teams,
+            clubs=sorted(clubs.values(), key=lambda club: club.name),
+            **kwargs,
+        )
+
+
+class ClubRolesView(_ScopeRolesView):
+    """Roles in one club: club managers and their single actions."""
+
+    model = Club
+    kind = "club"
+
+    def url(self):
+        return reverse("access-roles-club", kwargs={"pk": self.scope.pk})
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(kind="club", **kwargs)
 
 
 class TeamRolesView(_ScopeRolesView):
@@ -258,7 +280,7 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
         actor, _unused = actor_for(request)
         if actor.is_anonymous:
             return redirect_to_login(request.get_full_path())
-        leagues, teams = roles.managed_scopes(actor)
+        leagues, teams, clubs = roles.managed_scopes(actor)
         self.leagues = [
             lg
             for lg in leagues
@@ -267,21 +289,28 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
         self.teams = [
             tm for tm in teams if decide(actor, ACTION, tm, None, legacy=_nobody_today)
         ]
-        if not (self.leagues or self.teams):
+        self.clubs = [
+            club
+            for club in clubs
+            if decide(actor, ACTION, club, None, legacy=_nobody_today)
+        ]
+        if not (self.leagues or self.teams or self.clubs):
             raise PermissionDenied(REFUSED_DETAIL)
         # the per-scope decision above replaces the mixin's object-less one
         return TemplateView.dispatch(self, request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         query = (self.request.GET.get("q") or "").strip()
-        leagues, teams = self.leagues, self.teams
+        leagues, teams, clubs = self.leagues, self.teams, self.clubs
         if query:
             needle = query.casefold()
             leagues = [lg for lg in leagues if needle in lg.name.casefold()]
             teams = [tm for tm in teams if needle in tm.name.casefold()]
+            clubs = [club for club in clubs if needle in club.name.casefold()]
         return super().get_context_data(
             leagues=leagues,
             teams=teams,
+            clubs=clubs,
             query=query,
             **kwargs,
         )

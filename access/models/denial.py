@@ -33,7 +33,9 @@ class DenialAudit(models.Model):
     # "user:<id>" or "official:<id>", kept when the user goes
     actor_label = models.CharField(max_length=40)
     action = models.CharField(max_length=64)
-    scope_key = models.CharField(max_length=32)  # league:<id>, team:<id> or sys
+    scope_key = models.CharField(
+        max_length=32
+    )  # league:<id>, club:<id>, team:<id> or sys
     # the URL pattern (api/gamedays/<int:pk>/edit/), never the path or query
     route = models.CharField(max_length=200)
     at = models.DateTimeField(auto_now_add=True)

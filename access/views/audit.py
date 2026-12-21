@@ -26,16 +26,22 @@ LIMIT = 200
 
 
 def _scope_keys(league: League, teams) -> list:
-    """``league:<id>`` and ``team:<id>`` of the teams the league staffs now
-    (``roles.teams_of``): a team that moved on is another league's, so its
-    later rows are not this league's to read."""
-    return [f"league:{league.pk}"] + sorted(f"team:{t.pk}" for t in teams)
+    """``league:<id>``, ``team:<id>`` and ``club:<id>`` of the teams the league
+    staffs now (``roles.teams_of``): a team that moved on is another league's,
+    so its later rows are not this league's to read."""
+    club_ids = {t.club_id for t in teams if t.club_id}
+    return (
+        [f"league:{league.pk}"]
+        + sorted(f"team:{t.pk}" for t in teams)
+        + sorted(f"club:{pk}" for pk in club_ids)
+    )
 
 
 def _scope_names(league: League, teams) -> dict:
     """The readable name behind each scope key the page can show (UI #3146)."""
     names = {f"league:{league.pk}": league.name}
     names.update({f"team:{t.pk}": t.name for t in teams})
+    names.update({f"club:{t.club_id}": t.club.name for t in teams if t.club_id})
     return names
 
 

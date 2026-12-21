@@ -51,9 +51,32 @@ class ClubHistoryAccessTest(TestCase):
             cls.league_admin, preset="LEAGUE_ADMIN", league=cls.league, by=SYSTEM
         )
         cls.other_admin = User.objects.create_user("history-other-admin")
-        other_league = LeagueFactory(name="Other Liga")
+        cls.other_league = LeagueFactory(name="Other Liga")
+        cls.other_club = ClubFactory(name="Other Club")
+        other_team = TeamFactory(
+            name="OC Herren",
+            description="Other Club Herren",
+            club=cls.other_club,
+        )
+        SeasonLeagueTeamFactory(
+            season=cls.season, league=cls.other_league, teams=[other_team]
+        )
         Grant.objects.grant(
-            cls.other_admin, preset="LEAGUE_ADMIN", league=other_league, by=SYSTEM
+            cls.other_admin, preset="LEAGUE_ADMIN", league=cls.other_league, by=SYSTEM
+        )
+        cls.club_manager = User.objects.create_user("history-club-manager")
+        Grant.objects.grant(
+            cls.club_manager,
+            preset="CLUB_MANAGER",
+            club=cls.club,
+            by=SYSTEM,
+        )
+        cls.other_club_manager = User.objects.create_user("history-other-club-manager")
+        Grant.objects.grant(
+            cls.other_club_manager,
+            preset="CLUB_MANAGER",
+            club=cls.other_club,
+            by=SYSTEM,
         )
 
     def setUp(self):
@@ -118,6 +141,65 @@ class ClubHistoryAccessTest(TestCase):
 
         assert response.status_code == HTTPStatus.FORBIDDEN
         assert b"history-editor" not in response.content
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: authorization rule; the page query budget is pinned in ClubHistoryQueryTest
+    def test_the_clubs_club_manager_with_the_area_on_may_read_history(self):
+        set_rollout(league=self.league, area="gamedays", mode="on")
+        self.client.force_login(self.club_manager)
+
+        response = self.client.get(history_url(self.club))
+
+        assert response.status_code == HTTPStatus.OK
+        assert "history-editor" in response.content.decode()
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: authorization rule; the page query budget is pinned in ClubHistoryQueryTest
+    def test_another_clubs_manager_is_forbidden_and_sees_no_actor(self):
+        set_rollout(league=self.league, area="gamedays", mode="on")
+        self.client.force_login(self.other_club_manager)
+
+        response = self.client.get(history_url(self.club))
+
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert b"history-editor" not in response.content
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: authorization rule with active-league session
+    def test_club_manager_history_ignores_another_active_league(self):
+        set_rollout(league=self.league, area="gamedays", mode="on")
+        self.client.force_login(self.club_manager)
+        session = self.client.session
+        session["active_league"] = self.other_league.pk
+        session.save()
+
+        response = self.client.get(history_url(self.club))
+
+        assert response.status_code == HTTPStatus.OK
+        assert "history-editor" in response.content.decode()
+        detail = self.client.get(club_url(self.club)).content.decode()
+        assert history_url(self.club) in detail
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: conditional link content; the page query budget is pinned in club-detail tests
+    def test_club_detail_links_history_for_its_club_manager_only(self):
+        set_rollout(league=self.league, area="gamedays", mode="on")
+        set_rollout(league=self.other_league, area="gamedays", mode="on")
+        self.client.force_login(self.club_manager)
+        assert (
+            history_url(self.club)
+            in self.client.get(club_url(self.club)).content.decode()
+        )
+
+        self.client.force_login(self.other_club_manager)
+        other_url = reverse("club-detail", kwargs={"slug": self.other_club.slug})
+        assert (
+            history_url(self.other_club) in self.client.get(other_url).content.decode()
+        )
+        assert (
+            history_url(self.club)
+            not in self.client.get(club_url(self.club)).content.decode()
+        )
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: rollout legacy answer; the page query budget is pinned in ClubHistoryQueryTest

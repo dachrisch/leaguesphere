@@ -38,12 +38,15 @@ PEOPLE = "people.manage"
 
 
 def refusal_scope(obj: Any, league: Any = None) -> Optional[str]:
-    """The scope to ask for after a refusal on ``obj``: ``team:<id>`` for a
-    team, ``league:<id>`` for a league or anything with one (a gameday, a
-    game through its gameday), else the given league; ``None`` when there is
-    none. Read by model label and attributes: ``core`` imports no app."""
+    """The scope to ask for after a refusal on ``obj``: ``club:<id>`` for a
+    club, ``team:<id>`` for a team, ``league:<id>`` for a league or anything
+    with one (a gameday, a game through its gameday), else the given league;
+    ``None`` when there is none. Read by model label and attributes: ``core``
+    imports no app."""
     if obj is not None:
         label = getattr(getattr(obj, "_meta", None), "label", "")
+        if label == "gamedays.Club":
+            return f"club:{obj.pk}"
         if label == "gamedays.Team":
             return f"team:{obj.pk}"
         if label == "gamedays.League":
@@ -190,6 +193,16 @@ class CanRequiredMixin:
     def get_can_object(self) -> Any:
         return None
 
+    def get_can_league(self, league: Any) -> Any:
+        """The league used for the decision; club views override it with ``None``.
+
+        The request's active league is a session/URL preference: a club's
+        ``club.manage`` decision is on the Club object itself, so a club
+        manager is not refused on their own club while another league is
+        selected.
+        """
+        return league
+
     def dispatch(self, request, *args, **kwargs):
         actor, league = actor_for(request)
         try:
@@ -201,6 +214,7 @@ class CanRequiredMixin:
             if actor.is_anonymous:
                 return redirect_to_login(request.get_full_path())
             raise Http404
+        league = self.get_can_league(league)
         if not check(actor, self.can_action, obj, league, self.legacy_check):
             if actor.is_anonymous:
                 return redirect_to_login(request.get_full_path())

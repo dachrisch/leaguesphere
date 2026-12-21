@@ -41,5 +41,15 @@
                 {% endfor %}
             </ul>
         {% endif %}
+        {% if clubs %}
+            <h2 class="h6 text-uppercase text-muted">Vereine</h2>
+            <ul class="list-group mb-4">
+                {% for club in clubs %}
+                    <li class="list-group-item">
+                        <a href="{% url 'access-roles-club' club.pk %}">{{ club.name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
     </div>
 {% endblock %}

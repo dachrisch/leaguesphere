@@ -33,16 +33,18 @@ from django.utils.translation import gettext as _
 from access import actions as catalogue
 from access.models import AccessRequest, Grant
 from access.policy import DelegationError, Held, grants_for
+from access.predicates import club_league_ids
 from access.service import roles
 from access.service.roles import RoleError
 from access.service.rollout import modes_for
 from core.authz import ON, Actor, mode_for
-from gamedays.models import League, Team
+from gamedays.models import Club, League, Team
 
 # What a user may ask for, per scope type (D44); never SYSTEM_ADMIN.
 REQUESTABLE_PRESETS = {
     catalogue.TEAM: ("TEAM_MANAGER", "SCOREKEEPER"),
     catalogue.LEAGUE: ("LEAGUE_ADMIN",),
+    catalogue.CLUB: ("CLUB_MANAGER",),
     catalogue.PLATFORM: ("OFFICIALS_COORDINATOR",),
 }
 PEOPLE = "people.manage"
@@ -63,10 +65,11 @@ class Target:
     action: Optional[str]
     league: Optional[League]
     team: Optional[Team]
+    club: Optional[Club] = None
 
     @property
     def scope(self):
-        return self.team or self.league
+        return self.club or self.team or self.league
 
     @property
     def kind(self) -> dict:
@@ -76,26 +79,41 @@ class Target:
 def parse_scope(scope_key: str):
     """``(league, team)`` for ``league:<id>``, ``team:<id>`` or ``sys``; a scope
     that does not exist is ``LookupError`` (the caller answers 404)."""
+    league, team, club = parse_scope_parts(scope_key)
+    if club is not None:
+        raise LookupError(scope_key)
+    return league, team
+
+
+def parse_scope_parts(scope_key: str):
+    """``(league, team, club)`` for a stored scope key; ``LookupError`` if
+    malformed or unknown."""
     kind, _unused, pk = (scope_key or "").partition(":")
     if kind == "sys" and not pk:
-        return None, None
-    if kind in ("league", "team") and pk.isdigit():
-        model = League if kind == "league" else Team
+        return None, None, None
+    if kind in ("league", "team", "club") and pk.isdigit():
+        model = {"league": League, "team": Team, "club": Club}[kind]
         found = model.objects.filter(pk=int(pk)).first()
         if found is not None:
-            return (found, None) if kind == "league" else (None, found)
+            if kind == "league":
+                return found, None, None
+            if kind == "team":
+                return None, found, None
+            return None, None, found
     raise LookupError(scope_key)
 
 
-def target(key: str, league=None, team=None) -> Target:
+def target(key: str, league=None, team=None, club=None) -> Target:
     """Validate ``key`` for the scope; ``RequestError`` if it cannot be asked for."""
     scope_type = catalogue.scope_type_of(
-        league.pk if league else None, team.pk if team else None
+        league.pk if league else None,
+        team.pk if team else None,
+        club.pk if club else None,
     )
     if key in catalogue.PRESETS:
         if key not in REQUESTABLE_PRESETS[scope_type]:
             raise RequestError(_("access.requests.role_not_requestable"))
-        return Target(key, None, league, team)
+        return Target(key, None, league, team, club)
     definition = catalogue.ACTIONS.get(key)
     if definition is None or definition.public_read:
         raise RequestError(_("access.requests.unknown_action"))
@@ -104,7 +122,7 @@ def target(key: str, league=None, team=None) -> Target:
         raise RequestError(_("access.requests.action_not_requestable"))
     if scope_type not in definition.scopes:
         raise RequestError(_("access.requests.action_unknown"))
-    return Target(None, key, league, team)
+    return Target(None, key, league, team, club)
 
 
 def area_on(actor: Actor, scope) -> bool:
@@ -123,9 +141,10 @@ def _holds_already(actor: Actor, t: Target) -> bool:
     keys = catalogue.actions_of(t.preset, t.action)
     league_id = t.league.pk if t.league else None
     team_id = t.team.pk if t.team else None
+    club_id = t.club.pk if t.club else None
     return any(
         (h.preset == t.preset if t.preset else keys <= h.actions)
-        and (h.league_id, h.team_id) == (league_id, team_id)
+        and (h.league_id, h.team_id, h.club_id) == (league_id, team_id, club_id)
         for h in grants_for(actor)
     )
 
@@ -133,7 +152,7 @@ def _holds_already(actor: Actor, t: Target) -> bool:
 def _checked(t: Target) -> Target:
     """``t`` validated again by ``target()``: whatever built it, a request is
     never for ``SYSTEM_ADMIN`` or ``TEAM_ACCOUNT``, nor a right outside its scope."""
-    return target(t.preset or t.action, t.league, t.team)
+    return target(t.preset or t.action, t.league, t.team, t.club)
 
 
 def file(actor: Actor, t: Target, reason: str = "") -> AccessRequest:
@@ -166,6 +185,7 @@ def _file(actor: Actor, t: Target, reason: str) -> AccessRequest:
         requester=actor.user,
         league=t.league,
         team=t.team,
+        club=t.club,
         reason=(reason or "").strip()[:500],
         **t.kind,
     )
@@ -216,10 +236,10 @@ def _candidate_actors(user_ids: Iterable[int], shared: dict = None) -> List[Acto
     if not user_ids:
         return []
     held = {pk: [] for pk in user_ids}
-    for user_id, p, a, lg, tm in Grant.objects.filter(user_id__in=user_ids).values_list(
-        "user_id", "preset", "action", "league_id", "team_id"
-    ):
-        held[user_id].append(Held(catalogue.actions_of(p, a), lg, tm, p))
+    for user_id, p, a, lg, tm, cl in Grant.objects.filter(
+        user_id__in=user_ids
+    ).values_list("user_id", "preset", "action", "league_id", "team_id", "club_id"):
+        held[user_id].append(Held(catalogue.actions_of(p, a), lg, tm, p, cl))
     users = get_user_model().objects.filter(pk__in=user_ids, is_active=True)
     actors = []
     for user in users:
@@ -231,7 +251,7 @@ def _candidate_actors(user_ids: Iterable[int], shared: dict = None) -> List[Acto
 
 
 def _can_grant(actor: Actor, t: Target) -> bool:
-    return roles.may_grant(actor, t.league, t.team, **t.kind)
+    return roles.may_grant(actor, t.league, t.team, club=t.club, **t.kind)
 
 
 def approvers_for(t: Target, requester_id: Optional[int] = None) -> List:
@@ -240,13 +260,19 @@ def approvers_for(t: Target, requester_id: Optional[int] = None) -> List:
     if t.team is not None:
         leagues = roles.team_leagues(lookup, t.team.pk)
         own = Q(team=t.team) | Q(league_id__in=leagues)
+    elif t.club is not None:
+        leagues = club_league_ids(lookup, t.club.pk)
+        own = Q(club=t.club) | Q(league_id__in=leagues)
     elif t.league is not None:
         own = Q(league=t.league)
     else:
         own = Q(pk__in=[])
     holders = (
         Grant.objects.filter(own)
-        .filter(Q(preset__in=("TEAM_MANAGER", "LEAGUE_ADMIN")) | Q(action=PEOPLE))
+        .filter(
+            Q(preset__in=("TEAM_MANAGER", "LEAGUE_ADMIN", "CLUB_MANAGER"))
+            | Q(action=PEOPLE)
+        )
         .exclude(user_id=requester_id)
         .values_list("user_id", flat=True)
     )
@@ -271,7 +297,7 @@ def _is_system_admin(actor: Actor) -> bool:
 
 
 def _target_of(row: AccessRequest) -> Target:
-    return Target(row.preset, row.action, row.league, row.team)
+    return Target(row.preset, row.action, row.league, row.team, row.club)
 
 
 def may_decide(actor: Actor, row: AccessRequest) -> bool:
@@ -295,14 +321,19 @@ def _candidates(actor: Actor):
     held = [h for h in grants_for(actor) if PEOPLE in h.actions]
     if not held:
         return None
-    rows = AccessRequest.objects.open().select_related("requester", "league", "team")
+    rows = AccessRequest.objects.open().select_related(
+        "requester", "league", "team", "club"
+    )
     if not any(h.scope == catalogue.PLATFORM for h in held):
         leagues = {h.league_id for h in held if h.scope == catalogue.LEAGUE}
         teams = {h.team_id for h in held if h.scope == catalogue.TEAM}
+        clubs = {h.club_id for h in held if h.scope == catalogue.CLUB}
         rows = rows.filter(
             Q(league_id__in=leagues)
             | Q(team_id__in=teams)
+            | Q(club_id__in=clubs)
             | Q(team__seasonleagueteam__league_id__in=leagues)
+            | Q(club__teams__seasonleagueteam__league_id__in=leagues)
         ).distinct()
     return rows.exclude(requester_id=actor.user_id).order_by("created_at", "pk")
 
@@ -312,29 +343,44 @@ def _lower_approvers(rows, cache: dict) -> Dict[int, Set[int]]:
     rows at once: three queries (the holders, their grants, the users), with
     the teams' leagues taken from ``cache`` (primed by the caller)."""
     teams = {r.team_id for r in rows if r.team_id}
+    clubs = {r.club_id for r in rows if r.club_id}
     leagues = {r.league_id for r in rows if r.league_id}
     for team_id in teams:
         leagues |= cache[("current_season_leagues", team_id)]
+    lookup = Actor(cache=cache)
+    club_reach = {club_id: club_league_ids(lookup, club_id) for club_id in clubs}
+    for reach in club_reach.values():
+        leagues |= reach
     holders = list(
-        Grant.objects.filter(Q(team_id__in=teams) | Q(league_id__in=leagues))
-        .filter(Q(preset__in=("TEAM_MANAGER", "LEAGUE_ADMIN")) | Q(action=PEOPLE))
-        .values_list("user_id", "league_id", "team_id")
+        Grant.objects.filter(
+            Q(team_id__in=teams) | Q(club_id__in=clubs) | Q(league_id__in=leagues)
+        )
+        .filter(
+            Q(preset__in=("TEAM_MANAGER", "LEAGUE_ADMIN", "CLUB_MANAGER"))
+            | Q(action=PEOPLE)
+        )
+        .values_list("user_id", "league_id", "team_id", "club_id")
     )
     actors = {a.user_id: a for a in _candidate_actors({h[0] for h in holders}, cache)}
     found: Dict[int, Set[int]] = {}
     for row in rows:
-        reach = (
-            cache[("current_season_leagues", row.team_id)]
-            if row.team_id
-            else {row.league_id}
-        )
+        if row.team_id:
+            reach = cache[("current_season_leagues", row.team_id)]
+        elif row.club_id:
+            reach = club_reach.get(row.club_id, frozenset())
+        else:
+            reach = {row.league_id}
         t = _target_of(row)
         found[row.pk] = {
             user_id
-            for user_id, league_id, team_id in holders
+            for user_id, league_id, team_id, club_id in holders
             if user_id != row.requester_id
             and user_id in actors
-            and ((team_id is not None and team_id == row.team_id) or league_id in reach)
+            and (
+                (team_id is not None and team_id == row.team_id)
+                or (club_id is not None and club_id == row.club_id)
+                or (league_id is not None and league_id in reach)
+            )
             and _can_grant(actors[user_id], t)
         }
     return found
@@ -345,6 +391,8 @@ def _decider(actor: Actor, rows):
     of queries: the rows' teams are primed into the actor's cache once, and a
     ``SYSTEM_ADMIN``'s escalation rule loads the lower approvers once."""
     roles.prime_team_leagues(actor.cache, {r.team_id for r in rows if r.team_id})
+    for club_id in {r.club_id for r in rows if r.club_id}:
+        club_league_ids(actor, club_id)
     system_admin = _is_system_admin(actor)
     lower = _lower_approvers(rows, actor.cache) if system_admin else {}
 
@@ -404,7 +452,12 @@ def decide(actor: Actor, pk: int, approve: bool, note: str = "") -> AccessReques
                 raise RequestError(str(error))
             try:
                 Grant.objects.grant(
-                    row.requester, by=actor.user, league=t.league, team=t.team, **t.kind
+                    row.requester,
+                    by=actor.user,
+                    league=t.league,
+                    team=t.team,
+                    club=t.club,
+                    **t.kind,
                 )
             except DelegationError:  # R66 again, at the moment of approval
                 raise RequestError(roles.NOT_ALLOWED)
@@ -427,7 +480,7 @@ def mine(actor: Actor) -> Tuple[List[Held], List[AccessRequest]]:
     """The actor's own grants and requests (the "my access" page)."""
     return list(grants_for(actor)), list(
         AccessRequest.objects.filter(requester_id=actor.user_id).select_related(
-            "league", "team", "decided_by"
+            "league", "team", "club", "decided_by"
         )[:50]
     )
 

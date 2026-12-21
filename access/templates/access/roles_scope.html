@@ -68,7 +68,7 @@
                 <li class="breadcrumb-item active" aria-current="page">{{ scope.name }}</li>
             </ol>
         </nav>
-        <h1 class="h4 mb-1">{% if kind == "league" %}Liga{% else %}Team{% endif %} {{ scope.name }}</h1>
+        <h1 class="h4 mb-1">{% if kind == "league" %}Liga{% elif kind == "club" %}Verein{% else %}Team{% endif %} {{ scope.name }}</h1>
         <p class="text-muted small mb-4">
             Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert.
             {% if kind == "league" %}<a href="{% url 'access-audit-league' scope.pk %}">Protokoll ansehen</a>{% endif %}
@@ -284,6 +284,16 @@
                 </ul>
             {% else %}
                 <p class="text-muted">Die Liga hat noch keine Saison mit Teams.</p>
+            {% endif %}
+            {% if clubs %}
+                <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Vereine der aktuellen Saison</h2>
+                <ul class="list-group mb-4" id="clubs">
+                    {% for club in clubs %}
+                        <li class="list-group-item">
+                            <a href="{% url 'access-roles-club' club.pk %}">{{ club.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
             {% endif %}
         {% endif %}
     </div>

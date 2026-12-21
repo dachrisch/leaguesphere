@@ -42,7 +42,7 @@
                         {% if prefill_action_label %}<option value="{{ prefill_action }}" data-scope="{{ prefill_action_scopes }}"{% if prefill_action == selected_role %} selected{% endif %}>{{ prefill_action_label }}</option>{% endif %}
                         {% for key, label, scope_types in presets %}<option value="{{ key }}" data-scope="{{ scope_types }}"{% if key == selected_role %} selected{% endif %}>{{ label }}</option>{% endfor %}
                     </select>
-                    <div class="form-text">Die Auswahl richtet sich nach „Wo“: Teammanager und Spielwerter gibt es für ein Team, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform.</div>
+                    <div class="form-text">Die Auswahl richtet sich nach „Wo“: Teammanager und Spielwerter gibt es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform.</div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="request-reason">Begründung</label>
@@ -84,7 +84,7 @@
                     {% for row, label in requests %}
                         <tr data-request="{{ row.pk }}">
                             <td>{{ label }}</td>
-                            <td>{% if row.team %}{{ row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}Plattform{% endif %}</td>
+                            <td>{% if row.club %}{{ row.club.name }}{% elif row.team %}{{ row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}Plattform{% endif %}</td>
                             <td><span class="badge bg-light text-dark border">{% if row.is_open %}offen{% elif row.state == "open" %}abgelaufen{% else %}{{ row.get_state_display }}{% endif %}</span>{% if row.note %} <span class="small text-muted">{{ row.note }}</span>{% endif %}</td>
                             <td class="text-end">
                                 {% if row.is_open %}

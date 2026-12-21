@@ -105,7 +105,9 @@ class AuditEvent(models.Model):
     # "user:<id>", kept when the actor FK is nulled (a deleted user)
     actor_label = models.CharField(max_length=40)
     action = models.CharField(max_length=64)
-    scope_key = models.CharField(max_length=32)  # league:<id>
+    scope_key = models.CharField(
+        max_length=32
+    )  # league:<id>, club:<id>, team:<id>, sys
     object_ref = models.CharField(max_length=80)  # Type:pk
     at = models.DateTimeField(auto_now_add=True)
 
