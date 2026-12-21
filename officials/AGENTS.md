@@ -65,11 +65,14 @@ are rejected by the shared resolver instead of being stored blank.
   current team and the destination team against the same club, saves locally + one
   `ClubHistoryEntry` (`referee_reassigned`) in one transaction, then triggers the
   Moodle team write-back. The SG-participation seam is
-  `team_is_allowed_destination` / `destination_teams_for_club` (#3243).
+  `team_is_allowed_destination` (#3243).
 - `moodle/team_writeback.py` — writes `teamname`/`teamid` via `core_user_update_users`
   behind `MOODLE_TEAM_WRITEBACK_ENABLED` (default off); unlinked officials are flagged,
   failures are returned/logged without URL or token, and LeagueSphere is authoritative
-  (a later sync keeps the local team and re-syncs Moodle).
+  (a later sync — including a Moodle report run while enabled — keeps the local team and
+  re-syncs Moodle; when disabled, divergences surface as `team_writeback_issues` in the
+  report result). The licence fields `Lizenznummer`/`Lizenzstufe` keep their legacy
+  ignore-error-payload behaviour so one rejected profile cannot abort the report.
 - `moodle/` — external Moodle license-report integration, and
   `course_signup_sync.py`: the **read-only** copy (uses `MoodleApi(read_only=True)`, which refuses every function but the four reads; one-day courses have no Moodle end date, the day comes from the course name) of one year's license course
   sign-ups into `MoodleCourseSignup` (staff page `moodle-courses/sync/`). Rows

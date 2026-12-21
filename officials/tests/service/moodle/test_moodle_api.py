@@ -349,6 +349,21 @@ class TestMoodleApiReadOnly:
         assert params["users[0][customfields][1][value]"] == ["F1"]
 
     @patch("officials.service.moodle.moodle_api.requests")
+    def test_update_user_ignores_an_error_payload_as_before(self, requests_mock):
+        payload = {"exception": "moodle_exception", "errorcode": "invalidtoken"}
+        requests_mock.get.return_value = _FakeResponse(payload)
+
+        MoodleApi().update_user(ApiUpdateUser("11", 1, 1))
+
+        requests_mock.get.assert_called_once()
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_read_only_refuses_update_user_team_before_a_request(self, requests_mock):
+        with pytest.raises(MoodleApiException):
+            MoodleApi(read_only=True).update_user_team("11", "Team", 7)
+        requests_mock.get.assert_not_called()
+
+    @patch("officials.service.moodle.moodle_api.requests")
     def test_update_errors_raise_without_repeating_url_or_token(self, requests_mock):
         requests_mock.get.return_value = _FakeResponse(
             {"exception": "moodle_exception", "errorcode": "invalidtoken"}

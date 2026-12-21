@@ -70,6 +70,19 @@ class TeamWritebackTest(TestCase):
         assert "SECRET" not in result.error
         assert "offd.de" not in result.error
 
+    @override_settings(
+        MOODLE_TEAM_WRITEBACK_ENABLED=True,
+        MOODLE_WSTOKEN="",
+        MOODLE_URL=None,
+    )
+    def test_empty_or_missing_secrets_do_not_corrupt_the_error(self):
+        api = MagicMock()
+        api.update_user_team.side_effect = MoodleApiException("invalidtoken")
+        with self.assertNumQueries(0):
+            result = sync_team_to_moodle(self.linked, api=api)
+        assert result.error == "invalidtoken"
+        assert "*" not in result.error
+
     @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True, MOODLE_WSTOKEN="SECRET")
     def test_unexpected_exception_is_flagged_by_type_only(self):
         api = MagicMock()

@@ -38,7 +38,8 @@ def _safe_error(error) -> str:
         str(error) if isinstance(error, MoodleApiException) else type(error).__name__
     )
     for secret in (settings.MOODLE_WSTOKEN, settings.MOODLE_URL):
-        message = message.replace(str(secret), "***")
+        if secret:
+            message = message.replace(str(secret), "***")
     return message
 
 

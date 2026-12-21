@@ -538,22 +538,26 @@ class MoodleApi:
         return payload
 
     def update_user(self, api_user: ApiUpdateUser):
+        # The licence report ignored Moodle error payloads before MAL-3242
+        # (it reports the participant either way); keep that behaviour so one
+        # rejected profile does not abort the whole thread-pooled report.
         self._update_custom_fields(
             api_user.user_id,
             [
                 ("Lizenznummer", api_user.license_number),
                 ("Lizenzstufe", api_user.license_name),
             ],
+            check_errors=False,
         )
 
     def update_user_team(self, external_id, team_description, team_id):
-        """Write ``teamname``/``teamid``; the same function the report writes."""
+        """Write ``teamname``/``teamid`` and raise on a Moodle error payload."""
         self._update_custom_fields(
             external_id,
             [("teamname", team_description), ("teamid", str(team_id))],
         )
 
-    def _update_custom_fields(self, external_id, fields):
+    def _update_custom_fields(self, external_id, fields, *, check_errors=True):
         params = [
             ("wsfunction", "core_user_update_users"),
             ("users[0][id]", str(external_id)),
@@ -562,20 +566,21 @@ class MoodleApi:
             params.append((f"users[0][customfields][{index}][type]", name))
             params.append((f"users[0][customfields][{index}][value]", str(value)))
         # urlencode encodes spaces, umlauts and '&' in team descriptions safely.
-        return self._write(f"&{urlencode(params)}")
+        query = f"&{urlencode(params)}"
+        if not check_errors:
+            return self._send_request(query)
+        return self._write(query)
 
     def _write(self, additional_params):
         """A write that fails loudly without repeating the token/URL."""
         try:
             payload = self._send_request(additional_params)
-            if isinstance(payload, dict) and (
-                "exception" in payload or "errorcode" in payload
-            ):
-                raise MoodleApiException(payload.get("errorcode", "unknown"))
-        except MoodleApiException:
-            raise
         except (RequestsRequestException, ValueError) as error:
             raise MoodleApiException(type(error).__name__) from None
+        if isinstance(payload, dict) and (
+            "exception" in payload or "errorcode" in payload
+        ):
+            raise MoodleApiException(payload.get("errorcode", "unknown"))
         return payload
 
     @staticmethod

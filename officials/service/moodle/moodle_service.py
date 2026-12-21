@@ -27,7 +27,9 @@ from officials.service.moodle.moodle_api import (
     EmptyApiExams,
     ApiExam,
 )
-from officials.service.moodle.team_writeback import sync_team_to_moodle
+from officials.service.moodle.team_writeback import SYNCED, sync_team_to_moodle
+
+_UNSET = object()
 
 MOODLE_EMAIL_CACHE_TTL = 15 * 60
 MOODLE_EMAIL_CACHE_KEY_PREFIX = "officials:moodle-email:"
@@ -88,6 +90,7 @@ class MoodleService:
         missing_team_names = set()
         result_list = []
         missed_officials_list = []
+        team_writeback_issues = []
         with ThreadPoolExecutor(max_workers=10) as executor:
             # Submit each course update task to the thread pool
             futures = {
@@ -102,6 +105,7 @@ class MoodleService:
                 missing_team_names.update(team_name_set)
                 missed_officials_list += missed_official
                 result_list += [course_result]
+                team_writeback_issues += course_result.get("team_writeback_issues", [])
         connections.close_all()
 
         missed_officials_messages = [item["message"] for item in missed_officials_list]
@@ -114,9 +118,11 @@ class MoodleService:
             "missed_officials": missed_officials_messages,
             "missed_officials_as_user_id": missed_officials_ids,
             "missing_team_names": sorted(missing_team_names),
+            "team_writeback_issues": team_writeback_issues,
         }
 
     def get_participants_from_course(self, course: ApiCourse):
+        self._thread_local.team_writeback_issues = []
         result = self.get_participants_from_course_with_time_measure(course)
         team_name_set, missed_official, officials, skip_reason = result[0]
         formatted_time = result[1]
@@ -128,7 +134,9 @@ class MoodleService:
         }
         if skip_reason:
             course_result["info"] = skip_reason
-
+        issues = self._thread_local.team_writeback_issues
+        if issues:
+            course_result["team_writeback_issues"] = issues
         return team_name_set, missed_official, course_result
 
     @measure_execution_time
@@ -281,10 +289,10 @@ class MoodleService:
         return license_history_to_update
 
     def create_new_or_update_existing_official(
-        self, user_info, existing=None
+        self, user_info, existing=_UNSET
     ) -> Official:
         official = existing
-        if official is None:
+        if official is _UNSET:
             official = self._get_first(
                 Official.objects.filter(external_id=user_info.get_id())
             )
@@ -294,6 +302,8 @@ class MoodleService:
             official = Official()
             official.external_id = user_info.get_id()
         if not has_local_team:
+            # Team.description is unique (gamedays.Team); get keeps the
+            # existing missing-team guard (DoesNotExist) without .first().
             official.team = Team.objects.get(description=user_info.get_team())
         official.first_name = user_info.get_first_name()
         official.last_name = user_info.get_last_name()
@@ -303,7 +313,16 @@ class MoodleService:
             )
         official.save()
         if self._team_mismatch(official, user_info):
-            sync_team_to_moodle(official, api=self.moodle_api)
+            outcome = sync_team_to_moodle(official, api=self.moodle_api)
+            if outcome.status != SYNCED:
+                self._thread_local.team_writeback_issues = [
+                    *getattr(self._thread_local, "team_writeback_issues", []),
+                    {
+                        "official_id": official.pk,
+                        "status": outcome.status,
+                        "error": outcome.error,
+                    },
+                ]
         return official
 
     def _team_mismatch(self, official: Official, user_info: ApiUserInfo) -> bool:

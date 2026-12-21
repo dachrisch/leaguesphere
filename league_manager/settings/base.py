@@ -295,7 +295,7 @@ MOODLE_WSTOKEN = os.environ.get("MOODLE_WSTOKEN")
 # Write referee team assignments back to Moodle profiles (#3242): off by
 # default for the production rollout; a write-capable token is required.
 MOODLE_TEAM_WRITEBACK_ENABLED = (
-    os.environ.get("MOODLE_TEAM_WRITEBACK_ENABLED", "false") == "true"
+    os.environ.get("MOODLE_TEAM_WRITEBACK_ENABLED", "false").strip().lower() == "true"
 )
 EQUIPMENT_APPROVAL_ENDPOINT = os.environ.get("EQUIPMENT_APPROVAL_ENDPOINT")
 EQUIPMENT_APPROVAL_TOKEN = os.environ.get("EQUIPMENT_APPROVAL_TOKEN")
