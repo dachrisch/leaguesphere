@@ -557,18 +557,23 @@ class TestMoodleService(TestCase):
         assert len(result[team_name_set_index]) == 0
         assert len(result[missed_official_index]) == 0
 
+    @patch("officials.service.moodle.moodle_service.connections.close_all")
     @patch.object(MoodleApi, "get_courses")
-    def test_update_licenses_reports_an_empty_course_list(self, get_courses):
+    def test_update_licenses_reports_an_empty_course_list(
+        self, get_courses, close_all_mock
+    ):
         get_courses.return_value = ApiCourses({"courses": []})
         with self.assertNumQueries(0):
             result, _duration = MoodleService().update_licenses()
         assert result["items_result_list"] == 0
         assert result["team_writeback_issues"] == []
+        close_all_mock.assert_called_once()
 
+    @patch("officials.service.moodle.moodle_service.connections.close_all")
     @patch.object(MoodleService, "get_participants_from_course")
     @patch.object(MoodleApi, "get_courses")
     def test_update_licenses_aggregates_course_results_and_writeback_issues(
-        self, get_courses, participants_mock
+        self, get_courses, participants_mock, close_all_mock
     ):
         get_courses.return_value = ApiCourses(
             {
