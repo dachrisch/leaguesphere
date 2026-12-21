@@ -14,7 +14,15 @@ from django.utils import timezone
 
 from core.authz import Actor
 from gameday_designer.models import ScheduleTemplate
-from gamedays.models import Gameday, Gameinfo, Gameresult, League, Team
+from gamedays.models import (
+    Club,
+    Gameday,
+    Gameinfo,
+    Gameresult,
+    League,
+    SeasonLeagueTeam,
+    Team,
+)
 from gamedays.service.season import association_league_ids, current_league_ids
 from officials.models import OfficialGamedaySignup, OfficialLicenseHistory
 from officials.service.license_validity import validity_lower_bound
@@ -49,6 +57,34 @@ def officiating_team(game: Any) -> Optional[int]:
     return game.officials_id if isinstance(game, Gameinfo) else None
 
 
+def club_league_ids(actor: Actor, club_id: int) -> FrozenSet[int]:
+    """The current leagues of every team of a club (D32), cached per request.
+
+    Each team contributes the leagues of the newest season it appears in, the
+    same current-season rule ``current_league_ids`` applies to one team; the
+    clubs of one request never cause a query per team.
+    """
+    key = ("club_leagues", club_id)
+    leagues = actor.cache.get(key)
+    if leagues is None:
+        rows = list(
+            SeasonLeagueTeam.objects.filter(teams__club_id=club_id).values_list(
+                "teams__pk", "season__slug", "league_id"
+            )
+        )
+        newest_by_team: dict = {}
+        for team_id, slug, _league_id in rows:
+            if slug > newest_by_team.get(team_id, ""):
+                newest_by_team[team_id] = slug
+        leagues = frozenset(
+            league_id
+            for team_id, slug, league_id in rows
+            if slug == newest_by_team[team_id]
+        )
+        actor.cache[key] = leagues
+    return leagues
+
+
 def current_leagues(actor: Actor, team_id: int) -> FrozenSet[int]:
     """A team's current leagues (D32), looked up once per request."""
     key = ("current_leagues", team_id)
@@ -77,6 +113,8 @@ def league_ids_of(actor: Actor, obj: Any, league: Any = None) -> FrozenSet[int]:
         own = frozenset({gameday_of(obj).league_id})
     elif isinstance(obj, Team):
         own = current_leagues(actor, obj.pk)
+    elif isinstance(obj, Club):
+        own = club_league_ids(actor, obj.pk)
     elif isinstance(obj, ScheduleTemplate):
         own = template_league_ids(actor, obj)
     else:

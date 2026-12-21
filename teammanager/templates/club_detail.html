@@ -22,6 +22,11 @@
                     {# homepage is a validated URLField; a future edit UI must keep server-side validation #}
                     <p class="mb-1"><a href="{{ club.homepage }}" rel="noopener" target="_blank">{{ club.homepage }}</a></p>
                 {% endif %}
+                {% if can_view_history %}
+                    <p class="mb-1">
+                        <a href="{% url 'club-history' slug=club.slug %}">{% translate "teammanager.club_detail.history_link" %}</a>
+                    </p>
+                {% endif %}
             </div>
         </div>
 

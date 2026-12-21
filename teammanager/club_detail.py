@@ -35,6 +35,7 @@ from officials.models import Official
 from roster.constants import ROSTER_LIST, ROSTER_LIST_FOR_SEASON
 from roster.models import Playerlist
 from roster.service.roster_season_service import RosterSeasonService
+from teammanager.club_history import can_view_club_history
 
 ADULTS = "adults"
 WOMEN = "women"
@@ -229,7 +230,7 @@ def _team_entries(teams, season_by_team: Dict[int, int]) -> list[ClubTeam]:
     return entries
 
 
-def club_detail_context(club: Club) -> dict:
+def club_detail_context(club: Club, can_view_history: bool = False) -> dict:
     """Everything the club page renders, with a flat number of queries."""
     teams = list(Team.objects.filter(club=club).order_by("description"))
     team_ids = [team.pk for team in teams]
@@ -244,6 +245,7 @@ def club_detail_context(club: Club) -> dict:
         teams_per_bucket[key] = teams_per_bucket.get(key, 0) + 1
     return {
         "club": club,
+        "can_view_history": can_view_history,
         "club_address_lines": _address_lines(
             club.street, club.postal_code, club.city, club.country
         ),
@@ -270,7 +272,13 @@ def clubdetail(request, slug):
     public read instead: safe methods only, no rollout switch involved.
     """
     club = get_object_or_404(Club.objects.select_related("association"), slug=slug)
-    return render(request, "club_detail.html", club_detail_context(club))
+    return render(
+        request,
+        "club_detail.html",
+        club_detail_context(
+            club, can_view_history=can_view_club_history(request, club)
+        ),
+    )
 
 
 clubdetail.public_read = True

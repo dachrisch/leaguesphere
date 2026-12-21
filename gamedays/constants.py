@@ -1,3 +1,24 @@
+from django.utils.translation import gettext_lazy as _
+
+CLUB_HISTORY_ACTIONS = [
+    ("created", _("gamedays.models.club_history_action_created")),
+    ("updated", _("gamedays.models.club_history_action_updated")),
+    (
+        "referee_reassigned",
+        _("gamedays.models.club_history_action_referee_reassigned"),
+    ),
+    (
+        "sg_member_added",
+        _("gamedays.models.club_history_action_sg_member_added"),
+    ),
+    (
+        "sg_member_removed",
+        _("gamedays.models.club_history_action_sg_member_removed"),
+    ),
+    ("team_added", _("gamedays.models.club_history_action_team_added")),
+    ("team_removed", _("gamedays.models.club_history_action_team_removed")),
+]
+
 LEAGUE_GAMEDAY_DETAIL = "league-gameday-detail"
 LEAGUE_GAMEDAY_GAME_DETAIL = "league-gameday-game-detail"
 LEAGUE_GAMEDAY_LIST = "league-gameday-list"

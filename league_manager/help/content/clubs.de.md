@@ -11,3 +11,7 @@ Die Seite zeigt:
 - alle Teams des Vereins: ein Klick führt in den [Roster](/help/roster/) der laufenden Saison.
 
 Für Gäste sind Namen und Passnummern im Roster unkenntlich – genau wie überall auf der Plattform.
+
+## Änderungsverlauf
+
+Staff und Liga-Administratoren sehen auf der Vereinsseite den Link zum **Verlauf** `/club/<slug>/history/`: Datum, Person, Aktion, alte → neue Werte und Notiz der Änderungen am Verein. Der Verlauf ist nur für angemeldete Staff-/Liga-Admin-Konten sichtbar; Gäste und normale Konten sehen ihn nicht.

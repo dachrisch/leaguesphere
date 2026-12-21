@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
+from gamedays.constants import CLUB_HISTORY_ACTIONS
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
 
 
@@ -136,6 +137,22 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
         verbose_name = _("Club")
         verbose_name_plural = _("Clubs")
         ordering = ["name"]
+
+
+class ClubHistoryEntry(models.Model):
+    """Append-only club audit trail (#3252); written only by ClubHistoryService.
+    Rows follow their Club (CASCADE): deleting a club removes its own history.
+    """
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="history")
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    action = models.CharField(max_length=40, choices=CLUB_HISTORY_ACTIONS)
+    changes = models.JSONField(default=dict)
+    note = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
 
 
 class Team(BumpUpdatedAtOnSaveMixin, models.Model):

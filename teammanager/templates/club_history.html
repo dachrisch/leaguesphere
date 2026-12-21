@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "teammanager.club_history.page_title" %}{{ club.name }}{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    <div class="media-body">
+        <h1>{% translate "teammanager.club_history.heading" %}{{ club.name }}</h1>
+        <p class="mb-3">
+            <a href="{% url 'club-detail' slug=club.slug %}">
+                {% translate "teammanager.club_history.back_to_club" %}
+            </a>
+        </p>
+        <table class="table table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col">{% translate "teammanager.club_history.column_date" %}</th>
+                <th scope="col">{% translate "teammanager.club_history.column_actor" %}</th>
+                <th scope="col">{% translate "teammanager.club_history.column_action" %}</th>
+                <th scope="col">{% translate "teammanager.club_history.column_changes" %}</th>
+                <th scope="col">{% translate "teammanager.club_history.column_note" %}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for entry in entries %}
+                <tr>
+                    <td>{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                    <td>
+                        {% if entry.actor %}
+                            {{ entry.actor.username }}
+                        {% else %}
+                            {% translate "teammanager.club_history.unknown_actor" %}
+                        {% endif %}
+                    </td>
+                    <td>{{ entry.get_action_display }}</td>
+                    <td>
+                        {% if entry.changes_display %}
+                            <ul class="mb-0">
+                                {% for label, old, new in entry.changes_display %}
+                                    <li>{{ label }}: {{ old|default_if_none:"" }} → {{ new|default_if_none:"" }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </td>
+                    <td>{{ entry.note }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5">{% translate "teammanager.club_history.empty" %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        {% if is_paginated %}
+            <nav aria-label="{% translate "teammanager.club_history.pagination" %}">
+                <ul class="pagination">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                {% translate "teammanager.club_history.previous" %}
+                            </a>
+                        </li>
+                    {% endif %}
+                    <li class="page-item active" aria-current="page">
+                        <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                    </li>
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                {% translate "teammanager.club_history.next" %}
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+</article>
+{% endblock %}
