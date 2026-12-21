@@ -81,17 +81,20 @@ msgstr "Team"
 msgid "teammanager.club_history.field_category"
 msgstr "Kategorie"
 
-msgid "teammanager.club_referees.saved_moodle_failed %(error)s"
-msgstr "Schiedsrichterzuordnung lokal gespeichert, Moodle-Abgleich fehlgeschlagen (%(error)s)."
-
-msgid "teammanager.club_referees.saved_synced"
-msgstr "Schiedsrichterzuordnung gespeichert und mit Moodle abgeglichen."
+msgid "teammanager.club_referees.saved_writeback_disabled"
+msgstr "Schiedsrichterzuordnung gespeichert (Moodle-Abgleich deaktiviert)."
 
 msgid "teammanager.club_referees.saved_unlinked"
 msgstr "Schiedsrichterzuordnung lokal gespeichert: nicht mit Moodle verknüpft."
 
-msgid "teammanager.club_referees.saved_writeback_disabled"
-msgstr "Schiedsrichterzuordnung gespeichert (Moodle-Abgleich deaktiviert)."
+#, python-format
+msgid "teammanager.club_referees.saved_moodle_failed %(error)s"
+msgstr ""
+"Schiedsrichterzuordnung lokal gespeichert, Moodle-Abgleich fehlgeschlagen "
+"(%(error)s)."
+
+msgid "teammanager.club_referees.saved_synced"
+msgstr "Schiedsrichterzuordnung gespeichert und mit Moodle abgeglichen."
 
 msgid "teammanager.club_referees.unchanged"
 msgstr "Schiedsrichter ist bereits diesem Team zugeordnet."

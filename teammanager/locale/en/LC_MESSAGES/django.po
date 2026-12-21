@@ -81,17 +81,18 @@ msgstr "Team"
 msgid "teammanager.club_history.field_category"
 msgstr "Category"
 
+msgid "teammanager.club_referees.saved_writeback_disabled"
+msgstr "Referee assignment saved (Moodle sync disabled)."
+
+msgid "teammanager.club_referees.saved_unlinked"
+msgstr "Referee assignment saved locally: not linked to Moodle."
+
+#, python-format
 msgid "teammanager.club_referees.saved_moodle_failed %(error)s"
 msgstr "Referee assignment saved locally, Moodle sync failed (%(error)s)."
 
 msgid "teammanager.club_referees.saved_synced"
 msgstr "Referee assignment saved and synced with Moodle."
-
-msgid "teammanager.club_referees.saved_unlinked"
-msgstr "Referee assignment saved locally: not linked to Moodle."
-
-msgid "teammanager.club_referees.saved_writeback_disabled"
-msgstr "Referee assignment saved (Moodle sync disabled)."
 
 msgid "teammanager.club_referees.unchanged"
 msgstr "Referee is already assigned to this team."
