@@ -200,6 +200,32 @@ class ClubEditAccessTest(ClubEditTestBase):
         assert self.other_club.homepage == ""
 
     @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: active-league regression outcome
+    def test_edit_and_club_links_ignore_another_active_league(self):
+        self.on()
+        self.client.force_login(self.manager)
+        session = self.client.session
+        session["active_league"] = self.w.b.pk
+        session.save()
+
+        assert self.client.get(self.url()).status_code == 200
+        detail = self.client.get(self.detail_url()).content.decode()
+        assert self.url() in detail
+        assert reverse("club-history", kwargs={"slug": self.club.slug}) in detail
+        assert (
+            self.client.get(
+                reverse("club-history", kwargs={"slug": self.club.slug})
+            ).status_code
+            == 200
+        )
+        response = self.client.post(
+            self.url(), self.form_data(homepage="https://active.example")
+        )
+        assert response.status_code == 302
+        self.club.refresh_from_db()
+        assert self.club.homepage == "https://active.example"
+
+    @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: conditional link content
     def test_club_page_shows_edit_link_only_to_people_who_may_edit(self):
         self.on()

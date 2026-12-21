@@ -116,13 +116,17 @@ class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
     def legacy_check(self):
         return bool(self.request.user.is_staff)
 
+    def get_can_league(self, league):
+        # a club is not narrowed by the session's active league
+        return None
+
     def _allowed(self, club) -> bool:
-        actor, league = actor_for(self.request)
+        actor, _league = actor_for(self.request)
         return decide(
             actor,
             self.can_action,
             club,
-            league,
+            None,
             legacy=lambda: bool(self.request.user.is_staff),
         )
 
