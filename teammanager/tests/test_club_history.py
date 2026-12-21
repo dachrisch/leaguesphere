@@ -165,6 +165,22 @@ class ClubHistoryAccessTest(TestCase):
         assert b"history-editor" not in response.content
 
     @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: authorization rule with active-league session
+    def test_club_manager_history_ignores_another_active_league(self):
+        set_rollout(league=self.league, area="gamedays", mode="on")
+        self.client.force_login(self.club_manager)
+        session = self.client.session
+        session["active_league"] = self.other_league.pk
+        session.save()
+
+        response = self.client.get(history_url(self.club))
+
+        assert response.status_code == HTTPStatus.OK
+        assert "history-editor" in response.content.decode()
+        detail = self.client.get(club_url(self.club)).content.decode()
+        assert history_url(self.club) in detail
+
+    @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: conditional link content; the page query budget is pinned in club-detail tests
     def test_club_detail_links_history_for_its_club_manager_only(self):
         set_rollout(league=self.league, area="gamedays", mode="on")

@@ -70,7 +70,7 @@ The five thesis roles stay the vocabulary. Only their storage changes.
   in that covering scope. A club manager may appoint a co-manager for the same
   club, never for another club.
 - `OFFICIALS_COORDINATOR` is granted only by `SYSTEM_ADMIN`.
-- The last holder of `people.manage` in a league cannot be removed.
+- The last holder of `people.manage` in a league or club cannot be removed.
 - Every grant and revoke is audited.
 
 ### The kernel is object-bound (D19)

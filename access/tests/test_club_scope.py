@@ -17,7 +17,7 @@ from access.templatetags.access_display import scope_name
 from access.tests.world import World
 from access.views.requests import _scope_names
 from core.authz import Actor, Scopes
-from gamedays.models import League, SeasonLeagueTeam, Team
+from gamedays.models import Club, League, SeasonLeagueTeam, Team
 
 
 class ClubCatalogueTest(SimpleTestCase):
@@ -216,6 +216,27 @@ class ClubDelegationTest(TestCase):
         assert not Grant.objects.filter(pk=grant.pk).exists()
 
     # query-assertion-exempt: R66 rule outcomes
+    def test_the_last_club_manager_cannot_be_removed(self):
+        sole, _ = Grant.objects.grant(
+            self.target,
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            by=self.la_a,
+        )
+        with pytest.raises(DelegationError):
+            Grant.objects.revoke(sole, by=self.la_a)
+        assert Grant.objects.filter(pk=sole.pk).exists()
+        second, _ = Grant.objects.grant(
+            self.target2,
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            by=self.la_a,
+        )
+        Grant.objects.revoke(sole, by=self.la_a)
+        assert not Grant.objects.filter(pk=sole.pk).exists()
+        assert Grant.objects.filter(pk=second.pk).exists()
+
+    # query-assertion-exempt: R66 rule outcomes
     def test_self_grant_and_other_league_revoke_refused(self):
         with pytest.raises(DelegationError):
             Grant.objects.grant(
@@ -229,6 +250,12 @@ class ClubDelegationTest(TestCase):
             preset="CLUB_MANAGER",
             club=self.w.club_a,
             by=self.la_a,
+        )
+        Grant.objects.grant(
+            self.target2,
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            by=SYSTEM,
         )
         with pytest.raises(DelegationError):
             Grant.objects.revoke(row, by=self.la_b)
@@ -314,6 +341,39 @@ class ClubRolesPageTest(TestCase):
         assert roles.reaches_club(other, self.w.club_a.pk) is False
         assert roles.options(other, self.w.club_a) == ([], [])
         assert not any(row.revocable for row in roles.grants_in(other, self.w.club_a))
+
+    # query-assertion-exempt: last-holder protection outcome
+    def test_last_club_manager_cannot_be_revoked_and_second_frees_it(self):
+        self.client.force_login(self.la)
+        response = self.client.get(self.url())
+        row = next(
+            r for r in response.context["grants"] if r.username == "club-page-manager"
+        )
+        assert not row.revocable and row.revoke_reason
+        sole = Grant.objects.get(user=self.manager)
+        with pytest.raises(roles.RoleError):
+            roles.revoke(Actor(user=self.la), self.w.club_a, sole.pk)
+        assert Grant.objects.filter(pk=sole.pk).exists()
+
+        Grant.objects.grant(
+            self.target,
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            by=SYSTEM,
+        )
+        response = self.client.get(self.url())
+        row = next(
+            r for r in response.context["grants"] if r.username == "club-page-manager"
+        )
+        assert row.revocable
+        roles.revoke(Actor(user=self.la), self.w.club_a, sole.pk)
+        assert not Grant.objects.filter(pk=sole.pk).exists()
+
+    # query-assertion-exempt: helper content only
+    def test_club_roles_page_club_holders_branch(self):
+        club = Club.objects.create(name="Empty Roles Club")
+        assert roles.grants_in(Actor(user=self.la), club) == []
+        assert roles._active_club_holders(club.pk) == set()
 
     # query-assertion-exempt: branch content only
     def test_league_roles_page_tolerates_a_team_without_club(self):
@@ -492,8 +552,72 @@ class ClubAccessRequestTest(TestCase):
         )
         assert row is None and any("needs a club" in problem for problem in problems)
 
-    # query-assertion-exempt: export scope-query building only
+    # query-assertion-exempt: migration data step only
     def test_export_scope_filter_includes_club_rows(self):
         with self.assertNumQueries(1):
             query = _by_scope(True)(self.w.a)
         assert f"club:{self.w.club_a.pk}" in str(query)
+
+    # query-assertion-exempt: migration data step only
+    def test_reverse_data_step_deletes_only_club_scoped_rows(self):
+        import importlib
+        from datetime import timedelta
+        from types import SimpleNamespace
+
+        from django.apps import apps
+        from django.utils import timezone
+
+        from access.models import AccessRequest, Invitation
+
+        migration = importlib.import_module("access.migrations.0010_club_scope")
+        club_grant, _ = Grant.objects.grant(
+            self.requester,
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            by=SYSTEM,
+        )
+        team_grant, _ = Grant.objects.grant(
+            self.requester,
+            preset="SCOREKEEPER",
+            team=self.w.x,
+            by=SYSTEM,
+        )
+        expires = timezone.now() + timedelta(days=1)
+        club_invite = Invitation(
+            email="club@x.test",
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            created_by=self.la,
+            expires_at=expires,
+        )
+        club_invite.new_token()
+        club_invite.save()
+        team_invite = Invitation(
+            email="team@x.test",
+            preset="SCOREKEEPER",
+            team=self.w.x,
+            created_by=self.la,
+            expires_at=expires,
+        )
+        team_invite.new_token()
+        team_invite.save()
+        club_request = AccessRequest.objects.create(
+            requester=self.requester,
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            expires_at=expires,
+        )
+        team_request = AccessRequest.objects.create(
+            requester=self.requester,
+            preset="SCOREKEEPER",
+            team=self.w.x,
+            expires_at=expires,
+        )
+        schema_editor = SimpleNamespace(connection=SimpleNamespace(alias="default"))
+        migration.remove_club_scope(apps, schema_editor)
+        assert not Grant.objects.filter(pk=club_grant.pk).exists()
+        assert Grant.objects.filter(pk=team_grant.pk).exists()
+        assert not Invitation.objects.filter(pk=club_invite.pk).exists()
+        assert Invitation.objects.filter(pk=team_invite.pk).exists()
+        assert not AccessRequest.objects.filter(pk=club_request.pk).exists()
+        assert AccessRequest.objects.filter(pk=team_request.pk).exists()

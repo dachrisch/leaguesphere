@@ -193,6 +193,16 @@ class CanRequiredMixin:
     def get_can_object(self) -> Any:
         return None
 
+    def get_can_league(self, league: Any) -> Any:
+        """The league used for the decision; club views override it with ``None``.
+
+        The request's active league is a session/URL preference: a club's
+        ``club.manage`` decision is on the Club object itself, so a club
+        manager is not refused on their own club while another league is
+        selected.
+        """
+        return league
+
     def dispatch(self, request, *args, **kwargs):
         actor, league = actor_for(request)
         try:
@@ -204,6 +214,7 @@ class CanRequiredMixin:
             if actor.is_anonymous:
                 return redirect_to_login(request.get_full_path())
             raise Http404
+        league = self.get_can_league(league)
         if not check(actor, self.can_action, obj, league, self.legacy_check):
             if actor.is_anonymous:
                 return redirect_to_login(request.get_full_path())

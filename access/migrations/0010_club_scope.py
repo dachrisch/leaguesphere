@@ -8,6 +8,19 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def remove_club_scope(apps, schema_editor):
+    """Delete club-scoped rows before the old constraints/columns return.
+
+    Reversal drops the ``club`` fields and restores the three pre-club Grant
+    constraints, which reject any remaining club scope. RunPython runs this
+    first in reverse; forward is a no-op (the migration is additive).
+    """
+    db = schema_editor.connection.alias
+    for model_name in ("Grant", "Invitation", "AccessRequest"):
+        model = apps.get_model("access", model_name)
+        model._base_manager.using(db).filter(club__isnull=False).delete()
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -196,4 +209,5 @@ class Migration(migrations.Migration):
                 name="access_grant_scope_shape",
             ),
         ),
+        migrations.RunPython(migrations.RunPython.noop, remove_club_scope),
     ]

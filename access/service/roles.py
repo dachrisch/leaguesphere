@@ -264,6 +264,15 @@ def _active_league_holders(league_id: int) -> Set[int]:
     )
 
 
+def _active_club_holders(club_id: int) -> Set[int]:
+    """Pks of the active ``people.manage`` grants of a club (the last-holder rule)."""
+    return set(
+        Grant.objects.filter(club_id=club_id, user__is_active=True)
+        .filter(Q(preset="CLUB_MANAGER") | Q(action=PEOPLE))
+        .values_list("pk", flat=True)
+    )
+
+
 def _revocable(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> bool:
     """``check_revoke`` without its per-row query: ``holders`` are the league's
     ``people.manage`` grants, loaded once per page. One's own grants are left
@@ -324,7 +333,11 @@ def grants_in(actor: Actor, scope) -> List[GrantRow]:
         .values_list("subject_id", "preset_or_action", "source")
     ):
         sources[(subject_id, key)] = source  # the newest grant row wins
-    holders = _active_league_holders(league.pk) if league is not None else None
+    holders = (
+        _active_league_holders(league.pk)
+        if league is not None
+        else _active_club_holders(club.pk) if club is not None else None
+    )
     result = []
     for row in rows:
         revocable = _revocable(actor, row, holders)
@@ -470,6 +483,13 @@ def revoke(actor: Actor, scope, grant_pk: int) -> Grant:
             .filter(Q(preset="LEAGUE_ADMIN") | Q(action=PEOPLE))
             .values_list("pk", flat=True)
         )
+    elif club is not None:
+        list(
+            Grant.objects.select_for_update()
+            .filter(club=club)
+            .filter(Q(preset="CLUB_MANAGER") | Q(action=PEOPLE))
+            .values_list("pk", flat=True)
+        )
     row = (
         Grant.objects.filter(pk=grant_pk, scope_key=scope_key)
         .select_related("user")
@@ -477,7 +497,11 @@ def revoke(actor: Actor, scope, grant_pk: int) -> Grant:
     )
     if row is None:
         raise RoleError(_("access.roles.not_found"))
-    holders = _active_league_holders(league.pk) if league is not None else None
+    holders = (
+        _active_league_holders(league.pk)
+        if league is not None
+        else _active_club_holders(club.pk) if club is not None else None
+    )
     if not _revocable(actor, row, holders):
         raise RoleError(_("access.roles.revoke_not_allowed"))
     try:

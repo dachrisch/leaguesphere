@@ -50,18 +50,20 @@ def can_view_club_history(request, club=None) -> bool:
 
     Anonymous users never read it (actor names are personal data). Staff stay
     the legacy rule while the gate area is off; with it on, ``club.manage``
-    decides: a Liga-Admin whose league contains one of the club's teams and
-    the club's own Vereinsmanager pass, another club's manager does not.
+    decides on the club object with no explicit league, so a club manager's
+    active-league selection cannot refuse their own club. A Liga-Admin whose
+    league contains one of the club's teams passes, another club's manager
+    does not.
     """
     user = getattr(request, "user", None)
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    actor, league = actor_for(request)
+    actor, _league = actor_for(request)
     return decide(
         actor,
         CLUB_HISTORY_ACTION,
         club,
-        league,
+        None,
         legacy=lambda: bool(user.is_staff),
     )
 
@@ -98,6 +100,9 @@ class ClubHistoryView(LoginRequiredMixin, CanRequiredMixin, View):
 
     def legacy_check(self):
         return bool(self.request.user.is_staff)
+
+    def get_can_league(self, league):
+        return None
 
     def get(self, request, *args, **kwargs):
         club = self.get_can_object()

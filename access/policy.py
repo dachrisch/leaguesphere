@@ -340,7 +340,7 @@ def check_grant(grantor: Actor, subject_id: int, grant) -> None:
 
 def check_revoke(grantor: Actor, grant) -> None:
     """Raise unless ``grantor`` may remove ``grant``: ``people.manage`` in its
-    scope, and never the last holder of ``people.manage`` in a league."""
+    scope, and never the last holder of ``people.manage`` in a league or club."""
     if grantor.user_id is None or not _holds(
         grantor, "people.manage", grant.league_id, grant.team_id, grant.club_id
     ):
@@ -349,19 +349,26 @@ def check_revoke(grantor: Actor, grant) -> None:
         grantor, "LEAGUE_ADMIN", grant.league_id
     ):
         raise DelegationError("a league admin is removed by a system or league admin")
-    if grant.league_id is not None and "people.manage" in catalogue.actions_of(
-        grant.preset, grant.action
-    ):
+    if "people.manage" in catalogue.actions_of(grant.preset, grant.action):
         from django.db.models import Q
 
         from access.models import Grant
 
-        others = (
-            Grant.objects.filter(league_id=grant.league_id, user__is_active=True)
-            .filter(Q(preset="LEAGUE_ADMIN") | Q(action="people.manage"))
-            .exclude(pk=grant.pk)
-        )
-        if not others.exists():
+        if grant.league_id is not None:
+            others = (
+                Grant.objects.filter(league_id=grant.league_id, user__is_active=True)
+                .filter(Q(preset="LEAGUE_ADMIN") | Q(action="people.manage"))
+                .exclude(pk=grant.pk)
+            )
+        elif grant.club_id is not None:
+            others = (
+                Grant.objects.filter(club_id=grant.club_id, user__is_active=True)
+                .filter(Q(preset="CLUB_MANAGER") | Q(action="people.manage"))
+                .exclude(pk=grant.pk)
+            )
+        else:
+            others = None
+        if others is not None and not others.exists():
             raise DelegationError("the last people.manage holder cannot be removed")
 
 
