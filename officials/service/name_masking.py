@@ -209,7 +209,7 @@ def kernel_reveals_teams(
     ``officials.read_unmasked`` reaches the club's teams, a team grant its
     team, a league grant a team playing in that league in its newest season.
     """
-    if not teams or actor.is_anonymous:
+    if actor.is_anonymous:
         return {team.pk: False for team in teams}
     scopes = scopes_for(actor, ACTION)
     if scopes.platform:

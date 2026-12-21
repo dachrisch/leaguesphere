@@ -21,6 +21,7 @@ from officials.service.name_masking import (
     ACTION,
     GameRef,
     kernel_reveals,
+    kernel_reveals_teams,
     reveal_rows,
     reveal_teams,
 )
@@ -217,6 +218,13 @@ class TestTeamReveals(TestCase):
             yield name, Actor(user=user)
 
     @override_settings(AUTHZ_CONTEXT=True)
+    def test_kernel_reveals_teams_anonymous_costs_nothing(self):
+        leagues = {team.pk: frozenset() for team in self.teams}
+        with self.assertNumQueries(0):
+            assert kernel_reveals_teams(Actor(), self.teams, leagues) == {
+                team.pk: False for team in self.teams
+            }
+
     def test_kernel_equals_can_team_by_team(self):
         set_rollout(league="all", area="officials", mode=ON)
         expected = {
@@ -229,7 +237,8 @@ class TestTeamReveals(TestCase):
             "plain": set(),
         }
         for name, actor in self.actors():
-            shown = reveal_teams(actor, self.teams, legacy=lambda team: False)
+            with self.assertNumQueries(0 if actor.is_anonymous else 3):
+                shown = reveal_teams(actor, self.teams, legacy=lambda team: False)
             per_team = {
                 team.pk: can(
                     Actor(user=actor.user, official_id=actor.official_id),

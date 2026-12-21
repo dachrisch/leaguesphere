@@ -1,5 +1,7 @@
 """Club-manager referee reassignment (#3242) and its club history audit."""
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -163,7 +165,8 @@ class ClubRefereeReassignTest(TestCase):
     @override_settings(AUTHZ_CONTEXT=True)
     def test_league_admin_is_preserved_and_staff_stays_legacy_while_off(self):
         self.client.force_login(self.league_admin)
-        response = self.post(official=self.unlinked)
+        with self.assertNumQueries(12):
+            response = self.post(official=self.unlinked)
         assert response.status_code == 302
         self.unlinked.refresh_from_db()
         assert self.unlinked.team_id == self.team_y.pk
@@ -205,4 +208,15 @@ class ClubRefereeReassignTest(TestCase):
         ):
             response = self.client.post(self.url(), data)
             assert response.status_code in (400, 404), data
+        self.assert_unchanged()
+
+    # query-assertion-exempt: server-side write recheck outcome
+    def test_post_rechecks_the_club_permission_before_writing(self):
+        self.client.force_login(self.manager)
+        with patch(
+            "teammanager.club_referees.ClubRefereeReassignView._allowed",
+            return_value=False,
+        ):
+            response = self.post()
+        assert response.status_code == 403
         self.assert_unchanged()
