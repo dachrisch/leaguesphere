@@ -105,6 +105,39 @@
     </p>
 {% endif %}
 
+<h2>{% translate "teammanager.club_detail.referees_section" %}</h2>
+{% for group in referee_groups %}
+    <div class="mb-3">
+        <h3 class="h5">{{ group.team.description }}</h3>
+        <ul class="list-group">
+            {% for referee in group.referees %}
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <span>
+                        {{ referee.display_name }}
+                        {% if can_reassign_referees and not referee.moodle_linked %}
+                            <span class="badge bg-warning text-dark">{% translate "teammanager.club_detail.referee_moodle_unlinked" %}</span>
+                        {% endif %}
+                    </span>
+                    {% if can_reassign_referees %}
+                        <form method="post" action="{% url 'club-referee-reassign' slug=club.slug %}" class="d-flex gap-2 align-items-center">
+                            {% csrf_token %}
+                            <input type="hidden" name="official_id" value="{{ referee.official_id }}">
+                            <select name="team_id" class="form-select form-select-sm" aria-label="{% translate "teammanager.club_detail.referee_reassign_team" %}">
+                                {% for team in destination_teams %}
+                                    <option value="{{ team.pk }}"{% if team.pk == group.team.pk %} selected{% endif %}>{{ team.description }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "teammanager.club_detail.referee_reassign_submit" %}</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% empty %}
+    <p class="text-muted">{% translate "teammanager.club_detail.no_referees" %}</p>
+{% endfor %}
+
 <h2>{% translate "teammanager.club_detail.teams" %}</h2>
 <ul class="list-group">
     {% for entry in team_entries %}

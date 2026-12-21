@@ -81,6 +81,12 @@ msgstr "Team"
 msgid "teammanager.club_history.field_category"
 msgstr "Category"
 
+msgid "teammanager.club_referees.saved"
+msgstr "Referee assignment saved."
+
+msgid "teammanager.club_referees.unchanged"
+msgstr "Referee is already assigned to this team."
+
 msgid "teammanager.team_detail.club_link"
 msgstr "Club:"
 
@@ -159,6 +165,21 @@ msgstr "Sideline staff"
 #, python-format
 msgid "teammanager.club_detail.season_note %(season)s"
 msgstr "Season: %(season)s"
+
+msgid "teammanager.club_detail.referees_section"
+msgstr "Club referees"
+
+msgid "teammanager.club_detail.referee_moodle_unlinked"
+msgstr "Not linked to Moodle"
+
+msgid "teammanager.club_detail.referee_reassign_team"
+msgstr "New team"
+
+msgid "teammanager.club_detail.referee_reassign_submit"
+msgstr "Reassign"
+
+msgid "teammanager.club_detail.no_referees"
+msgstr "No referees yet"
 
 msgid "teammanager.club_detail.no_teams"
 msgstr "No teams yet"

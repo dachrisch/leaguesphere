@@ -190,8 +190,16 @@ def _team_rule(
 
 
 def _club_rule(actor: Actor, action: str, club_id: int, obj: Any, league: Any) -> bool:
-    """Does a club-scoped grant of ``club_id`` reach ``obj`` for ``action``?"""
-    if predicates.club_of(obj) != club_id:
+    """Does a club-scoped grant of ``club_id`` reach ``obj`` for ``action``?
+
+    ``officials.read_unmasked`` also reaches the club's teams (a club
+    manager reads the club's referee names); every other club action stays on
+    the Club object itself, so ``club.manage`` never widens to a team.
+    """
+    if action == "officials.read_unmasked" and predicates.team_of(obj) is not None:
+        if predicates.team_club_id(obj) != club_id:
+            return False
+    elif predicates.club_of(obj) != club_id:
         return False
     if league is None:
         return True

@@ -5,6 +5,7 @@ from django.db.models import Q
 from gamedays.models import League, Season, SeasonLeagueTeam, Team
 from gamedays.service.season import (
     current_league_ids,
+    current_league_ids_by_team,
     current_season,
     register_season_override,
     teams_currently_in,
@@ -85,6 +86,21 @@ class TestSeasonService(TestCase):
             assert current_season(self.l1) == self.s24
             assert list(teams_for(self.l1, self.s24)) == []
         assert current_league_ids(self.a) == {self.l1.pk}
+
+    def test_current_league_ids_by_team_is_one_query_for_any_number_of_teams(self):
+        self.slt(self.s23, self.l3, self.a)
+        self.slt(self.s24, self.l1, self.a)
+        self.slt(self.s24, self.l2, self.a, self.b)
+        self.slt(self.s25, self.l2, self.c)
+        with self.assertNumQueries(1):
+            mapping = current_league_ids_by_team([self.a.pk, self.b.pk, self.c.pk])
+        assert mapping == {
+            self.a.pk: frozenset({self.l1.pk, self.l2.pk}),
+            self.b.pk: frozenset({self.l2.pk}),
+            self.c.pk: frozenset({self.l2.pk}),
+        }
+        with self.assertNumQueries(0):
+            assert current_league_ids_by_team([]) == {}
 
 
 class TestCurrentSeasonOverride(TestCase):

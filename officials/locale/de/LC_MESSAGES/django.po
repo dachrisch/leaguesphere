@@ -496,6 +496,9 @@ msgstr ""
 msgid "officials.boff.no_license"
 msgstr "keine Lizenz"
 
+msgid "officials.club_referees.audit_note"
+msgstr "Schiedsrichter neu zugeordnet"
+
 msgid "officials.crew.referee_label"
 msgstr "Schiedsrichter"
 

@@ -485,6 +485,9 @@ msgstr ""
 msgid "officials.boff.no_license"
 msgstr "no license"
 
+msgid "officials.club_referees.audit_note"
+msgstr "Referee reassigned"
+
 msgid "officials.crew.referee_label"
 msgstr "Referee"
 

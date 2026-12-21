@@ -91,6 +91,7 @@ _ACTIONS = (
         "View official names unmasked",
         PLATFORM,
         LEAGUE,
+        CLUB,
         TEAM,
     ),
     _a(
@@ -173,7 +174,7 @@ _TEAM_MANAGER = frozenset(
 # D42: a shared team account (username == the team's name) holds what a team
 # manager holds except handing out grants: anyone with the password could.
 _TEAM_ACCOUNT = _TEAM_MANAGER - {"people.manage"}
-_CLUB_MANAGER = frozenset({"club.manage", "people.manage"})
+_CLUB_MANAGER = frozenset({"club.manage", "officials.read_unmasked", "people.manage"})
 _SCOREKEEPER = frozenset(
     {"game.score", "game.assign_officials", "passcheck.read", "passcheck.run"}
 )

@@ -89,6 +89,7 @@ from journey.progress_view import GameProgressPageView
 from liveticker.stream.views import liveticker_stream_health
 from teammanager.club_detail import clubdetail
 from teammanager.club_history import ClubHistoryView
+from teammanager.club_referees import ClubRefereeReassignView
 from teammanager.views import ClubEditView
 from league_manager.sitemaps import (
     StaticViewSitemap,
@@ -218,6 +219,11 @@ urlpatterns = [
     # /teammanager/: it is a fan-facing page, the view lives in teammanager.
     path("club/<slug:slug>/history/", ClubHistoryView.as_view(), name="club-history"),
     path("club/<slug:slug>/edit/", ClubEditView.as_view(), name="club-edit"),
+    path(
+        "club/<slug:slug>/referees/reassign/",
+        ClubRefereeReassignView.as_view(),
+        name="club-referee-reassign",
+    ),
     path("club/<slug:slug>/", clubdetail, name="club-detail"),
     path("scorecard/v2/", include("scorecard_v2.urls")),
     path("scorecard/", include("scorecard.urls")),

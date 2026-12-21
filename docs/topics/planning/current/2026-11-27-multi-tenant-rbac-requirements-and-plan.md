@@ -325,12 +325,14 @@ action can also be granted on its own (R66, R67).
 | Grant and revoke presets/actions (`people.manage`, R66) | – | – | o (own team: co-TM, SCOREKEEPER) | – | ✓ (own league) | ✓ | – | – |
 | Officials department: license check, Moodle report, officials import (`officials.manage`) | – | – | – | – | o (import into own league) | ✓ | – | ✓ |
 
-**Club scope (#3264).** `CLUB_MANAGER` (scope `club:<id>`) holds `club.manage` and `people.manage` for one club only. `LEAGUE_ADMIN` also holds `club.manage` in its league, so a league admin may examine or edit a club whose team is in its league and appoint that club's `CLUB_MANAGER` through the ordinary R66 delegation rule. Club profiles remain public; history and edits need the club's manager, a league admin of one of its current leagues, or legacy staff while the area is off.
+**Club scope (#3264, #3242).** `CLUB_MANAGER` (scope `club:<id>`) holds `club.manage`, `officials.read_unmasked` (for the club's teams only; the action is also grantable at club scope) and `people.manage` for one club only. `LEAGUE_ADMIN` also holds `club.manage` in its league, so a league admin may examine or edit a club whose team is in its league and appoint that club's `CLUB_MANAGER` through the ordinary R66 delegation rule. Club profiles remain public; history and edits (including referee reassignment) need the club's manager, a league admin of one of its current leagues, or legacy staff while the area is off. Referee names on the public club page stay masked under the existing `officials.read_unmasked` rules.
 
 | Resource / action | PUBLIC | CLUB_MANAGER |
 |---|---|---|
 | Read the public club profile | V | V |
 | Edit club profile/logo, read club history/audit (`club.manage`) | - | o (own club) |
+| Reassign a club's referee to another team of the club (`club.manage`; destination must belong to the club until SG teams land in #3243) | - | o (own club) |
+| See the club's referee names unmasked (`officials.read_unmasked` on the club's teams) | - | o (own club) |
 | Grant/revoke roles in the club (`people.manage`, R66) | - | o (own club: co-managers, single actions) |
 
 ### 3.5 Phased migration
