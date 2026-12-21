@@ -1223,6 +1223,9 @@ msgstr "You have been logged out"
 msgid "gamedays.logout.login_again"
 msgstr "Log in again"
 
+msgid "gamedays.models.club_homepage_http_only"
+msgstr "Only http and https URLs are allowed."
+
 msgid "gamedays.views.create_gameday_action"
 msgstr "Create gameday"
 

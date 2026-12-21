@@ -1236,6 +1236,9 @@ msgstr "You have been logged out"
 msgid "gamedays.logout.login_again"
 msgstr "Log In Again"
 
+msgid "gamedays.models.club_homepage_http_only"
+msgstr "Nur http- und https-URLs sind erlaubt."
+
 msgid "gamedays.views.create_gameday_action"
 msgstr "Spieltag erstellen"
 

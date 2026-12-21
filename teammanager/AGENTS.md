@@ -12,7 +12,8 @@ has **no `models.py` of its own** and imports `gamedays.models` (`Team`, `Person
 primary human-facing entry point for team data that scheduling and scoring then consume.
 
 ## Key files
-- `views.py` — the CRUD views (imports `gamedays.models`).
+- `views.py` — the CRUD views (imports `gamedays.models`), including `ClubForm`
+  and `ClubEditView` for the server-rendered club profile edit (`club_edit.html`).
 - `club_detail.py` — the public club profile (`/club/<slug>/`): profile, addresses,
   computed metrics and the club's teams, with a flat query count.
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
@@ -26,7 +27,9 @@ User CRUD: `createuser/<team_id>`, `edituser/<user_id>`, `deleteuser/<user_id>`.
 Players: `playerdetail/<player_id>`, `uploadplayers/<team_id>` (bulk upload), `achievements/`.
 Public club profile: `club/<slug>/` (`club-detail`, mounted from the root URLconf in
 `league_manager/urls.py`, not under `/teammanager/`); its history page is
-`club/<slug>/history/` (`club-history`, same root mount, staff/Liga-Admin only).
+`club/<slug>/history/` (`club-history`, same root mount) and its profile edit page
+`club/<slug>/edit/` (`club-edit`, `club.manage`; logo uploads under
+`teammanager/club_logos`, every save audited through `ClubHistoryService`).
 
 ## Conventions & gotchas
 - **Do not add domain models here** — teams/persons are defined in gamedays; add fields there.

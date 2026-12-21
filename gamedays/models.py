@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
+from gamedays.validators import validate_club_homepage
 
 
 class BumpUpdatedAtOnSaveMixin(models.Model):
@@ -108,7 +109,9 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
         blank=True,
         null=True,
     )
-    homepage = models.URLField(max_length=500, blank=True, default="")
+    homepage = models.URLField(
+        max_length=500, blank=True, default="", validators=[validate_club_homepage]
+    )
     street = models.CharField(max_length=255, blank=True, default="")
     postal_code = models.CharField(max_length=20, blank=True, default="")
     city = models.CharField(max_length=100, blank=True, default="")
@@ -126,6 +129,7 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
     objects: QuerySet["Club"] = models.Manager()
 
     def save(self, *args, **kwargs):
+        validate_club_homepage(self.homepage)
         if not self.slug:
             self.slug = slugify(self.name)
         super().save(*args, **kwargs)
@@ -372,8 +376,7 @@ class Gameinfo(BumpUpdatedAtOnSaveMixin, models.Model):
     STATUS_IN_PROGRESS = "Gestartet"
     STATUS_COMPLETED = "beendet"
 
-    # Retaining existing "Geplant" for backward compatibility if needed,
-    # but strictly defining new flow constants.
+    # Retain "Geplant" for backward compatibility; define the new flow constants below.
 
     gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
     scheduled = models.TimeField()
@@ -473,10 +476,7 @@ class GameSetup(models.Model):
     ctResult = models.CharField(max_length=100)
     direction = models.CharField(max_length=100)
     fhPossession = models.CharField(max_length=100)
-    # The quarterback each team will use (jersey number). A typing aid for the
-    # play sheet, not part of the official record: the thrower travels in each
-    # pass event's payload. Optional, because a lower-league operator may not
-    # know it before the first snap.
+    # The quarterback each team will use (jersey number), a play-sheet aid not in the official record.
     qbHome = models.PositiveSmallIntegerField(null=True, blank=True)
     qbAway = models.PositiveSmallIntegerField(null=True, blank=True)
     homeCaptain = models.CharField(max_length=100, blank=True)
