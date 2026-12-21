@@ -265,6 +265,8 @@ NOT_EXPORTED: Dict[str, str] = {
     "gamedays.Achievement": _SHARED,
     "gamedays.Association": _SHARED,
     "gamedays.Club": _SHARED,
+    "gamedays.ClubHistoryEntry": "global: audit trail of club edits (actor"
+    " identity, field diffs); no league FK",
     "gamedays.GamedayApplicationLink": "gameday__league: operational link"
     " state of a gameday (token hash, expiry, revocation), not archival league"
     " data",
