@@ -27,7 +27,6 @@ class PredicateTest(TestCase):
         # with no object, the explicit league stands for itself
         assert p.league_ids_of(actor, None, league=w.b.pk) == {w.b.pk}
 
-    # query-assertion-exempt: predicate truth table; caching cost asserted in test_current_leagues_and_plays_in_are_cached_per_actor
     def test_league_ids_of_a_club_follow_its_teams_current_seasons(self):
         w, actor = self.w, Actor()
         club = Club.objects.create(name="Club A")

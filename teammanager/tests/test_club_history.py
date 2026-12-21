@@ -166,6 +166,15 @@ class ClubHistoryAccessTest(TestCase):
 
         assert history_url(self.club) in content
 
+    def test_staff_club_page_query_budget_stays_flat(self):
+        self.client.force_login(self.staff)
+        self.client.get(club_url(self.club))  # warm the process-wide caches
+        # 9 public queries + session + user + rollout rows for the link decision.
+        with self.assertNumQueries(11):
+            response = self.client.get(club_url(self.club))
+        assert response.status_code == HTTPStatus.OK
+        assert history_url(self.club) in response.content.decode()
+
     # query-assertion-exempt: empty-state content; the page query budget is pinned in ClubHistoryQueryTest
     def test_empty_history_renders_its_empty_state(self):
         club = ClubFactory(name="Frischer Verein")
@@ -202,6 +211,25 @@ class ClubHistoryAccessTest(TestCase):
         assert ("Name", "Alt", "Neu") in rows
         assert ("custom", "", "Wert") in rows
         assert ("Schiedsrichter", "A", "B") in rows
+
+    # query-assertion-exempt: template rendering; the page query budget is pinned in ClubHistoryQueryTest
+    def test_missing_change_values_render_empty_instead_of_none(self):
+        ClubHistoryService.record(
+            self.staff,
+            "updated",
+            self.club,
+            changes={
+                "name": {"new": "Nur neuer Wert"},
+                "city": {"old": "Altstadt"},
+            },
+        )
+        self.client.force_login(self.staff)
+
+        content = self.client.get(history_url(self.club)).content.decode()
+
+        assert "Name:  → Nur neuer Wert" in content
+        assert "Ort: Altstadt → " in content
+        assert "None" not in content
 
     # query-assertion-exempt: localized template rendering; the page query budget is pinned in ClubHistoryQueryTest
     def test_history_page_renders_english_labels(self):

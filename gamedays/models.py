@@ -140,7 +140,9 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
 
 
 class ClubHistoryEntry(models.Model):
-    """Append-only club audit trail (#3252); written only by ClubHistoryService."""
+    """Append-only club audit trail (#3252); written only by ClubHistoryService.
+    Rows follow their Club (CASCADE): deleting a club removes its own history.
+    """
 
     club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="history")
     actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)

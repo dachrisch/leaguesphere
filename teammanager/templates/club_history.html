@@ -38,7 +38,7 @@
                         {% if entry.changes_display %}
                             <ul class="mb-0">
                                 {% for label, old, new in entry.changes_display %}
-                                    <li>{{ label }}: {{ old }} → {{ new }}</li>
+                                    <li>{{ label }}: {{ old|default_if_none:"" }} → {{ new|default_if_none:"" }}</li>
                                 {% endfor %}
                             </ul>
                         {% endif %}

@@ -44,6 +44,15 @@ class TestClubHistoryEntry(TestCase):
             assert entries["created"].get_action_display() == "Created"
             assert entries["updated"].get_action_display() == "Updated"
 
+    # query-assertion-exempt: cascade truth table; entry writes assert their query count in TestClubHistoryService
+    def test_deleting_a_club_removes_its_history(self):
+        club = ClubFactory(name="Deleted FC")
+        entry = ClubHistoryService.record(None, "created", club)
+
+        club.delete()
+
+        assert not ClubHistoryEntry.objects.filter(pk=entry.pk).exists()
+
     # query-assertion-exempt: ordering truth table; reads are stable per query, covered by the page query budget
     def test_entries_are_newest_first(self):
         club = ClubFactory(name="Order FC")
