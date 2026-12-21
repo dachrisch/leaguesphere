@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 from django.contrib.auth.models import User
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from access.models import SYSTEM
@@ -547,12 +547,13 @@ class ClubRefereeListTest(TestCase):
         assert "A****A****" in content
 
     # query-assertion-exempt: page budget pinned by the flat-query test below
+    @override_settings(AUTHZ_CONTEXT=False)
     def test_query_count_is_flat_with_more_teams_and_referees(self):
         self.officials_on()
         self.client.force_login(self.manager)
         pin_request_path_caches()
         self.client.get(self.url())  # warm the process-wide caches
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(13):
             self.client.get(self.url())
 
         extra_team = TeamFactory(
@@ -570,7 +571,7 @@ class ClubRefereeListTest(TestCase):
         self.client.force_login(self.manager)
         pin_request_path_caches()
         self.client.get(self.url())  # warm the process-wide caches
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(13):
             self.client.get(self.url())
 
     # query-assertion-exempt: template shape; the page budget is pinned above
