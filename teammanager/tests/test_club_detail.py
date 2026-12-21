@@ -416,6 +416,11 @@ class ClubDetailTest(TestCase):
             )
             registration.teams.add(team)
             PlayerlistFactory(team=team, season=self.season, jersey_number=index)
+            Official.objects.create(
+                first_name=f"Extra{index}",
+                last_name=f"Ref{index}",
+                team=team,
+            )
 
         self.client.get(club_url(self.club))  # warm the process-wide caches
         with self.assertNumQueries(CLUB_PAGE_QUERIES):

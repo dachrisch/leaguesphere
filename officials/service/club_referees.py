@@ -19,6 +19,11 @@ from django.db import transaction
 from gamedays.models import Team
 from gamedays.service.club_history_service import ClubHistoryService
 from officials.models import Official
+from officials.service.moodle.team_writeback import (
+    NOOP,
+    MoodleTeamSyncResult,
+    sync_team_to_moodle,
+)
 
 
 class RefereeReassignmentRefused(PermissionDenied):
@@ -31,6 +36,7 @@ class ReassignmentOutcome:
     official: Official
     previous_team: Team
     new_team: Team
+    moodle: MoodleTeamSyncResult
 
 
 def team_is_allowed_destination(team: Team, club) -> bool:
@@ -52,7 +58,13 @@ def reassign_club_referee(
     if not team_is_allowed_destination(destination_team, club):
         raise RefereeReassignmentRefused("team does not belong to this club")
     if previous_team.pk == destination_team.pk:
-        return ReassignmentOutcome(False, official, previous_team, destination_team)
+        return ReassignmentOutcome(
+            False,
+            official,
+            previous_team,
+            destination_team,
+            MoodleTeamSyncResult(NOOP),
+        )
     full_name = f"{official.first_name} {official.last_name}".strip()
     with transaction.atomic():
         official.team = destination_team
@@ -72,4 +84,10 @@ def reassign_club_referee(
             # language instead of freezing the writer's active language.
             note="teammanager.club_referees.audit_note",
         )
-    return ReassignmentOutcome(True, official, previous_team, destination_team)
+    return ReassignmentOutcome(
+        True,
+        official,
+        previous_team,
+        destination_team,
+        sync_team_to_moodle(official),
+    )

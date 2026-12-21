@@ -98,18 +98,28 @@ def answer(params, slow_seconds):
         if course_id == SLOW_COURSE:
             time.sleep(slow_seconds)
         return participants()
+    if function == "core_user_update_users":
+        return []
     return error("accessexception")
 
 
 def build_server(port: int, slow_seconds: float = 15) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            self._reply(dict(parse_qsl(urlsplit(self.path).query)))
+            params = dict(parse_qsl(urlsplit(self.path).query))
+            self._record(params)
+            self._reply(params)
 
         def do_POST(self):
             length = int(self.headers.get("Content-Length", 0))
             body = dict(parse_qsl(self.rfile.read(length).decode()))
-            self._reply({**dict(parse_qsl(urlsplit(self.path).query)), **body})
+            params = {**dict(parse_qsl(urlsplit(self.path).query)), **body}
+            self._record(params)
+            self._reply(params)
+
+        def _record(self, params):
+            if params.get("wsfunction") == "core_user_update_users":
+                self.server.updates.append(params)
 
         def _reply(self, params):
             payload = json.dumps(answer(params, slow_seconds)).encode()
@@ -122,7 +132,9 @@ def build_server(port: int, slow_seconds: float = 15) -> ThreadingHTTPServer:
         def log_message(self, *args):
             """Silent: the request line holds the token."""
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.updates = []
+    return server
 
 
 def main():

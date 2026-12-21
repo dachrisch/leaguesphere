@@ -323,6 +323,8 @@ def club_detail_context(
         "venue_address_lines": _venue_lines(club),
         "club_season": club_season,
         "team_entries": _team_entries(teams, season_by_team),
+        # SG seam (#3243): until SG teams exist the destinations are the
+        # club's own teams, matching officials.service.club_referees.
         "destination_teams": teams,
         "category_rows": _category_rows(teams_per_bucket, counts),
         "referee_groups": referee_groups,

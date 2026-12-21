@@ -15,9 +15,14 @@ primary human-facing entry point for team data that scheduling and scoring then 
 - `views.py` — the CRUD views (imports `gamedays.models`), including `ClubForm`
   and `ClubEditView` for the server-rendered club profile edit (`club_edit.html`).
 - `club_detail.py` — the public club profile (`/club/<slug>/`): profile, addresses,
-  computed metrics and the club's teams, with a flat query count.
+  computed metrics, the club's teams and referees grouped by team (names follow
+  `officials.read_unmasked`, flat query count).
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
   append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
+- `club_referees.py` — the club-manager referee reassignment view
+  (`/club/<slug>/referees/reassign/`, `club.manage` on the club, ownership of official
+  and destination team rechecked server-side; SG seam lives in
+  `officials.service.club_referees` for #3243).
 - `forms.py` — team/user/player forms.
 - `urls.py` — routes below.
 
@@ -27,9 +32,11 @@ User CRUD: `createuser/<team_id>`, `edituser/<user_id>`, `deleteuser/<user_id>`.
 Players: `playerdetail/<player_id>`, `uploadplayers/<team_id>` (bulk upload), `achievements/`.
 Public club profile: `club/<slug>/` (`club-detail`, mounted from the root URLconf in
 `league_manager/urls.py`, not under `/teammanager/`); its history page is
-`club/<slug>/history/` (`club-history`, same root mount) and its profile edit page
+`club/<slug>/history/` (`club-history`, same root mount), its profile edit page
 `club/<slug>/edit/` (`club-edit`, `club.manage`; logo uploads under
-`teammanager/club_logos`, every save audited through `ClubHistoryService`).
+`teammanager/club_logos`, every save audited through `ClubHistoryService`) and its
+referee reassignment POST `club/<slug>/referees/reassign/` (`club-referee-reassign`,
+`club.manage` on the club, audited through `ClubHistoryService`).
 
 ## Conventions & gotchas
 - **Do not add domain models here** — teams/persons are defined in gamedays; add fields there.

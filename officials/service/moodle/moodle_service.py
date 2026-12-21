@@ -27,6 +27,7 @@ from officials.service.moodle.moodle_api import (
     EmptyApiExams,
     ApiExam,
 )
+from officials.service.moodle.team_writeback import sync_team_to_moodle
 
 MOODLE_EMAIL_CACHE_TTL = 15 * 60
 MOODLE_EMAIL_CACHE_KEY_PREFIX = "officials:moodle-email:"
@@ -181,39 +182,51 @@ class MoodleService:
         return missing_teams_list, missed_officials_list, result_list
 
     def get_info_of_user_with_result(self, course: ApiCourse, user_info: ApiUserInfo):
+        existing = self._get_first(
+            Official.objects.filter(external_id=user_info.get_id())
+        )
+        has_local_team = bool(
+            existing is not None and existing.team_id != Official.OHNE_TEAM_ID
+        )
+        team_description = None
         try:
             team_description = user_info.get_team()
         except FieldNotFoundException as exception:
-            missed_officials = [
-                {
-                    "id": user_info.id,
-                    "message": f"ERROR --- XXX -> {self._get_ahref_for_course(course.get_id())}: {self._get_ahref_for_moodle_profile(user_info.id)} - {user_info.get_last_name()} "
-                    f"-> {exception}",
-                }
-            ]
-            return None, missed_officials, []
-        team: Team = self._get_first(Team.objects.filter(description=team_description))
-        if team is None:
-            missed_officials = [
-                {
-                    "id": user_info.id,
-                    "message": f"{self._get_ahref_for_moodle_profile(course.get_id())}: {self._get_ahref_for_moodle_profile(user_info.id)} - {user_info.get_last_name()} "
-                    f"{_('officials.moodle.missing_team') % {'team': team_description}}",
-                }
-            ]
-            return team_description, missed_officials, []
-        else:
-            try:
-                official = self.create_new_or_update_existing_official(user_info)
-            except Association.DoesNotExist:
+            if not has_local_team:
+                missed_officials = [
+                    {
+                        "id": user_info.id,
+                        "message": f"ERROR --- XXX -> {self._get_ahref_for_course(course.get_id())}: {self._get_ahref_for_moodle_profile(user_info.id)} - {user_info.get_last_name()} "
+                        f"-> {exception}",
+                    }
+                ]
+                return None, missed_officials, []
+        if not has_local_team:
+            team: Team = self._get_first(
+                Team.objects.filter(description=team_description)
+            )
+            if team is None:
                 missed_officials = [
                     {
                         "id": user_info.id,
                         "message": f"{self._get_ahref_for_moodle_profile(course.get_id())}: {self._get_ahref_for_moodle_profile(user_info.id)} - {user_info.get_last_name()} "
-                        f"{_('officials.moodle.association_not_found') % {'association': user_info.get_association()}}",
+                        f"{_('officials.moodle.missing_team') % {'team': team_description}}",
                     }
                 ]
                 return team_description, missed_officials, []
+        try:
+            official = self.create_new_or_update_existing_official(
+                user_info, existing=existing
+            )
+        except Association.DoesNotExist:
+            missed_officials = [
+                {
+                    "id": user_info.id,
+                    "message": f"{self._get_ahref_for_moodle_profile(course.get_id())}: {self._get_ahref_for_moodle_profile(user_info.id)} - {user_info.get_last_name()} "
+                    f"{_('officials.moodle.association_not_found') % {'association': user_info.get_association()}}",
+                }
+            ]
+            return team_description, missed_officials, []
 
         license_history = self.create_new_or_update_license_history(
             official, course, user_info
@@ -267,24 +280,42 @@ class MoodleService:
         self.moodle_api.update_user(api_user)
         return license_history_to_update
 
-    def create_new_or_update_existing_official(self, user_info) -> Official:
-        official = self._get_first(
-            Official.objects.filter(external_id=user_info.get_id())
-        )
+    def create_new_or_update_existing_official(
+        self, user_info, existing=None
+    ) -> Official:
+        official = existing
         if official is None:
+            official = self._get_first(
+                Official.objects.filter(external_id=user_info.get_id())
+            )
+        is_new = official is None
+        has_local_team = not is_new and official.team_id != Official.OHNE_TEAM_ID
+        if is_new:
             official = Official()
             official.external_id = user_info.get_id()
+        if not has_local_team:
+            official.team = Team.objects.get(description=user_info.get_team())
         official.first_name = user_info.get_first_name()
         official.last_name = user_info.get_last_name()
-        official.team = self._get_first(
-            Team.objects.filter(description=user_info.get_team())
-        )
         if user_info.whistle_for_association():
             official.association = Association.objects.get(
                 name=user_info.get_association()
             )
         official.save()
+        if self._team_mismatch(official, user_info):
+            sync_team_to_moodle(official, api=self.moodle_api)
         return official
+
+    def _team_mismatch(self, official: Official, user_info: ApiUserInfo) -> bool:
+        """Whether Moodle's teamname/teamid differs from LeagueSphere's team."""
+        try:
+            moodle_team = user_info.get_team()
+            moodle_team_id = user_info.get_team_id()
+        except FieldNotFoundException:
+            return True
+        return moodle_team != official.team.description or str(moodle_team_id) != str(
+            official.team_id
+        )
 
     def create_new_license_history(
         self, course, official, result

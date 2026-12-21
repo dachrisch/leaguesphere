@@ -1,5 +1,6 @@
 import os
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests
@@ -316,6 +317,59 @@ class TestMoodleApiReadOnly:
         MoodleApi().update_user(ApiUpdateUser("11", 1, 1))
 
         requests_mock.get.assert_called_once()
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_update_user_team_encodes_teamname_and_teamid(self, requests_mock):
+        requests_mock.get.return_value = _FakeResponse([])
+
+        MoodleApi().update_user_team("11", "Süd & Co Herren", 7)
+
+        url = requests_mock.get.call_args.args[0]
+        params = parse_qs(urlsplit(url).query)
+        assert params["wsfunction"] == ["core_user_update_users"]
+        assert params["users[0][id]"] == ["11"]
+        assert params["users[0][customfields][0][type]"] == ["teamname"]
+        assert params["users[0][customfields][0][value]"] == ["Süd & Co Herren"]
+        assert params["users[0][customfields][1][type]"] == ["teamid"]
+        assert params["users[0][customfields][1][value]"] == ["7"]
+        assert "%C3%BC" in url
+        assert "S%C3%BCd+%26+Co" in url
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_update_user_still_writes_license_fields(self, requests_mock):
+        requests_mock.get.return_value = _FakeResponse({})
+
+        MoodleApi().update_user(ApiUpdateUser("11", 1, 1))
+
+        url = requests_mock.get.call_args.args[0]
+        params = parse_qs(urlsplit(url).query)
+        assert params["users[0][customfields][0][type]"] == ["Lizenznummer"]
+        assert params["users[0][customfields][0][value]"] == ["1"]
+        assert params["users[0][customfields][1][type]"] == ["Lizenzstufe"]
+        assert params["users[0][customfields][1][value]"] == ["F1"]
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_update_errors_raise_without_repeating_url_or_token(self, requests_mock):
+        requests_mock.get.return_value = _FakeResponse(
+            {"exception": "moodle_exception", "errorcode": "invalidtoken"}
+        )
+        with override_settings(MOODLE_URL="https://offd.de", MOODLE_WSTOKEN="SECRET"):
+            with pytest.raises(MoodleApiException) as raised:
+                MoodleApi().update_user_team("11", "Team", 7)
+        assert str(raised.value) == "invalidtoken"
+        assert "SECRET" not in str(raised.value)
+        assert "offd.de" not in str(raised.value)
+
+    @patch("officials.service.moodle.moodle_api.requests")
+    def test_update_network_failure_raises_type_only(self, requests_mock):
+        requests_mock.get.side_effect = requests.ConnectionError(
+            "https://offd.de/?wstoken=SECRET down"
+        )
+        with override_settings(MOODLE_URL="https://offd.de", MOODLE_WSTOKEN="SECRET"):
+            with pytest.raises(MoodleApiException) as raised:
+                MoodleApi().update_user_team("11", "Team", 7)
+        assert str(raised.value) == "ConnectionError"
+        assert "SECRET" not in str(raised.value)
 
 
 class _FakeResponse:

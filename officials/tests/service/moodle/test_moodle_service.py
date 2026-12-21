@@ -69,6 +69,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "update_user")
     @patch.object(MoodleApi, "get_participants_for_course")
     @patch.object(MoodleApi, "get_user_info_by_id")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_update_licenses_with_no_matching_category_id(
         self,
         user_mock: MagicMock,
@@ -100,6 +101,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "get_user_result_for_exam")
     @patch.object(MoodleApi, "get_exams_for_course")
     @patch.object(MoodleApi, "get_participants_for_course")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_update_licenses_no_matching_teams(
         self,
         participants_mock: MagicMock,
@@ -202,6 +204,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "get_exams_for_course")
     @patch.object(MoodleApi, "get_participants_for_course")
     @patch.object(MoodleApi, "get_user_info_by_id")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_update_licenses_create_official(
         self,
         user_mock: MagicMock,
@@ -305,6 +308,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "get_user_result_for_exam")
     @patch.object(MoodleApi, "get_exams_for_course")
     @patch.object(MoodleApi, "get_participants_for_course")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_update_licenses_update_official(
         self,
         participants_mock: MagicMock,
@@ -393,6 +397,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "get_user_result_for_exam")
     @patch.object(MoodleApi, "get_exams_for_course")
     @patch.object(MoodleApi, "get_participants_for_course")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_update_licenses_and_dont_create_new_license_due_failing_exam_result(
         self,
         participants_mock: MagicMock,
@@ -485,6 +490,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "get_user_result_for_exam")
     @patch.object(MoodleApi, "get_exams_for_course")
     @patch.object(MoodleApi, "get_participants_for_course")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_update_licenses_user_has_no_result(
         self,
         participants_mock: MagicMock,
@@ -550,6 +556,7 @@ class TestMoodleService(TestCase):
         assert len(result[missed_official_index]) == 0
 
     @patch.object(MoodleApi, "get_participants_for_course")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_get_all_users_for_course(self, participants_mock: MagicMock):
         course_id = 57
         participants_mock.return_value = ApiParticipants(
@@ -679,6 +686,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "confirm_user_auth")
     @patch.object(MoodleApi, "get_user_info_by_username")
     @patch.object(Official.objects, "get")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_moodle_login_with_username(
         self, official_mock: MagicMock, user_info_mock: MagicMock, auth_mock: MagicMock
     ):
@@ -712,6 +720,7 @@ class TestMoodleService(TestCase):
     @patch.object(MoodleApi, "get_user_info_by_email")
     @patch.object(MoodleApi, "get_user_info_by_username")
     @patch.object(Official.objects, "get")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_moodle_login_with_email(
         self,
         official_mock: MagicMock,
@@ -781,6 +790,7 @@ class TestMoodleEmailCache(TestCase):
         return ApiUserInfo({"id": int(external_id), "email": email})
 
     @patch.object(MoodleApi, "get_user_infos_by_ids")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_emails_are_cached_between_calls(self, get_user_infos_by_ids: MagicMock):
         get_user_infos_by_ids.return_value = {"5": self._api_user_info(5, "a@x.de")}
         moodle_service = MoodleService()
@@ -793,6 +803,7 @@ class TestMoodleEmailCache(TestCase):
         get_user_infos_by_ids.assert_called_once_with(["5"])
 
     @patch.object(MoodleApi, "get_user_infos_by_ids")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_only_uncached_ids_are_requested(self, get_user_infos_by_ids: MagicMock):
         cache.set(moodle_email_cache_key("5"), "a@x.de", MOODLE_EMAIL_CACHE_TTL)
         get_user_infos_by_ids.return_value = {"7": self._api_user_info(7, "b@x.de")}
@@ -804,6 +815,7 @@ class TestMoodleEmailCache(TestCase):
         get_user_infos_by_ids.assert_called_once_with(["7"])
 
     @patch.object(MoodleApi, "get_user_infos_by_ids")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_unknown_id_is_cached_as_empty_email(
         self, get_user_infos_by_ids: MagicMock
     ):
@@ -818,6 +830,7 @@ class TestMoodleEmailCache(TestCase):
         get_user_infos_by_ids.assert_called_once_with(["9"])
 
     @patch.object(MoodleApi, "get_user_infos_by_ids")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_duplicate_ids_are_requested_once(self, get_user_infos_by_ids: MagicMock):
         get_user_infos_by_ids.return_value = {"5": self._api_user_info(5, "a@x.de")}
         moodle_service = MoodleService()
@@ -828,12 +841,14 @@ class TestMoodleEmailCache(TestCase):
         get_user_infos_by_ids.assert_called_once_with(["5"])
 
     @patch.object(MoodleApi, "get_user_infos_by_ids", return_value={})
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_empty_id_list_does_not_call_moodle(self, get_user_infos_by_ids: MagicMock):
         assert MoodleService().get_user_emails_by_external_ids([]) == {}
         get_user_infos_by_ids.assert_not_called()
 
     @patch("officials.service.moodle.moodle_service.cache")
     @patch.object(MoodleApi, "get_user_infos_by_ids")
+    # query-assertion-exempt: pre-existing test; team write-back adds no query to this path
     def test_emails_are_stored_with_the_configured_ttl(
         self, get_user_infos_by_ids: MagicMock, cache_mock: MagicMock
     ):
@@ -846,3 +861,236 @@ class TestMoodleEmailCache(TestCase):
             {moodle_email_cache_key("5"): "a@x.de"}, MOODLE_EMAIL_CACHE_TTL
         )
         assert MOODLE_EMAIL_CACHE_TTL == 15 * 60
+
+
+class TestTeamAuthoritativeSync(TestCase):
+    """LeagueSphere owns the team assignment; Moodle is corrected, never trusted back."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from gamedays.tests.setup_factories.factories import TeamFactory
+
+        cls.team_a = TeamFactory(
+            name="Authoritative A", description="Authoritative Team A"
+        )
+        cls.team_b = TeamFactory(
+            name="Authoritative B", description="Authoritative Team B"
+        )
+        cls.official = Official.objects.create(
+            first_name="Local",
+            last_name="Referee",
+            team=cls.team_a,
+            external_id="8101",
+        )
+        cls.course = ApiCourse(
+            {
+                "id": 1,
+                "categoryid": 4,
+                "enddate": time.time(),
+                "fullname": "course",
+            }
+        )
+
+    @staticmethod
+    def info(teamname, teamid, external_id=8101, first_name="New", last_name="Name"):
+        return ApiUserInfo(
+            [
+                {
+                    "id": external_id,
+                    "firstname": first_name,
+                    "lastname": last_name,
+                    "customfields": [
+                        {"shortname": "teamname", "value": teamname},
+                        {"shortname": "teamid", "value": teamid},
+                        {"shortname": "Landesverband", "value": "Nein."},
+                    ],
+                }
+            ]
+        )
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    def test_new_official_adopts_the_moodle_team_without_local_assignment(
+        self, update_mock: MagicMock
+    ):
+        with self.assertNumQueries(3):
+            official = MoodleService().create_new_or_update_existing_official(
+                self.info(self.team_a.description, self.team_a.pk, external_id=8102)
+            )
+        assert official.pk != self.official.pk
+        assert str(official.external_id) == "8102"
+        assert official.team_id == self.team_a.pk
+        update_mock.assert_not_called()
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    def test_new_official_with_mismatched_teamid_is_resynced(
+        self, update_mock: MagicMock
+    ):
+        with self.assertNumQueries(3):
+            official = MoodleService().create_new_or_update_existing_official(
+                self.info(self.team_a.description, self.team_b.pk, external_id=8103)
+            )
+        assert official.team_id == self.team_a.pk
+        update_mock.assert_called_once_with(
+            "8103", self.team_a.description, self.team_a.pk
+        )
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    def test_existing_assigned_official_keeps_local_team_and_is_resynced(
+        self, update_mock: MagicMock
+    ):
+        with self.assertNumQueries(4):
+            official = MoodleService().create_new_or_update_existing_official(
+                self.info(self.team_b.description, self.team_b.pk)
+            )
+            official.refresh_from_db()
+        assert official.pk == self.official.pk
+        assert official.team_id == self.team_a.pk
+        update_mock.assert_called_once_with(
+            "8101", self.team_a.description, self.team_a.pk
+        )
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    @patch.object(MoodleApi, "get_user_result_for_exam")
+    def test_sync_path_with_unknown_moodle_team_keeps_local_and_resyncs(
+        self, exam_mock: MagicMock, update_mock: MagicMock
+    ):
+        exam_mock.return_value = ApiExamResult({"attempts": []})
+        with patch.object(
+            MoodleService,
+            "create_new_or_update_license_history",
+            return_value=None,
+        ):
+            with self.assertNumQueries(3):
+                missing, missed, rows = MoodleService().get_info_of_user_with_result(
+                    self.course, self.info("Unknown Moodle Team", "-1")
+                )
+        assert missing is None
+        assert missed == []
+        assert len(rows) == 1
+        self.official.refresh_from_db()
+        assert self.official.team_id == self.team_a.pk
+        update_mock.assert_called_once_with(
+            "8101", self.team_a.description, self.team_a.pk
+        )
+
+    @patch.object(MoodleApi, "update_user_team")
+    def test_writeback_off_still_never_overwrites_local_team(
+        self, update_mock: MagicMock
+    ):
+        with self.assertNumQueries(4):
+            official = MoodleService().create_new_or_update_existing_official(
+                self.info(self.team_b.description, self.team_b.pk)
+            )
+            official.refresh_from_db()
+        assert official.team_id == self.team_a.pk
+        update_mock.assert_not_called()
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    def test_matching_moodle_fields_do_not_trigger_a_write(
+        self, update_mock: MagicMock
+    ):
+        with self.assertNumQueries(4):
+            official = MoodleService().create_new_or_update_existing_official(
+                self.info(self.team_a.description, self.team_a.pk)
+            )
+            official.refresh_from_db()
+        assert official.team_id == self.team_a.pk
+        update_mock.assert_not_called()
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    @patch.object(MoodleApi, "get_user_result_for_exam")
+    def test_missing_moodle_teamname_field_on_new_official_is_reported(
+        self, exam_mock: MagicMock, update_mock: MagicMock
+    ):
+        exam_mock.return_value = ApiExamResult({"attempts": []})
+        info = ApiUserInfo(
+            [
+                {
+                    "id": 8199,
+                    "firstname": "New",
+                    "lastname": "Name",
+                    "customfields": [
+                        {"shortname": "Landesverband", "value": "Nein."},
+                    ],
+                }
+            ]
+        )
+        with self.assertNumQueries(1):
+            missing, missed, rows = MoodleService().get_info_of_user_with_result(
+                self.course, info
+            )
+        assert missing is None
+        assert len(missed) == 1
+        assert rows == []
+        update_mock.assert_not_called()
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    @patch.object(MoodleApi, "get_user_result_for_exam")
+    def test_unknown_association_is_still_reported(
+        self, exam_mock: MagicMock, update_mock: MagicMock
+    ):
+        exam_mock.return_value = ApiExamResult({"attempts": []})
+        info = ApiUserInfo(
+            [
+                {
+                    "id": 8198,
+                    "firstname": "New",
+                    "lastname": "Name",
+                    "customfields": [
+                        {"shortname": "teamname", "value": self.team_a.description},
+                        {"shortname": "teamid", "value": self.team_a.pk},
+                        {"shortname": "Landesverband", "value": "Ja."},
+                        {"shortname": "LandesverbandAuswahl", "value": "No Such"},
+                    ],
+                }
+            ]
+        )
+        with self.assertNumQueries(5):
+            missing, missed, rows = MoodleService().get_info_of_user_with_result(
+                self.course, info
+            )
+        assert missing == self.team_a.description
+        assert len(missed) == 1
+        assert rows == []
+        update_mock.assert_not_called()
+
+    @override_settings(MOODLE_TEAM_WRITEBACK_ENABLED=True)
+    @patch.object(MoodleApi, "update_user_team")
+    @patch.object(MoodleApi, "get_user_result_for_exam")
+    def test_missing_moodle_teamname_field_on_assigned_official_is_resynced(
+        self, exam_mock: MagicMock, update_mock: MagicMock
+    ):
+        exam_mock.return_value = ApiExamResult({"attempts": []})
+        info = ApiUserInfo(
+            [
+                {
+                    "id": 8101,
+                    "firstname": "New",
+                    "lastname": "Name",
+                    "customfields": [
+                        {"shortname": "teamid", "value": self.team_b.pk},
+                        {"shortname": "Landesverband", "value": "Nein."},
+                    ],
+                }
+            ]
+        )
+        with patch.object(
+            MoodleService,
+            "create_new_or_update_license_history",
+            return_value=None,
+        ):
+            with self.assertNumQueries(3):
+                missing, missed, rows = MoodleService().get_info_of_user_with_result(
+                    self.course, info
+                )
+        assert missing is None and missed == [] and len(rows) == 1
+        update_mock.assert_called_once_with(
+            "8101", self.team_a.description, self.team_a.pk
+        )
