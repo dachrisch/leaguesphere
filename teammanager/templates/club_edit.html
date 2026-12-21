@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktranslate with name=club.name %}teammanager.club_edit.title {{ name }}{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    <div class="media-body">
+        <h1>{% blocktranslate with name=club.name %}teammanager.club_edit.heading {{ name }}{% endblocktranslate %}</h1>
+        {% if club.logo %}
+            <img src="{{ club.logo.url }}" alt="{{ club.name }}" width="96" height="96">
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" class="mt-3">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary" type="submit">{% translate "teammanager.club_edit.submit" %}</button>
+                <a class="btn btn-outline-danger" href="{% url 'club-detail' slug=club.slug %}">{% translate "teammanager.club_edit.cancel" %}</a>
+            </div>
+        </form>
+    </div>
+</article>
+{% endblock %}

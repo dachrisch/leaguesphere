@@ -82,26 +82,24 @@ def _team_seasons(team_ids) -> Tuple[Dict[int, int], Optional[int]]:
     """``(current season per team, newest season of the club)``, one query.
 
     ``Season`` has no dates: a team's current season is the newest ``slug``
-    it holds a ``SeasonLeagueTeam`` row in, exactly
-    ``RosterSeasonService.current_season``. The club's season is the newest
-    of those, used for the aggregated metrics. Doing this per team in Python
-    keeps the page at one query instead of one per team.
+    it holds a ``SeasonLeagueTeam`` row in, via
+    ``RosterSeasonService.newest_seasons`` (the same rule as
+    ``RosterSeasonService.current_season``). The club's season is the newest
+    of those, used for the aggregated metrics.
     """
-    season_by_team: Dict[int, int] = {}
-    club_season_id: Optional[int] = None
     if not team_ids:
-        return season_by_team, club_season_id
-    newest: Dict[int, Tuple[str, int]] = {}
-    rows = SeasonLeagueTeam.objects.filter(teams__id__in=team_ids).values_list(
-        "teams__id", "season_id", "season__slug"
+        return {}, None
+    newest = RosterSeasonService.newest_seasons(
+        SeasonLeagueTeam.objects.filter(teams__id__in=team_ids).values_list(
+            "teams__id", "season_id", "season__slug"
+        )
     )
-    for team_id, season_id, slug in rows:
-        if team_id not in newest or slug > newest[team_id][0]:
-            newest[team_id] = (slug, season_id)
-    for team_id, (_slug, season_id) in newest.items():
-        season_by_team[team_id] = season_id
-    if newest:
-        club_season_id = max(newest.values())[1]
+    season_by_team = {
+        team_id: season_id for team_id, (season_id, _slug) in newest.items()
+    }
+    club_season_id = (
+        max(newest.values(), key=lambda item: item[1])[0] if newest else None
+    )
     return season_by_team, club_season_id
 
 
@@ -246,6 +244,7 @@ def club_detail_context(club: Club, can_view_history: bool = False) -> dict:
     return {
         "club": club,
         "can_view_history": can_view_history,
+        "can_edit_club": can_view_history,
         "club_address_lines": _address_lines(
             club.street, club.postal_code, club.city, club.country
         ),

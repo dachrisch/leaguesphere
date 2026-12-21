@@ -6,14 +6,22 @@ from datetime import datetime
 import pandas as pd
 from django import forms
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import render, redirect
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
+from django.views import View
 from django.views.decorators.http import require_http_methods, require_POST
 
 from core.authz import OFF, ON, SHADOW, can, decide, shadow_compare
-from core.authz.views import actor_for, can_required, refusal
+from core.authz.errors import REFUSED_DETAIL
+from core.authz.views import CanRequiredMixin, actor_for, can_required, refusal
+from gamedays.service.club_history_service import ClubHistoryService
 from gamedays.service.roster_visibility import visible_team_ids
+from gamedays.validators import validate_club_homepage
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
 
 import gamedays.models
@@ -25,6 +33,129 @@ class Teamform(forms.ModelForm):
     class Meta:
         model = gamedays.models.Team
         exclude = []
+
+
+CLUB_FORM_FIELDS = (
+    "name",
+    "homepage",
+    "street",
+    "postal_code",
+    "city",
+    "country",
+    "venue_name",
+    "venue_street",
+    "venue_postal_code",
+    "venue_city",
+    "venue_country",
+    "association",
+    "logo",
+)
+_CLUB_FIELD_LABELS = {
+    "name": _lazy("teammanager.club_history.field_name"),
+    "logo": _lazy("teammanager.club_history.field_logo"),
+    "homepage": _lazy("teammanager.club_history.field_homepage"),
+    "street": _lazy("teammanager.club_history.field_street"),
+    "postal_code": _lazy("teammanager.club_history.field_postal_code"),
+    "city": _lazy("teammanager.club_history.field_city"),
+    "country": _lazy("teammanager.club_history.field_country"),
+    "venue_name": _lazy("teammanager.club_history.field_venue_name"),
+    "venue_street": _lazy("teammanager.club_history.field_venue_street"),
+    "venue_postal_code": _lazy("teammanager.club_history.field_venue_postal_code"),
+    "venue_city": _lazy("teammanager.club_history.field_venue_city"),
+    "venue_country": _lazy("teammanager.club_history.field_venue_country"),
+    "association": _lazy("teammanager.club_history.field_association"),
+}
+
+
+class ClubForm(forms.ModelForm):
+    """Edit a club profile; the homepage must stay an http/https URL."""
+
+    class Meta:
+        model = gamedays.models.Club
+        fields = CLUB_FORM_FIELDS
+        labels = _CLUB_FIELD_LABELS
+
+    def clean_homepage(self):
+        value = (self.cleaned_data.get("homepage") or "").strip()
+        validate_club_homepage(value)
+        return value
+
+
+def _club_snapshot(club) -> dict:
+    values = {
+        field: getattr(club, field)
+        for field in CLUB_FORM_FIELDS
+        if field != "association" and field != "logo"
+    }
+    values["association"] = club.association.name if club.association_id else ""
+    values["logo"] = club.logo.name if club.logo else ""
+    return values
+
+
+def _club_changes(before: dict, after: dict) -> dict:
+    return {
+        field: {"old": before[field], "new": after[field]}
+        for field in CLUB_FORM_FIELDS
+        if before[field] != after[field]
+    }
+
+
+class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
+    """Server-rendered club profile edit at ``/club/<slug>/edit/``."""
+
+    template_name = "club_edit.html"
+    can_action = "club.manage"
+
+    def get_can_object(self):
+        if not hasattr(self, "_club"):
+            self._club = gamedays.models.Club.objects.select_related("association").get(
+                slug=self.kwargs["slug"]
+            )
+        return self._club
+
+    def legacy_check(self):
+        return bool(self.request.user.is_staff)
+
+    def get_can_league(self, league):
+        # a club is not narrowed by the session's active league
+        return None
+
+    def _allowed(self, club) -> bool:
+        actor, _league = actor_for(self.request)
+        return decide(
+            actor,
+            self.can_action,
+            club,
+            None,
+            legacy=lambda: bool(self.request.user.is_staff),
+        )
+
+    def get(self, request, *args, **kwargs):
+        club = self.get_can_object()
+        return render(
+            request, self.template_name, {"club": club, "form": ClubForm(instance=club)}
+        )
+
+    def post(self, request, *args, **kwargs):
+        club = self.get_can_object()
+        if not self._allowed(club):  # recheck the write, never trust the form
+            raise PermissionDenied(REFUSED_DETAIL)
+        before = _club_snapshot(club)
+        form = ClubForm(request.POST, request.FILES, instance=club)
+        if form.is_valid():
+            with transaction.atomic():
+                saved = form.save()
+                changes = _club_changes(before, _club_snapshot(saved))
+                ClubHistoryService.record(
+                    actor=request.user,
+                    action="updated",
+                    club=saved,
+                    changes=changes,
+                    note=_("teammanager.club_edit.audit_note"),
+                )
+            messages.success(request, _("teammanager.club_edit.saved"))
+            return redirect("club-detail", slug=saved.slug)
+        return render(request, self.template_name, {"club": club, "form": form})
 
 
 class Userform(forms.ModelForm):

@@ -83,6 +83,21 @@ class RosterSeasonService:
         return seasons[0] if seasons else None
 
     @staticmethod
+    def newest_seasons(rows):
+        """``{owner_id: (season_id, slug)}`` choosing the newest slug per owner.
+
+        ``rows`` are ``(owner_id, season_id, slug)`` tuples from a single
+        ``SeasonLeagueTeam`` query (the club page). The same newest-slug rule
+        as :meth:`current_season`, applied in one pass without a query per
+        team.
+        """
+        newest = {}
+        for owner_id, season_id, slug in rows:
+            if owner_id not in newest or slug > newest[owner_id][1]:
+                newest[owner_id] = (season_id, slug)
+        return newest
+
+    @staticmethod
     def season_scope(season):
         """The ``Q`` of the rows that belong to ``season`` (no query).
 

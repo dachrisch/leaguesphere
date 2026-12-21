@@ -1,9 +1,11 @@
 """Club identity: the Verein a team belongs to (issue #3240)."""
 
-from django.test import TestCase
+from django.core.exceptions import ValidationError
+from django.test import SimpleTestCase, TestCase
 
 from gamedays.models import Club, Team, TeamCategory
 from gamedays.tests.setup_factories.factories import ClubFactory, TeamFactory
+from gamedays.validators import validate_club_homepage
 
 
 class TestClub(TestCase):
@@ -26,6 +28,36 @@ class TestClub(TestCase):
 
         assert club.association_id is None
         assert not hasattr(club, "league_id")
+
+    def test_homepage_must_be_http_or_https(self):
+        with self.assertNumQueries(1):
+            club = Club.objects.create(
+                name="Valid Homepage", homepage="https://example.com"
+            )
+        assert club.homepage == "https://example.com"
+
+        with self.assertNumQueries(0):
+            with self.assertRaises(ValidationError):
+                Club.objects.create(name="Bad Homepage", homepage="ftp://example.com")
+
+
+class TestClubHomepageValidator(SimpleTestCase):
+    def test_empty_homepage_is_allowed(self):
+        validate_club_homepage("")
+
+    def test_http_and_https_homepages_are_allowed(self):
+        validate_club_homepage("http://example.com")
+        validate_club_homepage("https://example.com/path?q=1")
+
+    def test_other_schemes_are_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_club_homepage("ftp://example.com")
+        with self.assertRaises(ValidationError):
+            validate_club_homepage("javascript:alert(1)")
+
+    def test_protocol_relative_url_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            validate_club_homepage("//example.com")
 
 
 class TestTeamClubDisplay(TestCase):

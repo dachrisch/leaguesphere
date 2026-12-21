@@ -117,6 +117,9 @@ msgstr "Delete"
 msgid "teammanager.team_detail.edit_team"
 msgstr "edit"
 
+msgid "teammanager.club_detail.edit_link"
+msgstr "Verein bearbeiten"
+
 msgid "teammanager.club_detail.history_link"
 msgstr "Verlauf"
 
@@ -159,6 +162,20 @@ msgstr "Saison: %(season)s"
 
 msgid "teammanager.club_detail.no_teams"
 msgstr "Noch keine Teams"
+
+#, python-format
+msgid "teammanager.club_edit.title %(name)s"
+msgstr "Verein bearbeiten: %(name)s"
+
+#, python-format
+msgid "teammanager.club_edit.heading %(name)s"
+msgstr "Verein %(name)s bearbeiten"
+
+msgid "teammanager.club_edit.submit"
+msgstr "Speichern"
+
+msgid "teammanager.club_edit.cancel"
+msgstr "Abbrechen"
 
 msgid "teammanager.club_history.page_title"
 msgstr "Verlauf: "
@@ -297,6 +314,12 @@ msgstr "Birthdate"
 #, python-format
 msgid "teammanager.upload_csv.example_player %(number)s"
 msgstr "Player %(number)s"
+
+msgid "teammanager.club_edit.audit_note"
+msgstr "Vereinsprofil bearbeitet"
+
+msgid "teammanager.club_edit.saved"
+msgstr "Vereinsprofil gespeichert."
 
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "THIS IS NOT A CSV FILE"

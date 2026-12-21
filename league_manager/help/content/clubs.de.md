@@ -10,7 +10,13 @@ Die Seite zeigt:
 - **Teams, Spieler und Sideline-Personal nach Kategorie** (Herren, Damen, Jugend),
 - alle Teams des Vereins: ein Klick führt in den [Roster](/help/roster/) der laufenden Saison.
 
-Für Gäste sind Namen und Passnummern im Roster unkenntlich – genau wie überall auf der Plattform.
+Für Gäste sind Namen und Passnummern im Roster unkenntlich - genau wie überall auf der Plattform.
+
+## Verein bearbeiten
+
+Berechtigte sehen auf der Vereinsseite den Link **Verein bearbeiten** (`/club/<slug>/edit/`): dort werden Name, Homepage, Vereinsadresse, Spielort, Verband und Logo gepflegt. Die Homepage muss eine `http`- oder `https`-Adresse sein; andere Schemes werden abgelehnt. Jede erfolgreiche Änderung steht danach im Verlauf.
+
+Bearbeiten dürfen der **Vereinsmanager** des eigenen Vereins, Liga-Administratoren der Liga, in der ein Team des Vereins spielt, und Staff. Gäste, normale Konten und Manager anderer Vereine sehen den Link nicht und werden beim direkten Aufruf abgewiesen.
 
 ## Änderungsverlauf
 
