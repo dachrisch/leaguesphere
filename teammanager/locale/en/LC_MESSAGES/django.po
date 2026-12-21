@@ -163,9 +163,11 @@ msgstr "Season: %(season)s"
 msgid "teammanager.club_detail.no_teams"
 msgstr "No teams yet"
 
+#, python-format
 msgid "teammanager.club_edit.title %(name)s"
 msgstr "Edit %(name)s"
 
+#, python-format
 msgid "teammanager.club_edit.heading %(name)s"
 msgstr "Edit %(name)s"
 

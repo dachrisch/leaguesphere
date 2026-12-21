@@ -7,13 +7,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('gamedays', '0059_clubhistoryentry'),
+        ("gamedays", "0059_clubhistoryentry"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='club',
-            name='homepage',
-            field=models.URLField(blank=True, default='', max_length=500, validators=[gamedays.validators.validate_club_homepage]),
+            model_name="club",
+            name="homepage",
+            field=models.URLField(
+                blank=True,
+                default="",
+                max_length=500,
+                validators=[gamedays.validators.validate_club_homepage],
+            ),
         ),
     ]
