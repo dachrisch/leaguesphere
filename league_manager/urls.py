@@ -88,6 +88,7 @@ from access.league_admin import league_admin_site
 from journey.progress_view import GameProgressPageView
 from liveticker.stream.views import liveticker_stream_health
 from teammanager.club_detail import clubdetail
+from teammanager.club_history import ClubHistoryView
 from league_manager.sitemaps import (
     StaticViewSitemap,
     LeaguetableSitemap,
@@ -214,6 +215,7 @@ urlpatterns = [
     path("teammanager/", include("teammanager.urls")),
     # The public club profile (#3241) sits at the root, not under
     # /teammanager/: it is a fan-facing page, the view lives in teammanager.
+    path("club/<slug:slug>/history/", ClubHistoryView.as_view(), name="club-history"),
     path("club/<slug:slug>/", clubdetail, name="club-detail"),
     path("scorecard/v2/", include("scorecard_v2.urls")),
     path("scorecard/", include("scorecard.urls")),

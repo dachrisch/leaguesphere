@@ -166,6 +166,27 @@ msgstr "New application link created."
 msgid "Spieltage"
 msgstr "Gamedays"
 
+msgid "gamedays.models.club_history_action_created"
+msgstr "Created"
+
+msgid "gamedays.models.club_history_action_updated"
+msgstr "Updated"
+
+msgid "gamedays.models.club_history_action_referee_reassigned"
+msgstr "Referee reassigned"
+
+msgid "gamedays.models.club_history_action_sg_member_added"
+msgstr "SG member added"
+
+msgid "gamedays.models.club_history_action_sg_member_removed"
+msgstr "SG member removed"
+
+msgid "gamedays.models.club_history_action_team_added"
+msgstr "Team added"
+
+msgid "gamedays.models.club_history_action_team_removed"
+msgstr "Team removed"
+
 msgid "gamedays.forms.select_placeholder"
 msgstr "Please select"
 

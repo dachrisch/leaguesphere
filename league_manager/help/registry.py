@@ -146,8 +146,8 @@ HELP_TOPICS = [
         group="spielbetrieb",
         title={"de": "Vereine", "en": "Clubs"},
         summary={
-            "de": "Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams eines Vereins.",
-            "en": "The public club page: profile, venue, key figures and all teams of a club.",
+            "de": "Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams eines Vereins; Staff sehen den Änderungsverlauf.",
+            "en": "The public club page: profile, venue, key figures and all teams of a club; staff can open the change history.",
         },
         icon="bi-shield",
         order=35,

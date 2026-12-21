@@ -15,7 +15,7 @@ This is the source of truth for the shared domain objects. Other apps depend on 
   [journey](../journey/AGENTS.md) read/write game data through this app's models and API.
 
 ## Key models (`models.py`)
-`Season`, `League`, `Association`, `Club` (+ `TeamCategory`), `Team` (`Team.club`,
+`Season`, `League`, `Association`, `Club` (+ `TeamCategory`), `ClubHistoryEntry`, `Team` (`Team.club`,
 `Team.category`), `SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
 `Gameresult`, `GameOfficial`, `GameSetup`, `TeamLog`, `UserProfile`, `Person`,
 `Permissions`/`UserPermissions`, `Achievement`/`PlayerAchievement`,
@@ -38,6 +38,8 @@ This is where the real logic lives — read it before changing behavior:
 - `league_statistics_service.py`, `model_statistics_wrapper.py` — aggregate stats.
 - `model_wrapper.py`, `model_helper.py`, `wrapper/` — read-model wrappers over the ORM.
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
+- `club_history_service.py` — `ClubHistoryService.record`, the single append choke point
+  for the append-only `ClubHistoryEntry` audit trail (#3252).
 
 ## API (`api/`)
 `api/game_views.py`, `api/gameday_views.py`, `api/result_views.py`, `api/serializers.py`,

@@ -3,6 +3,7 @@ from django.test import TestCase
 from access import predicates as p
 from access.tests.world import World
 from core.authz import Actor
+from gamedays.models import Club, Season, SeasonLeagueTeam, Team
 
 
 class PredicateTest(TestCase):
@@ -25,6 +26,25 @@ class PredicateTest(TestCase):
         assert p.league_ids_of(actor, object(), league=w.b) == frozenset()
         # with no object, the explicit league stands for itself
         assert p.league_ids_of(actor, None, league=w.b.pk) == {w.b.pk}
+
+    # query-assertion-exempt: predicate truth table; caching cost asserted in test_current_leagues_and_plays_in_are_cached_per_actor
+    def test_league_ids_of_a_club_follow_its_teams_current_seasons(self):
+        w, actor = self.w, Actor()
+        club = Club.objects.create(name="Club A")
+        new_team = Team.objects.create(
+            name="Club A New", description="Club A New", location="x", club=club
+        )
+        SeasonLeagueTeam.objects.get(season=w.season, league=w.a).teams.add(new_team)
+        older = Season.objects.create(name="2029")
+        older_row = SeasonLeagueTeam.objects.create(season=older, league=w.b)
+        older_row.teams.add(new_team)
+
+        with self.assertNumQueries(1):
+            assert p.league_ids_of(actor, club) == {w.a.pk}
+            assert p.league_ids_of(actor, club) == {w.a.pk}
+
+        empty_club = Club.objects.create(name="Empty Club")
+        assert p.league_ids_of(actor, empty_club) == frozenset()
 
     # query-assertion-exempt: predicate truth table; caching cost asserted in test_current_leagues_and_plays_in_are_cached_per_actor
     def test_team_of_and_officiating_team(self):

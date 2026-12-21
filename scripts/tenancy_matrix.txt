@@ -31,6 +31,7 @@ gamedays.Season | global | public
 gamedays.League | global | public
 gamedays.Association | global | public
 gamedays.Club | global | public  # Verein identity (name, address, logo); no league tenant
+gamedays.ClubHistoryEntry | global | non-public  # audit trail of club edits (actor identity, field diffs); no league FK
 gamedays.Team | derived:slt | public
 gamedays.SeasonLeagueTeam | league | public
 gamedays.Gameday | league | mixed:status

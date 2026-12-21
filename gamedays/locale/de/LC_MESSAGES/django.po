@@ -166,6 +166,27 @@ msgstr "Neuer Anmeldelink erzeugt."
 msgid "Spieltage"
 msgstr "Spieltage"
 
+msgid "gamedays.models.club_history_action_created"
+msgstr "Angelegt"
+
+msgid "gamedays.models.club_history_action_updated"
+msgstr "Bearbeitet"
+
+msgid "gamedays.models.club_history_action_referee_reassigned"
+msgstr "Schiedsrichter neu zugeordnet"
+
+msgid "gamedays.models.club_history_action_sg_member_added"
+msgstr "SG-Mitglied hinzugefügt"
+
+msgid "gamedays.models.club_history_action_sg_member_removed"
+msgstr "SG-Mitglied entfernt"
+
+msgid "gamedays.models.club_history_action_team_added"
+msgstr "Team hinzugefügt"
+
+msgid "gamedays.models.club_history_action_team_removed"
+msgstr "Team entfernt"
+
 msgid "gamedays.forms.select_placeholder"
 msgstr "Bitte auswählen"
 

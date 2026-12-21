@@ -37,7 +37,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Team-Anmeldung zu Spieltagen](https://leaguesphere.app/help/team-applications/): Teams bewerben sich innerhalb eines Anmeldefensters um die Teilnahme an einem Spieltag; die Organisation plant danach nach Eingangsreihenfolge.
 - [Ligatabellen](https://leaguesphere.app/help/league-tables/): Platzierungen je Liga und Saison, automatisch berechnet.
 - [Teams & Offizielle](https://leaguesphere.app/help/teams-officials/): Kader, Pässe und Schiedsrichter-Einsätze.
-- [Vereine](https://leaguesphere.app/help/clubs/): Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams.
+- [Vereine](https://leaguesphere.app/help/clubs/): Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams; Staff sehen den Änderungsverlauf.
 - [Roster](https://leaguesphere.app/help/roster/): Spieler:innen im Kader pflegen: Trikotnummer, Saison, Austritt, Verlauf und Transfers.
 - [Ergebnisse erfassen](https://leaguesphere.app/help/recording-results/): Auf dem Platz Ergebnisse eintragen: Offizielle, Spielzüge, Halbzeit und Abschluss.
 - [Scorecard v2](https://leaguesphere.app/help/scorecard-v2/): Beta: die neue Erfassung am Feld – vom Spieltag über die Vorbereitung bis zum Ergebnis, auch offline.

@@ -30,6 +30,57 @@ msgstr "Jugend"
 msgid "teammanager.club_detail.category_unknown"
 msgstr "Ohne Kategorie"
 
+msgid "teammanager.club_history.field_name"
+msgstr "Name"
+
+msgid "teammanager.club_history.field_slug"
+msgstr "Slug"
+
+msgid "teammanager.club_history.field_logo"
+msgstr "Logo"
+
+msgid "teammanager.club_history.field_homepage"
+msgstr "Homepage"
+
+msgid "teammanager.club_history.field_street"
+msgstr "Straße"
+
+msgid "teammanager.club_history.field_postal_code"
+msgstr "PLZ"
+
+msgid "teammanager.club_history.field_city"
+msgstr "Ort"
+
+msgid "teammanager.club_history.field_country"
+msgstr "Land"
+
+msgid "teammanager.club_history.field_venue_name"
+msgstr "Spielort"
+
+msgid "teammanager.club_history.field_venue_street"
+msgstr "Spielort-Straße"
+
+msgid "teammanager.club_history.field_venue_postal_code"
+msgstr "Spielort-PLZ"
+
+msgid "teammanager.club_history.field_venue_city"
+msgstr "Spielort-Ort"
+
+msgid "teammanager.club_history.field_venue_country"
+msgstr "Spielort-Land"
+
+msgid "teammanager.club_history.field_association"
+msgstr "Verband"
+
+msgid "teammanager.club_history.field_referee"
+msgstr "Schiedsrichter"
+
+msgid "teammanager.club_history.field_team"
+msgstr "Team"
+
+msgid "teammanager.club_history.field_category"
+msgstr "Kategorie"
+
 msgid "teammanager.team_detail.club_link"
 msgstr "Verein:"
 
@@ -65,6 +116,9 @@ msgstr "Delete"
 
 msgid "teammanager.team_detail.edit_team"
 msgstr "edit"
+
+msgid "teammanager.club_detail.history_link"
+msgstr "Verlauf"
 
 msgid "teammanager.club_detail.club_address"
 msgstr "Vereinsadresse"
@@ -105,6 +159,45 @@ msgstr "Saison: %(season)s"
 
 msgid "teammanager.club_detail.no_teams"
 msgstr "Noch keine Teams"
+
+msgid "teammanager.club_history.page_title"
+msgstr "Verlauf: "
+
+msgid "teammanager.club_history.heading"
+msgstr "Verlauf: "
+
+msgid "teammanager.club_history.back_to_club"
+msgstr "Zurück zum Verein"
+
+msgid "teammanager.club_history.column_date"
+msgstr "Datum"
+
+msgid "teammanager.club_history.column_actor"
+msgstr "Von"
+
+msgid "teammanager.club_history.column_action"
+msgstr "Aktion"
+
+msgid "teammanager.club_history.column_changes"
+msgstr "Änderungen"
+
+msgid "teammanager.club_history.column_note"
+msgstr "Notiz"
+
+msgid "teammanager.club_history.unknown_actor"
+msgstr "Unbekannt"
+
+msgid "teammanager.club_history.empty"
+msgstr "Noch kein Verlauf vorhanden."
+
+msgid "teammanager.club_history.pagination"
+msgstr "Seitennavigation"
+
+msgid "teammanager.club_history.previous"
+msgstr "Zurück"
+
+msgid "teammanager.club_history.next"
+msgstr "Weiter"
 
 msgid "teammanager.create_team.title"
 msgstr "create Team"
