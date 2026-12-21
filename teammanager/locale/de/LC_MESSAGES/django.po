@@ -225,6 +225,9 @@ msgstr "Notiz"
 msgid "teammanager.club_history.unknown_actor"
 msgstr "Unbekannt"
 
+msgid "teammanager.club_referees.audit_note"
+msgstr "Schiedsrichter vom Vereinsmanager neu zugeordnet"
+
 msgid "teammanager.club_history.empty"
 msgstr "Noch kein Verlauf vorhanden."
 

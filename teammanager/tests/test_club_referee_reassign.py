@@ -138,12 +138,15 @@ class ClubRefereeReassignTest(TestCase):
         entry = ClubHistoryEntry.objects.get(club=self.club)
         assert entry.action == "referee_reassigned"
         assert entry.actor == self.manager
+        assert entry.changes["referee"] == {
+            "id": self.official.pk,
+            "name": "Anna Alpha",
+        }
         assert entry.changes["team"] == {
             "old": self.team_x.description,
             "new": self.team_y.description,
         }
-        assert "Anna Alpha" in str(entry.changes)
-        assert entry.note
+        assert entry.note == "teammanager.club_referees.audit_note"
         assert not ClubHistoryEntry.objects.filter(club=self.other_club).exists()
 
         pin_request_path_caches()
@@ -152,7 +155,14 @@ class ClubRefereeReassignTest(TestCase):
         ).content.decode()
         assert "Schiedsrichter neu zugeordnet" in history
         assert f"{self.team_x.description} → {self.team_y.description}" in history
-        assert "Anna Alpha" in history
+        assert f"Anna Alpha (#{self.official.pk})" in history
+        assert "Schiedsrichter vom Vereinsmanager neu zugeordnet" in history
+
+        english = self.client.get(
+            reverse("club-history", kwargs={"slug": self.club.slug}),
+            HTTP_ACCEPT_LANGUAGE="en",
+        ).content.decode()
+        assert "Referee reassigned by the club manager" in english
 
     # query-assertion-exempt: no-op refusal outcome
     def test_same_team_is_a_noop_without_history(self):

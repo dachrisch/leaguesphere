@@ -225,6 +225,9 @@ msgstr "Note"
 msgid "teammanager.club_history.unknown_actor"
 msgstr "Unknown"
 
+msgid "teammanager.club_referees.audit_note"
+msgstr "Referee reassigned by the club manager"
+
 msgid "teammanager.club_history.empty"
 msgstr "No history yet."
 

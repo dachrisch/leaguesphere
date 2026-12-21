@@ -54,7 +54,9 @@ class ClubRefereeReassignView(LoginRequiredMixin, CanRequiredMixin, View):
 
     def post(self, request, *args, **kwargs):
         club = self.get_can_object()
-        if not self._allowed(club):  # recheck the write, never trust the form
+        # CanRequiredMixin already decided on the same club in dispatch; this
+        # recheck keeps the write self-contained and guards direct calls.
+        if not self._allowed(club):
             raise PermissionDenied(REFUSED_DETAIL)
         official_id = self._posted_int("official_id")
         team_id = self._posted_int("team_id")

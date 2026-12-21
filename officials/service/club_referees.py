@@ -6,16 +6,15 @@ form), the local change and its ``ClubHistoryEntry`` commit together, and the
 history entry is the only audit log.
 
 SG seam (#3243): shared teams (Spielgemeinschaften) are not modeled yet. Until
-they are, a destination must be one of the club's own teams. When SG
-participation lands, extend ``team_is_allowed_destination`` and
-``destination_teams_for_club`` together; no fake SG model is introduced here.
+they are, a destination must be one of the club's own teams, enforced by
+``team_is_allowed_destination`` (the club page's destination list must follow
+the same rule); no fake SG model is introduced here.
 """
 
 from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Team
 from gamedays.service.club_history_service import ClubHistoryService
@@ -32,11 +31,6 @@ class ReassignmentOutcome:
     official: Official
     previous_team: Team
     new_team: Team
-
-
-def destination_teams_for_club(club):
-    """Teams an official of ``club`` may be assigned to (the SG seam, #3243)."""
-    return Team.objects.filter(club=club).order_by("description")
 
 
 def team_is_allowed_destination(team: Team, club) -> bool:
@@ -68,12 +62,14 @@ def reassign_club_referee(
             action="referee_reassigned",
             club=club,
             changes={
-                "referee": {"old": "", "new": full_name},
+                "referee": {"id": official.pk, "name": full_name},
                 "team": {
                     "old": previous_team.description,
                     "new": destination_team.description,
                 },
             },
-            note=_("officials.club_referees.audit_note"),
+            # A stable key, translated by the history page in the reader's
+            # language instead of freezing the writer's active language.
+            note="teammanager.club_referees.audit_note",
         )
     return ReassignmentOutcome(True, official, previous_team, destination_team)
