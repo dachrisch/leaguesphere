@@ -33,18 +33,19 @@ from access.service.roles import RoleError
 from core.authz import Actor
 
 
-def _check_may_invite(actor: Actor, league, team, kind: dict) -> None:
-    if not roles.may_grant(actor, league, team, **kind):
+def _check_may_invite(actor: Actor, league, team, club, kind: dict) -> None:
+    if not roles.may_grant(actor, league, team, club=club, **kind):
         raise RoleError(_("access.invitations.not_allowed"))
 
 
 def pending_in(scope) -> List[Invitation]:
     """Open and expired (not accepted, not withdrawn) invitations of ``scope``."""
-    league, team = roles.scope_of(scope)
+    league, team, club = roles.scope_of(scope)
     return list(
         Invitation.objects.filter(
             league=league,
             team=team,
+            club=club,
             accepted_at__isnull=True,
             withdrawn_at__isnull=True,
         ).select_related("created_by")
@@ -53,22 +54,27 @@ def pending_in(scope) -> List[Invitation]:
 
 def create(actor: Actor, scope, email: str, key: str) -> Tuple[Invitation, str]:
     """Invite ``email`` to ``key`` in ``scope``; returns the row and its token."""
-    league, team = roles.scope_of(scope)
+    league, team, club = roles.scope_of(scope)
     email = (email or "").strip()
     try:
         validate_email(email)
     except ValidationError:
         raise RoleError(_("access.invitations.email_invalid"))
     kind = roles.kind_of(key)
-    _check_may_invite(actor, league, team, kind)
+    _check_may_invite(actor, league, team, club, kind)
     if (
         Invitation.objects.pending()
-        .filter(email__iexact=email, league=league, team=team, **kind)
+        .filter(email__iexact=email, league=league, team=team, club=club, **kind)
         .exists()
     ):
         raise RoleError(_("access.invitations.already_pending"))
     row = Invitation(
-        email=email, league=league, team=team, created_by=actor.user, **kind
+        email=email,
+        league=league,
+        team=team,
+        club=club,
+        created_by=actor.user,
+        **kind,
     )
     token = row.new_token()
     row.save()
@@ -78,17 +84,18 @@ def create(actor: Actor, scope, email: str, key: str) -> Tuple[Invitation, str]:
 def _own(scope, pk) -> Invitation:
     """The unused invitation ``pk`` of ``scope``, locked (call in a transaction),
     so a regenerate or withdraw cannot race an accept."""
-    league, team = roles.scope_of(scope)
+    league, team, club = roles.scope_of(scope)
     row = (
         Invitation.objects.select_for_update()
         .filter(
             pk=pk,
             league=league,
             team=team,
+            club=club,
             accepted_at__isnull=True,
             withdrawn_at__isnull=True,
         )
-        .select_related("league", "team")
+        .select_related("league", "club", "team")
         .first()
     )
     if row is None:
@@ -101,7 +108,11 @@ def regenerate(actor: Actor, scope, pk: int) -> Tuple[Invitation, str]:
     """A new link (and 14 days) for an unused invitation; the old link dies."""
     row = _own(scope, pk)
     _check_may_invite(
-        actor, row.league, row.team, {"preset": row.preset, "action": row.action}
+        actor,
+        row.league,
+        row.team,
+        row.club,
+        {"preset": row.preset, "action": row.action},
     )
     token = row.new_token()
     row.created_by = actor.user
@@ -114,7 +125,11 @@ def withdraw(actor: Actor, scope, pk: int) -> Invitation:
     """Withdraw an unused invitation: only for a role the actor could grant."""
     row = _own(scope, pk)
     _check_may_invite(
-        actor, row.league, row.team, {"preset": row.preset, "action": row.action}
+        actor,
+        row.league,
+        row.team,
+        row.club,
+        {"preset": row.preset, "action": row.action},
     )
     row.withdrawn_at = timezone.now()
     row.save(update_fields=["withdrawn_at"])
@@ -152,7 +167,7 @@ def accept(invitation: Invitation, user) -> Grant:
     """Grant the invited role to ``user``; one use, R66 checked again."""
     row = (
         Invitation.objects.select_for_update()
-        .select_related("created_by", "league", "team")
+        .select_related("created_by", "league", "club", "team")
         .get(pk=invitation.pk)
     )
     check_acceptable(row, user)
@@ -167,6 +182,8 @@ def accept(invitation: Invitation, user) -> Grant:
     inviter = Actor(user=row.created_by)
     if row.team_id is not None and not roles.reaches_team(inviter, row.team_id):
         raise InvitationError(REISSUE)
+    if row.club_id is not None and not roles.reaches_club(inviter, row.club_id):
+        raise InvitationError(REISSUE)
     try:
         grant, _created = Grant.objects.grant(
             user,
@@ -175,6 +192,7 @@ def accept(invitation: Invitation, user) -> Grant:
             action=row.action,
             league=row.league,
             team=row.team,
+            club=row.club,
         )
     except DelegationError:
         raise InvitationError(REISSUE)

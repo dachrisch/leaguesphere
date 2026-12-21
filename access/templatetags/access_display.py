@@ -8,7 +8,7 @@ from django import template
 from django.utils.translation import gettext as _
 
 from access import actions as catalogue
-from gamedays.models import League, Team
+from gamedays.models import Club, League, Team
 
 register = template.Library()
 
@@ -16,7 +16,9 @@ register = template.Library()
 @register.filter
 def scope_name(held, names):
     """The league/team name of a ``Held`` grant, from the view's ``scope_names``."""
-    if held.team_id:
+    if held.club_id:
+        key = f"club:{held.club_id}"
+    elif held.team_id:
         key = f"team:{held.team_id}"
     elif held.league_id:
         key = f"league:{held.league_id}"
@@ -39,7 +41,11 @@ def refusal_sentence(refusal):
     kind, _unused, pk = (refusal.get("scope") or "").partition(":")
     place = ""
     if pk.isdigit():
-        model = League if kind == "league" else Team if kind == "team" else None
+        model = (
+            League
+            if kind == "league"
+            else Club if kind == "club" else Team if kind == "team" else None
+        )
         if model is not None:
             place = model.objects.filter(pk=pk).values_list("name", flat=True).first()
     if place:

@@ -38,12 +38,15 @@ PEOPLE = "people.manage"
 
 
 def refusal_scope(obj: Any, league: Any = None) -> Optional[str]:
-    """The scope to ask for after a refusal on ``obj``: ``team:<id>`` for a
-    team, ``league:<id>`` for a league or anything with one (a gameday, a
-    game through its gameday), else the given league; ``None`` when there is
-    none. Read by model label and attributes: ``core`` imports no app."""
+    """The scope to ask for after a refusal on ``obj``: ``club:<id>`` for a
+    club, ``team:<id>`` for a team, ``league:<id>`` for a league or anything
+    with one (a gameday, a game through its gameday), else the given league;
+    ``None`` when there is none. Read by model label and attributes: ``core``
+    imports no app."""
     if obj is not None:
         label = getattr(getattr(obj, "_meta", None), "label", "")
+        if label == "gamedays.Club":
+            return f"club:{obj.pk}"
         if label == "gamedays.Team":
             return f"team:{obj.pk}"
         if label == "gamedays.League":

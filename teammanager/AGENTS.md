@@ -16,7 +16,7 @@ primary human-facing entry point for team data that scheduling and scoring then 
 - `club_detail.py` — the public club profile (`/club/<slug>/`): profile, addresses,
   computed metrics and the club's teams, with a flat query count.
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
-  append-only entries, staff/Liga-Admin gate (`team.manage`) and the #3264 club-scope seam.
+  append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
 - `forms.py` — team/user/player forms.
 - `urls.py` — routes below.
 

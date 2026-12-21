@@ -94,6 +94,9 @@ class MyLeaguesView(_MeView):
             for league_id in world.teams[h.team_id].current_leagues:
                 roles[league_id].update({h.preset} - {None})
                 teams[league_id].add(h.team_id)
+        for h in member.club:
+            for league_id in world.clubs[h.club_id].current_leagues:
+                roles[league_id].update({h.preset} - {None})
         payload = [
             {
                 "slug": world.leagues[pk].slug,
@@ -140,6 +143,7 @@ class MyPermissionsView(_MeView):
             member.team,
             member.world,
         )
+        club = member.club
         if slug:
             league_id = world.league_by_slug(slug)
             if league_id is None:
@@ -151,6 +155,9 @@ class MyPermissionsView(_MeView):
             actions |= h.actions
         for h in league:
             if league_id is not None and h.league_id == league_id:
+                actions |= h.actions
+        for h in club:
+            if league_id is None or league_id in world.clubs[h.club_id].current_leagues:
                 actions |= h.actions
         # Like the kernel: rights over the team itself count only in its current
         # league once a league is named (D32); game actions follow the game, in

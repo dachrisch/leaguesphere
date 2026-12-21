@@ -24,13 +24,19 @@ from access.service import requests as service
 from access.service.roles import label_of
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
-from gamedays.models import League, Team
+from gamedays.models import Club, League, Team
 
 PER_PAGE = 25
 
 PRESET_CHOICES = [
     (key, catalogue.PRESETS[key].label_de)
-    for key in ("TEAM_MANAGER", "SCOREKEEPER", "LEAGUE_ADMIN", "OFFICIALS_COORDINATOR")
+    for key in (
+        "TEAM_MANAGER",
+        "CLUB_MANAGER",
+        "SCOREKEEPER",
+        "LEAGUE_ADMIN",
+        "OFFICIALS_COORDINATOR",
+    )
 ]
 
 
@@ -48,13 +54,11 @@ def _int(value) -> int:
 
 
 def _scope_names(held) -> dict:
-    """``{"league:<id>": name, "team:<id>": name}`` for the held grants.
-
-    Two queries at most (none without a scoped grant): the list says the name,
-    not the id (UI review #3146).
-    """
+    """``{"league:<id>": name, "club:<id>": name, "team:<id>": name}`` for the
+    held grants. Three queries at most (none without a scoped grant)."""
     league_ids = {h.league_id for h in held if h.league_id}
     team_ids = {h.team_id for h in held if h.team_id}
+    club_ids = {h.club_id for h in held if h.club_id}
     names = {}
     if league_ids:
         names.update(
@@ -70,6 +74,15 @@ def _scope_names(held) -> dict:
             {
                 f"team:{pk}": name
                 for pk, name in Team.objects.filter(pk__in=team_ids).values_list(
+                    "pk", "name"
+                )
+            }
+        )
+    if club_ids:
+        names.update(
+            {
+                f"club:{pk}": name
+                for pk, name in Club.objects.filter(pk__in=club_ids).values_list(
                     "pk", "name"
                 )
             }
@@ -165,9 +178,9 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
                 } | {"sys"}
                 if scope_key not in offered:  # only what the form offers (D44)
                     raise service.RequestError(_("access.requests.scope_not_offered"))
-                league, team = service.parse_scope(scope_key)
+                league, team, club = service.parse_scope_parts(scope_key)
                 key = request.POST.get("role", "")
-                target = service.target(key, league, team)
+                target = service.target(key, league, team, club)
                 service.file(actor, target, request.POST.get("reason", ""))
                 messages.success(
                     request,

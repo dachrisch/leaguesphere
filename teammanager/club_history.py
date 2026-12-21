@@ -1,14 +1,14 @@
-"""Club data history page (#3252).
+"""Club data history page (#3252, #3264).
 
-The append-only ``ClubHistoryEntry`` rows of one club, rendered for staff and
-Liga-Admins. The public club profile never exposes the history or actor names;
-it only links here for people who may read it.
+The append-only ``ClubHistoryEntry`` rows of one club, rendered for staff, the
+club's Liga-Admin and the club's Vereinsmanager. The public club profile never
+exposes the history or actor names; it only links here for people who may
+read it.
 
-``CLUB_HISTORY_ACTION`` is the existing catalogue action the page is decided
-on: a staff user is the legacy rule and a Liga-Admin holds ``team.manage`` at
-league scope. #3264 introduces the club-scoped Vereinsmanager role and its
-action: this module's access helper and ``can_action`` are the single seam to
-swap then.
+``CLUB_HISTORY_ACTION`` is the catalogue action the page is decided on:
+``club.manage``. A staff user is the legacy rule while the rollout area is
+off; a Liga-Admin holds ``club.manage`` at league scope and a Vereinsmanager
+holds it at club scope.
 """
 
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -21,7 +21,7 @@ from core.authz import decide
 from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Club, ClubHistoryEntry
 
-CLUB_HISTORY_ACTION = "team.manage"
+CLUB_HISTORY_ACTION = "club.manage"
 CLUB_HISTORY_PAGE_SIZE = 50
 
 CLUB_HISTORY_FIELD_LABELS = {
@@ -46,13 +46,12 @@ CLUB_HISTORY_FIELD_LABELS = {
 
 
 def can_view_club_history(request, club=None) -> bool:
-    """May this request read a club's history? (#3252, #3264 seam)
+    """May this request read a club's history? (#3252, #3264)
 
     Anonymous users never read it (actor names are personal data). Staff stay
-    the legacy rule while the RBAC area is off; with it on, the existing
-    ``team.manage`` grant decides, so a Liga-Admin whose league contains one of
-    the club's teams passes. #3264 replaces the action with the club-scoped
-    Vereinsmanager decision here.
+    the legacy rule while the gate area is off; with it on, ``club.manage``
+    decides: a Liga-Admin whose league contains one of the club's teams and
+    the club's own Vereinsmanager pass, another club's manager does not.
     """
     user = getattr(request, "user", None)
     if user is None or not getattr(user, "is_authenticated", False):
@@ -88,7 +87,9 @@ class ClubHistoryView(LoginRequiredMixin, CanRequiredMixin, View):
     """``/club/<slug>/history/`` — paginated, query-flat club audit trail."""
 
     template_name = "club_history.html"
-    can_action = "team.manage"
+    can_action = (
+        "club.manage"  # CLUB_HISTORY_ACTION (declared literally for the view check)
+    )
 
     def get_can_object(self):
         if not hasattr(self, "_club"):

@@ -14,4 +14,4 @@ Für Gäste sind Namen und Passnummern im Roster unkenntlich – genau wie über
 
 ## Änderungsverlauf
 
-Staff und Liga-Administratoren sehen auf der Vereinsseite den Link zum **Verlauf** `/club/<slug>/history/`: Datum, Person, Aktion, alte → neue Werte und Notiz der Änderungen am Verein. Der Verlauf ist nur für angemeldete Staff-/Liga-Admin-Konten sichtbar; Gäste und normale Konten sehen ihn nicht.
+Staff, Liga-Administratoren und der Vereinsmanager des Vereins sehen auf der Vereinsseite den Link zum **Verlauf** `/club/<slug>/history/`: Datum, Person, Aktion, alte → neue Werte und Notiz der Änderungen am Verein. Der Verlauf ist nur für diese Konten sichtbar; Gäste, normale Konten und Manager anderer Vereine sehen ihn nicht. Die Rolle **Vereinsmanager** gilt nur für den eigenen Verein (Profil, Verlauf und Rollen des Vereins).

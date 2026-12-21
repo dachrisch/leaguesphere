@@ -1,7 +1,8 @@
 """``AccessRequest``: a user asks for a right; an approver decides (R4-7; R70, D34, D44).
 
-A request names a preset or a single action and a scope (``league:<id>`` or
-``team:<id>``; ``sys`` only for a platform preset other than ``SYSTEM_ADMIN``),
+A request names a preset or a single action and a scope (``league:<id>``,
+``club:<id>``, ``team:<id>`` or ``sys`` for a platform preset other than
+``SYSTEM_ADMIN``),
 a reason, and its state: ``open`` until the first approver decides
 (``approved`` or ``denied``), the requester withdraws it, or 14 days pass
 (``expired``). Approval is an ordinary ``Grant.objects.grant()`` by the approver
@@ -52,6 +53,9 @@ class AccessRequest(models.Model):
     league = models.ForeignKey(
         "gamedays.League", null=True, blank=True, on_delete=models.CASCADE
     )
+    club = models.ForeignKey(
+        "gamedays.Club", null=True, blank=True, on_delete=models.CASCADE
+    )
     team = models.ForeignKey(
         "gamedays.Team", null=True, blank=True, on_delete=models.CASCADE
     )
@@ -94,14 +98,16 @@ class AccessRequest(models.Model):
 
     @property
     def scope(self):
-        return self.team if self.team_id else self.league
+        return self.club if self.club_id else self.team if self.team_id else self.league
 
     @property
     def is_open(self) -> bool:
         return self.state == self.OPEN and self.expires_at > timezone.now()
 
     def save(self, *args, **kwargs):
-        self.scope_key = catalogue.scope_key_of(self.league_id, self.team_id)
+        self.scope_key = catalogue.scope_key_of(
+            self.league_id, self.team_id, self.club_id
+        )
         if self.expires_at is None:
             self.expires_at = timezone.now() + VALID_FOR
         self.open_key = (

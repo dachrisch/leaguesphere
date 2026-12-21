@@ -21,6 +21,7 @@ def cases(w):
         "gameday.create": dict(league=w.a),
         "gameday.edit": dict(obj=w.gd),
         "team.manage": dict(obj=w.x),
+        "club.manage": dict(obj=w.club_a),
         "template.share": dict(league=w.a),
         "template.share_global": dict(),
         "team.create_mock": dict(),
