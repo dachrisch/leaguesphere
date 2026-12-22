@@ -213,6 +213,44 @@ class TestNewLeagueAndResultsTopics(TestCase):
             ), f"{slug}: expected an embedded walkthrough video"
 
 
+LANGUAGE_TOPIC = "language-setting"
+
+
+class TestLanguageSettingTopic(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
+    def test_topic_renders_in_german(self):
+        response = self.client.get(
+            reverse("help-topic", kwargs={"slug": LANGUAGE_TOPIC})
+        )
+
+        assert response.status_code == 200
+        assert "Deutsch oder Englisch" in response.content.decode()
+
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
+    def test_topic_serves_the_english_content_file_in_english(self):
+        self.client.cookies["django_language"] = "en"
+        response = self.client.get(
+            reverse("help-topic", kwargs={"slug": LANGUAGE_TOPIC})
+        )
+
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert '<html lang="en">' in content
+        assert "Change language" in content
+        assert "LeagueSphere is available in German and English." in content
+
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
+    def test_getting_started_links_the_language_topic(self):
+        response = self.client.get(
+            reverse("help-topic", kwargs={"slug": "getting-started"})
+        )
+
+        assert (
+            reverse("help-topic", kwargs={"slug": LANGUAGE_TOPIC})
+            in response.content.decode()
+        )
+
+
 class TestPromisedSections(TestCase):
     # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_promised_topics_render_with_a_screenshot(self):
