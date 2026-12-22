@@ -22,6 +22,7 @@ from league_table.api.constants import (
     API_LEAGUE_TABLE_BY_LEAGUE,
     API_LEAGUE_TABLE_BY_SEASON,
 )
+from league_table.api.etag import standing_state_parts
 from league_table.models import LeagueRulesetTieBreak
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
@@ -210,3 +211,6 @@ class TestLeagueTableApiEtag(LeagueTableApiTestBase):
         self.team_a.save()
         response = self.client.get(self.url_season, HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(response.status_code, 200)
+
+    def test_standing_state_parts_empty_configs(self):
+        self.assertEqual(standing_state_parts([]), {})
