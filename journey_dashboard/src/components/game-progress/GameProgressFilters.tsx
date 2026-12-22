@@ -65,7 +65,7 @@ const GameProgressFilters: React.FC<GameProgressFiltersProps> = ({
           )}
           {clubs.map((option) => (
             <option key={option.id} value={option.slug}>
-              {option.name}
+              {option.display_name || option.name}
             </option>
           ))}
         </select>

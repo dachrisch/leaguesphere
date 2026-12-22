@@ -9,11 +9,11 @@ import type { ClubMetricsResponse } from '../../../types/progressTypes';
 function response(overrides: Partial<ClubMetricsResponse> = {}): ClubMetricsResponse {
   return {
     window: { start: '2026-12-15', end: '2027-01-05' },
-    clubs: [{ id: 1, name: 'Augsburg Centurions', display_name: 'Augsburg Centurions', slug: 'augsburg-centurions' }],
+    clubs: [{ id: 1, name: 'SV BVB 49 e.V.', display_name: 'Lichtenberg Lions', slug: 'augsburg-centurions' }],
     club: {
       id: 1,
-      name: 'Augsburg Centurions',
-      display_name: 'Augsburg Centurions',
+      name: 'SV BVB 49 e.V.',
+      display_name: 'Lichtenberg Lions',
       slug: 'augsburg-centurions',
       season: { id: 2, name: '2026' },
       in_window: {
@@ -73,7 +73,7 @@ describe('ClubMetricsCard', () => {
   it('keeps the existing card visible while a refetch is loading', () => {
     render(<ClubMetricsCard data={response()} loading={true} error={null} />);
     expect(screen.getByTestId('club-metrics-card')).toHaveTextContent(
-      'Augsburg Centurions',
+      'Lichtenberg Lions',
     );
     expect(screen.queryByTestId('club-metrics-loading')).not.toBeInTheDocument();
   });
@@ -111,7 +111,7 @@ describe('ClubMetricsCard', () => {
     render(<ClubMetricsCard data={response()} loading={false} error={null} />);
 
     expect(screen.getByTestId('club-metrics-card')).toHaveTextContent(
-      'Augsburg Centurions',
+      'Lichtenberg Lions',
     );
     expect(screen.getByTestId('club-metrics-season')).toHaveTextContent('Season 2026');
     expect(screen.getByTestId('club-metrics-upcoming')).toHaveTextContent('Heimspieltag');
@@ -138,6 +138,17 @@ describe('ClubMetricsCard', () => {
     expect(screen.getByTestId('club-metrics-ties')).toHaveTextContent('1');
     expect(screen.getByTestId('club-metrics-points')).toHaveTextContent('140');
     expect(screen.getByTestId('club-metrics-points')).toHaveTextContent('90');
+  });
+
+  it('falls back to the legal club name when display_name is empty', () => {
+    const data = response();
+    if (data.club) {
+      data.club.display_name = '';
+    }
+    render(<ClubMetricsCard data={data} loading={false} error={null} />);
+    expect(screen.getByTestId('club-metrics-card')).toHaveTextContent(
+      'SV BVB 49 e.V.',
+    );
   });
 
   it('renders the no-season and empty upcoming states', () => {

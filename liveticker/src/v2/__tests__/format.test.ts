@@ -7,6 +7,7 @@ import {
   shortTeamName,
   statusLabel,
   teamBadges,
+  teamDisplayName,
 } from "../format";
 import i18n from "../../i18n/testConfig";
 import { selectLiveGame } from "../selectors";
@@ -64,6 +65,24 @@ describe("format", () => {
   it("uses the last word as the short team name", () => {
     expect(shortTeamName("Demo Wolves")).toBe("Wolves");
     expect(shortTeamName("Wolves")).toBe("Wolves");
+  });
+
+  it("uses the resolved fan display name with legacy fallbacks", () => {
+    const base: Team = {
+      id: 1,
+      name: "Oma",
+      full_name: "SV BVB 49 e.V. Herren",
+      score: 0,
+      isInPossession: false,
+      logo: null,
+      fh: null,
+      sh: null,
+    };
+    expect(teamDisplayName({ ...base, display_name: "Lichtenberg Lions" })).toBe(
+      "Lichtenberg Lions",
+    );
+    expect(teamDisplayName(base)).toBe("Oma");
+    expect(teamDisplayName({ ...base, name: "" })).toBe("SV BVB 49 e.V. Herren");
   });
 
   it("shortens the live status and labels a final score", () => {

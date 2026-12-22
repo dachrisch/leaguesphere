@@ -7,6 +7,7 @@ import {
   halftimeLabel,
   statusLabel,
   teamBadges,
+  teamDisplayName,
 } from "../format";
 
 interface TeamSideProps {
@@ -18,7 +19,7 @@ interface TeamSideProps {
 
 function TeamSide({ team, side, finished, badge }: TeamSideProps) {
   const { t } = useTranslation();
-  const name = team.name || team.full_name;
+  const name = teamDisplayName(team);
   return (
     <div className={`lt-team lt-team-${side}`}>
       {team.logo ? (
@@ -45,8 +46,8 @@ interface ScoreboardProps {
 export function Scoreboard({ game }: ScoreboardProps) {
   const { t } = useTranslation();
   const finished = game.status === "beendet";
-  const homeName = game.home.name || game.home.full_name;
-  const awayName = game.away.name || game.away.full_name;
+  const homeName = teamDisplayName(game.home);
+  const awayName = teamDisplayName(game.away);
   const badges = teamBadges(homeName, awayName);
   const halves = halftimeLabel(game.home, game.away);
   const kickoff = game.scheduled_at

@@ -68,5 +68,14 @@
     "copied": "Kopiert!",
     "copy": "Kopieren"
   },
-  "loadError": "Daten konnten nicht geladen werden."
+  "loadError": "Daten konnten nicht geladen werden.",
+  "category": {
+    "adults": "Herren",
+    "women": "Damen",
+    "u11": "U11",
+    "u13": "U13",
+    "u15": "U15",
+    "u17": "U17",
+    "u19": "U19"
+  }
 }

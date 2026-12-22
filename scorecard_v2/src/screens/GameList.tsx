@@ -65,8 +65,9 @@ export function formatGameScore(
 }
 
 /** Bracket placeholders arrive as `null`; an empty name is just as useless. */
-function teamLabel(name: string | null): string {
-  return name !== null && name.trim() !== "" ? name : "–";
+function teamLabel(name: string | null, display?: string | null): string {
+  const value = display?.trim() || name;
+  return value !== null && value.trim() !== "" ? value : "–";
 }
 
 /**
@@ -115,7 +116,7 @@ function NextGame({
       </p>
       <p className="nextgame-team nextgame-home">
         <TeamLogo name={game.home} />
-        <span className="nextgame-name">{teamLabel(game.home)}</span>
+        <span className="nextgame-name">{teamLabel(game.home, game.home_display)}</span>
         {wide ? (
           <span className="nextgame-score">
             {isScore(game.points_home) ? game.points_home : "–"}
@@ -124,7 +125,7 @@ function NextGame({
       </p>
       <p className="nextgame-team nextgame-away">
         <TeamLogo name={game.away} />
-        <span className="nextgame-name">{teamLabel(game.away)}</span>
+        <span className="nextgame-name">{teamLabel(game.away, game.away_display)}</span>
         {wide ? (
           <span className="nextgame-score">
             {isScore(game.points_away) ? game.points_away : "–"}
@@ -147,8 +148,8 @@ function rowName(game: Game, tag: GameTag): string {
     formatGameTime(game.scheduled),
     translate("ui:setup.field", { field: game.field }),
     translate("ui:gameList.match", {
-      home: teamLabel(game.home),
-      away: teamLabel(game.away),
+      home: teamLabel(game.home, game.home_display),
+      away: teamLabel(game.away, game.away_display),
     }),
     formatGameScore(game.points_home, game.points_away),
     tag.label,
@@ -181,7 +182,7 @@ function RowBody({ game, tag }: { game: Game; tag: GameTag }) {
         <span className="game-pair">
           <TeamLogo name={game.home} />
           <span className="game-pair-names">
-            {teamLabel(game.home)} – {teamLabel(game.away)}
+            {teamLabel(game.home, game.home_display)} – {teamLabel(game.away, game.away_display)}
           </span>
           <TeamLogo name={game.away} />
         </span>
@@ -245,13 +246,13 @@ function TimetableCard({
       <span className="timetable-teams">
         {(
           [
-            [game.home, game.points_home],
-            [game.away, game.points_away],
+            [game.home, game.points_home, game.home_display],
+            [game.away, game.points_away, game.away_display],
           ] as const
-        ).map(([name, points], index) => (
+        ).map(([name, points, display], index) => (
           <span className="timetable-team" key={index === 0 ? "home" : "away"}>
             <TeamLogo name={name} />
-            <span className="timetable-name">{teamLabel(name)}</span>
+            <span className="timetable-name">{teamLabel(name, display)}</span>
             <span className="timetable-score">
               {isScore(points) ? points : "–"}
             </span>

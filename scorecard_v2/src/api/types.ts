@@ -66,6 +66,12 @@ export interface Game {
   /** Team descriptions; `null` while a bracket placeholder is unresolved. */
   home: string | null;
   away: string | null;
+  /**
+   * Fan-facing display names (#3267, additive). The games list prefers these;
+   * `home`/`away` stay the full `Team.description` for setup/log logic.
+   */
+  home_display?: string | null;
+  away_display?: string | null;
   /** Regular-time score, `null` until the game has results. */
   points_home: number | null;
   points_away: number | null;
