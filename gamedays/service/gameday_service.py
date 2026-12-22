@@ -132,7 +132,9 @@ _EVENT_LABEL_KEYS = {
 }
 
 _STATUS_LABEL_KEYS = {
-    "Geplant": gettext_noop("Geplant"),
+    Gameinfo.STATUS_DRAFT: gettext_noop("DRAFT"),
+    Gameinfo.STATUS_PUBLISHED: gettext_noop("Geplant"),
+    Gameinfo.STATUS_IN_PROGRESS: gettext_noop("Gestartet"),
     "1. Halbzeit": gettext_noop("1. Halbzeit"),
     "2. Halbzeit": gettext_noop("2. Halbzeit"),
     FINISHED: gettext_noop("beendet"),

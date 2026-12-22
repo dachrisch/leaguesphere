@@ -577,8 +577,14 @@ msgstr "Pass unvollständig"
 msgid "gamedays.event.field_position"
 msgstr "Feldposition"
 
+msgid "DRAFT"
+msgstr "DRAFT"
+
 msgid "Geplant"
 msgstr "Geplant"
+
+msgid "Gestartet"
+msgstr "Gestartet"
 
 msgid "1. Halbzeit"
 msgstr "1. Halbzeit"

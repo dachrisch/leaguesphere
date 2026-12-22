@@ -10,6 +10,7 @@ from django.utils import translation
 from django.utils.translation import gettext
 
 from gameevents.service.vocabulary import PAT1
+from gamedays.models import Gameinfo
 from gamedays.service.gameday_service import (
     EmptyDefenseStatisticTable,
     EmptyEventsTable,
@@ -56,11 +57,19 @@ class TestGamedayServiceI18n(SimpleTestCase):
 
     def test_status_label_follows_the_active_language(self):
         with translation.override("de"):
-            assert status_label("beendet") == "beendet"
-            assert status_label("Geplant") == "Geplant"
+            assert status_label(Gameinfo.STATUS_DRAFT) == "DRAFT"
+            assert status_label(Gameinfo.STATUS_PUBLISHED) == "Geplant"
+            assert status_label(Gameinfo.STATUS_IN_PROGRESS) == "Gestartet"
+            assert status_label(Gameinfo.STATUS_COMPLETED) == "beendet"
+            assert status_label("1. Halbzeit") == "1. Halbzeit"
+            assert status_label("2. Halbzeit") == "2. Halbzeit"
         with translation.override("en"):
-            assert status_label("beendet") == "Finished"
-            assert status_label("Geplant") == "Scheduled"
+            assert status_label(Gameinfo.STATUS_DRAFT) == "Draft"
+            assert status_label(Gameinfo.STATUS_PUBLISHED) == "Scheduled"
+            assert status_label(Gameinfo.STATUS_IN_PROGRESS) == "In Progress"
+            assert status_label(Gameinfo.STATUS_COMPLETED) == "Finished"
+            assert status_label("1. Halbzeit") == "1st half"
+            assert status_label("2. Halbzeit") == "2nd half"
         # A stored value the catalogs do not know is shown as it is.
         assert status_label("some_state") == "some_state"
 
