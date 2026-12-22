@@ -3145,7 +3145,8 @@ export interface components {
          *     name, the short abbreviation used in results, and the optional logo. The
          *     club fields are additive: ``club_name``/``category_label`` let a
          *     fan-facing surface show the club plus a badge, while ``description`` stays
-         *     the full, unique team name management surfaces rely on.
+         *     the full, unique team name management surfaces rely on. ``former_names``
+         *     is the additive historical-name list (#3266).
          */
         Team: {
             readonly id: number;
@@ -3168,6 +3169,16 @@ export interface components {
             category?: "adults" | "women" | "u11" | "u13" | "u15" | "u17" | "u19" | "";
             readonly category_label: string;
             readonly fan_name: string;
+            readonly former_names: components["schemas"]["TeamFormerName"][];
+        };
+        TeamFormerName: {
+            description: string;
+            name: string;
+            display_name: string;
+            /** Format: date */
+            valid_from: string | null;
+            /** Format: date */
+            valid_until: string;
         };
         /**
          * @description Serializer for TemplateSlot.

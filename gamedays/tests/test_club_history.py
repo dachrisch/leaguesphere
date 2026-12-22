@@ -19,6 +19,7 @@ REQUIRED_ACTIONS = {
     "sg_member_removed",
     "team_added",
     "team_removed",
+    "renamed",
 }
 
 

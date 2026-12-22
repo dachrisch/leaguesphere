@@ -1,8 +1,14 @@
 import logging
 
 from django.db import transaction
-from rest_framework.fields import CharField, SerializerMethodField, IntegerField
+from rest_framework.fields import (
+    CharField,
+    DateField,
+    SerializerMethodField,
+    IntegerField,
+)
 from rest_framework.serializers import ModelSerializer, Serializer
+from drf_spectacular.utils import extend_schema_field
 
 from gamedays.models import (
     Gameday,
@@ -18,6 +24,7 @@ from gamedays.models import (
 )
 from gamedays.service.gamelog import gameday_ref_now, scoring_entry_key
 from gamedays.service.placeholder_service import GamedayPlaceholderService
+from gamedays.service.team_name_history import former_name_entries
 from gamedays.service.utils import utc_time_as_iso
 
 logger = logging.getLogger(__name__)
@@ -35,6 +42,14 @@ class LeagueSerializer(ModelSerializer):
         fields = ["id", "name", "slug"]
 
 
+class TeamFormerNameSerializer(Serializer):
+    description = CharField()
+    name = CharField()
+    display_name = CharField()
+    valid_from = DateField(allow_null=True)
+    valid_until = DateField()
+
+
 class TeamSerializer(ModelSerializer):
     """Public team directory entry for the embeddable widget/generator.
 
@@ -42,12 +57,14 @@ class TeamSerializer(ModelSerializer):
     name, the short abbreviation used in results, and the optional logo. The
     club fields are additive: ``club_name``/``category_label`` let a
     fan-facing surface show the club plus a badge, while ``description`` stays
-    the full, unique team name management surfaces rely on.
+    the full, unique team name management surfaces rely on. ``former_names``
+    is the additive historical-name list (#3266).
     """
 
     club_name = CharField(read_only=True)
     category_label = CharField(source="category_badge", read_only=True)
     fan_name = CharField(source="fan_display_name", read_only=True)
+    former_names = SerializerMethodField()
 
     class Meta:
         model = Team
@@ -61,7 +78,12 @@ class TeamSerializer(ModelSerializer):
             "category",
             "category_label",
             "fan_name",
+            "former_names",
         ]
+
+    @extend_schema_field(TeamFormerNameSerializer(many=True))
+    def get_former_names(self, obj) -> list[dict]:
+        return former_name_entries(obj)
 
 
 class ResourceUrlSerializer(ModelSerializer):

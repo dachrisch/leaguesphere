@@ -68,9 +68,11 @@ class PlayerlistCreateForm(forms.ModelForm):
 
         initial_team = self.initial.get("team")
         if initial_team is None:
+            from gamedays.service.team_name_history import find_team_by_short_name
+
             try:
-                initial_team = Team.objects.get(name=self.user.username)
-            except (Team.DoesNotExist, AttributeError):
+                initial_team = find_team_by_short_name(self.user.username)
+            except AttributeError:
                 initial_team = None
         if initial_team is not None:
             self.fields["team"].initial = initial_team

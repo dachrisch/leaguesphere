@@ -33,6 +33,8 @@ gamedays.Association | global | public
 gamedays.Club | global | public  # Verein identity (name, address, logo); no league tenant
 gamedays.ClubHistoryEntry | global | non-public  # audit trail of club edits (actor identity, field diffs); no league FK
 gamedays.Team | derived:slt | public  # single-club teams use Team.club; SG member clubs are the sg_clubs M2M (public, not a Verein group)
+gamedays.TeamNameHistory | derived:slt | public  # former team names with validity windows; public identity history (#3266)
+gamedays.TeamLeaveRenameRequest | derived:slt | non-public  # leave-club/rename workflow (actor, reason, decision); no league FK (#3266)
 gamedays.SeasonLeagueTeam | league | public
 gamedays.Gameday | league | mixed:status
 gamedays.GamedayDesignerState | gameday__league | non-public

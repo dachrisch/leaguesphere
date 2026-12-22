@@ -61,6 +61,7 @@ from gamedays.models import (
     Team,
     TeamApplication,
     TeamLog,
+    TeamNameHistory,
     Tournament,
     TournamentColumn,
     TournamentColumnGame,
@@ -132,6 +133,15 @@ def _seed(season, tag):
     association = Association.objects.create(abbr=tag, name=tag)
     home = add(Team.objects.create(name=f"{tag}1", description=f"{tag}1", location="l"))
     away = add(Team.objects.create(name=f"{tag}2", description=f"{tag}2", location="l"))
+    add(
+        TeamNameHistory.objects.create(
+            team=home,
+            description=f"{tag}1 old",
+            name=f"{tag}1 old",
+            valid_from=None,
+            valid_until=datetime.date(2020, 1, 1),
+        )
+    )
     slt = add(SeasonLeagueTeam.objects.create(season=season, league=league))
     slt.teams.add(home, away)
     gameday = add(
@@ -662,6 +672,9 @@ class TestPersonalData(ExportBase):
             "gamedays.Team.name",
             "gamedays.Team.description",
             "gamedays.Team.display_name",  # fan-facing brand, not a person
+            "gamedays.TeamNameHistory.name",
+            "gamedays.TeamNameHistory.description",
+            "gamedays.TeamNameHistory.display_name",  # former fan-facing name
             "gamedays.Club.display_name",  # fan-facing brand, not a person
             "gamedays.Gameday.name",
             "gamedays.Gameday.address",

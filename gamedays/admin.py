@@ -35,7 +35,13 @@ admin.site.register(ResourceUrl)
 
 @admin.register(Team)
 class TeamAdmin(admin.ModelAdmin):
-    search_fields = ("name",)
+    search_fields = (
+        "name",
+        "description",
+        "display_name",
+        "name_history__description",
+        "name_history__name",
+    )
 
 
 @admin.register(Gameresult)

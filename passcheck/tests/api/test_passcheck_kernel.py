@@ -141,7 +141,7 @@ class TestRefereeGames(_KernelCase):
     def test_signed_up_referee_gets_every_game_of_that_gameday(self):
         self.w.signup(self.w.gd)
         actor = Actor(official_id=self.w.official.pk)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             data = PasscheckService().get_passcheck_games(
                 team_id="", decide_game=self.decide_for(actor)
             )
@@ -152,7 +152,7 @@ class TestRefereeGames(_KernelCase):
     def test_a_late_signup_gives_nothing(self):
         self.w.signup(self.w.gd, on_time=False)
         actor = Actor(official_id=self.w.official.pk)
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(6):
             data = PasscheckService().get_passcheck_games(
                 team_id="", decide_game=self.decide_for(actor)
             )
@@ -209,7 +209,7 @@ class TestRosterRead(_KernelCase):
         self.addCleanup(patcher.stop)
 
     def test_officiating_team_manager_reads_the_opponents_roster(self):
-        response = self.roster(self.tm_x, self.w.y, self.w.gd, 6)
+        response = self.roster(self.tm_x, self.w.y, self.w.gd, 7)
         assert response.status_code == 200
         assert response.data == {"exempt": False}  # the date rule applies
 
@@ -218,25 +218,25 @@ class TestRosterRead(_KernelCase):
         partner = type(self.w.x).objects.create(name="P", description="P", location="x")
         relation = TeamRelationship.objects.create(team=self.w.y, league=self.w.a)
         relation.additional_teams.add(partner)
-        response = self.roster(self.tm_x, partner, self.w.gd, 6)
+        response = self.roster(self.tm_x, partner, self.w.gd, 7)
         assert response.status_code == 200
 
     def test_team_manager_reads_their_own_roster(self):
         # Y plays g_b, officiated by Z: only roster.read on Y lets its TM in
-        response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 6)
+        response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 7)
         assert response.status_code == 200
 
     def test_the_opponents_roster_only_through_the_pass_check(self):
         # X plays against Y on g_b but does not officiate it
-        response = self.roster(self.tm_x, self.w.y, self.w.gd_b, 5)
+        response = self.roster(self.tm_x, self.w.y, self.w.gd_b, 6)
         assert response.status_code == 403
 
     def test_league_admin_is_exempt_from_the_date_rule(self):
-        response = self.roster(self.la_a, self.w.y, self.w.gd, 6)
+        response = self.roster(self.la_a, self.w.y, self.w.gd, 7)
         assert response.data == {"exempt": True}
 
     def test_another_leagues_admin_is_refused(self):
-        response = self.roster(self.la_b, self.w.y, self.w.gd, 5)
+        response = self.roster(self.la_b, self.w.y, self.w.gd, 6)
         assert response.status_code == 403
 
 
@@ -315,11 +315,11 @@ class TestRosterReadShadow(_KernelCase):
 
     def test_own_team_read_is_compared_as_roster_read(self):
         with self.assertNoLogs("authz.shadow", "WARNING"):
-            response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 9)
+            response = self.roster(self.tm_y, self.w.y, self.w.gd_b, 10)
         assert response.status_code != 403  # 404: no eligibility rule in this world
 
     def test_opponents_roster_is_compared_as_passcheck_read(self):
         with self.assertLogs("authz.shadow", "WARNING") as logs:
-            self.roster(self.tm_x, self.w.y, self.w.gd_b, 9)
+            self.roster(self.tm_x, self.w.y, self.w.gd_b, 10)
         assert "action=passcheck.read" in logs.output[0]
         assert "kind=narrowing" in logs.output[0]

@@ -4,6 +4,13 @@ import pandas as pd
 from django.db.models import QuerySet, F
 
 from gamedays.models import Gameresult, SeasonLeagueTeam
+from gamedays.service.season import current_season
+from gamedays.service.team_name_history import (
+    former_names_from_rows,
+    history_by_team_ids,
+    season_reference_date,
+    team_name_as_of_rows,
+)
 from league_table.models import LeagueSeasonConfig
 from league_table.service.datatypes import LeagueConfig
 from league_table.service.leaguetable_repository import LeagueTableRepository
@@ -96,11 +103,50 @@ class LeagueTableService:
 
             tb_engine = TieBreakerEngine(league_config.ruleset)
             final_league_table = tb_engine.rank(league_table, games_with_results)
+            final_league_table = self._with_historical_names(
+                final_league_table, current_season
+            )
 
         except (SeasonLeagueTeam.DoesNotExist, LeagueSeasonConfig.DoesNotExist):
             final_league_table = pd.DataFrame()
             final_league_table["standing"] = None
         return final_league_table
+
+    def _with_historical_names(self, table: pd.DataFrame, season):
+        """Render each row with the team name valid at season end.
+
+        Current-season tables also carry the ``formerly`` hint and a search
+        text that matches former names; historical seasons show only the name
+        of their time. Rankings stay keyed by ``team_id``.
+        """
+        if table.empty or "team_id" not in table.columns:
+            return table
+        reference_date = season_reference_date(season)
+        active_season = current_season(self.league_season_config.league_id)
+        is_current = active_season is not None and active_season.pk == season.pk
+        team_ids = sorted(
+            {int(team_id) for team_id in table["team_id"].dropna().tolist()}
+        )
+        histories = history_by_team_ids(team_ids)
+        descriptions = []
+        formerly = []
+        search_text = []
+        for team_id, current_description in zip(
+            table["team_id"], table["team__description"]
+        ):
+            rows = histories.get(int(team_id), [])
+            name = team_name_as_of_rows(current_description, rows, reference_date)
+            former = (
+                former_names_from_rows(current_description, rows) if is_current else []
+            )
+            descriptions.append(name)
+            formerly.append(", ".join(former))
+            search_text.append(" ".join([name, *former]))
+        table = table.copy()
+        table["team__description"] = descriptions
+        table["team__formerly"] = formerly
+        table["team__search_text"] = search_text
+        return table
 
     def _get_games_with_results_as_dataframe(
         self,

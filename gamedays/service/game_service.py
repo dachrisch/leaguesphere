@@ -131,9 +131,14 @@ class GameService(object):
             team = Team.objects.filter(pk=team_identifier).first()
             if team is not None:
                 return team
-        team = Team.objects.filter(name=team_identifier).first()
+        from gamedays.service.team_name_history import (
+            find_team_by_description,
+            find_team_by_short_name,
+        )
+
+        team = find_team_by_short_name(team_identifier)
         if team is None:
-            team = Team.objects.filter(description=team_identifier).first()
+            team = find_team_by_description(team_identifier)
         if team is None:
             raise Team.DoesNotExist(
                 f"Team matching query does not exist: {team_identifier!r}"

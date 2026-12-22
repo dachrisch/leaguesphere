@@ -675,7 +675,13 @@ class TeamAdmin(TenantModelAdmin):
     tenant_action = TEAM_ACTION
     form = TeamAdminForm
     list_display = ("name", "description", "location")
-    search_fields = ("name", "description")
+    search_fields = (
+        "name",
+        "description",
+        "display_name",
+        "name_history__description",
+        "name_history__name",
+    )
 
     def object_league_ids(self, obj):
         return current_league_ids(obj)

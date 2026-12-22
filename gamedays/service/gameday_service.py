@@ -24,6 +24,10 @@ from gamedays.models import (
     GameSetup,
 )
 from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.team_name_history import (
+    history_by_team_ids,
+    team_name_as_of_rows,
+)
 from gamedays.service.gameday_settings import (
     ID_AWAY,
     SCHEDULED,
@@ -426,7 +430,7 @@ class GamedayGameService:
             return EmptyGamedayGameService
 
     def __init__(self, pk):
-        self.game = Gameinfo.objects.get(pk=pk)
+        self.game = Gameinfo.objects.select_related("gameday").get(pk=pk)
         self.gameresult = pd.DataFrame(
             Gameresult.objects.filter(gameinfo=pk)
             .order_by("isHome")
@@ -449,6 +453,7 @@ class GamedayGameService:
             .order_by("created_time")
             .values(*[x.name for x in TeamLog._meta.local_fields], "team__description")
         )
+        self._apply_historical_names()
 
         self.events_ready = False
 
@@ -528,6 +533,28 @@ class GamedayGameService:
 
         self.score_output_columns = self._score_column_mapping.values()
         self.split_score_output_columns = self._split_score_column_mapping.values()
+
+    def _apply_historical_names(self):
+        """Show each team under the name valid on this game's gameday."""
+        team_ids = set()
+        for frame in (self.gameresult, self.events):
+            if not frame.empty and "team" in frame.columns:
+                team_ids.update(int(value) for value in frame["team"].dropna().tolist())
+        if self.game.officials_id:  # pragma: no branch -- officials is non-nullable
+            team_ids.add(int(self.game.officials_id))
+        histories = history_by_team_ids(sorted(team_ids))
+        on_date = self.game.gameday.date
+        for frame in (self.gameresult, self.events):
+            if frame.empty or "team" not in frame.columns:
+                continue
+            for index, row in frame.iterrows():
+                if pd.isna(row["team"]):
+                    continue
+                frame.at[index, "team__description"] = team_name_as_of_rows(
+                    _text_or_empty(row["team__description"]),
+                    histories.get(int(row["team"]), []),
+                    on_date,
+                )
 
     @property
     def fan_display(self):

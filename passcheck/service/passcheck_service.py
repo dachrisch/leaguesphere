@@ -10,6 +10,7 @@ from gamedays.api.serializers import GamedayInfoSerializer
 from core import roster_port
 from gamedays.models import Team, Gameinfo, Gameday, Gameresult
 from gamedays.service.model_helper import GameresultHelper
+from gamedays.service.team_name_history import find_team_by_short_name
 from gamedays.service.team_permission import UserRequestPermission
 from league_table.models import LeagueSeasonConfig
 from passcheck.api.serializers import (
@@ -177,7 +178,9 @@ class PasscheckService:
     def _get_team(self, team_id) -> Team:
         try:
             if type(team_id) is str:
-                team = Team.objects.get(name=team_id)
+                team = find_team_by_short_name(team_id)
+                if team is None:
+                    raise Team.DoesNotExist
             else:
                 team = Team.objects.get(pk=team_id)
             return team

@@ -33,7 +33,7 @@ default off; only an active opt-in lets the public ticker show a player's last n
 ## Service layer (`service/`)
 Standings logic is centralized here so the web UI and exports stay consistent — **change ranking
 behavior here, not in views:**
-- `league_table.py`, `league_table_service.py` — table assembly.
+- `league_table.py`, `league_table_service.py` — table assembly. Historical team names (#3266) are resolved at the season's last gameday (`team__description`), current-season rows carry `team__formerly` and `team__search_text`; ranking stays keyed by `team_id`.
 - `ranking/` — ranking + tie-break resolution.
 - `leaguetable_repository.py` — data access; `datatypes.py` — value types;
   `leaguetable_settings.py` — configuration.

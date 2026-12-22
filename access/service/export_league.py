@@ -228,6 +228,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "roster.SidelinePresence": ("gameday__league", _GAMEDAY),
     "passcheck.PasscheckVerification": ("gameday__league", _GAMEDAY),
     "gamedays.Team": ("derived:slt", _by_team("pk")),
+    "gamedays.TeamNameHistory": ("derived:slt", _by_team("team")),
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": ("derived:slt", _by_team("team")),
     "gamedays.UserPermissions": ("derived:slt", _by_team("user__team")),
@@ -302,6 +303,11 @@ NOT_EXPORTED: Dict[str, str] = {
     " data",
     "gamedays.GamedayNotice": "gameday__league: an operational notice of a"
     " gameday (public banner, staff-written), not archival league data",
+    "gamedays.TeamLeaveRenameRequest": (
+        "derived:slt: workflow log of a team leaving a club or renaming; the"
+        " approved state lives on Team and TeamNameHistory, and the request"
+        " has no league FK"
+    ),
     "gamedays.League": _SHARED,
     "gamedays.Permissions": _SHARED,
     "gamedays.Person": _SHARED + "; the rows its players reference are copied"

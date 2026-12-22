@@ -14,9 +14,13 @@ This is the source of truth for the shared domain objects. Other apps depend on 
 - [scorecard](../scorecard/AGENTS.md), [liveticker](../liveticker/AGENTS.md), and
   [journey](../journey/AGENTS.md) read/write game data through this app's models and API.
 
-## Key models (`models.py`)
+## Key models (`models/__init__.py`, `models/team_leave.py`)
 `Season`, `League`, `Association`, `Club` (+ `TeamCategory`), `ClubHistoryEntry`, `Team` (`Team.club`,
-`Team.category`, `Team.is_sg`/`Team.sg_clubs` for Spielgemeinschaften, #3243), `SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
+`Team.category`, `Team.is_sg`/`Team.sg_clubs` for Spielgemeinschaften, #3243, `Team.club_changed_on` for the
+leave/rename workflow, #3266), `TeamNameHistory` (former names with half-open `[valid_from, valid_until)`
+windows, #3266), `TeamLeaveRenameRequest` (pending/approved/rejected leave-club + rename workflow, #3266,
+both defined in `models/team_leave.py` and re-exported from `models/__init__.py`),
+`SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
 `Gameresult`, `GameOfficial`, `GameSetup`, `TeamLog`, `UserProfile`, `Person`,
 `Permissions`/`UserPermissions`, `Achievement`/`PlayerAchievement`,
 `GamedayDesignerState`. **Team lives here, not in teammanager.**
@@ -55,6 +59,22 @@ This is where the real logic lives — read it before changing behavior:
   added/removed member club (`sg_member_added`/`sg_member_removed`) through
   `ClubHistoryService.record`. `team_belongs_to_club` covers own and co-owned SG
   teams; SG membership never merges clubs for §59.
+- `team_name_history.py` — shared historical-name resolver (#3266):
+  `team_name_as_of(team, date)` / `team_display_name_as_of` (history row covering
+  the date wins, else current fields; prefetch `name_history` in lists),
+  `former_names_for`, `find_team_by_description` / `find_team_by_short_name`
+  alias lookups for Moodle and legacy account names, and the contiguous
+  non-overlapping half-open window validation.
+- `team_leave_rename_service.py` — leave-club + rename workflow (#3266):
+  `create_team_leave_rename_request` validates destination/new club, identity
+  uniqueness, SG rules (SG has no single club; rename-only, audited on every
+  member club) and future/duplicate effective dates; approval updates the
+  existing `Team` row in place (stable pk, players stay, no `PlayerlistTransfer`/
+  `PlayerBan`), records `TeamNameHistory` and `ClubHistoryEntry` rows
+  (`team_removed`, `team_added`, `renamed`) via `ClubHistoryService.record`,
+  then triggers the `officials_hooks.sync_team_rename` Moodle hook. Existing
+  exact lookups (Moodle description, team account short name) resolve former
+  names as aliases.
 
 ## API (`api/`)
 `api/game_views.py`, `api/gameday_views.py`, `api/result_views.py`, `api/serializers.py`,

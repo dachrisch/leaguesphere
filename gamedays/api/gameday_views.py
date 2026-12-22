@@ -522,11 +522,19 @@ class TeamViewSet(viewsets.ReadOnlyModelViewSet):
     """Public team directory: lets the embeddable widget resolve team ids to
     names/logos and lets the generator search without scraping HTML."""
 
-    queryset = Team.objects.select_related("club").order_by("name")
+    queryset = (
+        Team.objects.select_related("club")
+        .prefetch_related("name_history")
+        .order_by("name")
+    )
     serializer_class = TeamSerializer
     pagination_class = StandardResultsSetPagination
     filter_backends = [SearchFilter]
-    search_fields = ["name", "description"]
+    search_fields = ["name", "description", "display_name", "name_history__description"]
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        return queryset.distinct()
 
 
 @extend_schema(responses=GameInfoSerializer(many=True))
@@ -553,9 +561,11 @@ class GameResultsListView(ActorDependentMixin, APIView):
             )
 
         games = Gameinfo.objects.filter(gameday=gameday).prefetch_related(
-            "gameresult_set__team"
+            "gameresult_set__team__name_history"
         )
-        serializer = GameInfoSerializer(games, many=True)
+        serializer = GameInfoSerializer(
+            games, many=True, context={"gameday_date": gameday.date}
+        )
         return Response(serializer.data)
 
 

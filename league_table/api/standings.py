@@ -16,6 +16,7 @@ STANDING_COLUMNS = [
     "standing",
     "team_id",
     "team__description",
+    "team__formerly",
     "wins",
     "draws",
     "losses",

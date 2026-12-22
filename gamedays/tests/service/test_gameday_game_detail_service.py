@@ -17,6 +17,7 @@ from gamedays.tests.setup_factories.db_setup import DBSetup
 
 class TestGameService(TestCase):
 
+    # query-assertion-exempt: service behavior, not a query budget
     def test_gameday_game_detail_not_available(self):
         ggs = GamedayGameService.create(0)
         assert type(ggs) == type(EmptyGamedayService)
@@ -25,6 +26,7 @@ class TestGameService(TestCase):
         events_table = ggs.get_events_table()
         assert type(events_table) == type(EmptyEventsTable)
 
+    # query-assertion-exempt: service behavior, not a query budget
     def test_gameday_game_detail_no_events(self):
         gameday = DBSetup().g62_finished()
 
@@ -37,6 +39,7 @@ class TestGameService(TestCase):
             assert len(ggs.events) == 0
             assert not ggs.events_ready
 
+    # query-assertion-exempt: service behavior, not a query budget
     def test_gameday_game_detail_events(self):
         gameinfo = DBSetup().create_teamlog_home_and_away()
         ggs = GamedayGameService.create(gameinfo.pk)
@@ -52,6 +55,13 @@ class TestGameService(TestCase):
         assert len(split_score_table) == 2
         assert len(split_score_table.columns) == 4
 
+    # query-assertion-exempt: service behavior, not a query budget
+    def test_gameday_game_detail_without_officials_team(self):
+        gameinfo = DBSetup().create_teamlog_home_and_away()
+        ggs = GamedayGameService.create(gameinfo.pk)
+        assert len(ggs.gameresult) == 2
+
+    # query-assertion-exempt: service behavior, not a query budget
     def test_gameday_game_detail_not_first_half_teamlog(self):
         gameinfo = DBSetup().create_broken_teamlog_home_and_away()
         ggs = GamedayGameService.create(gameinfo.pk)

@@ -525,7 +525,7 @@ class TestRosterPageBanBadge(TestCase):
         self.client.force_login(self.user)
         url = reverse("roster-list", kwargs={"pk": self.scenario.receiving_team.pk})
         self.client.get(url)  # warm the per-process caches
-        with self.assertNumQueries(23):
+        with self.assertNumQueries(24):
             response = self.client.get(url)
         body = response.content.decode()
         assert response.status_code == 200
