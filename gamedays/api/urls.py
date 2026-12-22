@@ -16,6 +16,7 @@ from gamedays.api.game_views import (
     GameScoreAPIView,
 )
 from gamedays.api.snapshot import SnapshotAPIView
+from gamedays.api.venue_map import VenueMapAPIView
 from gamedays.api.views import (
     AutoAssignOfficialsView,
     GamedayListAPIView,
@@ -94,6 +95,7 @@ urlpatterns = [
     ),
     path("gameday/list/", GamedayListAPIView.as_view(), name=API_GAMEDAY_LIST),
     path("snapshot/", SnapshotAPIView.as_view(), name="api-snapshot"),
+    path("venues/map/", VenueMapAPIView.as_view(), name="api-venue-map"),
     path(
         "gameinfo/<int:pk>/",
         GameinfoUpdateAPIView.as_view(),

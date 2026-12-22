@@ -159,9 +159,9 @@ class GamedayFormPageI18nTest(TestCase):
         self._pin_request_path_caches()
         url = reverse(LEAGUE_GAMEDAY_CREATE)
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             german = self.client.post(url, data={})
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             english = self.client.post(url, data={}, HTTP_ACCEPT_LANGUAGE="en")
 
         assert german.status_code == 200
@@ -200,10 +200,11 @@ class GamedayFormPageI18nTest(TestCase):
         self._pin_request_path_caches()
         url = reverse(LEAGUE_GAMEDAY_UPDATE, kwargs={"pk": gameday.pk})
 
-        # 10 = the update page + the notice form's gameday notice lookup
-        with self.assertNumQueries(10):
+        # 11 = the update page + the notice form's gameday notice lookup + the
+        # venue select choices of the gameday form (#3245)
+        with self.assertNumQueries(11):
             german = self.client.post(url, data={})
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             english = self.client.post(url, data={}, HTTP_ACCEPT_LANGUAGE="en")
 
         assert german.status_code == 200

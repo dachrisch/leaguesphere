@@ -241,7 +241,7 @@ class TestStaffControl(TestCase):
     def test_a_notice_message_without_kind_is_invalid(self):
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self.post_update(**{"notice-message": "Nur Text"})
 
         assert response.status_code == 200
@@ -290,7 +290,7 @@ class TestStaffControl(TestCase):
     def test_a_too_long_notice_is_refused_and_nothing_is_saved(self):
         self.client.force_login(self.staff)
 
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self.post_update(**{"notice-message": "x" * 281})
 
         assert response.status_code == 200

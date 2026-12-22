@@ -23,6 +23,7 @@ Core entities and their relationships:
 - [Gameday detail](https://leaguesphere.app/gamedays/gameday/{id}/): schedule of all games on a gameday with results and progress; finalized after the last game ends.
 - [Team roster](https://leaguesphere.app/roster/team/{id}/list/): public roster of a single team (players per season).
 - [Officials assignments](https://leaguesphere.app/officials/einsaetze/): which officiating team referees which games, per gameday.
+- [Venue map](https://leaguesphere.app/venues/map/): all club venues on OpenStreetMap, filterable by league, season, association and category, with a coverage list of clubs missing a venue or coordinates.
 
 ## Help (German howtos)
 
@@ -40,6 +41,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Teams & Offizielle](https://leaguesphere.app/help/teams-officials/): Kader, Pässe und Schiedsrichter-Einsätze.
 - [Team verlässt Verein und wird umbenannt](https://leaguesphere.app/help/team-leave-rename/): Vereinswechsel und Umbenennung eines Teams mit Genehmigung, Namenshistorie, Verlauf und Moodle-Abgleich.
 - [Vereine](https://leaguesphere.app/help/clubs/): Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams; Staff sehen den Änderungsverlauf.
+- [Spielort-Karte](https://leaguesphere.app/help/venue-map/): Alle Spielorte der Vereine auf OpenStreetMap, filterbar nach Liga, Saison, Verband und Kategorie.
 - [Roster](https://leaguesphere.app/help/roster/): Spieler:innen im Kader pflegen: Trikotnummer, Saison, Austritt, Verlauf und Transfers.
 - [Ergebnisse erfassen](https://leaguesphere.app/help/recording-results/): Auf dem Platz Ergebnisse eintragen: Offizielle, Spielzüge, Halbzeit und Abschluss.
 - [Scorecard v2](https://leaguesphere.app/help/scorecard-v2/): Beta: die neue Erfassung am Feld – vom Spieltag über die Vorbereitung bis zum Ergebnis, auch offline.

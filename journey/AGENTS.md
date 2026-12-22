@@ -22,7 +22,8 @@ exposes the template view and read-only API, the frontend renders it. It reads g
   Requires a signed-in user (`CanPermission("analytics.read", legacy=IsAuthenticated)`).
   Filters by `league`, `season` and `club` (id or slug: gamedays with a club team —
   own or co-owned SG — or hosted at the club's venue); an unknown/invalid `club`
-  returns an empty 200 feed. ETag folds the query, the moving window bounds, club/
+  returns an empty 200 feed. The venue match uses the structured `Gameday.venue` FK
+  with the legacy free-text fallback (#3245). ETag folds the query, the moving window bounds, club/
   team/gameday/game/result `Max(updated_at)` and League/Season name state; answers
   `304` on `If-None-Match`.
 - `api/progress_serializers.py`, `api/progress_urls.py` — API serialization and routing.

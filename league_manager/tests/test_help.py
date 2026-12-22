@@ -88,6 +88,21 @@ class TestHelpTopic(TestCase):
         assert 'referrerpolicy="strict-origin-when-cross-origin"' in content
 
 
+class TestVenueMapTopic(TestCase):
+    def test_topic_renders_in_german_and_english(self):
+        pin_request_path_caches()
+        url = reverse("help-topic", kwargs={"slug": "venue-map"})
+        with self.assertNumQueries(1):
+            german = self.client.get(url)
+        assert german.status_code == 200
+        assert "Spielort-Karte" in german.content.decode()
+        self.client.cookies["django_language"] = "en"
+        with self.assertNumQueries(1):
+            english = self.client.get(url)
+        assert english.status_code == 200
+        assert "Venue map" in english.content.decode()
+
+
 class TestHelpLanguageFallback(TestCase):
     # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_missing_english_file_falls_back_to_german(self):

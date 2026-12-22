@@ -14,13 +14,15 @@ primary human-facing entry point for team data that scheduling and scoring then 
 ## Key files
 - `views.py` — the CRUD views (imports `gamedays.models`), including `ClubForm`
   and `ClubEditView` for the server-rendered club profile edit (`club_edit.html`):
-  club `display_name` plus the `display_name` of the club's own teams and SG teams
-  it participates in (foreign ids ignored; team/SG changes audited through
-  `ClubHistoryService`, #3267).
+  club `display_name`, venue coordinates (`venue_latitude`/`venue_longitude`,
+  `venue_coordinate_override`; #3245) plus the `display_name` of the club's own
+  teams and SG teams it participates in (foreign ids ignored; team/SG changes
+  audited through `ClubHistoryService`, #3267).
 - `club_detail.py` — the public club profile (`/club/<slug>/`): profile, addresses,
   computed metrics, the club's own and co-owned SG teams and referees grouped by team
   (names follow `officials.read_unmasked`, flat query count; SG rows carry the SG badge
-  and member-club list, #3243).
+  and member-club list, #3243). Hosted gamedays use the structured `Gameday.venue` FK
+  with the legacy free-text fallback (#3245).
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
   append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
 - `team_leave_rename.py` — server-rendered team leave-club + rename workflow (#3266):

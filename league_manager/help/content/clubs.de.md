@@ -1,6 +1,6 @@
 # Vereine
 
-Jeder Verein hat eine öffentliche Seite unter `/club/<slug>/`: Profil, Spielort, Kennzahlen und alle Teams auf einen Blick. Du erreichst sie über den Vereinsnamen auf der Teamseite.
+Jeder Verein hat eine öffentliche Seite unter `/club/<slug>/`: Profil, Spielort, Kennzahlen und alle Teams auf einen Blick. Du erreichst sie über den Vereinsnamen auf der Teamseite. Alle Spielorte findest du außerdem auf der [Spielort-Karte](/help/venue-map/).
 
 Die Seite zeigt:
 

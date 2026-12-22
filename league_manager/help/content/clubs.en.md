@@ -1,6 +1,6 @@
 # Clubs
 
-Every club has a public page at `/club/<slug>/`: profile, venue, key figures and all teams at a glance. You reach it via the club name on the team page.
+Every club has a public page at `/club/<slug>/`: profile, venue, key figures and all teams at a glance. You reach it via the club name on the team page. All venues are also on the [venue map](/help/venue-map/).
 
 The page shows:
 

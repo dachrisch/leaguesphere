@@ -15,5 +15,8 @@ DATABASES = {
 }
 SECRET_KEY = "test-secret-key"
 
+# Tests never call Nominatim; geocoding tests enable it with mocked HTTP.
+VENUE_GEOCODING_ENABLED = False
+
 # Required for Playwright + Django sync testing to prevent SynchronousOnlyOperation
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"

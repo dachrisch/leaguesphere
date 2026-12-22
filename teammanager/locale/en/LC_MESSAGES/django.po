@@ -72,6 +72,15 @@ msgstr "Venue city"
 msgid "teammanager.club_history.field_venue_country"
 msgstr "Venue country"
 
+msgid "teammanager.club_history.field_venue_latitude"
+msgstr "Latitude"
+
+msgid "teammanager.club_history.field_venue_longitude"
+msgstr "Longitude"
+
+msgid "teammanager.club_history.field_venue_coordinate_override"
+msgstr "Manual coordinates"
+
 msgid "teammanager.club_history.field_association"
 msgstr "Association"
 
@@ -563,3 +572,4 @@ msgstr "This is not a CSV file."
 
 msgid "teammanager.csv.team_not_found"
 msgstr "Team not found."
+

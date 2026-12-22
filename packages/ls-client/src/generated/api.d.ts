@@ -2085,6 +2085,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Public read-only venue map markers and coverage list.
+         *
+         *     Anonymous GET only; query parameters ``league`` (id or slug), ``season``
+         *     (id or slug), ``association`` (id or abbr) and ``category`` (adults,
+         *     women, youth). Returns markers with club/venue/team/next-gameday data and
+         *     the coverage list of clubs missing a venue or coordinates. Drafts are
+         *     hidden and no player data is exposed.
+         */
+        get: operations["venues_map_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/journeys/club-metrics/": {
         parameters: {
             query?: never;
@@ -2567,6 +2592,7 @@ export interface components {
             season: number;
             league: number;
             readonly author: number;
+            venue?: number | null;
         };
         GamedayList: {
             readonly id: number;
@@ -2646,6 +2672,7 @@ export interface components {
             published_at?: string | null;
             season: number;
             league: number;
+            venue?: number | null;
         };
         /** @description One player available on a gameday, with the verification inputs. */
         GamedayRosterRow: {
@@ -2886,6 +2913,7 @@ export interface components {
             published_at?: string | null;
             season?: number;
             league?: number;
+            venue?: number | null;
         };
         PatchedGameinfoRequest: {
             status?: string;
@@ -3337,6 +3365,70 @@ export interface components {
             username: string;
             /** E-Mail-Adresse */
             email?: string;
+        };
+        VenueMapAssociation: {
+            id: number;
+            abbr: string;
+            name: string;
+        };
+        VenueMapClub: {
+            id: number;
+            name: string;
+            display_name: string;
+            slug: string;
+            url: string;
+        };
+        VenueMapCoverage: {
+            club: components["schemas"]["VenueMapClub"];
+            association: components["schemas"]["VenueMapAssociation"] | null;
+            venue_address: string;
+            /**
+             * @description * `missing_venue` - missing_venue
+             *     * `missing_coordinates` - missing_coordinates
+             * @enum {string}
+             */
+            reason: "missing_venue" | "missing_coordinates";
+        };
+        VenueMapGameday: {
+            id: number;
+            name: string;
+            date: string;
+            start: string;
+            league: number;
+            league_display: string;
+            season: number;
+            season_display: string;
+            url: string;
+        };
+        VenueMapMarker: {
+            club: components["schemas"]["VenueMapClub"];
+            association: components["schemas"]["VenueMapAssociation"] | null;
+            venue: components["schemas"]["VenueMapVenue"];
+            teams: components["schemas"]["VenueMapTeam"][];
+            next_gameday: components["schemas"]["VenueMapGameday"] | null;
+        };
+        VenueMapResponse: {
+            markers: components["schemas"]["VenueMapMarker"][];
+            coverage: components["schemas"]["VenueMapCoverage"][];
+        };
+        VenueMapTeam: {
+            id: number;
+            name: string;
+            display_name: string;
+            category: string;
+            category_label: string;
+        };
+        VenueMapVenue: {
+            name: string;
+            street: string;
+            postal_code: string;
+            city: string;
+            country: string;
+            address: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
         };
     };
     responses: never;
@@ -6354,6 +6446,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Team"];
+                };
+            };
+        };
+    };
+    venues_map_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Filter clubs by association id or abbr. */
+                association?: string;
+                /** @description Filter clubs by team category bucket: adults, women or youth. */
+                category?: string;
+                /** @description Filter clubs by league id or slug (via SeasonLeagueTeam). */
+                league?: string;
+                /** @description Filter clubs by season id or slug (via SeasonLeagueTeam). */
+                season?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueMapResponse"];
                 };
             };
         };

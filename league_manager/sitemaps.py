@@ -75,6 +75,7 @@ class StaticViewSitemap(LeagueSphereSitemap):
             "/",
             "/liveticker/",
             "/scorecard/",
+            "/venues/map/",
         ]
 
     def location(self, item):

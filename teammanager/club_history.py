@@ -39,6 +39,11 @@ CLUB_HISTORY_FIELD_LABELS = {
     "venue_postal_code": _("teammanager.club_history.field_venue_postal_code"),
     "venue_city": _("teammanager.club_history.field_venue_city"),
     "venue_country": _("teammanager.club_history.field_venue_country"),
+    "venue_latitude": _("teammanager.club_history.field_venue_latitude"),
+    "venue_longitude": _("teammanager.club_history.field_venue_longitude"),
+    "venue_coordinate_override": _(
+        "teammanager.club_history.field_venue_coordinate_override"
+    ),
     "association": _("teammanager.club_history.field_association"),
     "referee": _("teammanager.club_history.field_referee"),
     "team": _("teammanager.club_history.field_team"),

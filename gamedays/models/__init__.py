@@ -9,11 +9,12 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
+from gamedays.models.club import Club
 from gamedays.models.team_leave import TeamFormerNamesMixin
 from gamedays.service.fan_display import club_brand, resolve_fan_display
 from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
-from gamedays.validators import validate_club_homepage
+from gamedays.service.venue import venue_address_text
 
 
 class Season(models.Model):
@@ -50,68 +51,6 @@ class Association(models.Model):
 
     def __str__(self):
         return f"{self.pk}: {self.abbr} - {self.name}"
-
-
-class Club(BumpUpdatedAtOnSaveMixin, models.Model):
-    """A Verein: the identity one or more teams belong to.
-
-    Public data (like ``Association``), so it has no league tenant. Teams
-    point here with a nullable FK during rollout; the club is the source of
-    truth for the Verein grouping that §59 reads through
-    ``core.roster_port.club_groups``.
-
-    A team's club must be changed through ``Team.save()``: ``queryset.update()``
-    (and the ``SET_NULL`` of a club delete) bypass it and do not bump
-    ``Team.updated_at``, which the snapshot ETag reads. The future club
-    management UI has to save teams, not update() them.
-    """
-
-    name = models.CharField(max_length=255, unique=True)
-    display_name = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        help_text=_("gamedays.models.club_display_name_help"),
-    )
-    slug = models.SlugField(max_length=255, unique=True, blank=True)
-    logo = models.ImageField(
-        _("gamedays.models.club_logo"),
-        upload_to="teammanager/club_logos",
-        blank=True,
-        null=True,
-    )
-    homepage = models.URLField(
-        max_length=500, blank=True, default="", validators=[validate_club_homepage]
-    )
-    street = models.CharField(max_length=255, blank=True, default="")
-    postal_code = models.CharField(max_length=20, blank=True, default="")
-    city = models.CharField(max_length=100, blank=True, default="")
-    country = models.CharField(max_length=100, blank=True, default="")
-    venue_name = models.CharField(max_length=255, blank=True, default="")
-    venue_street = models.CharField(max_length=255, blank=True, default="")
-    venue_postal_code = models.CharField(max_length=20, blank=True, default="")
-    venue_city = models.CharField(max_length=100, blank=True, default="")
-    venue_country = models.CharField(max_length=100, blank=True, default="")
-    association = models.ForeignKey(
-        Association, on_delete=models.DO_NOTHING, null=True, blank=True
-    )
-    updated_at = models.DateTimeField(auto_now=True)
-
-    objects: QuerySet["Club"] = models.Manager()
-
-    def save(self, *args, **kwargs):
-        validate_club_homepage(self.homepage)
-        if not self.slug:
-            self.slug = slugify(self.name)
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return self.name
-
-    class Meta:
-        verbose_name = _("Club")
-        verbose_name_plural = _("Clubs")
-        ordering = ["name"]
 
 
 class ClubHistoryEntry(models.Model):
@@ -280,6 +219,13 @@ class Gameday(models.Model):
     format = models.CharField(max_length=100, default="6_2", blank=True)
     author = models.ForeignKey(User, on_delete=models.SET_DEFAULT, default=1)
     address = models.TextField(default="", blank=True)
+    venue = models.ForeignKey(
+        Club,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="hosted_gamedays",
+    )
 
     # Team applications (#3251). The window is per gameday; an empty window
     # means the gameday takes no applications at all. The override mirrors
@@ -319,6 +265,16 @@ class Gameday(models.Model):
         update_fields = kwargs.get("update_fields")
         if update_fields is not None:
             kwargs["update_fields"] = set(update_fields) | {"updated_at"}
+        if self.venue_id and not (self.address or "").strip():
+            if update_fields is None or "venue" in update_fields:
+                venue = self.venue
+                inherited = venue_address_text(venue) if venue is not None else ""
+                if inherited:
+                    self.address = inherited
+                    if update_fields is not None:
+                        kwargs["update_fields"] = set(kwargs["update_fields"]) | {
+                            "address"
+                        }
         super().save(*args, **kwargs)
 
     def has_entered_results(self) -> bool:

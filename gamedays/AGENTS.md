@@ -15,12 +15,12 @@ This is the source of truth for the shared domain objects. Other apps depend on 
   [journey](../journey/AGENTS.md) read/write game data through this app's models and API.
 
 ## Key models (`models/__init__.py`, `models/team_leave.py`)
-`Season`, `League`, `Association`, `Club` (+ `TeamCategory`), `ClubHistoryEntry`, `Team` (`Team.club`,
+`Season`, `League`, `Association`, `Club` (+ `TeamCategory`, venue coordinates `venue_latitude`/`venue_longitude`, `venue_coordinate_override`, `venue_geocoded_address`; #3245), `ClubHistoryEntry`, `Team` (`Team.club`,
 `Team.category`, `Team.is_sg`/`Team.sg_clubs` for Spielgemeinschaften, #3243, `Team.club_changed_on` for the
 leave/rename workflow, #3266), `TeamNameHistory` (former names with half-open `[valid_from, valid_until)`
 windows, #3266), `TeamLeaveRenameRequest` (pending/approved/rejected leave-club + rename workflow, #3266,
 both defined in `models/team_leave.py` and re-exported from `models/__init__.py`),
-`SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
+`SeasonLeagueTeam`, `Gameday` (optional `Gameday.venue` FK to `Club`; a blank address inherits the venue address; #3245), `Gameinfo`,
 `Gameresult`, `GameOfficial`, `GameSetup`, `TeamLog`, `UserProfile`, `Person`,
 `Permissions`/`UserPermissions`, `Achievement`/`PlayerAchievement`,
 `GamedayDesignerState`. **Team lives here, not in teammanager.**
@@ -65,6 +65,16 @@ This is where the real logic lives — read it before changing behavior:
   `former_names_for`, `find_team_by_description` / `find_team_by_short_name`
   alias lookups for Moodle and legacy account names, and the contiguous
   non-overlapping half-open window validation.
+- `venue.py` — pure venue address formatting/geocode query helpers (#3245).
+- `venue_geocoding.py` — Nominatim geocoding on `Club.save()`: identifying
+  User-Agent, cache-locked ≤1 req/s rate limit, one lookup per changed address,
+  manual override, failures leave coordinates blank (coverage list surfaces
+  them). `VENUE_GEOCODING_ENABLED` gates it and the root pytest conftest
+  disables it so tests never touch the network.
+- `venue_map.py` — query-flat venue map state/payload (`load_venue_map_state`
+  runs eight fixed queries, no data-dependent prefetch; filters via
+  `SeasonLeagueTeam`, club association and `category_bucket`; SG teams appear
+  for each member club; drafts hidden). Used by the page and the API.
 - `team_leave_rename_service.py` — leave-club + rename workflow (#3266):
   `create_team_leave_rename_request` validates destination/new club, identity
   uniqueness, SG rules (SG has no single club; rename-only, audited on every
@@ -85,12 +95,18 @@ lives in `service/result_update_service.py`; publish and designer-state/migratio
 **`api/snapshot.py` (`/api/snapshot/`) is LeagueSphere's only public API** (CORS-readable, versioned,
 additive-only within `schema_version` 1; contract in
 [docs/topics/features/public-api/snapshot-v1.md](../docs/topics/features/public-api/snapshot-v1.md)).
+`api/venue_map.py` (`/api/venues/map/`) is the public read-only venue map endpoint
+(anonymous, query-flat, ETag over canonical query + payload; #3245).
 All other `/api/` endpoints are internal: anonymous where our pages need them, no CORS, no promise.
 **ETag caching is implemented here** — see root AGENTS.md § Query Optimization. Read-heavy
 endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints on that pattern.
 
 ## Routes (`urls.py`)
 `gamedays/`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
+The public venue map page is `/venues/map/` (`venue-map-page`, mounted from the root URLconf;
+view in `gamedays/venue_map.py`, template `gamedays/templates/venues/map.html`, static
+`gamedays/static/venues/venue_map.js`; #3245). Its JSON endpoint is `/api/venues/map/`
+(`api-venue-map`).
 Team applications (#3251): `gameday/<pk>/apply/` (signed-in team manager),
 `gameday/apply/<token>/` (public shareable link) and `gameday/<pk>/applications/`
 (organizer's FIFO list + link management).
@@ -106,6 +122,10 @@ Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 - Use `select_related()`/`prefetch_related()` on any endpoint returning gameday data.
 - Schedule JSON references **placeholder teams** that must exist in the DB
   (`spinup_test_db.sh --fresh` creates them; see `tests/setup_factories/db_setup.py`).
+- Venue geocoding is disabled in pytest by the root `conftest.py`; geocoding
+  tests enable `VENUE_GEOCODING_ENABLED` and mock `requests.get`. The venue map
+  endpoint/page query counts are flat (8 API queries, 9 page queries) and must
+  stay independent of club/team counts.
 
 ## Tests
 ```bash

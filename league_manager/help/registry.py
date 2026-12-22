@@ -274,6 +274,17 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/lW-sky-op6M",
     ),
     HelpTopic(
+        slug="venue-map",
+        group="spielbetrieb",
+        title={"de": "Spielort-Karte", "en": "Venue map"},
+        summary={
+            "de": "Alle Spielorte der Vereine auf OpenStreetMap, filterbar nach Liga, Saison, Verband und Kategorie.",
+            "en": "All club venues on OpenStreetMap, filterable by league, season, association and category.",
+        },
+        icon="bi-geo-alt",
+        order=38,
+    ),
+    HelpTopic(
         slug="team-leave-rename",
         group="spielbetrieb",
         title={

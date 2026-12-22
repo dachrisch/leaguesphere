@@ -130,6 +130,9 @@ msgstr "No officials found for gameId %(id)s"
 msgid "gamedays.api.game_not_found_error"
 msgstr "Game not found"
 
+msgid "gamedays.venue_map.invalid_category"
+msgstr "Invalid category."
+
 msgid "gamedays.api.device_lock"
 msgstr "This game is running on another device."
 
@@ -289,6 +292,12 @@ msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
 msgid "gamedays.forms.address_label"
 msgstr "Address"
 
+msgid "gamedays.forms.address_venue_help"
+msgstr "Leave blank to use the selected venue's address."
+
+msgid "gamedays.forms.venue_label"
+msgstr "Venue (club)"
+
 msgid "gamedays.forms.application_window_invalid"
 msgstr "The application deadline must be after the opening time."
 
@@ -380,6 +389,27 @@ msgstr "Fan-facing brand name (without legal suffix); empty = legal club name."
 
 msgid "gamedays.models.club_logo"
 msgstr "Club logo"
+
+msgid "gamedays.models.club_venue_latitude"
+msgstr "Venue latitude"
+
+msgid "gamedays.models.club_venue_latitude_help"
+msgstr "Latitude in decimal degrees (e.g. 48.371549)."
+
+msgid "gamedays.models.club_venue_longitude"
+msgstr "Venue longitude"
+
+msgid "gamedays.models.club_venue_longitude_help"
+msgstr "Longitude in decimal degrees (e.g. 10.898451)."
+
+msgid "gamedays.models.club_venue_coordinate_override_help"
+msgstr "Use manual coordinates; the venue is not geocoded."
+
+msgid "gamedays.models.club_venue_coordinates_pair"
+msgstr "Latitude and longitude must be given together."
+
+msgid "gamedays.models.club_venue_override_requires_coordinates"
+msgstr "Manual coordinates require latitude and longitude."
 
 msgid "Club"
 msgstr "Club"
@@ -795,6 +825,15 @@ msgstr "Please provide an effective date."
 
 msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "The effective date must be after the last rename."
+
+msgid "gamedays.venue_map.category_adults"
+msgstr "Men"
+
+msgid "gamedays.venue_map.category_women"
+msgstr "Women"
+
+msgid "gamedays.venue_map.category_youth"
+msgstr "Youth"
 
 msgid "gamedays.applications.management_title"
 msgstr "Team applications"
@@ -1490,8 +1529,68 @@ msgstr "You have been logged out"
 msgid "gamedays.logout.login_again"
 msgstr "Log in again"
 
+msgid "gamedays.venue_map.page_title"
+msgstr "Venue map"
+
+msgid "gamedays.venue_map.meta_description"
+msgstr "All club venues on OpenStreetMap, filterable by league and season."
+
+msgid "gamedays.venue_map.heading"
+msgstr "Venue map"
+
+msgid "gamedays.venue_map.intro"
+msgstr "All club venues on OpenStreetMap, with filters."
+
+msgid "gamedays.venue_map.filter_league"
+msgstr "League"
+
+msgid "gamedays.venue_map.filter_all"
+msgstr "All"
+
+msgid "gamedays.venue_map.filter_season"
+msgstr "Season"
+
+msgid "gamedays.venue_map.filter_association"
+msgstr "Association"
+
+msgid "gamedays.venue_map.filter_category"
+msgstr "Category"
+
+msgid "gamedays.venue_map.map_label"
+msgstr "Venue map"
+
+msgid "gamedays.venue_map.attribution"
+msgstr "Map data:"
+
+msgid "gamedays.venue_map.coverage_heading"
+msgstr "Missing venues and coordinates"
+
+msgid "gamedays.venue_map.coverage_intro"
+msgstr "These clubs cannot be shown on the map yet."
+
+msgid "gamedays.venue_map.coverage_empty"
+msgstr "All clubs are visible on the map."
+
+msgid "gamedays.venue_map.reason_missing_venue"
+msgstr "Missing venue"
+
+msgid "gamedays.venue_map.reason_missing_coordinates"
+msgstr "Missing coordinates"
+
 msgid "gamedays.models.club_homepage_http_only"
 msgstr "Only http and https URLs are allowed."
+
+msgid "gamedays.venue_map.next_gameday"
+msgstr "Next gameday"
+
+msgid "gamedays.venue_map.teams_heading"
+msgstr "Teams"
+
+msgid "gamedays.venue_map.no_teams"
+msgstr "No teams"
+
+msgid "gamedays.venue_map.no_markers"
+msgstr "No venues found."
 
 msgid "gamedays.views.create_gameday_action"
 msgstr "Create gameday"
@@ -1522,3 +1621,4 @@ msgstr "The gameday was deleted successfully."
 
 msgid "gamedays.views.schedule_deleted"
 msgstr "The schedule for this gameday was deleted successfully."
+

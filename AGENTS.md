@@ -142,6 +142,12 @@ A dedicated feature for viewing live game progress across a 21-day window (7 day
 - **Query Optimization**: Uses `select_related()` for league/season and `prefetch_related()` for gameinfo/gameresult sets
 - **Filters**: By league, season and club via query parameters
 
+### Public venue map (#3245)
+A no-login map of every club venue on OpenStreetMap (Leaflet + markercluster from CDN):
+- **Page**: `/venues/map/` in `gamedays/venue_map.py` — server-rendered filters (league, season, association, category) + embedded initial payload; JS refreshes via the JSON endpoint.
+- **API**: `GET /api/venues/map/` in `gamedays/api/venue_map.py` — read-only, query-flat, ETag'd markers + coverage list (clubs missing a venue/coordinates). Draft gamedays are hidden; no player data is exposed.
+- **Data**: `Club` stores venue coordinates (`venue_latitude`/`venue_longitude`, `venue_coordinate_override`, `venue_geocoded_address`); `Club.save()` geocodes through Nominatim (rate-limited, identifying UA, disabled in tests) and `Gameday.venue` optionally points at the club venue with the legacy free-text address fallback. See `docs/topics/features/venue-map/overview.md`.
+
 ### Integration Pattern
 All frontend apps communicate with Django via REST API (endpoints use `/api/` prefix). Frontend apps use Vite's `base` configuration to align with Django's static URL structure. The `collectstatic` command aggregates all built frontend assets for production delivery.
 
@@ -155,7 +161,7 @@ getting lost or missing cross-module dependencies. `AGENTS.md` is the single, au
 guide in this repo; there are no platform-specific variants.
 
 **Core backend**
-- [gamedays/](gamedays/AGENTS.md) — **core domain**: Season/League/Team/Gameday/Gameresult + scheduling & results logic (most apps depend on it)
+- [gamedays/](gamedays/AGENTS.md) — **core domain**: Season/League/Team/Gameday/Gameresult + scheduling & results logic, club venues/geocoding and the public venue map (most apps depend on it)
 - [league_manager/](league_manager/AGENTS.md) — Django **project config**: settings, root URLs, middleware, shared utils
 - [accounts/](accounts/AGENTS.md) — authentication; issues the **Knox tokens** all API clients use
 - [league_table/](league_table/AGENTS.md) — standings, rankings, tie-break rulesets

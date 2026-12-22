@@ -34,6 +34,7 @@ class TestGamedayForm(TestCase):
                 "date",
                 "start",
                 "address",
+                "venue",
                 "application_opens_at",
                 "application_closes_at",
                 "allow_teams_to_apply_override",
