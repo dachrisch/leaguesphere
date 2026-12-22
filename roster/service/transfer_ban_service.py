@@ -114,6 +114,29 @@ def _current_leagues(team_ids) -> dict[int, set[int]]:
     return leagues
 
 
+def _load_home_clubs(player_ids):
+    """Active non-SG roster entries per player: home club candidates.
+
+    A player's home club is the club of their current (not left) non-SG
+    roster entry; an SG roster row itself has no club and never counts.
+    Rows arrive oldest first, so a same-season/recent entry wins below.
+    """
+    rows = (
+        Playerlist.objects.filter(
+            player_id__in=player_ids,
+            team__is_sg=False,
+            team__club_id__isnull=False,
+            left_on__isnull=True,
+        )
+        .order_by("joined_on", "pk")
+        .values_list("player_id", "team__club_id", "season_id")
+    )
+    clubs = {}
+    for player_id, club_id, season_id in rows:
+        clubs.setdefault(player_id, []).append((season_id, club_id))
+    return clubs
+
+
 class TransferClassifier:
     """§59: is this move a transfer (and thus subject to §60a)?"""
 
@@ -123,7 +146,12 @@ class TransferClassifier:
             team_ids={playerlist.team_id, new_team.pk},
             seasons={playerlist.season_id},
         )
-        return context.classify(playerlist.team_id, new_team.pk, playerlist.season_id)
+        return context.classify(
+            playerlist.team_id,
+            new_team.pk,
+            playerlist.season_id,
+            player_id=playerlist.player_id,
+        )
 
 
 class _QuoteContext:
@@ -226,13 +254,64 @@ class _QuoteContext:
         ):
             self.bans[ban.transfer_id] = ban
         if team_ids:
-            self.club_groups = roster_port.club_groups(team_ids)
+            groups = roster_port.club_groups(team_ids)
+            self.club_groups = groups
+            self.club_by_team = getattr(groups, "club_by_team", {})
+            self.sg_clubs = getattr(groups, "sg_clubs", {})
+            self.home_clubs, self.home_loaded = self._needed_home_state(transfers)
             self.upward = roster_port.upward_pairs(all_league_ids, all_league_ids)
         else:
             self.club_groups = {}
+            self.club_by_team = {}
+            self.sg_clubs = {}
+            self.home_clubs = {}
+            self.home_loaded = set()
             self.upward = set()
 
     # -- pieces ------------------------------------------------------------
+
+    def _needed_home_state(self, transfers):
+        needed = {
+            transfer.current_team.player_id
+            for transfer in transfers
+            if transfer.current_team.team_id in self.sg_clubs
+            and self.club_by_team.get(transfer.new_team_id)
+            in self.sg_clubs[transfer.current_team.team_id]
+        }
+        home_clubs = _load_home_clubs(needed) if needed else {}
+        return home_clubs, needed
+
+    def is_sg_loan(self, source_team_id, target_team_id, player_id, season) -> bool:
+        """Is the move a loan into the SG or back to the player's home club?"""
+        target_clubs = self.sg_clubs.get(target_team_id)
+        if target_clubs is not None:
+            return self.club_by_team.get(source_team_id) in target_clubs
+        source_clubs = self.sg_clubs.get(source_team_id)
+        if source_clubs is None:
+            return False
+        target_club = self.club_by_team.get(target_team_id)
+        if target_club is None or target_club not in source_clubs:
+            return False
+        self._ensure_home_club(player_id)
+        return self._home_club(player_id, season) == target_club
+
+    def _ensure_home_club(self, player_id) -> None:
+        if player_id in self.home_loaded:
+            return
+        self.home_loaded.add(player_id)
+        self.home_clubs.update(_load_home_clubs({player_id}))
+
+    def _home_club(self, player_id, season):
+        rows = self.home_clubs.get(player_id) or ()
+        if not rows:
+            return None
+        if season:
+            same_season = [
+                club_id for row_season, club_id in rows if row_season == season
+            ]
+            if same_season:
+                return same_season[-1]
+        return rows[-1][1]
 
     def _leagues(self, team_id, season):
         if season:
@@ -241,7 +320,9 @@ class _QuoteContext:
                 return found
         return self.current_leagues.get(team_id, set())
 
-    def classify(self, source_team_id, target_team_id, season):
+    def classify(self, source_team_id, target_team_id, season, player_id=None):
+        if self.is_sg_loan(source_team_id, target_team_id, player_id, season):
+            return False, gettext("SG-Leihe: kein Transfer (§59).")
         source = self._leagues(source_team_id, season)
         target = self._leagues(target_team_id, season)
         same_club = self.club_groups.get(source_team_id) == self.club_groups.get(
@@ -312,7 +393,10 @@ class _QuoteContext:
         reference = _reference(transfer)
         season = _season_of(transfer)
         is_transfer, reason = self.classify(
-            transfer.current_team.team_id, transfer.new_team_id, season
+            transfer.current_team.team_id,
+            transfer.new_team_id,
+            season,
+            player_id=transfer.current_team.player_id,
         )
         if not is_transfer:
             return BanQuote(False, 0, None, None, "", reason, False)

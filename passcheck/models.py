@@ -14,7 +14,17 @@ def partners_outside_club(team, partner_ids):
     name partner teams of the same club. A team without a club has nothing to
     validate against: the rollout keeps it unassigned until its club is
     curated.
+
+    An SG team has no single club: its lawful partners are teams of any
+    member club (the borrowing loan flow). SG membership never makes the
+    member clubs one Verein.
     """
+    if team.is_sg:
+        return list(
+            Team.objects.filter(pk__in=partner_ids)
+            .exclude(club__sg_teams=team)
+            .values_list("pk", flat=True)
+        )
     if team.club_id is None:
         return []
     return list(
