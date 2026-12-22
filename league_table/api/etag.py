@@ -5,20 +5,40 @@ from core.etag import build_etag
 from league_table.models import LeagueSeasonConfig, TeamPointAdjustments
 
 
+def _bridge_league_ids_by_config(configs):
+    """League ids whose SeasonLeagueTeam rows feed each config's standings.
+
+    Mirrors LeagueTableService.get_standing, which resolves team membership
+    through ``LeagueSeasonConfig.leagues_for_league_points``. One query for all
+    configs, so the caller stays at a constant query count.
+    """
+    bridge = {config.pk: set() for config in configs}
+    for config_id, league_id in LeagueSeasonConfig.objects.filter(
+        pk__in=bridge, leagues_for_league_points__isnull=False
+    ).values_list("pk", "leagues_for_league_points"):
+        bridge[config_id].add(league_id)
+    return bridge
+
+
 def standing_state_parts(configs):
     """Freshness parts per config: {config.pk: (config.pk, latest, sums...)}.
 
     Must change whenever a standing could change: a new, removed or edited
     game result for the league+season, a manual point adjustment, or a team
-    edit/former-name history change for a team in the league-season. Result
-    value sums are included so in-place score edits invalidate the etag, not
-    just new rows. Three grouped aggregate queries regardless of how many
-    configs are passed (the snapshot's include=standings covers several).
+    edit/former-name history change for a team the standing aggregates. Team
+    freshness follows the same league-points bridge set as
+    ``LeagueTableService.get_standing`` (``leagues_for_league_points``), so a
+    team registered only in a bridged league still invalidates the etag.
+    Result value sums are included so in-place score edits invalidate the
+    etag, not just new rows. One bridge-league read plus three grouped
+    aggregate queries regardless of how many configs are passed (the
+    snapshot's include=standings covers several).
     """
     configs = list(configs)
     if not configs:
         return {}
 
+    bridge_by_config = _bridge_league_ids_by_config(configs)
     pair_filter = Q()
     team_filter = Q()
     for config in configs:
@@ -26,10 +46,11 @@ def standing_state_parts(configs):
             gameinfo__gameday__league_id=config.league_id,
             gameinfo__gameday__season_id=config.season_id,
         )
-        team_filter |= Q(
-            seasonleagueteam__league_id=config.league_id,
-            seasonleagueteam__season_id=config.season_id,
-        )
+        for league_id in bridge_by_config[config.pk]:
+            team_filter |= Q(
+                seasonleagueteam__league_id=league_id,
+                seasonleagueteam__season_id=config.season_id,
+            )
     results_by_pair = {
         (row["gameinfo__gameday__league"], row["gameinfo__gameday__season"]): row
         for row in Gameresult.objects.filter(pair_filter, gameinfo__status="beendet")
@@ -51,22 +72,46 @@ def standing_state_parts(configs):
         .annotate(latest=Max("pk"), sum_points=Sum("sum_points"))
         .order_by()
     }
-    teams_by_pair = {
-        (row["seasonleagueteam__league_id"], row["seasonleagueteam__season_id"]): row
-        for row in Team.objects.filter(team_filter)
-        .values("seasonleagueteam__league_id", "seasonleagueteam__season_id")
-        .annotate(
-            latest_team=Max("updated_at"),
-            latest_history=Max("name_history__updated_at"),
-        )
-        .order_by()
-    }
+    teams_by_pair = {}
+    if team_filter:
+        teams_by_pair = {
+            (
+                row["seasonleagueteam__league_id"],
+                row["seasonleagueteam__season_id"],
+            ): row
+            for row in Team.objects.filter(team_filter)
+            .values("seasonleagueteam__league_id", "seasonleagueteam__season_id")
+            .annotate(
+                latest_team=Max("updated_at"),
+                latest_history=Max("name_history__updated_at"),
+            )
+            .order_by()
+        }
 
     parts = {}
     for config in configs:
         results = results_by_pair.get((config.league_id, config.season_id), {})
         adjustment = adjustments_by_config.get(config.pk, {})
-        team_state = teams_by_pair.get((config.league_id, config.season_id), {})
+        team_states = [
+            teams_by_pair.get((league_id, config.season_id), {})
+            for league_id in bridge_by_config[config.pk]
+        ]
+        latest_team = max(
+            (
+                state["latest_team"]
+                for state in team_states
+                if state.get("latest_team") is not None
+            ),
+            default=None,
+        )
+        latest_history = max(
+            (
+                state["latest_history"]
+                for state in team_states
+                if state.get("latest_history") is not None
+            ),
+            default=None,
+        )
         parts[config.pk] = (
             config.pk,
             results.get("latest"),
@@ -75,8 +120,8 @@ def standing_state_parts(configs):
             results.get("sum_pa"),
             adjustment.get("latest"),
             adjustment.get("sum_points"),
-            team_state.get("latest_team"),
-            team_state.get("latest_history"),
+            latest_team,
+            latest_history,
         )
     return parts
 

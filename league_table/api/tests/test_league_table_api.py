@@ -17,7 +17,12 @@ from gamedays.models import (
     SeasonLeagueTeam,
     TeamNameHistory,
 )
-from gamedays.tests.setup_factories.factories import GamedayFactory, TeamFactory
+from gamedays.tests.setup_factories.factories import (
+    GamedayFactory,
+    LeagueFactory,
+    SeasonFactory,
+    TeamFactory,
+)
 from league_table.api.constants import (
     API_LEAGUE_TABLE_BY_LEAGUE,
     API_LEAGUE_TABLE_BY_SEASON,
@@ -214,3 +219,60 @@ class TestLeagueTableApiEtag(LeagueTableApiTestBase):
 
     def test_standing_state_parts_empty_configs(self):
         self.assertEqual(standing_state_parts([]), {})
+
+    def test_standing_state_parts_without_bridge_leagues(self):
+        self.config.leagues_for_league_points.clear()
+        with self.assertNumQueries(3):
+            parts = standing_state_parts([self.config])
+        self.assertIsNone(parts[self.config.pk][-2])
+        self.assertIsNone(parts[self.config.pk][-1])
+
+    def test_standing_state_parts_query_count_is_constant_per_config_count(self):
+        second = LeagueSeasonConfigFactory(
+            league=LeagueFactory(name="Second League"),
+            season=SeasonFactory(name="2041"),
+            ruleset=self.config.ruleset,
+        )
+        second.leagues_for_league_points.add(LeagueFactory(name="Second Bridge League"))
+        with self.assertNumQueries(4):
+            parts = standing_state_parts([self.config, second])
+        self.assertEqual(set(parts), {self.config.pk, second.pk})
+
+    # query-assertion-exempt: ETag freshness contract
+    def test_etag_changes_when_bridged_league_team_name_history_changes(self):
+        bridged = LeagueFactory(name="Bridged League")
+        self.config.leagues_for_league_points.add(bridged)
+        bridged_membership = SeasonLeagueTeam.objects.create(
+            season=self.season, league=bridged
+        )
+        bridged_team = TeamFactory(name="Bridged", description="Bridged Club")
+        bridged_membership.teams.add(bridged_team)
+
+        etag = self.client.get(self.url_season)["ETag"]
+        TeamNameHistory.objects.create(
+            team=bridged_team,
+            description="Bridged Old",
+            name="Bridged Old",
+            valid_until=date(2030, 1, 1),
+        )
+        response = self.client.get(self.url_season, HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(response.status_code, 200)
+
+    # query-assertion-exempt: ETag freshness contract
+    def test_etag_unchanged_when_unbridged_league_team_name_history_changes(self):
+        unrelated = LeagueFactory(name="Unrelated League")
+        unrelated_membership = SeasonLeagueTeam.objects.create(
+            season=self.season, league=unrelated
+        )
+        unrelated_team = TeamFactory(name="Unrelated", description="Unrelated Club")
+        unrelated_membership.teams.add(unrelated_team)
+
+        etag = self.client.get(self.url_season)["ETag"]
+        TeamNameHistory.objects.create(
+            team=unrelated_team,
+            description="Unrelated Old",
+            name="Unrelated Old",
+            valid_until=date(2030, 1, 1),
+        )
+        response = self.client.get(self.url_season, HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(response.status_code, 304)
