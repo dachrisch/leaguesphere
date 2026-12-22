@@ -107,6 +107,38 @@ class JourneyFanDisplayTest(TestCase):
         assert data["home_display"] is None
         assert data["away_display"] is None
 
+    # query-assertion-exempt: resolved collision display outcome, not a query budget
+    def test_progress_display_names_keep_the_resolved_collision_badges(self):
+        from journey.api.progress_serializers import GameinfoProgressSerializer
+
+        club = Club.objects.create(name="Collision Club")
+        home = self._team(
+            "Collision Herren",
+            "Collision Club Herren",
+            club=club,
+            category=TeamCategory.ADULTS,
+        )
+        away = self._team(
+            "Collision U13",
+            "Collision Club U13",
+            club=club,
+            category=TeamCategory.YOUTH_U13,
+        )
+        game = Gameinfo.objects.create(
+            gameday=self.gameday,
+            scheduled=time(11, 30),
+            field=1,
+            officials=self.home,
+        )
+        game.gameresult_set.create(team=home, isHome=True)
+        game.gameresult_set.create(team=away, isHome=False)
+
+        with override("de"):
+            data = GameinfoProgressSerializer(game).data
+
+        assert data["home_display"] == "Collision Club Herren"
+        assert data["away_display"] == "Collision Club U13"
+
     # query-assertion-exempt: additive display contract; the metrics query budget is pinned in test_club_metrics
     def test_club_metrics_options_and_selected_club_carry_display_name(self):
         response = self.client.get(METRICS_URL, {"club": self.club.slug})

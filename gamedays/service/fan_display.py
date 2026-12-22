@@ -8,8 +8,10 @@ with the team description as the fallback for a team without a club and for a
 Spielgemeinschaft (which keeps its own identity, never a member club's brand).
 When two teams in the same view or game resolve to the same base name, the
 resolver appends a distinguishing category badge (when every member of the
-duplicate group has a distinct category) or a deterministic Roman suffix
-(II, III, ...) based on the team description and primary key.
+duplicate group has a distinct category) or a stable Roman suffix derived
+from the team primary key. Every member of a collision carries a suffix so
+none is left as the bare parent brand, and a team's suffix does not depend on
+the order or presence of its peers.
 
 The resolver is pure and query-free: callers must load ``club`` (usually via
 ``select_related``) before passing teams in. It never parses brands out of
@@ -111,7 +113,7 @@ class FanDisplay:
 
     ``name`` is the resolved base brand, ``category`` the raw category value
     whose badge disambiguates a duplicate group (or ``""``), and ``suffix``
-    the deterministic Roman suffix when badges cannot distinguish the teams.
+    the stable Roman suffix when badges cannot distinguish the teams.
     """
 
     name: str
@@ -170,16 +172,13 @@ def _disambiguated_group(teams):
             for team in teams
         ]
 
-    ordered = sorted(
-        teams,
-        key=lambda team: ((team.description or "").casefold(), team.pk or 0),
-    )
-    resolved = {}
-    for index, team in enumerate(ordered):
-        resolved[team.pk] = FanDisplay(
+    resolved = {
+        team.pk: FanDisplay(
             name=fan_base_name(team),
-            suffix="" if index == 0 else _roman(index + 1),
+            suffix=_roman(team.pk),
         )
+        for team in teams
+    }
     return [resolved[team.pk] for team in teams]
 
 

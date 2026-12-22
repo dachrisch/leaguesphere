@@ -257,16 +257,33 @@ class TestFanDisplayResolution(TestCase):
         second.refresh_from_db()
 
         displays = resolve_fan_displays([published, second])
-        # sorted by description: Club Same A keeps the base, B gets II
+        # every colliding peer carries its stable team-id suffix
         assert displays[published.pk].name == "Club Same"
         assert displays[published.pk].badge == ""
-        assert displays[published.pk].suffix == ""
-        assert displays[second.pk].suffix == "II"
-        assert displays[second.pk].full_name == "Club Same II"
+        assert displays[published.pk].suffix == _roman(published.pk)
+        assert displays[second.pk].suffix == _roman(second.pk)
+        assert displays[published.pk].full_name == f"Club Same {_roman(published.pk)}"
+        assert displays[second.pk].full_name == f"Club Same {_roman(second.pk)}"
         # input order must not change the result
         reversed_displays = resolve_fan_displays([second, published])
         assert reversed_displays[published.pk] == displays[published.pk]
         assert reversed_displays[second.pk] == displays[second.pk]
+
+        third = TeamFactory(
+            name="Same C",
+            description="Club Same C",
+            club=self.club,
+            category=TeamCategory.ADULTS,
+        )
+        third.refresh_from_db()
+        expanded = resolve_fan_displays([third, second, published])
+        assert expanded[published.pk].suffix == displays[published.pk].suffix
+        assert expanded[second.pk].suffix == displays[second.pk].suffix
+        assert expanded[third.pk].suffix == _roman(third.pk)
+        # removing the newly added peer leaves the remaining suffixes unchanged
+        without_third = resolve_fan_displays([second, published])
+        assert without_third[published.pk].suffix == displays[published.pk].suffix
+        assert without_third[second.pk].suffix == displays[second.pk].suffix
 
     # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
     def test_duplicate_falls_back_to_suffix_when_category_is_missing(self):
@@ -287,9 +304,9 @@ class TestFanDisplayResolution(TestCase):
         first.refresh_from_db()
         second.refresh_from_db()
         displays = resolve_fan_displays([first, second])
-        assert displays[first.pk].full_name == "NoCat Club"
-        assert displays[second.pk].suffix == "II"
-        assert displays[second.pk].full_name == "NoCat Club II"
+        assert displays[first.pk].full_name == f"NoCat Club {_roman(first.pk)}"
+        assert displays[second.pk].suffix == _roman(second.pk)
+        assert displays[second.pk].full_name == f"NoCat Club {_roman(second.pk)}"
 
     # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
     def test_duplicate_base_equal_to_category_label_falls_back_to_suffix(self):
@@ -309,8 +326,8 @@ class TestFanDisplayResolution(TestCase):
 
         displays = resolve_fan_displays([first, second])
 
-        assert displays[first.pk].full_name == "U13"
-        assert displays[second.pk].full_name == "U13 II"
+        assert displays[first.pk].full_name == f"U13 {_roman(first.pk)}"
+        assert displays[second.pk].full_name == f"U13 {_roman(second.pk)}"
 
     # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
     def test_same_display_name_override_disambiguated_by_badge(self):
@@ -424,15 +441,22 @@ class TestTeamDisplayNameService(TestCase):
             actor=self.actor,
             action="updated",
             club=self.club,
-            changes={"display_name": {"old": "", "new": "Brand"}},
+            changes={
+                "team": {"id": 7, "name": "Lions Herren"},
+                "display_name": {"old": "", "new": "Brand"},
+            },
         )
         from teammanager.club_history import history_changes
 
         entry = ClubHistoryEntry.objects.get(club=self.club)
         with override("de"):
-            assert history_changes(entry)[0][0] == "Anzeigename"
+            rows = {label: rest for label, *rest in history_changes(entry)}
+            assert rows["Team"][1] == "Lions Herren (#7)"
+            assert "Anzeigename" in rows
         with override("en"):
-            assert history_changes(entry)[0][0] == "Display name"
+            rows = {label: rest for label, *rest in history_changes(entry)}
+            assert rows["Team"][1] == "Lions Herren (#7)"
+            assert "Display name" in rows
 
 
 class TestDisplayNameMigration(SimpleTestCase):

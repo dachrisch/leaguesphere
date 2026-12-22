@@ -59,25 +59,29 @@ class GameinfoProgressSerializer(serializers.ModelSerializer):
                 return result
         return None
 
-    def _display_name(self, obj, is_home: bool):
+    def _display_names(self, obj):
         home = self._team_result(obj, True)
         away = self._team_result(obj, False)
-        target = home if is_home else away
-        team = getattr(target, "team", None)
-        if team is None:
-            return None
+        results = (home, away)
         displays = resolve_fan_displays(
             [
                 result.team
-                for result in (home, away)
+                for result in results
                 if getattr(result, "team", None) is not None
             ]
         )
-        return (
-            displays[team.pk].full_name
-            if team.pk in displays
-            else team.fan_display_name
+        return tuple(
+            (
+                None
+                if getattr(result, "team", None) is None
+                else displays[result.team.pk].full_name
+            )
+            for result in results
         )
+
+    def _display_name(self, obj, is_home: bool):
+        home, away = self._display_names(obj)
+        return home if is_home else away
 
     def get_home_display(self, obj) -> str | None:
         return self._display_name(obj, True)

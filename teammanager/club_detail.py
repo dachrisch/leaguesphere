@@ -178,13 +178,7 @@ def _team_entries(
         else:
             roster = ROSTER_LIST_FOR_SEASON
             kwargs = {"pk": team.pk, "season_id": season_id}
-        display = displays.get(team.pk)
-        if display is None:
-            display_name = team.fan_display_name
-        else:
-            display_name = display.name
-            if display.suffix:
-                display_name = f"{display_name} {display.suffix}"
+        display = displays[team.pk]
         entries.append(
             ClubTeam(
                 team=team,
@@ -192,7 +186,7 @@ def _team_entries(
                 roster_url=reverse(roster, kwargs=kwargs),
                 is_sg=team.is_sg,
                 member_clubs=sg_member_names.get(team.pk, ()),
-                display_name=display_name,
+                display_name=display.full_name,
             )
         )
     return entries

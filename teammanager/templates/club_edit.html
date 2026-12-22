@@ -27,6 +27,9 @@
                         <tr>
                             <td>
                                 {{ entry.team.description }}
+                                {% if entry.team.is_sg %}
+                                    <span class="badge bg-info text-dark">{% translate "teammanager.club_detail.sg_badge" %}</span>
+                                {% endif %}
                                 {% if entry.team.category_badge %}
                                     <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
                                 {% endif %}
@@ -53,15 +56,6 @@
                     {% endfor %}
                 </tbody>
             </table>
-            {% if sg_teams %}
-                <h2 class="h5">{% translate "teammanager.club_edit.sg_teams_heading" %}</h2>
-                <p class="text-muted small">{% translate "teammanager.club_edit.sg_teams_help" %}</p>
-                <ul class="list-group mb-3">
-                    {% for team in sg_teams %}
-                        <li class="list-group-item">{{ team.fan_display_name }} <small class="text-muted">({{ team.description }})</small></li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
             <div class="d-grid gap-2">
                 <button class="btn btn-primary" type="submit">{% translate "teammanager.club_edit.submit" %}</button>
                 <a class="btn btn-outline-danger" href="{% url 'club-detail' slug=club.slug %}">{% translate "teammanager.club_edit.cancel" %}</a>

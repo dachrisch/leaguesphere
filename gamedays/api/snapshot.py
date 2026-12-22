@@ -527,8 +527,8 @@ def build_teams_map(filters):
     `display_name` is the resolved base (Team.display_name -> Club.display_name
     -> Club.name, or the team description for SG/clubless teams);
     `display_badge` is the raw category when its badge disambiguates or is the
-    normal club-team badge, and `display_suffix` is the deterministic Roman
-    suffix when two teams still collide.
+    normal club-team badge, and `display_suffix` is the stable Roman suffix
+    derived from the team id when two teams still collide.
 
     `logo` is site-relative here so the cached payload is host-independent;
     the view makes it absolute per request.

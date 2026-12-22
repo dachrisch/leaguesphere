@@ -132,14 +132,12 @@ def _total(result) -> int | None:
     return (result.fh or 0) + (result.sh or 0)
 
 
-def _team_name(result, displays=None) -> str:
+def _team_name(result, displays) -> str:
     if result is None or result.team is None:
         # Unresolved bracket slot: the ticker shows a designer placeholder
         # name, the card stays neutral rather than leaking one.
         return "TBD"
-    if displays is not None and result.team_id in displays:
-        return displays[result.team_id].full_name
-    return result.team.fan_display_name
+    return displays[result.team_id].full_name
 
 
 def game_status(game: Gameinfo) -> str:

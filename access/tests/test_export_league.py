@@ -661,6 +661,8 @@ class TestPersonalData(ExportBase):
         not_personal = {
             "gamedays.Team.name",
             "gamedays.Team.description",
+            "gamedays.Team.display_name",  # fan-facing brand, not a person
+            "gamedays.Club.display_name",  # fan-facing brand, not a person
             "gamedays.Gameday.name",
             "gamedays.Gameday.address",
             "league_table.LeagueGroup.name",

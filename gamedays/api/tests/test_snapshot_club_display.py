@@ -99,6 +99,35 @@ class SnapshotClubDisplayTest(APITestCase):
         assert away["display_badge"] == "u13"
 
     # query-assertion-exempt: payload contract; test_snapshot_public_api pins the query count
+    def test_teams_map_uses_stable_id_suffixes_for_categoryless_collisions(self):
+        from gamedays.service.fan_display import _roman, resolve_fan_displays
+
+        club = ClubFactory(name="Collision Club")
+        self.home.club = club
+        self.home.category = ""
+        self.home.description = "Collision Club A"
+        self.home.save()
+        self.away.club = club
+        self.away.category = ""
+        self.away.description = "Collision Club B"
+        self.away.save()
+
+        response = self.client.get(SNAPSHOT_URL, {"include": "teams"})
+
+        home = response.data["teams"][str(self.home.pk)]
+        away = response.data["teams"][str(self.away.pk)]
+        assert home["display_suffix"] == _roman(self.home.pk)
+        assert away["display_suffix"] == _roman(self.away.pk)
+        assert home["display_suffix"] != away["display_suffix"]
+        pair = resolve_fan_displays([self.home, self.away])
+        assert pair[self.home.pk].full_name == (
+            f"Collision Club {home['display_suffix']}"
+        )
+        assert pair[self.away.pk].full_name == (
+            f"Collision Club {away['display_suffix']}"
+        )
+
+    # query-assertion-exempt: payload contract; test_snapshot_public_api pins the query count
     def test_teams_map_uses_the_club_logo_fallback_but_never_for_an_sg(self):
         club = ClubFactory(name="Logo Club")
         club.logo.save("club.png", ContentFile(b"club"), save=True)

@@ -212,7 +212,9 @@ msgid "teammanager.club_edit.teams_heading"
 msgstr "Fan-facing team display names"
 
 msgid "teammanager.club_edit.teams_help"
-msgstr "These names appear to fans in the liveticker, schedule and widget. The full team description stays unchanged for management and passcheck."
+msgstr ""
+"These names appear to fans in the liveticker, schedule and widget. The full "
+"team description stays unchanged for management and passcheck."
 
 msgid "teammanager.club_edit.team_column"
 msgstr "Team"
@@ -223,12 +225,6 @@ msgstr "Display name for %(team)s"
 
 msgid "teammanager.club_edit.no_teams"
 msgstr "No own teams."
-
-msgid "teammanager.club_edit.sg_teams_heading"
-msgstr "Spielgemeinschaften (read-only)"
-
-msgid "teammanager.club_edit.sg_teams_help"
-msgstr "SG teams belong to several clubs; one club cannot change their name alone."
 
 msgid "teammanager.club_edit.submit"
 msgstr "Save"

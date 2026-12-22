@@ -8,7 +8,7 @@ vi.mock('../../../api/progressApi');
 
 const response: ClubMetricsResponse = {
   window: { start: '2026-12-15', end: '2027-01-05' },
-  clubs: [{ id: 1, name: 'Club One', slug: 'club-one' }],
+  clubs: [{ id: 1, name: 'Club One', display_name: 'Club One', slug: 'club-one' }],
   club: null,
 };
 
@@ -107,7 +107,7 @@ describe('useClubMetrics', () => {
       { initialProps: { club: 'club-one' as string | undefined } },
     );
     rerender({ club: 'club-two' });
-    const second = { ...response, clubs: [{ id: 2, name: 'Club Two', slug: 'club-two' }] };
+    const second = { ...response, clubs: [{ id: 2, name: 'Club Two', display_name: 'Club Two', slug: 'club-two' }] };
     resolveSecond(second);
     await waitFor(() => expect(result.current.data).toEqual(second));
     resolveFirst(response);

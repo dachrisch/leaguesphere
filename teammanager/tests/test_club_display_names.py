@@ -159,23 +159,61 @@ class ClubDisplayNameEditTest(TestCase):
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: refusal/ownership outcome; the write budget is pinned in test_club_edit
-    def test_foreign_and_sg_team_ids_in_post_are_ignored(self):
+    def test_foreign_team_ids_are_ignored_while_member_sg_is_editable(self):
         self.client.force_login(self.manager)
         response = self.client.post(
             self.url(),
             self.form_data(
+                display_name="",
                 **{
                     f"team_{self.foreign_team.pk}_display_name": "Hijacked",
-                    f"team_{self.sg.pk}_display_name": "Hijacked SG",
-                }
+                    f"team_{self.sg.pk}_display_name": "SG Lions",
+                },
             ),
         )
         assert response.status_code == 302
         self.foreign_team.refresh_from_db()
         self.sg.refresh_from_db()
         assert self.foreign_team.display_name == ""
-        assert self.sg.display_name == ""
-        assert not ClubHistoryEntry.objects.filter(club=self.other_club).exists()
+        assert self.sg.display_name == "SG Lions"
+        assert set(
+            ClubHistoryEntry.objects.filter(action="updated").values_list(
+                "club_id", flat=True
+            )
+        ) == {self.club.pk, self.other_club.pk}
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: member-club manager write outcome, not a query budget
+    def test_other_member_club_manager_can_edit_the_shared_sg_display_name(self):
+        self.client.force_login(self.other_manager)
+        response = self.client.post(
+            self.url(self.other_club),
+            {
+                "name": self.other_club.name,
+                "display_name": "",
+                "homepage": "",
+                "street": "",
+                "postal_code": "",
+                "city": "",
+                "country": "",
+                "venue_name": "",
+                "venue_street": "",
+                "venue_postal_code": "",
+                "venue_city": "",
+                "venue_country": "",
+                "association": "",
+                f"team_{self.sg.pk}_display_name": "SG Other Manager",
+            },
+        )
+
+        assert response.status_code == 302
+        self.sg.refresh_from_db()
+        assert self.sg.display_name == "SG Other Manager"
+        assert set(
+            ClubHistoryEntry.objects.filter(action="updated").values_list(
+                "club_id", flat=True
+            )
+        ) == {self.club.pk, self.other_club.pk}
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: access refusal outcome
@@ -221,13 +259,14 @@ class ClubDisplayNameEditTest(TestCase):
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: rendered edit page content
-    def test_edit_page_renders_own_team_inputs_and_sg_teams_read_only(self):
+    def test_edit_page_renders_own_and_member_sg_team_inputs(self):
         self.client.force_login(self.manager)
         response = self.client.get(self.url())
         content = response.content.decode()
         assert f'name="team_{self.own_team.pk}_display_name"' in content
         assert self.sg.description in content
-        assert f'name="team_{self.sg.pk}_display_name"' not in content
+        assert f'name="team_{self.sg.pk}_display_name"' in content
+        assert f'name="team_{self.foreign_team.pk}_display_name"' not in content
         assert "SG Shared" in content
 
     # query-assertion-exempt: rendered public page content and flat query count pinned in test_club_detail
@@ -246,20 +285,6 @@ class ClubDisplayNameEditTest(TestCase):
         entries = {entry.team.pk: entry for entry in response.context["team_entries"]}
         assert entries[self.own_team.pk].display_name == "Lichtenberg Lions II"
         assert entries[self.sg.pk].is_sg is True
-
-    # query-assertion-exempt: resolver fallback branch, not a query budget
-    def test_public_club_team_display_falls_back_when_resolver_has_no_entry(self):
-        from unittest import mock
-
-        from teammanager.club_detail import _team_entries
-
-        with mock.patch(
-            "teammanager.club_detail.resolve_fan_displays", return_value={}
-        ):
-            entries = _team_entries([self.own_team], {}, {})
-
-        assert len(entries) == 1
-        assert entries[0].display_name == self.own_team.fan_display_name
 
     # query-assertion-exempt: help topic content, not a query budget
     def test_help_topic_documents_fan_display_names_in_both_languages(self):

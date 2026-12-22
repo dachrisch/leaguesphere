@@ -43,8 +43,8 @@ vi.mock('../GamedayCard', () => ({
 const clubMetricsBase = {
   window: { start: '2026-12-15', end: '2027-01-05' },
   clubs: [
-    { id: 1, name: 'Augsburg Centurions', slug: 'augsburg-centurions' },
-    { id: 2, name: 'Other Club', slug: 'other-club' },
+    { id: 1, name: 'Augsburg Centurions', display_name: 'Augsburg Centurions', slug: 'augsburg-centurions' },
+    { id: 2, name: 'Other Club', display_name: 'Other Club', slug: 'other-club' },
   ],
   club: null,
 };
@@ -215,6 +215,7 @@ describe('GameProgressPage', () => {
         club: {
           id: 1,
           name: 'Augsburg Centurions',
+          display_name: 'Augsburg Centurions',
           slug: 'augsburg-centurions',
           season: { id: 2, name: '2026' },
           in_window: {

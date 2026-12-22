@@ -31,7 +31,7 @@ Moodle-Abgleich: Ist der Schiedsrichter mit Moodle verknüpft (`external_id`), s
 
 Berechtigte sehen auf der Vereinsseite den Link **Verein bearbeiten** (`/club/<slug>/edit/`): dort werden Name, **Anzeigename**, Homepage, Vereinsadresse, Spielort, Verband und Logo sowie die **Anzeigenamen der eigenen Teams** gepflegt. Die Homepage muss eine `http`- oder `https`-Adresse sein; andere Schemes werden abgelehnt. Jede erfolgreiche Änderung steht danach im Verlauf.
 
-Bearbeiten dürfen der **Vereinsmanager** des eigenen Vereins, Liga-Administratoren der Liga, in der ein Team des Vereins spielt, und Staff. Gäste, normale Konten und Manager anderer Vereine sehen den Link nicht und werden beim direkten Aufruf abgewiesen. Spielgemeinschaften erscheinen auf der Bearbeitungsseite nur lesbar: ihr Name gehört allen Mitgliedsvereinen und wird nicht von einem einzelnen Verein geändert.
+Bearbeiten dürfen der **Vereinsmanager** des eigenen Vereins, Liga-Administratoren der Liga, in der ein Team des Vereins spielt, und Staff. Gäste, normale Konten und Manager anderer Vereine sehen den Link nicht und werden beim direkten Aufruf abgewiesen. Der Vereinsmanager kann auch die Anzeigenamen der Spielgemeinschaften pflegen, an denen sein Verein beteiligt ist; jede Änderung wird im Verlauf aller Mitgliedsvereine protokolliert.
 
 ## Fan-Anzeigenamen
 

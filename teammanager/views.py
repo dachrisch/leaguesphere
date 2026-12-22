@@ -132,12 +132,22 @@ def _sg_teams(club):
     )
 
 
-def _club_team_entries(teams, data=None):
-    """The club's own teams with their validated display-name field state.
+def _editable_teams(club):
+    """Own teams plus SG teams this club participates in (#3267)."""
+    own = _own_teams(club)
+    own_ids = {team.pk for team in own}
+    teams = own + [team for team in _sg_teams(club) if team.pk not in own_ids]
+    return sorted(
+        teams, key=lambda team: ((team.description or "").casefold(), team.pk or 0)
+    )
 
-    Only own teams (``Team.club == club``) are editable here. SG teams have no
-    single owner and are rendered read-only; foreign team ids in POST are
-    ignored because they are never looked up.
+
+def _club_team_entries(teams, data=None):
+    """The club's editable teams with their validated display-name state.
+
+    Own teams (``Team.club == club``) and SG teams this club participates in
+    are editable by the club manager; foreign team ids in POST are ignored
+    because they are never looked up.
     """
     entries = []
     for team in teams:
@@ -201,12 +211,11 @@ class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
             "club": club,
             "form": form,
             "team_entries": team_entries,
-            "sg_teams": _sg_teams(club),
         }
 
     def get(self, request, *args, **kwargs):
         club = self.get_can_object()
-        team_entries = _club_team_entries(_own_teams(club))
+        team_entries = _club_team_entries(_editable_teams(club))
         return render(
             request,
             self.template_name,
@@ -219,7 +228,7 @@ class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
             raise PermissionDenied(REFUSED_DETAIL)
         before = _club_snapshot(club)
         form = ClubForm(request.POST, request.FILES, instance=club)
-        team_entries = _club_team_entries(_own_teams(club), request.POST)
+        team_entries = _club_team_entries(_editable_teams(club), request.POST)
         team_errors = any(entry["error"] is not None for entry in team_entries)
         if form.is_valid() and not team_errors:
             team_changes = [

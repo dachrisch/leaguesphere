@@ -9,10 +9,11 @@ import type { ClubMetricsResponse } from '../../../types/progressTypes';
 function response(overrides: Partial<ClubMetricsResponse> = {}): ClubMetricsResponse {
   return {
     window: { start: '2026-12-15', end: '2027-01-05' },
-    clubs: [{ id: 1, name: 'Augsburg Centurions', slug: 'augsburg-centurions' }],
+    clubs: [{ id: 1, name: 'Augsburg Centurions', display_name: 'Augsburg Centurions', slug: 'augsburg-centurions' }],
     club: {
       id: 1,
       name: 'Augsburg Centurions',
+      display_name: 'Augsburg Centurions',
       slug: 'augsburg-centurions',
       season: { id: 2, name: '2026' },
       in_window: {
