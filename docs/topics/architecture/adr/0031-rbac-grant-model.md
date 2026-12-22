@@ -38,7 +38,7 @@ A grant row holds either a named **preset** or **one single action**, always wit
 |---|---|---|
 | `SYSTEM_ADMIN` | `sys` | Every action, platform actions (league creation, seeds, `dbaccess`), the Django admin |
 | `LEAGUE_ADMIN` | `league` | Every league action in that league, including `people.manage` and `club.manage` |
-| `CLUB_MANAGER` | `club` | The club profile and its history (`club.manage`), and its roles (`people.manage`), for that club only (added #3264) |
+| `CLUB_MANAGER` | `club` | The club profile, its referees (`officials.read_unmasked` for the club's teams, added #3242) and its history (`club.manage`), and its roles (`people.manage`), for that club only (added #3264) |
 | `TEAM_MANAGER` | `team` | The team's roster, transfers (own side), pass check and scoring when the team officiates, co-managers and scorekeepers |
 | `SCOREKEEPER` | `team` | `game.score` on games its team officiates, nothing else (D18) |
 | `OFFICIALS_COORDINATOR` | `sys` | `officials.manage`: licence check, Moodle report, unmasked official names across leagues, officials import (D13) |

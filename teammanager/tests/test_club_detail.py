@@ -8,10 +8,13 @@ rows the club has.
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from django.test import SimpleTestCase, TestCase
+from django.contrib.auth.models import User
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
+from access.models import SYSTEM
 from access.service.rollout import seed_rows, set_rollout
+from access.tests.world import World
 from gamedays.models import Gameday, Gameinfo, TeamCategory
 from gamedays.tests.setup_factories.factories import (
     AssociationFactory,
@@ -22,6 +25,7 @@ from gamedays.tests.setup_factories.factories import (
     SeasonLeagueTeamFactory,
     TeamFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.models import Official
 from roster.models import SidelineRole
 from roster.tests.setup_factories.db_setup_roster import create_sideline_roles
@@ -416,3 +420,185 @@ class ClubDetailTest(TestCase):
         self.client.get(club_url(self.club))  # warm the process-wide caches
         with self.assertNumQueries(CLUB_PAGE_QUERIES):
             self.client.get(club_url(self.club))
+
+
+class ClubRefereeListTest(TestCase):
+    """The club page's referee list: grouped by team, masked per team."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.w = World()
+        w = cls.w
+        cls.club = w.club_a
+        cls.team_x = w.x
+        cls.team_y = w.y
+        cls.other_team = w.z
+        cls.ref_x = Official.objects.create(
+            first_name="Anna",
+            last_name="Alpha",
+            team=cls.team_x,
+            external_id="7001",
+        )
+        cls.ref_x2 = Official.objects.create(
+            first_name="Berta", last_name="Beta", team=cls.team_x
+        )
+        cls.ref_y = Official.objects.create(
+            first_name="Cara", last_name="Gamma", team=cls.team_y
+        )
+        cls.ref_other = Official.objects.create(
+            first_name="Dora", last_name="Delta", team=cls.other_team
+        )
+        cls.manager = w.user_with(
+            "ref-club-manager", preset="CLUB_MANAGER", club=cls.club
+        ).user
+        cls.other_manager = w.user_with(
+            "ref-other-club-manager", preset="CLUB_MANAGER", club=w.club_b
+        ).user
+        cls.team_manager = w.user_with(
+            "ref-team-manager", preset="TEAM_MANAGER", team=cls.team_x
+        ).user
+        cls.league_admin = w.user_with(
+            "ref-league-admin", preset="LEAGUE_ADMIN", league=w.a
+        ).user
+        cls.coordinator = w.user_with(
+            "ref-coordinator", preset="OFFICIALS_COORDINATOR"
+        ).user
+        cls.staff = User.objects.create_user("ref-staff", is_staff=True)
+        cls.regular = User.objects.create_user("ref-regular")
+
+    def setUp(self):
+        pin_request_path_caches()
+
+    def url(self, club=None):
+        return club_url(club or self.club)
+
+    def officials_on(self):
+        set_rollout(league="all", area="officials", mode="on")
+
+    def names(self, content):
+        return {
+            "x": "Anna Alpha" in content,
+            "x_masked": "A****A****" in content,
+            "y": "Cara Gamma" in content,
+            "y_masked": "C****G****" in content,
+            "other": "Dora Delta" in content,
+        }
+
+    # query-assertion-exempt: masking outcome per actor; the page budget is pinned below
+    def test_anonymous_sees_masked_names_grouped_by_team(self):
+        self.client.get(self.url())  # warm the process-wide caches
+        with self.assertNumQueries(8):
+            response = self.client.get(self.url())
+
+        assert response.status_code == 200
+        groups = response.context["referee_groups"]
+        assert [group.team.description for group in groups] == ["X", "Y"]
+        assert [ref.display_name for ref in groups[0].referees] == [
+            "A****A****",
+            "B****B****",
+        ]
+        assert [ref.display_name for ref in groups[1].referees] == ["C****G****"]
+        content = response.content.decode()
+        assert "Anna Alpha" not in content
+        assert "Cara Gamma" not in content
+        assert "Dora Delta" not in content
+        assert "A****A****" in content
+        assert "C****G****" in content
+        assert "X" in content and "Y" in content
+
+    # query-assertion-exempt: masking outcome per actor; the page budget is pinned below
+    def test_staff_legacy_off_sees_unmasked_names(self):
+        self.client.force_login(self.staff)
+        pin_request_path_caches()
+        content = self.client.get(self.url()).content.decode()
+        assert "Anna Alpha" in content
+        assert "Cara Gamma" in content
+        assert "Dora Delta" not in content
+        assert "A****A****" not in content
+
+    # query-assertion-exempt: masking outcome per actor; the page budget is pinned below
+    def test_on_unmasks_per_team_for_team_manager_club_manager_and_league_admin(self):
+        self.officials_on()
+        for user, expected in (
+            (self.team_manager, {"x": True, "y": False}),
+            (self.manager, {"x": True, "y": True}),
+            (self.league_admin, {"x": True, "y": True}),
+            (self.coordinator, {"x": True, "y": True}),
+            (self.other_manager, {"x": False, "y": False}),
+            (self.regular, {"x": False, "y": False}),
+        ):
+            self.client.force_login(user)
+            pin_request_path_caches()
+            content = self.client.get(self.url()).content.decode()
+            shown = self.names(content)
+            assert shown["x"] is expected["x"], user
+            assert shown["y"] is expected["y"], user
+            assert shown["x_masked"] is (not expected["x"]), user
+            assert shown["y_masked"] is (not expected["y"]), user
+            assert shown["other"] is False, user
+
+    # query-assertion-exempt: masking outcome per actor; the page budget is pinned below
+    def test_shadow_keeps_the_legacy_mask_and_records_the_teams(self):
+        set_rollout(league="all", area="officials", mode="shadow")
+        self.client.force_login(self.manager)
+        pin_request_path_caches()
+        content = self.client.get(self.url()).content.decode()
+        assert "Anna Alpha" not in content
+        assert "A****A****" in content
+
+    # query-assertion-exempt: page budget pinned by the flat-query test below
+    @override_settings(AUTHZ_CONTEXT=False)
+    def test_query_count_is_flat_with_more_teams_and_referees(self):
+        self.officials_on()
+        self.client.force_login(self.manager)
+        pin_request_path_caches()
+        self.client.get(self.url())  # warm the process-wide caches
+        with self.assertNumQueries(13):
+            self.client.get(self.url())
+
+        extra_team = TeamFactory(
+            name="Ref Extra Team",
+            description="Ref Extra Team",
+            club=self.club,
+            category=TeamCategory.WOMEN,
+        )
+        for index in range(6):
+            Official.objects.create(
+                first_name=f"Extra{index}",
+                last_name=f"Ref{index}",
+                team=extra_team,
+            )
+        self.client.force_login(self.manager)
+        pin_request_path_caches()
+        self.client.get(self.url())  # warm the process-wide caches
+        with self.assertNumQueries(13):
+            self.client.get(self.url())
+
+    # query-assertion-exempt: template shape; the page budget is pinned above
+    def test_empty_referee_section_renders_its_empty_state(self):
+        club = ClubFactory(name="Keine Schiris")
+        response = self.client.get(club_url(club))
+        assert response.status_code == 200
+        assert response.context["referee_groups"] == []
+        assert "Noch keine Schiedsrichter" in response.content.decode()
+
+    # query-assertion-exempt: conditional management UI; the page budget is pinned above
+    def test_only_club_managers_get_the_reassign_form_and_unlinked_flag(self):
+        set_rollout(league="all", area="gamedays", mode="on")
+        self.client.force_login(self.manager)
+        content = self.client.get(self.url()).content.decode()
+        assert (
+            reverse("club-referee-reassign", kwargs={"slug": self.club.slug}) in content
+        )
+        assert 'name="team_id"' in content
+        assert "B****B****" in content  # area officials is off: legacy mask
+        assert "Nicht mit Moodle verknüpft" in content
+
+        self.client.force_login(self.regular)
+        content = self.client.get(self.url()).content.decode()
+        assert (
+            reverse("club-referee-reassign", kwargs={"slug": self.club.slug})
+            not in content
+        )
+        assert "Nicht mit Moodle verknüpft" not in content
+        assert "Anna Alpha" not in content

@@ -57,6 +57,11 @@ def club_of(obj: Any) -> Optional[int]:
     return obj.pk if isinstance(obj, Club) else None
 
 
+def team_club_id(obj: Any) -> Optional[int]:
+    """The club id when the object is a team (``None`` for a clubless team)."""
+    return obj.club_id if isinstance(obj, Team) else None
+
+
 def officiating_team(game: Any) -> Optional[int]:
     """The id of the team that officiates a game."""
     return game.officials_id if isinstance(game, Gameinfo) else None

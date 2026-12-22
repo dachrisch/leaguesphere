@@ -43,7 +43,13 @@
                             </ul>
                         {% endif %}
                     </td>
-                    <td>{{ entry.note }}</td>
+                    <td>
+                        {% if entry.note == "teammanager.club_referees.audit_note" %}
+                            {% translate "teammanager.club_referees.audit_note" %}
+                        {% else %}
+                            {{ entry.note }}
+                        {% endif %}
+                    </td>
                 </tr>
             {% empty %}
                 <tr>

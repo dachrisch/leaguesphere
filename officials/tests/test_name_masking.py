@@ -21,7 +21,9 @@ from officials.service.name_masking import (
     ACTION,
     GameRef,
     kernel_reveals,
+    kernel_reveals_teams,
     reveal_rows,
+    reveal_teams,
 )
 from officials.urls import OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_YEAR
 
@@ -191,6 +193,141 @@ class TestShadowNeverBreaks(_World):
             with self.assertNumQueries(1):  # the rollout rows
                 with self.assertRaises(KeyError):
                     reveal_rows(actor, rows, legacy=lambda key: True)
+
+
+class TestTeamReveals(TestCase):
+    """The club page's referee list masks per team with the same kernel rule."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.w = World()
+        w = cls.w
+        cls.users = {
+            "oc": w.user_with("team-oc", preset="OFFICIALS_COORDINATOR").user,
+            "la_a": w.user_with("team-la-a", preset="LEAGUE_ADMIN", league=w.a).user,
+            "la_b": w.user_with("team-la-b", preset="LEAGUE_ADMIN", league=w.b).user,
+            "tm_x": w.user_with("team-tm-x", preset="TEAM_MANAGER", team=w.x).user,
+            "cm_a": w.user_with("team-cm-a", preset="CLUB_MANAGER", club=w.club_a).user,
+            "plain": User.objects.create_user("team-plain"),
+        }
+        cls.teams = [w.x, w.y, w.z]
+
+    def actors(self):
+        yield "public", Actor()
+        for name, user in self.users.items():
+            yield name, Actor(user=user)
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_kernel_reveals_teams_anonymous_costs_nothing(self):
+        leagues = {team.pk: frozenset() for team in self.teams}
+        with self.assertNumQueries(0):
+            assert kernel_reveals_teams(Actor(), self.teams, leagues) == {
+                team.pk: False for team in self.teams
+            }
+
+    def test_kernel_equals_can_team_by_team(self):
+        set_rollout(league="all", area="officials", mode=ON)
+        expected = {
+            "public": set(),
+            "oc": {self.w.x.pk, self.w.y.pk, self.w.z.pk},
+            "la_a": {self.w.x.pk, self.w.y.pk},
+            "la_b": {self.w.z.pk},
+            "tm_x": {self.w.x.pk},
+            "cm_a": {self.w.x.pk, self.w.y.pk},
+            "plain": set(),
+        }
+        for name, actor in self.actors():
+            with self.assertNumQueries(0 if actor.is_anonymous else 3):
+                shown = reveal_teams(actor, self.teams, legacy=lambda team: False)
+            per_team = {
+                team.pk: can(
+                    Actor(user=actor.user, official_id=actor.official_id),
+                    ACTION,
+                    team,
+                )
+                for team in self.teams
+            }
+            assert shown == per_team, name
+            assert {pk for pk, value in shown.items() if value} == expected[name]
+
+    def test_query_count_is_flat_and_anonymous_costs_none(self):
+        set_rollout(league="all", area="officials", mode=ON)
+        with self.assertNumQueries(0):
+            assert reveal_teams(Actor(), self.teams, legacy=lambda team: True) == {
+                team.pk: False for team in self.teams
+            }
+        for name in ("oc", "la_a", "tm_x", "cm_a"):
+            user = self.users[name]
+            extra = [
+                type(self.w.x).objects.create(
+                    name=f"{name}-extra-{index}",
+                    description=f"{name} extra {index}",
+                    location="x",
+                    club=self.w.club_a if index % 2 == 0 else self.w.club_b,
+                )
+                for index in range(5)
+            ]
+            for teams in (self.teams, self.teams + extra):
+                with self.assertNumQueries(3, msg=f"{name} {len(teams)}"):
+                    reveal_teams(Actor(user=user), teams, legacy=lambda team: False)
+
+    def test_off_uses_legacy_and_asks_no_kernel(self):
+        with self.assertNumQueries(2):  # the team leagues, the rollout rows
+            shown = reveal_teams(
+                Actor(user=self.users["cm_a"]),
+                self.teams,
+                legacy=lambda team: team.pk == self.w.x.pk,
+            )
+        assert shown == {self.w.x.pk: True, self.w.y.pk: False, self.w.z.pk: False}
+
+    def test_on_answers_per_league_and_shadow_records_every_team(self):
+        set_rollout(league=self.w.a, area="officials", mode=ON)
+        actor = Actor(user=self.users["la_a"])
+        shown = reveal_teams(actor, self.teams, legacy=lambda team: False)
+        assert shown == {
+            self.w.x.pk: True,
+            self.w.y.pk: True,
+            self.w.z.pk: False,
+        }
+
+        set_rollout(league="all", area="officials", mode=SHADOW)
+        shadow.flush()
+        actor = Actor(user=self.users["cm_a"])
+        with self.assertLogs("authz.shadow", "INFO") as logs:
+            with self.assertNumQueries(3):  # leagues, rollout rows, grants
+                shown = reveal_teams(actor, self.teams, legacy=lambda team: False)
+            shadow.flush()
+        assert not any(shown.values())
+        disagreements = [line for line in logs.output if "disagreement" in line]
+        assert len(disagreements) == 2, logs.output
+        assert all("kind=widening" in line for line in disagreements)
+
+    def test_a_failing_kernel_falls_back_to_legacy_in_shadow(self):
+        from unittest import mock
+
+        set_rollout(league="all", area="officials", mode=SHADOW)
+        actor = Actor(user=self.users["cm_a"])
+        with mock.patch(
+            "officials.service.name_masking.kernel_reveals_teams",
+            side_effect=KeyError,
+        ):
+            with self.assertLogs("authz.shadow", "ERROR"):
+                with self.assertNumQueries(2):  # leagues, rollout rows
+                    shown = reveal_teams(actor, self.teams, legacy=lambda team: True)
+        assert all(shown.values())
+
+    def test_a_failing_kernel_raises_when_a_league_is_on(self):
+        from unittest import mock
+
+        set_rollout(league=self.w.a, area="officials", mode=ON)
+        actor = Actor(user=self.users["la_a"])
+        with mock.patch(
+            "officials.service.name_masking.kernel_reveals_teams",
+            side_effect=KeyError,
+        ):
+            with self.assertNumQueries(2):  # leagues, rollout rows
+                with self.assertRaises(KeyError):
+                    reveal_teams(actor, self.teams, legacy=lambda team: False)
 
 
 class TestSingleObject(_World):

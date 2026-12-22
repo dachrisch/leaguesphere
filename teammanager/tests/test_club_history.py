@@ -279,6 +279,12 @@ class ClubHistoryAccessTest(TestCase):
         assert "Unbekannt" in response.content.decode()
 
     # query-assertion-exempt: pure diff-rendering helper; the page query budget is pinned in ClubHistoryQueryTest
+    def test_changes_display_renders_a_subject_with_its_id_and_name(self):
+        entry = ClubHistoryEntry(changes={"referee": {"id": 17, "name": "Anna Alpha"}})
+
+        assert history_changes(entry) == [("Schiedsrichter", "", "Anna Alpha (#17)")]
+
+    # query-assertion-exempt: pure diff-rendering helper; the page query budget is pinned in ClubHistoryQueryTest
     def test_changes_display_handles_scalar_payloads_and_unknown_fields(self):
         entry = ClubHistoryEntry(
             changes={

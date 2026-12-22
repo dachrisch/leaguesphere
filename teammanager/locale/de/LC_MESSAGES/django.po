@@ -81,6 +81,12 @@ msgstr "Team"
 msgid "teammanager.club_history.field_category"
 msgstr "Kategorie"
 
+msgid "teammanager.club_referees.saved"
+msgstr "Schiedsrichterzuordnung gespeichert."
+
+msgid "teammanager.club_referees.unchanged"
+msgstr "Schiedsrichter ist bereits diesem Team zugeordnet."
+
 msgid "teammanager.team_detail.club_link"
 msgstr "Verein:"
 
@@ -160,6 +166,21 @@ msgstr "Sideline-Personal"
 msgid "teammanager.club_detail.season_note %(season)s"
 msgstr "Saison: %(season)s"
 
+msgid "teammanager.club_detail.referees_section"
+msgstr "Schiedsrichter des Vereins"
+
+msgid "teammanager.club_detail.referee_moodle_unlinked"
+msgstr "Nicht mit Moodle verknüpft"
+
+msgid "teammanager.club_detail.referee_reassign_team"
+msgstr "Neues Team"
+
+msgid "teammanager.club_detail.referee_reassign_submit"
+msgstr "Umsetzen"
+
+msgid "teammanager.club_detail.no_referees"
+msgstr "Noch keine Schiedsrichter"
+
 msgid "teammanager.club_detail.no_teams"
 msgstr "Noch keine Teams"
 
@@ -203,6 +224,9 @@ msgstr "Notiz"
 
 msgid "teammanager.club_history.unknown_actor"
 msgstr "Unbekannt"
+
+msgid "teammanager.club_referees.audit_note"
+msgstr "Schiedsrichter vom Vereinsmanager neu zugeordnet"
 
 msgid "teammanager.club_history.empty"
 msgstr "Noch kein Verlauf vorhanden."

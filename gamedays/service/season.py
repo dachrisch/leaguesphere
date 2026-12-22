@@ -8,7 +8,7 @@ season names share one format (``2024``, ``2025``); mixed formats would rank
 wrongly. ``SeasonLeagueTeam`` is unique per ``(season, league)`` since R2-1.
 """
 
-from typing import Callable, FrozenSet, Optional, Union
+from typing import Callable, Dict, FrozenSet, Optional, Sequence, Union
 
 from django.db.models import Exists, OuterRef, Q, Subquery
 
@@ -82,6 +82,35 @@ def current_league_ids(team: Union[int, Team]) -> FrozenSet[int]:
         return frozenset()
     newest = max(slug for slug, _ in rows)
     return frozenset(league_id for slug, league_id in rows if slug == newest)
+
+
+def current_league_ids_by_team(
+    team_ids: Sequence[int],
+) -> Dict[int, FrozenSet[int]]:
+    """``current_league_ids`` for many teams in one query (D32).
+
+    Every requested team appears in the mapping, with an empty frozenset when
+    it has no ``SeasonLeagueTeam`` row.
+    """
+    ids = list(dict.fromkeys(team_ids))
+    if not ids:
+        return {}
+    rows_by_team: Dict[int, list] = {}
+    for team_id, slug, league_id in SeasonLeagueTeam.objects.filter(
+        teams__id__in=ids
+    ).values_list("teams__pk", "season__slug", "league_id"):
+        rows_by_team.setdefault(team_id, []).append((slug, league_id))
+    mapping: Dict[int, FrozenSet[int]] = {}
+    for team_id in ids:
+        rows = rows_by_team.get(team_id)
+        if not rows:
+            mapping[team_id] = frozenset()
+            continue
+        newest = max(slug for slug, _ in rows)
+        mapping[team_id] = frozenset(
+            league_id for slug, league_id in rows if slug == newest
+        )
+    return mapping
 
 
 def teams_currently_in(league: Union[int, League]):

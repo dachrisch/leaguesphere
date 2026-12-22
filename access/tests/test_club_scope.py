@@ -32,6 +32,8 @@ class ClubCatalogueTest(SimpleTestCase):
         assert "club.manage" in catalogue.PRESETS["LEAGUE_ADMIN"].actions
         assert catalogue.CLUB in catalogue.ACTIONS["club.manage"].scopes
         assert catalogue.CLUB in catalogue.ACTIONS["people.manage"].scopes
+        assert catalogue.CLUB in catalogue.ACTIONS["officials.read_unmasked"].scopes
+        assert "officials.read_unmasked" in catalogue.PRESETS["CLUB_MANAGER"].actions
 
 
 class ClubGrantShapeTest(TestCase):
@@ -119,6 +121,18 @@ class ClubPolicyTest(TestCase):
         assert not can(w.fresh(self.manager), "club.manage", w.club_a, league=w.b)
         assert not can(w.fresh(self.other), "club.manage", w.club_a)
         assert can(w.fresh(self.other), "club.manage", w.club_b)
+
+    def test_club_manager_reads_unmasked_names_of_own_club_only(self):
+        w = self.w
+        with self.assertNumQueries(1):
+            assert can(w.fresh(self.manager), "officials.read_unmasked", w.x)
+        assert can(w.fresh(self.manager), "officials.read_unmasked", w.y)
+        assert not can(w.fresh(self.manager), "officials.read_unmasked", w.z)
+        assert not can(w.fresh(self.other), "officials.read_unmasked", w.x)
+        assert can(w.fresh(self.other), "officials.read_unmasked", w.z)
+        assert not can(w.fresh(self.manager), "officials.read_unmasked", w.g1)
+        # only read_unmasked reaches the club's teams; club.manage stays on Club
+        assert not can(w.fresh(self.manager), "club.manage", w.x)
 
     def test_scopes_for_includes_club(self):
         with self.assertNumQueries(1):

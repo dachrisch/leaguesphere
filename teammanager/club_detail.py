@@ -21,6 +21,9 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_safe
 
+from core.authz import Actor
+from core.authz.views import actor_for
+from core.serializer_utils import Obfuscator
 from gamedays.models import (
     Club,
     Gameday,
@@ -32,6 +35,7 @@ from gamedays.models import (
     TeamCategory,
 )
 from officials.models import Official
+from officials.service.name_masking import reveal_teams
 from roster.constants import ROSTER_LIST, ROSTER_LIST_FOR_SEASON
 from roster.models import Playerlist
 from roster.service.roster_season_service import RosterSeasonService
@@ -61,6 +65,23 @@ class CategoryRow:
     teams: int
     players: int
     sideline: int
+
+
+@dataclass(frozen=True)
+class ClubReferee:
+    """One of the club's referees, with the name already masked or revealed."""
+
+    official_id: int
+    display_name: str
+    moodle_linked: bool
+
+
+@dataclass(frozen=True)
+class RefereeGroup:
+    """The club's referees assigned to one team."""
+
+    team: Team
+    referees: list[ClubReferee]
 
 
 def _bucket(category: str) -> str:
@@ -228,7 +249,56 @@ def _team_entries(teams, season_by_team: Dict[int, int]) -> list[ClubTeam]:
     return entries
 
 
-def club_detail_context(club: Club, can_view_history: bool = False) -> dict:
+def _club_referees(club, teams, request) -> Tuple[list[RefereeGroup], int]:
+    """The club's referees grouped by assigned team, one official query.
+
+    Names follow ``officials.read_unmasked`` per team through
+    ``officials.service.name_masking.reveal_teams``: anonymous visitors see
+    masked names, staff (legacy while the area is off), a team manager on their
+    team and a club manager on the club's teams see the unmasked names.
+    """
+    officials = list(
+        Official.objects.filter(team__club=club)
+        .select_related("team")
+        .order_by("team__description", "last_name", "first_name", "pk")
+    )
+    if not officials:
+        return [], 0
+    actor = actor_for(request)[0] if request is not None else Actor()
+    user = getattr(request, "user", None)
+
+    def legacy(team):
+        return bool(
+            user is not None
+            and getattr(user, "is_authenticated", False)
+            and (user.is_staff or team.name == user.username)
+        )
+
+    reveals = reveal_teams(actor, teams, legacy)
+    by_team: Dict[int, list[ClubReferee]] = {}
+    for official in officials:
+        by_team.setdefault(official.team_id, []).append(
+            ClubReferee(
+                official_id=official.pk,
+                display_name=Obfuscator.reveal_unless_obfuscated(
+                    reveals.get(official.team_id, False),
+                    official.first_name,
+                    official.last_name,
+                ),
+                moodle_linked=bool(official.external_id),
+            )
+        )
+    groups = [
+        RefereeGroup(team=team, referees=by_team[team.pk])
+        for team in teams
+        if team.pk in by_team
+    ]
+    return groups, len(officials)
+
+
+def club_detail_context(
+    club: Club, can_view_history: bool = False, request=None
+) -> dict:
     """Everything the club page renders, with a flat number of queries."""
     teams = list(Team.objects.filter(club=club).order_by("description"))
     team_ids = [team.pk for team in teams]
@@ -241,19 +311,23 @@ def club_detail_context(club: Club, can_view_history: bool = False) -> dict:
     for team in teams:
         key = _bucket(team.category)
         teams_per_bucket[key] = teams_per_bucket.get(key, 0) + 1
+    referee_groups, referee_count = _club_referees(club, teams, request)
     return {
         "club": club,
         "can_view_history": can_view_history,
         "can_edit_club": can_view_history,
+        "can_reassign_referees": can_view_history,
         "club_address_lines": _address_lines(
             club.street, club.postal_code, club.city, club.country
         ),
         "venue_address_lines": _venue_lines(club),
         "club_season": club_season,
         "team_entries": _team_entries(teams, season_by_team),
+        "destination_teams": teams,
         "category_rows": _category_rows(teams_per_bucket, counts),
+        "referee_groups": referee_groups,
         "metrics": {
-            "referees": Official.objects.filter(team__club=club).count(),
+            "referees": referee_count,
             "gamedays_hosted": _hosted_gamedays(club),
             "games_played": _games_played(team_ids, club_season),
         },
@@ -275,7 +349,9 @@ def clubdetail(request, slug):
         request,
         "club_detail.html",
         club_detail_context(
-            club, can_view_history=can_view_club_history(request, club)
+            club,
+            can_view_history=can_view_club_history(request, club),
+            request=request,
         ),
     )
 

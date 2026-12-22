@@ -26,13 +26,14 @@ import datetime
 import logging
 import re
 from dataclasses import dataclass
-from typing import Callable, Dict, FrozenSet, Hashable, Iterable, Optional
+from typing import Callable, Dict, FrozenSet, Hashable, Iterable, Optional, Sequence
 
 from django.conf import settings
 from django.utils import timezone
 
 from core.authz import OFF, ON, SHADOW, Actor, mode_for, scopes_for, shadow_compare
 from gamedays.models import Gameday, Gameinfo, Gameresult
+from gamedays.service.season import current_league_ids_by_team
 from officials.models import Official, OfficialGamedaySignup, OfficialLicenseHistory
 from officials.service.license_validity import is_valid_on
 
@@ -186,4 +187,79 @@ def reveal_rows(
             shadow_compare(
                 actor, ACTION, game.as_game(), None, answer[key], kernel[game.game_id]
             )
+    return answer
+
+
+_MODE_RANK = {OFF: 0, SHADOW: 1, ON: 2}
+
+
+def _team_mode(modes: Dict[int, str], league_ids: FrozenSet[int]) -> str:
+    """The strictest mode among a team's current leagues (OFF without one)."""
+    if not league_ids:
+        return OFF
+    return min((modes[league_id] for league_id in league_ids), key=_MODE_RANK.get)
+
+
+def kernel_reveals_teams(
+    actor: Actor, teams: Sequence, leagues: Dict[int, FrozenSet[int]]
+) -> Dict[int, bool]:
+    """``can(actor, ACTION, team)`` for many teams with flat queries.
+
+    Mirrors ``access.policy._club_rule``: a club grant of
+    ``officials.read_unmasked`` reaches the club's teams, a team grant its
+    team, a league grant a team playing in that league in its newest season.
+    """
+    if actor.is_anonymous:
+        return {team.pk: False for team in teams}
+    scopes = scopes_for(actor, ACTION)
+    if scopes.platform:
+        return {team.pk: True for team in teams}
+    return {
+        team.pk: (
+            team.pk in scopes.team_ids
+            or (team.club_id is not None and team.club_id in scopes.club_ids)
+            or bool(leagues.get(team.pk, frozenset()) & scopes.league_ids)
+        )
+        for team in teams
+    }
+
+
+def reveal_teams(actor: Actor, teams: Sequence, legacy: Callable) -> Dict[int, bool]:
+    """Unmask which teams' referee names? Same rollout shape as ``reveal_rows``.
+
+    ``teams`` are Team rows (club pages); ``legacy(team)`` is today's answer.
+    One query for the teams' current leagues, one for the rollout rows when a
+    team has a league, and one for the grants only when the kernel answers.
+    """
+    teams = list(teams)
+    if not teams or actor.is_anonymous:
+        return {team.pk: False for team in teams}
+    leagues = current_league_ids_by_team([team.pk for team in teams])
+    # The policy/shadow lookup uses this per-request cache key; seeding it from
+    # the one bulk query keeps the page flat and the shadow answer identical.
+    for team in teams:
+        actor.cache[("current_leagues", team.pk)] = leagues[team.pk]
+    all_leagues = set().union(*leagues.values())
+    modes = {
+        league_id: mode_for(actor, ACTION, None, league_id) for league_id in all_leagues
+    }
+    team_modes = {team.pk: _team_mode(modes, leagues[team.pk]) for team in teams}
+    kernel: Dict[int, bool] = {}
+    if any(mode in (ON, SHADOW) for mode in team_modes.values()):
+        try:
+            kernel = kernel_reveals_teams(actor, teams, leagues)
+        except Exception:
+            if ON in team_modes.values():
+                raise
+            logger.exception("team name masking shadow check failed action=%s", ACTION)
+            team_modes = {team.pk: OFF for team in teams}
+    answer = {}
+    for team in teams:
+        mode = team_modes[team.pk]
+        if mode == ON:
+            answer[team.pk] = kernel[team.pk]
+            continue
+        answer[team.pk] = bool(legacy(team))
+        if mode == SHADOW:
+            shadow_compare(actor, ACTION, team, None, answer[team.pk], kernel[team.pk])
     return answer

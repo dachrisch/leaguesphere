@@ -68,19 +68,27 @@ def can_view_club_history(request, club=None) -> bool:
     )
 
 
+def _change_parts(change):
+    """``(old, new)`` of one change payload: field diff, subject or scalar."""
+    if isinstance(change, dict) and ("old" in change or "new" in change):
+        return change.get("old"), change.get("new")
+    if isinstance(change, dict) and "name" in change:
+        # A workflow event's subject (e.g. the reassigned referee: id + name),
+        # not a field that appeared from nowhere.
+        return "", f"{change['name']} (#{change['id']})"
+    return "", change
+
+
 def history_changes(entry):
     """The entry's ``changes`` as ``(label, old, new)`` rows.
 
-    A field change is ``{"old": ..., "new": ...}``; a workflow event may carry
-    a plain value, shown as the new value with an empty old one. Unknown field
-    names fall back to the raw field name, like the roster history.
+    A field change is ``{"old": ..., "new": ...}``; a subject is
+    ``{"id": ..., "name": ...}``; a workflow event may carry a plain value,
+    shown as the new value with an empty old one. Unknown field names fall
+    back to the raw field name, like the roster history.
     """
     return [
-        (
-            CLUB_HISTORY_FIELD_LABELS.get(name, name),
-            change.get("old") if isinstance(change, dict) else "",
-            change.get("new") if isinstance(change, dict) else change,
-        )
+        (CLUB_HISTORY_FIELD_LABELS.get(name, name), *_change_parts(change))
         for name, change in (entry.changes or {}).items()
     ]
 
