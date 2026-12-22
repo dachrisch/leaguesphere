@@ -35,7 +35,9 @@ def _login(page: Page, live_server_url: str) -> None:
     page.goto(f"{live_server_url}/login/")
     page.fill('input[name="username"]', username)
     page.fill('input[name="password"]', password)
-    page.get_by_role("button", name="Login").click()
+    # The submit label is translated ("Login"/"Anmelden"), so target the form's
+    # submit button instead of its text.
+    page.locator('form button[type="submit"]').click()
     page.wait_for_url(lambda url: "/login" not in url, timeout=10000)
 
 
@@ -93,6 +95,7 @@ def _generate_next_round(page: Page, round_number: int) -> None:
 
 
 @pytest.mark.django_db(transaction=True)
+# query-assertion-exempt: e2e browser test, query count is not the subject
 def test_swiss_full_tournament_published_progression(live_server, page: Page):
     """
     Full Swiss run-through on a PUBLISHED schedule (6 teams, 4 rounds):

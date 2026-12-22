@@ -495,6 +495,150 @@ msgstr ""
 "Cannot publish: this gameday's progression is invalid. Fix the highlighted "
 "games first."
 
+msgid "DFFL-Punkte"
+msgstr "DFFL points"
+
+msgid "Gruppe"
+msgstr "Group"
+
+msgid "Punkte"
+msgstr "Points"
+
+msgid "PF"
+msgstr "PF"
+
+msgid "PA"
+msgstr "PA"
+
+msgid "+/-"
+msgstr "+/-"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Feld"
+msgstr "Field"
+
+msgid "Heim"
+msgstr "Home"
+
+msgid "Pkt"
+msgstr "Pts"
+
+msgid "Gast"
+msgstr "Away"
+
+msgid "Officials"
+msgstr "Officials"
+
+msgid "Platz"
+msgstr "Place"
+
+msgid "Runde"
+msgstr "Round"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Rückblick"
+msgstr "Review"
+
+msgid "gamedays.event.pat1"
+msgstr "1-point conversion"
+
+msgid "gamedays.event.pat2"
+msgstr "2-point conversion"
+
+msgid "gamedays.event.penalty"
+msgstr "Penalty"
+
+msgid "gamedays.event.clock"
+msgstr "Game clock"
+
+msgid "gamedays.event.timeout"
+msgstr "Timeout"
+
+msgid "gamedays.event.game_start"
+msgstr "Game started"
+
+msgid "gamedays.event.second_half_start"
+msgstr "Second half started"
+
+msgid "gamedays.event.overtime_start"
+msgstr "Overtime started"
+
+msgid "gamedays.event.game_end"
+msgstr "Game ended"
+
+msgid "gamedays.event.pass_incomplete"
+msgstr "Incomplete pass"
+
+msgid "gamedays.event.field_position"
+msgstr "Field position"
+
+msgid "DRAFT"
+msgstr "Draft"
+
+msgid "Geplant"
+msgstr "Scheduled"
+
+msgid "Gestartet"
+msgstr "In Progress"
+
+msgid "1. Halbzeit"
+msgstr "1st half"
+
+msgid "2. Halbzeit"
+msgstr "2nd half"
+
+msgid "beendet"
+msgstr "Finished"
+
+msgid "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+msgstr "The final table is calculated once all games are finished."
+
+msgid "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+msgstr "The final table is not calculated because there are no playoffs."
+
+msgid "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Offense statistics are available after the first game."
+
+msgid "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Defense statistics are available after the first game."
+
+msgid ""
+"Ereignisdaten für dieses Spiel sind nicht verfügbar. Bitte kontaktieren Sie "
+"den Support."
+msgstr "Event data for this game is unavailable. Please contact support."
+
+#, python-format
+msgid ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s"
+msgstr ""
+"Event data for this game is inconsistent. Expected: %(expected)s, found: "
+"%(actual)s"
+
+#, python-format
+msgid ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s. Bitte kontaktieren Sie den Support."
+msgstr ""
+"Event data for this game is inconsistent. Expected: %(expected)s, found: "
+"%(actual)s. Please contact support."
+
+msgid "Zum Spiel"
+msgstr "To the game"
+
+msgid "Leider gibt es keine Daten."
+msgstr "Unfortunately there is no data."
+
+msgid "Spielstand"
+msgstr "Score"
+
+msgid "Endstand"
+msgstr "Final score"
+
 msgid "gamedays.api.jersey_not_in_passcheck_selection"
 msgstr ""
 "Jersey %(jersey)s is not in the confirmed passcheck roster of %(team)s."

@@ -103,4 +103,4 @@ def test_the_legacy_challenge_entry_has_the_same_limit(
             legacy_body(game, home, [{"name": "Challenge", "input": "x" * 251}]),
         )
     assert too_long.status_code == 400
-    assert "at most 250 characters" in too_long.json()["event"]
+    assert "höchstens 250 Zeichen" in too_long.json()["event"]

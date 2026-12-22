@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pandas as pd
 from django.utils.html import escape, format_html
+from django.utils.translation import gettext, gettext_noop
 
 from core.html import escape_cell
 
@@ -13,7 +14,14 @@ from core.url_service import UrlService
 
 logger = logging.getLogger(__name__)
 
-from gameevents.service.vocabulary import PAT1, PAT2
+from gameevents.service.vocabulary import (
+    FIELD_POSITION,
+    OVERTIME_START,
+    PASS_INCOMPLETE,
+    PAT1,
+    PAT2,
+    PENALTY,
+)
 from gamedays.forms import SCHEDULE_CUSTOM_CHOICE_C, GamedayGaminfoFieldsAndGroupsForm
 from gamedays.models import (
     Gameinfo,
@@ -102,28 +110,68 @@ def _fan_side(team, display):
 
 
 TABLE_HEADERS = {
-    DFFL: "DFFL-Punkte",
-    STANDING: "Gruppe",
-    TEAM_DESCRIPTION: "Team",
-    WIN_POINTS: "Punkte",
-    PF: "PF",
-    PA: "PA",
-    DIFF: "+/-",
+    DFFL: gettext_noop("DFFL-Punkte"),
+    STANDING: gettext_noop("Gruppe"),
+    TEAM_DESCRIPTION: gettext_noop("Team"),
+    WIN_POINTS: gettext_noop("Punkte"),
+    PF: gettext_noop("PF"),
+    PA: gettext_noop("PA"),
+    DIFF: gettext_noop("+/-"),
 }
 
 SCHEDULE_TABLE_HEADERS = {
-    SCHEDULED: "Start",
-    FIELD: "Feld",
-    HOME: "Heim",
-    POINTS_HOME: "Pkt",
-    POINTS_AWAY: "Pkt",
-    AWAY: "Gast",
-    OFFICIALS_NAME: "Officials",
-    STANDING: "Platz",
-    STAGE: "Runde",
-    STATUS: "Status",
-    GAMEINFO_ID: "Rückblick",
+    SCHEDULED: gettext_noop("Start"),
+    FIELD: gettext_noop("Feld"),
+    HOME: gettext_noop("Heim"),
+    POINTS_HOME: gettext_noop("Pkt"),
+    POINTS_AWAY: gettext_noop("Pkt"),
+    AWAY: gettext_noop("Gast"),
+    OFFICIALS_NAME: gettext_noop("Officials"),
+    STANDING: gettext_noop("Platz"),
+    STAGE: gettext_noop("Runde"),
+    STATUS: gettext_noop("Status"),
+    GAMEINFO_ID: gettext_noop("Rückblick"),
 }
+
+# Display labels for stored values. A TeamLog event keeps its wire name and a
+# Gameinfo status keeps its stored value, so only the rendered text is
+# translated: the German catalogs repeat the stored wording byte for byte.
+# The ``gettext_noop`` entries are what makemessages extracts; the lookups
+# below translate them in the request's language.
+_EVENT_LABEL_KEYS = {
+    PAT1: gettext_noop("gamedays.event.pat1"),
+    PAT2: gettext_noop("gamedays.event.pat2"),
+    PENALTY: gettext_noop("gamedays.event.penalty"),
+    CLOCK: gettext_noop("gamedays.event.clock"),
+    TIMEOUT: gettext_noop("gamedays.event.timeout"),
+    GAME_START: gettext_noop("gamedays.event.game_start"),
+    SECOND_HALF_START: gettext_noop("gamedays.event.second_half_start"),
+    OVERTIME_START: gettext_noop("gamedays.event.overtime_start"),
+    GAME_END: gettext_noop("gamedays.event.game_end"),
+    PASS_INCOMPLETE: gettext_noop("gamedays.event.pass_incomplete"),
+    FIELD_POSITION: gettext_noop("gamedays.event.field_position"),
+}
+
+_STATUS_LABEL_KEYS = {
+    Gameinfo.STATUS_DRAFT: gettext_noop("DRAFT"),
+    Gameinfo.STATUS_PUBLISHED: gettext_noop("Geplant"),
+    Gameinfo.STATUS_IN_PROGRESS: gettext_noop("Gestartet"),
+    "1. Halbzeit": gettext_noop("1. Halbzeit"),
+    "2. Halbzeit": gettext_noop("2. Halbzeit"),
+    FINISHED: gettext_noop("beendet"),
+}
+
+
+def event_label(event):
+    """The translated display label of a stored TeamLog event name."""
+    key = _EVENT_LABEL_KEYS.get(event)
+    return gettext(key) if key else event
+
+
+def status_label(status):
+    """The translated display label of a stored Gameinfo status."""
+    key = _STATUS_LABEL_KEYS.get(status)
+    return gettext(key) if key else status
 
 
 class HtmlAndJsonRendering(ABC):
@@ -154,7 +202,9 @@ class EmptyQualifyTable(HtmlAndJsonRendering):
 
 class EmptyFinalTable(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+        return gettext(
+            "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+        )
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -162,7 +212,9 @@ class EmptyFinalTable(HtmlAndJsonRendering):
 
 class EmptyFinalTableMainRound(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+        return gettext(
+            "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+        )
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -170,7 +222,7 @@ class EmptyFinalTableMainRound(HtmlAndJsonRendering):
 
 class EmptyOffenseStatisticTable(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+        return gettext("Offense Statistiken sind nach dem 1. Spiel verfügbar.")
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -178,7 +230,7 @@ class EmptyOffenseStatisticTable(HtmlAndJsonRendering):
 
 class EmptyDefenseStatisticTable(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+        return gettext("Defense Statistiken sind nach dem 1. Spiel verfügbar.")
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -219,14 +271,24 @@ class EventsTableError:
         ]
 
         if not valid_teams:
-            return f"Ereignisdaten für dieses Spiel sind nicht verfügbar. Bitte kontaktieren Sie den Support."
+            return gettext(
+                "Ereignisdaten für dieses Spiel sind nicht verfügbar. "
+                "Bitte kontaktieren Sie den Support."
+            )
 
         actual = ", ".join(valid_teams)
 
         if set(valid_teams) == {home_team, away_team}:
-            return f"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: {expected}, Gefunden: {actual}"
+            return gettext(
+                "Ereignisdaten für dieses Spiel sind inkonsistent. "
+                "Erwartet: %(expected)s, Gefunden: %(actual)s"
+            ) % {"expected": expected, "actual": actual}
 
-        return f"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: {expected}, Gefunden: {actual}. Bitte kontaktieren Sie den Support."
+        return gettext(
+            "Ereignisdaten für dieses Spiel sind inkonsistent. "
+            "Erwartet: %(expected)s, Gefunden: %(actual)s. "
+            "Bitte kontaktieren Sie den Support."
+        ) % {"expected": expected, "actual": actual}
 
     def to_html(self, **kwargs) -> str:
         """Return HTML representation (matches DataFrame.to_html() interface)"""
@@ -314,7 +376,15 @@ class GamedayService:
             ),
             axis=1,
         )
-        schedule = schedule.rename(columns=SCHEDULE_TABLE_HEADERS)
+        # The stored status stays the data the comparisons above use; only the
+        # cell the user reads is translated.
+        schedule[STATUS] = schedule[STATUS].apply(status_label)
+        schedule = schedule.rename(
+            columns={
+                column: gettext(header)
+                for column, header in SCHEDULE_TABLE_HEADERS.items()
+            }
+        )
         return schedule
 
     def get_qualify_table(self):
@@ -382,15 +452,16 @@ class GamedayService:
         )
 
         return format_html(
-            """<a href="{}" target="_top" class="btn btn-primary">Zum Spiel<i class="bi bi-chevron-right"></i></a>""",
+            """<a href="{}" target="_top" class="btn btn-primary">{}<i class="bi bi-chevron-right"></i></a>""",
             absolute_url,
+            gettext("Zum Spiel"),
         )
 
 
 class EmptySplitScoreTable:
     @staticmethod
     def to_html(*args, **kwargs):
-        return "Leider gibt es keine Daten."
+        return gettext("Leider gibt es keine Daten.")
 
     @staticmethod
     def to_json(*args, **kwargs):
@@ -400,7 +471,7 @@ class EmptySplitScoreTable:
 class EmptyEventsTable:
     @staticmethod
     def to_html(*args, **kwargs):
-        return "Leider gibt es keine Daten."
+        return gettext("Leider gibt es keine Daten.")
 
     @staticmethod
     def to_json(*args, **kwargs):
@@ -515,15 +586,15 @@ class GamedayGameService:
         self._score_column_mapping = {
             # "created_time": "Zeit",
             self.home_team_name: self.home_team_name,
-            "input": "Spielstand",
+            "input": gettext("Spielstand"),
             self.away_team_name: self.away_team_name,
         }
 
         self._split_score_column_mapping = {
-            "team__description": "Team",
-            1: "1. Halbzeit",
-            2: "2. Halbzeit",
-            "final": "Endstand",
+            "team__description": gettext("Team"),
+            1: gettext("1. Halbzeit"),
+            2: gettext("2. Halbzeit"),
+            "final": gettext("Endstand"),
         }
 
         self.score_output_columns = self._score_column_mapping.values()
@@ -589,7 +660,7 @@ class GamedayGameService:
         if row.event in [PAT1, PAT2] and row.value == 0:
             # A missed try keeps its strike-through and tells why it failed
             # (`nicht verwandelt · Tackle #2`), like the liveticker does.
-            parts = [f"<s>{row.event}</s>"]
+            parts = [f"<s>{event_label(row.event)}</s>"]
             for key in ("player", "input"):
                 value = row.get(key)
                 if value is not None and not pd.isna(value) and str(value).strip():
@@ -599,17 +670,17 @@ class GamedayGameService:
         row_input = "" if pd.isna(row.input) else row.input
 
         if row.event == TIMEOUT:
-            return f"{row.event.strip()} @ {GamedayGameService._format_time_string(row.input)}"
+            return f"{event_label(row.event).strip()} @ {GamedayGameService._format_time_string(row.input)}"
 
-        return f"{row.event} {row.player} {row_input}"
+        return f"{event_label(row.event)} {row.player} {row_input}"
 
     @staticmethod
     def _format_event(row: pd.Series) -> str:
         if row.event == CLOCK:
-            return f"{row.event}: {GamedayGameService._format_time_string(row.input)}"
+            return f"{event_label(row.event)}: {GamedayGameService._format_time_string(row.input)}"
 
         if row.event in [GAME_START, SECOND_HALF_START, OVERTIME, GAME_END]:
-            return f"<b>{row.event}</b>"
+            return f"<b>{event_label(row.event)}</b>"
 
         return row.event
 

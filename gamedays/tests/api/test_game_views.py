@@ -1274,7 +1274,7 @@ class TestGameLog(WebTest):
         )
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
-        assert "exactly one" in response.json["detail"].lower()
+        assert "genau einen" in response.json["detail"].lower()
         assert (
             set(
                 TeamLog.objects.filter(gameinfo=gameinfo, isDeleted=True).values_list(
@@ -1297,7 +1297,7 @@ class TestGameLog(WebTest):
         )
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
-        assert "exactly one" in response.json["detail"].lower()
+        assert "genau einen" in response.json["detail"].lower()
         row.refresh_from_db()
         assert not row.isDeleted
 

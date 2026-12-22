@@ -1,6 +1,5 @@
 from copy import copy
 
-import pandas as pd
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Max
@@ -61,6 +60,7 @@ from .models import (
 from .notice_views import GamedayNoticeFormMixin
 from .service.gameday_form_service import GamedayFormService
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
+from .service.gameday_service import EventsTableError, status_label
 from .permissions import (
     audited_write,
     authz_actor,
@@ -508,8 +508,6 @@ class GamedayGameDetailView(DetailView):
             **{**render_configs, "classes": classes + ["game-split-score-table"]}
         )
 
-        game_setup_details = {}
-
         if split_score_repaired:
             split_score_table_html = f"""{split_score_table_html}<br>
 <small>{_("gamedays.views.split_score_warning")}</small>"""
@@ -520,18 +518,15 @@ class GamedayGameDetailView(DetailView):
             "home_team": ggs.home_team_name,
             **ggs.fan_display,  # fan-facing: club name plus category badge
             "date": gameinfo.gameday.date,
-            "events_table": (
-                events_table.to_html(
-                    **{
-                        **render_configs,
-                        "classes": classes + ["game-log-table"],
-                    }
-                )
-                if isinstance(events_table, pd.DataFrame)
-                else events_table.to_html()  # EventsTableError.to_html() returns plain text
+            "status": status_label(gameinfo.status),
+            "events_table_error": isinstance(events_table, EventsTableError),
+            # Every events_table shape has to_html: a DataFrame renders the
+            # log, EventsTableError returns its plain-text message.
+            "events_table": events_table.to_html(
+                **{**render_configs, "classes": classes + ["game-log-table"]}
             ),
             "split_score_table": split_score_table_html,
-            "game_setup_details": game_setup_details,
+            "game_setup_details": {},
         }
         context["sports_event_ld"] = self._build_sports_event_ld(
             gameinfo, context["info"]

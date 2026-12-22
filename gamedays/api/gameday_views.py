@@ -467,13 +467,21 @@ class GamedayScheduleView(ActorDependentMixin, APIView):
                 qualify_table = qualify_table[
                     [STANDING, TEAM_DESCRIPTION, WIN_POINTS, PF, PA, DIFF]
                 ]
-                qualify_table = qualify_table.rename(columns=TABLE_HEADERS)
+                qualify_table = qualify_table.rename(
+                    columns={
+                        column: _(header) for column, header in TABLE_HEADERS.items()
+                    }
+                )
             response = qualify_table.to_json(orient="split")
         elif get == "final":
             final_table = gs.get_final_table()
             if not isinstance(final_table, HtmlAndJsonRendering):
                 final_table = final_table[[TEAM_DESCRIPTION, WIN_POINTS, PF, PA, DIFF]]
-                final_table = final_table.rename(columns=TABLE_HEADERS)
+                final_table = final_table.rename(
+                    columns={
+                        column: _(header) for column, header in TABLE_HEADERS.items()
+                    }
+                )
             response = final_table.to_json(orient="split")
         return Response(json.loads(response, object_pairs_hook=OrderedDict))
 

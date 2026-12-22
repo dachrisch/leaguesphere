@@ -149,7 +149,7 @@ class GamedayViewSetTest(APITestCase):
         assert Gameday.objects.filter(id=self.gameday2.id).exists()
         assert (
             response.data["detail"]
-            == "Published gamedays cannot be deleted. Please unlock the gameday first."
+            == "Veröffentlichte Spieltage können nicht gelöscht werden. Bitte den Spieltag zuerst entsperren."
         )
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)

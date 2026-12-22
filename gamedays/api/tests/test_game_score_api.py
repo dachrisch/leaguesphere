@@ -117,25 +117,25 @@ def test_rejects_another_device(client, v2_game, django_assert_num_queries):
     [
         (
             {"half": True, "home": 1, "away": 0},
-            "The result cannot be recorded: half must be 1 or 2.",
+            "Ergebnis kann nicht gespeichert werden: Halbzeit muss 1 oder 2 sein.",
         ),
         (
             {"half": 3, "home": 1, "away": 0},
-            "The result cannot be recorded: half must be 1 or 2.",
+            "Ergebnis kann nicht gespeichert werden: Halbzeit muss 1 oder 2 sein.",
         ),
         (
             {"half": 1, "home": -1, "away": 0},
-            "The result cannot be recorded: each team's score must be a "
-            "non-negative number.",
+            "Ergebnis kann nicht gespeichert werden: Der Punktestand jedes "
+            "Teams muss eine nicht-negative Zahl sein.",
         ),
         (
             {"half": 1, "home": "1", "away": 0},
-            "The result cannot be recorded: each team's score must be a "
-            "non-negative number.",
+            "Ergebnis kann nicht gespeichert werden: Der Punktestand jedes "
+            "Teams muss eine nicht-negative Zahl sein.",
         ),
         (
             {"home": 1, "away": 0},
-            "The result cannot be recorded: half must be 1 or 2.",
+            "Ergebnis kann nicht gespeichert werden: Halbzeit muss 1 oder 2 sein.",
         ),
     ],
 )
@@ -166,8 +166,8 @@ def test_negative_result_returns_a_fixed_detail(mock_set_score, client, v2_game)
 
     assert response.status_code == 400
     assert response.json()["detail"] == (
-        "The result cannot be recorded: each team's score must be a "
-        "non-negative number."
+        "Ergebnis kann nicht gespeichert werden: Der Punktestand jedes Teams "
+        "muss eine nicht-negative Zahl sein."
     )
 
 
@@ -183,8 +183,8 @@ def test_invalid_envelope_returns_a_fixed_detail(mock_set_score, client, v2_game
 
     assert response.status_code == 400
     assert response.json()["detail"] == (
-        "The result cannot be recorded in this game's event log. "
-        "Please contact an administrator."
+        "Ergebnis kann nicht im Ereignis-Log dieses Spiels gespeichert werden. "
+        "Bitte an eine Administration wenden."
     )
 
 
